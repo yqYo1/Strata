@@ -2343,10 +2343,25 @@ The predeclared preservation gate fails. Keep the stock route and close
 qualification for this version. Task and agent validation, physical
 262,144-token capacity and live RESTORE remain separate checks for any
 future version. The measured implementation prepares the placement tables
-before serving. A follow-up can defer that work to decode and hold the
-entire prefill path constant. The current timing evidence leaves the cause
-of the prefill difference unresolved.
+before serving. The current timing evidence leaves the cause of the
+prefill difference unresolved.
 [Committed timing and decision](https://github.com/yqYo1/Strata/commit/ac3638fb3708cccaa6e73bc8629cb048af148e7d).
+
+The follow-up trial reads the profile and constructs the placement tables
+at the first eligible decode transition. Require 32 emitted tokens, at
+least 512 output and context positions remaining, and a ready stock cache.
+Charge first-use preparation, installation and restoration to the decode
+clock in both arms. The cache regions, protected slots and copy retirement
+follow the measured transition. First check preparation occurs once, after
+the first streamed token, and remains idle on a short request and at the
+physical context limit. Repeat the audited install, restore, cancellation
+and successive-request checks before scoring speed. Compare three independent
+pairs in stock/lazy, lazy/stock, stock/lazy order using the original 96K code
+and prose bodies, with the same decode-clock endpoint on both arms. For each
+workload require matched prefill work, median paired prompt and TTFT ratios
+at most one, two decode wins and a geometric mean decode ratio above one.
+Run after the owned 96K scalar KV comparison has closed. Build and runtime
+evidence is pending.
 
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and
