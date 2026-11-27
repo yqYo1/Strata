@@ -2350,18 +2350,21 @@ prefill difference unresolved.
 The follow-up trial reads the profile and constructs the placement tables
 at the first eligible decode transition. Require 32 emitted tokens, at
 least 512 output and context positions remaining, and a ready stock cache.
-Charge first-use preparation, installation and restoration to the decode
-clock in both arms. The cache regions, protected slots and copy retirement
-follow the measured transition. First check preparation occurs once, after
-the first streamed token, and remains idle on a short request and at the
-physical context limit. Repeat the audited install, restore, cancellation
-and successive-request checks before scoring speed. Compare three independent
+Use a common decode clock through final retirement and include preparation,
+installation and restoration in candidate time. The cache regions, protected
+slots and copy retirement follow the measured transition. Check one-time
+preparation after the first streamed token, no preparation on capped short
+requests, and audited install, restore, cancellation and successive requests
+before scoring speed. Compare three independent
 pairs in stock/lazy, lazy/stock, stock/lazy order using the original 96K code
 and prose bodies, with the same decode-clock endpoint on both arms. For each
 workload require matched prefill work, median paired prompt and TTFT ratios
 at most one, two decode wins and a geometric mean decode ratio above one.
 Run after the owned 96K scalar KV comparison has closed. Build and runtime
-evidence is pending.
+evidence is pending. Physical last-slot and live RESTORE qualification follow
+the speed screen. [Build](../bench/dflash2_decode_phase_placement_build.py)
+· [Admission](../bench/dflash2_decode_phase_placement_check.py)
+· [Timing](../bench/dflash2_decode_phase_placement_speed.py).
 
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and
