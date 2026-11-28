@@ -32,16 +32,24 @@ def build_inputs(revision):
     reference = validate.committed(bank.RESULT, ('dflash2_prefill_ple_horizon_cache_v1',))
     digest = bank.signature(retained)
     require(wait.retained.closed(archived, 'built') and early.builder.compact(archived) == retained
-            and archived['native_source_commit'] == PREIMAGE
+            and archived['source_commit'] == archived['native_source_commit'] == PREIMAGE
             and wait.retained.closed(reference, 'closed')
             and reference['native_source_commit'] == PREIMAGE
             and reference['native_build_sha256'] == digest
             and reference['binary'] == archived['binaries']['strata']
             and reference['decision']['warm_cache_advances'],
             'recover the exact measured whole-window PLE baseline')
-    original = grouped.build_context().check(archived)
+    original_context = grouped.build_context()
+    baseline = original_context.inputs(PREIMAGE)
+
+    def checked_baseline(revision):
+        require(revision == PREIMAGE, 'the retained build must use the checked source projection')
+        return baseline
+
+    original_context.inputs = checked_baseline
+    original = original_context.check(archived)
     old_source = archived['source_files']
-    fields, baseline_payload, _, _ = grouped.build_inputs(PREIMAGE)
+    fields, baseline_payload, _, _ = baseline
     require(fields['source_files'] == old_source and bank.stage.hashed(baseline_payload) == old_source
             and set(CHANGED_INPUTS) <= old_source.keys(), 'recover the recorded PLE source projection')
     changed_paths = early.source.git(bank.P, 'diff', '--no-renames', '--name-only',
