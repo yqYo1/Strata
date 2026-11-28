@@ -12429,9 +12429,11 @@ publication order and draining accepted I/O on cancellation. Its three
 native and fixture preimages match the retained build at `be65a4811`.
 All 1,333 retained source hashes recover from Git: 1,320 blobs at
 `8f539f82e`, one at `9cba62818` and 12 at `be65a4811`. The current
-verification controller at `1171bb645` uses this projection for admission
+verification controller at `9b3b090d3` uses this projection for admission
 and materialization. Its source-only check verifies 1,333 candidate hashes,
-with exactly the three reader and fixture inputs changed. Full build
+with exactly the three reader and fixture inputs changed. The saved build
+recipe check preserves the compiler, all 11 targets and runtime controls.
+Only the source, output, temporary and cache paths change. Full build
 admission remains pending.
 After the active placement comparison releases the workstation, build
 the candidate and check host cancellation, native STOP and direct-writer
@@ -12583,6 +12585,16 @@ TTFT for both workloads, so the median preservation gates cannot pass
 with three pairs. Code decode ratios are 1.427 and 0.673. Prose ratios are
 1.051 and 0.803. Complete the original order to quantify the placement
 effect and within-arm spread before choosing the next decode intervention.
+
+The placement build at `398d6480b` differs from the grouped native source
+only in `src/program/generate.cpp`. The recovery check matches 1,333 source
+hashes, 283 project compiler-input hashes and the executable hash against
+the final build receipt. The copy-failure audit applies to the alternate
+placement path. Keep the build and child ref through the final comparison.
+Before retiring either, preserve `398d6480b` and the build recipe at
+`78c3b56a18` in the pushed primary history and verify the remaining build
+input identities. The later stock clock diagnostic can rebuild from those
+inputs after prefill lookahead validation.
 
 The second blend code request has the same body, output and reasoning hashes
 as the first blend, with 3,135 generated tokens, 2,138/2,230 accepted/offered
