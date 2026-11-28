@@ -12329,11 +12329,23 @@ over sorted relative paths, byte counts and hashes in compact JSON.
 The preserved `record.json` still has SHA-256
 `0cc9539f3d02fd08e5e284400bf30be6db7422a2672eaae49f20ee7e7e6cb70f`
 and both retained executable hashes and sizes match. The primary build
-serves as the fallback and decode reference. The phase-cache build remains
-for residual attribution and DFlash2 handoff. The grouped reader remains
-for the clean whole-request comparison with and without the dedicated
-prefill cache. Review this third generation when that comparison closes
-or fails a gate, before commissioning any new build.
+serves as the fallback and decode reference. The grouped reader serves as
+the measured whole-request reference for the next decode placement candidate.
+
+The older `dflash2-prefill-ple-phase-cache-native-v1` build retired after the
+whole-request comparison closed. Its 1,329 original source files, compiler
+and link inputs, 139 objects, and 11 executable identities matched the sealed
+build at `9cba62818`, reachable from published `1b4d24c54`. Rejecting reads
+of its installed payload still admitted the decode placement build inputs
+and the whole-request baseline through the sealed receipt. The original
+phase-specific residual and handoff controllers remain recoverable from Git.
+
+Retired `build`, `cache`, `owned`, `ownership.json`, `source`, `tmp` and the
+closed host fixture payload. The 1,530 files totaled 224,077,787 bytes.
+The inventory SHA-256 is
+`bd0d870ae1238b2ef5ae0c099a37ae152750300819deb54ef7862c24668cd21a`
+over sorted paths, byte counts, hashes and file kinds. The native and host
+receipts are byte-identical. Both retained engine hashes match after cleanup.
 
 With the observed miss sets held fixed, coalescing by record within each
 ticket removes 14.3% of the first prose request's logical record touches.
