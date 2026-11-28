@@ -12442,22 +12442,26 @@ parity and draining accepted reads on cancellation. The same-build native
 STOP check at `9ed898f07` cancels after the first DirectFile submission,
 commits zero prompt or output tokens, and reproduces both surrounding short
 requests on the same server. Validation is quiet and there is no fresh Xe
-fault. The whole-window direct-writer check is next. Its controller at
-`b5b14fbf0` checks the recorded expert profile against committed worktree
-bytes and preserves the original native argument. The changed controller
-is absent from the native source, compiler and build-control fingerprints.
+fault. The direct-writer check at `e06587fd0` passes the 82 / 122881 / 82
+request sequence on the same build. The long request consumes all 15
+chunks and issues 16 lookahead reads. Outputs, active state, taps and work
+match the qualified reference. Final model asset checks pass and no new
+Xe fault is recorded. The controller at `b5b14fbf0` checks the recorded
+expert profile against committed worktree bytes and preserves the original
+native argument. It is outside the native source, compiler and build
+fingerprints.
 
 The candidate's build and native parity checks still hash the retained
 primary engine at `968e71988`, and timing checks the grouped engine at
 `be65a4811`. The primary engine's original build receipt at `0ab86d36b`
 matches its recipe and executable metadata. All 1,327 source hashes and
-280 project compiler-input hashes match the pushed source. Keep both
-references for this comparison. Retire the separate placement generation
-after its result and source-recovery checks before admitting the temporary
-third generation for lookahead. Check host cancellation, native STOP and
-direct-writer parity before the two opposite-order timing pairs. Review
-the candidate, its verification branch and the retained generations at the
-first failed gate or comparison closure.
+280 project compiler-input hashes match the pushed source. The comparison
+retains those two references and the lookahead candidate after retirement
+of the separate placement generation. The two opposite-order timing pairs use
+118,785-token technical prose with zero reused tokens and the same
+executable. Change only the lookahead setting. Review the candidate, its
+verification branch and the retained generations at the first failed gate
+or comparison closure.
 
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
