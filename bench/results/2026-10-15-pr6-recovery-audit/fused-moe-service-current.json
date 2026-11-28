@@ -786850,13 +786850,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "complete": false,
     "passed": false,
     "ownership_closed": true,
     "scope": "Same prefill and decode by default. An opt-in decode placement change uses the existing per-layer stock cache.",
     "retention": "Keep for the named model admission, cancellation and paired placement timings.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-layer-placement-native-v1/build/CMakeCache.txt": "10e8a103061ac542e9b8a5cb27e314345fd298c7bd4388a4bdbd0a89f42911f9",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-layer-placement-native-v1/build/build.ninja": "5624177a4399da7531bdaa6aaba9ad2c150b0ff42222b241f6c7933e7ef3cdff",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-layer-placement-native-v1/build/compile_commands.json": "bf3c9644269ae07c7e58449671d1017e6a112b7da23d73c16b3e4d484455f9bb",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-layer-placement-native-v1/build/CMakeFiles/rules.ninja": "a947fd57e9feee8fa54786464e98c5d31b879312eb9f7ff3caca325f2f1e0849"
+    },
     "controller_sources": {
       "files": 548,
       "sha256": "030c496621369277a26c95260e0bfdd30c3514585e242549322b9db95966c9e4"
