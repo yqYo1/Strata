@@ -12433,11 +12433,16 @@ verification controller at `9b3b090d3` uses this projection for admission
 and materialization. Its source-only check verifies 1,333 candidate hashes,
 with exactly the three reader and fixture inputs changed. The saved build
 recipe check preserves the compiler, all 11 targets and runtime controls.
-Only the source, output, temporary and cache paths change. Full build
-admission remains pending. The host fixture at `0123d09be` adds three
-chunks with 17 independent records each. It checks the 16-read limit at
-both publication boundaries, complete ordered output and the same packed
-bytes. Execution of the added case is pending.
+Only the source, output, temporary and cache paths change. The coherent
+build at `247661e70` completes with 139 fresh objects and 11 verified
+executables. The host planner and DirectFile checks close at `bfd022a98`.
+The reader fixture passes three chunks with 17 independent records each,
+the 16-read cap at both publication boundaries, ordered output, byte
+parity and draining accepted reads on cancellation. The same-build native
+STOP and direct-writer checks remain next. Their controller at `b5b14fbf0`
+checks the recorded expert profile against committed worktree bytes and
+preserves the original native argument. The changed controller is absent
+from the native source, compiler and build-control fingerprints.
 
 The candidate's build and native parity checks still hash the retained
 primary engine at `968e71988`, and timing checks the grouped engine at
