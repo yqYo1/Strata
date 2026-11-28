@@ -12427,6 +12427,10 @@ and whole-request horizon fixed. It can submit at most 16 reads for the
 next chunk before the current publication callback, while preserving
 publication order and draining accepted I/O on cancellation. Its three
 native and fixture preimages match the retained build at `be65a4811`.
+All 1,333 retained source hashes recover from Git: 1,320 blobs at
+`8f539f82e`, one at `9cba62818` and 12 at `be65a4811`. The current
+verification controller at `8e778be39` reuses the original source projection
+for admission and materialization. Full build admission remains pending.
 After the active placement comparison releases the workstation, build
 the candidate and check host cancellation, native STOP and direct-writer
 parity before the two opposite-order timing pairs. Review the candidate
