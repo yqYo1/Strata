@@ -12543,9 +12543,12 @@ KV reads. Client first-output to completion grows from 184.208 to 304.649 s.
 The interval from completed installation to the start of restoration grows
 from 181.159 to 300.696 s, accounting for 119.537 of the additional 120.441 s.
 The requested transfer is 2,010,419,200 bytes per transition in both runs.
-This locates the spread in the sustained decode interval. Use matched caller
-clocks to separate draft, verify and commit, with stock and blend comparisons
-evaluated separately. The second process is still open at this observation.
+The second process also completes the prose request with the same output,
+reasoning, verifier work and KV reads as the first. Between the two prose
+runs, client decode grows by 201.686 s, with 200.456 s between installation
+completion and restoration start. Both processes pass the postconditions
+with no fresh Xe fault. Use matched caller clocks to separate draft, verify
+and commit, with stock and blend comparisons evaluated separately.
 
 Replay of the suffix of the historical 33K prose capture at `b28a9372b`
 holds the target routes, layer slot counts and expert formats fixed. The
