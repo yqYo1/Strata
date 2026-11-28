@@ -12463,6 +12463,18 @@ executable. Change only the lookahead setting. Review the candidate, its
 verification branch and the retained generations at the first failed gate
 or comparison closure.
 
+The first timing pair closes at `ba7a58235` with matched input hashes,
+token counts, native work and no new Xe fault. The lookahead requests issue
+224, 185 and 224 early reads. First prefill grows from 141.853 to 144.894
+seconds, and first TTFT grows from 142.135 to 145.202 seconds. The median
+later prefill and TTFT improve by 0.63% and 0.62%. This pair misses the
+required first-request gain. Complete the reverse pair to characterize
+spread and the later-request effect. The next attribution can measure
+worker lease wait, caller exposure and upload-retirement wait on the same
+monotonic clock. The prepared observer's source preimage matches both
+retained record-window builds. Keep its diagnostic output separate from
+the clean speed measurements.
+
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
 2.431–2.495 seconds at fixed remaining work. Holding that remainder and
