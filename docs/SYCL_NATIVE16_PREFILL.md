@@ -12434,11 +12434,22 @@ and materialization. Its source-only check verifies 1,333 candidate hashes,
 with exactly the three reader and fixture inputs changed. The saved build
 recipe check preserves the compiler, all 11 targets and runtime controls.
 Only the source, output, temporary and cache paths change. Full build
-admission remains pending.
-After the active placement comparison releases the workstation, build
-the candidate and check host cancellation, native STOP and direct-writer
-parity before the two opposite-order timing pairs. Review the candidate
-and its verification branch after those results.
+admission remains pending. The host fixture at `0123d09be` adds three
+chunks with 17 independent records each. It checks the 16-read limit at
+both publication boundaries, complete ordered output and the same packed
+bytes. Execution of the added case is pending.
+
+The candidate's build and native parity checks still hash the retained
+primary engine at `968e71988`, and timing checks the grouped engine at
+`be65a4811`. The primary engine's original build receipt at `0ab86d36b`
+matches its recipe and executable metadata. All 1,327 source hashes and
+280 project compiler-input hashes match the pushed source. Keep both
+references for this comparison. Retire the separate placement generation
+after its result and source-recovery checks before admitting the temporary
+third generation for lookahead. Check host cancellation, native STOP and
+direct-writer parity before the two opposite-order timing pairs. Review
+the candidate, its verification branch and the retained generations at the
+first failed gate or comparison closure.
 
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
