@@ -42,6 +42,16 @@ def source_projection(revision, baseline, source_files):
     return baseline | candidate, source_files | bank.stage.hashed(candidate)
 
 
+def relocate_recipe(recipe):
+    old_root, new_root = str(grouped.BUILD_ROOT), str(ROOT)
+    configure = [arg.replace(old_root, new_root) for arg in recipe['configure']]
+    require(recipe['targets'] == early.base_build.primary.TARGETS
+            and configure[2:5] == [str(TREE), '-B', str(ROOT / 'build')],
+            'relocate only the original source, build and private cache paths')
+    environment = {k: v.replace(old_root, new_root) for k, v in recipe['environment'].items()}
+    return dict(configure=configure, targets=recipe['targets'], environment=environment)
+
+
 def build_inputs(revision):
     archived = bank.previous.read(grouped.BUILD_ROOT / 'record.json')
     retained = validate.committed(bank.RESULT, (grouped.BUILD_KEY,))
@@ -75,13 +85,6 @@ def build_inputs(revision):
             and bank.stage.hashed(dict(early.source.blobs(bank.P, revision, controls))) == controls,
             'commit the actual build and timing helpers before materializing the candidate')
 
-    recipe = archived['recipe']
-    old_root, new_root = str(grouped.BUILD_ROOT), str(ROOT)
-    configure = [arg.replace(old_root, new_root) for arg in recipe['configure']]
-    require(recipe['targets'] == early.base_build.primary.TARGETS
-            and configure[2:5] == [str(TREE), '-B', str(ROOT / 'build')],
-            'relocate only the original source, build and private cache paths')
-    environment = {k: v.replace(old_root, new_root) for k, v in recipe['environment'].items()}
     prior_fields = ('native_base_commit', 'foundation', 'external_inputs', 'build_tools',
                     'driver', 'base_binary', 'base_build_sha256')
     fields = {key: archived[key] for key in prior_fields}
@@ -91,7 +94,7 @@ def build_inputs(revision):
         controller_sources=controls, whole_window_build_sha256=digest,
         whole_window_timing_sha256=bank.signature(reference),
         rebuilt_object_paths_sha256=bank.signature(object_paths(archived, grouped.BUILD_ROOT)),
-        recipe=dict(configure=configure, targets=recipe['targets'], environment=environment))
+        recipe=relocate_recipe(archived['recipe']))
     return fields, payload, original, archived
 
 
