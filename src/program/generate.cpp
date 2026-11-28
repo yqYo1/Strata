@@ -7190,6 +7190,11 @@ int main(int argc, char** argv) {
             } cpu_census_detach{drive.d, cpu_census.get()};
             double dt_run = 0, dt_commit = 0, dt_draft = 0;
             int64_t dec_windows = 0, dec_T = 0;
+#ifdef STRATA_ENABLE_SYCL
+            // Attribute completed DFlash2 work to the actual target width.
+            // The final bucket covers widths outside the spec-four comparison.
+            std::array<int64_t, 5> decode_placement_widths{};
+#endif
             const int64_t decode_hits0 = drive.d.cache_hits;
             // CS-T: the RAM and file tiers of this request (the mmap source; 0 with the arena)
             const int64_t ram0 = src.ram_reads(), files0 = src.file_reads();
@@ -7356,6 +7361,12 @@ int main(int argc, char** argv) {
                     auto msd = [](Clock::time_point a0, Clock::time_point b0) { return std::chrono::duration<double, std::milli>(b0 - a0).count(); };
                     dt_run += msd(tw0, tw1); dt_commit += msd(tw1, tw2); dt_draft += msd(tw2, tw3);
                     ++dec_windows; dec_T += T;
+#ifdef STRATA_ENABLE_SYCL
+                    if (decode_phase_clock) {
+                        const size_t width_bucket = (T >= 1 && T <= 4) ? size_t(T - 1) : 4;
+                        ++decode_placement_widths[width_bucket];
+                    }
+#endif
                 }
                 if (adapt_thr.joinable()) adapt_thr.join();
                 if (!adapt_ok) {
@@ -7392,8 +7403,12 @@ int main(int argc, char** argv) {
             }
             if (decode_phase_clock) {
                 decode_ms = std::chrono::duration<double, std::milli>(Clock::now() - d0).count();
-                std::fprintf(stderr, "strata decode placement work: windows=%lld verified_rows=%lld\n",
-                             (long long) dec_windows, (long long) dec_T);
+                std::fprintf(stderr, "strata decode placement work: windows=%lld verified_rows=%lld "
+                             "w1=%lld w2=%lld w3=%lld w4=%lld other=%lld\n",
+                             (long long) dec_windows, (long long) dec_T,
+                             (long long) decode_placement_widths[0], (long long) decode_placement_widths[1],
+                             (long long) decode_placement_widths[2], (long long) decode_placement_widths[3],
+                             (long long) decode_placement_widths[4]);
             }
             decode_service.finish(!cancelled && std::strcmp(finish, "cancel") != 0);
 #endif
