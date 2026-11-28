@@ -12509,6 +12509,16 @@ compute wait for code, and 3.895 ms and 8.714 ms for prose. Investigate the
 final graph span and caller delays with the existing bounded T4 segment
 observer. The narrower graph widths need their own timing evidence.
 
+The first stock process in the placement comparison closes at `b5e69d6e0`.
+With matching input, generated and draft counts, and CPU expert work, code
+decode takes 269.798 seconds versus 206.847–212.948 seconds in the previous
+stock cohort. The final commit wait falls inside the placement timer and
+follows the archived native timing interval. The client interval
+from first output to request completion also grows from 205.513–211.642 to
+268.359 seconds. Use paired candidate clock-on/off runs and a reference repeat
+after the placement campaign to separate instrumentation behavior and machine
+conditions. The number above is one independent current process.
+
 The dedicated-cache arms of the alternating-corpus comparison give two
 distinct first-use budgets. Both use the same executable and 118,785 fresh
 tokens. On the process's first long request, C++ has 120.857–121.064 s
