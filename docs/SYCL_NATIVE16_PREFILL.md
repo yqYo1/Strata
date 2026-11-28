@@ -12455,6 +12455,13 @@ fault.
 | Two chunks | 588.5–604.1 | 196.878–202.173 | 795.9–836.0 |
 | Whole request | 846.6–852.6 | 139.585–140.555 | 967.0–985.0 |
 
+These 118,785-token requests use the technical-prose body `8aca834d`.
+The clean early-issue cohort at 964.0–973.4 tok/s starts with the default
+benchmark body `530c9df2`. On the technical-prose body, the earlier
+record-observed reader processes give 515.6 and 526.4 tok/s. Keep these
+corpora as separate comparisons. Use the ordinary-cache whole-request
+route to measure lookahead and any remaining caller costs on prose.
+
 Whole-request grouping cuts first-prefill time by 28.6% and 31.0%
 in forward and reverse order. The revisit medians fall by 16.3% and
 18.1%. The fastest revisit needs 1.807 s less to reach 1,000 tok/s.
