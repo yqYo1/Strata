@@ -2729,6 +2729,12 @@ int main(int argc, char** argv) {
     const char* decode_phase_audit_flag = std::getenv("STRATA_SYCL_DFLASH2_DECODE_PHASE_AUDIT");
     const bool decode_phase_audit = decode_phase_profile && decode_phase_audit_flag &&
                                     std::strcmp(decode_phase_audit_flag, "1") == 0;
+    const char* decode_phase_copy_failure = std::getenv("STRATA_SYCL_DFLASH2_DECODE_PHASE_TEST_COPY_FAILURE");
+    if (decode_phase_copy_failure &&
+        (std::strcmp(decode_phase_copy_failure, "1") != 0 || !decode_phase_audit || refill_blocking())) {
+        std::fprintf(stderr, "strata serve: decode placement copy failure test requires audited queued copies\n");
+        return 2;
+    }
     const char* decode_phase_clock_flag = std::getenv("STRATA_SYCL_DFLASH2_DECODE_PHASE_CLOCK");
     const bool decode_phase_clock = use_df2 && (decode_phase_profile ||
         (decode_phase_clock_flag && std::strcmp(decode_phase_clock_flag, "1") == 0));
@@ -5565,10 +5571,50 @@ int main(int argc, char** argv) {
                 retire_decode_placement_device();
                 return false;
             };
+            auto audit_map = [&](const std::vector<int32_t>& expected) {
+                if (host_res != expected) {
+                    e = "decode placement audit found a mismatched host residency map";
+                    return false;
+                }
+                for (size_t i = 0; i < expected.size(); ++i) {
+                    if (xcache.slot_of(int64_t(i) / g.n_expert, int64_t(i) % g.n_expert) != expected[i]) {
+                        e = "decode placement audit found a mismatched callback residency map";
+                        return false;
+                    }
+                }
+                std::vector<int32_t> device_map(expected.size());
+                if (cudaMemcpy(device_map.data(), d_res, device_map.size() * sizeof(int32_t),
+                               cudaMemcpyDeviceToHost) != cudaSuccess) {
+                    retire_decode_placement_device();
+                    e = "decode placement audit could not read the device residency map";
+                    return false;
+                }
+                if (device_map != expected) {
+                    e = "decode placement audit found a mismatched device residency map";
+                    return false;
+                }
+                return true;
+            };
+            auto audit_slot = [&](const DecodePlacementSlot& entry) {
+                std::vector<uint8_t> payload(size_t(entry.bytes));
+                if (cudaMemcpy(payload.data(), xcache.device_slot(entry.slot), payload.size(),
+                               cudaMemcpyDeviceToHost) != cudaSuccess) {
+                    retire_decode_placement_device();
+                    e = "decode placement audit could not read a changed slot";
+                    return false;
+                }
+                const auto* expected = to_blend ? entry.blend : entry.stock;
+                if (std::memcmp(payload.data(), expected, payload.size()) != 0) {
+                    e = "decode placement audit found an incorrect slot payload";
+                    return false;
+                }
+                return true;
+            };
             if (!publish(decode_placement_mask)) return false;
             const bool blocking = refill_blocking();
+            const bool stop_after_copy = to_blend && decode_phase_copy_failure;
             uint64_t copied_bytes = 0;
-            bool copied = true;
+            bool copied = true, injected = false;
             for (const auto& entry : decode_placement_slots) {
                 const auto* source = to_blend ? entry.blend : entry.stock;
                 if (!(blocking ? xcache.fill_slot_blocking(entry.slot, source, e, entry.bytes)
@@ -5577,36 +5623,29 @@ int main(int argc, char** argv) {
                     break;
                 }
                 copied_bytes += uint64_t(entry.bytes);
+                if (stop_after_copy) {
+                    injected = true;
+                    break;
+                }
             }
             std::string drain_error;
             if (!xcache.sync_queued(drain_error))
                 strata::sycl_backend::cleanup_fail_stop("decode placement copy retirement failed");
+            if (injected) {
+                // Leave every changed slot masked when one of them owns the
+                // new bytes. The caller reports the error and exits serving.
+                const auto& first = decode_placement_slots.front();
+                if (!audit_map(decode_placement_mask) || !audit_slot(first)) return false;
+                std::fprintf(stderr, "strata decode placement copy failure test: emitted=%lld "
+                                     "queued=1 first_slot=%d h2d_bytes=%llu drained=1 masked=1\n",
+                             (long long) emitted, first.slot, (unsigned long long) copied_bytes);
+                e = "decode placement test: stopped after one queued copy";
+                return false;
+            }
             if (!copied || !publish(next)) return false;
             if (decode_phase_audit) {
-                std::vector<int32_t> device_map(next.size());
-                if (cudaMemcpy(device_map.data(), d_res, device_map.size() * sizeof(int32_t),
-                               cudaMemcpyDeviceToHost) != cudaSuccess) {
-                    retire_decode_placement_device();
-                    e = "decode placement audit could not read the device residency map";
-                    return false;
-                }
-                if (device_map != next) {
-                    e = "decode placement audit found a mismatched device residency map";
-                    return false;
-                }
-                for (const auto* entry : {&decode_placement_slots.front(), &decode_placement_slots.back()}) {
-                    std::vector<uint8_t> payload(size_t(entry->bytes));
-                    if (cudaMemcpy(payload.data(), xcache.device_slot(entry->slot), payload.size(),
-                                   cudaMemcpyDeviceToHost) != cudaSuccess) {
-                        retire_decode_placement_device();
-                        e = "decode placement audit could not read a changed slot";
-                        return false;
-                    }
-                    if (std::memcmp(payload.data(), to_blend ? entry->blend : entry->stock, payload.size()) != 0) {
-                        e = "decode placement audit found an incorrect slot payload";
-                        return false;
-                    }
-                }
+                if (!audit_map(next) || !audit_slot(decode_placement_slots.front()) ||
+                    !audit_slot(decode_placement_slots.back())) return false;
             }
             const auto end = Clock::now();
             const auto start_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(start.time_since_epoch());
