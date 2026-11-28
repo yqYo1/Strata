@@ -12440,9 +12440,14 @@ and its verification branch after those results.
 
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
-2.431–2.495 seconds at fixed remaining work. The first-revisit job count
-is 86,721 in both whole-request runs, with 6.024 and 9.880 seconds of
-exposed wait. Retain this variation when selecting a storage scheduler.
+2.431–2.495 seconds at fixed remaining work. Holding that remainder and
+the first-chunk wait fixed, eliminating all later exposed wait still
+leaves 4.875 and 5.156 seconds above the target. The first-revisit job
+count is 86,721 in both runs, with 6.024 and 9.880 seconds of exposed wait.
+The first-use remainder is 5.788–5.875 seconds longer than the subsequent
+median outside PLE wait. Those requests use distinct bodies. A repeat-body
+diagnostic should require the same request hash and zero native KV reuse
+to separate body variation from first use.
 
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
