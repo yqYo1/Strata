@@ -12415,9 +12415,12 @@ The first chunk's exposed wait differs by less than half a second within
 each pair. In the whole-request producer, cache lookup, record planning and
 file setup together take 0.126–0.132 seconds before first-chunk readiness
 at 5.520–5.757 seconds. Prioritize the following read and publication
-interval in any first-chunk experiment. These counters cover the shared pool.
-Estimating drive bandwidth and isolating concurrent traffic require separate
-measurements.
+interval in any first-chunk experiment. Of the exposed first-request wait,
+15.212 and 15.720 seconds occur after chunk 1. Chunks 2–4 account for 9.603
+and 9.927 seconds of that wait. Compare bounded read lookahead with the
+same executable, cache and horizon, and retain the per-chunk publication
+and consumer clocks to see whether waiting moves between chunks. The
+shared-pool counters alone cannot isolate drive bandwidth or concurrent traffic.
 
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
