@@ -12412,8 +12412,12 @@ drop from 730,279 to 215,616. Reader-requested bytes rise from 12.98 to 16.84 GB
 shared ZFS direct counter drops from about 95.85 to 28.39 GB. Exposed PLE
 wait accounts for almost all the observed first-use improvement.
 The first chunk's exposed wait differs by less than half a second within
-each pair. These counters cover the shared pool. Estimating drive
-bandwidth and isolating concurrent traffic require separate measurements.
+each pair. In the whole-request producer, cache lookup, record planning and
+file setup together take 0.126–0.132 seconds before first-chunk readiness
+at 5.520–5.757 seconds. Prioritize the following read and publication
+interval in any first-chunk experiment. These counters cover the shared pool.
+Estimating drive bandwidth and isolating concurrent traffic require separate
+measurements.
 
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
@@ -12676,6 +12680,16 @@ early arm's clean median gap of 3.978 seconds, removing that whole observed
 wait would still leave about 0.301 seconds. The paired measurements support
 testing the 16 versus 32 worker setting with early issue fixed. Per-ticket
 counts remain necessary to estimate the benefit of grouping.
+
+Keeping each observed early prompt and its own wait together leaves
+117.959 and 118.014 seconds outside PLE wait. Those two observed prompts
+could spend 0.826 and 0.771 seconds in exposed wait at 1,000 tok/s, requiring
+75.7% and 80.5% reductions with their other intervals fixed. Across all
+combinations of the separate clean gaps and observed early waits, the
+remaining gap ranges from -0.713 to +1.034 seconds. This is an empirical
+spread across unpaired runs. First-use observer overhead remains unknown.
+Use same-request host and PLE partitions to choose whether to specialize
+the first record window or reduce other cold caller costs.
 
 The [worker comparison](https://github.com/yqYo1/Strata/commit/43dbd222110525b3066b8430bc1a8cb1546f1b09)
 closes four processes and 12 fresh 118,785-token requests with normal exits,
