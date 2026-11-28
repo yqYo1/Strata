@@ -12429,8 +12429,10 @@ publication order and draining accepted I/O on cancellation. Its three
 native and fixture preimages match the retained build at `be65a4811`.
 All 1,333 retained source hashes recover from Git: 1,320 blobs at
 `8f539f82e`, one at `9cba62818` and 12 at `be65a4811`. The current
-verification controller at `8e778be39` reuses the original source projection
-for admission and materialization. Full build admission remains pending.
+verification controller at `1171bb645` uses this projection for admission
+and materialization. Its source-only check verifies 1,333 candidate hashes,
+with exactly the three reader and fixture inputs changed. Full build
+admission remains pending.
 After the active placement comparison releases the workstation, build
 the candidate and check host cancellation, native STOP and direct-writer
 parity before the two opposite-order timing pairs. Review the candidate
