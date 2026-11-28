@@ -12499,6 +12499,16 @@ rows in the clock sample. Even at that yield, 70 tok/s requires 45.65 and
 changes that preserve the offered widths. Wider or fewer verification calls
 need new measurements of both yield and per-window cost.
 
+For prose, granting the entire CPU expert run as wall-time savings leaves
+97.61 ms per window, or 17.05 tok/s at the observed yield. Granting both that
+interval and the preceding GPU-reach waits leaves 30.15 ms. Even accepting
+every existing offer at that duration would yield 64.33 tok/s. These bounds
+hold the other intervals fixed. The disjoint caller ledger records 49 graph
+submissions per window, with 4.785 ms of submit time and 7.226 ms of final
+compute wait for code, and 3.895 ms and 8.714 ms for prose. Investigate the
+final graph span and caller delays with the existing bounded T4 segment
+observer. The narrower graph widths need their own timing evidence.
+
 The dedicated-cache arms of the alternating-corpus comparison give two
 distinct first-use budgets. Both use the same executable and 118,785 fresh
 tokens. On the process's first long request, C++ has 120.857–121.064 s
