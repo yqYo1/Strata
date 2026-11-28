@@ -790786,9 +790786,9 @@
       "cancel": "b058e4de551182b958f1e119797cd797ec125f3a43ba7637d7de376e35e351e0",
       "direct": "aa94d3fd6e43a47483f029328727242e5e735150997d339de18a3d4a6836860b"
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "e06587fd0d3c400774f22a00ea4e2d5e04d2122d",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -791006,6 +791006,16 @@
       "stop": "Stop on a changed source, build, workload, dispatch or model work, unclosed ownership, runtime validation failure or fresh Xe fault.",
       "fresh_kv_tokens": 0
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 838,
       "sha256": "592f90c8c70c40aa71cf50eb57d948e7d4c805016b3036f7f79ce423a182fd7a"
