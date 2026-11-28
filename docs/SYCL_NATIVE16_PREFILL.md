@@ -12422,6 +12422,16 @@ same executable, cache and horizon, and retain the per-chunk publication
 and consumer clocks to see whether waiting moves between chunks. The
 shared-pool counters alone cannot isolate drive bandwidth or concurrent traffic.
 
+The isolated reader candidate at `a65bca574` keeps the ordinary cache
+and whole-request horizon fixed. It can submit at most 16 reads for the
+next chunk before the current publication callback, while preserving
+publication order and draining accepted I/O on cancellation. Its three
+native and fixture preimages match the retained build at `be65a4811`.
+After the active placement comparison releases the workstation, build
+the candidate and check host cancellation, native STOP and direct-writer
+parity before the two opposite-order timing pairs. Review the candidate
+and its verification branch after those results.
+
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
 2.431–2.495 seconds at fixed remaining work. The first-revisit job count
