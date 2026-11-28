@@ -12615,10 +12615,21 @@ files. Its configure and environment relocation, 139 object paths, 11
 targets, external-input manifest and both generated profile hashes match
 the archived inputs. The copy-failure audit applies to the alternate
 placement path.
-Before retiring either, preserve `398d6480b` and the build recipe at
-`78c3b56a18` in the pushed primary history and verify the remaining build
-input identities. The later stock clock diagnostic can rebuild from those
-inputs after prefill lookahead validation.
+The full build checker has verified the final 139 objects and 11 executable
+identities. Both `398d6480b` and the build recipe at `78c3b56a18` are reachable
+from pushed primary `868891308`. The stock clock diagnostic is deferred
+until after prefill lookahead. It will need a fresh generation from the
+original source and recipe, with its executable admitted before timing.
+
+Retired the closed comparison and its unused build under the measurement
+lock. Hashes cover sorted relative paths, byte counts and file hashes in
+compact JSON. Both sealed `record.json` files and the two retained engine
+hashes match before and after retirement.
+
+| State directory | Retired paths | Files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-decode-layer-placement-native-v1` | `build`, `cache`, `owned`, `profiles`, `source`, `tmp`, `ownership.json` | 1531 | 224708427 | `0db355d557e76960eb22e6e2082d072265f12d44d96c51eae1152322b91ef148` |
+| `dflash2-decode-layer-placement-speed-v1` | `0` through `5`, `host` | 436 | 90779421 | `39ca1e998a1abc0552bafe1e70ea7d502c0cf115bc5bda7f0ab3435943de5637` |
 
 The second blend code request has the same body, output and reasoning hashes
 as the first blend, with 3,135 generated tokens, 2,138/2,230 accepted/offered
