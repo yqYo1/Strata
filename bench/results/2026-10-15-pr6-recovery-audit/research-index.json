@@ -42991,5 +42991,23 @@
     "consumer": "The pending first-use PLE queue/publisher observation and isolated lookahead A/B after current native qualification. Read-only preflight cannot access block issue/complete tracepoints at the current permissions.",
     "schedulable_now": false,
     "retention": "Keep this short decision and report for the named measurement. Retire opaque lifecycle metadata after integration."
+  },
+  "ple-openzfs-direct-read-attribution-20261129": {
+    "classification": "decision_support",
+    "source_revision": "93683571fafc10052838016b9710e7dc73f57927",
+    "native_source_revision": "be65a4811e953e3299dea61e802d09c59071f025",
+    "worker": "Orca gpt-6-luna medium",
+    "dispatch": "ctx_208069fd3ce8",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/ple-openzfs-direct-read-attribution-20261129/report.md",
+    "report_sha256": "2035f3687ad253b7e624d1fefe2383052a459c2ac942f2bc6f61f95d10834762",
+    "report_bytes": 6496,
+    "reviewer": "native gpt-6-luna max",
+    "review_sha256": "b143edc0d5946cfdf5e1d6eb0348dd2edae3728d55f47be3d72eafcc0929b31b",
+    "finding": "Linux task read_bytes accounts bio submissions. The measured OpenZFS direct counters are pool-wide DMU totals. PLE-attributed physical bytes remain unmeasured.",
+    "correction": "Treat io.stat availability as conditional. Label the worker timestamps pread entry and return. Reuse the existing publication comparison for those clocks.",
+    "consumer": "For storage attribution on the selected lookahead route, compare an active PLE read with a matched no-read control. Use only confirmed-readable counters, repeat negative controls to bound spread and interpret any separation as correlated activity.",
+    "schedulable_now": false,
+    "retention": "Keep the report and decision until the storage attribution comparison closes."
   }
 }

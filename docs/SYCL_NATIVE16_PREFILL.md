@@ -12439,10 +12439,13 @@ executables. The host planner and DirectFile checks close at `bfd022a98`.
 The reader fixture passes three chunks with 17 independent records each,
 the 16-read cap at both publication boundaries, ordered output, byte
 parity and draining accepted reads on cancellation. The same-build native
-STOP and direct-writer checks remain next. Their controller at `b5b14fbf0`
-checks the recorded expert profile against committed worktree bytes and
-preserves the original native argument. The changed controller is absent
-from the native source, compiler and build-control fingerprints.
+STOP check at `9ed898f07` cancels after the first DirectFile submission,
+commits zero prompt or output tokens, and reproduces both surrounding short
+requests on the same server. Validation is quiet and there is no fresh Xe
+fault. The whole-window direct-writer check is next. Its controller at
+`b5b14fbf0` checks the recorded expert profile against committed worktree
+bytes and preserves the original native argument. The changed controller
+is absent from the native source, compiler and build-control fingerprints.
 
 The candidate's build and native parity checks still hash the retained
 primary engine at `968e71988`, and timing checks the grouped engine at
