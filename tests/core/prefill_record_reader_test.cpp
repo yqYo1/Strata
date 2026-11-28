@@ -105,6 +105,54 @@ void check_ple_reader_window(const std::string& path, uint64_t table_offset, std
     require(!candidate.supports_prefill_record_window());
 }
 
+void check_bounded_record_lookahead(const std::filesystem::path& path, std::string& error) {
+    constexpr size_t chunks = 3;
+    constexpr uint32_t rows_per_chunk = 17;
+    constexpr uint32_t row_bytes = prefill_ple_page_bytes;
+    constexpr size_t lookahead_limit = 16;
+    constexpr size_t rows = chunks * rows_per_chunk;
+
+    // Give each row its own record so both chunk boundaries have more
+    // eligible reads than can be submitted before publication.
+    std::array<uint32_t, rows> ids{};
+    std::array<uint8_t, row_bytes> bytes{};
+    {
+        std::ofstream source(path, std::ios::binary);
+        require(source.good());
+        for (size_t row = 0; row < rows; ++row) {
+            ids[row] = static_cast<uint32_t>(row * (prefill_ple_record_bytes / row_bytes));
+            bytes.fill(static_cast<uint8_t>(row + 1));
+            source.seekp(static_cast<std::streamoff>(ids[row]) * row_bytes);
+            source.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+        }
+        require(source.good());
+    }
+    const auto plan = prefill_ple_record_plan(ids, {}, 0, ids.back() + 1,
+        std::filesystem::file_size(path), row_bytes, rows_per_chunk, 32 << 20);
+    require(plan.has_value() && plan->reads.size() == rows);
+
+    strata::platform::DirectFile file;
+    require(file.open(path.string(), error));
+    std::vector<uint8_t> packed(rows * row_bytes);
+    PrefillPleReadStats stats;
+    size_t published = 0;
+    require(prefill_ple_execute_record_plan(file, *plan, packed, row_bytes, rows_per_chunk, 32,
+        [&](size_t chunk) {
+            require(chunk == published++);
+            const size_t boundary_reads = published < chunks ? lookahead_limit : 0;
+            require(stats.issued == published * rows_per_chunk + boundary_reads);
+            require(stats.lookahead_reads == std::min(published, chunks - 1) * lookahead_limit);
+            for (size_t row = chunk * rows_per_chunk; row < published * rows_per_chunk; ++row) {
+                const auto start = packed.begin() + row * row_bytes;
+                require(std::all_of(start, start + row_bytes, [row](uint8_t value) { return value == row + 1; }));
+            }
+            return true;
+        }, [] { return false; }, stats, error, false, true));
+    require(file.is_open() && published == chunks && stats.issued == rows);
+    file.close();
+    require(std::filesystem::remove(path));
+}
+
 int main(int argc, char** argv) {
     require(argc == 2);
     const std::filesystem::path path = std::filesystem::path(argv[1]) / "ple-record-reader-fixture.bin";
@@ -251,5 +299,6 @@ int main(int argc, char** argv) {
     }
     check_ple_reader_window(held_path, table_offset, error);
     require(std::filesystem::remove(held_path));
+    check_bounded_record_lookahead(path, error);
     std::cout << "prefill PLE DirectFile read window checks passed\n";
 }
