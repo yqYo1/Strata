@@ -12544,6 +12544,15 @@ compute wait for code, and 3.895 ms and 8.714 ms for prose. Investigate the
 final graph span and caller delays with the existing bounded T4 segment
 observer. The narrower graph widths need their own timing evidence.
 
+The largest publication-through-completion median saving in the
+`dflash2_decode_combine_stock_v1` component result is 0.036 ms per
+replay for the copy-fused arm. Applying that measured saving at all 48
+layers and all T4 windows in the first stock process gives 1.12 seconds
+for code and 1.02 for prose, or 0.41% and 0.13% of their decode intervals.
+This extrapolation holds each measured component saving fixed. Prose
+uses 4,099 width-1 and width-2 windows of 5,366. Measure their actual
+share of verification time before choosing a narrow-width change.
+
 The first stock process in the placement comparison closes at `b5e69d6e0`.
 With matching input, generated and draft counts, and CPU expert work, code
 decode takes 269.798 seconds versus 206.847–212.948 seconds in the previous
