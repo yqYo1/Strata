@@ -12526,6 +12526,17 @@ from first output to request completion also grows from 205.513–211.642 to
 after the placement campaign to separate instrumentation behavior and machine
 conditions. The number above is one independent current process.
 
+The second blend code request has the same body, output and reasoning hashes
+as the first blend, with 3,135 generated tokens, 2,138/2,230 accepted/offered
+drafts, 999 verifier windows, 930,051 CPU expert jobs and the same reported
+KV reads. Client first-output to completion grows from 184.208 to 304.649 s.
+The interval from completed installation to the start of restoration grows
+from 181.159 to 300.696 s, accounting for 119.537 of the additional 120.441 s.
+The requested transfer is 2,010,419,200 bytes per transition in both runs.
+This locates the spread in the sustained decode interval. Use matched caller
+clocks to separate draft, verify and commit, with stock and blend comparisons
+evaluated separately. The second process is still open at this observation.
+
 Replay of the suffix of the historical 33K prose capture at `b28a9372b`
 holds the target routes, layer slot counts and expert formats fixed. The
 stock total reconciles to the selection record at `03d0b3cac`, with 2,581,636
