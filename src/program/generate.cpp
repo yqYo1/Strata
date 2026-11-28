@@ -2266,6 +2266,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "strata generate: --kv k8v4 does not support --kv-resident streaming (yet)\n");
         return 2;
     }
+    strata::core::qsa_set_kv_resident(o.kv_resident);
     // Prompt lookup (the suffix drafter, on by default): the MTP keeps its --spec windows and a lookup window may be
     // up to 2 tokens longer; the draft policy (strata/spec/draft_policy.hpp) takes one only where it pays. Code
     // edits +6-11%, ordinary text unchanged (bench/results/2026-09-27-spec). --suffix-draft 0 turns it off.
@@ -2650,31 +2651,6 @@ int main(int argc, char** argv) {
                              rope_cfg.type == RST::YaRN ? "YaRN" : "--yarn-attn-factor", rope_cfg.mscale());
         }
     }
-    auto kv_resident_floor = strata::core::QsaKvResidentFloor::standard;
-#ifdef STRATA_ENABLE_SYCL
-    if (const char* trial = std::getenv("STRATA_SYCL_DFLASH2_KV_12288"); trial && std::strcmp(trial, "0") != 0) {
-        if (std::strcmp(trial, "1") != 0) {
-            std::fprintf(stderr, "strata generate: STRATA_SYCL_DFLASH2_KV_12288 must be 0 or 1\n");
-            return 2;
-        }
-        const char* coalesced = std::getenv("STRATA_SYCL_DECODE_KV_COALESCED");
-        if (!use_df2 || !native_pack || multi_gpu || !o.no_token_graph || o.gpu_only_full ||
-            o.kv != "int8" || o.spec != 4 || o.max_context != 262144 ||
-            o.kv_resident != strata::core::kDflash2Spec4TrialKvCells ||
-            g.n_head_kv != 2 || g.head_dim != 256 || g.n_qsa_layers() != 12 ||
-            std::getenv("STRATA_KV_MAIN_OFF") || (coalesced && std::strcmp(coalesced, "0") != 0)) {
-            std::fprintf(stderr, "strata generate: STRATA_SYCL_DFLASH2_KV_12288 requires single-device native "
-                                 "DFlash2 spec4, int8 KV, scalar KV resolve, no token graphs, and "
-                                 "--max-context 262144 --kv-resident 12288\n");
-            return 2;
-        }
-        // The exact block selector needs at most 2056 pages for four queries.
-        // A token-wise fallback issues one selection of at most 2051 cells.
-        // The long-prefill identity stage and full host mirror keep their extent.
-        kv_resident_floor = strata::core::QsaKvResidentFloor::dflash2_spec4_trial;
-    }
-#endif
-    strata::core::qsa_set_kv_resident(o.kv_resident, kv_resident_floor);
     strata::core::NativeEmbed native_embed;
     if (native_pack) {
         if (o.native_preset.empty() || o.keep_canonical || o.spec < 0 || o.spec == 1 ||
@@ -3668,23 +3644,6 @@ int main(int argc, char** argv) {
         return df2_taps.begin(n, 0, why);
     };
     const strata::prefill::Dflash2PrefillTaps::LayerTap df2_layer_tap{df2_taps};
-    const char* df2_handoff_memory_env = std::getenv("STRATA_SYCL_DECODE_HANDOFF_MEMORY");
-    const bool df2_handoff_memory = use_df2 && !multi_gpu && df2_handoff_memory_env &&
-        std::strcmp(df2_handoff_memory_env, "1") == 0;
-    auto mark_df2_handoff_memory = [&](const char* phase, int64_t prompt_tokens, int64_t first_read) {
-        size_t free_bytes = 0, total_bytes = 0;
-        if (cudaMemGetInfo(&free_bytes, &total_bytes) != cudaSuccess ||
-            total_bytes == 0 || free_bytes > total_bytes ||
-            std::fprintf(stderr, "strata DFlash2 handoff memory: phase=%s prompt=%lld read_from=%lld "
-                                 "free_bytes=%zu total_bytes=%zu expert_slots=%lld expert_bytes=%llu\n",
-                         phase, (long long)prompt_tokens, (long long)first_read, free_bytes, total_bytes,
-                         (long long)xcache.slots(), (unsigned long long)xcache.bytes()) < 0 ||
-            std::fflush(stderr) != 0) {
-            std::printf("ERR DFlash2 handoff memory observation failed at %s\n", phase);
-            return false;
-        }
-        return true;
-    };
     auto df2_activate = [&](strata::core::Verifier& verifier, const std::vector<int64_t>& ids,
                             int64_t resume, int max_drafts, std::string& why) {
         if (!use_df2) return true;
@@ -5508,11 +5467,11 @@ int main(int argc, char** argv) {
             constexpr int64_t protected_slots = 132;
             const int64_t slots = xcache.slots();
             const auto* offsets = xcache.slot_offsets();
-            if (srcp != &arena_src || !d_res || !xcache.decode_ready() || xcache.per_layer_admission() ||
+            if (srcp != &arena_src || !d_res || !xcache.decode_ready() ||
                 !offsets || slots <= protected_slots || slots > std::numeric_limits<int32_t>::max() ||
-                xcache.resident() != slots || profile.size() < size_t(slots) ||
+                xcache.resident() != slots || g.n_expert <= 0 ||
                 host_res.size() != size_t(g.n_layers) * size_t(g.n_expert)) {
-                placement_error = "decode phase profile requires the fully populated global cache and RAM arena";
+                placement_error = "decode phase profile requires a fully populated ready cache and RAM arena";
                 return false;
             }
             std::vector<std::pair<int32_t, int32_t>> blend;
@@ -5528,14 +5487,37 @@ int main(int argc, char** argv) {
             decode_placement_mask = host_res;
             decode_placement_blend.assign(host_res.size(), strata::core::kNotResident);
             decode_placement_slots.reserve(size_t(slots));
+            // The per-layer loader admits profile entries into their layer's
+            // range. The loaded map, rather than profile order, owns the slots.
+            std::vector<int64_t> stock_key_by_slot(size_t(slots), -1);
+            for (size_t key = 0; key < host_res.size(); ++key) {
+                const int32_t slot = host_res[key];
+                const int64_t layer = int64_t(key) / g.n_expert;
+                const int64_t expert = int64_t(key) % g.n_expert;
+                if (xcache.slot_of(layer, expert) != slot ||
+                    (slot != strata::core::kNotResident &&
+                     (slot < 0 || slot >= slots || stock_key_by_slot[size_t(slot)] >= 0))) {
+                    placement_error = "decode phase profile found inconsistent stock residency";
+                    return false;
+                }
+                if (slot != strata::core::kNotResident)
+                    stock_key_by_slot[size_t(slot)] = int64_t(key);
+            }
+            const bool per_layer = xcache.per_layer_admission();
             for (int32_t slot = 0; slot < slots; ++slot) {
-                const auto [old_layer, old_expert] = profile[size_t(slot)];
+                const int64_t stock_key = stock_key_by_slot[size_t(slot)];
+                if (stock_key < 0) {
+                    placement_error = "decode phase profile found an unpopulated stock slot";
+                    return false;
+                }
+                const int64_t old_layer = stock_key / g.n_expert;
+                const int64_t old_expert = stock_key % g.n_expert;
                 const auto [layer, expert] = blend[size_t(slot)];
-                const size_t old_key = size_t(old_layer * g.n_expert + old_expert);
-                const size_t key = size_t(layer * g.n_expert + expert);
+                const size_t old_key = size_t(stock_key);
+                const size_t key = size_t(layer) * size_t(g.n_expert) + size_t(expert);
                 const uint64_t bytes = layout.blob_bytes(layer);
                 const bool same = old_key == key;
-                if (decode_placement_stock[old_key] != slot || xcache.slot_of(old_layer, old_expert) != slot ||
+                if ((per_layer && old_layer != layer) ||
                     decode_placement_blend[key] != strata::core::kNotResident || !bytes ||
                     bytes != layout.blob_bytes(old_layer) || bytes > offsets[slot + 1] - offsets[slot] ||
                     (!same && (slot < protected_slots || host_res[key] != strata::core::kNotResident))) {
@@ -5958,13 +5940,6 @@ int main(int argc, char** argv) {
         }
         drive.d.plan = ver.plan_sink();
         drive.d.pcie_num = std::max(0, std::min(256, (int) (o.pcie_frac * 256.0 + 0.5)));
-#ifdef STRATA_ENABLE_SYCL
-        if (!ver.configure_decode_t4_dispatch(n_stages == 1 && !multi_gpu && drive.d.host_res &&
-            drive.d.pcie_num == 0 && !drive.d.peer && drive.d.remote_count == 0, err)) {
-            std::fprintf(stderr, "strata serve: %s\n", err.c_str());
-            return 1;
-        }
-#endif
         if (o.adapt_every > 0 && o.adapt_swaps > 0) drive.d.usage.assign((size_t) (g.n_layers * g.n_expert), 0.0f);
         // #477 --expert-profile-save: what the adaptive tier learned, kept across restarts (opt-in; off: `heat` stays
         // empty and nothing below runs).  It needs the adaptive tier's counts and the residency table.
@@ -6392,12 +6367,6 @@ int main(int argc, char** argv) {
                     // unknown keys are skipped: the ids start at the first token without '='
                 }
             }
-#ifdef STRATA_ENABLE_SYCL
-            if (!ver.decode_t4_accepts_pcie_share(req_pcie_frac)) {
-                std::printf("ERR decode T4 schedule requires zero PCIe expert share\n");
-                continue;
-            }
-#endif
             std::string emb_path;
             if (geni && endp != nullptr) {
                 while (*endp == ' ') ++endp;
@@ -6681,8 +6650,6 @@ int main(int argc, char** argv) {
             if (use_df2 && !df2_begin_prompt(n, read_from, err)) {
                 std::printf("ERR %s\n", err.c_str()); return 1;
             }
-            const bool observe_handoff_memory = df2_handoff_memory && n - read_from > std::max<int64_t>(o.short_read, 0);
-            if (observe_handoff_memory && !mark_df2_handoff_memory("before-prefill", n, read_from)) return 1;
 #endif
             conversations.limit_reuse(read_from);
             pp_total = n;
@@ -7092,15 +7059,9 @@ int main(int argc, char** argv) {
             tr("prompt done (slots refilled)");
 #ifdef STRATA_ENABLE_SYCL
             if (use_df2) {
-                if (cancelled) {
-                    df2_taps.release();
-                } else {
-                    // Activation loads draft weights and retires the prompt taps.
-                    if (observe_handoff_memory && !mark_df2_handoff_memory("after-refill", n, read_from)) return 1;
-                    if (!df2_activate(ver, ids, read_from, S_mtp - 1, err)) {
-                        std::printf("ERR %s\n", err.c_str()); return 1;
-                    }
-                    if (observe_handoff_memory && !mark_df2_handoff_memory("after-draft-activation", n, read_from)) return 1;
+                if (cancelled) df2_taps.release();
+                else if (!df2_activate(ver, ids, read_from, S_mtp - 1, err)) {
+                    std::printf("ERR %s\n", err.c_str()); return 1;
                 }
             }
 #endif
@@ -7395,8 +7356,6 @@ int main(int argc, char** argv) {
                 std::fprintf(stderr, "strata decode placement work: windows=%lld verified_rows=%lld\n",
                              (long long) dec_windows, (long long) dec_T);
             }
-            if (observe_handoff_memory && dec_windows > 0 && !cancelled && std::strcmp(finish, "cancel") != 0 &&
-                !mark_df2_handoff_memory("after-decode", n, read_from)) return 1;
             decode_service.finish(!cancelled && std::strcmp(finish, "cancel") != 0);
 #endif
 #ifdef STRATA_CPU_SERVICE_PROFILE
@@ -8295,13 +8254,6 @@ int main(int argc, char** argv) {
         drive.d.pcie_num = (int) (o.pcie_frac * 256.0 + 0.5);
         if (drive.d.pcie_num < 0) drive.d.pcie_num = 0;
         if (drive.d.pcie_num > 256) drive.d.pcie_num = 256;
-#ifdef STRATA_ENABLE_SYCL
-        if (!ver.configure_decode_t4_dispatch(!multi_gpu && drive.d.host_res &&
-            drive.d.pcie_num == 0 && !drive.d.peer && drive.d.remote_count == 0, err)) {
-            std::fprintf(stderr, "strata generate: %s\n", err.c_str());
-            return 1;
-        }
-#endif
         const int64_t pcie0 = drive.d.pcie_experts;
         // CS-T: the file tier since the decode began (the prompt path's copies are before this)
         const int64_t files0 = src.file_reads(), ram0 = src.ram_reads();
