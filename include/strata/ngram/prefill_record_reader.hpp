@@ -15,6 +15,7 @@ struct PrefillPleReadStats {
     uint64_t issued = 0;
     uint64_t requested_bytes = 0;
     uint64_t returned_bytes = 0;
+    uint64_t lookahead_reads = 0;
 };
 
 #if defined(__linux__)
@@ -26,7 +27,8 @@ template<class Ready, class Stop>
 bool prefill_ple_execute_record_plan(
         platform::DirectFile& file, const PrefillPleRecordPlan& plan, std::span<uint8_t> packed,
         uint32_t row_bytes, uint32_t chunk_rows, uint32_t max_inflight, Ready ready, Stop stop,
-        PrefillPleReadStats& stats, std::string& error, bool trace_first_submit = false) {
+        PrefillPleReadStats& stats, std::string& error, bool trace_first_submit = false,
+        bool tail_lookahead = false) {
     const uint64_t chunk_bytes = uint64_t{row_bytes} * chunk_rows;
     if (!file.is_open() || chunk_bytes == 0 || max_inflight == 0 || max_inflight > prefill_ple_record_max_inflight ||
         plan.chunk_fragments.empty() || packed.empty() ||
@@ -62,28 +64,19 @@ bool prefill_ple_execute_record_plan(
     std::iota(free_slots.begin(), free_slots.end(), 0);
     auto remaining = plan.chunk_fragments;
     size_t next_read = 0, next_chunk = 0;
-    auto publish_ready = [&] {
-        while (next_chunk < remaining.size() && remaining[next_chunk] == 0) {
-            if (stop() || !ready(next_chunk)) {
-                error = "prefill PLE: record read window cancelled";
-                return false;
-            }
-            ++next_chunk;
-        }
-        return true;
-    };
-    if (!publish_ready()) return false;
-    while (next_read < plan.reads.size() || pending.active != 0) {
-        if (stop()) {
-            error = "prefill PLE: record read window cancelled";
-            return false;
-        }
-        // Shared records also carry any requested bytes for the next chunk.
-        // Leave next-chunk-only reads off the file queue until this chunk is ready.
-        while (next_read < plan.reads.size() && !free_slots.empty() &&
-               plan.reads[next_read].first_chunk == next_chunk) {
-            const auto slot = free_slots.back();
+    constexpr size_t max_lookahead_reads = 16;
+    size_t lookahead_reads = 0;
+    auto submit_reads = [&] {
+        while (next_read < plan.reads.size() && !free_slots.empty()) {
             const auto& read = plan.reads[next_read];
+            const bool ahead = read.first_chunk != next_chunk;
+            // The order places every current-chunk submission first. Refill
+            // underused read slots with at most one group of next-chunk reads.
+            if (ahead && (!tail_lookahead || read.first_chunk != next_chunk + 1 ||
+                          pending.active >= max_lookahead_reads ||
+                          lookahead_reads >= max_lookahead_reads))
+                break;
+            const auto slot = free_slots.back();
             if (read.length == 0 || read.length > prefill_ple_record_bytes ||
                 read.required_bytes == 0 || read.required_bytes > read.length ||
                 read.offset >= file.size() || read.required_bytes > file.size() - read.offset ||
@@ -97,12 +90,43 @@ bool prefill_ple_execute_record_plan(
             slot_reads[slot] = next_read++;
             ++pending.active;
             ++stats.issued;
+            if (ahead) {
+                ++lookahead_reads;
+                ++stats.lookahead_reads;
+            }
             stats.requested_bytes += read.length;
             if (trace_first_submit && stats.issued == 1) {
                 std::fputs("strata trace: prefill PLE first direct read submitted\n", stderr);
                 std::fflush(stderr);
             }
         }
+        return true;
+    };
+    auto publish_ready = [&] {
+        while (next_chunk < remaining.size() && remaining[next_chunk] == 0) {
+            if (stop()) {
+                error = "prefill PLE: record read window cancelled";
+                return false;
+            }
+            // The callback can wait for a host slot. Prime the next chunk
+            // while this thread still owns the file and the read buffers.
+            if (tail_lookahead && !submit_reads()) return false;
+            if (!ready(next_chunk)) {
+                error = "prefill PLE: record read window cancelled";
+                return false;
+            }
+            ++next_chunk;
+            lookahead_reads = 0;
+        }
+        return true;
+    };
+    if (!publish_ready()) return false;
+    while (next_read < plan.reads.size() || pending.active != 0) {
+        if (stop()) {
+            error = "prefill PLE: record read window cancelled";
+            return false;
+        }
+        if (!submit_reads()) return false;
 
         if (pending.active == 0) {
             error = "prefill PLE: missing record reads for the next chunk";

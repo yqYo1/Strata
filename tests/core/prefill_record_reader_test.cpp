@@ -170,11 +170,51 @@ int main(int argc, char** argv) {
                                source.begin() + table_offset + row * row_bytes));
             return true;
         }, [] { return false; }, first_ready_stats, error));
-    require(published == 2 && first_ready_stats.issued == 2);
+    require(published == 2 && first_ready_stats.issued == 2 && first_ready_stats.lookahead_reads == 0);
+    // With one slot, the second read can only be issued after the first
+    // completes. The ready callback must still see the new submission.
+    for (uint32_t slots : {1u, 2u}) {
+        std::fill(two_rows.begin(), two_rows.end(), 0xff);
+        PrefillPleReadStats ahead_stats;
+        published = 0;
+        require(prefill_ple_execute_record_plan(file, *first_only, two_rows, row_bytes, 1, slots,
+            [&](size_t chunk) {
+                require(chunk == published++ && ahead_stats.issued == 2 && ahead_stats.lookahead_reads == 1);
+                const auto row = chunk == 0 ? 1 : 0;
+                require(std::equal(two_rows.begin() + chunk * row_bytes,
+                                   two_rows.begin() + (chunk + 1) * row_bytes,
+                                   source.begin() + table_offset + row * row_bytes));
+                return true;
+            }, [] { return false; }, ahead_stats, error, false, true));
+        require(file.is_open() && published == 2 && ahead_stats.issued == first_ready_stats.issued &&
+                ahead_stats.requested_bytes == first_ready_stats.requested_bytes &&
+                ahead_stats.returned_bytes == first_ready_stats.returned_bytes);
+    }
     require(!prefill_ple_execute_record_plan(file, *first_only, std::span(packed).first(2 * row_bytes),
         row_bytes, 1, 2, [](size_t) { return false; }, [] { return false; }, stats, error));
     require(error == "prefill PLE: record read window cancelled");
     file.close();
+    require(file.open(held_path, error));
+
+    PrefillPleReadStats cancelled_lookahead;
+    require(!prefill_ple_execute_record_plan(file, *first_only, two_rows, row_bytes, 1, 1,
+        [&](size_t chunk) {
+            require(chunk == 0 && cancelled_lookahead.lookahead_reads == 1);
+            return false;
+        }, [] { return false; }, cancelled_lookahead, error, false, true));
+    require(cancelled_lookahead.issued == 2 && !file.is_open() &&
+            error == "prefill PLE: record read window cancelled");
+    require(file.open(held_path, error));
+
+    // Reject a next-chunk submission while the head chunk still owns an in-flight slot.
+    auto failed_lookahead = *first_only;
+    ++failed_lookahead.reads[1].offset;
+    PrefillPleReadStats failed_ahead_stats;
+    require(!prefill_ple_execute_record_plan(file, failed_lookahead, two_rows, row_bytes, 1, 2,
+        [](size_t) { std::abort(); return false; }, [] { return false; },
+        failed_ahead_stats, error, false, true));
+    require(failed_ahead_stats.issued == 1 && failed_ahead_stats.lookahead_reads == 0 &&
+            !file.is_open() && !error.empty());
     require(file.open(held_path, error));
 
     // Accept the first read, then reject the misaligned second submission.

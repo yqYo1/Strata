@@ -630,6 +630,10 @@ bool PleReader::read_prefill_record_window(std::span<const uint32_t> rows, uint3
         const char* value = std::getenv("STRATA_SYCL_PREFILL_PLE_WAIT_PROFILE");
         return value && std::strcmp(value, "1") == 0;
     }();
+    static const bool tail_lookahead = [] {
+        const char* value = std::getenv("STRATA_SYCL_PREFILL_PLE_TAIL_LOOKAHEAD");
+        return value && std::strcmp(value, "1") == 0;
+    }();
     const auto begin_time = profile ? Clock::now() : Clock::time_point{};
     auto scan_end = begin_time;
     auto plan_end = begin_time;
@@ -640,8 +644,12 @@ bool PleReader::read_prefill_record_window(std::span<const uint32_t> rows, uint3
         return ready(chunk);
     };
     const auto report = [&](size_t chunks, const PrefillPleReadStats& stats) {
+        if (!profile && !tail_lookahead) return;
+        const auto done = profile ? Clock::now() : Clock::time_point{};
+        if (tail_lookahead)
+            std::fprintf(stderr, "strata prefill PLE tail lookahead: chunks=%zu reads=%llu\n",
+                         chunks, (unsigned long long) stats.lookahead_reads);
         if (!profile) return;
-        const auto done = Clock::now();
         const auto ms = [](Clock::duration interval) {
             return std::chrono::duration<double, std::milli>(interval).count();
         };
@@ -719,7 +727,8 @@ bool PleReader::read_prefill_record_window(std::span<const uint32_t> rows, uint3
         return notify(chunk);
     };
     const bool ok = prefill_ple_execute_record_plan(file, *plan, packed, m.row_bytes, chunk_rows,
-                                                    m.max_inflight, publish, stop, stats, err, trace_first_submit);
+                                                    m.max_inflight, publish, stop, stats, err, trace_first_submit,
+                                                    tail_lookahead);
     {
         std::lock_guard<std::mutex> lock(m.mu);
         m.stats.reads += stats.issued;
