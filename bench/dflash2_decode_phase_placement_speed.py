@@ -15,7 +15,6 @@ ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ORDER = ('stock', 'blend', 'blend', 'stock', 'stock', 'blend')
 EVENT = re.compile(checked.EVENT.pattern.removesuffix('audit=1$') + r'audit=0$', re.M)
-PLACEMENT_WORK = re.compile(r'^strata decode placement work: windows=(\d+) verified_rows=(\d+)$', re.M)
 PREFILL = ('residual_gpu_rows', 'direct_pieces', 'kv', 'bank_h2d_requested_bytes', 'placement_preserved')
 PLAN = dict(primary.PLAN, order=list(ORDER),
     scope='One coherent executable and initial placement. Alternate stock and delayed decode placement in three '
@@ -44,6 +43,9 @@ def baseline():
                     for p in proof['outcomes'].values())
             and all(proof['cases'][arm]['binary'] == binary for arm in ('stock', 'blend'))
             and proof['outcomes']['blend']['requests'][1]['placement_preparation']['slots'] == checked.GEOMETRY[0]
+            and all(len(proof['outcomes'][arm]['requests']) == len(proof['requests'])
+                    and all(r['verify_windows'] > 0 and r['verified_rows'] >= r['verify_windows']
+                            for r in proof['outcomes'][arm]['requests']) for arm in ('stock', 'blend'))
             and proof['profiles'] == native['profiles']
             and all(bank.sha(p['path']) == p['sha256'] for p in proof['profiles'].values()),
             'require closed same-build placement, cancellation, restore and short output checks')
@@ -112,16 +114,9 @@ def routes(text, samples, arm):
         if name not in primary.WORKLOADS:
             continue
         require(all(sample[k] == v for k, v in row['archived_requests'][name].items()), 'sustained request body changed')
-        work = PLACEMENT_WORK.findall(frame)
-        require(len(work) == frame.count('strata decode placement work:') == 1,
-                'require one native verification work total')
-        windows, verified_rows = map(int, work[0])
-        offered, accepted = sample['drafts_offered'], sample['drafts_accepted']
-        require(sample['decode_ms'] > 0 and windows > 0 and verified_rows == windows + offered
-                and windows <= verified_rows <= 4 * windows and 0 <= accepted <= offered
-                and 0 <= windows + accepted - sample['generated_tokens'] <= 3,
-                'native verification work does not reconcile with draft and output counts')
-        report[name].update(verify_windows=windows, verified_rows=verified_rows)
+        require(sample['decode_ms'] > 0, 'require a positive native decode interval')
+        report[name].update(checked.verification_work(
+            frame, sample['generated_tokens'], sample['drafts_accepted'], sample['drafts_offered']))
         report[name]['transitions'] = []
         if switched:
             install, restored = [int(e[1]) for e in events]
@@ -147,7 +142,7 @@ def routes(text, samples, arm):
                                                 after_first_ms=(int(e[4]) - first) / 1e6) for e in events]
     require(not any(prefix in text[start:] for prefix in ('strata decode placement:',
                                                           'strata decode placement prepare:',
-                                                          'strata decode placement work:')),
+                                                          checked.WORK_PREFIX)),
             'unexpected placement data outside the request')
     return report
 

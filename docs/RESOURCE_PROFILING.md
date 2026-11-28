@@ -2357,10 +2357,11 @@ clock, both arms report exact verification windows and rows. Reconcile them
 with offered and accepted drafts and emitted tokens, allowing the final window's
 output to be truncated. Report whole decode time per window, tokens emitted
 per window and the time per window available at 70 tok/s with that yield.
-Check one-time preparation after the first streamed token and its absence on capped short
-requests, and audited install, restore, cancellation and successive requests
-before scoring speed. Compare three independent
-pairs in stock/lazy, lazy/stock, stock/lazy order using the original 96K code
+The short native checks first reconcile those counters with DONE on capped,
+completed and cancelled requests. They also verify when preparation happens
+and check audited installation, restoration and successive requests.
+Compare three independent pairs in stock/lazy, lazy/stock, stock/lazy order
+using the original 96K code
 and prose bodies, with the same decode-clock endpoint on both arms. For each
 workload require matched prefill work, median paired prompt and TTFT ratios
 at most one, two decode wins and a geometric mean decode ratio above one.

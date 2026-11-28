@@ -31,6 +31,8 @@ EVENT = re.compile(r'^strata decode placement: profile=(blend|stock) emitted=(\d
                    r'h2d_bytes=(\d+) start_ns=(\d+) wall_ms=(\d+\.\d+) audit=1$', re.M)
 PREPARE = re.compile(r'^strata decode placement prepare: emitted=(\d+) slots=(\d+) '
                      r'start_ns=(\d+) wall_ms=(\d+\.\d+)$', re.M)
+WORK_PREFIX = 'strata decode placement work:'
+WORK = re.compile(r'^strata decode placement work: windows=(\d+) verified_rows=(\d+)$', re.M)
 STATE = re.compile(r'^strata serve: STATE_HASH L=.*$', re.M)
 LIMITS = dict(wall=720, cpu=1800, rss_cap=104 << 30, text_cap=12 << 20,
               total_cap=512 << 20, file_cap=12 << 20)
@@ -90,7 +92,8 @@ def inputs(revision):
                 build_sha256=bank.signature(builder.compact(native)), profiles=profiles,
                 scope='Host lease and traced Arc copies, then ordered native fresh requests. Prepare once after '
                       'first output, complete one switch, cancel another and check stock state after each restore. '
-                      'Both arms use stock during prefill and the original stock T4 schedule.',
+                      'Both arms use stock during prefill and the original stock T4 schedule. Reconcile the exact '
+                      'verification counters with DONE for capped, completed and cancelled native requests.',
                 limits=dict(host=bank.device.HOST, arc=bank.device.SMALL, stock=LIMITS, blend=LIMITS))
     return plan, base, environments
 
@@ -157,6 +160,16 @@ def interact(io, plan, arm):
     return observed
 
 
+def verification_work(frame, emitted, accepted, offered):
+    matches = WORK.findall(frame)
+    require(len(matches) == frame.count(WORK_PREFIX) == 1, 'require one native verification work total')
+    windows, rows = map(int, matches[0])
+    require(windows > 0 and rows == windows + offered and windows <= rows <= 4 * windows
+            and 0 <= accepted <= offered and 0 <= windows + accepted - emitted <= 3,
+            'native verification work does not reconcile with draft and output counts')
+    return dict(verify_windows=windows, verified_rows=rows)
+
+
 def inspect_model(text, row, arm, requests):
     stock.check_loader(text, row['profiles']['stock']['path'], per_layer=False)
     states = list(STATE.finditer(text))
@@ -167,6 +180,7 @@ def inspect_model(text, row, arm, requests):
         frame = text[start:state.start()]
         start = state.end()
         require(frame.count('strata DFlash2: eager, ') == 1, 'each request must exercise DFlash2')
+        req.update(verification_work(frame, req['generated'], *req['drafts']))
         events = EVENT.findall(frame)
         prepare = PREPARE.findall(frame)
         require(len(events) == frame.count('strata decode placement:')
@@ -198,10 +212,10 @@ def inspect_model(text, row, arm, requests):
         require(req['prefixes'][str(install)] == control['prefixes'][str(install)], 'pre-switch tokens differ')
         req['transitions'] = [dict(profile=e[0], emitted=int(e[1]), wall_ms=float(e[5])) for e in events]
     require(not any(prefix in text[start:] for prefix in ('strata decode placement:',
-                                                          'strata decode placement prepare:')),
-            'placement after the final request')
+                                                          'strata decode placement prepare:', WORK_PREFIX)),
+            'placement data after the final request')
     if arm == 'blend':
-        fields = ('generated', 'finish', 'output_sha256', 'active_state', 'drafts')
+        fields = ('generated', 'finish', 'output_sha256', 'active_state', 'drafts', 'verify_windows', 'verified_rows')
         controls = row['outcomes']['stock']['requests']
         require(all(all(requests[i][f] == controls[i][f] for f in fields) for i in (0, 2, 4)),
                 'stock output or state changed after the placement restore')
