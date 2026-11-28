@@ -26,6 +26,22 @@ def object_paths(build, directory):
                   for name in build['actual_inputs']['objects'])
 
 
+def source_projection(revision, baseline, source_files):
+    require(bank.stage.hashed(baseline) == source_files
+            and set(CHANGED_INPUTS) <= source_files.keys(), 'recover the recorded PLE source projection')
+    changed = early.source.git(bank.P, 'diff', '--no-renames', '--name-only',
+                               PREIMAGE, revision).decode().splitlines()
+    # The candidate build receives the archived inputs with the reader overlay.
+    changed_projection = set(changed).intersection(source_files)
+    preimages = dict(early.source.blobs(bank.P, PREIMAGE, CHANGED_INPUTS))
+    candidate = dict(early.source.blobs(bank.P, revision, CHANGED_INPUTS))
+    require(changed_projection == set(preimages) == set(candidate) == set(CHANGED_INPUTS)
+            and all(preimages[path] == baseline[path] and candidate[path] != preimages[path]
+                    for path in CHANGED_INPUTS),
+            'change only the three committed reader and host fixture inputs')
+    return baseline | candidate, source_files | bank.stage.hashed(candidate)
+
+
 def build_inputs(revision):
     archived = bank.previous.read(grouped.BUILD_ROOT / 'record.json')
     retained = validate.committed(bank.RESULT, (grouped.BUILD_KEY,))
@@ -50,21 +66,8 @@ def build_inputs(revision):
     original = original_context.check(archived)
     old_source = archived['source_files']
     fields, baseline_payload, _, _ = baseline
-    require(fields['source_files'] == old_source and bank.stage.hashed(baseline_payload) == old_source
-            and set(CHANGED_INPUTS) <= old_source.keys(), 'recover the recorded PLE source projection')
-    changed_paths = early.source.git(bank.P, 'diff', '--no-renames', '--name-only',
-                                     PREIMAGE, revision).decode().splitlines()
-    # prepare() materializes exactly the archived source paths plus these overlays.
-    # A decode-only controller asset outside that projection cannot enter the build.
-    changed_projection = set(changed_paths).intersection(old_source)
-    preimages = dict(early.source.blobs(bank.P, PREIMAGE, CHANGED_INPUTS))
-    candidate = dict(early.source.blobs(bank.P, revision, CHANGED_INPUTS))
-    require(changed_projection == set(preimages) == set(candidate) == set(CHANGED_INPUTS)
-            and all(preimages[path] == baseline_payload[path] and candidate[path] != preimages[path]
-                    for path in CHANGED_INPUTS),
-            'change only the three committed reader and host fixture inputs')
-    payload = baseline_payload | candidate
-    source_hashes = bank.stage.hashed(payload)
+    require(fields['source_files'] == old_source, 'retained build projection changed')
+    payload, source_hashes = source_projection(revision, baseline_payload, old_source)
 
     controller_paths = (*archived['controller_sources'], THIS, COMPARE)
     controls = early.source.pin(bank.P, controller_paths)['source_sha256']
