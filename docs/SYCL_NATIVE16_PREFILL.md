@@ -12538,7 +12538,12 @@ follows the archived native timing interval. The client interval
 from first output to request completion also grows from 205.513–211.642 to
 268.359 seconds. Use paired candidate clock-on/off runs and a reference repeat
 after the placement campaign to separate instrumentation behavior and machine
-conditions. The number above is one independent current process.
+conditions. In the second stock process, the code request takes 209.948 s
+native and 208.602 s from first client output to completion, or 15.22 tok/s
+against 11.84 tok/s in the first stock process. The body, output and
+reasoning hashes, accepted/offered drafts, 1,133,707 CPU expert jobs and
+20,162,064 KV block reads match. The current stock process is still
+running its prose request at this observation.
 
 The second blend code request has the same body, output and reasoning hashes
 as the first blend, with 3,135 generated tokens, 2,138/2,230 accepted/offered
@@ -12553,6 +12558,14 @@ runs, client decode grows by 201.686 s, with 200.456 s between installation
 completion and restoration start. Both processes pass the postconditions
 with no fresh Xe fault. Use matched caller clocks to separate draft, verify
 and commit, with stock and blend comparisons evaluated separately.
+
+On the two blend processes, crediting every verified row as an output
+at the measured duration gives 10.55–17.40 tok/s for code and
+10.28–13.19 tok/s for prose. Even at that yield, 70 tok/s permits only
+46.17 and 27.54 ms per window, respectively. The measured windows take
+185.71–306.41 ms and 146.17–187.46 ms. Prioritize reducing service time
+per window for this placement. A changed width or window count needs a
+separate measurement of both service time and output yield.
 
 Replay of the suffix of the historical 33K prose capture at `b28a9372b`
 holds the target routes, layer slot counts and expert formats fixed. The
