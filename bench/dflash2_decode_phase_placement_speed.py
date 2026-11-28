@@ -15,13 +15,15 @@ ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ORDER = ('stock', 'blend', 'blend', 'stock', 'stock', 'blend')
 EVENT = re.compile(checked.EVENT.pattern.removesuffix('audit=1$') + r'audit=0$', re.M)
+PLACEMENT_WORK = re.compile(r'^strata decode placement work: windows=(\d+) verified_rows=(\d+)$', re.M)
 PREFILL = ('residual_gpu_rows', 'direct_pieces', 'kv', 'bank_h2d_requested_bytes', 'placement_preserved')
 PLAN = dict(primary.PLAN, order=list(ORDER),
     scope='One coherent executable and initial placement. Alternate stock and delayed decode placement in three '
           'counterbalanced process pairs with the same two 96K thinking bodies. Keep T4 stock and caller help off.',
     timing='First nonempty client output precedes the one-time preparation and installation. Charge both transitions '
            'and preparation to candidate decode. Charge final commit retirement to both arms. Record native '
-           'prefill and client TTFT separately and retain actual draft counts.',
+           'prefill and client TTFT separately. Use native verification window and row counts with draft counts '
+           'to report time and output per window and the 70 tok/s window budget at observed yield.',
     decision='Require equal fresh prompt and logical prefill work, at least two decode wins and a geometric mean '
              'rate ratio above one per workload, and paired median prefill and TTFT ratios at most one. Placement may change '
              'the output and the accepted drafts. Require separate task, weak-draft, agent and full-context '
@@ -110,6 +112,16 @@ def routes(text, samples, arm):
         if name not in primary.WORKLOADS:
             continue
         require(all(sample[k] == v for k, v in row['archived_requests'][name].items()), 'sustained request body changed')
+        work = PLACEMENT_WORK.findall(frame)
+        require(len(work) == frame.count('strata decode placement work:') == 1,
+                'require one native verification work total')
+        windows, verified_rows = map(int, work[0])
+        offered, accepted = sample['drafts_offered'], sample['drafts_accepted']
+        require(sample['decode_ms'] > 0 and windows > 0 and verified_rows == windows + offered
+                and windows <= verified_rows <= 4 * windows and 0 <= accepted <= offered
+                and 0 <= windows + accepted - sample['generated_tokens'] <= 3,
+                'native verification work does not reconcile with draft and output counts')
+        report[name].update(verify_windows=windows, verified_rows=verified_rows)
         report[name]['transitions'] = []
         if switched:
             install, restored = [int(e[1]) for e in events]
@@ -134,9 +146,19 @@ def routes(text, samples, arm):
             report[name]['transitions'] = [dict(profile=e[0], emitted=int(e[1]), wall_ms=float(e[5]),
                                                 after_first_ms=(int(e[4]) - first) / 1e6) for e in events]
     require(not any(prefix in text[start:] for prefix in ('strata decode placement:',
-                                                          'strata decode placement prepare:')),
-            'unexpected preparation or switch outside the request')
+                                                          'strata decode placement prepare:',
+                                                          'strata decode placement work:')),
+            'unexpected placement data outside the request')
     return report
+
+
+def decode_work(sample, route):
+    emitted, windows = sample['generated_tokens'], route['verify_windows']
+    return dict(emitted=emitted, accepted=sample['drafts_accepted'], offered=sample['drafts_offered'],
+                verify_windows=windows, verified_rows=route['verified_rows'],
+                decode_ms_per_window=sample['decode_ms'] / windows, tokens_per_window=emitted / windows,
+                window_budget_70_ms=1000 * emitted / (70 * windows),
+                cpu_jobs_per_output=route['expert_work']['cpu_unique_misses'] / emitted)
 
 
 def decision(processes):
@@ -156,10 +178,7 @@ def decision(processes):
                 prefill_time_ratio=b['prompt_ms'] / a['prompt_ms'], ttft_ratio=b['ttft_s'] / a['ttft_s'],
                 matched_prefill=all(a[k] == b[k] for k in ('request_sha256', 'read_tokens'))
                     and all(control[k] == candidate[k] for k in PREFILL),
-                actual_work=[dict(emitted=s['generated_tokens'], accepted=s['drafts_accepted'],
-                                  offered=s['drafts_offered'],
-                                  cpu_jobs_per_output=r['expert_work']['cpu_unique_misses'] / s['generated_tokens'])
-                             for s, r in ((a, control), (b, candidate))]))
+                actual_work=[decode_work(a, control), decode_work(b, candidate)]))
     summary = {}
     for name, samples in pairs.items():
         summary[name] = dict(tg_geomean=statistics.geometric_mean(p['tg_ratio'] for p in samples),

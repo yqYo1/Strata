@@ -7390,8 +7390,11 @@ int main(int argc, char** argv) {
                     return 1;
                 }
             }
-            if (decode_phase_clock)
+            if (decode_phase_clock) {
                 decode_ms = std::chrono::duration<double, std::milli>(Clock::now() - d0).count();
+                std::fprintf(stderr, "strata decode placement work: windows=%lld verified_rows=%lld\n",
+                             (long long) dec_windows, (long long) dec_T);
+            }
             if (observe_handoff_memory && dec_windows > 0 && !cancelled && std::strcmp(finish, "cancel") != 0 &&
                 !mark_df2_handoff_memory("after-decode", n, read_from)) return 1;
             decode_service.finish(!cancelled && std::strcmp(finish, "cancel") != 0);

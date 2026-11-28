@@ -2352,17 +2352,22 @@ at the first eligible decode transition. Require 32 emitted tokens, at
 least 512 output and context positions remaining, and a ready stock cache.
 Use a common decode clock through final retirement and include preparation,
 installation and restoration in candidate time. The cache regions, protected
-slots and copy retirement follow the measured transition. Check one-time
-preparation after the first streamed token, no preparation on capped short
+slots and copy retirement follow the measured transition. After sampling this
+clock, both arms report exact verification windows and rows. Reconcile them
+with offered and accepted drafts and emitted tokens, allowing the final window's
+output to be truncated. Report whole decode time per window, tokens emitted
+per window and the time per window available at 70 tok/s with that yield.
+Check one-time preparation after the first streamed token and its absence on capped short
 requests, and audited install, restore, cancellation and successive requests
 before scoring speed. Compare three independent
 pairs in stock/lazy, lazy/stock, stock/lazy order using the original 96K code
 and prose bodies, with the same decode-clock endpoint on both arms. For each
 workload require matched prefill work, median paired prompt and TTFT ratios
 at most one, two decode wins and a geometric mean decode ratio above one.
-Run after the owned 96K scalar KV comparison has closed. Build and runtime
-evidence is pending. Physical last-slot and live RESTORE qualification follow
-the speed screen. [Build](../bench/dflash2_decode_phase_placement_build.py)
+Run when the owned early-PLE worker comparison closes and the build retention
+check allows a new generation. Build and runtime evidence is pending. Physical
+last-slot and live RESTORE qualification follow the speed screen.
+[Build](../bench/dflash2_decode_phase_placement_build.py)
 · [Admission](../bench/dflash2_decode_phase_placement_check.py)
 · [Timing](../bench/dflash2_decode_phase_placement_speed.py).
 
