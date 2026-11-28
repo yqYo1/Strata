@@ -12591,17 +12591,30 @@ and reasoning hashes and draft totals for both workloads. It yields
 15.41 tok/s for code and 11.05 tok/s for prose, 1.29% and 0.91% faster,
 with verified postconditions and no fresh Xe fault.
 
-Across the first two pairs, the delayed placement has longer prefill and
-TTFT for both workloads, so the median preservation gates cannot pass
-with three pairs. Code decode ratios are 1.427 and 0.673. Prose ratios are
-1.051 and 0.803. Complete the original order to quantify the placement
-effect and within-arm spread before choosing the next decode intervention.
+All six placement processes closed with verified assets, matching prefill
+work, and no fresh Xe fault. The final delayed-placement process gives
+16.72 tok/s on code and 11.41 tok/s on prose. Code decode ratios across the
+three pairs are 1.427, 0.673 and 1.085. Prose ratios are 1.051, 0.803 and
+1.033. The geometric means are 1.014 and 0.955. Median prefill time ratios
+are 1.0064 and 1.0023, and median TTFT ratios are 1.0052 and 1.0025. Keep
+stock placement. It passes the execution checks, and delayed placement
+fails the prospective performance gate. Both arms confirm strong draft
+agreement. Weak-draft and agent-session evidence remain pending.
+
+Preparing, installing and restoring the delayed placement takes 0.679–0.760
+seconds across the six long requests with transitions. The code path starts
+preparation after 32 generated tokens, after the first long prompt and
+first client output. The timing gate establishes the measured tradeoff.
+The first-prefill difference remains unattributed.
 
 The placement build at `398d6480b` differs from the grouped native source
 only in `src/program/generate.cpp`. The recovery check matches 1,333 source
 hashes, 283 project compiler-input hashes and the executable hash against
-the final build receipt. The copy-failure audit applies to the alternate
-placement path. Keep the build and child ref through the final comparison.
+the final build receipt. The controller revision recovers all 548 pinned
+files. Its configure and environment relocation, 139 object paths, 11
+targets, external-input manifest and both generated profile hashes match
+the archived inputs. The copy-failure audit applies to the alternate
+placement path.
 Before retiring either, preserve `398d6480b` and the build recipe at
 `78c3b56a18` in the pushed primary history and verify the remaining build
 input identities. The later stock clock diagnostic can rebuild from those
