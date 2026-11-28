@@ -12522,9 +12522,14 @@ The caller-clock bracket passes for both 96K workloads at matched work.
 All four observer/clean latency ratios are between 0.999 and 1.009. At the
 observed output yields, 70 tok/s allows 44.57 ms per window for code and
 23.78 ms for prose, against 203.96 and 151.39 ms observed. The GPU-reach and
-CPU-pool intervals motivate separate resource measurements. The prose draft
-acceptance remains above the weak-case cutoff and agent-session coverage is
-pending.
+CPU-pool intervals motivate separate resource measurements. Holding the
+measured draft and commit/emit times fixed leaves 33.43 ms of verification
+budget for code and 12.80 ms for prose, compared with 192.82 and 140.41 ms
+observed. The three printed phases already account for the request to the
+footer's precision. Reconcile the new per-width setup clock with the full
+request to check whether that remains true on the placement build. The
+prose draft acceptance remains above the weak-case cutoff and agent-session
+coverage is pending.
 
 At the observed verifier widths and window times, accepting every offered
 draft would raise throughput to at most 15.67 tok/s for code and 12.81 tok/s
