@@ -12491,6 +12491,14 @@ CPU-pool intervals motivate separate resource measurements. The prose draft
 acceptance remains above the weak-case cutoff and agent-session coverage is
 pending.
 
+At the observed verifier widths and window times, accepting every offered
+draft would raise throughput to at most 15.67 tok/s for code and 12.81 tok/s
+for prose. The optimistic output counts are 3,272 and 10,041, equal to verified
+rows in the clock sample. Even at that yield, 70 tok/s requires 45.65 and
+27.71 ms per window. Use these bounds when comparing placement and scheduling
+changes that preserve the offered widths. Wider or fewer verification calls
+need new measurements of both yield and per-window cost.
+
 The dedicated-cache arms of the alternating-corpus comparison give two
 distinct first-use budgets. Both use the same executable and 118,785 fresh
 tokens. On the process's first long request, C++ has 120.857–121.064 s
