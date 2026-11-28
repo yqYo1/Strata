@@ -12519,6 +12519,17 @@ from first output to request completion also grows from 205.513–211.642 to
 after the placement campaign to separate instrumentation behavior and machine
 conditions. The number above is one independent current process.
 
+Replay of the suffix of the historical 33K prose capture at `b28a9372b`
+holds the target routes, layer slot counts and expert formats fixed. The
+stock total reconciles to the selection record at `03d0b3cac`, with 2,581,636
+CPU expert jobs and 5,266,123,776,000 logical packed-weight bytes. Applying
+the frozen blend to the same routes cuts CPU expert jobs by 11.9%, 9.9%,
+8.9% and 7.5% at verifier widths 1, 2, 3 and 4, across 971, 1,012, 599 and
+661 windows respectively. The corresponding logical byte reductions are
+12.0%, 10.0%, 9.0% and 7.7%. Use width 1 and 2 first for a follow-up service
+timing on current prose. The replay concerns the earlier fixed routing;
+throughput and physical RAM traffic require live evidence.
+
 The dedicated-cache arms of the alternating-corpus comparison give two
 distinct first-use budgets. Both use the same executable and 118,785 fresh
 tokens. On the process's first long request, C++ has 120.857–121.064 s
