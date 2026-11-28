@@ -12573,6 +12573,10 @@ reasoning hashes, accepted/offered drafts, 1,133,707 CPU expert jobs and
 20,162,064 KV block reads match. Prose runs at 10.95 tok/s with 8,618
 generated tokens and 3,442 of 4,864 drafts accepted. The second stock
 process closes with verified postconditions and no fresh Xe fault.
+The third stock process matches the second process's request, output
+and reasoning hashes and draft totals for both workloads. It yields
+15.41 tok/s for code and 11.05 tok/s for prose, 1.29% and 0.91% faster,
+with verified postconditions and no fresh Xe fault.
 
 Across the first two pairs, the delayed placement has longer prefill and
 TTFT for both workloads, so the median preservation gates cannot pass
