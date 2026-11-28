@@ -12542,8 +12542,15 @@ conditions. In the second stock process, the code request takes 209.948 s
 native and 208.602 s from first client output to completion, or 15.22 tok/s
 against 11.84 tok/s in the first stock process. The body, output and
 reasoning hashes, accepted/offered drafts, 1,133,707 CPU expert jobs and
-20,162,064 KV block reads match. The current stock process is still
-running its prose request at this observation.
+20,162,064 KV block reads match. Prose runs at 10.95 tok/s with 8,618
+generated tokens and 3,442 of 4,864 drafts accepted. The second stock
+process closes with verified postconditions and no fresh Xe fault.
+
+Across the first two pairs, the delayed placement has longer prefill and
+TTFT for both workloads, so the median preservation gates cannot pass
+with three pairs. Code decode ratios are 1.427 and 0.673. Prose ratios are
+1.051 and 0.803. Complete the original order to quantify the placement
+effect and within-arm spread before choosing the next decode intervention.
 
 The second blend code request has the same body, output and reasoning hashes
 as the first blend, with 3,135 generated tokens, 2,138/2,230 accepted/offered
