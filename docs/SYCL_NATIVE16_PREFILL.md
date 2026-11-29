@@ -12724,6 +12724,103 @@ prepared model requests, physical context and RESTORE before adoption.
 Helper SHA-256 `d1bd683e566f3f13f6ebef1f3ee34e8b65f362504ff50cb1bcae8e675cc701ac`.
 Capture SHA-256 `d123883dd6907683b8826bc943d17d15ce1faf4c57cd105fde656c25e6149080`.
 
+For native host capacity, run `dflash2_prefill_ple_staging_budget.py` on
+the retained whole-request build. Use the first two frozen technical-prose
+bodies at 118,785 actual input tokens, with 16 workers and the ordinary
+row cache. Observe the existing request gates and sample the owned native
+process every 0.5 seconds between them. Preserve the start, end and
+minimum host availability, native RSS and swap extrema, and the host swap
+counter deltas. Verify the earlier packed staging result, actual grouped
+route, owned process boundaries, providers and assets. The anonymous image
+has 7,031,284 pages and the engine uses an 8 GiB host reserve. Subtract both
+from the visited floor to screen the option. The sampled floor is an
+upper bound on the minimum between samples. This diagnostic does not
+allocate the additional image or enter a clean speed comparison.
+
+The stock memory screen (`dflash2_prefill_ple_staging_budget_v1`) completes
+both 118,785-token requests with zero
+input reuse, 24 generated tokens each, verified assets and no fresh Xe
+fault. The owned process exits normally. The 288 and 252 samples observe
+minimum available RAM of 30.963 and 31.499 GiB, with peak native RSS of
+51.593 and 51.570 GiB. Neither request swaps out host pages or has native
+swap. The full image needs 26.822 GiB, leaving a 3.859 GiB shortfall
+against the existing 8 GiB reserve at the visit minimum. The arithmetic
+maximum for additional residency is 22.963 GiB. Keep full staging out of
+the active model and use this ceiling to size a bounded host replay. The
+clock samples belong to the RAM observer run.
+
+Compare a 20 GiB anonymous prefix with the existing direct reader for
+the same 118,785-token fixture, choosing that capacity to leave 2.963 GiB
+above the existing reserve at the stock visit minimum. Use 16 workers
+and direct/prefix/prefix/direct process order. Prepare through byte
+21,474,836,480 with the existing sequential 1 MiB reads. Scatter records
+whose required bytes fit in the read-only mapping, then let the native
+reader consume the remaining spans and publish ready chunks in order.
+Verify full prefix residency, a zero-page file cache before each arm, exact
+packed digest, ordered publication of all 15 chunks and conservation of
+the 215,633 planned reads and 16,846,680,064 requested span bytes.
+Record resident span and direct suffix bytes, time to first chunk, full
+gather, preparation and peak RSS per arm. In both pairs the prepared
+first chunk and complete gather must improve to advance. Compare clocks
+with preparation charged separately to judge first-use eligibility.
+Keep model throughput, real RAM co-residency and physical context open.
+
+Build the host-only helper from the committed tree with `/usr/bin/g++`
+using `-std=c++20 -O2 -pthread -Iinclude -ffunction-sections -fdata-sections
+-Wl,--gc-sections`, the existing replay, ngram and DirectFile sources,
+and the pinned compiler, Python, dependency and environment recipe from
+`9a8f8df50`. Reconstruct the token IDs using the original `f5cff31f2`
+model receipt. Run the same replay controller with `--compare-staging
+RECIPE --prefix-mib 20480` under the retained measurement lock. Verify the
+controller, recipe and helper identities before the four arms. Retain one
+bounded output with a 150-second deadline per arm.
+
+The host replay at `a08f16d6a` passes both prepared-memory comparisons
+(`dflash2_prefill_ple_prefix20_replay_v1`). All arms publish 15 chunks and
+the same packed digest. Each prepared arm keeps all 5,242,880 anonymous
+pages resident. It serves 159,970 of 215,633 planned reads from RAM
+and leaves 55,663 direct reads requesting 4,942,778,368 bytes.
+
+| Arm | Preparation (s) | First chunk after preparation (s) | Gather (s) | Preparation + gather (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Direct | — | 5.711 | 21.700 | 21.700 |
+| Prefix | 14.979 | 1.796 | 4.949 | 19.928 |
+| Prefix | 19.700 | 2.107 | 5.154 | 24.854 |
+| Direct | — | 5.657 | 22.899 | 22.899 |
+
+Prepared gather time falls in both pairs. Startup-inclusive first-chunk
+time increases in both and startup-inclusive full time improves in one.
+Keep direct I/O for TTFT-oriented launches. Advance the prepared prefix
+to the throughput route, with the existing direct suffix and a host-memory
+admission decision that also covers physical-context prefill. Check actual
+co-residency and exposed PLE wait in the real model before making speed
+claims. Startup and subsequent TTFT, decode preservation and RESTORE
+remain separate checks.
+
+Own the bounded mapping in the long-prefill path and keep ordinary
+DFlash2 decode readers on the incumbent path. Charge resident bytes once
+and test admission for the actual prefill workspace, including the physical
+context fallback. Reject a second live owner within the serial engine.
+If the new reservation conflicts with an admitted request, the ordinary
+reader must remain available after the staged reader and all callbacks
+retire. Check cancellation after mixed-source scatter, complete chunk
+publication and state continuation before clean timing. The oversized
+Orca report did not complete; the bounded review flags double admission
+as a design risk. Shared I/O counters do not prove media savings.
+
+The RAM screen's full result is recoverable at `52de1aa34`. Retire its
+closed external per-process directory
+`dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,
+inventory SHA-256
+`b94a2a7ae44dbff789635d648fa81a58059466b48d85c5969e9802d0f123b688`).
+Keep its sealed result for the native admission check. Retire the
+superseded full-staging helper
+`dflash2-prefill-ple-replay-staging-v1/ple_replay_spans` (59,160 bytes,
+SHA-256 `d1bd683e566f3f13f6ebef1f3ee34e8b65f362504ff50cb1bcae8e675cc701ac`)
+after recovering all 409 original build inputs at `9a8f8df50` and from
+the pinned host toolchain. Keep the 20 GiB helper as the packed-row and
+prepared-clock reference through the upcoming native reader comparison.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.

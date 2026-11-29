@@ -791577,5 +791577,269 @@
     "processes_closed": 4,
     "fresh_faults": [],
     "selection": "Retain stock. The reverse pair exceeds the observer envelope and neither observed first request waits for a publisher slot."
+  },
+  "dflash2_prefill_ple_staging_budget_v1": {
+    "history_result_commit": "52de1aa34cc34b8844e78922fe68247fcf2fbbe0",
+    "source_commit": "b2bc7be5cba8af4e401dcdd03e313905b910a0d8",
+    "stage": "closed",
+    "passed": true,
+    "complete": true,
+    "ownership_closed": true,
+    "plan": {
+      "order": [
+        "stock"
+      ],
+      "read": 118785,
+      "requests_per_process": 2,
+      "corpus": "technical-prose",
+      "corpus_sha256": "f58e5b223152a6d566b35cbfdb8cf25568823ab85eb877517de245b756d995d0",
+      "corpus_revision": "a85356c6a54634e8be731ef16d03b2df13481731",
+      "corpus_paths": [
+        "README.md",
+        "docs/HOW_IT_WORKS.md",
+        "docs/DETAILS.md",
+        "docs/INSTALL.md",
+        "docs/MODELS.md",
+        "docs/COMMUNITY_BENCHMARKS.md",
+        "docs/MCP_SERVER.md",
+        "docs/SYCL_BATTLEMAGE_OPERATIONS.md",
+        "docs/SYCL_IMPLEMENTATION.md",
+        "docs/RESOURCE_PROFILING.md"
+      ],
+      "ordinary_cache_rows": 1048576,
+      "dedicated_cache_rows": 0,
+      "record_horizon": "full",
+      "added_cache_array_bytes": 0,
+      "scope": "Sample the stock model with the full long-prefill record horizon at the request gates.",
+      "decision": "Compare the sampled MemAvailable floor to the anonymous image plus the existing 8 GiB reserve.",
+      "limits": "Sampled Linux host capacity and swap activity. A positive arithmetic margin still needs actual co-residency, physical extent, RESTORE and independent decode validation.",
+      "stop": "Stop on changed inputs, routing or work, unclosed ownership, runtime validation or a fresh Xe fault."
+    },
+    "staging_replay_sha256": "d123883dd6907683b8826bc943d17d15ce1faf4c57cd105fde656c25e6149080",
+    "decision": {
+      "visited_min_available": 33246781440,
+      "staged_image_bytes": 28800139264,
+      "host_reserve": 8589934592,
+      "margin_after_image_and_reserve": -4143292416,
+      "enough_sampled_headroom": false,
+      "real_co_residency_tested": false
+    },
+    "process": {
+      "native_source_commit": "be65a4811e953e3299dea61e802d09c59071f025",
+      "binary": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-record-window-native-v1/build/strata",
+        "sha256": "4bedf4541afcb6d3407e45e4976819f8695ba680ff44a4dd95fec5ca0c99fcfd",
+        "bytes": 26774600
+      },
+      "samples": [
+        {
+          "actual_read_tokens": 118785,
+          "actual_reused_tokens": 0,
+          "prompt_ms": 140630.3,
+          "prompt_tps": 844.7,
+          "ttft_s": 140.885,
+          "total_s": 143.268,
+          "generated_tokens": 24,
+          "request_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+          "drafts_offered": 17,
+          "drafts_accepted": 12,
+          "timing_frontend_state": "post-count-preflight"
+        },
+        {
+          "actual_read_tokens": 118785,
+          "actual_reused_tokens": 0,
+          "prompt_ms": 123252.7,
+          "prompt_tps": 963.8,
+          "ttft_s": 123.484,
+          "total_s": 125.458,
+          "generated_tokens": 24,
+          "request_sha256": "fe36c44e5fd159a084612f94685c54a2c1ffef31dbc1a613f62732a779fb4608",
+          "drafts_offered": 18,
+          "drafts_accepted": 16,
+          "timing_frontend_state": "post-count-preflight"
+        }
+      ],
+      "host_memory": [
+        {
+          "samples": 288,
+          "start_available": 33830785024,
+          "end_available": 34604003328,
+          "min_available": 33246781440,
+          "min_available_offset_ns": 1001263634,
+          "min_swap_free": 61485056,
+          "maxima": {
+            "VmRSS": 55397244928,
+            "RssAnon": 55281582080,
+            "RssFile": 115982336,
+            "VmSwap": 0
+          },
+          "swap_pages": {
+            "pswpin": 10,
+            "pswpout": 0
+          }
+        },
+        {
+          "samples": 252,
+          "start_available": 34614231040,
+          "end_available": 34609987584,
+          "min_available": 33821257728,
+          "min_available_offset_ns": 3503197631,
+          "min_swap_free": 61526016,
+          "maxima": {
+            "VmRSS": 55373070336,
+            "RssAnon": 55257088000,
+            "RssFile": 115982336,
+            "VmSwap": 0
+          },
+          "swap_pages": {
+            "pswpin": 9,
+            "pswpout": 0
+          }
+        }
+      ],
+      "native_exit_code": 0,
+      "fresh_faults": [],
+      "request_routes_checked_before_continue": 2,
+      "clean_speed": false
+    }
+  },
+  "dflash2_prefill_ple_prefix20_replay_v1": {
+    "source_commit": "a08f16d6a4a7705f5c6d0feffcb6d8454c327d2a",
+    "measurement_commit": "f5cff31f24e794285afdf4ff5d5261169861dbdb",
+    "stock_budget_result_commit": "52de1aa34cc34b8844e78922fe68247fcf2fbbe0",
+    "token_ids_sha256": "a57f02bcbadbb47e996de7f24d481d628ea76876d1c30175592c49da0ab6b566",
+    "recipe_sha256": "ee63eb3112afa3d4b324982b0b8888c436086c5409020a70b23245ffe37400e7",
+    "helper_sha256": "02597ca9d81998d0a5710946fb7260c26bdef583fa3a3a68236a8dde4f45da80",
+    "receipt_sha256": "8e1a04d62c9556bd61519f0eef5ee46146657a19fe0258a6a10585013eda38c5",
+    "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+    "pinned_build_inputs": 409,
+    "input_tokens": 118785,
+    "chunks": 15,
+    "table_file_bytes": 28800138432,
+    "plan_reads": 215633,
+    "plan_requested_bytes": 16846680064,
+    "packed_fnv64": "691dbab03405eee0",
+    "samples": [
+      {
+        "method": "direct",
+        "worker_count": 16,
+        "prepared_first_ns": 5710918425,
+        "gather_ns": 21699552907,
+        "preparation_ns": 0,
+        "residency": null,
+        "prefix": null,
+        "file_cache": {
+          "resident_before": 1,
+          "resident_after": 0
+        },
+        "process_cpu_us": 7011247,
+        "caller_cpu_us": 1353460,
+        "pool_direct_bytes": 28263448576,
+        "nvme_partition_read_bytes": 28463951872
+      },
+      {
+        "method": "staged",
+        "worker_count": 16,
+        "prepared_first_ns": 1795920371,
+        "gather_ns": 4949208403,
+        "preparation_ns": 14979173429,
+        "residency": {
+          "page_bytes": 4096,
+          "total_pages": 5242880,
+          "before_pages": 5242880,
+          "after_pages": 5242880,
+          "open_ns": 14979173429,
+          "peak_rss_kib": 21215716
+        },
+        "prefix": {
+          "bytes": 21474836480,
+          "resident_reads": 159970,
+          "resident_span_bytes": 11903901696,
+          "resident_row_bytes": 127568250,
+          "direct_reads": 55663,
+          "direct_requested_bytes": 4942778368,
+          "direct_returned_bytes": 4942778368
+        },
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "process_cpu_us": 1906692,
+        "caller_cpu_us": 405430,
+        "pool_direct_bytes": 28770697216,
+        "nvme_partition_read_bytes": 28916834304
+      },
+      {
+        "method": "staged",
+        "worker_count": 16,
+        "prepared_first_ns": 2107064829,
+        "gather_ns": 5153503853,
+        "preparation_ns": 19700167934,
+        "residency": {
+          "page_bytes": 4096,
+          "total_pages": 5242880,
+          "before_pages": 5242880,
+          "after_pages": 5242880,
+          "open_ns": 19700167934,
+          "peak_rss_kib": 21215212
+        },
+        "prefix": {
+          "bytes": 21474836480,
+          "resident_reads": 159970,
+          "resident_span_bytes": 11903901696,
+          "resident_row_bytes": 127568250,
+          "direct_reads": 55663,
+          "direct_requested_bytes": 4942778368,
+          "direct_returned_bytes": 4942778368
+        },
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "process_cpu_us": 1843317,
+        "caller_cpu_us": 392685,
+        "pool_direct_bytes": 28770697216,
+        "nvme_partition_read_bytes": 29104119808
+      },
+      {
+        "method": "direct",
+        "worker_count": 16,
+        "prepared_first_ns": 5657212049,
+        "gather_ns": 22899190302,
+        "preparation_ns": 0,
+        "residency": null,
+        "prefix": null,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "process_cpu_us": 7064895,
+        "caller_cpu_us": 1364497,
+        "pool_direct_bytes": 28263448576,
+        "nvme_partition_read_bytes": 28563636224
+      }
+    ],
+    "decision": {
+      "advance_prepared": true,
+      "advance_first_use": false,
+      "prepared_gather_geomean_ratio": 0.22656025107253772,
+      "control_gather_median_ns": 22299371604.5,
+      "prefix_gather_median_ns": 5051356128.0,
+      "comparison": "Isolated host replay. No model co-residency, PP, TTFT or decode measurement.",
+      "pairs": [
+        {
+          "prepared_first_ratio": 0.31447137524118984,
+          "prepared_gather_ratio": 0.2280788191448612,
+          "startup_first_ratio": 2.937372336919696,
+          "startup_gather_ratio": 0.9183775314362056
+        },
+        {
+          "prepared_first_ratio": 0.37245639915025924,
+          "prepared_gather_ratio": 0.22505179375490392,
+          "startup_first_ratio": 3.8547667250434365,
+          "startup_gather_ratio": 1.0853515543223944
+        }
+      ]
+    }
   }
 }
