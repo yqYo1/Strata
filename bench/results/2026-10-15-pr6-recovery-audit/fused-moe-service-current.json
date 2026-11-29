@@ -797148,6 +797148,123 @@
         "arm": "direct",
         "prefix_prepare_s": null,
         "benchmark_launch_to_first_output_s": 232.925774728
+      },
+      {
+        "index": 1,
+        "read": 118785,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-native-v3/build/strata",
+          "sha256": "e936bb66cb5604c61d8e1580e82ab3aeac5de933c66ebf5bb26e65b81f7dd525",
+          "bytes": 26786472
+        },
+        "native_source_commit": "a5af7bf61e4cc1e1f293b31780d17c56092f919c",
+        "benchmark_launch_monotonic_ns": 4284382174941164,
+        "native_identity": {
+          "pid": 3699058,
+          "start_ticks": 428438382,
+          "sid": 3698986
+        },
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 3699058,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              12,
+              17
+            ],
+            "bank_upload_bytes": 49896832000,
+            "prefix_reader": {
+              "bytes": 21474836480,
+              "resident_reads": 159954,
+              "resident_row_bytes": 127217700,
+              "direct_reads": 55662,
+              "direct_bytes": 4941164544
+            }
+          },
+          {
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              16,
+              18
+            ],
+            "bank_upload_bytes": 49898444800,
+            "prefix_reader": {
+              "bytes": 21474836480,
+              "resident_reads": 60767,
+              "resident_row_bytes": 13930650,
+              "direct_reads": 25954,
+              "direct_bytes": 455806976
+            }
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 124567.9,
+            "prompt_tps": 953.6,
+            "ttft_s": 124.821,
+            "total_s": 127.27,
+            "generated_tokens": 24,
+            "request_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+            "drafts_offered": 17,
+            "drafts_accepted": 12,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 117204.5,
+            "prompt_tps": 1013.5,
+            "ttft_s": 117.432,
+            "total_s": 119.425,
+            "generated_tokens": 24,
+            "request_sha256": "fe36c44e5fd159a084612f94685c54a2c1ffef31dbc1a613f62732a779fb4608",
+            "drafts_offered": 18,
+            "drafts_accepted": 16,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 117204.5,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "prefix",
+        "prefix_prepare_s": 14.704,
+        "benchmark_launch_to_first_output_s": 224.297710203
       }
     ],
     "budgets": {
