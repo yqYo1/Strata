@@ -12433,23 +12433,74 @@ verification controller at `9b3b090d3` uses this projection for admission
 and materialization. Its source-only check verifies 1,333 candidate hashes,
 with exactly the three reader and fixture inputs changed. The saved build
 recipe check preserves the compiler, all 11 targets and runtime controls.
-Only the source, output, temporary and cache paths change. Full build
-admission remains pending. The host fixture at `0123d09be` adds three
-chunks with 17 independent records each. It checks the 16-read limit at
-both publication boundaries, complete ordered output and the same packed
-bytes. Execution of the added case is pending.
+Only the source, output, temporary and cache paths change. The coherent
+build at `247661e70` completes with 139 fresh objects and 11 verified
+executables. The host planner and DirectFile checks close at `bfd022a98`.
+The reader fixture passes three chunks with 17 independent records each,
+the 16-read cap at both publication boundaries, ordered output, byte
+parity and draining accepted reads on cancellation. The same-build native
+STOP check at `9ed898f07` cancels after the first DirectFile submission,
+commits zero prompt or output tokens, and reproduces both surrounding short
+requests on the same server. Validation is quiet and there is no fresh Xe
+fault. The direct-writer check at `e06587fd0` passes the 82 / 122881 / 82
+request sequence on the same build. The long request consumes all 15
+chunks and issues 16 lookahead reads. Outputs, active state, taps and work
+match the qualified reference. Final model asset checks pass and no new
+Xe fault is recorded. The controller at `b5b14fbf0` checks the recorded
+expert profile against committed worktree bytes and preserves the original
+native argument. It is outside the native source, compiler and build
+fingerprints.
 
 The candidate's build and native parity checks still hash the retained
 primary engine at `968e71988`, and timing checks the grouped engine at
 `be65a4811`. The primary engine's original build receipt at `0ab86d36b`
 matches its recipe and executable metadata. All 1,327 source hashes and
-280 project compiler-input hashes match the pushed source. Keep both
-references for this comparison. Retire the separate placement generation
-after its result and source-recovery checks before admitting the temporary
-third generation for lookahead. Check host cancellation, native STOP and
-direct-writer parity before the two opposite-order timing pairs. Review
-the candidate, its verification branch and the retained generations at the
-first failed gate or comparison closure.
+280 project compiler-input hashes match the pushed source. The comparison
+used those two references and the temporary lookahead build. The two
+opposite-order timing pairs close at `fe9ecc0a9`. All 12 requests read
+118,785 tokens of technical prose with zero reuse, matched input hashes
+and identical native work across arms. The same executable changes only
+the lookahead setting. All four processes close with verified model assets
+and no fresh Xe fault. Each lookahead process issues 224, 185 and 224 early
+reads across its three requests.
+
+| Process order | First prefill, stock / lookahead (s) | First TTFT, stock / lookahead (s) | Median later prefill time, lookahead / stock |
+| --- | ---: | ---: | ---: |
+| Stock then lookahead | 141.853 / 144.894 | 142.135 / 145.202 | 0.9937 |
+| Lookahead then stock | 140.415 / 141.810 | 140.689 / 142.097 | 1.0081 |
+
+Retain stock. First prefill grows by 2.14% and 0.99%. Later prefill and
+TTFT move in opposite directions across the pairs, with median ratios of
+1.00088 and 1.00088. The candidate misses the prospective first-request
+gain criterion. The measured stock generation is retained for the next
+attribution.
+
+The lookahead executable, build tree and raw comparison output were retired
+under the measurement lock. The original source `0123d09be`, native
+checks `9ed898f07` and `e06587fd0`, and compact result `fe9ecc0a9` are
+reachable from the pushed, permanent `feature/sycl`. Recovery matched
+1,333 source hashes, 283 project compiler inputs, 540 controller hashes
+and the exact ten-file corpus. The final build check matched all 139
+objects and 11 executables. The sealed native `record.json` remains as the
+compiler and dependency manifest. Its digest and both retained stock
+engine identities match before and after retirement. Each inventory hash
+covers sorted relative file paths, byte counts and SHA-256 digests.
+
+| State directory | Paths | Files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-prefill-ple-tail-native-v1` | `build`, `cache`, `host-fixture`, `owned`, `source`, `tmp`, `ownership.json` | 1540 | 224564276 | `098308944e2009b2cc45c42b24615feddff1666406e7316bbeab5396d6797934` |
+| `dflash2-prefill-ple-tail-parity-v1` | `direct`, `record.json` | 60 | 12701507 | `cce613b8615fd6fe0d1d6fee9a20e1b8f8e9f372832eb40f4ce6456750e62b6b` |
+| `dflash2-prefill-ple-tail-speed-v1` | `0`, `1`, `2`, `3`, `host`, `corpus.txt`, `record.json` | 290 | 50954291 | `8f22327e70d94ff2423a44fb7b8a518563203314bff0b36c07326ebb582c2b85` |
+| `dflash2-prefill-ple-tail-stop-v1` | `cancel`, `record.json` | 52 | 12144009 | `30135cdec92efebc550c755d0e19f631b06918e9b96c0e1be7bce76a6d93867f` |
+
+The pending slot-wait observer measures worker lease wait, caller exposure
+and upload-retirement wait on the same monotonic clock. Its clock patch
+matches both record-window preimages. Pair it on stock with bounded
+software queue snapshots before each publication. Check whether unissued
+reads or returned completions can advance during a material lease wait.
+Keep the stage intersections separate from clean model speed and disk
+service claims. See the `ple-bounded-publication-pipeline-designs-20261129`
+entry in the [research index](../bench/results/2026-10-15-pr6-recovery-audit/research-index.json).
 
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
