@@ -12997,13 +12997,15 @@ settings. Keep the stock fallback and V2 measured reference through the
 successor build and its matched checks, then review the three generations
 before starting another build.
 
-Before full-context execution, require the same-build host bounds and
-small traced DFlash2 checks. Reuse the original mode-10 short handoff and
-262,144-token fixture. In the two full-context cases, vary only the RAM
-prefix selector. Match the mode-2 route, actual KV work, checked final
-slot, zero output and normal teardown. Confirm actual mapping admission
-and measure its retention or release at the mode-2 boundary. Keep any
-pressure-release RESTORE test separate from the physical-capacity result.
+Use `bench/dflash2_prefill_ple_prefix_context.py` for the small traced
+DFlash2 check and physical-context comparison. Run the same-build host
+bounds, original mode-10 short handoff and two 262,144-token cases in that
+order. In the two full-context cases, vary only the RAM prefix selector.
+Match the mode-2 route, actual KV work, checked final slot, zero output and
+normal teardown. Check the live mapping after host admission at mode-2
+prefill entry. Require zero prefix swap when the mapping is retained, or
+the recorded release and no mapping when the host headroom guard drops it.
+Keep the pressure-release RESTORE test separate.
 
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
