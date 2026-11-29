@@ -8,12 +8,14 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "bench"), str(ROOT)]
 sys.dont_write_bytecode = True
 
 import dflash2_prefill_ple_corpus as corpora
+from dflash2_prefill_ple_early_wait import storage_counters, storage_geometry
 from gguf_reader import GGUFFile
 import strata_bench as bench
 import strata_tokenizer
@@ -25,6 +27,8 @@ RESULT = "bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.
 KEY = "dflash2_prefill_ple_slot_wait_v1"
 TOKENIZER_NAMES = {"vocab.json", "merges.txt", "token_type.json", "tokenizer.json", "chat_template.jinja"}
 WORKLOAD = "native_gdn_20261018"
+STORAGE_WORKERS = (16, 32, 32, 16)
+STORAGE_TIMEOUT = 150
 
 
 def digest(data):
@@ -72,12 +76,14 @@ def request_tokens(assets, corpus, read, body_sha):
     return ids
 
 
-def sampled_spans(helper, ids, offset, size):
-    result = subprocess.run([str(helper), str(offset), str(size), str(len(ids) - 1), "8192"],
-                            input=" ".join(map(str, ids[:-1])), text=True, stdout=subprocess.PIPE,
-                            check=True, timeout=30)
+def planner_input(helper, ids, offset, size):
+    return [str(helper), str(offset), str(size), str(len(ids) - 1), "8192"], " ".join(map(str, ids[:-1]))
+
+
+def sampled_spans(command, tokens, allowed_chunks, size):
+    result = subprocess.check_output(command, input=tokens, text=True, timeout=30)
     chunks, spans = [], []
-    for line in result.stdout.splitlines():
+    for line in result.splitlines():
         tag, *values = line.split()
         values = [int(value) for value in values]
         if tag == "chunk" and len(values) == 3:
@@ -86,7 +92,6 @@ def sampled_spans(helper, ids, offset, size):
             spans.append(values)
         else:
             raise ValueError("invalid planner output")
-    allowed_chunks = (len(ids) - 2) // 8192 + 1
     chunk_ids = [chunk for chunk, _, _ in chunks]
     expected = {chunk: min(16, count) for chunk, count, _ in chunks}
     if (not spans or chunk_ids != sorted(set(chunk_ids))
@@ -101,11 +106,84 @@ def sampled_spans(helper, ids, offset, size):
     return chunks, spans
 
 
+def verify_build(path, helper, helper_sha):
+    recipe = json.loads(path.read_text())
+    revision = recipe["source_commit"]
+    python = Path(sys.executable).resolve()
+    if (not re.fullmatch(r"[0-9a-f]{40}", revision) or recipe["helper_sha256"] != helper_sha
+            or recipe["python"] != str(python) or recipe["python_sha256"] != digest(python.read_bytes())
+            or Path(recipe["compiler_argv"][-1]).resolve() != helper):
+        raise ValueError("the replay executable differs from its build record")
+
+    modules = {Path(module.__file__).resolve() for module in sys.modules.copy().values()
+               if getattr(module, "__file__", None)}
+    inputs = {Path(name): sha for name, sha in recipe["compiler_and_controller_inputs"].items()}
+    for current in inputs.keys() | (p for p in modules if p.is_relative_to(ROOT)):
+        actual = digest(current.read_bytes())
+        if current in inputs and actual != inputs[current]:
+            raise ValueError(f"build input changed: {current}")
+        if current.is_relative_to(ROOT):
+            original = subprocess.check_output(["git", "show", f"{revision}:{current.relative_to(ROOT)}"],
+                                               cwd=ROOT, timeout=10)
+            if digest(original) != actual:
+                raise ValueError(f"replay source differs from {revision}: {current}")
+    return recipe
+
+
+def counter_delta(before):
+    delta = {key: value - before[key] for key, value in storage_counters().items()}
+    if min(delta.values()) < 0:
+        raise ValueError("storage counters moved backwards")
+    return delta
+
+
+def compare_storage(command, tokens, chunks, expected_file, assets, recipe):
+    geometry = storage_geometry({"model_assets": assets})
+    file = Path(expected_file["realpath"])
+    requests = sum(row[1] for row in chunks)
+    requested = sum(row[2] for row in chunks)
+    order = [row[0] for row in chunks]
+    samples = []
+    for workers in STORAGE_WORKERS:
+        if identity(file) != expected_file or digest(Path(command[0]).read_bytes()) != recipe["helper_sha256"]:
+            raise ValueError("a replay input changed before execution")
+        before_idle = storage_counters()
+        idle_start = time.monotonic_ns()
+        time.sleep(1)
+        idle = dict(ns=time.monotonic_ns() - idle_start, counters=counter_delta(before_idle))
+        before = storage_counters()
+        start = time.monotonic_ns()
+        out = subprocess.check_output([*command, str(file)], input=tokens, text=True, timeout=STORAGE_TIMEOUT,
+                                      env=dict(recipe["environment"], STRATA_IO_THREADS=str(workers)))
+        window_ns = time.monotonic_ns() - start
+        counters = counter_delta(before)
+        measure, *ready = [line.split() for line in out.splitlines()]
+        label, *values = measure
+        issued, requested_bytes, returned, elapsed, user, system, caller_user, caller_sys, packed = map(int, values)
+        times = [int(row[2]) for row in ready]
+        if (label != "measure" or any(row[0] != "ready" or len(row) != 3 for row in ready)
+                or [int(row[1]) for row in ready] != order or sorted(times) != times
+                or not 0 < times[0] <= times[-1] <= elapsed <= window_ns
+                or issued != requests or requested_bytes != requested or not 0 < returned <= requested
+                or caller_user > user + 1000 or caller_sys > system + 1000
+                or identity(file) != expected_file):
+            raise ValueError("inconsistent replay coverage, clocks or identity")
+        sample = dict(workers=workers, elapsed_ns=elapsed, ready_ns=times, user_us=user, system_us=system,
+                      caller_user_us=caller_user, caller_sys_us=caller_sys, packed_fnv64=f"{packed:016x}",
+                      returned_bytes=returned, counter_window_ns=window_ns, counters=counters, preceding_idle=idle)
+        if samples and any(sample[key] != samples[0][key] for key in ("returned_bytes", "packed_fnv64")):
+            raise ValueError("matched storage arms returned different data")
+        samples.append(sample)
+    return dict(geometry=geometry, requested_bytes=requested, issued=requests, samples=samples)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("measurement_commit", help="full commit holding the observed PLE timing record")
     parser.add_argument("measurement_record", type=Path, help="original measurement receipt holding asset identities")
     parser.add_argument("helper", type=Path, help="built ple_replay_spans executable")
+    parser.add_argument("--compare-storage", type=Path, metavar="BUILD_RECORD",
+                        help="run the four-process storage comparison with the pinned helper")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", args.measurement_commit):
         parser.error("a full immutable measurement commit is required")
@@ -136,19 +214,29 @@ def main():
     helper = args.helper.resolve(strict=True)
     helper_sha = digest(helper.read_bytes())
     ids = request_tokens(assets, corpus, read, sample["request_sha256"])
-    chunks, spans = sampled_spans(helper, ids, gguf.data_start + tensor.offset, path.stat().st_size)
+    command, tokens = planner_input(helper, ids, gguf.data_start + tensor.offset, artifact["identity"]["bytes"])
+    if args.compare_storage:
+        recipe = verify_build(args.compare_storage, helper, helper_sha)
+    chunks, spans = sampled_spans(command, tokens, (len(ids) - 2) // 8192 + 1, artifact["identity"]["bytes"])
     if identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha:
         raise ValueError("file identity changed during planning")
 
     route = first["routes"][0]
-    print(json.dumps(dict(
+    result = dict(
         measurement_commit=args.measurement_commit, helper_sha256=helper_sha,
         input_tokens=read, batched_tokens=read - 1, body_sha256=sample["request_sha256"],
         token_ids_sha256=digest(json.dumps(ids, separators=(",", ":")).encode()),
         file=artifact, recorded_requests=route["read_jobs"], recorded_bytes=route["requested_read_bytes"],
         scope="Production record planner with the measured tokens and an empty PLE row cache.",
         chunk_fields=["chunk", "read_jobs", "requested_bytes"], chunks=chunks,
-        span_fields=["chunk", "offset", "length", "required_bytes"], spans=spans)))
+        span_fields=["chunk", "offset", "length", "required_bytes"], spans=spans)
+    if args.compare_storage:
+        if (result["token_ids_sha256"] != "a57f02bcbadbb47e996de7f24d481d628ea76876d1c30175592c49da0ab6b566"
+                or len(chunks) != 15 or sum(row[1] for row in chunks) != 215633
+                or sum(row[2] for row in chunks) != 16846680064):
+            raise ValueError("the storage comparison requires the previously validated 118785-token plan")
+        result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe)
+    print(json.dumps(result))
 
 
 if __name__ == "__main__":

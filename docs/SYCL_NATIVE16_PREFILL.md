@@ -12525,9 +12525,9 @@ choosing a replay. Use the file's measured identity and the same spans for
 every storage arm.
 
 ```sh
-/usr/bin/g++ -std=c++20 -O2 -Iinclude -ffunction-sections -fdata-sections \
+/usr/bin/g++ -std=c++20 -O2 -pthread -Iinclude -ffunction-sections -fdata-sections \
   -Wl,--gc-sections bench/sycl/ple_replay_spans.cpp src/kernels/ngram.cpp \
-  -o "$replay_dir/ple_replay_spans"
+  src/platform/direct_file.cpp -o "$replay_dir/ple_replay_spans"
 ```
 
 The CPU reconstruction at `964b4f47a` matches the measured body hash and
@@ -12535,6 +12535,19 @@ The CPU reconstruction at `964b4f47a` matches the measured body hash and
 16,846,680,064 requested bytes, compared with 215,616 reads and
 16,837,029,888 bytes in the native first request. The empty-cache replay
 exports 240 spans totaling 12,398,592 bytes. Storage timing remains pending.
+
+Compare DirectFile workers in the order 16, 32, 32, 16 in separate Linux
+processes. Use the full recovered plan through the native record executor
+with 256 slots and actual scatter, without a row cache or GPU consumer.
+Require matching read counts, requested/returned bytes, packed-output
+digest and 15 ordered chunk completions. Keep the current worker count
+unless both pairs show faster first-chunk readiness and total completion.
+This result can select a prefill-only worker candidate for model testing.
+Record per-process wall and CPU time, caller CPU, the shared ZFS and
+partition deltas, and one second of preceding idle counters. The deltas
+may include other I/O. The fixture omits the model's overlapping work,
+so its service time does not predict the model's exposed wait. Stop on
+identity, I/O or accounting failure or at 150 seconds per child.
 
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
