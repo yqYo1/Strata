@@ -43098,5 +43098,21 @@
     "correction": "The cited systems supply transferable comparison methods. The PLE planner and executor already use the same local storage route.",
     "consumer": "Retrieve for a selected batching or duplicate-read preservation experiment.",
     "schedulable_now": false
+  },
+  "ple-sequential-staging-ownership-20261129": {
+    "classification": "decision_support",
+    "source_revision": "18d1edb899a52572bcfe974ac3c6bc6fa09119f2",
+    "worker": "Orca gpt-6-luna medium",
+    "dispatch": "ctx_33294c81277f",
+    "owners_closed": true,
+    "outcome": "Scope deadline, abandoned dispatch, and draft exceeds the 8500-byte cap.",
+    "draft_bytes": 9011,
+    "draft_sha256": "aea1a5152b2b83e59a144f4e37cda2632c9adaf64919b8e7a9168783436a68f0",
+    "reviewer": "native gpt-6-luna max",
+    "review_sha256": "d34d9727972dc017072e9bbd04dd78e043d54aaf78efa32b0d68a037b5c0706f",
+    "finding": "Account for short completions and physical EOF when staging the full source file.",
+    "correction": "The independent replay already binds whole-file coverage and exact valid bytes per completion. The draft gives no performance evidence.",
+    "consumer": "Retain the index decision. The unqualified draft and capture have no open consumer.",
+    "schedulable_now": false
   }
 }

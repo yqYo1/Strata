@@ -12700,6 +12700,30 @@ A faster prepared gather can justify testing the throughput strategy
 with the engine's real RAM budget. A first-use claim requires both
 startup-inclusive pairs to improve and separate model validation.
 
+All four processes at `9a8f8df50` publish the same 15 chunks and packed
+digest `691dbab03405eee0`. Each staged process reads the complete
+28,800,138,432-byte shard and keeps all 7,031,284 pages resident during
+gather. Each arm begins with zero Linux file pages. The direct control
+following the second staged process also starts at zero.
+
+| Arm | Prepare (s) | First chunk after preparation (s) | Gather (s) | Prepare + gather (s) | Peak staged RSS (GiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Direct | — | 6.209 | 22.515 | 22.515 | — |
+| Staged | 21.193 | 0.0321 | 0.0787 | 21.272 | 27.025 |
+| Staged | 21.779 | 0.0323 | 0.0790 | 21.858 | 27.025 |
+| Direct | — | 5.659 | 22.472 | 22.472 | — |
+
+Startup-inclusive first-chunk readiness is later in both pairs. Full
+host completion improves by 1.243 and 0.614 seconds when preparation is
+charged. Once prepared, the gather removes about 22.4 seconds of isolated
+file and scatter service. Actual model waiting overlaps other operations.
+Keep staging eligible for the throughput strategy. Measure available RAM
+with the live model, expert arena and long-prefill workspace before adding
+it to the engine. Preserve independent decode Direct I/O and test cold and
+prepared model requests, physical context and RESTORE before adoption.
+Helper SHA-256 `d1bd683e566f3f13f6ebef1f3ee34e8b65f362504ff50cb1bcae8e675cc701ac`.
+Capture SHA-256 `d123883dd6907683b8826bc943d17d15ce1faf4c57cd105fde656c25e6149080`.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.
