@@ -1091,6 +1091,18 @@ The SHA-256 of sorted relative paths, sizes and file hashes before removal is
 Both retained executable hashes and small-KV admission passed again after
 removal. Retire the eventual small-KV executable after
 the capacity and sustained comparison or the first unresolved validation failure.
+
+After the same-build KV fixture passes, the
+[bounded native admission](../bench/dflash2_decode_small_kv_admission.py)
+starts two fresh processes with the same direct-I/O configuration and
+the same thinking request. Require the actual `INFO` line to show 20,480
+and 12,288 resident cells respectively, with 1,256 expert slots and
+262,144 logical cells in both processes. Record free VRAM at readiness,
+KV lookup and requested-payload counters after the request, and the two
+exact output and draft-count records. This short run checks real allocation,
+fallback and numerical parity. Hold the expert budget fixed again for the
+long KV-cost comparison. Changes to that budget require a subsequent
+comparison with the approved KV capacity held fixed.
 The fixture failed because `qsa_block_topk` had no visible declaration.
 The correction in `4fd969361` includes the declaring header. The retry at
 `56e6d5f53` passes all four units with no diagnostic: the two generator
