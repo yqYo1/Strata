@@ -80,6 +80,9 @@ public:
 
 #if defined(__linux__)
     bool supports_prefill_record_window() const;
+    bool prepare_prefill_record_prefix(uint64_t bytes, const std::function<bool(uint64_t)>& admit,
+                                       std::string& err);
+    bool release_prefill_record_prefix();
 
     // The prefill worker owns the open table and packed rows through return.
     // Each ready callback publishes a fully populated chunk.

@@ -12808,6 +12808,184 @@ publication and state continuation before clean timing. The oversized
 Orca report did not complete; the bounded review flags double admission
 as a design risk. Shared I/O counters do not prove media savings.
 
+The native prefix candidate uses the same 1 MiB preparation reads, in
+waves of 16 through a duplicate of the already validated shard descriptor.
+It seals the anonymous mapping before readiness and uses it only for the
+ordered prefill record reader. Each mixed window owns one immutable
+read lease. Test opt-in with `STRATA_SYCL_PREFILL_PLE_PREFIX_MIB=20480`
+on the existing single-card DFlash2 throughput strategy with early
+whole-request record reads. Charge preparation to readiness. Keep the
+8 GiB startup floor and reevaluate the actual prefill or conversation
+allocation after releasing an idle prefix if admission would otherwise
+fail. Changes outside the reader are limited to starting this option and
+protecting the existing host allocation decisions.
+
+First compile the existing planner and reader fixtures on this exact
+source with the replay's pinned `/usr/bin/g++` and environment. Use
+`-std=c++20 -O2 -Wall -Wextra -Werror -pthread -Iinclude`. Compile the
+planner from `tests/core/prefill_record_plan_test.cpp`; link the reader
+fixture from `tests/core/prefill_record_reader_test.cpp`,
+`src/ngram/ple_reader.cpp` and `src/platform/direct_file.cpp`.
+Run them serially with `STRATA_IO_THREADS=2` in an owned external result
+tree, limiting each process to 60 seconds. Require the existing direct
+tests plus exact mixed-source and all-resident output, ragged-tail
+publication, failed admission and duplicate-owner rejection, cancellation,
+and ordinary gather after releasing the lease. The mixed fixture crosses a
+128 KiB record boundary through a single row. Rebuild the complete affected
+native engine separately before checking the opt-in model route.
+
+The fixtures at `dd2fe3714` pass with 375 pinned host inputs. The mixed
+record crossing uses one resident read and one direct read, with all four
+chunks including the ragged tail matching the ordinary reader. The
+cancellation test releases its reader lease and the subsequent ordinary
+gather matches. The earlier two fixture attempts fail before that result:
+the cancellation assertion expected success after the callback deliberately
+refused publication. The production reader is unchanged by the assertion
+correction. Passing record SHA-256
+`a9ffecde826ea02d1ff5bcaa1048096d7122d5b6a94cfce38c4a04df85f3320b`.
+
+The first native build stopped at compilation in both generator targets
+(`a3cad4427`). It placed the current branch's generator over the older
+measured verifier and KV policy. The unresolved names include
+`QsaKvResidentFloor` and `configure_decode_t4_dispatch`. No native model
+process started. The lineage commit's tree differs from the measured
+projection in 26 of the 1,333 pinned files. Recovered all measured
+preimages, then applied only the eight-file PLE change from `dd2fe3714` to
+that projection. The exact resulting tree is committed at `afd9ea961`.
+The generator SHA-256 is
+`21b00e18b775824d69a7cd2229aea4e284445553e2df272e582e37cef5483960`.
+The active feature branch keeps its own decode features.
+
+Run `bench/dflash2_prefill_ple_prefix_build.py` with the pinned interpreter
+and `prepare`, `configure` and `compile`, committing each stage that is an
+input to the next. V2 loads the 1,333 inputs directly from `afd9ea961`,
+enforces the eight-path delta against the measured stock source, and
+verifies the host-tested reader bytes against `dd2fe3714`. Keep the same
+oneAPI compiler, dependencies, runtime safety settings and target list.
+Use a fresh build tree for the entire original translation set and keep
+the validated stock executable through the opt-in comparison.
+
+V2 rebuilt all 139 objects with zero uncovered inputs at `a59f168ca`.
+The same-build traced DFlash2 fixture passed all 16 cases at `a93f0a8c4`
+with quiet parameter validation, normal ownership closure and no fresh Xe
+fault. Use the exact executable from this generation for both model arms.
+
+Retire V1's build, source, owned output, cache and temporary staging in
+`dflash2-prefill-ple-prefix-native-v1` after verifying that its 1,333 source
+hashes match the archived stock and exact first-attempt overlays. It
+produced no final `strata` executable. The retirement covers 1,518 files
+and 120,990,320 bytes, inventory SHA-256
+`83ffd908c2d5e6cde05983656bf1be5dbe6ce8ef0918eb9ae6aad78e97f6775b`.
+Retain its closed `record.json`, SHA-256
+`09022833943eea84dfb96f5c9254a8e345c80746303f3aec690b65d81bc90d1f`,
+and the committed failure.
+
+Use `bench/dflash2_prefill_ple_prefix_check.py` to prepare and run the
+bounded same-build 16-case DFlash2 trace. Then prepare two independent
+model processes in direct/prefix order. Both use the same verified
+candidate executable, runtime and two frozen 118,785-token prose
+requests through the official benchmark. Observe the startup preparation
+marker and the read-only anonymous mapping at the gated request
+boundaries. Require the full 20 GiB RSS and zero native swap, at least
+8 GiB of sampled available RAM, exact mode-16 route and work, both
+resident and direct fragments and no new Xe fault. These observations
+establish co-residency on the tested route. Collect clean timing in
+separate repeated processes after this check.
+
+The diagnostic pair completed both fresh 118,785-token requests per
+process. It conserved the mode-16 work, native uploads and 24 generated
+tokens for each body. Both processes closed normally with quiet parameter
+validation and no fresh Xe fault.
+
+| Observer-enabled elapsed metric | Direct I/O | 20 GiB prepared prefix |
+| --- | ---: | ---: |
+| First prefill (s) | 141.403 | 124.984 |
+| First client TTFT (s) | 141.693 | 125.270 |
+| First PP (tok/s) | 840.0 | 950.4 |
+| Subsequent prefill (s) | 122.548 | 117.412 |
+| Subsequent client TTFT (s) | 122.773 | 117.636 |
+| Subsequent PP (tok/s) | 969.3 | 1011.7 |
+
+The native process kept the full 20 GiB resident at all four boundaries
+and recorded zero native swap in both requests. Its minimum sampled
+available RAM was 11.748 GiB. The first window recorded 15,736 system
+swap-out pages, approximately 61.5 MiB, and the second recorded zero.
+These are system-wide counters. The resident and direct read counts
+were 159,954 and 55,662 first, then 60,767 and 25,954. Prefix preparation
+took 15.333 seconds. Charging only this preparation to the first client
+TTFT gives 140.603 seconds. Keep full launch-to-output timing separate
+from this component sum. Advance to repeated clean timing and retain
+this pair as residency and actual mixed-route evidence.
+
+Use the same controller with `--clean` for three independent process pairs
+in direct/prefix, prefix/direct and direct/prefix order. Keep the same two
+fresh 118,785-token inputs per process, build, runtime and actual mixed-read
+checks. The prefix selector is the only native setting that varies. Turn
+off the host-memory and mapping observers on both arms. Require both first
+prefill and client TTFT to improve in at least two pairs and their median
+ratios to fall below one. Check that the two subsequent median ratios are
+at most one. Report the 1000 tok/s crossing for each request separately.
+Measure benchmark-process launch to the first nonempty output of the first
+timed long request using the client monotonic clock. This interval includes
+model loading, prefix preparation, the benchmark's short warm-up and prompt
+preparation. Record it separately from client TTFT.
+
+The six clean processes complete all 12 timed requests with matched input,
+mode-16 work, upload totals and draft work. They close normally with quiet
+runtime validation, matching final model hashes and no fresh Xe fault.
+
+| Independent-process median | Direct I/O | 20 GiB prepared prefix | Median paired time ratio |
+| --- | ---: | ---: | ---: |
+| First prefill (tok/s) | 830.2 | 953.8 | 0.870431 |
+| First client TTFT (s) | 143.354 | 124.855 | 0.870956 |
+| Second prefill (tok/s) | 958.5 | 1013.1 | 0.948021 |
+| Second client TTFT (s) | 124.151 | 117.470 | 0.948079 |
+| Launch to first long output (s) | 231.048 | 239.412 | 1.005639 |
+
+First prefill and client TTFT improve in all three pairs. The second
+request improves in two pairs and passes both median preservation checks.
+Two prefix processes exceed 1000 tok/s on their second request. The first
+prefix requests stay between 913.2 and 956.3 tok/s. The launch-to-output
+differences with the prefix are +1.343, +13.436 and -3.137 seconds in pair
+order. Preparation is 21.153, 14.205 and 14.834 seconds. Keep direct I/O
+for the launch-sensitive route. Advance the opt-in throughput candidate
+to physical-context, RESTORE and sustained DFlash2 checks before adoption.
+Retain the measured V2 executable for successor comparison and the stock
+whole-window executable as its validated fallback and build-admission input.
+
+The closed trace, residency check and clean timing retain their sealed
+`record.json` files and compact committed evidence at `03528acea`.
+The later qualification reads those records, and Git supplies the frozen
+corpus inputs. Retire the completed per-process output, generated corpus
+copies and host probes shown below. The inventory hashes cover sorted
+relative filenames, sizes and SHA-256 values in compact JSON.
+
+| State directory | Retired paths | Files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-prefill-ple-prefix-residency-v1` | `0`, `1`, `host`, `corpus.txt` | 147 | 25,713,154 | `71ff363bdb9b91763a9f2e2f8c3afb553f418628a94cb63125a1df4c2a17fdd6` |
+| `dflash2-prefill-ple-prefix-speed-v1` | `0`, `1`, `2`, `3`, `4`, `5`, `host`, `corpus.txt` | 431 | 75,780,740 | `bf6004326f9490214a2ed8f0f4e6e86854c21bb8c380a5163a18215a8f6cb2dd` |
+| `dflash2-prefill-ple-prefix-trace-v1` | `taps` | 9 | 2,446,472 | `0e1d7387fa6ba758a1d7a881d2d082c1c44938215b0f0c02bef69adf709db240` |
+
+Exercise the low-headroom release without allocating pressure on the
+workstation: for the separate RESTORE diagnostic, use the existing
+conversation RAM floor between the measured with-prefix and without-prefix
+headroom. Confirm actual release before capture and reuse the original
+direct reader after restoring. The normal text protocol reserves output
+room; use the physical-context diagnostic to exercise the final slot.
+Its standalone entrypoint must explicitly exercise the candidate's
+preparation and fallback before it can qualify co-residency at full
+context. Preserve the earlier stock-capacity proof as a separate result.
+
+The projected generator at `afd9ea961` admits `--consume-prompt` only
+with the one-shot token-file path. The current prefix preparation runs
+inside the server path before readiness. For the physical-context
+comparison, share that preparation with the one-shot diagnostic after
+its normal model and prefill scratch setup. Keep the pinned
+262,144-token fixture and zero-output final-slot commit. The physical
+fixture is expected to select mode 2, so verify the prepared mapping
+and its retention or release separately from the mode-16 mixed-read
+speed check.
+
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
 `dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,

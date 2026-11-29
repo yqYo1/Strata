@@ -6,11 +6,15 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <source_location>
 
 using namespace strata::ngram;
 
-void require(bool condition) {
-    if (!condition) std::abort();
+void require(bool condition, const std::source_location where = std::source_location::current()) {
+    if (!condition) {
+        std::cerr << where.file_name() << ':' << where.line() << " check failed\n";
+        std::abort();
+    }
 }
 
 void check_ple_reader_window(const std::string& path, uint64_t table_offset, std::string& error) {
@@ -99,6 +103,47 @@ void check_ple_reader_window(const std::string& path, uint64_t table_offset, std
     const auto after_cancel = candidate.issue(ids.data(), ids.size(), actual.data());
     require(candidate.collect(after_cancel, error) && actual == expected);
 
+    require(candidate.open(path, table_offset, table_rows, 2, cache_rows, error));
+    constexpr uint64_t prefix_bytes = prefill_ple_record_bytes;
+    const auto admit = [](uint64_t bytes) { return bytes <= prefix_bytes; };
+    require(!candidate.prepare_prefill_record_prefix(prefix_bytes - 1, admit, error));
+    require(!candidate.prepare_prefill_record_prefix(prefix_bytes,
+        [](uint64_t bytes) { return bytes != 0; }, error));
+    require(!candidate.release_prefill_record_prefix());
+    error.clear();
+    require(candidate.prepare_prefill_record_prefix(prefix_bytes, admit, error));
+    require(!candidate.prepare_prefill_record_prefix(prefix_bytes, admit, error));
+    const auto before_mixed = candidate.snapshot();
+    published = 0;
+    require(!candidate.read_prefill_record_window(ids, chunk_rows, actual, [&](size_t chunk) {
+        require(!candidate.release_prefill_record_prefix());
+        std::string nested;
+        require(!candidate.read_prefill_record_window(ids, chunk_rows, actual, unreachable, no_stop, nested));
+        require(nested == "PleReader: prefill prefix already has a live reader");
+        verify_chunk(chunk);
+        return false;
+    }, no_stop, error));
+    require(published == 1 && error == "prefill PLE: record read window cancelled");
+    require(candidate.snapshot().reads - before_mixed.reads == 1);
+    require(candidate.release_prefill_record_prefix());
+    require(!candidate.release_prefill_record_prefix());
+    actual.fill(0xff);
+    const auto ordinary_after_mixed = candidate.issue(ids.data(), ids.size(), actual.data());
+    require(candidate.collect(ordinary_after_mixed, error) && actual == expected);
+
+    // A full new mixed plan preserves native publication and the ragged tail.
+    require(candidate.open(path, table_offset, table_rows, 2, cache_rows, error));
+    require(candidate.prepare_prefill_record_prefix(prefix_bytes, admit, error));
+    published = 0;
+    require(candidate.read_prefill_record_window(wider_ids, chunk_rows, wide_actual, [&](size_t chunk) {
+        require(chunk == published++);
+        const size_t start = chunk * chunk_rows * ROW_BYTES;
+        const size_t end = std::min(wide_actual.size(), start + chunk_rows * ROW_BYTES);
+        require(std::equal(wide_actual.begin() + start, wide_actual.begin() + end, wide_expected.begin() + start));
+        return true;
+    }, no_stop, error));
+    require(published == 4 && wide_actual == wide_expected && candidate.snapshot().reads == 1);
+
     require(candidate.open(path, table_offset, table_rows, 2, cache_rows, error, false));
     require(!candidate.supports_prefill_record_window());
     require(candidate.open(path, table_offset, table_rows, 257, cache_rows, error));
@@ -152,6 +197,15 @@ int main(int argc, char** argv) {
         return true;
     }));
     require(file.is_open() && stats.issued == 2 && published == 3);
+    const auto direct_packed = packed;
+    std::fill(packed.begin(), packed.end() - row_bytes, 0xff);
+    published = 0;
+    PrefillPleReadStats resident_only;
+    require(prefill_ple_execute_record_plan(file, *plan, packed, row_bytes, 2, 2,
+        [&](size_t chunk) { return chunk == published++; }, [] { return false; }, resident_only, error,
+        false, source));
+    require(published == 3 && packed == direct_packed && resident_only.issued == 0 &&
+            resident_only.resident_reads == plan->reads.size());
 
     const auto first_only = prefill_ple_record_plan(std::array<uint32_t, 2>{1, 0}, {},
         table_offset, 3, file_size, row_bytes, 1, 32 << 20);
