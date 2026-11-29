@@ -11726,8 +11726,13 @@ extent, tap and snapshot fixtures before the standalone context test.
 All three fixture stages pass on this executable. They exercise 1,656
 host transfer checks, 134 extent cases, 9,459 KV hash cases, 16 Arc tap
 cases and 113 Arc snapshot smoke checks. Both device jobs finish normally
-with quiet validation and zero fresh Xe faults. The next check uses the
-same AOT build for the original 16,385- and 262,144-input native cases.
+with quiet validation and zero fresh Xe faults. On the same AOT build, the
+standalone 16,385-input case matches all four fixture output IDs. The
+262,144-input case uses mode 2 with 122,880 batched BF16 rows in VRAM and
+139,263 in RAM. It consumes the final slot with zero outputs and passes
+commit wait, refill drain and all 15 asset hashes. Both model processes
+close normally with zero fresh Xe faults. The compact result is
+`dflash2_qsa_prefix_aot_physical_v1`. Live RESTORE is the next check.
 
 The closed timing campaign's `dflash2-qsa-prefix-aot-speed-v2/{host,0,1,2,3,4,5}`
 was retired after matching each child result and exit to the pushed evidence.
@@ -11750,7 +11755,7 @@ keep early PLE fixed between the clean arms and compare whole startup and
 request latency. The separate measured gains give no combined timing.
 Recovering the three sealed build manifests from reachable Git verifies
 the four-file early-PLE delta and the two-file AOT delta are disjoint.
-Their normalized base recipes, compiler inputs and SDK agree. The AOT
+Their normalized base recipes, compiler tools and SDK inputs agree. The AOT
 projection uses the exact `968e71988` base and the two recorded CMake
 files, as in its build receipt. Combining those files with the recovered
 early-PLE inputs gives 1,329 sources and manifest SHA-256
