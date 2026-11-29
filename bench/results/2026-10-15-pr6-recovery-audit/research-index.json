@@ -43251,5 +43251,14 @@
     "consumer": "Retrieve for a concrete RAM or PCIe attribution gap after observing matched inference work.",
     "prerequisite": "Verify local permissions, counter semantics, installed B570 telemetry fields and device access before using counters.",
     "schedulable_now": false
+  },
+  "dflash2-contiguous-shared-head-20261130": {
+    "stage": "eligible",
+    "classification": "decision_support",
+    "schedulable_now": true,
+    "prerequisite": "The current DFlash2 bind gathers 106299 Q6 rows of 2100 bytes per row. The primary Arc run at 126977 inputs measured 179888128 free VRAM bytes after decode, with a 268211200-byte decode placement replay step.",
+    "question": "Compare a shared contiguous draft prefix of the target head, separate contiguous shards, and indexed draft reads. Account for target token order, top-k ties, graph lifetime, head retirement and state handoff.",
+    "previous_scopes": "Existing MTP indexed-head study a0ede5973 and DFlash2 memory-placement evidence in docs/RESOURCE_PROFILING.md. Recover only relevant sections.",
+    "review_point": "Before selecting a DFlash2 head-memory implementation or live allocation test."
   }
 }
