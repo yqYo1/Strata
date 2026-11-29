@@ -22,7 +22,8 @@ primary = retained.checks
 bank, builder, require = primary.bank, primary.builder, primary.require
 validation = bank.basis.validation
 THIS = str(Path(__file__).resolve().relative_to(bank.P))
-KEY = 'dflash2_prefill_module_probe_v1'
+PREVIOUS = 'dflash2_prefill_module_probe_v1'
+KEY = 'dflash2_prefill_module_probe_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 TARGET = 'sycl_dflash2_test'
 ORDER = ('control', 'trace')
@@ -53,7 +54,12 @@ def basis():
             and not previous['active'] and previous['admission']['tools'] == tools
             and previous['driver'] == envelope['driver'] and previous['boot'] == envelope['boot'],
             'require this workstation’s current closed PTI probe and reviewed tooling')
-    return dict(envelope, fixture=native['binaries'][TARGET], tools=tools['artifacts'])
+    providers = bank.previous.read(Path(envelope['runtime_manifest']['path']))
+    drivers = {str(Path(path).resolve()) for path in providers
+               if Path(path).name.startswith('libze_intel_gpu.so.')}
+    require(len(drivers) == 1, 'the qualified manifest must identify one Intel GPU provider')
+    return dict(envelope, level_zero_driver=next(iter(drivers)), fixture=native['binaries'][TARGET],
+                tools=tools['artifacts'])
 
 
 def source_pins(revision):
@@ -93,12 +99,21 @@ def save(row):
 
 
 def prepare():
-    require(not ROOT.exists() and KEY not in pti.committed_json(pti.RESULT, bank.P),
-            'fresh bounded module probe only')
+    dossier = pti.committed_json(pti.RESULT, bank.P)
+    require(not ROOT.exists() and KEY not in dossier, 'fresh bounded module probe only')
+    previous = dossier[PREVIOUS]
+    old_owner = bank.B / PREVIOUS.replace('_', '-') / 'control' / 'execution.json'
+    old_execution = bank.previous.read(old_owner)
+    old_command, = old_execution['commands']
+    require(previous['stage'] == 'failed' and not previous['active'] and not previous['passed']
+            and not old_execution['active'] and old_command['error'] == "KeyError('ZE_ENABLE_ALT_DRIVERS')"
+            and old_command['direct_child_reaped'] and old_command['session_empty'] and not old_command['survivors'],
+            'preserve the failed provider selection and its actual terminal owner receipt')
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
     row = dict(basis(), stage='prepared', source_commit=revision, sources=source_pins(revision),
                plan=PLAN, budgets=LIMITS, outcomes=[], active=False, ownership_closed=True,
-               complete=False, passed=False, launches={})
+               complete=False, passed=False, launches={}, previous_attempt=dict(key=PREVIOUS,
+               receipt_sha256=bank.sha(old_owner), reason='Require the pinned GPU provider without requiring an override.'))
     require(all(bank.sha(bank.P / name) == h for name, h in row['sources'].items()),
             'commit exact fixture controller and readers')
     for arm in ORDER:
@@ -150,7 +165,7 @@ def mapped_providers(pid, row, env, arm):
     if arm == 'trace':
         expected.append(row['tools']['libunitrace_tool.so'])
     allowed = {str(Path(path).resolve()): h for path, h in providers.items()}
-    required = {str(Path(env['ZE_ENABLE_ALT_DRIVERS']).resolve()),
+    required = {row['level_zero_driver'],
                 str(Path(env['UR_ADAPTERS_FORCE_LOAD']).resolve())}
     for file in expected:
         path = str(Path(file['path']).resolve())
@@ -203,7 +218,8 @@ def execute(arm):
         begin = time.clock_gettime_ns(time.CLOCK_MONOTONIC_RAW)
         item, out, err = owner.run(arm, argv, env, root, interaction=interact, **LIMITS)
         end = time.clock_gettime_ns(time.CLOCK_MONOTONIC_RAW)
-        require(builder.ownership.closed(item) and item['exit_code'] == 0, 'bounded fixture or native ownership failed')
+        require(builder.ownership.closed(item) and item['exit_code'] == 0,
+                item.get('error') or 'bounded fixture or native ownership failed')
         errors = err.read_text()
         coverage = primary.coverage(TARGET, out.read_text())
         proof = validation.preload_evidence(errors, item['pid'])
