@@ -795036,8 +795036,26 @@
         "environment_sha256": "7fb6d7f8a90e03dced9e2dc9e01fbd8393c3ae6bb0b8d5770590b0fab0163fc7"
       }
     ],
-    "stage": "prepared",
-    "outcomes": {},
+    "stage": "running",
+    "outcomes": {
+      "host": {
+        "complete": true,
+        "GPU_executed": false,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    },
     "complete": false,
     "passed": false,
     "active": false,
