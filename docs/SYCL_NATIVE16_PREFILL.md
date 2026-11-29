@@ -12844,25 +12844,48 @@ refused publication. The production reader is unchanged by the assertion
 correction. Passing record SHA-256
 `a9ffecde826ea02d1ff5bcaa1048096d7122d5b6a94cfce38c4a04df85f3320b`.
 
-Run `bench/dflash2_prefill_ple_prefix_build.py` with the pinned interpreter
-and `prepare`, `configure` and `compile`, committing each stage that is
-an input to the next. Recover the exact whole-window source at `be65a4811`,
-add only the seven production files and the checked reader fixture from
-`dd2fe3714`, and retain the verified oneAPI compiler, dependencies,
-runtime safety settings and target list. Materialize a new source and build
-tree and rebuild every object in the retained build's translation set.
-Keep the validated stock executable untouched through the later opt-in
-comparison. Build success leaves native behavior and speed open.
+The first native build stopped at compilation in both generator targets
+(`a3cad4427`). It placed the current branch's generator over the older
+measured verifier and KV policy. The unresolved names include
+`QsaKvResidentFloor` and `configure_decode_t4_dispatch`. No native model
+process started. The lineage commit's tree differs from the measured
+projection in 26 of the 1,333 pinned files. Recovered all measured
+preimages, then applied only the eight-file PLE change from `dd2fe3714` to
+that projection. The exact resulting tree is committed at `afd9ea961`.
+The generator SHA-256 is
+`21b00e18b775824d69a7cd2229aea4e284445553e2df272e582e37cef5483960`.
+The active feature branch keeps its own decode features.
 
-For the first model check, keep the 20 GiB option separate from clean
-timing. Use the qualified small traced boot and native readiness checks.
-With prefix preparation enabled, observe the owned process's read-only
-anonymous mapping and require its full RSS and zero swap at readiness.
-Then use the two frozen 118,785-token prose requests from the RAM screen
-and confirm the actual mode-16 reader, both resident and direct fragments,
-matching sample work and continued RSS without native swap at request
-boundaries. Compare first encounter and subsequent separately. Abort on
-changed route, insufficient residency, fault or failed retirement.
+Run `bench/dflash2_prefill_ple_prefix_build.py` with the pinned interpreter
+and `prepare`, `configure` and `compile`, committing each stage that is an
+input to the next. V2 loads the 1,333 inputs directly from `afd9ea961`,
+enforces the eight-path delta against the measured stock source, and
+verifies the host-tested reader bytes against `dd2fe3714`. Keep the same
+oneAPI compiler, dependencies, runtime safety settings and target list.
+Use a fresh build tree for the entire original translation set and keep
+the validated stock executable through the opt-in comparison.
+
+Retire V1's build, source, owned output, cache and temporary staging in
+`dflash2-prefill-ple-prefix-native-v1` after verifying that its 1,333 source
+hashes match the archived stock and exact first-attempt overlays. It
+produced no final `strata` executable. The retirement covers 1,518 files
+and 120,990,320 bytes, inventory SHA-256
+`83ffd908c2d5e6cde05983656bf1be5dbe6ce8ef0918eb9ae6aad78e97f6775b`.
+Retain its closed `record.json`, SHA-256
+`09022833943eea84dfb96f5c9254a8e345c80746303f3aec690b65d81bc90d1f`,
+and the committed failure.
+
+Use `bench/dflash2_prefill_ple_prefix_check.py` to prepare and run the
+bounded same-build 16-case DFlash2 trace. Then prepare two independent
+model processes in direct/prefix order. Both use the same verified
+candidate executable, runtime and two frozen 118,785-token prose
+requests through the official benchmark. Observe the startup preparation
+marker and the read-only anonymous mapping at the gated request
+boundaries. Require the full 20 GiB RSS and zero native swap, at least
+8 GiB of sampled available RAM, exact mode-16 route and work, both
+resident and direct fragments and no new Xe fault. These observations
+establish co-residency on the tested route. Collect clean timing in
+separate repeated processes after this check.
 
 Exercise the low-headroom release without allocating pressure on the
 workstation: for the separate RESTORE diagnostic, use the existing

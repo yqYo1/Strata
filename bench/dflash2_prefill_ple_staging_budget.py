@@ -108,7 +108,7 @@ def decision(processes):
                 real_co_residency_tested=False)
 
 
-def run(ctx, index):
+def run(ctx, index, *, watch_memory=None, validate_process=None, summarize=decision):
     row = bank.previous.read(ctx.ROOT / "record.json")
     basis = wait.basis
     original_runner = basis.core.source.device.load_module("ple_host_memory", basis.comparison.__file__)
@@ -134,7 +134,8 @@ def run(ctx, index):
         require(request == len(windows), "memory request order changed")
         if edge == "begin":
             require(samples is None, "overlapping host memory windows")
-            samples = HostSamples(outcome["native_identity"])
+            identity = outcome["native_identity"]
+            samples = HostSamples(identity) if watch_memory is None else watch_memory(identity, row["plans"][index])
             samples.start()
         else:
             require(samples is not None, "missing host memory begin gate")
@@ -148,12 +149,14 @@ def run(ctx, index):
                 "actual request work or model route changed")
         cache.phase.check_first_cache((Path(plan["root"]) / "engine.stderr").read_text(), "stock", RUNS)
         outcome.update(arm=plan["arm"], clean_speed=False)
+        if validate_process is not None:
+            validate_process(outcome, plan)
 
     original_runner.shared.models = SimpleNamespace(model_pins=model_pins)
-    policy = SimpleNamespace(ROOT=ROOT, ORDER=[(wait.READ, wait.speed.HEADS)], RUNS=RUNS,
+    policy = SimpleNamespace(ROOT=ctx.ROOT, ORDER=[(wait.READ, wait.speed.HEADS)] * len(ctx.ORDER), RUNS=RUNS,
         current=ctx.current, native_context=lambda data, _: data, environment=ctx.environment, save=ctx.save,
         request_route=ctx.request_route, observe_gate=gate, after_execution=after_execution,
-        decision=decision, validate_model_text=validate_model)
+        decision=summarize, validate_model_text=validate_model)
     try:
         original_runner.run(index, policy)
     finally:

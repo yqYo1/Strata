@@ -8,12 +8,13 @@ import dflash2_prefill_ple_record_window as grouped
 
 bank, early, require = grouped.bank, grouped.early, grouped.require
 builder, source = early.builder, early.source
-KEY = "dflash2_prefill_ple_prefix_native_v1"
+KEY = "dflash2_prefill_ple_prefix_native_v2"
 ROOT = bank.B / KEY.replace("_", "-")
 TREE = ROOT / "source"
 THIS = "bench/dflash2_prefill_ple_prefix_build.py"
 STOCK = "be65a4811e953e3299dea61e802d09c59071f025"
-CANDIDATE = "dd2fe3714bd44661a6ad861fc6135a938dfc2705"
+CANDIDATE = "afd9ea961795716ccb81d9bcb597ddb98ae6f63d"
+HOST_SOURCE = "dd2fe3714bd44661a6ad861fc6135a938dfc2705"
 HOST = bank.B / "dflash2-prefill-ple-prefix-host-v3" / "record.json"
 HOST_SHA = "a9ffecde826ea02d1ff5bcaa1048096d7122d5b6a94cfce38c4a04df85f3320b"
 NATIVE = (
@@ -44,16 +45,16 @@ def inputs(revision):
     require(bank.stage.hashed(payload) == files, "recover every native input from Git")
     require(bank.sha(HOST) == HOST_SHA, "the successful host fixture record changed")
     host = bank.previous.read(HOST)
-    require(host["source_commit"] == CANDIDATE and host["complete"]
+    require(host["source_commit"] == HOST_SOURCE and host["complete"]
             and all(case["passed"] for case in host["fixtures"].values()), "require the frozen mixed-source fixtures")
-    overlays = dict(source.blobs(bank.P, CANDIDATE, (*NATIVE, TEST)))
-    require(all(p in files and payload[p] != data for p, data in overlays.items()),
+    projected = dict(source.blobs(bank.P, CANDIDATE, files))
+    require(projected.keys() == payload.keys()
+            and {p for p, contents in projected.items() if contents != payload[p]} == set((*NATIVE, TEST)),
             "the prefix overlay must change only the measured reader, admission and fixture inputs")
     require(all(stock["actual_inputs"]["compiled"].get(str(grouped.TREE / p)) == files[p] for p in NATIVE),
             "the replaced files must be compiled inputs of the measured engine")
-    payload.update(overlays)
-    headers = bank.stage.hashed(overlays)
-    require(all(host["build_inputs"].get(str(bank.P / p)) == headers[p]
+    overlays = bank.stage.hashed({p: projected[p] for p in (*NATIVE, TEST)})
+    require(all(host["build_inputs"].get(str(bank.P / p)) == overlays[p]
                 for p in ("include/strata/ngram/ple_reader.hpp", "include/strata/ngram/prefill_record_reader.hpp",
                           "src/ngram/ple_reader.cpp", TEST)),
             "the reader must match the passing host fixture")
@@ -69,12 +70,12 @@ def inputs(revision):
     fields = {key: stock[key] for key in ("native_base_commit", "foundation", "external_inputs",
                                          "build_tools", "driver", "base_binary", "base_build_sha256")}
     fields.update(source_commit=revision, native_source_commit=CANDIDATE, overlay_commit=CANDIDATE,
-                  overlays=headers, source_files=bank.stage.hashed(payload), controller_sources=controls,
+                  overlays=overlays, source_files=bank.stage.hashed(projected), controller_sources=controls,
                   stock_build_sha256=bank.signature(stock_commitment), host_result_sha256=HOST_SHA,
                   object_paths_sha256=bank.signature(object_paths(stock, grouped.BUILD_ROOT)),
                   recipe=dict(configure=configure, targets=original["targets"],
                               environment={key: val.replace(old, new) for key, val in original["environment"].items()}))
-    return fields, payload, foundation, stock
+    return fields, projected, foundation, stock
 
 
 def context():
