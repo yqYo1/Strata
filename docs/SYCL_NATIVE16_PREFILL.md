@@ -13101,6 +13101,15 @@ checks pass (`4341d50ea`). The same-build DFlash2 GPU fixture passes all
 16 cases with Level Zero tracing and no fresh Xe fault. Next verify the
 actual release and the later direct-reader fallback in the live model,
 then compare retained versus released mappings in sustained generation.
+Use `bench/dflash2_prefill_ple_prefix_handoff.py` for that diagnostic.
+Run retain then release in separate processes on the same executable.
+Both prepare 20 GiB and process two frozen 118,785-token prose requests.
+Check the first request's mixed reads, the release between completed
+prefill and DFlash2 activation, and the exact mapping before and after
+each request. Require the original request and engine work, preserved
+RAM headroom, normal teardown and no fresh Xe fault. The host observers
+make these timings diagnostic. Use independent clean processes for the
+sustained comparison.
 
 The retained-build reader validates V3 using the V2 receipt and Git's
 exact source and recipe. It recovered all 1,333 V2 source inputs at
