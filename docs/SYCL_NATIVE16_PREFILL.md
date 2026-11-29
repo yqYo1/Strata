@@ -12989,11 +12989,13 @@ speed check.
 Keep the extracted preparation call before server readiness and invoke it
 from the standalone diagnostic after normal prompt-scratch initialization,
 with `--consume-prompt` as the entry gate. The successor projection changes
-only `src/program/generate.cpp` from the measured V2 source. Rebuild the
-original translation-unit set with the same compiler, dependency inputs
-and runtime settings. Keep the stock fallback and V2 measured reference
-through the successor build and its matched checks, then review the three
-generations before starting another build.
+only `src/program/generate.cpp` from the measured V2 source at `a5af7bf61`.
+Run `bench/dflash2_prefill_ple_prefix_context_build.py` through its owned
+`prepare`, `configure` and `compile` stages. Rebuild the original
+translation-unit set with the same compiler, dependency inputs and runtime
+settings. Keep the stock fallback and V2 measured reference through the
+successor build and its matched checks, then review the three generations
+before starting another build.
 
 Before full-context execution, require the same-build host bounds and
 small traced DFlash2 checks. Reuse the original mode-10 short handoff and
