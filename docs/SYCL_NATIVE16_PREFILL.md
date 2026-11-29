@@ -12456,24 +12456,33 @@ primary engine at `968e71988`, and timing checks the grouped engine at
 `be65a4811`. The primary engine's original build receipt at `0ab86d36b`
 matches its recipe and executable metadata. All 1,327 source hashes and
 280 project compiler-input hashes match the pushed source. The comparison
-retains those two references and the lookahead candidate after retirement
-of the separate placement generation. The two opposite-order timing pairs use
-118,785-token technical prose with zero reused tokens and the same
-executable. Change only the lookahead setting. Review the candidate, its
-verification branch and the retained generations at the first failed gate
-or comparison closure.
+used those two references and the temporary lookahead build. The two
+opposite-order timing pairs close at `fe9ecc0a9`. All 12 requests read
+118,785 tokens of technical prose with zero reuse, matched input hashes
+and identical native work across arms. The same executable changes only
+the lookahead setting. All four processes close with verified model assets
+and no fresh Xe fault. Each lookahead process issues 224, 185 and 224 early
+reads across its three requests.
 
-The first timing pair closes at `ba7a58235` with matched input hashes,
-token counts, native work and no new Xe fault. The lookahead requests issue
-224, 185 and 224 early reads. First prefill grows from 141.853 to 144.894
-seconds, and first TTFT grows from 142.135 to 145.202 seconds. The median
-later prefill and TTFT improve by 0.63% and 0.62%. This pair misses the
-required first-request gain. Complete the reverse pair to characterize
-spread and the later-request effect. The next attribution can measure
-worker lease wait, caller exposure and upload-retirement wait on the same
-monotonic clock. The prepared observer's source preimage matches both
-retained record-window builds. Keep its diagnostic output separate from
-the clean speed measurements.
+| Process order | First prefill, stock / lookahead (s) | First TTFT, stock / lookahead (s) | Median later prefill time, lookahead / stock |
+| --- | ---: | ---: | ---: |
+| Stock then lookahead | 141.853 / 144.894 | 142.135 / 145.202 | 0.9937 |
+| Lookahead then stock | 140.415 / 141.810 | 140.689 / 142.097 | 1.0081 |
+
+Retain stock. First prefill grows by 2.14% and 0.99%. Later prefill and
+TTFT move in opposite directions across the pairs, with median ratios of
+1.00088 and 1.00088. The candidate misses the prospective first-request
+gain criterion. Retire its generation after exact source recovery and keep
+the measured stock generation for the next attribution.
+
+The pending slot-wait observer measures worker lease wait, caller exposure
+and upload-retirement wait on the same monotonic clock. Its clock patch
+matches both record-window preimages. Pair it on stock with bounded
+software queue snapshots before each publication. Check whether unissued
+reads or returned completions can advance during a material lease wait.
+Keep the stage intersections separate from clean model speed and disk
+service claims. See the `ple-bounded-publication-pipeline-designs-20261129`
+entry in the [research index](../bench/results/2026-10-15-pr6-recovery-audit/research-index.json).
 
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
