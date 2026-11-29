@@ -168,7 +168,9 @@ def prepare(ctx):
     require(not ctx.ROOT.exists() and ctx.KEY not in model.basis.validation.committed(model.RESULT),
             'fresh comparison required')
     revision = suite.validation.git('rev-parse', 'HEAD').decode().strip()
-    row = dict(ctx.baseline(), stage='prepared', source_commit=revision, sources=ctx.pins(revision),
+    sources = ctx.pins(revision)
+    require(ctx.THIS in sources, 'include the exact campaign controller in the source plan')
+    row = dict(ctx.baseline(), stage='prepared', source_commit=revision, sources=sources,
                host_passed=False, ownership_closed=True, active=False, passed=False, complete=False,
                plans=[], processes=[], budgets=ctx.budgets, plan=ctx.protocol)
     ctx.ROOT.mkdir(mode=0o700)

@@ -121,7 +121,9 @@ def experiment(variant=None):
     ctx = wait.experiment()
     ctx.KEY, ctx.ROOT, ctx.THIS, ctx.ORDER = variant.KEY, variant.ROOT, variant.THIS, variant.ORDER
     ctx.protocol, ctx.budgets, ctx.baseline, ctx.command = variant.PLAN, BUDGET, variant.baseline, command
-    ctx.native_profile, ctx.extra_sources = native_profile, (*ctx.extra_sources, THIS, 'tools/sycl/module_metadata.py')
+    ctx.native_profile = native_profile
+    ctx.extra_sources = tuple(dict.fromkeys((*ctx.extra_sources, THIS, variant.THIS,
+                                             'tools/sycl/module_metadata.py')))
     ctx.environment = wait.curve.environment
     original_save = ctx.save
 

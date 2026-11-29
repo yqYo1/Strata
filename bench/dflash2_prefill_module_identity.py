@@ -7,7 +7,8 @@ import dflash2_prefill_module_model as model
 import module_metadata
 
 bank, require = model.bank, model.require
-KEY = 'dflash2_prefill_module_identity_model_v1'
+PREVIOUS = 'dflash2_prefill_module_identity_model_v1'
+KEY = 'dflash2_prefill_module_identity_model_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = str(Path(__file__).resolve().relative_to(bank.P))
 REFERENCE = '8d477a43e'
@@ -33,6 +34,10 @@ def reference():
 def baseline():
     row = model.baseline()
     before = reference()
+    refused = model.basis.validation.committed(bank.RESULT, (PREVIOUS,))
+    require(refused['stage'] == 'failed' and refused['ownership_closed'] and not refused['processes']
+            and refused['host_refusal'] == dict(missing_input=THIS, preflight_launched=False, native_launched=False),
+            'preserve the prior refusal and confirm it never launched a process')
     require(all(row[k] == before[k] for k in ('binary', 'native_source_commit', 'native_build_sha256',
                                               'runtime_manifest', 'request_hashes', 'frozen_prefill_work')),
             'historical control source, runtime or workload differs')
@@ -50,7 +55,8 @@ def baseline():
             'require the closed matching descriptor fixture')
     return dict(row, collector_proof=dict(sha256=bank.signature(fixture), source_commit=fixture['source_commit'],
                 build_sha256=build_sha, tools=tools),
-                bracket_proof=dict(revision=REFERENCE, sha256=bank.signature(before)))
+                bracket_proof=dict(revision=REFERENCE, sha256=bank.signature(before)),
+                previous_host_refusal_sha256=bank.signature(refused))
 
 
 def describe(text, pid, begin, end, spans, bounds):

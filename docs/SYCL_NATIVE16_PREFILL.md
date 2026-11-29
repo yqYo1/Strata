@@ -11624,6 +11624,9 @@ the DFlash2 tile and tap kernels. The
 same first and subsequent 118,785-token requests and combines descriptor
 identity with client clocks. It uses the two completed clean controls to
 screen observer cost and carries the four largest module calls per request.
+The first model plan stops at the host admission check because its source
+list omits the variant controller. No process launches. The corrected plan
+pins both controllers and checks for the campaign entrypoint at preparation.
 Retired the original bracket's `dflash2-prefill-module-model-v1/{host,0,1,2}`
 after matching the three closed owners, captured trace hash and compact Git
 result at `8d477a43e`. The 218 files totaled 355,080,465 bytes. The SHA-256
