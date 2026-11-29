@@ -13126,6 +13126,16 @@ Preserve the first request's PP and client TTFT separately from sustained
 TG, draft acceptance and matched verifier work. Keep the live diagnostic
 receipt for admission. Review raw captures after verifying the next
 reader needs only the committed compact observations and receipt.
+The initial sustained preparation at `84bc90aae` stopped before any
+process launch. The controller omitted the selected prefill arm from the
+copied baseline. Its two generated files under
+`dflash2-prefill-ple-prefix-handoff-speed-v1/0` have SHA-256 values
+`e1b57fc2afea09bb71ed7d7e626e2b5b151adb77e77e6ed3a9a730b77d536918`
+(`config.json`, 2,056 bytes) and
+`2dab1e6d9d99898f63188ae39e1fe75fac929aadee9b54fe608b436f20632452`
+(`plan.json`, 719 bytes). Discard the unlaunched partial setup and
+verify the restored setting against the original environment before
+writing the replacement plan.
 
 The retained-build reader validates V3 using the V2 receipt and Git's
 exact source and recipe. It recovered all 1,333 V2 source inputs at

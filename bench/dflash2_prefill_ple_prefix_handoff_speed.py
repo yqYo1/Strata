@@ -33,13 +33,18 @@ def baseline():
     reference = previous()
     fields = ("boot", "driver", "environment_template", "native_validation_probe", "configuration", "model_assets",
               "runtime_manifest", "template", "ordinary_control", "dflash2_assets", "validated_dflash2_args",
-              "python_contract", "python_selected")
+              "python_contract", "python_selected", "selected_arm")
     require(all(reference[k] == selected[k] for k in fields), "the diagnostic and sustained envelopes differ")
-    return dict({k: reference[k] for k in fields}, binary=selected["binary"],
+    result = dict({k: reference[k] for k in fields}, binary=selected["binary"],
                 native_source_commit=selected["native_source_commit"], native_context_qualified=False,
                 native_build_sha256=selected["native_build_sha256"],
                 live_handoff_sha256=bank.signature(handoff.experiment().compact(proof)),
                 v3_code_reference_sha256=build.CONTINUATION_SHA)
+    old_plan = reference["plans"][1]
+    old = prior.experiment()
+    require(bank.signature(old.environment(result, old_plan)) == old_plan["environment_sha256"],
+            "the sustained baseline must reproduce the original prefix environment")
+    return result
 
 
 def routes(log, samples, arm):
