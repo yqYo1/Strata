@@ -12797,6 +12797,30 @@ co-residency and exposed PLE wait in the real model before making speed
 claims. Startup and subsequent TTFT, decode preservation and RESTORE
 remain separate checks.
 
+Own the bounded mapping in the long-prefill path and keep ordinary
+DFlash2 decode readers on the incumbent path. Charge resident bytes once
+and test admission for the actual prefill workspace, including the physical
+context fallback. Reject a second live owner within the serial engine.
+If the new reservation conflicts with an admitted request, the ordinary
+reader must remain available after the staged reader and all callbacks
+retire. Check cancellation after mixed-source scatter, complete chunk
+publication and state continuation before clean timing. The oversized
+Orca report did not complete; the bounded review flags double admission
+as a design risk. Shared I/O counters do not prove media savings.
+
+The RAM screen's full result is recoverable at `52de1aa34`. Retire its
+closed external per-process directory
+`dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,
+inventory SHA-256
+`b94a2a7ae44dbff789635d648fa81a58059466b48d85c5969e9802d0f123b688`).
+Keep its sealed result for the native admission check. Retire the
+superseded full-staging helper
+`dflash2-prefill-ple-replay-staging-v1/ple_replay_spans` (59,160 bytes,
+SHA-256 `d1bd683e566f3f13f6ebef1f3ee34e8b65f362504ff50cb1bcae8e675cc701ac`)
+after recovering all 409 original build inputs at `9a8f8df50` and from
+the pinned host toolchain. Keep the 20 GiB helper as the packed-row and
+prepared-clock reference through the upcoming native reader comparison.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.
