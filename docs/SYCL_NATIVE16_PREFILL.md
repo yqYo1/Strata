@@ -11627,6 +11627,33 @@ screen observer cost and carries the four largest module calls per request.
 The first model plan stops at the host admission check because its source
 list omits the variant controller. No process launches. The corrected plan
 pins both controllers and checks for the campaign entrypoint at preparation.
+
+The corrected model diagnosis completes two fresh 118,785-token requests
+on the retained `968e71988` engine, with quiet validation and no fresh Xe
+fault. The first and subsequent PP are 863.1 and 1023.7 tok/s, with client
+TTFT of 137.937 and 116.273 seconds. Both subsequent timing ratios are
+within the prospective observer-cost bounds against the two earlier clean
+controls. These observed timings establish descriptor attribution.
+
+The first request contains 33 Level Zero module creations covering
+6.827 seconds. The second contains none. The two longest calls use SPIR-V
+and both register the same `prefix_batch_impl` BF16 specialization. Their
+4.282 and 0.674 seconds account for 4.956 seconds of the first-request
+intervals. These are elapsed API times. The trace does not split compiler,
+driver and cache costs. Even crediting the full 4.956 seconds against the
+observed first prefill would yield about 895 tok/s at unchanged other work.
+The exact symbols, timings and scope checks are in
+`dflash2_prefill_module_identity_model_v2` in the compact result.
+
+The next candidate projects only the BF16 prefix translation unit's build
+rule onto that retained engine. The opt-in rule targets Arc B570 and keeps
+its existing floating-point contract. First check the same-build ordered-exp
+fixture and verify the prefix identity and format through a small Level Zero
+trace. Then compare independent processes with first-use and subsequent
+118,785-token timings, including launch-to-output to detect a shift into
+startup. Check phase handoff, sustained decode, the full 262,144-token
+extent, and live RESTORE on the candidate before adoption.
+
 Retired the original bracket's `dflash2-prefill-module-model-v1/{host,0,1,2}`
 after matching the three closed owners, captured trace hash and compact Git
 result at `8d477a43e`. The 218 files totaled 355,080,465 bytes. The SHA-256

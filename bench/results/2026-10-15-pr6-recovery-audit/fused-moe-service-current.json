@@ -813057,13 +813057,13 @@
       "sha256": "1d1fffc5236402dd4600c674a6692f067ed4d33329e37ce8d7561613f6d925f0"
     },
     "previous_host_refusal_sha256": "d12495959981cc06426293d092cf12264f91afd56002698d4440f2e662bca3d8",
-    "stage": "ready",
+    "stage": "closed",
     "source_commit": "a109e9930d146d632baf70242f44d227bc51175e",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -813106,7 +813106,431 @@
         "kv_arm": "retain"
       }
     ],
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "read": 118785,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": false,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-primary-prefill-native-v1/build/strata",
+          "sha256": "5153182852b607e781570b606d4b2a444b143027425da90c8d05f1a31e85522e",
+          "bytes": 26695112
+        },
+        "native_source_commit": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+        "native_identity": {
+          "pid": 1306668,
+          "start_ticks": 433140250,
+          "sid": 1306600
+        },
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 1306668,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18974",
+              "jobs": "23978",
+              "source_H2D_bytes": "228065280",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "118784"
+            },
+            "uploads": {
+              "uploads": "18974",
+              "requested_H2D_bytes": "38726553600",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 645120,
+              "reused": 1935360
+            },
+            "fixed_bytes": 3902964736,
+            "free_bytes": 4320698368,
+            "direct_pieces": 720,
+            "native_request": [
+              118785,
+              0,
+              118785,
+              24,
+              13,
+              15
+            ]
+          },
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18902",
+              "jobs": "23912",
+              "source_H2D_bytes": "228065280",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "118784"
+            },
+            "uploads": {
+              "uploads": "18902",
+              "requested_H2D_bytes": "38591923200",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 645120,
+              "reused": 1935360
+            },
+            "fixed_bytes": 3902964736,
+            "free_bytes": 4237029376,
+            "direct_pieces": 720,
+            "native_request": [
+              118785,
+              0,
+              118785,
+              24,
+              13,
+              15
+            ]
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 137619.5,
+            "prompt_tps": 863.1,
+            "ttft_s": 137.937,
+            "total_s": 141.108,
+            "generated_tokens": 24,
+            "request_sha256": "530c9df28b18df72f0dd065d091eaa05f55e4f5740854b65fc7d2d51561a4ec8",
+            "drafts_offered": 15,
+            "drafts_accepted": 13,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 116033.0,
+            "prompt_tps": 1023.7,
+            "ttft_s": 116.273,
+            "total_s": 118.42,
+            "generated_tokens": 24,
+            "request_sha256": "3a1ea5754336c6950af1ee93e9e713f0c175700536b0f331f55f1b2001d6b71d",
+            "drafts_offered": 15,
+            "drafts_accepted": 13,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 116033.0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "host-trace",
+        "module_timeline": {
+          "trace_bytes": 317456488,
+          "trace_sha256": "97ea2d0f8ffc473584d407a34de5288ed59d9a753ea432a5848e84248872e8c5",
+          "host_calls": 2017924,
+          "windows": [
+            {
+              "begin_raw_ns": 4331467444438492,
+              "end_raw_ns": 4331605381710386,
+              "sampled_offset_range_ns": [
+                -34037477824,
+                -34034907095
+              ],
+              "sampled_offset_span_ns": 2570729,
+              "client_interval": {
+                "request_begin_monotonic_ns": 4331501480630952,
+                "first_output_monotonic_ns": 4331639417902846,
+                "request_end_monotonic_ns": 4331642589364465
+              },
+              "limits": "Observed clock envelope,not an unsampled bound;request-to-first-output includes handoff/first-token work."
+            },
+            {
+              "begin_raw_ns": 4331608848712058,
+              "end_raw_ns": 4331725121390947,
+              "sampled_offset_range_ns": [
+                -34037477824,
+                -34034907095
+              ],
+              "sampled_offset_span_ns": 2570729,
+              "client_interval": {
+                "request_begin_monotonic_ns": 4331642884904518,
+                "first_output_monotonic_ns": 4331759157583407,
+                "request_end_monotonic_ns": 4331761304927993
+              },
+              "limits": "Observed clock envelope,not an unsampled bound;request-to-first-output includes handoff/first-token work."
+            }
+          ],
+          "module_apis": {
+            "zeModuleCreate": {
+              "calls": 74,
+              "service_ns": 46383024829,
+              "interval_union_ns": 46383024829
+            },
+            "zeModuleDynamicLink": {
+              "calls": 0,
+              "service_ns": 0,
+              "interval_union_ns": 0
+            },
+            "zeKernelCreate": {
+              "calls": 161,
+              "service_ns": 1215464,
+              "interval_union_ns": 1215464
+            }
+          },
+          "intervals": {
+            "startup": {
+              "zeModuleCreate": {
+                "calls": 41,
+                "service_ns": 39556441535,
+                "interval_union_ns": 39556441535
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 92,
+                "service_ns": 596646,
+                "interval_union_ns": 596646
+              }
+            },
+            "request_0": {
+              "zeModuleCreate": {
+                "calls": 33,
+                "service_ns": 6826583294,
+                "interval_union_ns": 6826583294
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 64,
+                "service_ns": 571239,
+                "interval_union_ns": 571239
+              }
+            },
+            "after_request_0": {
+              "zeModuleCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 5,
+                "service_ns": 47579,
+                "interval_union_ns": 47579
+              }
+            },
+            "request_1": {
+              "zeModuleCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              }
+            },
+            "after_last_request": {
+              "zeModuleCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              }
+            },
+            "boundary_uncertain": {
+              "zeModuleCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              }
+            }
+          },
+          "metadata": {
+            "total": {
+              "modules": 74,
+              "calls_by_format": {
+                "spirv": 56,
+                "native": 18
+              },
+              "kernels": 161,
+              "unnamed": 0
+            },
+            "requests": [
+              {
+                "summary": {
+                  "modules": 33,
+                  "calls_by_format": {
+                    "spirv": 15,
+                    "native": 18
+                  },
+                  "kernels": 53,
+                  "unnamed": 0
+                },
+                "largest_modules": [
+                  {
+                    "duration_ns": 4281595510,
+                    "start_from_request_ns": 18722931473,
+                    "format": "spirv",
+                    "input_bytes": 1,
+                    "kernel_names": [
+                      {
+                        "name": "_ZTSZZN6strata7kernelsL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS8_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlRN4sycl3_V17handlerEE_clESO_EUlNSM_7nd_itemILi1EEEE_",
+                        "truncated": false
+                      }
+                    ],
+                    "distinct_kernel_names": 1
+                  },
+                  {
+                    "duration_ns": 674006744,
+                    "start_from_request_ns": 18048167369,
+                    "format": "spirv",
+                    "input_bytes": 1,
+                    "kernel_names": [
+                      {
+                        "name": "_ZTSZZN6strata7kernelsL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS8_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlvE_clEvEUlN4sycl3_V17nd_itemILi1EEEE_",
+                        "truncated": false
+                      }
+                    ],
+                    "distinct_kernel_names": 1
+                  },
+                  {
+                    "duration_ns": 606965311,
+                    "start_from_request_ns": 17129366734,
+                    "format": "spirv",
+                    "input_bytes": 32168,
+                    "kernel_names": [
+                      {
+                        "name": "_ZTSZN6strata7prefill8native163qsa15norm_rope_splitEPKtPKfPtlllllllS6_S6_fPvEUlN4sycl3_V17nd_itemILi1EEEE_",
+                        "truncated": false
+                      },
+                      {
+                        "name": "_ZTSZZN6strata7prefill8native163qsa18append_q8_streamedEPKtS4_lllRKNS2_12Q8WritePoolsERKNS2_13Q8MirrorPoolsESA_RKNS_7kernels9QsaShapesERKNSB_19QsaPromptBf16BoundsEPvENKUlT_E_clISt17integral_constantIbLb0EEEEDaSJ_EUlN4sycl3_V17nd_itemILi1EEEE_",
+                        "truncated": false
+                      }
+                    ],
+                    "distinct_kernel_names": 2
+                  },
+                  {
+                    "duration_ns": 400953778,
+                    "start_from_request_ns": 676755557,
+                    "format": "spirv",
+                    "input_bytes": 63636,
+                    "kernel_names": [
+                      {
+                        "name": "_ZTSZN6strata12sycl_backend8for_eachIZNS_7prefill8native169broadcastEPKfPtlPvEUlmE_EEvlS7_T_EUlN4sycl3_V12idILi1EEEE_",
+                        "truncated": false
+                      },
+                      {
+                        "name": "_ZTSZN6strata12sycl_backend8for_eachIZNS_7prefill8native164siluEPKtPtlPvEUlmE_EEvlS7_T_EUlN4sycl3_V12idILi1EEEE_",
+                        "truncated": false
+                      },
+                      {
+                        "name": "_ZTSZN6strata12sycl_backend8for_eachIZNS_7prefill8native163mixEPKtPKfS7_S5_PtS8_lPvEUlmE_EEvlS9_T_EUlN4sycl3_V12idILi1EEEE_",
+                        "truncated": false
+                      },
+                      {
+                        "name": "_ZTSZN6strata12sycl_backend8for_eachIZNS_7prefill8native1628write_prefill_attention_bankEPtPKtS6_PKflPvEUlmE_EEvlS9_T_EUlN4sycl3_V12idILi1EEEE_",
+                        "truncated": false
+                      },
+                      {
+                        "name": "_ZTSZN6strata12sycl_backend8for_eachIZNS_7prefill8native1615moe_job_weightsERKNS2_6detail15MoeWindowRoutesEPKfPKiPfPjPvEUlmE_EEvlSE_T_EUlN4sycl3_V12idILi1EEEE_",
+                        "truncated": false
+                      },
+                      {
+                        "name": "_ZTSZN6strata12sycl_backend8for_eachIZNS_7prefill8native1616moe_gather_mixedERKNS2_6detail15MoeWindowRoutesEmPKtS9_lPKiPtPjPvEUlmE_EEvlSE_T_EUlN4sycl3_V12idILi1EEEE_",
+                        "truncated": false
+                      },
+                      {
+                        "name": "_ZTSZN6strata12sycl_backend8for_eachIZNS_7prefill8native166swigluEPKtPtlPvEUlmE_EEvlS7_T_EUlN4sycl3_V12idILi1EEEE_",
+                        "truncated": false
+                      },
+                      {
+                        "name": "_ZTSZN6strata12sycl_backend8for_eachIZNS_7prefill8native1620moe_accumulate_splitERKNS2_6detail15MoeWindowRoutesEmPKtPKiSB_PKfPfSE_lPjPvEUlmE_EEvlSG_T_EUlN4sycl3_V12idILi1EEEE_",
+                        "truncated": false
+                      }
+                    ],
+                    "distinct_kernel_names": 13
+                  }
+                ]
+              },
+              {
+                "summary": {
+                  "modules": 0,
+                  "calls_by_format": {},
+                  "kernels": 0,
+                  "unnamed": 0
+                },
+                "largest_modules": []
+              }
+            ]
+          }
+        }
+      }
+    ],
     "budgets": {
       "wall": 1600,
       "cpu": 7200,
@@ -813136,6 +813560,36 @@
         "passed": true
       }
     ],
+    "decision": {
+      "observed_over_clean": [
+        {
+          "prompt_ms": [
+            1.0448072239397013,
+            1.0439781766652354
+          ],
+          "ttft_s": [
+            1.0451277077761194,
+            1.0437911464245175
+          ]
+        },
+        {
+          "prompt_ms": [
+            0.9625228845242965,
+            0.9579125426913484
+          ],
+          "ttft_s": [
+            0.9624690622232155,
+            0.9579413073209313
+          ]
+        }
+      ],
+      "warm_observer_gate": true,
+      "first_overhead_qualified": false,
+      "adopted": false,
+      "historical_controls": true,
+      "descriptor_attribution_eligible": true,
+      "fresh_matched_speedup_qualified": false
+    },
     "source_inputs": {
       "files": 822,
       "sha256": "8e2f41359e6a57f0ebb9c30e5784b9404eb341a4b4b5ffccd8fcd3311f72799f"
