@@ -32368,7 +32368,7 @@
         "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244"
       }
     },
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "aee5b43fa9f9fc4e3a215ad2b67c0f689c81149d",
     "plan": {
       "scope": "Reuse the closed exact primary control. Repeat the same fixture with only Level Zero host calls enabled from exec, without device events or counters.",
@@ -32383,11 +32383,74 @@
       "file_cap": 67108864,
       "total_cap": 134217728
     },
-    "outcomes": [],
+    "outcomes": [
+      {
+        "arm": "trace",
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 39,
+          "sha256": "1da06c490e81d5709712e27b801a911364b9798fdde3088e7546ac0e8dcf75a7"
+        },
+        "trace": {
+          "module_apis": {
+            "zeModuleCreate": {
+              "calls": 4,
+              "service_ns": 7772495099,
+              "interval_union_ns": 7772495099
+            },
+            "zeModuleDynamicLink": {
+              "calls": 0,
+              "service_ns": 0,
+              "interval_union_ns": 0
+            },
+            "zeKernelCreate": {
+              "calls": 13,
+              "service_ns": 61734,
+              "interval_union_ns": 61734
+            }
+          },
+          "host_calls": 767,
+          "sha256": "116748764a43cbe98d0337c24f496f44e977c42ef4032932c34eb7a25fcb4483",
+          "bytes": 118033
+        },
+        "coverage": {
+          "cases": 16
+        },
+        "validation": {
+          "pid": 1197986,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_exit_code": 0,
+        "capture_raw_ns": [
+          4328922546493907,
+          4328933010958812
+        ],
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "launches": {
       "trace": {
         "argv": [
