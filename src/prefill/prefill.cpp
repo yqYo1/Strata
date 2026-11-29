@@ -961,11 +961,6 @@ struct Prefill::Impl {
 #if defined(__linux__) && defined(STRATA_ENABLE_SYCL)
 namespace {
 
-long long prefill_ple_clock_ns(Clock::time_point point) {
-    return static_cast<long long>(
-        std::chrono::duration_cast<std::chrono::nanoseconds>(point.time_since_epoch()).count());
-}
-
 class PrefillPleRecordWindow {
 public:
     PrefillPleRecordWindow(strata::kernels::PleTable& table, size_t row_count, uint32_t chunk_rows,
@@ -1063,19 +1058,11 @@ private:
     }
 
     bool expand(size_t chunk, const std::vector<uint8_t>& packed, std::stop_token stop) {
-        auto wait_begin = Clock::time_point{};
-        auto wait_end = Clock::time_point{};
         {
             std::unique_lock<std::mutex> lock(mu_);
-            if (chunk >= expansion_ms_.size() || chunk != ready_) return false;
-            const bool observe_slot_wait = observe_ && allowed_ <= chunk;
-            if (observe_slot_wait) wait_begin = Clock::now();
-            if (!cv_.wait(lock, stop, [&] { return allowed_ > chunk; }) || stop.stop_requested()) return false;
-            if (observe_slot_wait) wait_end = Clock::now();
-        }
-        if (observe_) {
-            std::fprintf(stderr, "strata prefill PLE record publisher: chunk=%zu begin_ns=%lld end_ns=%lld\n",
-                         chunk, prefill_ple_clock_ns(wait_begin), prefill_ple_clock_ns(wait_end));
+            if (chunk >= expansion_ms_.size() || chunk != ready_ ||
+                !cv_.wait(lock, stop, [&] { return allowed_ > chunk; }) || stop.stop_requested())
+                return false;
         }
         // Keep the same IQ4_NL expansion as the legacy host worker. Only
         // publish the host buffer after the entire chunk has been written.
@@ -2924,16 +2911,11 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                         observe_ple_wait ? &worker_expand_ms : nullptr, err))
                     return false;
                 if (observe_ple_wait) {
-                    const auto wait_end = Clock::now();
-                    const auto wait_ms = std::chrono::duration<double, std::milli>(wait_end - tp).count();
+                    const auto wait_ms = std::chrono::duration<double, std::milli>(Clock::now() - tp).count();
                     std::fprintf(stderr, "strata prefill PLE record consumer: offset=%lld tokens=%lld "
                                          "host_slot=%d wait_ms=%.3f worker_expand_ms=%.3f\n",
                                  static_cast<long long>(c0), static_cast<long long>(T),
                                  ple_buf, wait_ms, worker_expand_ms);
-                    std::fprintf(stderr, "strata prefill PLE record consumer clock: offset=%lld "
-                                         "begin_ns=%lld end_ns=%lld\n",
-                                 static_cast<long long>(c0), prefill_ple_clock_ns(tp),
-                                 prefill_ple_clock_ns(wait_end));
                 }
             } else
 #endif
@@ -2971,17 +2953,9 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                     first_ple->record_window.reset();
                 } else {
                     const int next_buf = ple_buf ^ 1;
-                    const auto retire_begin = observe_ple_wait ? Clock::now() : Clock::time_point{};
                     if (cudaEventSynchronize(m.ple_copied[next_buf]) != cudaSuccess) {
                         err = "prefill PLE: previous host buffer upload did not retire";
                         return false;
-                    }
-                    if (observe_ple_wait) {
-                        const auto retire_end = Clock::now();
-                        std::fprintf(stderr, "strata prefill PLE record slot release: next_offset=%lld "
-                                             "host_slot=%d begin_ns=%lld end_ns=%lld\n",
-                                     static_cast<long long>(next), next_buf,
-                                     prefill_ple_clock_ns(retire_begin), prefill_ple_clock_ns(retire_end));
                     }
                     const auto next_chunk = (next - first_ple->record_window_start) / m.T;
                     if (next_chunk == first_ple->record_window_chunks) {
