@@ -11677,6 +11677,16 @@ the live worktree's changed prefill build controller. Recover the exact
 recorded collector sources from Git and verify its sealed recipe, generated
 inputs, existing executable hashes and prior use. The current fixture
 controller and its live dependencies retain their independent source checks.
+The corrected bounded Arc check passes on the candidate. Both query shapes
+match the original prefix33 output bits and FP32 state, and the extended
+duplicate-ID, physical-alias, logical-page and state-admission checks pass.
+The live runtime check verifies 35 providers. The descriptor join sees
+2 native modules and 8 kernel creations. The exact longest-call kernel
+from the original model trace belongs to a native module. The fixture
+exits normally with quiet validation and no fresh Xe fault. The compact
+outcome is `dflash2_qsa_prefix_aot_fixture_v2`. Advance only to the matched
+model speed comparison on this executable. Physical context, RESTORE and
+sustained decode remain separate candidate qualification stages.
 
 Retired the original bracket's `dflash2-prefill-module-model-v1/{host,0,1,2}`
 after matching the three closed owners, captured trace hash and compact Git
