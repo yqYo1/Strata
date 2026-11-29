@@ -12724,6 +12724,19 @@ prepared model requests, physical context and RESTORE before adoption.
 Helper SHA-256 `d1bd683e566f3f13f6ebef1f3ee34e8b65f362504ff50cb1bcae8e675cc701ac`.
 Capture SHA-256 `d123883dd6907683b8826bc943d17d15ce1faf4c57cd105fde656c25e6149080`.
 
+For native host capacity, run `dflash2_prefill_ple_staging_budget.py` on
+the retained whole-request build. Use the first two frozen technical-prose
+bodies at 118,785 actual input tokens, with 16 workers and the ordinary
+row cache. Observe the existing request gates and sample the owned native
+process every 0.5 seconds between them. Preserve the start, end and
+minimum host availability, native RSS and swap extrema, and the host swap
+counter deltas. Verify the earlier packed staging result, actual grouped
+route, owned process boundaries, providers and assets. The anonymous image
+has 7,031,284 pages and the engine uses an 8 GiB host reserve. Subtract both
+from the visited floor to screen the option. The sampled floor is an
+upper bound on the minimum between samples. This diagnostic does not
+allocate the additional image or enter a clean speed comparison.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.
