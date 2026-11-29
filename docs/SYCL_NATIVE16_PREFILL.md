@@ -11616,7 +11616,14 @@ driver from inside the callbacks. Run the same small Arc fixture before
 using it to localize the longest call on the model.
 
 The metadata collector's dependency checks and host build pass. The launcher
-has the original hash. The new collector remains pending GPU qualification.
+has the original hash. The same-build Arc fixture passes all 16 cases with
+quiet validation and no fresh Xe fault. Four SPIR-V module intervals match
+the host timeline, and all 13 kernel creations have a module ID, including
+the DFlash2 tile and tap kernels. The
+[model diagnostic](../bench/dflash2_prefill_module_identity.py) repeats the
+same first and subsequent 118,785-token requests and combines descriptor
+identity with client clocks. It uses the two completed clean controls to
+screen observer cost and carries the four largest module calls per request.
 Retired the original bracket's `dflash2-prefill-module-model-v1/{host,0,1,2}`
 after matching the three closed owners, captured trace hash and compact Git
 result at `8d477a43e`. The 218 files totaled 355,080,465 bytes. The SHA-256
