@@ -212,8 +212,8 @@ score-to-selection time and the isolated selector time. The existing shared
 dispatcher also serves prefill and the single-token layer path, so a verifier
 trial needs a phase-specific call site.
 
-The separate [two-bit selector fixture](../bench/decode_qsa_topk_packed.py)
-keeps the reference scorer and starts from the retained binary-threshold
+The separate [two-bit selector fixture](https://github.com/yqYo1/Strata/blob/a780fc94979106d163c6517d1123f4ead45a63a7/bench/decode_qsa_topk_packed.py)
+kept the reference scorer and started from the retained binary-threshold
 selection entry. It tests sixteen two-bit scans in place of thirty-two
 one-bit scans. Each scan counts the three nonzero digits of the current
 prefix in 19-bit fields within one unsigned 64-bit sum. Each query covers
@@ -267,15 +267,48 @@ pins the complete original translation set because class layouts change.
 The coherent V3 candidate build closes at `74b8bc2f4` with 139 fresh
 objects, 11 build targets and verified compiler and linker inputs. Its
 separately built host policy test and all 16 traced GPU tap cases pass.
-The [short model admission](../bench/dflash2_decode_qsa_packed_admission.py)
+The [short model admission](https://github.com/yqYo1/Strata/blob/afe2f553b32a94443bc8ab458935ff71c977fcab/bench/dflash2_decode_qsa_packed_admission.py)
 uses the same executable for both arms. Both read 82 tokens, emit the
 same 32 IDs and accept 23 of 23 drafts. Each prompt capture uses the
 reference selector in all 12 QSA layers. Each candidate decode capture
 at widths one, two and four uses the packed selector in all 12 layers.
 Quiet validation, loaded providers, driver state and owner teardown pass
-in both processes with no fresh Xe fault. The
-[sustained screen](../bench/dflash2_decode_qsa_packed_speed.py) reuses the
-96,204-token V3 direct-reader code workload in three matched pairs.
+in both processes with no fresh Xe fault.
+
+The sustained screen completed six independent processes on the V3
+direct-reader route. Every request read 96,204 fresh tokens and generated
+3,195 with thinking enabled. Output, reasoning and observed expert work
+matched, and each accepted 2,173 of 2,248 drafts. All owners closed normally
+with matching model assets and no fresh Xe faults.
+
+| Process pair | Reference TG (tok/s) | Packed TG (tok/s) |
+| --- | ---: | ---: |
+| Reference then packed | 15.49948 | 15.49937 |
+| Packed then reference | 15.56948 | 15.51315 |
+| Reference then packed | 15.48566 | 15.67967 |
+
+The paired TG geometric mean was 1.00294. One of the required two pairs
+improved. The median paired prefill-time and client TTFT ratios passed at
+0.99865 and 0.99921. Keep the reference selector. The candidate source
+remains reachable from the permanent primary branch. The original record
+also pins the controller, recipe, executable and all recorded samples.
+[Complete sustained record](https://github.com/yqYo1/Strata/commit/0d7aee858e774e9f42cfb25fcdec155301e2f962).
+
+The retirement audit recovered 1,333 native project inputs, the matching
+recipe, 139 build objects and 11 executable identities. It recovered the
+component fixture's 693 compiler and 27 link inputs and verified its
+executable. The host policy target's 178 include paths and executable
+also matched. The validated V3 fallback's executable hash was verified
+after cleanup. These closed roots were removed under the measurement lock.
+The inventory digest hashes sorted state-relative path, size and SHA-256
+tuples.
+
+| Retired state root | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-qsa-packed-native-v1` | 1,532 | 225,169,807 | `cd963046f41b137e99ba50f4ff68fff14279d22424e4977b3c86220ba8c5297e` |
+| `decode-qsa-topk-packed-v1` | 70 | 2,696,164 | `9665d2e0c6153ea66213c242613d34f3d852ae4a97779a1a82cb60b4bb25e1e0` |
+| `dflash2-decode-qsa-packed-admission-v1` | 108 | 25,618,059 | `61d4ae44d01f24f85d8328528bce73cd938661808cf11d6b42514e279f052742` |
+| `dflash2-decode-qsa-packed-speed-v1` | 437 | 90,786,369 | `d4258e13beb1da36a30b12b51f393ebf6e67955d9716228e1d292ba424b8dd81` |
 
 The [decode scorer grid comparison](../bench/decode_qsa_score_grid.py)
 isolates the preceding score dispatch. At the 262,144-cell allocation,
