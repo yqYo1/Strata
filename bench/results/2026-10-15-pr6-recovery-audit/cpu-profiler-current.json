@@ -31849,7 +31849,7 @@
         "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244"
       }
     },
-    "stage": "prepared",
+    "stage": "failed",
     "source_commit": "42dbbc5eb47993b39ba09391570d3ca293227f1d",
     "plan": {
       "scope": "Reuse the exact primary executable fixture in one control and one active-from-exec Level Zero host/device profile, with private caches and no metric request.",
@@ -31864,9 +31864,27 @@
       "file_cap": 67108864,
       "total_cap": 134217728
     },
-    "outcomes": [],
+    "outcomes": [
+      {
+        "arm": "control",
+        "host_probe_accepted": false,
+        "error": "RuntimeError('bounded fixture or native ownership failed')",
+        "ownership_closed": false,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    ],
     "active": false,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "complete": false,
     "passed": false,
     "launches": {
