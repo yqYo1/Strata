@@ -13119,23 +13119,45 @@ for release. These are single-process observations with host memory
 sampling. The exact closed receipt SHA-256 is
 `6991df38b39665a9bc7b6ff3b00a007adc6351213df7ad92aecafb9e1bdac98f`.
 
-Use `bench/dflash2_prefill_ple_prefix_handoff_speed.py` for the sustained
-comparison. Its six independent processes use the previous 96K regular-code
-input with thinking enabled. Both prepare the prefix and vary only release.
-Preserve the first request's PP and client TTFT separately from sustained
-TG, draft acceptance and matched verifier work. Keep the live diagnostic
-receipt for admission. Review raw captures after verifying the next
-reader needs only the committed compact observations and receipt.
-The initial sustained preparation at `84bc90aae` stopped before any
-process launch. The controller omitted the selected prefill arm from the
-copied baseline. Its two generated files under
-`dflash2-prefill-ple-prefix-handoff-speed-v1/0` have SHA-256 values
-`e1b57fc2afea09bb71ed7d7e626e2b5b151adb77e77e6ed3a9a730b77d536918`
-(`config.json`, 2,056 bytes) and
-`2dab1e6d9d99898f63188ae39e1fe75fac929aadee9b54fe608b436f20632452`
-(`plan.json`, 719 bytes). Discard the unlaunched partial setup and
-verify the restored setting against the original environment before
-writing the replacement plan.
+The clean sustained comparison closes at `eed8e975cc663593f61f97bf3117a891aad816ee`.
+Each of the six independent processes reads 96,204 tokens and emits 3,195
+with thinking enabled. All accept 2,173 of 2,248 drafts. The exact outputs,
+PLE reads and verifier work match within each pair. All owners exit normally
+with verified model assets and no fresh Xe fault.
+
+| Pair | TG retain / release (tok/s) | TTFT retain / release (s) | Total retain / release (s) |
+| --- | ---: | ---: | ---: |
+| Retain then release | 15.484 / 15.557 | 101.703 / 101.933 | 306.653 / 305.983 |
+| Release then retain | 15.542 / 15.564 | 101.178 / 102.502 | 305.352 / 306.484 |
+| Retain then release | 15.548 / 15.431 | 100.568 / 102.185 | 304.740 / 307.917 |
+
+The paired release/retain TG geometric mean is 0.999545. Prefill-time and
+TTFT ratios are 1.011222 and 1.010458. The repeated TG gain gate fails.
+Keep V3 and direct I/O as the measured reference routes. The successful
+mapping release remains useful as memory-lifetime evidence in Git. It does
+not advance to weak-generation, full-context, RESTORE or agent adoption.
+At this code workload's existing output yield, the 70 tok/s target requires
+about 44.6 ms per verifier window versus about 201 ms observed. Use the
+separate [verified wall and expert service budgets](RESOURCE_PROFILING.md)
+to select an independent verifier change. Keep the first-use and warmed
+prefill comparisons separate.
+
+The original complete results and 1,333 source inputs are recoverable from
+the closed comparison and measured source `14b18afd7`. The pre-retirement
+audit checks every configured artifact, all 139 objects, 11 executable
+identities and the original compiler and link inputs. None of the four
+closed directories has a remaining executable or raw-output consumer.
+Retain the original `record.json` files and the V3 and direct-I/O reference
+builds. Retire only the listed paths under the tuning state directory. The
+inventory digest covers sorted paths relative to each campaign root, file
+sizes and SHA-256 values.
+
+| Campaign root | Paths | Files | Bytes | Inventory SHA-256 | Retained receipt SHA-256 |
+| --- | --- | ---: | ---: | --- | --- |
+| `dflash2-prefill-ple-prefix-release-native-v1` | `build`, `cache`, `host-fixture`, `owned`, `ownership.json`, `source`, `tmp` | 1540 | 224711041 | `12182ca6f54f994a7d4e676913e2c6b0a284af89884584fdb6d1b4140993404b` | `94628d3866a0ce7427fcf8bbb24957a68cd107d7dfa7b6ccc3c7c598c9cb4976` |
+| `dflash2-prefill-ple-prefix-release-trace-v1` | `taps` | 9 | 2445549 | `9a799187141a77765d5a4180d325bcf16e0d1323caf57dc9914af0de56241d44` | `133259e494b428c8a03fe7ef609a7117546f0913b4efdf3c8615f700be5c150f` |
+| `dflash2-prefill-ple-prefix-handoff-v1` | `0`, `1`, `corpus.txt`, `host` | 147 | 25714104 | `24b109d36b5a5ba37dd03e53927ce806747b42370f6100dfc9e7efa00204e720` | `6991df38b39665a9bc7b6ff3b00a007adc6351213df7ad92aecafb9e1bdac98f` |
+| `dflash2-prefill-ple-prefix-handoff-speed-v1` | `0`, `1`, `2`, `3`, `4`, `5`, `host` | 436 | 90346508 | `1d406c6f6d9bc9664331fd2af08eea5809e04c03dbe9325aee06195b9b398148` | `7ec0a43bc84ad6113dbaa80004b5b8f8a05528817ddd0a58b71bfd7ff80fe77f` |
 
 The retained-build reader validates V3 using the V2 receipt and Git's
 exact source and recipe. It recovered all 1,333 V2 source inputs at
