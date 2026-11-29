@@ -12892,6 +12892,31 @@ resident and direct fragments and no new Xe fault. These observations
 establish co-residency on the tested route. Collect clean timing in
 separate repeated processes after this check.
 
+The diagnostic pair completed both fresh 118,785-token requests per
+process. It conserved the mode-16 work, native uploads and 24 generated
+tokens for each body. Both processes closed normally with quiet parameter
+validation and no fresh Xe fault.
+
+| Observer-enabled elapsed metric | Direct I/O | 20 GiB prepared prefix |
+| --- | ---: | ---: |
+| First prefill (s) | 141.403 | 124.984 |
+| First client TTFT (s) | 141.693 | 125.270 |
+| First PP (tok/s) | 840.0 | 950.4 |
+| Subsequent prefill (s) | 122.548 | 117.412 |
+| Subsequent client TTFT (s) | 122.773 | 117.636 |
+| Subsequent PP (tok/s) | 969.3 | 1011.7 |
+
+The native process kept the full 20 GiB resident at all four boundaries
+and recorded zero native swap in both requests. Its minimum sampled
+available RAM was 11.748 GiB. The first window recorded 15,736 system
+swap-out pages, approximately 61.5 MiB, and the second recorded zero.
+These are system-wide counters. The resident and direct read counts
+were 159,954 and 55,662 first, then 60,767 and 25,954. Prefix preparation
+took 15.333 seconds. Charging only this preparation to the first client
+TTFT gives 140.603 seconds. Keep full launch-to-output timing separate
+from this component sum. Advance to repeated clean timing and retain
+this pair as residency and actual mixed-route evidence.
+
 Exercise the low-headroom release without allocating pressure on the
 workstation: for the separate RESTORE diagnostic, use the existing
 conversation RAM floor between the measured with-prefix and without-prefix
