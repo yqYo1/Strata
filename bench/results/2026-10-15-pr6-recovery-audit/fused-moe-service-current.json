@@ -792475,9 +792475,9 @@
     "dedicated_cache_reference_sha256": "351194fb65de566ca3c106f973d129534373ee5c761d2c98e081cda0bc8f08f4",
     "staging_replay_sha256": "d123883dd6907683b8826bc943d17d15ce1faf4c57cd105fde656c25e6149080",
     "trace_result_sha256": "1d9563f3e61f9efb62e8359980aef06d9609ddcbc2e8ceffc7e7ac99693d23f9",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "a93f0a8c4a820cd22fb1f145369272a4f17deddc",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -792608,6 +792608,16 @@
       "limits": "Host-memory and mapping observations, one independent process per arm. Performance, physical context, RESTORE and sustained decode remain separate.",
       "stop": "Stop on changed inputs, routing or work, unclosed ownership, runtime validation or a fresh Xe fault."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 838,
       "sha256": "5239967d8d70f2999549e7d75ddd499802e09d33dcdf053d2bcba4713650f4eb"
