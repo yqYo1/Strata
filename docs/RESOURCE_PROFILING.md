@@ -1268,6 +1268,29 @@ The 12-layer KV ledger verifies all 384 mirrors, 1,632 D2H calls and
 no fresh Xe fault and all 15 model asset hashes matching. This closes
 the physical and live-restore gates needed for a clean comparison.
 
+Next compare the 1,256-slot stock profile with the 1,308-slot ranked
+profile on the same executable and global loader, holding the resident KV
+pool at 12,288 cells. Use three counterbalanced process pairs with the
+96K code and prose continuations, thinking enabled and detailed observers
+disabled. Verify the executed prefill route, then compare PP, client TTFT,
+sustained TG, draft acceptance and CPU expert jobs per routed lookup.
+A repeated gain without a prefill or TTFT regression advances to a
+separate comparison against the production 20,480-cell, 1,256-slot
+configuration. Agent sessions and weak-draft workloads remain separate
+qualification checks.
+
+Retired the routine ranked-capacity captures after the raw outcomes and
+closed owners matched the sealed receipts and the original pushed results
+at `9eb31f093` and `96dd6545d`. Keep both sealed records and the two exact
+profile files for the speed comparison. The standalone controller can
+recreate its token inputs. Inventory hashes cover sorted paths relative to
+each root, file sizes and file hashes.
+
+| Root and retired paths | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-ranked-capacity-restore-v1/{host,stock,ranked}` | 119 | 25,005,917 | `f312f30714442dae50ab73cff1167fe073eca5990f088e1a3a4216e7109e08a5` |
+| `dflash2-decode-ranked-capacity-physical-v1/{host,short-copy,full-copy,tokens-short.txt,tokens-full.txt}` | 119 | 26,523,923 | `88dce242244f71195894eeecbc0793e2db1e5b3a63f0d27ce47ebbeee962c754` |
+
 Retired the closed expert-capacity run directories
 `dflash2-decode-small-kv-experts-v1/{host,0,1,2,3,4,5}` after matching
 all six owner receipts to `1d672ca24`. They contained 436 files and
