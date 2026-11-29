@@ -12655,6 +12655,37 @@ Keep the service, parity and deadline criteria above. The pool delta may
 include other traffic. Preserve both earlier failed attempts.
 [Linux paging advice](https://www.kernel.org/pub/linux/docs/man-pages/book/man-pages-6.17.pdf)
 
+At `3d04e68e2`, the first preparation reduced 456,566 resident pages to
+zero. The partial-span control then returned to 21.948 seconds with a
+matching helper executable. Later arms began with zero resident pages.
+Each process completed 215,633 reads, 15 chunks and packed digest
+`691dbab03405eee0`. ZFS accounted for 215,633 direct reads and
+28,263,448,576 bytes in every arm. Application-requested and returned
+bytes were 16,846,680,064 for partial spans and 28,263,448,576 for whole
+records. None of the requested whole-record reads shortened at EOF.
+
+| Direct read geometry | First chunk (s) | Full replay (s) | Process CPU (s) | NVMe read wait (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Partial spans | 5.773 | 21.948 | 7.100 | 216.192 |
+| Whole records | 5.986 | 22.515 | 7.267 | 221.921 |
+| Whole records | 5.714 | 21.768 | 7.240 | 214.621 |
+| Partial spans | 5.696 | 33.900 | 7.235 | 335.912 |
+
+The final control is 0.248 seconds faster than the first through six
+chunks and spends 15.587 rather than 3.387 seconds on chunks 7–15.
+Its partition read wait rises by 119.720 cumulative seconds for similar
+bytes and process CPU time. These shared counters locate the variation
+in the storage interval without isolating device service. The whole-record
+screen fails first-chunk improvement in both pairs and full completion
+in the first pair. Retain the partial-span geometry and 16 workers.
+The page-recovery check restores a reproducible Direct I/O comparison
+after experiments with the file mapping. For the next screen, measure
+sequential preparation into an independently owned read-only anonymous
+buffer, its startup cost and its memory footprint, then compare the same
+packed rows. This keeps the observed shared-inode effect out of the model
+route under test. Capture SHA-256
+`c76232e63a2e1198600643d2c96a72444c8c351b7ce4146377d3c07e3f87e847`.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.
