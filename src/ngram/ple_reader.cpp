@@ -282,7 +282,6 @@ struct PleReader::Impl {
 
 #if defined(__linux__)
     std::shared_ptr<const PrefillPleResidentPrefix> prefill_record_prefix;
-    bool prefill_record_prefix_used = false;
     // Called under mu. Preserve the legacy route for synchronous I/O and
     // injected-latency tests, which have their own completion semantics.
     bool record_window_available() const {
@@ -708,15 +707,13 @@ bool PleReader::prepare_prefill_record_prefix(uint64_t bytes, const std::functio
         return false;
     }
     m.prefill_record_prefix = std::move(prepared);
-    m.prefill_record_prefix_used = false;
     return true;
 }
 
-bool PleReader::release_prefill_record_prefix(bool only_if_used) {
+bool PleReader::release_prefill_record_prefix() {
     Impl& m = *impl_;
     std::lock_guard<std::mutex> lock(m.mu);
-    if (!m.prefill_record_prefix || m.prefill_record_prefix.use_count() != 1 ||
-        (only_if_used && !m.prefill_record_prefix_used)) return false;
+    if (!m.prefill_record_prefix || m.prefill_record_prefix.use_count() != 1) return false;
     m.prefill_record_prefix.reset();
     return true;
 }
@@ -843,8 +840,6 @@ bool PleReader::read_prefill_record_window(std::span<const uint32_t> rows, uint3
         std::lock_guard<std::mutex> lock(m.mu);
         m.stats.reads += stats.issued;
         m.stats.bytes += stats.returned_bytes;
-        if (ok && stats.resident_reads != 0 && m.prefill_record_prefix == prefix)
-            m.prefill_record_prefix_used = true;
     }
     if (ok) report(chunks, stats);
     if (ok && prefix)

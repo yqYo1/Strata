@@ -13098,15 +13098,11 @@ DFlash2 activation. A later request uses the ordinary direct reader.
 The original V3 recipe rebuilds all 139 objects and 11 executables, with
 no uncovered compiler inputs (`d651d4bb9`). The host planner and reader
 checks pass (`4341d50ea`). The same-build DFlash2 GPU fixture passes all
-16 cases with Level Zero tracing and no fresh Xe fault. Next verify the
-actual release and the later direct-reader fallback in the live model,
-then compare retained versus released mappings in sustained generation.
-Use `bench/dflash2_prefill_ple_prefix_handoff.py` for that diagnostic.
-Run retain then release in separate processes on the same executable.
-Both prepare 20 GiB and process two frozen 118,785-token prose requests.
-Check the first request's mixed reads, the release between completed
-prefill and DFlash2 activation, and the exact mapping before and after
-each request. Both processes completed both requests and closed normally
+16 cases with Level Zero tracing and no fresh Xe fault. The live diagnostic
+at `3917023f3` ran retain then release on the same executable in separate
+processes. Each prepared 20 GiB and processed two frozen 118,785-token prose
+requests. The checks covered mixed reads, release before DFlash2 activation
+and the exact mapping at request boundaries. Both processes closed normally
 with no fresh Xe fault. First requests matched all mixed-read counts,
 including 159,954 resident and 55,662 direct reads. The release marker
 followed prefill completion and preceded DFlash2 activation. The 20 GiB
@@ -13137,7 +13133,7 @@ Keep V3 and direct I/O as the measured reference routes. The successful
 mapping release remains useful as memory-lifetime evidence in Git. It does
 not advance to weak-generation, full-context, RESTORE or agent adoption.
 At this code workload's existing output yield, the 70 tok/s target requires
-about 44.6 ms per verifier window versus about 201 ms observed. Use the
+about 44.6 ms per verifier window versus about 202 ms observed. Use the
 separate [verified wall and expert service budgets](RESOURCE_PROFILING.md)
 to select an independent verifier change. Keep the first-use and warmed
 prefill comparisons separate.
@@ -13147,10 +13143,12 @@ the closed comparison and measured source `14b18afd7`. The pre-retirement
 audit checks every configured artifact, all 139 objects, 11 executable
 identities and the original compiler and link inputs. None of the four
 closed directories has a remaining executable or raw-output consumer.
-Retain the original `record.json` files and the V3 and direct-I/O reference
-builds. Retire only the listed paths under the tuning state directory. The
-inventory digest covers sorted paths relative to each campaign root, file
-sizes and SHA-256 values.
+Retired the listed paths under the measurement lock and verified that only
+the sealed `record.json` files remain in those four roots. The 2,132 retired
+files total 343,217,202 bytes. The V3 and direct-I/O reference builds remain
+available. The inventory digest covers sorted paths relative to each campaign
+root, file sizes and SHA-256 values. The closed release-specific source and
+measurement controllers are recoverable from `eed8e975c`.
 
 | Campaign root | Paths | Files | Bytes | Inventory SHA-256 | Retained receipt SHA-256 |
 | --- | --- | ---: | ---: | --- | --- |
