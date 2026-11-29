@@ -12939,6 +12939,16 @@ output increases from 238.070 to 239.412 seconds, with 21.153 seconds spent
 preparing the prefix. The second client TTFT rises from 124.151 to 125.183
 seconds. Retain these samples for the predeclared three-pair decision.
 
+The second clean pair reverses process order and completes with the same
+mode-16 work and mixed-read counts, normal owner closure and no fresh Xe
+fault. The direct and prefix arms reach 831.9 and 956.3 tok/s first, then
+955.3 and 1013.1 tok/s on the second request. Client TTFT falls from
+143.099 to 124.509 seconds first and from 124.573 to 117.470 seconds later.
+Launch to the first long output rises from 228.989 to 242.425 seconds, with
+14.205 seconds of prefix preparation. The first-request gains repeat in
+both orders. Second-request prefill and TTFT favor different arms across
+the two pairs. The final direct/prefix pair determines their median ratios.
+
 Exercise the low-headroom release without allocating pressure on the
 workstation: for the separate RESTORE diagnostic, use the existing
 conversation RAM floor between the measured with-prefix and without-prefix
