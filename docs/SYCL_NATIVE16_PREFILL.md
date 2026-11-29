@@ -13015,10 +13015,44 @@ the contemporaneous comparison. Neither correctness test supplies speed
 samples. The prelaunch check found that the V2 timing command omitted the
 floor argument. The explicit 4 GiB value came from the RESTORE helper.
 Keep the original timing command with the floor argument omitted.
-Keep V2 as the measured comparator and the stock whole-window build as
-the fallback until those comparisons close. Check agent sessions and
-thinking-enabled sustained DFlash2 decode with strong and weak observed
-draft acceptance before adopting the V3 throughput route.
+
+The V3 clean comparison closes at `6c9c63023`. All six processes and
+12 timed requests match the original bodies, fresh read extent, mode-16
+work and draft counts. The runtime validation log is quiet. All owners
+close normally with matching final assets and no new Xe fault.
+
+| Independent-process median | Direct I/O | 20 GiB prepared prefix | Median paired time ratio |
+| --- | ---: | ---: | ---: |
+| First prefill (tok/s) | 843.6 | 956.7 | 0.881366 |
+| First client TTFT (s) | 141.152 | 124.452 | 0.881440 |
+| Second prefill (tok/s) | 967.0 | 1013.5 | 0.954218 |
+| Second client TTFT (s) | 123.095 | 117.432 | 0.954289 |
+| Launch to first long output (s) | 229.001 | 224.298 | 0.981632 |
+
+The first and subsequent timing checks pass. First prefix requests
+range from 953.6 to 957.1 tok/s. Second requests reach 1013.5, 989.9 and
+1014.0 tok/s in process order. Preparation takes 14.061–14.722 seconds.
+The startup-inclusive savings are 8.628, 1.548 and 4.206 seconds.
+The earlier V2 cohort's startup-inclusive check failed. Keep both
+results and the opt-in throughput selection.
+
+Use V3 for the matched sustained DFlash2 comparison with the same stock
+decode settings. Check actual mode-16 mixed reads and compare end-to-end
+thinking-on decode with matched work, once with strong observed draft
+acceptance and once with weak acceptance. Check the standard agent
+session separately. Each clean speed request here generated 24 tokens.
+The V3 build verifier currently rechecks the live V2 and stock binaries.
+Keep them through V3 continuation admission, then review their remaining
+consumers before another build.
+
+Keep `dflash2-prefill-ple-prefix-speed-v3/record.json` for the next
+admission. Its SHA-256 is
+`1c4c603b2c737f6024d4ff6cb62f1268fd6a0d5613acb4e22d4d8f11a0ed4b84`.
+The plan reconstructs the corpus from Git. Retire the closed case
+directories `0` through `5`, `host`, and `corpus.txt` after matching
+the sealed receipt to `6c9c63023`. These 431 files total 75,780,450 bytes.
+The SHA-256 over their sorted paths, sizes and hashes is
+`f5f9aa55601b86aceefbdb17be1e93e575e60ab2ee0ba52764cabebeecab22a2`.
 
 The projected generator at `afd9ea961` admits `--consume-prompt` only
 with the one-shot token-file path. The current prefix preparation runs
