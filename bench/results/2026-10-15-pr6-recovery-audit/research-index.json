@@ -43230,5 +43230,26 @@
     "consumer": "After the capacity comparison, price replacement work separately from requested and copied miss-page bytes and copy service.",
     "prerequisite": "Bounded per-window and per-layer selected-page IDs, map reset and initial map for CLOCK, CLOCK-Pro and RRIP/probation replay at 3072 and 5120 slots.",
     "schedulable_now": false
+  },
+  "zen3-kv-ram-traffic-observability-20261129": {
+    "classification": "knowledge_collection",
+    "source_revision": "3204753b994692b7bdd6e039b6f688d17c855955",
+    "native_source_commit": "a5af7bf61e4cc1e1f293b31780d17c56092f919c",
+    "worker": "Orca gpt-6-luna medium",
+    "dispatch": "ctx_7ce6a8dc95c4",
+    "owners_closed": true,
+    "report_admission": true,
+    "worker_filesystem_sha256": "d224533b821ce7aabe53a34782ce2d714f5314905ef916ac5feecd1292443ce2",
+    "worker_ipc_sha256": "9d178f45176f69b5d2d995765665126afb93cb0bbcfef433ca162aba86779191",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-kv-ram-traffic-observability-20261129/report.md",
+    "report_bytes": 8368,
+    "report_sha256": "57cf56c47e84306b2c2dc17f95905a3aba7bc74cf224b0cfb096baa792359566",
+    "reviewer": "native gpt-6-luna max",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-zen3-kv-ram-traffic-observability-20261129/review.json",
+    "review_sha256": "00b118678660665dc7717430019ed23cbca6e50bd4ebe90a032ebaed94251676",
+    "finding": "Zen 3 memory observability methods separate CPU service, LLC activity, physical RAM and PCIe. Published event availability is conditional.",
+    "consumer": "Retrieve for a concrete RAM or PCIe attribution gap after observing matched inference work.",
+    "prerequisite": "Verify local permissions, counter semantics, installed B570 telemetry fields and device access before using counters.",
+    "schedulable_now": false
   }
 }
