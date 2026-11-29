@@ -1127,6 +1127,15 @@ requests separate. Record the KV footer as requested bytes. Time the
 dependent miss service in a separate observer run if the clean paired
 clocks diverge. This short input fits in both pools and measures no
 full-context speed or benefit from extra expert placement.
+
+Retired both short-run output streams of
+`dflash2-decode-small-kv-build-v1/device/owned/resident-kv` and of the
+`standard/owned/standard` and `smaller/owned/smaller` cases in
+`dflash2-decode-small-kv-admission-v1`. The closed receipts preserve useful
+data and outcomes. The inventory covers 6 files and 185,048 bytes with
+SHA-256 `0701ef06dbc7b76f41b38c716b3a9061119715198141d66efadf4324981b023d`
+over sorted state-relative paths, sizes and hashes. Keep the candidate
+executable for the matched long-input comparison.
 The fixture failed because `qsa_block_topk` had no visible declaration.
 The correction in `4fd969361` includes the declaring header. The retry at
 `56e6d5f53` passes all four units with no diagnostic: the two generator
