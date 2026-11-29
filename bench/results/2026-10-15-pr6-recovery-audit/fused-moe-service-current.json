@@ -802221,8 +802221,26 @@
     "vocab_size": 248320,
     "physical_sha256": "d9521fa3624e6954a6525babc11c118d492d8518b40dc812e56c6b1a9b6d366c",
     "timing_sha256": "620439ba102ad27c600440487bf743090af53f2fcfde19df16392a1955038297",
-    "stage": "prepared",
-    "outcomes": {},
+    "stage": "running",
+    "outcomes": {
+      "host": {
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    },
     "complete": false,
     "passed": false,
     "active": false,

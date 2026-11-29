@@ -1127,6 +1127,16 @@ emits zero tokens. Its 1,632 KV mirror calls and 3,321,876,096 requested
 D2H bytes match the full V3 control. All 15 final model asset hashes
 match, the processes close normally and no new Xe fault is recorded.
 
+Retired the closed standalone captures `host`, `short-copy`,
+`full-copy`, `tokens-short.txt` and `tokens-full.txt` under
+`dflash2-decode-small-kv-physical-v1`. The committed controller recreates
+the two token fixtures. The inventory covers 119 files and 26,523,722 bytes.
+Its SHA-256 over sorted paths relative to that root, sizes and file hashes is
+`1cafae902bff347703fc97d5d2e9ea29eb59ea05c4cee158f48e640ccc526209`.
+The RESTORE reader uses the committed result and retains the sealed
+`record.json` with SHA-256
+`b1c5f7cd7a56d196b52afe4250f9276fe12c11992627510e220334853cb09ea2`.
+
 The long trial still needs actual mode-16 prefill admission and live
 RESTORE, followed by independent repetitions for PP, TTFT, TG and KV
 misses. Hold the reference's expert placement and the
