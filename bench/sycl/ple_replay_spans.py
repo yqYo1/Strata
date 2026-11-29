@@ -30,6 +30,8 @@ WORKLOAD = "native_gdn_20261018"
 STORAGE_WORKERS = (16, 32, 32, 16)
 STORAGE_TIMEOUT = 150
 MAPPING_ORDER = ("direct", "mapped", "mapped", "direct")
+ALIGNMENT_ORDER = ("direct", "whole-record", "whole-record", "direct")
+RECORD_BYTES = 128 * 1024
 
 
 def digest(data):
@@ -147,14 +149,12 @@ def available_ram():
     return int(kib) * 1024
 
 
-def compare_storage(command, tokens, chunks, expected_file, assets, recipe, compare_mapping):
+def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms):
     geometry = storage_geometry({"model_assets": assets})
     file = Path(expected_file["realpath"])
     requests = sum(row[1] for row in chunks)
     requested = sum(row[2] for row in chunks)
     order = [row[0] for row in chunks]
-    arms = [(16, method) for method in MAPPING_ORDER] if compare_mapping else [
-        (workers, "direct") for workers in STORAGE_WORKERS]
     samples = []
     for workers, method in arms:
         if identity(file) != expected_file or digest(Path(command[0]).read_bytes()) != recipe["helper_sha256"]:
@@ -168,7 +168,7 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, comp
         idle = dict(ns=time.monotonic_ns() - idle_start, counters=counter_delta(before_idle))
         before = storage_counters()
         start = time.monotonic_ns()
-        extra = [method] if method == "mapped" else []
+        extra = [method] if method != "direct" else []
         out = subprocess.check_output([*command, str(file), *extra], input=tokens, text=True, timeout=STORAGE_TIMEOUT,
                                       env=dict(recipe["environment"], STRATA_IO_THREADS=str(workers)))
         window_ns = time.monotonic_ns() - start
@@ -186,23 +186,31 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, comp
                              after_pages=after_pages, open_ns=setup_ns)
         label, *values = measure
         issued, requested_bytes, returned, elapsed, user, system, caller_user, caller_sys, packed = map(int, values)
+        expected_bytes = requests * RECORD_BYTES if method == "whole-record" else requested
+        if method == "whole-record" and returned not in (
+                expected_bytes, expected_bytes - (-expected_file["bytes"]) % RECORD_BYTES):
+            raise ValueError("whole-record reads may shorten only at physical EOF")
         times = [int(row[2]) for row in ready]
         if (label != "measure" or any(row[0] != "ready" or len(row) != 3 for row in ready)
                 or [int(row[1]) for row in ready] != order or sorted(times) != times
                 or not 0 < times[0] <= times[-1] <= elapsed <= window_ns
-                or issued != requests or requested_bytes != requested or not 0 < returned <= requested
+                or issued != requests or requested_bytes != expected_bytes or not 0 < returned <= requested_bytes
+                or packed != 0x691DBAB03405EEE0
                 or caller_user > user + 1000 or caller_sys > system + 1000
                 or identity(file) != expected_file):
             raise ValueError("inconsistent replay coverage, clocks or identity")
         sample = dict(workers=workers, method=method, elapsed_ns=elapsed, ready_ns=times,
                       user_us=user, system_us=system,
                       caller_user_us=caller_user, caller_sys_us=caller_sys, packed_fnv64=f"{packed:016x}",
-                      returned_bytes=returned, counter_window_ns=window_ns, counters=counters, preceding_idle=idle,
+                      requested_bytes=requested_bytes, returned_bytes=returned, counter_window_ns=window_ns,
+                      counters=counters, preceding_idle=idle,
                       mem_available_before=available_before, mem_available_after=available_ram(), residency=residency)
         if samples and (sample["packed_fnv64"] != samples[0]["packed_fnv64"] or any(
                 prior["method"] == method and prior["returned_bytes"] != returned for prior in samples)):
             raise ValueError("matched storage arms returned different data")
         samples.append(sample)
+        print(json.dumps(dict(method=method, workers=workers, elapsed_ns=elapsed, first_chunk_ns=times[0],
+                              requested_bytes=requested_bytes, returned_bytes=returned)), file=sys.stderr, flush=True)
     return dict(geometry=geometry, requested_bytes=requested, issued=requests, samples=samples)
 
 
@@ -216,6 +224,8 @@ def main():
                       help="compare 16 and 32 DirectFile workers in four processes")
     arms.add_argument("--compare-mapping", type=Path, metavar="BUILD_RECORD",
                       help="compare direct I/O with the read-only mapping in four processes")
+    arms.add_argument("--compare-record-alignment", type=Path, metavar="BUILD_RECORD",
+                      help="compare 4 KiB spans with whole-record direct reads")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", args.measurement_commit):
         parser.error("a full immutable measurement commit is required")
@@ -247,7 +257,7 @@ def main():
     helper_sha = digest(helper.read_bytes())
     ids = request_tokens(assets, corpus, read, sample["request_sha256"])
     command, tokens = planner_input(helper, ids, gguf.data_start + tensor.offset, artifact["identity"]["bytes"])
-    build_record = args.compare_storage or args.compare_mapping
+    build_record = args.compare_storage or args.compare_mapping or args.compare_record_alignment
     if build_record:
         recipe = verify_build(build_record, helper, helper_sha)
     chunks, spans = sampled_spans(command, tokens, (len(ids) - 2) // 8192 + 1, artifact["identity"]["bytes"])
@@ -268,8 +278,12 @@ def main():
                 or len(chunks) != 15 or sum(row[1] for row in chunks) != 215633
                 or sum(row[2] for row in chunks) != 16846680064):
             raise ValueError("the storage comparison requires the previously validated 118785-token plan")
-        result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe,
-                                            compare_mapping=bool(args.compare_mapping))
+        if args.compare_storage:
+            replay_arms = [(workers, "direct") for workers in STORAGE_WORKERS]
+        else:
+            order = ALIGNMENT_ORDER if args.compare_record_alignment else MAPPING_ORDER
+            replay_arms = [(16, method) for method in order]
+        result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe, replay_arms)
     print(json.dumps(result))
 
 

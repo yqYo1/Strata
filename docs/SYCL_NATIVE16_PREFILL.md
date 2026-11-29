@@ -12609,6 +12609,25 @@ whole-record DirectFile reads without changing the model file or cache policy.
 The deadline-stopped executable SHA-256 is
 `9e80802ee657acd6240da0322e1f7e16b9514789b1f2668d787b5135c443e51e`.
 
+The OpenZFS 2.4 Direct I/O interface accepts page-aligned reads within a
+record. The 28.263 GB Direct I/O counter on the partial-span replay is
+reason to test the extra copying and dispatch cost of requesting the whole
+record. [OpenZFS properties](https://openzfs.github.io/openzfs-docs/man/v2.4/7/zfsprops.7.html)
+
+Run `--compare-record-alignment BUILD_RECORD` in the order partial,
+whole-record, whole-record, partial. Use 16 DirectFile workers, the same
+256-slot native executor and the same n-gram, order, copy fragments and
+chunk publications. Expand each request to its enclosing 128 KiB block
+and rebase its scatter offsets before entering the timed executor. Check
+the file identity and record size. Only a read spanning physical EOF may
+return fewer bytes than requested. Require the prior packed digest, all
+215,633 reads and 15 ordered chunk clocks in each arm. Record application,
+ZFS and partition byte counts separately. Advance a prefill-only model
+candidate only if both whole-record arms improve first-chunk and full
+completion time over their paired controls. Stop on verification failure
+or the 150-second child deadline. Preserve completed samples if a later
+arm fails.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.

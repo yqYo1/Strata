@@ -27,6 +27,24 @@ uint64_t cpu_us(const timeval& time) {
     return static_cast<uint64_t>(time.tv_sec) * 1000000 + time.tv_usec;
 }
 
+bool expand_to_whole_records(strata::ngram::PrefillPleRecordPlan& plan) {
+    using strata::ngram::prefill_ple_record_bytes;
+    for (auto& read : plan.reads) {
+        const auto prefix = static_cast<uint32_t>(read.offset % prefill_ple_record_bytes);
+        if (read.length > prefill_ple_record_bytes - prefix || read.required_bytes > read.length ||
+            read.copy_begin > plan.copies.size() || read.copy_count > plan.copies.size() - read.copy_begin)
+            return false;
+        for (auto& copy : std::span(plan.copies).subspan(read.copy_begin, read.copy_count)) {
+            if (copy.source > read.required_bytes || copy.bytes > read.required_bytes - copy.source) return false;
+            copy.source += prefix;
+        }
+        read.offset -= prefix;
+        read.required_bytes += prefix;
+        read.length = prefill_ple_record_bytes;
+    }
+    return true;
+}
+
 struct ReadOnlyMapping {
     void* address = MAP_FAILED;
     size_t size;
@@ -155,11 +173,13 @@ int main(int argc, char** argv) {
     using namespace strata::kernels;
     using namespace strata::ngram;
     uint64_t table_offset = 0, file_bytes = 0, token_count = 0, chunk_tokens = 0;
-    if (argc < 5 || argc > 7 || (argc == 7 && std::string_view(argv[6]) != "mapped") ||
+    const std::string_view method = argc == 7 ? argv[6] : "direct";
+    if (argc < 5 || argc > 7 || (method != "direct" && method != "mapped" && method != "whole-record") ||
         !parse_u64(argv[1], table_offset) || !parse_u64(argv[2], file_bytes) ||
         !parse_u64(argv[3], token_count) || !parse_u64(argv[4], chunk_tokens) ||
         token_count < 1 || token_count >= 262144 || chunk_tokens != 8192) {
-        std::cerr << "usage: ple_replay_spans TABLE_OFFSET FILE_BYTES BATCHED_TOKENS CHUNK_TOKENS [FILE [mapped]]\n";
+        std::cerr << "usage: ple_replay_spans TABLE_OFFSET FILE_BYTES BATCHED_TOKENS CHUNK_TOKENS "
+                     "[FILE [mapped|whole-record]]\n";
         return 2;
     }
     std::vector<uint32_t> rows(token_count * PLE_N_HEADS);
@@ -179,14 +199,18 @@ int main(int argc, char** argv) {
     if (!std::cin.eof()) return 2;
 
     const auto chunk_rows = static_cast<uint32_t>(chunk_tokens * PLE_N_HEADS);
-    const auto plan = prefill_ple_record_plan(rows, {}, table_offset, PLE_TABLE_ROWS, file_bytes,
-                                             PLE_ROW_BYTES, chunk_rows,
-                                             prefill_ple_record_plan_budget(rows.size(), chunk_rows));
+    auto plan = prefill_ple_record_plan(rows, {}, table_offset, PLE_TABLE_ROWS, file_bytes,
+                                       PLE_ROW_BYTES, chunk_rows,
+                                       prefill_ple_record_plan_budget(rows.size(), chunk_rows));
     if (!plan || plan->reads.empty()) {
         std::cerr << "empty-cache PLE plan exceeded its bounds\n";
         return 2;
     }
-    if (argc >= 6) return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, argc == 7);
+    if (method == "whole-record" && !expand_to_whole_records(*plan)) {
+        std::cerr << "record expansion exceeded the native scatter bounds\n";
+        return 2;
+    }
+    if (argc >= 6) return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method == "mapped");
     constexpr size_t samples_per_chunk = 16;
     for (size_t start = 0; start < plan->reads.size();) {
         const auto chunk = plan->reads[start].first_chunk;
