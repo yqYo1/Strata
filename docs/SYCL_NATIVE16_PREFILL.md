@@ -13036,6 +13036,15 @@ enabled arm's live memory witness in the owned process receipt. Run
 `bench/dflash2_prefill_ple_prefix_context.py` with `prepare` and then
 `full-prefix`, committing the new control-matching receipt before launch.
 
+The corrected campaign closes with both final-slot cases verified on V3.
+The enabled arm prepares the prefix in 14.406 seconds. At mode-2 entry
+its read-only mapping has 20 GiB of RSS and zero swap. Both cases process
+262,143 batch rows and consume the final input slot with zero output.
+GPU and host rows, the per-layer KV ledger, 1,632 mirror calls and
+3,321,876,096 requested D2H bytes match. The enabled owner closes normally,
+has no fresh Xe fault and matches all final model asset hashes. Advance
+to the separate conversation-floor RESTORE check.
+
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
 `dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,
