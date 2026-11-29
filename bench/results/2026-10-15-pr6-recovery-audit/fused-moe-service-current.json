@@ -796784,7 +796784,7 @@
     "v2_clean_timing_sha256": "620439ba102ad27c600440487bf743090af53f2fcfde19df16392a1955038297",
     "v3_physical_sha256": "a13c8880c2118f9fbc0889e5aa1708162139f62300ac11b1cacd3099d9f13398",
     "v3_restore_sha256": "9e6185f5ec9df2621439cfc4745cef686e5c4826f92870c8aab585bf13039e32",
-    "stage": "ready",
+    "stage": "running",
     "source_commit": "08edd95a4b97a225d949a31f32a2db7d0bce9ee1",
     "host_passed": true,
     "ownership_closed": true,
@@ -797045,7 +797045,111 @@
         "kv_arm": "retain"
       }
     ],
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "read": 118785,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-native-v3/build/strata",
+          "sha256": "e936bb66cb5604c61d8e1580e82ab3aeac5de933c66ebf5bb26e65b81f7dd525",
+          "bytes": 26786472
+        },
+        "native_source_commit": "a5af7bf61e4cc1e1f293b31780d17c56092f919c",
+        "benchmark_launch_monotonic_ns": 4283869469084250,
+        "native_identity": {
+          "pid": 3680333,
+          "start_ticks": 428387111,
+          "sid": 3680271
+        },
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 3680333,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              12,
+              17
+            ],
+            "bank_upload_bytes": 49896832000
+          },
+          {
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              16,
+              18
+            ],
+            "bank_upload_bytes": 49898444800
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 144499.8,
+            "prompt_tps": 822.0,
+            "ttft_s": 144.767,
+            "total_s": 147.297,
+            "generated_tokens": 24,
+            "request_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+            "drafts_offered": 17,
+            "drafts_accepted": 12,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 122827.8,
+            "prompt_tps": 967.1,
+            "ttft_s": 123.057,
+            "total_s": 125.017,
+            "generated_tokens": 24,
+            "request_sha256": "fe36c44e5fd159a084612f94685c54a2c1ffef31dbc1a613f62732a779fb4608",
+            "drafts_offered": 18,
+            "drafts_accepted": 16,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 122827.8,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "direct",
+        "prefix_prepare_s": null,
+        "benchmark_launch_to_first_output_s": 232.925774728
+      }
+    ],
     "budgets": {
       "wall": 5400,
       "cpu": 21600,
