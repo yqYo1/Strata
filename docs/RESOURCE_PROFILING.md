@@ -1177,16 +1177,46 @@ prefill admission reading moves in the opposite direction and still
 admits every 96K request. Record both boundaries in placement checks.
 
 The [expert-capacity comparison](../bench/dflash2_decode_small_kv_experts.py)
-tests 1,304 slots, one additional slot in each of the 48 layers.
-The pinned IQ3_S expert manifest and the 256-byte
-allocation alignment give 2,575,206,400 bytes at 1,256 slots and
-2,673,433,600 bytes at 1,304. The difference is 98,227,200 bytes
-(93.68 MiB). Verify actual allocation, mode-16 headroom and prefill handoff
-on the model. Hold the smaller KV layout fixed and require fewer CPU
-expert jobs per routed lookup plus reproducible sustained TG improvement
-with preserved PP and TTFT. If eligible, compare the combined layout with
-20,480 cells and 1,256 slots. Check longer inputs and RESTORE before adopting
-a changed layout.
+closes at `1d672ca24`. The 1,304-slot arm adds one expert in each of the 48
+layers, for 98,227,200 more aligned bytes (93.68 MiB). Both arms keep the
+12,288-cell scalar KV pool. All six processes read 96,204 fresh tokens on
+the same mode-16 Direct I/O prefill route. Each requests 41,499,571,200
+expert upload bytes in prefill, closes normally with quiet validation and
+records no fresh Xe fault. All 15 final model asset hashes match.
+
+| Pair order | PP tok/s, 1,256 → 1,304 | Client TTFT s, 1,256 → 1,304 | TG tok/s, 1,256 → 1,304 |
+| --- | ---: | ---: | ---: |
+| Base then extra | 892.530 → 866.050 | 109.479 → 112.725 | 12.6197 → 12.0757 |
+| Extra then base | 734.964 → 887.414 | 132.741 → 110.227 | 9.7718 → 12.6239 |
+| Base then extra | 892.797 → 899.805 | 109.316 → 108.614 | 12.7764 → 12.6417 |
+
+The median paired prompt-time and TTFT ratios are 0.992212 and 0.993578.
+The paired TG geometric mean is 1.069443, driven by the slow second base
+sample. The extra slots win only one TG pair. Within each arm the three
+output and reasoning hashes, generated counts, drafts and expert work agree.
+The 1,256-slot route emits 3,195 tokens and accepts 2,173 of 2,248 drafts.
+The extra route emits 3,176 and accepts 2,127 of 2,220. GPU expert hits rise
+from 159,452 of 1,570,560 lookups to 165,840 of 1,570,080. CPU routed entries
+fall from 1,411,108 to 1,404,240, while distinct CPU jobs rise from 1,133,707
+to 1,137,521. CPU jobs per routed lookup rise by 0.367% in each pair.
+The prespecified TG repeatability and CPU work gates fail. Keep the
+20,480-cell and 1,256-expert production selection.
+
+Startup reports 1,881 MiB free at 1,256 slots and 1,787 MiB at 1,304. At
+the later mode-16 prefill admission, device-reported room above the
+3,162,851,936-byte plan is 372.39 and 482.16 MiB respectively, with all
+residual rows on GPU. The test covers the measured 96K request. The two
+readings describe different allocation boundaries.
+
+The [fixed-budget replay](../bench/dflash2_decode_extra_capacity_replay.py)
+holds the original 1,256 stock placements, captured routing, verifier
+windows and packed formats fixed. Compare one extra stock expert per
+layer against a ranking by CPU jobs per aligned byte, both within
+98,227,200 added bytes. Train on either half of the recovered 33,287-token
+prose capture and use the other half for evaluation. Advance the ranking
+mechanism if it removes more held-out CPU jobs and logical weight bytes
+than uniform placement in both directions. An engine trial still needs
+real allocation, protected prefill placement and matched workload timing.
 
 Retired the closed 96K timing and matched RESTORE captures after replaying
 the new expert-capacity verifier against all three original smaller-KV logs.

@@ -4,7 +4,7 @@ from bisect import bisect_right
 from collections import Counter
 from fractions import Fraction
 import fcntl
-import itertools
+from itertools import accumulate
 import json
 from pathlib import Path
 import sys
@@ -16,6 +16,7 @@ replay = quota.replay
 require = replay.require
 THIS = str(Path(__file__).resolve().relative_to(replay.ROOT))
 CAPS = (0, 128 << 20, 256 << 20, 512 << 20, 768 << 20)
+SAME_BUDGET = 98_227_200
 
 
 def additions(order, stock, sizes, train):
@@ -26,6 +27,38 @@ def additions(order, stock, sizes, train):
             jobs[layer, expert] += count
     misses = (pair for pair in order if pair not in residents and jobs[pair] > 0)
     return sorted(misses, key=lambda pair: (-Fraction(jobs[pair], sizes[pair[0]]), pair))
+
+
+def same_budget(order, stock, sizes, formats, membership, halves):
+    # Match --expert-cache-per-layer with one extra stock-profile slot in
+    # every layer. Adding 48 keeps the last layer's existing remainder.
+    next_by_layer = {}
+    for layer, expert in order:
+        if not (membership[layer] >> expert) & 1:
+            next_by_layer.setdefault(layer, expert)
+    require(len(next_by_layer) == replay.LAYERS and sum(sizes) == SAME_BUDGET,
+            'the 1304-slot stock-profile expansion changed')
+    uniform = [(layer, next_by_layer[layer]) for layer in range(replay.LAYERS)]
+    checks = []
+    for first in (0, 1):
+        train, test = halves[first], halves[1 - first]
+        ranked = additions(order, stock, sizes, train)
+        cumulative = list(accumulate((sizes[layer] for layer, _ in ranked), initial=0))
+        count = bisect_right(cumulative, SAME_BUDGET) - 1
+        scores = {}
+        for name, extra in (('stock', ()), ('uniform', uniform), ('ranked', ranked[:count])):
+            resident = quota.masks([*stock, *extra])
+            spent = sum(sizes[layer] for layer, _ in extra)
+            require(sum(mask.bit_count() for mask in resident) == len(stock) + len(extra)
+                    and spent <= SAME_BUDGET, 'extra residency changes stock or exceeds budget')
+            scores[name] = dict(added_slots=len(extra), spent_bytes=spent,
+                                extra_members_sha256=quota.rank_sha256(sorted(extra)),
+                                holdout=replay.score(test, resident, formats))
+        checks.append(dict(training_half=first, cases=scores))
+    fields = ('cpu_jobs', 'logical_job_blob_bytes')
+    return dict(cap_bytes=SAME_BUDGET, checks=checks, ranked_beats_uniform=all(
+        case['cases']['ranked']['holdout'][field] < case['cases']['uniform']['holdout'][field]
+        for case in checks for field in fields))
 
 
 def study():
@@ -40,7 +73,7 @@ def study():
                 for key, value in total.items()), 'capacity control does not conserve the captured work')
 
     ranked = additions(order, stock, sizes, train)
-    cumulative = list(itertools.accumulate((sizes[layer] for layer, _ in ranked), initial=0))
+    cumulative = list(accumulate((sizes[layer] for layer, _ in ranked), initial=0))
     base = replay.score(holdout, membership, formats)
     cases = []
     for cap in CAPS:
@@ -61,6 +94,7 @@ def study():
     return dict(source_commit=revision, capture_commit=replay.CAPTURE, routing_sha256=observed['routing_sha256'],
                 training_windows=first, holdout_windows=len(windows) - first, fixed_slots=len(stock),
                 fixed_bytes=quota.EXPECTED_BYTES, fixed_order_sha256=quota.rank_sha256(stock), cases=cases,
+                same_budget=same_budget(order, stock, sizes, formats, membership, (train, holdout)),
                 sort='Highest training CPU job count per aligned extra byte, tie by layer and expert ID.',
                 scope='Fixed-work replay on the held-out half of one observed prose decode. Preserve every '
                       'existing slot, including protected and lent positions. Each budget admits a prefix '
