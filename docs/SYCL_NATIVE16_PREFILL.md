@@ -12493,14 +12493,14 @@ covers sorted relative file paths, byte counts and SHA-256 digests.
 | `dflash2-prefill-ple-tail-speed-v1` | `0`, `1`, `2`, `3`, `host`, `corpus.txt`, `record.json` | 290 | 50954291 | `8f22327e70d94ff2423a44fb7b8a518563203314bff0b36c07326ebb582c2b85` |
 | `dflash2-prefill-ple-tail-stop-v1` | `cancel`, `record.json` | 52 | 12144009 | `30135cdec92efebc550c755d0e19f631b06918e9b96c0e1be7bce76a6d93867f` |
 
-The pending slot-wait observer measures worker lease wait, caller exposure
-and upload-retirement wait on the same monotonic clock. Its clock patch
-matches both record-window preimages. Pair it on stock with bounded
-software queue snapshots before each publication. Check whether unissued
-reads or returned completions can advance during a material lease wait.
-Keep the stage intersections separate from clean model speed and disk
-service claims. See the `ple-bounded-publication-pipeline-designs-20261129`
-entry in the [research index](../bench/results/2026-10-15-pr6-recovery-audit/research-index.json).
+The [slot-wait comparison](https://github.com/yqYo1/Strata/commit/05238f30c2a09b80d8b2003a843c43b59a81733a)
+closes all four independent processes and 12 fresh requests without new Xe
+faults. The reverse pair exceeds the predeclared 5% timing envelope, with
+observed/clean prompt-time ratios of 1.061 first and 1.133 subsequently.
+The two first observed requests each ask for 215,616 reads and 16.837 GB.
+Their caller exposure is 17.228 and 41.114 seconds, with zero publisher
+slot wait in both. Keep these as observations and retain stock publication.
+The producer split fails its eligibility criterion in both first requests.
 
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
@@ -12509,9 +12509,69 @@ the first-chunk wait fixed, eliminating all later exposed wait still
 leaves 4.875 and 5.156 seconds above the target. The first-revisit job
 count is 86,721 in both runs, with 6.024 and 9.880 seconds of exposed wait.
 The first-use remainder is 5.788–5.875 seconds longer than the subsequent
-median outside PLE wait. Those requests use distinct bodies. A repeat-body
-diagnostic should require the same request hash and zero native KV reuse
-to separate body variation from first use.
+median outside PLE wait. Those requests use distinct bodies. For the
+first-use diagnostic, use `bench.sh --prefill-repeat-body` with the exact
+input length and a single corpus. Set `--prompt-cache 0` and
+`--conversation-cache-mib 0` on the engine. Check the same body hash and
+zero native KV reuse on each request. Record PLE cache state and waits
+separately from the remaining prefill and client TTFT.
+
+For a file-only PLE replay, recover the measured technical-prose body with
+[`ple_replay_spans.py`](../bench/sycl/ple_replay_spans.py) and its pinned
+tokenizer. The host helper links the production n-gram hash and record
+planner. It exports at most 16 spans per chunk with an empty PLE row cache.
+Compare its request and byte counts with the native observation before
+choosing a replay. Use the file's measured identity and the same spans for
+every storage arm.
+
+```sh
+/usr/bin/g++ -std=c++20 -O2 -pthread -Iinclude -ffunction-sections -fdata-sections \
+  -Wl,--gc-sections bench/sycl/ple_replay_spans.cpp src/kernels/ngram.cpp \
+  src/platform/direct_file.cpp -o "$replay_dir/ple_replay_spans"
+```
+
+The CPU reconstruction at `964b4f47a` matches the measured body hash and
+118,785 actual input tokens. Across 15 chunks it plans 215,633 reads and
+16,846,680,064 requested bytes, compared with 215,616 reads and
+16,837,029,888 bytes in the native first request. The empty-cache replay
+exports 240 diagnostic spans totaling 12,398,592 bytes.
+
+Compare DirectFile workers in the order 16, 32, 32, 16 in separate Linux
+processes. Use the full recovered plan through the native record executor
+with 256 slots and actual scatter, without a row cache or GPU consumer.
+Require matching read counts, requested/returned bytes, packed-output
+digest and 15 ordered chunk completions. Keep the current worker count
+unless both pairs show faster first-chunk readiness and total completion.
+This result can select a prefill-only worker candidate for model testing.
+Record per-process wall and CPU time, caller CPU, the shared ZFS and
+partition deltas, and one second of preceding idle counters. The deltas
+may include other I/O. The fixture omits the model's overlapping work,
+so its service time does not predict the model's exposed wait. Stop on
+identity, I/O or accounting failure or at 150 seconds per child.
+
+The comparison at `d20833863` finishes with identical 215,633 reads,
+16,846,680,064 returned bytes, 15 ordered publications and packed digest
+`691dbab03405eee0` in each process. The data pass and the worker-count
+screen fails. All times below are seconds. NVMe reads are partition-wide.
+
+| Workers | First chunk | Full replay | Process CPU | Caller CPU | NVMe GB |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | 5.769 | 22.066 | 6.998 | 1.366 | 28.636 |
+| 32 | 5.764 | 22.213 | 7.089 | 1.377 | 28.507 |
+| 32 | 9.004 | 26.790 | 7.392 | 1.460 | 28.946 |
+| 16 | 5.540 | 21.639 | 7.000 | 1.364 | 28.718 |
+
+ZFS records 28.263 GB of direct reads in each replay, 1.68 times the
+requested bytes. The partition-wide counters include other traffic.
+The preceding one-second intervals read 10.59, 65.96, 37.83 and 2.52 MB.
+Process CPU includes the callers and all replay workers. Neither the
+storage counters nor this CPU total isolates internal ZFS or device service.
+Retain 16 workers. Next compare the same packed output through an immutable
+mapping, measure page residency and first-touch costs, and count preload
+time and RAM alongside any in-request savings. Keep this as a host screen
+before testing a prefill-only source in the model.
+Executable SHA-256 `896fde1c61c7af4fd4b91e1233f3235cf782d47ed38e2ca9e0918685d1e0b2d6`.
+Capture SHA-256 `6215bb648fc2755d1bc9f5bcda2ea641bf3d9061cdc41a658a647d8ea2373832`.
 
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
