@@ -13088,6 +13088,17 @@ evidence. Verify the admission path and retire V2 when its live consumer
 is removed. Keep the known-good stock fallback and measured V3 through
 that check.
 
+The release candidate is projected from measured V3 at `14b18afd7`.
+Its five engine files add one Linux/SYCL handoff selector and track
+successful grouped reads of the prepared mapping. The reader fixture
+checks absent, unused, cancelled, active and consumed cases. The
+default retains the existing mapping lifetime. The selected arm releases
+it only with the reader lease retired, after slot refill and before
+DFlash2 activation. A later request uses the ordinary direct reader.
+Rebuild all translation units from the committed projection with the
+original V3 recipe. Run the host reader fixture and a small traced
+DFlash2 handoff before collecting long timings.
+
 Keep `dflash2-prefill-ple-prefix-continuation-v3/record.json` for the
 handoff comparison. Its SHA-256 is
 `5e31c2c0605c2e6f19deaffd25710e68b57f78a491047f2b4fe71e32c3424711`.
