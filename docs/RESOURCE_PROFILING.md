@@ -1289,6 +1289,25 @@ both workloads and prefill preservation in code. Keep the production
 20,480-cell, 1,256-slot configuration. Per-lookup work alone is insufficient
 as a predictor for selecting the next verifier optimization.
 
+The closed capacity and sustained-generation comparisons end the live
+consumer for the 12,288-cell executable. The retirement audit recovers
+`2fb2f3efa` and its build controller `e257c2bb7` from the pushed primary,
+reconstructs the exact V3-based recipe, and verifies 1,482 compiler inputs
+and all 12 executable identities. The recipe SHA-256 is
+`6c088e7a634a25391b691af42a2b69b947d494cba82bd8df9d3ffc91a71b478d`.
+The retirement scope is
+`dflash2-decode-small-kv-build-v1/{build,cache,device,owned,ownership.json,source,tmp}`.
+Removed 1,536 files totaling 225,183,493 bytes under the measurement lock.
+The clean detached source worktree was also removed after confirming the
+original commits remain reachable from the pushed primary. The sorted root-relative path,
+size and SHA-256 inventory is
+`3ff257f1f68b9b83edcfb4625f67bb354b9366e11e8c9e3ff53f988db119f732`.
+Keep the sealed `record.json` with SHA-256
+`e60dc48496639cd9fc747847144d9391098429d4d5d71397d21719d490769c07`.
+Keep the original V3 executable through the outstanding matched sustained
+decode comparison. Its hash and the primary fallback's hash match the
+original receipts at this review.
+
 Retired the routine ranked-capacity captures after the raw outcomes and
 closed owners matched the sealed receipts and the original pushed results
 at `9eb31f093`, `96dd6545d` and `6635bcb21`. The speed record retains SHA-256
