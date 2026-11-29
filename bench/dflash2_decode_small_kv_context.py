@@ -33,7 +33,10 @@ def qualified():
     build.check(native)
     proof = bank.previous.read(admission.ROOT / 'record.json')
     require(proof == admission.validation.committed(bank.RESULT, (admission.KEY,))
-            and timing.wait.retained.closed(proof, 'closed') and tuple(proof['outcomes']) == admission.ORDER
+            and proof['stage'] == 'closed' and proof['complete'] and proof['passed'] and proof['ownership_closed']
+            and tuple(proof['outcomes']) == admission.ORDER
+            and all(p['passed'] and p['ownership_closed'] and not p['fresh_faults']
+                    for p in proof['outcomes'].values())
             and proof['native_source_commit'] == native['native_source_commit']
             and proof['native_build_sha256'] == bank.signature(build.builder.compact(native))
             and proof['binary'] == native['binaries']['strata']
