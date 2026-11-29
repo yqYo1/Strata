@@ -157,6 +157,9 @@ public:
 
 #if defined(__linux__)
     bool supports_prefill_record_window() const;
+    bool prepare_prefill_record_prefix(uint64_t bytes, const std::function<bool(uint64_t)>& admit,
+                                       std::string& err);
+    bool release_prefill_record_prefix();
     bool read_prefill_record_window(std::span<const uint32_t> rows, uint32_t chunk_rows, bool first_window,
                                   std::span<uint8_t> packed,
                                   const std::function<bool(size_t)>& ready,

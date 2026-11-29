@@ -12808,6 +12808,32 @@ publication and state continuation before clean timing. The oversized
 Orca report did not complete; the bounded review flags double admission
 as a design risk. Shared I/O counters do not prove media savings.
 
+The native prefix candidate uses the same 1 MiB preparation reads, in
+waves of 16 through a duplicate of the already validated shard descriptor.
+It seals the anonymous mapping before readiness and uses it only for the
+ordered prefill record reader. Each mixed window owns one immutable
+read lease. Test opt-in with `STRATA_SYCL_PREFILL_PLE_PREFIX_MIB=20480`
+on the existing single-card DFlash2 throughput strategy with early
+whole-request record reads. Charge preparation to readiness. Keep the
+8 GiB startup floor and reevaluate the actual prefill or conversation
+allocation after releasing an idle prefix if admission would otherwise
+fail. Changes outside the reader are limited to starting this option and
+protecting the existing host allocation decisions.
+
+First compile the existing planner and reader fixtures on this exact
+source with the replay's pinned `/usr/bin/g++` and environment. Use
+`-std=c++20 -O2 -Wall -Wextra -Werror -pthread -Iinclude`. Compile the
+planner from `tests/core/prefill_record_plan_test.cpp`; link the reader
+fixture from `tests/core/prefill_record_reader_test.cpp`,
+`src/ngram/ple_reader.cpp` and `src/platform/direct_file.cpp`.
+Run them serially with `STRATA_IO_THREADS=2` in an owned external result
+tree, limiting each process to 60 seconds. Require the existing direct
+tests plus exact mixed-source and all-resident output, ragged-tail
+publication, failed admission and duplicate-owner rejection, cancellation,
+and ordinary gather after releasing the lease. The mixed fixture crosses a
+128 KiB record boundary through a single row. Rebuild the complete affected
+native engine separately before checking the opt-in model route.
+
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
 `dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,

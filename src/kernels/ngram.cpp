@@ -443,6 +443,19 @@ bool PleTable::supports_prefill_record_window() const {
            !impl_->q5_0 && !impl_->fp8 && impl_->reader.supports_prefill_record_window();
 }
 
+bool PleTable::prepare_prefill_record_prefix(uint64_t bytes, const std::function<bool(uint64_t)>& admit,
+                                            std::string& err) {
+    if (!supports_prefill_record_window() || impl_->pending) {
+        err = "PLE table: prefix preparation requires an idle direct IQ4_NL table";
+        return false;
+    }
+    return impl_->reader.prepare_prefill_record_prefix(bytes, admit, err);
+}
+
+bool PleTable::release_prefill_record_prefix() {
+    return impl_->reader.release_prefill_record_prefix();
+}
+
 bool PleTable::read_prefill_record_window(std::span<const uint32_t> rows, uint32_t chunk_rows, bool first_window,
                                         std::span<uint8_t> packed,
                                         const std::function<bool(size_t)>& ready,

@@ -593,8 +593,19 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     if (window_on) host_need = detail::layer_major_add(host_need,
         split_accumulator_on ? 32ull << 20 : accumulation_rows ? 16ull << 20 : 2ull << 20);
     if (command_profile_on) host_need = detail::layer_major_add(host_need, 128ull << 10);
-    const auto available_host_memory = core::conversation_available_memory();
-    if (!core::conversation_memory_admit(available_host_memory, host_need, host_headroom)) {
+    auto available_host_memory = core::conversation_available_memory();
+    const auto admit_prefill_host = [&](uint64_t need) {
+        if (core::conversation_memory_admit(available_host_memory, need, host_headroom)) return true;
+#if defined(__linux__) && defined(STRATA_ENABLE_SYCL)
+        if (ss.ple.table && ss.ple.table->release_prefill_record_prefix()) {
+            std::fputs("strata prefill PLE prefix released: reason=prefill_host_headroom\n", stderr);
+            available_host_memory = core::conversation_available_memory();
+            return core::conversation_memory_admit(available_host_memory, need, host_headroom);
+        }
+#endif
+        return false;
+    };
+    if (!admit_prefill_host(host_need)) {
         err = "prefill layer-major: residual/upload storage exceeds known available RAM minus 8 GiB headroom";
         return false;
     }
@@ -628,7 +639,7 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
                 row_count, chunk_rows, strata::kernels::PLE_ROW_BYTES);
             if (reserve) {
                 const auto total = detail::layer_major_add(host_need, *reserve);
-                if (core::conversation_memory_admit(available_host_memory, total, host_headroom)) {
+                if (admit_prefill_host(total)) {
                     host_need = total;
                     prefill_ple_window_chunks = record_window_chunks;
                 } else {
