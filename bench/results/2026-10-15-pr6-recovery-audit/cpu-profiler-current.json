@@ -31958,7 +31958,7 @@
         "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244"
       }
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "a70b2e8fdc11f4061ad7a31fa7500380b2985dc9",
     "plan": {
       "scope": "Reuse the exact primary executable fixture in one control and one active-from-exec Level Zero host/device profile, with private caches and no metric request.",
@@ -31973,7 +31973,48 @@
       "file_cap": 67108864,
       "total_cap": 134217728
     },
-    "outcomes": [],
+    "outcomes": [
+      {
+        "arm": "control",
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 38,
+          "sha256": "7a25af0faec76a1ca71da1db3ddc058895b628d028f199f24c077b62c55ba00f"
+        },
+        "coverage": {
+          "cases": 16
+        },
+        "validation": {
+          "pid": 1172396,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_exit_code": 0,
+        "capture_raw_ns": [
+          4328376327001553,
+          4328387015449133
+        ],
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "active": false,
     "ownership_closed": true,
     "complete": false,
