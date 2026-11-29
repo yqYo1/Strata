@@ -798102,9 +798102,9 @@
     "v3_physical_sha256": "a13c8880c2118f9fbc0889e5aa1708162139f62300ac11b1cacd3099d9f13398",
     "v3_restore_sha256": "9e6185f5ec9df2621439cfc4745cef686e5c4826f92870c8aab585bf13039e32",
     "v3_clean_timing_sha256": "1c4c603b2c737f6024d4ff6cb62f1268fd6a0d5613acb4e22d4d8f11a0ed4b84",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "a2a3bff6388e2b6562ae2a610452e4aa0df016f4",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -798383,6 +798383,16 @@
       "limits": "One sustained workload. Weak-acceptance classification, agent sessions and adoption remain separate.",
       "stop": "Stop on source, runtime, workload, route, ownership or fault failure. Preserve the outcome. No speed-based exclusion, alternate extent or automatic adoption."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 856,
       "sha256": "3d7468ef66700421d7c1e3f7a270e004bbd9eda60ffa139997b3ad2b27946656"
