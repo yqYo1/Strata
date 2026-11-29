@@ -805349,13 +805349,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "complete": false,
     "passed": false,
     "ownership_closed": true,
     "scope": "Change only the DFlash2 decode selector on the measured V3 source.",
     "retention": "Keep V3 and the stock fallback through the same-build admission and timing gates.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-qsa-packed-native-v1/build/CMakeCache.txt": "b1af96b792635b940d981d97f771d4f68301646c2e3409133dbbfa687ff0fbfa",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-qsa-packed-native-v1/build/build.ninja": "fe9165bc122295a4d686665aaec40461ada7c1d284f57daf52d0fb801e219e60",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-qsa-packed-native-v1/build/compile_commands.json": "1f79611a64a6aba96d4590fd05a2d928dccbafb52baf82691e780f8a2cc11eeb",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-qsa-packed-native-v1/build/CMakeFiles/rules.ninja": "cb1a0535ad2eaf945a4d968ef51f420809e75334082b8fd12f1827c3c3c6d2d6"
+    },
     "controller_sources": {
       "files": 545,
       "sha256": "4cd9604c34f56e5b88cb7610e92b6aa90e3eaaaca4d2c076cf0f172b79cb2f8f"
