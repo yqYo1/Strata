@@ -791464,5 +791464,118 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_prefill_ple_slot_wait_v1": {
+    "full_evidence_commit": "05238f30c2a09b80d8b2003a843c43b59a81733a",
+    "source_commit": "7b90bbaee920edf8b2f881bddd064037078dbdae",
+    "executable_sha256": "75c009810d0f3502d1e02d61d0461accca1bc5d4ac5a987af260fab5261aed5b",
+    "plan": {
+      "read": 118785,
+      "order": [
+        "clean",
+        "observed",
+        "observed",
+        "clean"
+      ],
+      "requests_per_process": 3,
+      "corpus_sha256": "f58e5b223152a6d566b35cbfdb8cf25568823ab85eb877517de245b756d995d0",
+      "ordinary_cache_rows": 1048576
+    },
+    "samples": [
+      {
+        "arm": "clean",
+        "pp_tps": [
+          845.1,
+          961.4,
+          953.4
+        ],
+        "ttft_s": [
+          140.829,
+          123.777,
+          124.851
+        ]
+      },
+      {
+        "arm": "observed",
+        "pp_tps": [
+          849.3,
+          971.8,
+          960.4
+        ],
+        "ttft_s": [
+          140.168,
+          122.467,
+          123.971
+        ]
+      },
+      {
+        "arm": "observed",
+        "pp_tps": [
+          723.3,
+          766.9,
+          934.2
+        ],
+        "ttft_s": [
+          164.492,
+          155.146,
+          127.429
+        ]
+      },
+      {
+        "arm": "clean",
+        "pp_tps": [
+          767.6,
+          952.8,
+          955.4
+        ],
+        "ttft_s": [
+          155.014,
+          124.917,
+          124.561
+        ]
+      }
+    ],
+    "read_jobs_first_observed": [
+      215616,
+      215616
+    ],
+    "requested_bytes_first_observed": [
+      16837029888,
+      16837029888
+    ],
+    "exposed_wait_ns_first_observed": [
+      17227881863,
+      41114027992
+    ],
+    "publisher_wait_ns_first_observed": [
+      0,
+      0
+    ],
+    "decision": {
+      "observer_over_clean_ratios": [
+        {
+          "first_pp_time": 0.9950348075712249,
+          "first_ttft": 0.9953063644561845,
+          "subsequent_pp_time": 0.9910270024119011,
+          "subsequent_ttft": 0.9911916598291424
+        },
+        {
+          "first_pp_time": 1.061189570323808,
+          "first_ttft": 1.061142864515463,
+          "subsequent_pp_time": 1.1327715405444265,
+          "subsequent_ttft": 1.1326650045294575
+        }
+      ],
+      "overhead_bounded": false,
+      "later_reads_opportunity": [
+        false,
+        false
+      ],
+      "experiment_with_split_producer": false,
+      "adopted": false
+    },
+    "processes_closed": 4,
+    "fresh_faults": [],
+    "selection": "Retain stock. The reverse pair exceeds the observer envelope and neither observed first request waits for a publisher slot."
   }
 }
