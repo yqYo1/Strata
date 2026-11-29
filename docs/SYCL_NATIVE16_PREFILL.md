@@ -12628,6 +12628,28 @@ completion time over their paired controls. Stop on verification failure
 or the 150-second child deadline. Preserve completed samples if a later
 arm fails.
 
+The original alignment screen at `18d1edb89` stopped at the 150-second
+deadline on its first partial-span control, before the whole-record arm.
+The live control at the last observation had 5,652,486,764 requested task
+read bytes (`rchar`) and 138,544,787,456 task I/O read bytes (`read_bytes`).
+Both are task accounting. The file-cache state at its start is unknown.
+The OpenZFS 2.4.1 Linux path tests for page-cache entries in each requested
+range before enabling actual Direct I/O. Pages from the earlier mapping
+can therefore affect a later reader of the same inode.
+[Read admission](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/zfs_vnops.c#L2639)
+· [Linux cached-range test](https://github.com/openzfs/zfs/blob/zfs-2.4.1/include/os/linux/zfs/sys/zfs_znode_impl.h#L639)
+
+For the new alignment comparison, verify the shard is unused before
+preparation. With the identity pinned, measure Linux file-page residency
+by `mincore` without touching the mapped bytes. Apply
+`POSIX_FADV_DONTNEED` to this shard when there are resident pages. Close
+the observation mapping before each measurement and require zero resident
+pages after preparation. Repeat that check for each arm. Require pool
+direct read bytes at least 99% of the previously observed 28,263,448,576
+bytes per replay. Keep the service, parity and deadline criteria above.
+The pool delta may include other traffic. Retain the earlier stopped
+control as a failed run.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.

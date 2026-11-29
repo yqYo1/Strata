@@ -2,8 +2,11 @@
 
 import argparse
 from collections import Counter
+import ctypes
 import hashlib
 import json
+import mmap
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -32,6 +35,7 @@ STORAGE_TIMEOUT = 150
 MAPPING_ORDER = ("direct", "mapped", "mapped", "direct")
 ALIGNMENT_ORDER = ("direct", "whole-record", "whole-record", "direct")
 RECORD_BYTES = 128 * 1024
+REFERENCE_DIRECT_BYTES = 28_263_448_576
 
 
 def digest(data):
@@ -149,7 +153,37 @@ def available_ram():
     return int(kib) * 1024
 
 
-def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms):
+def resident_file_pages(descriptor, size):
+    page_bytes = os.sysconf("SC_PAGE_SIZE")
+    flags = (ctypes.c_ubyte * ((size + page_bytes - 1) // page_bytes))()
+    mincore = ctypes.CDLL(None, use_errno=True).mincore
+    mincore.argtypes = (ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_ubyte))
+    mincore.restype = ctypes.c_int
+    with mmap.mmap(descriptor, size, access=mmap.ACCESS_COPY) as mapping:
+        first_byte = ctypes.c_char.from_buffer(mapping)
+        try:
+            if mincore(ctypes.addressof(first_byte), size, flags) != 0:
+                error = ctypes.get_errno()
+                raise OSError(error, os.strerror(error))
+        finally:
+            del first_byte
+    return sum(flag & 1 for flag in flags)
+
+
+def prepare_direct_file(file, size):
+    with file.open("rb") as stream:
+        before = resident_file_pages(stream.fileno(), size)
+        if before:
+            os.posix_fadvise(stream.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+        after = resident_file_pages(stream.fileno(), size)
+    cache = dict(resident_before=before, resident_after=after)
+    print(json.dumps(dict(cache=cache)), file=sys.stderr, flush=True)
+    if after:
+        raise ValueError("the replay shard still has mapped file pages")
+    return cache
+
+
+def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms, *, match_direct_cache):
     geometry = storage_geometry({"model_assets": assets})
     file = Path(expected_file["realpath"])
     requests = sum(row[1] for row in chunks)
@@ -159,6 +193,9 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
     for workers, method in arms:
         if identity(file) != expected_file or digest(Path(command[0]).read_bytes()) != recipe["helper_sha256"]:
             raise ValueError("a replay input changed before execution")
+        cache = prepare_direct_file(file, expected_file["bytes"]) if match_direct_cache else None
+        if identity(file) != expected_file:
+            raise ValueError("the replay shard changed during cache preparation")
         available_before = available_ram()
         if method == "mapped" and available_before < expected_file["bytes"] + (8 << 30):
             raise ValueError("the mapped file exceeds the available RAM budget")
@@ -204,13 +241,17 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
                       caller_user_us=caller_user, caller_sys_us=caller_sys, packed_fnv64=f"{packed:016x}",
                       requested_bytes=requested_bytes, returned_bytes=returned, counter_window_ns=window_ns,
                       counters=counters, preceding_idle=idle,
-                      mem_available_before=available_before, mem_available_after=available_ram(), residency=residency)
+                      mem_available_before=available_before, mem_available_after=available_ram(), residency=residency,
+                      file_cache=cache)
         if samples and (sample["packed_fnv64"] != samples[0]["packed_fnv64"] or any(
                 prior["method"] == method and prior["returned_bytes"] != returned for prior in samples)):
             raise ValueError("matched storage arms returned different data")
         samples.append(sample)
         print(json.dumps(dict(method=method, workers=workers, elapsed_ns=elapsed, first_chunk_ns=times[0],
-                              requested_bytes=requested_bytes, returned_bytes=returned)), file=sys.stderr, flush=True)
+                              requested_bytes=requested_bytes, returned_bytes=returned,
+                              direct_bytes=counters["zfs_direct_bytes"])), file=sys.stderr, flush=True)
+        if match_direct_cache and counters["zfs_direct_bytes"] * 100 < REFERENCE_DIRECT_BYTES * 99:
+            raise ValueError("ZFS Direct I/O counter is below the matched-read reference")
     return dict(geometry=geometry, requested_bytes=requested, issued=requests, samples=samples)
 
 
@@ -283,7 +324,8 @@ def main():
         else:
             order = ALIGNMENT_ORDER if args.compare_record_alignment else MAPPING_ORDER
             replay_arms = [(16, method) for method in order]
-        result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe, replay_arms)
+        result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe, replay_arms,
+                                            match_direct_cache=bool(args.compare_record_alignment))
     print(json.dumps(result))
 
 
