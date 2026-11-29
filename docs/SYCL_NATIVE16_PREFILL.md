@@ -11671,6 +11671,12 @@ under `dflash2_qsa_prefix_aot_native_v2` in the compact result.
 The bounded [Arc fixture](../bench/dflash2_qsa_prefix_aot_fixture.py) tests
 the built prefix with the existing one- and three-query comparisons.
 Use its native module format and exact-state checks before running a model.
+The first fixture preparation stops before launching a process. The metadata
+collector reader tries to match the historical all-tools inventory against
+the live worktree's changed prefill build controller. Recover the exact
+recorded collector sources from Git and verify its sealed recipe, generated
+inputs, existing executable hashes and prior use. The current fixture
+controller and its live dependencies retain their independent source checks.
 
 Retired the original bracket's `dflash2-prefill-module-model-v1/{host,0,1,2}`
 after matching the three closed owners, captured trace hash and compact Git

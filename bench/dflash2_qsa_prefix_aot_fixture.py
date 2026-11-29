@@ -1,6 +1,7 @@
 """Qualify the B570 prefill-prefix image with the same-build numerical fixture."""
 
 import fcntl
+import json
 import re
 import subprocess
 import sys
@@ -11,7 +12,7 @@ import dflash2_prefill_module_probe as probe
 import dflash2_qsa_prefix_aot_build as build
 
 bank, builder, require = probe.bank, probe.builder, probe.require
-KEY = 'dflash2_qsa_prefix_aot_fixture_v1'
+KEY = 'dflash2_qsa_prefix_aot_fixture_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 ARM = 'trace'
 TARGET = 'sycl_qsa_bf16_prefix_ordered_exp_test'
@@ -23,11 +24,32 @@ EXTENDED = (
 )
 
 
+def historical_collector(base):
+    collector = probe.metadata_build
+    dossier = probe.pti.committed_json(probe.pti.RESULT, bank.P)
+    historical = json.loads(probe.pti.blob(bank.P, probe.METADATA_BUILD, str(probe.pti.RESULT.relative_to(bank.P))))
+    receipt = dossier[collector.KEY]
+    require(receipt == historical[collector.KEY] == bank.previous.read(collector.ROOT / 'record.json')
+            and receipt['stage'] == 'built' and receipt['passed'] and receipt['ownership_closed']
+            and not receipt['active'], 'the closed collector build receipt changed')
+    plan, artifacts = receipt['plan'], receipt['artifacts']
+    reference = probe.validation.committed(bank.RESULT, (build.measured.KEY,))['collector_proof']
+    pins = plan['source_inputs']
+    source = dict(bank.stage.source.blobs(bank.P, plan['source_commit'], pins))
+    require(bank.stage.hashed(source) == pins and plan['original_collector']['artifacts'] == base['tools']
+            and all(bank.sha(collector.ROOT / name) == h for name, h in plan['generated'].items())
+            and all(bank.sha(item['path']) == item['sha256'] and Path(item['path']).stat().st_size == item['bytes']
+                    for item in artifacts.values())
+            and reference['tools'] == artifacts and reference['build_sha256'] == bank.signature(receipt),
+            'the original collector sources, generated inputs, executables or prior use differ')
+    return dict(base, tools=artifacts, metadata_build_sha256=reference['build_sha256'])
+
+
 def fixture_inputs():
     row = bank.previous.read(build.ROOT / 'record.json')
     require(build.retained.closed(row, 'built'), 'a coherent QSA AOT build is required')
     build.check(row)
-    base = probe.basis(metadata=True)
+    base = historical_collector(probe.basis())
     expected = row['projection']['attribution']['first_longest_module']['kernel_names']
     kernels = sorted(x['name'] for x in expected if not x['truncated'])
     require(kernels and all('prefix_batch_impl' in name for name in kernels)
