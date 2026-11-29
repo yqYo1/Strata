@@ -11697,6 +11697,17 @@ and TTFT screens. Keep each clock and report the 1,000 tok/s crossings
 separately. Route checks establish the original prefill and output extent
 and preserve observed draft accounting for each request.
 
+The faster early-PLE source projection at `8f539f82e` changes only
+`include/strata/prefill/prefill.hpp` and the prefill caller, layer scheduler
+and cold host observer. The original SYCL CMake rule, BF16 prefix
+translation unit and header, generator and ordered-exp caller branch match
+`968e71988` byte for byte. The ordered-exp branch comparison hashes to
+`f0f75bbea6c3b7e870b33fbf02de858afd2b310f4820f039d34edc3104fe8f49`.
+This makes the measured early-PLE projection a candidate for a combined
+test after the isolated AOT decision. Rebuild its full caller closure,
+keep early PLE fixed between the clean arms and compare whole startup and
+request latency. The separate measured gains give no combined timing.
+
 The first comparison stops at request zero's begin gate. Its generated
 configuration substitutes the native image for `engine_once.py`, so the
 existing benchmark starts the model directly and cannot read the supervisor's
