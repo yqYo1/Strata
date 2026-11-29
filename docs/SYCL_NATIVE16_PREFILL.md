@@ -12978,6 +12978,12 @@ reader on the fresh suffix and matched KV and state. The normal text
 protocol reserves output room. Use the standalone diagnostic for the
 physical final slot.
 
+The direct control passes on V3 with the 24 GiB floor. It restores all
+16,385 tokens from RAM, with 232,840,704 target KV bytes across 12 layers,
+then reads 118,785 fresh tokens in the mode-16 whole-request I/O path.
+The owner closes normally and records no fresh Xe fault. Use this exact
+control for the prefix-release comparison.
+
 The projected generator at `afd9ea961` admits `--consume-prompt` only
 with the one-shot token-file path. The current prefix preparation runs
 inside the server path before readiness. For the physical-context
