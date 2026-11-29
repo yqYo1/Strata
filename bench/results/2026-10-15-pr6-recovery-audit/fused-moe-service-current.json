@@ -800429,12 +800429,19 @@
       "capacity": 262144
     },
     "shared_controller_sha256": "1ebee40087a4d8a52f95df613c2eaabd33c45fc1e9bb291d2ce6f940995cc398",
-    "stage": "prepared",
+    "stage": "built",
     "processes": [],
     "active": false,
     "ownership_closed": true,
     "complete": false,
     "passed": false,
-    "model_speed_qualified": false
+    "model_speed_qualified": false,
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-qsa-topk-packed-v1/fixture-build/decode_qsa_topk_packed",
+      "sha256": "7e035307fbba4884cf8f147cf83fdf4d61b062ede3b6b97012f58a1d43b9835c"
+    },
+    "build_receipt_sha256": "1b5160a344885a4a0d5616fe38b6418816358e83239cd08681e93a17cc62bb89",
+    "compiled_inputs": 693,
+    "linked_inputs": 27
   }
 }
