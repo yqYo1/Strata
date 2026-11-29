@@ -43209,5 +43209,26 @@
     "consumer": "Source audit of a prefill-only cold-path candidate before pinning a build or trial.",
     "prerequisite": "Trace an exclusive prefill call site, device-link dependency closure and runtime registration before selecting this experiment.",
     "schedulable_now": false
+  },
+  "dflash2-kv-miss-policy-locality-20261129": {
+    "classification": "decision_support",
+    "source_revision": "f90b7b4c166028ae148ed39e57c3cf713cb31f89",
+    "native_source_commit": "a5af7bf61e4cc1e1f293b31780d17c56092f919c",
+    "worker": "Orca gpt-6-luna medium",
+    "dispatch": "ctx_f0e654952385",
+    "owners_closed": true,
+    "report_admission": true,
+    "worker_filesystem_sha256": "6563c9066c316ecf79d259a7b79775da8b96edf386303176f47a5906831fea9e",
+    "worker_ipc_sha256": "559fe50527ac66270b687408d1469672fbc6eb7f8197934445285ba31267d777",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-kv-miss-policy-locality-20261129/report.md",
+    "report_bytes": 8328,
+    "report_sha256": "60665821ff5fb6709c3d0067dd81a3e63f44391cb4670b1577aa7c1ef22eb16e",
+    "reviewer": "native gpt-6-luna max",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-dflash2-kv-miss-policy-locality-20261129-r2/review.json",
+    "review_sha256": "418e446458401562baa93273296797e87901a974182c43d7e4369c3d1d60a855",
+    "finding": "Test whether a policy avoids cross-window re-misses with the simultaneous selected pages pinned. Retain CLOCK pending same-extent replay.",
+    "consumer": "After the capacity comparison, price replacement work separately from requested and copied miss-page bytes and copy service.",
+    "prerequisite": "Bounded per-window and per-layer selected-page IDs, map reset and initial map for CLOCK, CLOCK-Pro and RRIP/probation replay at 3072 and 5120 slots.",
+    "schedulable_now": false
   }
 }
