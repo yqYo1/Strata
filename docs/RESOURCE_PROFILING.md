@@ -1240,8 +1240,13 @@ existing global loader's cap and stop-pair calculation. The check at
 `--expert-cache 968` and an identical profile digest. The first-half-trained
 candidate gives 1,308 effective slots and 2,672,947,200 bytes with
 `--expert-cache 1004`. Its forecast loan begins at slot 184 and preserves
-the original tail's exact slot order and size. Use that candidate for the
-bounded startup and checked loan/refill on the retained small-KV build.
+the original tail's exact slot order and size. The
+[native check](../bench/dflash2_decode_ranked_capacity_restore.py) uses the
+retained small-KV build and global loader in both arms. Check stock output
+and restored state against the existing per-layer result. In the ranked
+arm check the actual 1,308 initialized slots, two borrow/refill sequences,
+all resident expert bytes and the restored suffix's absolute KV work.
+Both arms exercise the same live RAM restore and mode-16 Direct I/O route.
 The reverse split is a replay cross-check. Verify actual 96K prefill
 dispatch, near-capacity behavior and RESTORE before a new speed cohort.
 
