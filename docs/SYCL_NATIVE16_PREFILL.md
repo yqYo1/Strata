@@ -13014,6 +13014,11 @@ prefill entry. Require zero prefix swap when the mapping is retained, or
 the recorded release and no mapping when the host headroom guard drops it.
 Keep the pressure-release RESTORE test separate.
 
+The successor's host bounds and KV byte-order checks pass. The 16,385-input
+standalone control takes mode 10, matches all four reference output IDs
+and exits normally with no fresh Xe fault. Advance to the paired mode-2
+final-slot checks using the identical 262,144-token input.
+
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
 `dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,
