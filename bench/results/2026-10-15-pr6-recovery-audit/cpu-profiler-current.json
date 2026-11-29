@@ -31958,7 +31958,7 @@
         "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244"
       }
     },
-    "stage": "ready",
+    "stage": "closed",
     "source_commit": "a70b2e8fdc11f4061ad7a31fa7500380b2985dc9",
     "plan": {
       "scope": "Reuse the exact primary executable fixture in one control and one active-from-exec Level Zero host/device profile, with private caches and no metric request.",
@@ -32013,12 +32013,285 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "arm": "trace",
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 39,
+          "sha256": "1da06c490e81d5709712e27b801a911364b9798fdde3088e7546ac0e8dcf75a7"
+        },
+        "trace": {
+          "first_kernel": {
+            "start_from_capture_ns": 218556070,
+            "service_ns": 10312,
+            "name": "strata::kernels::df2_q4_tile(void const*, void*, void*, int, long, void*)::{lambda(sycl::_V1::nd_item<1>)#1}[SIMD32 {4; 1; 1} {256; 1; 1}]"
+          },
+          "module_apis": {
+            "zeModuleCreate": {
+              "calls": 4,
+              "service_ns": 7767770006,
+              "interval_union_ns": 7767770006
+            },
+            "zeModuleDynamicLink": {
+              "calls": 0,
+              "service_ns": 0,
+              "interval_union_ns": 0
+            },
+            "zeKernelCreate": {
+              "calls": 13,
+              "service_ns": 237916,
+              "interval_union_ns": 237916
+            }
+          },
+          "device": {
+            "window_wall_us": 10561314.567871094,
+            "observed_gpu_interval_union_us": 3235.25537109375,
+            "observed_kernel_interval_union_us": 261.02734375,
+            "observed_copy_interval_union_us": 2974.22802734375,
+            "observed_host_api_interval_union_us": 7806780.311035156,
+            "unobserved_gpu_event_gap_us": 10558079.3125,
+            "operation_counts": {
+              "copy": 98,
+              "kernel": 38
+            },
+            "outside_window_events": {},
+            "boundary_crossing_counts": {},
+            "wholly_contained_requested_payload_bytes": {
+              "copy": 5635632
+            },
+            "crossing_command_requested_bytes_not_assigned_to_window": {},
+            "largest_observed_device_services": [
+              {
+                "name": "zeCommandListAppendMemoryCopy(M2D)[61440]",
+                "name_sha256": "289be89f5c7a02dc59178816c30cf0c8ef31cfec34b1e370716f13d2ed0f080e",
+                "name_truncated": false,
+                "kind": "copy",
+                "count": 3,
+                "clipped_sum_us": 731.56201171875
+              },
+              {
+                "name": "zeCommandListAppendMemoryCopy(M2D)[40960]",
+                "name_sha256": "83382fe6d727ec5670e5175bbfadc0e0e355aa5356aca6b20252ea4941eb4b6b",
+                "name_truncated": false,
+                "kind": "copy",
+                "count": 8,
+                "clipped_sum_us": 573.01513671875
+              },
+              {
+                "name": "zeCommandListAppendMemoryCopy(M2D)[2112]",
+                "name_sha256": "05f03f9d8580b7e532b509253fc44a7b47bdbd5b26e4e422a7ef581d6d4f38c7",
+                "name_truncated": false,
+                "kind": "copy",
+                "count": 24,
+                "clipped_sum_us": 296.44921875
+              },
+              {
+                "name": "zeCommandListAppendMemoryCopy(M2D)[20480]",
+                "name_sha256": "5d18e9a3050194841ab11be346132af826045fec4ff0735448ad64e52c6eaa1d",
+                "name_truncated": false,
+                "kind": "copy",
+                "count": 2,
+                "clipped_sum_us": 269.47802734375
+              },
+              {
+                "name": "zeCommandListAppendMemoryCopy(M2D)[491520]",
+                "name_sha256": "1af1205b66a99afbca8412d7c7ae7bbf3c8226179e069ed45df9cde54e091a63",
+                "name_truncated": false,
+                "kind": "copy",
+                "count": 2,
+                "clipped_sum_us": 169.89501953125
+              },
+              {
+                "name": "zeCommandListAppendMemoryCopy(M2D)[245760]",
+                "name_sha256": "7888efe7381fe4ca0d3a2c7337cbcc16e93d24178a6f944dc64c43a293acf71d",
+                "name_truncated": false,
+                "kind": "copy",
+                "count": 3,
+                "clipped_sum_us": 137.4990234375
+              },
+              {
+                "name": "zeCommandListAppendMemoryCopy(D2M)[2112]",
+                "name_sha256": "ce12e2702118b119868440dc17df7e759072271f1a660f62351bce12835cf814",
+                "name_truncated": false,
+                "kind": "copy",
+                "count": 24,
+                "clipped_sum_us": 134.1533203125
+              },
+              {
+                "name": "zeCommandListAppendMemoryCopy(D2M)[153600]",
+                "name_sha256": "3a2b3d448266d58e2cb8dc98db62bc93e9a8c0d080d3ab5bcc87d06ff7779e40",
+                "name_truncated": false,
+                "kind": "copy",
+                "count": 3,
+                "clipped_sum_us": 94.166015625
+              },
+              {
+                "name": "zeCommandListAppendMemoryCopy(D2M)[460800]",
+                "name_sha256": "98917259cf74ac71c7cd6f74c93b117379ade1f2a9afbb676772b2693823534a",
+                "name_truncated": false,
+                "kind": "copy",
+                "count": 1,
+                "clipped_sum_us": 86.041015625
+              },
+              {
+                "name": "zeCommandListAppendMemoryCopy(M2D)[81920]",
+                "name_sha256": "23a0007a4f974070871d5ac5bb55467e3fadb7fd5d83a417cff4bf9c74e5cb11",
+                "name_truncated": false,
+                "kind": "copy",
+                "count": 4,
+                "clipped_sum_us": 80.10400390625
+              },
+              {
+                "name": "zeCommandListAppendMemoryCopy(M2D)[122880]",
+                "name_sha256": "fd061b3aa4c02e47c0725ed8768ad9171492056e377de81c129dbc065fd48065",
+                "name_truncated": false,
+                "kind": "copy",
+                "count": 3,
+                "clipped_sum_us": 79.58203125
+              },
+              {
+                "name": "strata::kernels::df2_tap_rows(float const*, float*, long, long, int, int, void*)::{lambda(sycl::_V1::nd_item<2>)#1}",
+                "name_sha256": "aaaf0fba231dc934a5d019409498a2d999678403c2c1dd41a282cc55ad06afe0",
+                "name_truncated": false,
+                "kind": "kernel",
+                "count": 11,
+                "clipped_sum_us": 71.4541015625
+              }
+            ],
+            "largest_observed_host_apis": [
+              {
+                "name": "zeModuleCreate",
+                "name_sha256": "620aff454bf8807ee62e75584243735d0d3f8b8667ff74ee6234cbf766c970b5",
+                "name_truncated": false,
+                "count": 4,
+                "clipped_sum_us": 7767770.005859375
+              },
+              {
+                "name": "zeDeviceGetGlobalTimestamps",
+                "name_sha256": "c06765005872f7f79ffcc5fba2627dfe0e3bb5cb0608a5056effc61709366670",
+                "name_truncated": false,
+                "count": 136,
+                "clipped_sum_us": 8541.33203125
+              },
+              {
+                "name": "zeEventHostSynchronize",
+                "name_sha256": "a76d5d85dc42a30a7364857ebd24db06e4128ffc97feb8c17db7718ae36d8e4a",
+                "name_truncated": false,
+                "count": 64,
+                "clipped_sum_us": 8537.63037109375
+              },
+              {
+                "name": "zeCommandListAppendMemoryCopy",
+                "name_sha256": "33e4ed26f42a7758673423296d18c049caf43a5b938b89f34a3b97d686663555",
+                "name_truncated": false,
+                "count": 98,
+                "clipped_sum_us": 7500.25732421875
+              },
+              {
+                "name": "zeContextMakeMemoryResident",
+                "name_sha256": "ec7b4ec35005a18baf798da768e516766f08ef1d7d71bed848232085ea3f907d",
+                "name_truncated": false,
+                "count": 16,
+                "clipped_sum_us": 2700.39404296875
+              },
+              {
+                "name": "zeMemFreeExt",
+                "name_sha256": "801e48dfbf3edf95abed0490b092cf738dbbeb0075dc7e1fb82b772f39dccc17",
+                "name_truncated": false,
+                "count": 10,
+                "clipped_sum_us": 1964.22998046875
+              },
+              {
+                "name": "zeCommandListAppendLaunchKernelWithArguments",
+                "name_sha256": "6486f828a0e0a3934eb9a5d49ff910eac4bdee0e9dbd8eb0d2460b3090fa44bb",
+                "name_truncated": false,
+                "count": 38,
+                "clipped_sum_us": 1842.6171875
+              },
+              {
+                "name": "zeCommandListCreateImmediate",
+                "name_sha256": "50f93b4eadc28eeb916aba57f9c28a8507feba0e05690e94b4507bb3daa723d0",
+                "name_truncated": false,
+                "count": 2,
+                "clipped_sum_us": 890.64111328125
+              },
+              {
+                "name": "zeCommandListHostSynchronize",
+                "name_sha256": "cf339d818537f7c0b1ae8c13fd83b0e4cd1b17745468455ea6457d000cc8c344",
+                "name_truncated": false,
+                "count": 87,
+                "clipped_sum_us": 588.14501953125
+              },
+              {
+                "name": "zeMemAllocShared",
+                "name_sha256": "d0328e27d45844ef7fefc95ede117000abb551e335c9184df22994da312f1995",
+                "name_truncated": false,
+                "count": 4,
+                "clipped_sum_us": 563.98681640625
+              },
+              {
+                "name": "zeDeviceGetRootDevice",
+                "name_sha256": "5cf6d232429707cc885fd4122e6134ee4ffcf9f907f13d6d8fa323a4a9ddb449",
+                "name_truncated": false,
+                "count": 7,
+                "clipped_sum_us": 408.56591796875
+              },
+              {
+                "name": "zexCounterBasedEventCreate2",
+                "name_sha256": "eaebf6e210d22babfd1a63e63e8d3572736519bfd9777b4fef7eb74d9da3966a",
+                "name_truncated": false,
+                "count": 64,
+                "clipped_sum_us": 376.23779296875
+              }
+            ],
+            "included_gpu_ids_unique": true,
+            "included_native_flow_joins_unique": true,
+            "complete_device_coverage_qualified": false,
+            "physical_saturation_qualified": false,
+            "limits": "Observed clipped service only;omitted or lost commands remain unknown. Graph flows join by instance ID,not source timestamp or row order. Service/API sums may overlap;API wall is not CPU time. Gaps between observed events are not proof of device idle. Requested payload is not PCIe/VRAM traffic;crossing commands are not prorated. Caller must separately qualify source/runtime,request identity,clocks,boundaries,loss and observer cost."
+          },
+          "sha256": "75f3cf2ac9991bdb8817b36c1dbb0ed3b9e9cbb9138f7dab62290f70ca8251b1",
+          "bytes": 222412
+        },
+        "coverage": {
+          "cases": 16
+        },
+        "validation": {
+          "pid": 1174711,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_exit_code": 0,
+        "capture_raw_ns": [
+          4328417390607722,
+          4328427951922290
+        ],
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "launches": {
       "control": {
         "argv": [

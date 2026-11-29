@@ -11561,6 +11561,18 @@ with exact provider identity and bounded cache ownership. The sustained
 DFlash2 and agent comparisons remain separate. Keep one exact donor while
 that restart policy has a current consumer.
 
+The [bounded module probe](../bench/dflash2_prefill_module_probe.py) validates
+Level Zero host-call and GPU-event attribution on the retained primary build.
+The first control's supervisor required a driver override that the pinned
+fixture does not use. The provider-resolved retry verifies the loaded driver
+against the pinned runtime manifest. Both retry processes pass the same 16
+numerical cases, exit normally and record no fresh Xe fault. The trace joins
+38 GPU kernels and 98 copies and records four `zeModuleCreate` calls covering
+7.768 seconds. This is the fixture's API interval, which can include loading
+and compilation. Measure the same intervals inside matched first and subsequent
+long requests with a bounded capture and separate observer-cost controls before
+choosing a prefill compilation or scheduling change.
+
 The measured environment selects `libze_intel_gpu.so.1.17.39758` from
 `libze-intel-gpu1` package `26.35.39758.17-1~24.04~ppa1` via
 `ZE_ENABLE_ALT_DRIVERS`. Its provider manifest also pins the local IGC
