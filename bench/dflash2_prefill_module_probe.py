@@ -13,8 +13,10 @@ import time
 
 sys.dont_write_bytecode = True
 import dflash2_primary_retained as retained
+import build_module_metadata_collector as metadata_build
 import current_pti_admission as pti
 import decode_window_trace as device_trace
+import module_metadata
 import module_timeline
 import request_profile_reader as reader
 import runtime_probe
@@ -28,6 +30,9 @@ KEY = 'dflash2_prefill_module_probe_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 HOST_KEY = 'dflash2_prefill_module_host_probe_v1'
 HOST_ROOT = bank.B / HOST_KEY.replace('_', '-')
+METADATA_KEY = 'dflash2_prefill_module_metadata_probe_v1'
+METADATA_ROOT = bank.B / METADATA_KEY.replace('_', '-')
+METADATA_BUILD = '8890841c1'
 TARGET = 'sycl_dflash2_test'
 ORDER = ('control', 'trace')
 MODULE_APIS = module_timeline.MODULE_APIS
@@ -45,9 +50,29 @@ HOST_PLAN = dict(scope='Reuse the closed exact primary control. Repeat the same 
                  gate='Require the same 16 numerical cases, original providers, quiet validation, '
                       'closed ownership, no fresh fault and timed module creation in the owned RAW lifetime.',
                  limits='Host callbacks only; this does not measure runtime attribution on the model.')
+METADATA_PLAN = dict(HOST_PLAN,
+    scope='Repeat the exact 16-case host trace with the bounded descriptor collector.',
+    gate='Match every descriptor create interval and kernel count to the host timeline, '
+         'and resolve the DFlash2 tile and tap kernel names against their live module IDs.')
 
 
-def basis():
+def metadata_assets(dossier, original):
+    receipt = dossier[metadata_build.KEY]
+    old = json.loads(pti.blob(bank.P, METADATA_BUILD, str(pti.RESULT.relative_to(bank.P))))
+    require(receipt == old[metadata_build.KEY] == bank.previous.read(metadata_build.ROOT / 'record.json')
+            and receipt['stage'] == 'built' and receipt['passed'] and receipt['ownership_closed']
+            and not receipt['active'], 'require the exact pinned metadata collector build')
+    plan, generated = metadata_build.inputs(dossier, receipt['plan']['source_commit'])
+    artifacts = receipt['artifacts']
+    require(plan == receipt['plan'] and plan['original_collector']['artifacts'] == original
+            and artifacts['unitrace']['sha256'] == original['unitrace']['sha256']
+            and all((metadata_build.ROOT / name).read_bytes() == value for name, value in generated.items())
+            and all(bank.sha(item['path']) == item['sha256'] and Path(item['path']).stat().st_size == item['bytes']
+                    for item in artifacts.values()), 'metadata collector build inputs or artifacts changed')
+    return artifacts, bank.signature(receipt)
+
+
+def basis(*, metadata=False):
     selected = retained.baseline()
     native = bank.previous.read(retained.PRIMARY.ROOT / 'record.json')
     envelope = primary.parameters(native, selected['native_validation_probe'])
@@ -66,8 +91,11 @@ def basis():
     drivers = {str(Path(path).resolve()) for path in providers
                if Path(path).name.startswith('libze_intel_gpu.so.')}
     require(len(drivers) == 1, 'the qualified manifest must identify one Intel GPU provider')
-    return dict(envelope, level_zero_driver=next(iter(drivers)), fixture=native['binaries'][TARGET],
+    base = dict(envelope, level_zero_driver=next(iter(drivers)), fixture=native['binaries'][TARGET],
                 tools=tools['artifacts'])
+    if metadata:
+        base['tools'], base['metadata_build_sha256'] = metadata_assets(dossier, base['tools'])
+    return base
 
 
 def source_pins(revision):
@@ -78,8 +106,8 @@ def source_pins(revision):
     return bank.stage.hashed(dict(bank.stage.source.blobs(bank.P, revision, names)))
 
 
-def launch(row, arm, *, host_only=False):
-    path = (HOST_ROOT if host_only else ROOT) / arm
+def launch(row, arm, *, host_only=False, campaign=None):
+    path = (campaign or (HOST_ROOT if host_only else ROOT)) / arm
     env = dict(row['environment'], TMPDIR=str(path / 'tmp'), XDG_CACHE_HOME=str(path / 'cache'),
                STRATA_MEASUREMENT_ROOT=str(path),
                UR_LOG_VALIDATION='level:warning;flush:warning;output:file,' + str(path / 'validation.log'))
@@ -136,29 +164,33 @@ def prepare():
     save(row)
 
 
-def prepare_host():
+def prepare_host(*, metadata=False):
     dossier = pti.committed_json(pti.RESULT, bank.P)
-    require(not HOST_ROOT.exists() and HOST_KEY not in dossier, 'fresh host-only module fixture required')
-    closed = dossier[KEY]
-    base = basis()
-    require(retained.closed(closed, 'closed') and tuple(s['arm'] for s in closed['outcomes']) == ORDER
+    root, key, plan = ((METADATA_ROOT, METADATA_KEY, METADATA_PLAN) if metadata
+                       else (HOST_ROOT, HOST_KEY, HOST_PLAN))
+    require(not root.exists() and key not in dossier, 'fresh host-only module fixture required')
+    closed = dossier[HOST_KEY if metadata else KEY]
+    base = basis(metadata=metadata)
+    expected_order = ('trace',) if metadata else ORDER
+    require(retained.closed(closed, 'closed') and tuple(s['arm'] for s in closed['outcomes']) == expected_order
             and all(s['passed'] and not s['fresh_faults'] for s in closed['outcomes'])
-            and all(closed[k] == base[k] for k in ('build_sha256', 'fixture', 'tools', 'runtime_manifest',
-                                                  'boot', 'driver', 'level_zero_driver')),
-            'require the closed same-build mixed timeline and unobserved control')
+            and all(closed[k] == base[k] for k in ('build_sha256', 'fixture', 'runtime_manifest',
+                                                  'boot', 'driver', 'level_zero_driver'))
+            and (metadata or closed['tools'] == base['tools']),
+            'require the closed same-build module fixture reference')
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
     row = dict(base, stage='prepared', source_commit=revision, sources=source_pins(revision),
-               plan=HOST_PLAN, budgets=LIMITS, outcomes=[], active=False, ownership_closed=True,
+               plan=plan, budgets=LIMITS, outcomes=[], active=False, ownership_closed=True,
                complete=False, passed=False, launches={}, reference_sha256=bank.signature(closed),
                reference_coverage=closed['outcomes'][0]['coverage'])
     require(all(bank.sha(bank.P / name) == h for name, h in row['sources'].items()),
             'commit exact host-only fixture and parser')
-    argv, env = launch(row, 'trace', host_only=True)
+    argv, env = launch(row, 'trace', host_only=True, campaign=root)
     row['launches']['trace'] = dict(argv=argv, environment_sha256=bank.signature(env))
-    HOST_ROOT.mkdir(mode=0o700)
+    root.mkdir(mode=0o700)
     for child in ('tmp', 'cache', 'trace'):
-        (HOST_ROOT / 'trace' / child).mkdir(mode=0o700, parents=True)
-    save(row, HOST_ROOT, HOST_KEY)
+        (root / 'trace' / child).mkdir(mode=0o700, parents=True)
+    save(row, root, key)
 
 
 def summarize(trace, pid, begin, end):
@@ -212,19 +244,32 @@ def mapped_providers(pid, row, env, arm):
     return dict(files=len(actual), sha256=bank.signature({path: allowed[path] for path in sorted(actual)}))
 
 
-def traced_session(root, pid, begin, end, *, host_only=False):
+def traced_session(root, pid, begin, end, *, host_only=False, metadata_log=None):
     files = list((root / 'trace').glob('*.json'))
     require(len(files) == 1 and 0 < files[0].stat().st_size <= LIMITS['file_cap'], 'one flushed bounded trace required')
     data = reader.load_json(files[0])
     if host_only:
         spans, host_count = module_timeline.read_intervals(data, pid, begin, end)
         trace = dict(module_apis=module_timeline.totals(spans), host_calls=host_count)
+        if metadata_log is not None:
+            modules = module_metadata.read(metadata_log, pid, begin, end)
+            module_metadata.match(modules, spans['zeModuleCreate'])
+            summary = module_metadata.summarize(modules)
+            require(summary['kernels'] == len(spans['zeKernelCreate']), 'descriptor kernel count differs')
+            names = [kernel['name'] for module in modules for kernel in module['kernels']]
+            families = ('df2_q4_tile', 'df2_tap_rows')
+            require(all(any(family in name for name in names) for family in families),
+                    'expected DFlash2 kernel names missing from the descriptor join')
+            trace['metadata'] = dict(summary, matched_kernel_families=list(families))
     else:
         trace = summarize(data, pid, begin, end)
     return dict(trace, sha256=bank.sha(files[0]), bytes=files[0].stat().st_size)
 
-def execute(arm, *, host_only=False):
+def execute(arm, *, host_only=False, metadata=False):
     campaign, key, order, plan = (HOST_ROOT, HOST_KEY, ('trace',), HOST_PLAN) if host_only else (ROOT, KEY, ORDER, PLAN)
+    if metadata:
+        require(host_only, 'metadata coverage requires host-only Chrome calls')
+        campaign, key, plan = METADATA_ROOT, METADATA_KEY, METADATA_PLAN
     row = bank.previous.read(campaign / 'record.json')
     reference = validation.committed(pti.RESULT, (key,))
     require(compact(row) == reference and row['stage'] == ('prepared' if arm == order[0] else 'ready')
@@ -233,13 +278,13 @@ def execute(arm, *, host_only=False):
             'commit the preceding probe state and run in frozen order')
     require(source_pins(row['source_commit']) == row['sources']
             and all(bank.sha(bank.P / name) == h for name, h in row['sources'].items())
-            and all(row[k] == v for k, v in basis().items())
+            and all(row[k] == v for k, v in basis(metadata=metadata).items())
             and row['plan'] == plan and row['budgets'] == LIMITS, 'probe source or qualification changed')
     if host_only:
-        closed = validation.committed(pti.RESULT, (KEY,))
+        closed = validation.committed(pti.RESULT, (HOST_KEY if metadata else KEY,))
         require(row['reference_sha256'] == bank.signature(closed)
                 and row['reference_coverage'] == closed['outcomes'][0]['coverage'], 'fixture reference changed')
-    argv, env = launch(row, arm, host_only=host_only)
+    argv, env = launch(row, arm, host_only=host_only, campaign=campaign)
     root = campaign / arm
     require(row['launches'][arm] == dict(argv=argv, environment_sha256=bank.signature(env))
             and not (root / 'execution.json').exists(), 'changed or already used process plan')
@@ -277,7 +322,8 @@ def execute(arm, *, host_only=False):
             require(coverage == expected, 'observed fixture numerics differ')
             require(not re.search(r'(?i)(lost events|dropped events|trace.{0,16}overflow)', errors),
                     'collector reported lost events')
-            outcome['trace'] = traced_session(root, item['pid'], begin, end, host_only=host_only)
+            outcome['trace'] = traced_session(root, item['pid'], begin, end,
+                                              host_only=host_only, metadata_log=errors if metadata else None)
         outcome.update(coverage=coverage, validation=proof, native_exit_code=0,
                        capture_raw_ns=[begin, end], host_probe_accepted=True)
     except Exception as error:
@@ -297,7 +343,8 @@ def execute(arm, *, host_only=False):
 
 if __name__ == '__main__':
     require(sys.executable == primary.bank.basis.reference.model.PYTHON
-            and len(sys.argv) == 2 and sys.argv[1] in ('prepare', *ORDER, 'host-prepare', 'host-trace'),
+            and len(sys.argv) == 2 and sys.argv[1] in ('prepare', *ORDER, 'host-prepare', 'host-trace',
+                                                     'metadata-prepare', 'metadata-trace'),
             'use pinned Python and a declared probe stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -308,5 +355,9 @@ if __name__ == '__main__':
             prepare_host()
         elif sys.argv[1] == 'host-trace':
             execute('trace', host_only=True)
+        elif sys.argv[1] == 'metadata-prepare':
+            prepare_host(metadata=True)
+        elif sys.argv[1] == 'metadata-trace':
+            execute('trace', host_only=True, metadata=True)
         else:
             execute(sys.argv[1])
