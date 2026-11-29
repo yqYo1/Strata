@@ -1107,6 +1107,26 @@ exact output and draft-count records. This short run checks real allocation,
 fallback and numerical parity. Hold the expert budget fixed again for the
 long KV-cost comparison. Changes to that budget require a subsequent
 comparison with the approved KV capacity held fixed.
+
+Both native processes completed with quiet parameter validation, 37
+verified initialized providers, normal teardown and no fresh Xe fault.
+Both held 1,256 expert slots at a 262,144-token logical context, read 82
+tokens, emitted the same 32 output IDs and accepted all 23 offered drafts.
+
+| Resident K8V8 cells | Free VRAM at readiness (MiB) | KV page lookups | Hit rate | Requested KV payload (MiB) |
+| ---: | ---: | ---: | ---: | ---: |
+| 20,480 | 1,781 | 20,184 | 98.28% | 1.4 |
+| 12,288 | 1,881 | 20,184 | 98.28% | 1.4 |
+
+The smaller layout makes 100 MiB available at readiness. The long trial
+still needs actual mode-16 prefill admission, physical final-slot and
+live RESTORE checks, and independent request repetitions for PP, TTFT,
+TG and KV misses. Hold the reference's expert placement and the
+12,288-cell CLI request fixed in both arms. Keep first-use and warmed
+requests separate. Record the KV footer as requested bytes. Time the
+dependent miss service in a separate observer run if the clean paired
+clocks diverge. This short input fits in both pools and measures no
+full-context speed or benefit from extra expert placement.
 The fixture failed because `qsa_block_topk` had no visible declaration.
 The correction in `4fd969361` includes the declaring header. The retry at
 `56e6d5f53` passes all four units with no diagnostic: the two generator
