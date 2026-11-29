@@ -806226,9 +806226,9 @@
       "request_sha256": "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd",
       "read_tokens": 96204
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "afe2f553b32a94443bc8ab458935ff71c977fcab",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -806507,6 +806507,16 @@
       "limits": "The strong workload screen does not decide weak acceptance, physical context, RESTORE, agent performance or model adoption.",
       "stop": "Stop on source, runtime, workload, route, ownership or fault failure. Preserve the outcome. No speed-based exclusion, alternate extent or automatic adoption."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 860,
       "sha256": "a5c16411d00579f519e7b9c402b5fee6c273517ffc7737117716b9817ac35811"
