@@ -43253,7 +43253,7 @@
     "schedulable_now": false
   },
   "dflash2-contiguous-shared-head-20261130": {
-    "stage": "orca_in_flight",
+    "stage": "native_review_in_flight",
     "classification": "decision_support",
     "schedulable_now": false,
     "prerequisite": "The current DFlash2 bind gathers 106299 Q6 rows of 2100 bytes per row. The primary Arc run at 126977 inputs measured 179888128 free VRAM bytes after decode, with a 268211200-byte decode placement replay step.",
@@ -43261,12 +43261,13 @@
     "previous_scopes": "Existing MTP indexed-head study a0ede5973 and DFlash2 memory-placement evidence in docs/RESOURCE_PROFILING.md. Recover only relevant sections.",
     "review_point": "Before selecting a DFlash2 head-memory implementation or live allocation test.",
     "source_revision": "95eb29e3a37685b2edb04c3bb19ac33469df8b53",
-    "task_id": "task_80aeb503784e",
-    "dispatch_id": "ctx_4e9b43c35105",
     "model": "gpt-6-luna",
     "reasoning": "medium",
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-contiguous-shared-head-20261130/report.md",
-    "startup": "Exact submitted Task, 16 protected inputs and worker-side Orca IPC verified.",
-    "next_action": "Check the existing dispatch and delivery, verify ownership closure, then send the report for native Luna max review."
+    "report_sha256": "c408e054e0c1c42bc8f41792bb0c21a55c70d3eaaf1990c3f9c1c5d9d23b1abd",
+    "report_bytes": 10741,
+    "ownership_closed": true,
+    "review_task": "review_dflash2_contiguous_shared_head",
+    "next_action": "Use the native Luna max review digest to select the head layout or a bounded follow-up."
   }
 }
