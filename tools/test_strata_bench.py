@@ -223,6 +223,37 @@ class BenchmarkTest(unittest.TestCase):
         for proof in result['count_preflight']:
             self.assertEqual(proof['counted_input_tokens'],32768)
 
+    def test_repeated_exact_prefill_requires_the_same_body_and_zero_kv_reuse(self):
+        args = bench.parse_arguments(['--prefill-exact-tokens', '32768', '--prefill-repeat-body', '--runs', '2'])
+        self.assertTrue(args.prefill_repeat_body)
+        for reuse in (0, 1):
+            with self.subTest(reuse=reuse):
+                suite = bench.Suite('http://localhost', '', 65536, 2, True, log=lambda _: None,
+                    prefill_only=True, prefill_exact_tokens=32768, workload_id='same-body',
+                    prefill_repeat_body=True)
+                reply = self.exact_reply(suite)
+                replies = iter((0, 0, reuse))
+
+                def respond(*args):
+                    raw = reply(*args)
+                    raw['usage']['prompt_tokens_details']['cached_tokens'] = next(replies)
+                    return raw
+
+                with patch.object(bench, 'count_chat_tokens', side_effect=self.count_endpoint), \
+                     patch.object(bench, 'chat', side_effect=respond) as chat:
+                    if reuse:
+                        with self.assertRaises(bench.EngineRequestError):
+                            suite.run_prefill_only()
+                    else:
+                        suite.run_prefill_only()
+                cohort = suite.out['prefill_only']
+                first, second = [call.args[2] for call in chat.call_args_list[1:]]
+                self.assertEqual(first, second)
+                self.assertEqual(len(set(suite.frozen_prefill_hashes.values())), 1)
+                self.assertEqual([proof['run'] for proof in cohort['count_preflight']], [0, 1])
+                self.assertEqual(cohort['requests'][1]['actual_reused_tokens'], reuse)
+                self.assertEqual(cohort['complete'], reuse == 0)
+
     def test_exact_prefill_rejects_a_larger_count_that_meets_the_minimum(self):
         suite=self.exact_suite()
         def changed(raw):

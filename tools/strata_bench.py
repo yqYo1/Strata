@@ -500,7 +500,7 @@ class Suite:
                  generation_max_tokens=long_generation.MAX_OUTPUT_TOKENS, characterize_prefill=False,
                  prefill_exact_tokens=None, generation_input_case=long_generation.STANDARD_INPUT_CASE,
                  short_prefill_diagnostic=False, generation_sampling="greedy", generation_seed=None,
-                 prefill_corpus=None):
+                 prefill_corpus=None, prefill_repeat_body=False):
         self.base, self.key, self.ctx, self.runs, self.think, self.log = base, key, ctx, runs, think, log
         self.prefill_only, self.prefill_tokens = prefill_only, prefill_tokens
         self.prefill_exact_tokens = prefill_exact_tokens
@@ -510,6 +510,9 @@ class Suite:
             self.prefill_corpora = (prefill_corpus,)
         else:
             self.prefill_corpora = tuple(prefill_corpus)
+        self.prefill_repeat_body = prefill_repeat_body
+        if prefill_repeat_body and (prefill_exact_tokens is None or runs < 2 or len(self.prefill_corpora) > 1):
+            raise ValueError('repeating a prefill body needs exact prefill, at least two runs and at most one corpus')
         if self.prefill_corpora and (prefill_exact_tokens is None or
                                     any(not isinstance(text, str) or not text.strip() for text in self.prefill_corpora)):
             raise ValueError("nonempty corpora require exact prefill")
@@ -674,6 +677,8 @@ class Suite:
                 calibration='Count-only preflight,at most32calls/120seconds perbody;all bodies frozen before timed inference,no inference calibration or post-timing repair.',
                 timing_frontend_state='post-count-preflight',
                 limits='Exact rendered/read prompt counts do not prove physical engine rows,route or context capacity.')
+            if self.prefill_repeat_body:
+                plan['freshness'] = 'One fixed body repeated; actual reuse must be zero on every request.'
             if self.prefill_corpus_hashes:
                 plan.pop('initial_word_factory_target_tokens')
                 if len(self.prefill_corpus_hashes) == 1:
@@ -718,9 +723,13 @@ class Suite:
             cohort['count_preflight'] = []
             try:
                 for run in range(self.runs):
-                    messages, proof = prefill_scaling.exact_prompt(self, run,
+                    body_run = 0 if self.prefill_repeat_body else run
+                    messages, proof = prefill_scaling.exact_prompt(self, body_run,
                         lambda messages, timeout: count_chat_tokens(self.base, self.key, messages, timeout))
                     body_sha = hashlib.sha256(json.dumps(chat_body(messages,LONG_MAX_TOKENS,True)).encode()).hexdigest()
+                    if body_run != run and body_sha != self.frozen_prefill_hashes[body_run]:
+                        raise ValueError('repeated prefill body differs from the first count-verified body')
+                    proof['run'] = run
                     proof['body_sha256'] = body_sha
                     if len(self.prefill_corpus_hashes) > 1:
                         proof['corpus_sha256'] = self.prefill_corpus_hashes[run % len(self.prefill_corpora)]
@@ -1695,6 +1704,9 @@ def parse_arguments(argv=None):
                     help='opt-in exact prompt/read count,32768..131072;count-only preflight requires this fork server extension;implies --prefill-only')
     ap.add_argument('--prefill-corpus', type=Path, action='append', metavar='FILE',
                     help='UTF-8 text for exact prefill. Repeat to cycle through files in order across runs.')
+    ap.add_argument('--prefill-repeat-body', action='store_true',
+                    help='repeat one exact prefill body with --runs >= 2 and at most one corpus. Start the '
+                         'engine with --prompt-cache 0 --conversation-cache-mib 0 to avoid KV reuse.')
     ap.add_argument('--prefill-short-diagnostic',action='store_true',
                     help='allow exact1024..32767 inputs for length diagnostics;does not qualify long-input speed')
     ap.add_argument('--profile-request-gates',action='store_true',
@@ -1712,6 +1724,8 @@ def parse_arguments(argv=None):
     a = ap.parse_args(argv)
     if a.prefill_corpus is not None and a.prefill_exact_tokens is None:
         ap.error('--prefill-corpus requires --prefill-exact-tokens')
+    if a.prefill_repeat_body and (a.prefill_exact_tokens is None or a.runs < 2 or len(a.prefill_corpus or ()) > 1):
+        ap.error('--prefill-repeat-body needs --prefill-exact-tokens, at least two runs and at most one corpus')
     if a.prefill_short_diagnostic and (a.prefill_exact_tokens is None or a.prefill_exact_tokens>=PREFILL_TOKEN_BOUNDS[0]):
         ap.error('--prefill-short-diagnostic requires --prefill-exact-tokens below32768')
     if a.prefill_exact_tokens is not None:
@@ -1844,6 +1858,7 @@ def main(argv=None) -> int:
                       generation_input_case=a.long_generation_input_case,
                       characterize_prefill=a.prefill_scaling, prefill_exact_tokens=a.prefill_exact_tokens,
                       short_prefill_diagnostic=a.prefill_short_diagnostic, prefill_corpus=corpus,
+                      prefill_repeat_body=a.prefill_repeat_body,
                       request_gate=profile_request_gate if a.profile_request_gates else None)
         journal.append("identity", "suite", source=client_fingerprint(), **suite.generation_case_metadata(),
                        **suite.generation_sampling_metadata(),
@@ -1888,6 +1903,7 @@ def main(argv=None) -> int:
                                                     f"--long-generation-workload {a.long_generation_workload}" if a.long_generation_workload else "",
                                                     '--prefill-scaling' if a.prefill_scaling else f"--prefill-exact-tokens {a.prefill_exact_tokens}" if a.prefill_exact_tokens is not None else f"--prefill-only --prefill-tokens {a.prefill_tokens}" if a.prefill_only else "",
                                                     '--prefill-short-diagnostic' if a.prefill_short_diagnostic else '',
+                                                    '--prefill-repeat-body' if a.prefill_repeat_body else '',
                                                     f"--workload-id {a.workload_id}" if a.workload_id is not None else "",
                                                     "--fail-fast-engine-error" if a.fail_fast_engine_error else "", f"--runs {a.runs}" if a.runs != 3 else "",
                                                     "--long-generation-only" if a.long_generation_only else
