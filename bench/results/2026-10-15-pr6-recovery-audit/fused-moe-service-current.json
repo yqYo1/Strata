@@ -805802,8 +805802,34 @@
         }
       }
     },
-    "stage": "prepared",
-    "outcomes": {},
+    "stage": "running",
+    "outcomes": {
+      "host-build": {
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "executable": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-qsa-packed-native-v1/build/sycl_verify_window_policy_test",
+          "bytes": 119064,
+          "sha256": "92253ed6b26a836dc226236a4a79494e2c2b0422df90823e091728fd11fc8582"
+        },
+        "compiler_inputs": {
+          "files": 178,
+          "sha256": "ac28952829266275af7ee6cd7fef77817f202925c6cc96cc29b518c373a75ebc"
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    },
     "complete": false,
     "passed": false,
     "ownership_closed": true
