@@ -800100,5 +800100,154 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_prefill_ple_prefix_handoff_speed_v1": {
+    "stage": "closed",
+    "complete": true,
+    "passed": true,
+    "ownership_closed": true,
+    "adopted": false,
+    "evidence_commit": "eed8e975cc663593f61f97bf3117a891aad816ee",
+    "source_commit": "1965c2591c02785ba1c3b1286438ce4746f1b776",
+    "native_source_commit": "14b18afd7c8dcb4390aa0bdb59470c8392eac3c6",
+    "binary_sha256": "9e1ea5eca603386aaa316614a2e8ba8a62289aa8bc23def99e962845ed02fdf2",
+    "closed_receipt_sha256": "7ec0a43bc84ad6113dbaa80004b5b8f8a05528817ddd0a58b71bfd7ff80fe77f",
+    "native_context_qualified": false,
+    "scope": "Use the exact rebuilt release candidate and regular-code input in three matched process pairs. Both arms prepare 20 GiB. Vary only the pre-exec handoff release selector.",
+    "input": {
+      "workload": "regular-code",
+      "thinking": true,
+      "read_tokens": 96204,
+      "reused_tokens": 0,
+      "generated_tokens": 3195,
+      "request_sha256": "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd",
+      "output_sha256": "35881aafc077b1fae90d814ba9039612b1bdf678f9b3d8aa4b032e1f6444cad0",
+      "reasoning_sha256": "2d1ee7821e447134c0b6f61b2557cfa9249889764cfecb3e3910e5d889f87685",
+      "drafts_accepted": 2173,
+      "drafts_offered": 2248,
+      "cpu_unique_expert_jobs": 1133707
+    },
+    "processes": [
+      {
+        "arm": "retain",
+        "pp_tps": 959.5470966429217,
+        "prompt_ms": 100259.8,
+        "ttft_s": 101.703,
+        "tg_tps": 15.484212403653789,
+        "decode_ms": 206339.2,
+        "total_s": 306.653,
+        "native_exit_code": 0,
+        "new_xe_faults": []
+      },
+      {
+        "arm": "release",
+        "pp_tps": 956.7272933400825,
+        "prompt_ms": 100555.3,
+        "ttft_s": 101.933,
+        "tg_tps": 15.55702171896569,
+        "decode_ms": 205373.5,
+        "total_s": 305.983,
+        "native_exit_code": 0,
+        "new_xe_faults": []
+      },
+      {
+        "arm": "release",
+        "pp_tps": 951.0806971270055,
+        "prompt_ms": 101152.3,
+        "ttft_s": 102.502,
+        "tg_tps": 15.564426006377762,
+        "decode_ms": 205275.8,
+        "total_s": 306.484,
+        "native_exit_code": 0,
+        "new_xe_faults": []
+      },
+      {
+        "arm": "retain",
+        "pp_tps": 964.7567550221424,
+        "prompt_ms": 99718.4,
+        "ttft_s": 101.178,
+        "tg_tps": 15.541538714483693,
+        "decode_ms": 205578.1,
+        "total_s": 305.352,
+        "native_exit_code": 0,
+        "new_xe_faults": []
+      },
+      {
+        "arm": "retain",
+        "pp_tps": 969.8863808208406,
+        "prompt_ms": 99191.0,
+        "ttft_s": 100.568,
+        "tg_tps": 15.548027833646323,
+        "decode_ms": 205492.3,
+        "total_s": 304.74,
+        "native_exit_code": 0,
+        "new_xe_faults": []
+      },
+      {
+        "arm": "release",
+        "pp_tps": 954.2438279258458,
+        "prompt_ms": 100817.0,
+        "ttft_s": 102.185,
+        "tg_tps": 15.431413044108242,
+        "decode_ms": 207045.2,
+        "total_s": 307.917,
+        "native_exit_code": 0,
+        "new_xe_faults": []
+      }
+    ],
+    "decision": {
+      "pairs": [
+        {
+          "tg": [
+            15.484212403653789,
+            15.55702171896569
+          ],
+          "tg_ratio": 1.004702164592803,
+          "prefill_time_ratio": 1.0029473428033968,
+          "ttft_ratio": 1.0022614868784598,
+          "acceptance": [
+            0.9666370106761566,
+            0.9666370106761566
+          ],
+          "matched_work": true,
+          "same_output": true
+        },
+        {
+          "tg": [
+            15.541538714483693,
+            15.564426006377762
+          ],
+          "tg_ratio": 1.0014726528894298,
+          "prefill_time_ratio": 1.0143794926513061,
+          "ttft_ratio": 1.0130858487022871,
+          "acceptance": [
+            0.9666370106761566,
+            0.9666370106761566
+          ],
+          "matched_work": true,
+          "same_output": true
+        },
+        {
+          "tg": [
+            15.548027833646323,
+            15.431413044108242
+          ],
+          "tg_ratio": 0.9924997053783423,
+          "prefill_time_ratio": 1.0163926162655885,
+          "ttft_ratio": 1.0160786731365843,
+          "acceptance": [
+            0.9666370106761566,
+            0.9666370106761566
+          ],
+          "matched_work": true,
+          "same_output": true
+        }
+      ],
+      "tg_geomean_ratio": 0.9995448203861336,
+      "strong_case_confirmed": true,
+      "repeatable_release_gain": false,
+      "sustained_70_release_all_samples": false,
+      "adopted": false
+    }
   }
 }

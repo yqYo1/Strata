@@ -13088,6 +13088,88 @@ evidence. Verify the admission path and retire V2 when its live consumer
 is removed. Keep the known-good stock fallback and measured V3 through
 that check.
 
+The release candidate is projected from measured V3 at `14b18afd7`.
+Its five engine files add one Linux/SYCL handoff selector and track
+successful grouped reads of the prepared mapping. The reader fixture
+checks absent, unused, cancelled, active and consumed cases. The
+default retains the existing mapping lifetime. The selected arm releases
+it only with the reader lease retired, after slot refill and before
+DFlash2 activation. A later request uses the ordinary direct reader.
+The original V3 recipe rebuilds all 139 objects and 11 executables, with
+no uncovered compiler inputs (`d651d4bb9`). The host planner and reader
+checks pass (`4341d50ea`). The same-build DFlash2 GPU fixture passes all
+16 cases with Level Zero tracing and no fresh Xe fault. The live diagnostic
+at `3917023f3` ran retain then release on the same executable in separate
+processes. Each prepared 20 GiB and processed two frozen 118,785-token prose
+requests. The checks covered mixed reads, release before DFlash2 activation
+and the exact mapping at request boundaries. Both processes closed normally
+with no fresh Xe fault. First requests matched all mixed-read counts,
+including 159,954 resident and 55,662 direct reads. The release marker
+followed prefill completion and preceded DFlash2 activation. The 20 GiB
+mapping was gone at the first request's end and stayed absent throughout
+the second, which used the ordinary direct reader. Minimum sampled
+available RAM was 13.35 GiB for retain and 13.44 GiB for release. Available
+RAM at the first release request's end was 34.07 GiB. Native swap stayed
+at zero. Diagnostic PP was 953.4/1,013.5 tok/s for retain and 946.5/965.4
+for release. These are single-process observations with host memory
+sampling. The exact closed receipt SHA-256 is
+`6991df38b39665a9bc7b6ff3b00a007adc6351213df7ad92aecafb9e1bdac98f`.
+
+The clean sustained comparison closes at `eed8e975cc663593f61f97bf3117a891aad816ee`.
+Each of the six independent processes reads 96,204 tokens and emits 3,195
+with thinking enabled. All accept 2,173 of 2,248 drafts. The exact outputs,
+PLE reads and verifier work match within each pair. All owners exit normally
+with verified model assets and no fresh Xe fault.
+
+| Pair | TG retain / release (tok/s) | TTFT retain / release (s) | Total retain / release (s) |
+| --- | ---: | ---: | ---: |
+| Retain then release | 15.484 / 15.557 | 101.703 / 101.933 | 306.653 / 305.983 |
+| Release then retain | 15.542 / 15.564 | 101.178 / 102.502 | 305.352 / 306.484 |
+| Retain then release | 15.548 / 15.431 | 100.568 / 102.185 | 304.740 / 307.917 |
+
+The paired release/retain TG geometric mean is 0.999545. Prefill-time and
+TTFT ratios are 1.011222 and 1.010458. The repeated TG gain gate fails.
+Keep V3 and direct I/O as the measured reference routes. The successful
+mapping release remains useful as memory-lifetime evidence in Git. It does
+not advance to weak-generation, full-context, RESTORE or agent adoption.
+At this code workload's existing output yield, the 70 tok/s target requires
+about 44.6 ms per verifier window versus about 202 ms observed. Use the
+separate [verified wall and expert service budgets](RESOURCE_PROFILING.md)
+to select an independent verifier change. Keep the first-use and warmed
+prefill comparisons separate.
+
+The original complete results and 1,333 source inputs are recoverable from
+the closed comparison and measured source `14b18afd7`. The pre-retirement
+audit checks every configured artifact, all 139 objects, 11 executable
+identities and the original compiler and link inputs. None of the four
+closed directories has a remaining executable or raw-output consumer.
+Retired the listed paths under the measurement lock and verified that only
+the sealed `record.json` files remain in those four roots. The 2,132 retired
+files total 343,217,202 bytes. The V3 and direct-I/O reference builds remain
+available. The inventory digest covers sorted paths relative to each campaign
+root, file sizes and SHA-256 values. The closed release-specific source and
+measurement controllers are recoverable from `eed8e975c`.
+
+| Campaign root | Paths | Files | Bytes | Inventory SHA-256 | Retained receipt SHA-256 |
+| --- | --- | ---: | ---: | --- | --- |
+| `dflash2-prefill-ple-prefix-release-native-v1` | `build`, `cache`, `host-fixture`, `owned`, `ownership.json`, `source`, `tmp` | 1540 | 224711041 | `12182ca6f54f994a7d4e676913e2c6b0a284af89884584fdb6d1b4140993404b` | `94628d3866a0ce7427fcf8bbb24957a68cd107d7dfa7b6ccc3c7c598c9cb4976` |
+| `dflash2-prefill-ple-prefix-release-trace-v1` | `taps` | 9 | 2445549 | `9a799187141a77765d5a4180d325bcf16e0d1323caf57dc9914af0de56241d44` | `133259e494b428c8a03fe7ef609a7117546f0913b4efdf3c8615f700be5c150f` |
+| `dflash2-prefill-ple-prefix-handoff-v1` | `0`, `1`, `corpus.txt`, `host` | 147 | 25714104 | `24b109d36b5a5ba37dd03e53927ce806747b42370f6100dfc9e7efa00204e720` | `6991df38b39665a9bc7b6ff3b00a007adc6351213df7ad92aecafb9e1bdac98f` |
+| `dflash2-prefill-ple-prefix-handoff-speed-v1` | `0`, `1`, `2`, `3`, `4`, `5`, `host` | 436 | 90346508 | `1d406c6f6d9bc9664331fd2af08eea5809e04c03dbe9325aee06195b9b398148` | `7ec0a43bc84ad6113dbaa80004b5b8f8a05528817ddd0a58b71bfd7ff80fe77f` |
+
+The retained-build reader validates V3 using the V2 receipt and Git's
+exact source and recipe. It recovered all 1,333 V2 source inputs at
+`afd9ea961`, verified the live compiler census and executable against
+`a59f168ca`, and checked V3 and its successor inputs with only the
+V2 `record.json` present. The V2 build receipt SHA-256 is
+`c1b12f59115c395f6f87cbb11df13b1f00b91fa223000345ac51ed36e71a3497`.
+The check passed with the evidence reachable from the pushed primary.
+The closed `build`, `cache`, `owned`, `ownership.json`, `source`
+and `tmp` paths have been retired.
+The 1,529 files total 224,302,270 bytes. The digest of sorted relative
+paths, sizes and file hashes is
+`637c7ff72c796a228e444898b2bcf12b2f3319502475c5f04fe76bd5083b62bf`.
+
 Keep `dflash2-prefill-ple-prefix-continuation-v3/record.json` for the
 handoff comparison. Its SHA-256 is
 `5e31c2c0605c2e6f19deaffd25710e68b57f78a491047f2b4fe71e32c3424711`.
