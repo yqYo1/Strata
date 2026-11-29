@@ -232,6 +232,38 @@ NaNs and negative scores alongside live scorer values, guards, all tail
 remainders and replay across changing extents. Faster completion needs
 measurement because the packed count adds integer operations.
 
+The packed two-bit selector comparison closes at `a780fc949`. The traced
+smoke and full checks preserve all selected IDs and guards at widths one
+through four, including the final physical extent and a full count in the
+highest packed field. Every process closes without a fresh Xe fault. All
+288 clean timing batches meet the duration and empty-clock gates. Candidate
+medians are lower in every process for each of the eight measured shapes.
+Ratios below are paired geometric means for completed graph wall time.
+
+| Width | 96K selector | 96K scorer + selector | 256K selector | 256K scorer + selector |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.6895 | 0.7951 | 0.6238 | 0.6348 |
+| 2 | 0.7692 | 0.7529 | 0.5958 | 0.6483 |
+| 3 | 0.6899 | 0.7415 | 0.5924 | 0.6739 |
+| 4 | 0.6620 | 0.7768 | 0.5995 | 0.6884 |
+
+Width four combined medians move from 0.6640 to 0.5198 ms at 96K and
+2.0694 to 1.4371 ms at 262,144 cells. A separate profiled run passes 160
+ordered device intervals. Its combined medians are 0.5909 to 0.4497 ms
+and 1.9940 to 1.3559 ms, respectively. The reverse width-one process adds
+first-capture time and would need 1,166 combined replays to amortize it at
+96K. Track setup, first-use, warmed generation and shape independently.
+
+The native projection `2bc5c88f4` applies the measured arithmetic to
+V3 at `a5af7bf61`, whose QSA sources match the measured stock fixture.
+The opt-in `STRATA_SYCL_DECODE_QSA_PACKED_TOPK=1` is read during DFlash2
+verifier initialization. The new entry is scoped to the decode phase,
+one to four queries and the physical 262,144-token allocation with the
+measured 2,051-ID capacity. Check finalized graph dispatch and numerical
+parity before a matched sustained comparison. Use the original V3 scorer,
+placement and direct PLE settings in both arms. The native build control
+pins the complete original translation set because class layouts change.
+
 The [decode scorer grid comparison](../bench/decode_qsa_score_grid.py)
 isolates the preceding score dispatch. At the 262,144-cell allocation,
 the existing scorer launches 65,538 workgroups per query. A 96,204-cell step
