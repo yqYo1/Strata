@@ -63,6 +63,12 @@ void qsa_block_scores_prefill(const float* pooled, const float* dead, const floa
                              const QsaShapes& s, float* scores, void* stream,
                              int64_t active_blocks = -1);
 
+/// Exact DFlash2 decode selection with two radix bits per scan. For one to
+/// four queries, a 262144-cell physical extent and the measured 2051-ID span.
+void qsa_block_topk_decode_packed(const float* scores, const int32_t* steps, int64_t nq,
+                                 int64_t max_blocks, int64_t cap, const QsaShapes& s,
+                                 int32_t* ids, void* stream);
+
 /// Dedicated layer-major long-prefill selector. Geometry, active-block bound,
 /// output and validation contracts match qsa_block_topk. This is the only SYCL
 /// entrypoint that reads STRATA_SYCL_SELECT_RADIX4 / STRATA_SYCL_SELECT_CYCLIC:

@@ -575,6 +575,12 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
         if (g.n_layers <= 0 || g.n_embd <= 0 || lb_ != 0 || (le_ >= 0 && le_ != g.n_layers)) {
             err = "verify taps: require the complete target on one device"; return false;
         }
+        // The DFlash2 owner is the only verifier that requests these taps.
+        const char* packed_topk = std::getenv("STRATA_SYCL_DECODE_QSA_PACKED_TOPK");
+        if (packed_topk && std::strcmp(packed_topk, "0") != 0 && std::strcmp(packed_topk, "1") != 0) {
+            err = "verify: STRATA_SYCL_DECODE_QSA_PACKED_TOPK must be 0 or 1"; return false;
+        }
+        decode_qsa_packed_topk_ = packed_topk && packed_topk[0] == '1';
         tap_slot_.assign(size_t(g.n_layers), -1);
         for (size_t slot = 0; slot < tap_req_.size(); ++slot) {
             const int layer = tap_req_[slot];
@@ -915,6 +921,7 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
 #ifdef STRATA_ENABLE_SYCL
     auto& graph_window = window_graphs_.at(input, T);
     graph_window.kv_scalar_calls = graph_window.kv_coalesced_calls = 0;
+    graph_window.qsa_reference_selects = graph_window.qsa_packed_selects = 0;
     graph_window.q6_reference_calls = graph_window.q6_columns_calls =
         graph_window.q6_centered_calls = graph_window.q6_native_half_calls = 0;
     graph_window.q6_dpas_head_calls = 0;
@@ -1260,8 +1267,20 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
                 stamp(l, 10, grp);
                 qsa_block_scores(st.idx_pooled, st.idx_dead, qidx_ + tb * IQ * ID, step_ + tb * kStepCount, n, max_blocks_,
                                  s, scores_ + (size_t) tb * max_blocks_, cs);
-                qsa_block_topk(scores_ + (size_t) tb * max_blocks_, step_ + tb * kStepCount, n, max_blocks_, cap_, s,
-                               sel_ + (size_t) tb * cap_, cs);
+#ifdef STRATA_ENABLE_SYCL
+                if (decode_verify_qsa_packed_topk(decode_qsa_packed_topk_, input, n, max_blocks_, cap_)) {
+                    qsa_block_topk_decode_packed(scores_ + (size_t) tb * max_blocks_, step_ + tb * kStepCount,
+                        n, max_blocks_, cap_, s, sel_ + (size_t) tb * cap_, cs);
+                    ++graph_window.qsa_packed_selects;
+                } else
+#endif
+                {
+                    qsa_block_topk(scores_ + (size_t) tb * max_blocks_, step_ + tb * kStepCount, n, max_blocks_, cap_, s,
+                                   sel_ + (size_t) tb * cap_, cs);
+#ifdef STRATA_ENABLE_SYCL
+                    ++graph_window.qsa_reference_selects;
+#endif
+                }
                 stamp(l, 11, grp);
                 // KV streaming: the n selections' blocks resident (device-side, inside the graph)
 #ifdef STRATA_ENABLE_SYCL
@@ -1694,6 +1713,11 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
                  input == VerifyInput::prompt ? "prompt" : "decode", T,
                  static_cast<unsigned long long>(window.q6_reference_calls),
                  static_cast<unsigned long long>(window.q6_columns_calls));
+    if (!tap_req_.empty())
+        std::fprintf(stderr, "strata verify QSA_TOPK: phase=%s tokens=%d reference_calls=%llu packed_calls=%llu\n",
+                     input == VerifyInput::prompt ? "prompt" : "decode", T,
+                     static_cast<unsigned long long>(window.qsa_reference_selects),
+                     static_cast<unsigned long long>(window.qsa_packed_selects));
     std::fprintf(stderr, "strata verify KV_PLAN: phase=%s tokens=%d enabled=%d scalar_calls=%llu coalesced_calls=%llu\n",
                  input == VerifyInput::prompt ? "prompt" : "decode", T, int(decode_kv_coalesced_),
                  static_cast<unsigned long long>(window.kv_scalar_calls),

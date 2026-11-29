@@ -163,6 +163,10 @@ sycl::event submit_topk(sycl::queue &queue, const float *scores,
         const auto st = steps + qi * kStepCount;
         const int64_t n = st[kStepNKv], nb = st[kStepNBid],
                       width = st[kStepWidth];
+        if constexpr (Mapping == 3) {
+          if (n > 262'144)
+            return;
+        }
         if (n < 0 || nb != n / 4 || nb >= launched || width < 0 ||
             width > cap || width > n)
           return;
@@ -180,7 +184,36 @@ sycl::event submit_topk(sycl::queue &queue, const float *scores,
                       hi = sycl::min(nb + 1, lo + chunk);
         auto weight = [=](int64_t b) { return b < nb ? 4 : int(n % 4); };
         uint32_t threshold = 0;
-        if constexpr (Mapping == 1) {
+        if constexpr (Mapping == 3) {
+          uint32_t prefix = 0;
+          int rank = int(width);
+          constexpr int field_bits = 19;
+          constexpr uint64_t field_mask = (uint64_t(1) << field_bits) - 1;
+          static_assert(262'144 <= field_mask && 3 * field_bits <= 64);
+          // Group sums count disjoint cells. No field can carry into another.
+          // Digit zero is the remaining rank after the three higher buckets.
+          for (int shift = 30; shift >= 0; shift -= 2) {
+            uint64_t counts = 0;
+            for (int64_t b = lo; b < hi; ++b) {
+              const uint32_t key = order(sc[b]);
+              if ((key & prefix) != threshold)
+                continue;
+              const uint32_t digit = (key >> shift) & 3u;
+              if (digit)
+                counts += uint64_t(weight(b)) << (field_bits * (digit - 1));
+            }
+            counts = sycl::reduce_over_group(it.get_group(), counts, sycl::plus<uint64_t>());
+            uint32_t digit = 3;
+            for (; digit > 0; --digit) {
+              const int count = int((counts >> (field_bits * (digit - 1))) & field_mask);
+              if (rank <= count)
+                break;
+              rank -= count;
+            }
+            threshold |= digit << shift;
+            prefix |= 3u << shift;
+          }
+        } else if constexpr (Mapping == 1) {
           // Rank is in cells, including the partial final block. All counts
           // are subsets of nonnegative int32 n, hence fit int without adding
           // a physical-context restriction to the existing API.
@@ -354,6 +387,16 @@ void qsa_block_topk(const float *scores, const int32_t *steps, int64_t nq,
   const int64_t launched = validate_topk(scores, steps, nq, blocks, cap, s, ids, active);
   auto &queue = queue_for(stream);
   const auto event = submit_topk<0>(queue, scores, steps, nq, blocks, cap, ids, launched);
+  finish(stream, event);
+}
+void qsa_block_topk_decode_packed(const float *scores, const int32_t *steps,
+                                  int64_t nq, int64_t blocks, int64_t cap,
+                                  const QsaShapes &s, int32_t *ids, void *stream) {
+  if (nq < 1 || nq > 4 || blocks != 262'144 / 4 + 2 || cap != 2051)
+    throw std::invalid_argument("invalid packed decode QSA selector geometry");
+  const int64_t launched = validate_topk(scores, steps, nq, blocks, cap, s, ids, -1);
+  auto &queue = queue_for(stream);
+  const auto event = submit_topk<3>(queue, scores, steps, nq, blocks, cap, ids, launched);
   finish(stream, event);
 }
 void qsa_block_topk_prefill(const float *scores, const int32_t *steps, int64_t nq,

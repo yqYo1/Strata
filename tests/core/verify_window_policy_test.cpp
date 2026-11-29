@@ -19,6 +19,20 @@ static void need(bool ok, const char* message) {
 }
 
 int main() try {
+    using strata::core::decode_verify_qsa_packed_topk;
+    constexpr int64_t blocks = 262'144 / 4 + 2;
+    for (int width = 0; width <= 8; ++width) {
+        need(decode_verify_qsa_packed_topk(true, VerifyInput::decode, width, blocks, 2051)
+                 == (width >= 1 && width <= 4),
+             "packed QSA selector escaped measured decode widths");
+        need(!decode_verify_qsa_packed_topk(true, VerifyInput::prompt, width, blocks, 2051) &&
+                 !decode_verify_qsa_packed_topk(false, VerifyInput::decode, width, blocks, 2051),
+             "packed QSA selector escaped its opt-in decode scope");
+    }
+    need(!decode_verify_qsa_packed_topk(true, VerifyInput::decode, 4, blocks - 1, 2051) &&
+             !decode_verify_qsa_packed_topk(true, VerifyInput::decode, 4, blocks + 1, 2051) &&
+             !decode_verify_qsa_packed_topk(true, VerifyInput::decode, 4, blocks, 2052),
+         "packed QSA selector escaped the measured context and selection geometry");
     // The measured KV set must stay separate from prompt, non-streamed or
     // differently sized caches, and every unmeasured target width.
     const strata::core::VerifyKvShape kv{4,65536,5120,4,2,256,2051,true};
