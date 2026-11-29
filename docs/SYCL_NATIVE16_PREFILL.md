@@ -11586,6 +11586,23 @@ and counts calls near the clock or request boundaries separately. Use the
 paired warmed observer-cost gate before using the attribution to choose an
 optimization. The model check has a finite 768 MiB trace-file cap.
 
+The first control and host-observed processes completed with matching work,
+quiet validation and no fresh Xe fault. At 118,785 inputs their first/subsequent
+prefill intervals were 131.718/120.551 s and 131.876/121.113 s. Client TTFT was
+131.981/120.807 s and 132.263/121.413 s respectively. The final independent
+control is part of the observer-cost decision.
+
+Of the 74 observed `zeModuleCreate` calls, 41 precede the first long request
+and cover 35.318 s. The other 33 are wholly inside its first-output window
+and cover 5.672 s, all on the native main thread. The longest starts 13.889 s
+after the client request and lasts 3.616 s. The three longest cover 4.664 s.
+The second request and the boundary-uncertain region contain zero module
+creates. These are API wall intervals. The timeline does not identify module
+input format, cache outcomes or driver compilation time. Crediting the entire
+5.672 s as savings at unchanged remaining work would give about 941 tok/s on
+this sample, with roughly 7.42 s still to recover for 1,000 tok/s. After the
+bracketing control, localize the longest call before choosing an AOT change.
+
 The measured environment selects `libze_intel_gpu.so.1.17.39758` from
 `libze-intel-gpu1` package `26.35.39758.17-1~24.04~ppa1` via
 `ZE_ENABLE_ALT_DRIVERS`. Its provider manifest also pins the local IGC
