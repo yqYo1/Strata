@@ -813057,9 +813057,9 @@
       "sha256": "1d1fffc5236402dd4600c674a6692f067ed4d33329e37ce8d7561613f6d925f0"
     },
     "previous_host_refusal_sha256": "d12495959981cc06426293d092cf12264f91afd56002698d4440f2e662bca3d8",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "a109e9930d146d632baf70242f44d227bc51175e",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -813126,6 +813126,16 @@
       "acceptance": "Verify matched work and ownership. Compare both request clocks to the two closed historical controls on the same route. Keep the 10% warmed screen and descriptive first-use ratios. This diagnostic does not select or qualify an optimization.",
       "stop": "Preserve the first work, ownership, fault, clock, trace-loss or output-budget failure. A complete diagnostic or a module API interval does not qualify a speedup."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 822,
       "sha256": "8e2f41359e6a57f0ebb9c30e5784b9404eb341a4b4b5ffccd8fcd3311f72799f"
