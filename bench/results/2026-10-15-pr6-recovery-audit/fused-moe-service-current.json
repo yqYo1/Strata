@@ -793027,6 +793027,632 @@
         "passed": true,
         "arm": "clean",
         "dedicated_cache_rows": 0
+      },
+      {
+        "index": 1,
+        "read": 118785,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": false,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-slot-wait-native-v1/build/strata",
+          "sha256": "75c009810d0f3502d1e02d61d0461accca1bc5d4ac5a987af260fab5261aed5b",
+          "bytes": 26774600
+        },
+        "native_source_commit": "7b90bbaee920edf8b2f881bddd064037078dbdae",
+        "native_identity": {
+          "pid": 2871222,
+          "start_ticks": 426308847,
+          "sid": 2871151
+        },
+        "request_routes_checked_before_continue": 3,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 2871222,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "slot_wait": {
+              "read_tokens": 118785,
+              "chunks": 15,
+              "blocked_publisher_chunks": 0,
+              "publisher_wait_ns": 0,
+              "caller_exposed_ns": 17227881863,
+              "upload_retirement_wait_ns": 110638,
+              "publisher_wait_with_unissued_work_ns": 0,
+              "publisher_wait_with_buffered_completions_ns": 0,
+              "matched_lease_retirement_overlap_ns": 0,
+              "publisher_caller_wait_overlap_ns": 0,
+              "per_chunk": [
+                {
+                  "offset": 0,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 2550307609,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 149535,
+                  "next_read_chunk": 1
+                },
+                {
+                  "offset": 8192,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 3485600557,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 105661,
+                  "next_read_chunk": 2
+                },
+                {
+                  "offset": 16384,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 3557920834,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 72185,
+                  "next_read_chunk": 3
+                },
+                {
+                  "offset": 24576,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 1954810817,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 54792,
+                  "next_read_chunk": 4
+                },
+                {
+                  "offset": 32768,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 1555760613,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 41068,
+                  "next_read_chunk": 5
+                },
+                {
+                  "offset": 40960,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 1540257219,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 27223,
+                  "next_read_chunk": 6
+                },
+                {
+                  "offset": 49152,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 1042481145,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 17895,
+                  "next_read_chunk": 7
+                },
+                {
+                  "offset": 57344,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 642191774,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 11923,
+                  "next_read_chunk": 8
+                },
+                {
+                  "offset": 65536,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 418747672,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 7767,
+                  "next_read_chunk": 9
+                },
+                {
+                  "offset": 73728,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 188909436,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 5573,
+                  "next_read_chunk": 10
+                },
+                {
+                  "offset": 81920,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 92358714,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 4195,
+                  "next_read_chunk": 11
+                },
+                {
+                  "offset": 90112,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 131808960,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 2460,
+                  "next_read_chunk": 12
+                },
+                {
+                  "offset": 98304,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 53900042,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 1411,
+                  "next_read_chunk": 13
+                },
+                {
+                  "offset": 106496,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 12825559,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 648,
+                  "next_read_chunk": 14
+                },
+                {
+                  "offset": 114688,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 912,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 0,
+                  "next_read_chunk": -1
+                }
+              ]
+            },
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              12,
+              17
+            ],
+            "bank_upload_bytes": 49896832000,
+            "read_jobs": 215616,
+            "requested_read_bytes": 16837029888,
+            "returned_read_bytes": 16837029888
+          },
+          {
+            "slot_wait": {
+              "read_tokens": 118785,
+              "chunks": 15,
+              "blocked_publisher_chunks": 6,
+              "publisher_wait_ns": 380206998,
+              "caller_exposed_ns": 5530419807,
+              "upload_retirement_wait_ns": 105429,
+              "publisher_wait_with_unissued_work_ns": 312705867,
+              "publisher_wait_with_buffered_completions_ns": 0,
+              "matched_lease_retirement_overlap_ns": 35708,
+              "publisher_caller_wait_overlap_ns": 3818,
+              "per_chunk": [
+                {
+                  "offset": 0,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 1071030773,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 58486,
+                  "next_read_chunk": 1
+                },
+                {
+                  "offset": 8192,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 1651277657,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 38338,
+                  "next_read_chunk": 2
+                },
+                {
+                  "offset": 16384,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 1290337287,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 22439,
+                  "next_read_chunk": 3
+                },
+                {
+                  "offset": 24576,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 619479807,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 14397,
+                  "next_read_chunk": 4
+                },
+                {
+                  "offset": 32768,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 427513187,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 8615,
+                  "next_read_chunk": 5
+                },
+                {
+                  "offset": 40960,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 340659451,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 3807,
+                  "next_read_chunk": 6
+                },
+                {
+                  "offset": 49152,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 128678138,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 1359,
+                  "next_read_chunk": 7
+                },
+                {
+                  "offset": 57344,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 1438687,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 419,
+                  "next_read_chunk": 8
+                },
+                {
+                  "offset": 65536,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 531,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 131,
+                  "next_read_chunk": 9
+                },
+                {
+                  "offset": 73728,
+                  "publisher_wait_ns": 33617525,
+                  "caller_exposed_ns": 271,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 44,
+                  "next_read_chunk": 10
+                },
+                {
+                  "offset": 81920,
+                  "publisher_wait_ns": 69497940,
+                  "caller_exposed_ns": 742,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 26,
+                  "next_read_chunk": 11
+                },
+                {
+                  "offset": 90112,
+                  "publisher_wait_ns": 68519798,
+                  "caller_exposed_ns": 932,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 17,
+                  "next_read_chunk": 14
+                },
+                {
+                  "offset": 98304,
+                  "publisher_wait_ns": 72652477,
+                  "caller_exposed_ns": 681,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 17,
+                  "next_read_chunk": 14
+                },
+                {
+                  "offset": 106496,
+                  "publisher_wait_ns": 68418127,
+                  "caller_exposed_ns": 661,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 17,
+                  "next_read_chunk": 14
+                },
+                {
+                  "offset": 114688,
+                  "publisher_wait_ns": 67501131,
+                  "caller_exposed_ns": 1002,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 0,
+                  "next_read_chunk": -1
+                }
+              ]
+            },
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              16,
+              18
+            ],
+            "bank_upload_bytes": 49898444800,
+            "read_jobs": 86721,
+            "requested_read_bytes": 1347936256,
+            "returned_read_bytes": 1347936256
+          },
+          {
+            "slot_wait": {
+              "read_tokens": 118785,
+              "chunks": 15,
+              "blocked_publisher_chunks": 1,
+              "publisher_wait_ns": 631910487,
+              "caller_exposed_ns": 6894093235,
+              "upload_retirement_wait_ns": 102771,
+              "publisher_wait_with_unissued_work_ns": 631910487,
+              "publisher_wait_with_buffered_completions_ns": 0,
+              "matched_lease_retirement_overlap_ns": 5230,
+              "publisher_caller_wait_overlap_ns": 721,
+              "per_chunk": [
+                {
+                  "offset": 0,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 721,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 82956,
+                  "next_read_chunk": 1
+                },
+                {
+                  "offset": 8192,
+                  "publisher_wait_ns": 631910487,
+                  "caller_exposed_ns": 421,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 76135,
+                  "next_read_chunk": 2
+                },
+                {
+                  "offset": 16384,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 767821104,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 65810,
+                  "next_read_chunk": 3
+                },
+                {
+                  "offset": 24576,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 669436083,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 57190,
+                  "next_read_chunk": 4
+                },
+                {
+                  "offset": 32768,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 747401108,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 47797,
+                  "next_read_chunk": 5
+                },
+                {
+                  "offset": 40960,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 1110050382,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 35265,
+                  "next_read_chunk": 6
+                },
+                {
+                  "offset": 49152,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 1217824108,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 24417,
+                  "next_read_chunk": 7
+                },
+                {
+                  "offset": 57344,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 927475199,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 16047,
+                  "next_read_chunk": 8
+                },
+                {
+                  "offset": 65536,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 688809483,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 9714,
+                  "next_read_chunk": 9
+                },
+                {
+                  "offset": 73728,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 370316085,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 6260,
+                  "next_read_chunk": 10
+                },
+                {
+                  "offset": 81920,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 167065192,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 4194,
+                  "next_read_chunk": 11
+                },
+                {
+                  "offset": 90112,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 177246726,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 2078,
+                  "next_read_chunk": 12
+                },
+                {
+                  "offset": 98304,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 50645802,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 956,
+                  "next_read_chunk": 13
+                },
+                {
+                  "offset": 106496,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 360,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 370,
+                  "next_read_chunk": 14
+                },
+                {
+                  "offset": 114688,
+                  "publisher_wait_ns": 0,
+                  "caller_exposed_ns": 461,
+                  "software_pending": 0,
+                  "returned_unscattered": 0,
+                  "free_slots": 256,
+                  "unissued_reads": 0,
+                  "next_read_chunk": -1
+                }
+              ]
+            },
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              15,
+              17
+            ],
+            "bank_upload_bytes": 49871436800,
+            "read_jobs": 86753,
+            "requested_read_bytes": 1356795904,
+            "returned_read_bytes": 1356795904
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 139860.6,
+            "prompt_tps": 849.3,
+            "ttft_s": 140.168,
+            "total_s": 142.569,
+            "generated_tokens": 24,
+            "request_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+            "drafts_offered": 17,
+            "drafts_accepted": 12,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 122233.7,
+            "prompt_tps": 971.8,
+            "ttft_s": 122.467,
+            "total_s": 124.384,
+            "generated_tokens": 24,
+            "request_sha256": "fe36c44e5fd159a084612f94685c54a2c1ffef31dbc1a613f62732a779fb4608",
+            "drafts_offered": 18,
+            "drafts_accepted": 16,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 123684.2,
+            "prompt_tps": 960.4,
+            "ttft_s": 123.971,
+            "total_s": 125.867,
+            "generated_tokens": 24,
+            "request_sha256": "8cbe292463fd8403c38c605952d2f6f527e9a642cc70d625d6ebf64093a5749e",
+            "drafts_offered": 17,
+            "drafts_accepted": 15,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 122958.95,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "observed",
+        "dedicated_cache_rows": 0
       }
     ],
     "budgets": {
