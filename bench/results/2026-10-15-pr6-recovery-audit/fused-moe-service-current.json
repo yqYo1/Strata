@@ -800830,13 +800830,19 @@
       "bytes": 26786472
     },
     "base_build_sha256": "6dfdc10bd455f1ace91215e4c59a2d3d0072ef0f0327f70a77c1702f1b94b2d1",
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Same retained DFlash2 source with the 12288-cell KV trial and fixture.",
     "retention": "Keep through the bounded KV check and its subsequent native model gate.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-small-kv-build-v1/build/CMakeCache.txt": "d7a17e2715cdf627cac718d09b5e22a8a73efffec16c82b84af0712d42fed4e4",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-small-kv-build-v1/build/build.ninja": "82547e10d821cfc735e775d79073381681571144fe99e3c352b17e9d871bd148",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-small-kv-build-v1/build/compile_commands.json": "34536e551158cf8dec720040e30845efaf9a420d700c3b3915204d9fdbd32f34",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-small-kv-build-v1/build/CMakeFiles/rules.ninja": "599158ee3e001bc2bab90cf2e3a9f60c45f0edec6800196ec68a7d21eaa10690"
+    },
     "controller_sources": {
       "files": 545,
       "sha256": "0474c15dde039ef9487aff468d2fe8b3483d2911f82b6640fbd0ad47004cb8b5"

@@ -1069,13 +1069,22 @@ V3 compiler, dependencies and recipe, adding the same-build KV fixture.
 The first [syntax check](../bench/dflash2_candidate_sycl_syntax.py),
 at controller `a17905e15` on source `08f852e85`, passed both generator
 units (809 and 810 verified inputs) and the layer unit (726 inputs) on the
-earlier stock projection. V3 needs a coherent build and a fresh fixture run.
-Retain V3 as the validation and speed reference. The stock `968e71988`
-executable has a separate pending no-observer route-census comparison
-at `ec8e42013`. This isolated small-KV build is a temporary third generation.
-Retire it after the capacity and sustained route comparison or the first
-unresolved validation failure. Review the stock consumer independently at
-the route-census boundary.
+earlier stock projection. The V3-based candidate configured successfully
+from the 1,333-file source inventory. It still needs a coherent compile
+and a fresh fixture run.
+
+The pre-compile inventory found three existing engine generations. Retain
+V3 for validation and speed comparison, and retain stock `968e71988` for
+the pending no-observer route-census comparison at `ec8e42013`. The
+`be65a4811` whole-window build also remains. The archived V2 reader uses a
+sealed receipt, while the original V2 build controller still calls the
+whole-window build checker. Before compiling the small-KV candidate,
+verify which current qualification readers require that executable,
+recover its exact source and recipe, and retire the whole-window generation
+if those readers can use its committed evidence. Keep the small-KV
+configuration while resolving that check. Retire its eventual executable
+after the capacity and sustained comparison or the first unresolved
+validation failure.
 The fixture failed because `qsa_block_topk` had no visible declaration.
 The correction in `4fd969361` includes the declaring header. The retry at
 `56e6d5f53` passes all four units with no diagnostic: the two generator
