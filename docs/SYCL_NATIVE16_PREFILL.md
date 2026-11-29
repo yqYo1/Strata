@@ -12516,6 +12516,20 @@ input length and a single corpus. Set `--prompt-cache 0` and
 zero native KV reuse on each request. Record PLE cache state and waits
 separately from the remaining prefill and client TTFT.
 
+For a file-only PLE replay, recover the measured technical-prose body with
+[`ple_replay_spans.py`](../bench/sycl/ple_replay_spans.py) and its pinned
+tokenizer. The host helper links the production n-gram hash and record
+planner. It exports at most 16 spans per chunk with an empty PLE row cache.
+Compare its request and byte counts with the native observation before
+choosing a replay. Use the file's measured identity and the same spans for
+every storage arm.
+
+```sh
+/usr/bin/g++ -std=c++20 -O2 -Iinclude -ffunction-sections -fdata-sections \
+  -Wl,--gc-sections bench/sycl/ple_replay_spans.cpp src/kernels/ngram.cpp \
+  -o "$replay_dir/ple_replay_spans"
+```
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.
