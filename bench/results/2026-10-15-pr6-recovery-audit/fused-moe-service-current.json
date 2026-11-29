@@ -803547,6 +803547,1680 @@
           0.5896429648823884
         ]
       }
-    ]
+    ],
+    "profile": {
+      "stage": "profile",
+      "mode": "profile",
+      "command": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-qsa-topk-packed-v1/fixture-build/decode_qsa_topk_packed",
+        "profile"
+      ],
+      "environment_sha256": "4d361700650f190e7966b47cee2ce4df039227637c82e0cf5226080c065d6368",
+      "ownership_closed": true,
+      "providers": {
+        "initialized_ELFs": 33,
+        "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+        "required_providers_verified": true,
+        "source": "glibc constructors;not speed or hardware utilization"
+      },
+      "setup_ms": {
+        "1": [
+          305.304892,
+          132.110129,
+          153.13236,
+          0.50482
+        ],
+        "2": [
+          0.054272,
+          0.016812,
+          0.022332,
+          0.014818
+        ],
+        "3": [
+          0.052208,
+          0.016121,
+          0.022011,
+          0.016201
+        ],
+        "4": [
+          0.065343,
+          0.02083,
+          0.025498,
+          0.018184
+        ]
+      },
+      "device_samples": [
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 0,
+          "replay": 0,
+          "arm": 0,
+          "ns": 885937,
+          "tick_ns": 52,
+          "wall_ms": 0.971179
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 0,
+          "replay": 0,
+          "arm": 1,
+          "ns": 562708,
+          "tick_ns": 52,
+          "wall_ms": 0.650045
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 0,
+          "replay": 1,
+          "arm": 1,
+          "ns": 562396,
+          "tick_ns": 52,
+          "wall_ms": 0.645205
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 0,
+          "replay": 1,
+          "arm": 0,
+          "ns": 885521,
+          "tick_ns": 52,
+          "wall_ms": 0.9717
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 0,
+          "replay": 2,
+          "arm": 0,
+          "ns": 885625,
+          "tick_ns": 52,
+          "wall_ms": 0.970798
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 0,
+          "replay": 2,
+          "arm": 1,
+          "ns": 563020,
+          "tick_ns": 52,
+          "wall_ms": 0.650475
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 0,
+          "replay": 3,
+          "arm": 1,
+          "ns": 563021,
+          "tick_ns": 52,
+          "wall_ms": 0.644804
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 0,
+          "replay": 3,
+          "arm": 0,
+          "ns": 885937,
+          "tick_ns": 52,
+          "wall_ms": 0.972481
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 0,
+          "replay": 4,
+          "arm": 0,
+          "ns": 885938,
+          "tick_ns": 52,
+          "wall_ms": 0.970799
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 0,
+          "replay": 4,
+          "arm": 1,
+          "ns": 562708,
+          "tick_ns": 52,
+          "wall_ms": 0.649403
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 1,
+          "replay": 0,
+          "arm": 0,
+          "ns": 1004375,
+          "tick_ns": 52,
+          "wall_ms": 1.091286
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 1,
+          "replay": 0,
+          "arm": 1,
+          "ns": 681771,
+          "tick_ns": 52,
+          "wall_ms": 0.765932
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 1,
+          "replay": 1,
+          "arm": 1,
+          "ns": 681250,
+          "tick_ns": 52,
+          "wall_ms": 0.763548
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 1,
+          "replay": 1,
+          "arm": 0,
+          "ns": 918854,
+          "tick_ns": 52,
+          "wall_ms": 1.008529
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 1,
+          "replay": 2,
+          "arm": 0,
+          "ns": 893542,
+          "tick_ns": 52,
+          "wall_ms": 0.975648
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 1,
+          "replay": 2,
+          "arm": 1,
+          "ns": 605938,
+          "tick_ns": 52,
+          "wall_ms": 0.68504
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 1,
+          "replay": 3,
+          "arm": 1,
+          "ns": 605521,
+          "tick_ns": 52,
+          "wall_ms": 0.688978
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 1,
+          "replay": 3,
+          "arm": 0,
+          "ns": 893125,
+          "tick_ns": 52,
+          "wall_ms": 0.972031
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 1,
+          "replay": 4,
+          "arm": 0,
+          "ns": 892813,
+          "tick_ns": 52,
+          "wall_ms": 0.977021
+        },
+        {
+          "width": 1,
+          "context": 96204,
+          "stage": 1,
+          "replay": 4,
+          "arm": 1,
+          "ns": 605938,
+          "tick_ns": 52,
+          "wall_ms": 0.68471
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 0,
+          "replay": 0,
+          "arm": 0,
+          "ns": 1586354,
+          "tick_ns": 52,
+          "wall_ms": 1.650829
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 0,
+          "replay": 0,
+          "arm": 1,
+          "ns": 926250,
+          "tick_ns": 52,
+          "wall_ms": 0.993772
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 0,
+          "replay": 1,
+          "arm": 1,
+          "ns": 926458,
+          "tick_ns": 52,
+          "wall_ms": 0.995384
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 0,
+          "replay": 1,
+          "arm": 0,
+          "ns": 1586875,
+          "tick_ns": 52,
+          "wall_ms": 1.655698
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 0,
+          "replay": 2,
+          "arm": 0,
+          "ns": 1586667,
+          "tick_ns": 52,
+          "wall_ms": 1.653504
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 0,
+          "replay": 2,
+          "arm": 1,
+          "ns": 926354,
+          "tick_ns": 52,
+          "wall_ms": 0.995385
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 0,
+          "replay": 3,
+          "arm": 1,
+          "ns": 926458,
+          "tick_ns": 52,
+          "wall_ms": 0.996577
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 0,
+          "replay": 3,
+          "arm": 0,
+          "ns": 1586666,
+          "tick_ns": 52,
+          "wall_ms": 1.65673
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 0,
+          "replay": 4,
+          "arm": 0,
+          "ns": 1586562,
+          "tick_ns": 52,
+          "wall_ms": 1.66163
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 0,
+          "replay": 4,
+          "arm": 1,
+          "ns": 926250,
+          "tick_ns": 52,
+          "wall_ms": 0.992419
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 1,
+          "replay": 0,
+          "arm": 0,
+          "ns": 1710729,
+          "tick_ns": 52,
+          "wall_ms": 1.776236
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 1,
+          "replay": 0,
+          "arm": 1,
+          "ns": 1056666,
+          "tick_ns": 52,
+          "wall_ms": 1.122003
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 1,
+          "replay": 1,
+          "arm": 1,
+          "ns": 1057396,
+          "tick_ns": 52,
+          "wall_ms": 1.122033
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 1,
+          "replay": 1,
+          "arm": 0,
+          "ns": 1711458,
+          "tick_ns": 52,
+          "wall_ms": 1.777087
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 1,
+          "replay": 2,
+          "arm": 0,
+          "ns": 1713229,
+          "tick_ns": 52,
+          "wall_ms": 1.776625
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 1,
+          "replay": 2,
+          "arm": 1,
+          "ns": 1056355,
+          "tick_ns": 52,
+          "wall_ms": 1.123366
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 1,
+          "replay": 3,
+          "arm": 1,
+          "ns": 1056562,
+          "tick_ns": 52,
+          "wall_ms": 1.12073
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 1,
+          "replay": 3,
+          "arm": 0,
+          "ns": 1712604,
+          "tick_ns": 52,
+          "wall_ms": 1.77872
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 1,
+          "replay": 4,
+          "arm": 0,
+          "ns": 1713541,
+          "tick_ns": 52,
+          "wall_ms": 1.778129
+        },
+        {
+          "width": 1,
+          "context": 262144,
+          "stage": 1,
+          "replay": 4,
+          "arm": 1,
+          "ns": 1055833,
+          "tick_ns": 52,
+          "wall_ms": 1.120802
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 0,
+          "replay": 0,
+          "arm": 0,
+          "ns": 387187,
+          "tick_ns": 52,
+          "wall_ms": 0.4514
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 0,
+          "replay": 0,
+          "arm": 1,
+          "ns": 246041,
+          "tick_ns": 52,
+          "wall_ms": 0.316055
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 0,
+          "replay": 1,
+          "arm": 1,
+          "ns": 245937,
+          "tick_ns": 52,
+          "wall_ms": 0.307268
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 0,
+          "replay": 1,
+          "arm": 0,
+          "ns": 387083,
+          "tick_ns": 52,
+          "wall_ms": 0.449968
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 0,
+          "replay": 2,
+          "arm": 0,
+          "ns": 387083,
+          "tick_ns": 52,
+          "wall_ms": 0.45131
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 0,
+          "replay": 2,
+          "arm": 1,
+          "ns": 245937,
+          "tick_ns": 52,
+          "wall_ms": 0.30813
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 0,
+          "replay": 3,
+          "arm": 1,
+          "ns": 245937,
+          "tick_ns": 52,
+          "wall_ms": 0.307299
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 0,
+          "replay": 3,
+          "arm": 0,
+          "ns": 387187,
+          "tick_ns": 52,
+          "wall_ms": 0.450428
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 0,
+          "replay": 4,
+          "arm": 0,
+          "ns": 387083,
+          "tick_ns": 52,
+          "wall_ms": 0.447924
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 0,
+          "replay": 4,
+          "arm": 1,
+          "ns": 245833,
+          "tick_ns": 52,
+          "wall_ms": 0.308
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 1,
+          "replay": 0,
+          "arm": 0,
+          "ns": 489896,
+          "tick_ns": 52,
+          "wall_ms": 0.554224
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 1,
+          "replay": 0,
+          "arm": 1,
+          "ns": 348229,
+          "tick_ns": 52,
+          "wall_ms": 0.413589
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 1,
+          "replay": 1,
+          "arm": 1,
+          "ns": 348125,
+          "tick_ns": 52,
+          "wall_ms": 0.409842
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 1,
+          "replay": 1,
+          "arm": 0,
+          "ns": 489896,
+          "tick_ns": 52,
+          "wall_ms": 0.549034
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 1,
+          "replay": 2,
+          "arm": 0,
+          "ns": 489688,
+          "tick_ns": 52,
+          "wall_ms": 0.554815
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 1,
+          "replay": 2,
+          "arm": 1,
+          "ns": 348229,
+          "tick_ns": 52,
+          "wall_ms": 0.411595
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 1,
+          "replay": 3,
+          "arm": 1,
+          "ns": 348229,
+          "tick_ns": 52,
+          "wall_ms": 0.410874
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 1,
+          "replay": 3,
+          "arm": 0,
+          "ns": 489687,
+          "tick_ns": 52,
+          "wall_ms": 0.552109
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 1,
+          "replay": 4,
+          "arm": 0,
+          "ns": 489583,
+          "tick_ns": 52,
+          "wall_ms": 0.55181
+        },
+        {
+          "width": 2,
+          "context": 96204,
+          "stage": 1,
+          "replay": 4,
+          "arm": 1,
+          "ns": 348333,
+          "tick_ns": 52,
+          "wall_ms": 0.417225
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 0,
+          "replay": 0,
+          "arm": 0,
+          "ns": 1548645,
+          "tick_ns": 52,
+          "wall_ms": 1.610954
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 0,
+          "replay": 0,
+          "arm": 1,
+          "ns": 908542,
+          "tick_ns": 52,
+          "wall_ms": 0.970639
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 0,
+          "replay": 1,
+          "arm": 1,
+          "ns": 908333,
+          "tick_ns": 52,
+          "wall_ms": 0.973273
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 0,
+          "replay": 1,
+          "arm": 0,
+          "ns": 1548646,
+          "tick_ns": 52,
+          "wall_ms": 1.613038
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 0,
+          "replay": 2,
+          "arm": 0,
+          "ns": 1548437,
+          "tick_ns": 52,
+          "wall_ms": 1.616635
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 0,
+          "replay": 2,
+          "arm": 1,
+          "ns": 908125,
+          "tick_ns": 52,
+          "wall_ms": 0.975497
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 0,
+          "replay": 3,
+          "arm": 1,
+          "ns": 908438,
+          "tick_ns": 52,
+          "wall_ms": 0.975367
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 0,
+          "replay": 3,
+          "arm": 0,
+          "ns": 1547709,
+          "tick_ns": 52,
+          "wall_ms": 1.612928
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 0,
+          "replay": 4,
+          "arm": 0,
+          "ns": 1548750,
+          "tick_ns": 52,
+          "wall_ms": 1.61408
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 0,
+          "replay": 4,
+          "arm": 1,
+          "ns": 908438,
+          "tick_ns": 52,
+          "wall_ms": 0.974836
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 1,
+          "replay": 0,
+          "arm": 0,
+          "ns": 1781146,
+          "tick_ns": 52,
+          "wall_ms": 1.846788
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 1,
+          "replay": 0,
+          "arm": 1,
+          "ns": 1144479,
+          "tick_ns": 52,
+          "wall_ms": 1.214468
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 1,
+          "replay": 1,
+          "arm": 1,
+          "ns": 1142187,
+          "tick_ns": 52,
+          "wall_ms": 1.213565
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 1,
+          "replay": 1,
+          "arm": 0,
+          "ns": 1783021,
+          "tick_ns": 52,
+          "wall_ms": 1.869371
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 1,
+          "replay": 2,
+          "arm": 0,
+          "ns": 1778333,
+          "tick_ns": 52,
+          "wall_ms": 1.855875
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 1,
+          "replay": 2,
+          "arm": 1,
+          "ns": 1145209,
+          "tick_ns": 52,
+          "wall_ms": 1.229476
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 1,
+          "replay": 3,
+          "arm": 1,
+          "ns": 1143646,
+          "tick_ns": 52,
+          "wall_ms": 1.225898
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 1,
+          "replay": 3,
+          "arm": 0,
+          "ns": 1781354,
+          "tick_ns": 52,
+          "wall_ms": 1.87485
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 1,
+          "replay": 4,
+          "arm": 0,
+          "ns": 1780625,
+          "tick_ns": 52,
+          "wall_ms": 1.872096
+        },
+        {
+          "width": 2,
+          "context": 262144,
+          "stage": 1,
+          "replay": 4,
+          "arm": 1,
+          "ns": 1144687,
+          "tick_ns": 52,
+          "wall_ms": 1.23723
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 0,
+          "replay": 0,
+          "arm": 0,
+          "ns": 386979,
+          "tick_ns": 52,
+          "wall_ms": 0.466689
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 0,
+          "replay": 0,
+          "arm": 1,
+          "ns": 245833,
+          "tick_ns": 52,
+          "wall_ms": 0.319231
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 0,
+          "replay": 1,
+          "arm": 1,
+          "ns": 245834,
+          "tick_ns": 52,
+          "wall_ms": 0.320744
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 0,
+          "replay": 1,
+          "arm": 0,
+          "ns": 386979,
+          "tick_ns": 52,
+          "wall_ms": 0.46237
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 0,
+          "replay": 2,
+          "arm": 0,
+          "ns": 387083,
+          "tick_ns": 52,
+          "wall_ms": 0.460147
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 0,
+          "replay": 2,
+          "arm": 1,
+          "ns": 245938,
+          "tick_ns": 52,
+          "wall_ms": 0.321005
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 0,
+          "replay": 3,
+          "arm": 1,
+          "ns": 245833,
+          "tick_ns": 52,
+          "wall_ms": 0.322587
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 0,
+          "replay": 3,
+          "arm": 0,
+          "ns": 387084,
+          "tick_ns": 52,
+          "wall_ms": 0.460457
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 0,
+          "replay": 4,
+          "arm": 0,
+          "ns": 387084,
+          "tick_ns": 52,
+          "wall_ms": 0.460848
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 0,
+          "replay": 4,
+          "arm": 1,
+          "ns": 245729,
+          "tick_ns": 52,
+          "wall_ms": 0.322788
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 1,
+          "replay": 0,
+          "arm": 0,
+          "ns": 540833,
+          "tick_ns": 52,
+          "wall_ms": 0.619186
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 1,
+          "replay": 0,
+          "arm": 1,
+          "ns": 399895,
+          "tick_ns": 52,
+          "wall_ms": 0.477259
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 1,
+          "replay": 1,
+          "arm": 1,
+          "ns": 399583,
+          "tick_ns": 52,
+          "wall_ms": 0.478672
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 1,
+          "replay": 1,
+          "arm": 0,
+          "ns": 540833,
+          "tick_ns": 52,
+          "wall_ms": 0.617753
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 1,
+          "replay": 2,
+          "arm": 0,
+          "ns": 541250,
+          "tick_ns": 52,
+          "wall_ms": 0.608566
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 1,
+          "replay": 2,
+          "arm": 1,
+          "ns": 399791,
+          "tick_ns": 52,
+          "wall_ms": 0.465366
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 1,
+          "replay": 3,
+          "arm": 1,
+          "ns": 399167,
+          "tick_ns": 52,
+          "wall_ms": 0.464605
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 1,
+          "replay": 3,
+          "arm": 0,
+          "ns": 540833,
+          "tick_ns": 52,
+          "wall_ms": 0.605961
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 1,
+          "replay": 4,
+          "arm": 0,
+          "ns": 541042,
+          "tick_ns": 52,
+          "wall_ms": 0.607644
+        },
+        {
+          "width": 3,
+          "context": 96204,
+          "stage": 1,
+          "replay": 4,
+          "arm": 1,
+          "ns": 399271,
+          "tick_ns": 52,
+          "wall_ms": 0.465216
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 0,
+          "replay": 0,
+          "arm": 0,
+          "ns": 1579584,
+          "tick_ns": 52,
+          "wall_ms": 1.645459
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 0,
+          "replay": 0,
+          "arm": 1,
+          "ns": 924271,
+          "tick_ns": 52,
+          "wall_ms": 0.988372
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 0,
+          "replay": 1,
+          "arm": 1,
+          "ns": 924479,
+          "tick_ns": 52,
+          "wall_ms": 1.001987
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 0,
+          "replay": 1,
+          "arm": 0,
+          "ns": 1579271,
+          "tick_ns": 52,
+          "wall_ms": 1.645819
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 0,
+          "replay": 2,
+          "arm": 0,
+          "ns": 1578750,
+          "tick_ns": 52,
+          "wall_ms": 1.643756
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 0,
+          "replay": 2,
+          "arm": 1,
+          "ns": 924271,
+          "tick_ns": 52,
+          "wall_ms": 0.988632
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 0,
+          "replay": 3,
+          "arm": 1,
+          "ns": 924063,
+          "tick_ns": 52,
+          "wall_ms": 0.991107
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 0,
+          "replay": 3,
+          "arm": 0,
+          "ns": 1578750,
+          "tick_ns": 52,
+          "wall_ms": 1.645569
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 0,
+          "replay": 4,
+          "arm": 0,
+          "ns": 1579062,
+          "tick_ns": 52,
+          "wall_ms": 1.642363
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 0,
+          "replay": 4,
+          "arm": 1,
+          "ns": 924271,
+          "tick_ns": 52,
+          "wall_ms": 0.987179
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 1,
+          "replay": 0,
+          "arm": 0,
+          "ns": 1917187,
+          "tick_ns": 52,
+          "wall_ms": 1.986011
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 1,
+          "replay": 0,
+          "arm": 1,
+          "ns": 1265833,
+          "tick_ns": 52,
+          "wall_ms": 1.331408
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 1,
+          "replay": 1,
+          "arm": 1,
+          "ns": 1265938,
+          "tick_ns": 52,
+          "wall_ms": 1.332029
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 1,
+          "replay": 1,
+          "arm": 0,
+          "ns": 1920313,
+          "tick_ns": 52,
+          "wall_ms": 1.98559
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 1,
+          "replay": 2,
+          "arm": 0,
+          "ns": 1918437,
+          "tick_ns": 52,
+          "wall_ms": 1.987603
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 1,
+          "replay": 2,
+          "arm": 1,
+          "ns": 1267291,
+          "tick_ns": 52,
+          "wall_ms": 1.334513
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 1,
+          "replay": 3,
+          "arm": 1,
+          "ns": 1264791,
+          "tick_ns": 52,
+          "wall_ms": 1.329705
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 1,
+          "replay": 3,
+          "arm": 0,
+          "ns": 1918854,
+          "tick_ns": 52,
+          "wall_ms": 1.98612
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 1,
+          "replay": 4,
+          "arm": 0,
+          "ns": 1918333,
+          "tick_ns": 52,
+          "wall_ms": 1.986942
+        },
+        {
+          "width": 3,
+          "context": 262144,
+          "stage": 1,
+          "replay": 4,
+          "arm": 1,
+          "ns": 1266562,
+          "tick_ns": 52,
+          "wall_ms": 1.344281
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 0,
+          "replay": 0,
+          "arm": 0,
+          "ns": 386667,
+          "tick_ns": 52,
+          "wall_ms": 0.449877
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 0,
+          "replay": 0,
+          "arm": 1,
+          "ns": 245730,
+          "tick_ns": 52,
+          "wall_ms": 0.309262
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 0,
+          "replay": 1,
+          "arm": 1,
+          "ns": 245729,
+          "tick_ns": 52,
+          "wall_ms": 0.309122
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 0,
+          "replay": 1,
+          "arm": 0,
+          "ns": 386771,
+          "tick_ns": 52,
+          "wall_ms": 0.448625
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 0,
+          "replay": 2,
+          "arm": 0,
+          "ns": 386771,
+          "tick_ns": 52,
+          "wall_ms": 0.449086
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 0,
+          "replay": 2,
+          "arm": 1,
+          "ns": 245729,
+          "tick_ns": 52,
+          "wall_ms": 0.309553
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 0,
+          "replay": 3,
+          "arm": 1,
+          "ns": 245938,
+          "tick_ns": 52,
+          "wall_ms": 0.307008
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 0,
+          "replay": 3,
+          "arm": 0,
+          "ns": 386770,
+          "tick_ns": 52,
+          "wall_ms": 0.447713
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 0,
+          "replay": 4,
+          "arm": 0,
+          "ns": 386875,
+          "tick_ns": 52,
+          "wall_ms": 0.454857
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 0,
+          "replay": 4,
+          "arm": 1,
+          "ns": 245938,
+          "tick_ns": 52,
+          "wall_ms": 0.310786
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 1,
+          "replay": 0,
+          "arm": 0,
+          "ns": 591354,
+          "tick_ns": 52,
+          "wall_ms": 0.652389
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 1,
+          "replay": 0,
+          "arm": 1,
+          "ns": 449688,
+          "tick_ns": 52,
+          "wall_ms": 0.518186
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 1,
+          "replay": 1,
+          "arm": 1,
+          "ns": 449688,
+          "tick_ns": 52,
+          "wall_ms": 0.510241
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 1,
+          "replay": 1,
+          "arm": 0,
+          "ns": 590937,
+          "tick_ns": 52,
+          "wall_ms": 0.654683
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 1,
+          "replay": 2,
+          "arm": 0,
+          "ns": 590625,
+          "tick_ns": 52,
+          "wall_ms": 0.652399
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 1,
+          "replay": 2,
+          "arm": 1,
+          "ns": 449791,
+          "tick_ns": 52,
+          "wall_ms": 0.512495
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 1,
+          "replay": 3,
+          "arm": 1,
+          "ns": 449375,
+          "tick_ns": 52,
+          "wall_ms": 0.511123
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 1,
+          "replay": 3,
+          "arm": 0,
+          "ns": 591042,
+          "tick_ns": 52,
+          "wall_ms": 0.654132
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 1,
+          "replay": 4,
+          "arm": 0,
+          "ns": 590625,
+          "tick_ns": 52,
+          "wall_ms": 0.65338
+        },
+        {
+          "width": 4,
+          "context": 96204,
+          "stage": 1,
+          "replay": 4,
+          "arm": 1,
+          "ns": 450208,
+          "tick_ns": 52,
+          "wall_ms": 0.514028
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 0,
+          "replay": 0,
+          "arm": 0,
+          "ns": 1547187,
+          "tick_ns": 52,
+          "wall_ms": 1.62447
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 0,
+          "replay": 0,
+          "arm": 1,
+          "ns": 907500,
+          "tick_ns": 52,
+          "wall_ms": 1.242951
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 0,
+          "replay": 1,
+          "arm": 1,
+          "ns": 908125,
+          "tick_ns": 52,
+          "wall_ms": 1.594623
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 0,
+          "replay": 1,
+          "arm": 0,
+          "ns": 1547187,
+          "tick_ns": 52,
+          "wall_ms": 1.691205
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 0,
+          "replay": 2,
+          "arm": 0,
+          "ns": 1547188,
+          "tick_ns": 52,
+          "wall_ms": 1.613789
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 0,
+          "replay": 2,
+          "arm": 1,
+          "ns": 907708,
+          "tick_ns": 52,
+          "wall_ms": 0.973013
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 0,
+          "replay": 3,
+          "arm": 1,
+          "ns": 907812,
+          "tick_ns": 52,
+          "wall_ms": 0.975828
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 0,
+          "replay": 3,
+          "arm": 0,
+          "ns": 1546563,
+          "tick_ns": 52,
+          "wall_ms": 1.610994
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 0,
+          "replay": 4,
+          "arm": 0,
+          "ns": 1547084,
+          "tick_ns": 52,
+          "wall_ms": 1.617025
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 0,
+          "replay": 4,
+          "arm": 1,
+          "ns": 907812,
+          "tick_ns": 52,
+          "wall_ms": 0.974856
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 1,
+          "replay": 0,
+          "arm": 0,
+          "ns": 1993958,
+          "tick_ns": 52,
+          "wall_ms": 2.473949
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 1,
+          "replay": 0,
+          "arm": 1,
+          "ns": 1355937,
+          "tick_ns": 52,
+          "wall_ms": 2.021146
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 1,
+          "replay": 1,
+          "arm": 1,
+          "ns": 1356354,
+          "tick_ns": 52,
+          "wall_ms": 1.424012
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 1,
+          "replay": 1,
+          "arm": 0,
+          "ns": 1994687,
+          "tick_ns": 52,
+          "wall_ms": 2.064258
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 1,
+          "replay": 2,
+          "arm": 0,
+          "ns": 1991771,
+          "tick_ns": 52,
+          "wall_ms": 2.057204
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 1,
+          "replay": 2,
+          "arm": 1,
+          "ns": 1355729,
+          "tick_ns": 52,
+          "wall_ms": 1.4232
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 1,
+          "replay": 3,
+          "arm": 1,
+          "ns": 1355625,
+          "tick_ns": 52,
+          "wall_ms": 1.426848
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 1,
+          "replay": 3,
+          "arm": 0,
+          "ns": 1994792,
+          "tick_ns": 52,
+          "wall_ms": 2.063997
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 1,
+          "replay": 4,
+          "arm": 0,
+          "ns": 1993438,
+          "tick_ns": 52,
+          "wall_ms": 2.110665
+        },
+        {
+          "width": 4,
+          "context": 262144,
+          "stage": 1,
+          "replay": 4,
+          "arm": 1,
+          "ns": 1357083,
+          "tick_ns": 52,
+          "wall_ms": 1.453868
+        }
+      ],
+      "host_probe_accepted": true,
+      "validation": {
+        "pid": 31056,
+        "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "threads_before": 1,
+        "preinit": 37,
+        "config_enabled": true,
+        "first_init": true,
+        "dispatch_result": 46,
+        "output_untouched": true,
+        "retained_reference_until_exit": true,
+        "runtime_teardown_qualified": false
+      },
+      "native_identity": {
+        "pid": 31056,
+        "start_ticks": 429872405,
+        "sid": 31056,
+        "pgid": 31056
+      },
+      "fresh_faults": [],
+      "boot_unchanged": true,
+      "driver_after": {
+        "pci": "/sys/bus/pci/devices/0000:05:00.0",
+        "driver": "xe",
+        "vendor": "0x8086",
+        "device": "0xe20c",
+        "kernel": "7.0.0-38-generic",
+        "devcoredump": false
+      },
+      "passed": true
+    }
   }
 }
