@@ -12834,6 +12834,26 @@ and ordinary gather after releasing the lease. The mixed fixture crosses a
 128 KiB record boundary through a single row. Rebuild the complete affected
 native engine separately before checking the opt-in model route.
 
+The fixtures at `dd2fe3714` pass with 375 pinned host inputs. The mixed
+record crossing uses one resident read and one direct read, with all four
+chunks including the ragged tail matching the ordinary reader. The
+cancellation test releases its reader lease and the subsequent ordinary
+gather matches. The earlier two fixture attempts fail before that result:
+the cancellation assertion expected success after the callback deliberately
+refused publication. The production reader is unchanged by the assertion
+correction. Passing record SHA-256
+`a9ffecde826ea02d1ff5bcaa1048096d7122d5b6a94cfce38c4a04df85f3320b`.
+
+Run `bench/dflash2_prefill_ple_prefix_build.py` with the pinned interpreter
+and `prepare`, `configure` and `compile`, committing each stage that is
+an input to the next. Recover the exact whole-window source at `be65a4811`,
+add only the seven production files and the checked reader fixture from
+`dd2fe3714`, and retain the verified oneAPI compiler, dependencies,
+runtime safety settings and target list. Materialize a new source and build
+tree and rebuild every object in the retained build's translation set.
+Keep the validated stock executable untouched through the later opt-in
+comparison. Build success leaves native behavior and speed open.
+
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
 `dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,
