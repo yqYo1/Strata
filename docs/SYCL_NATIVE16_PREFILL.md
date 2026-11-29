@@ -11660,6 +11660,18 @@ historical foundation reader from `15ac8515f` to verify the original
 source, recipe and live SDK. The current primary executable remains
 independently checked as the comparison reference.
 
+The recovered candidate uses measured base `968e71988` with just the two
+QSA build-rule files overlaid. The CMake record at `6266b7175` shows the
+single `bmg-g21-a0` prefix compile and the same original FP flags.
+After normalizing the build root, all 293 other compile commands match the
+primary reference. The candidate builds 140 fresh objects from 135
+translation units and closes with zero uncovered compiler inputs and 12
+executable identities. Its source, recipe and artifact identities are
+under `dflash2_qsa_prefix_aot_native_v2` in the compact result.
+The bounded [Arc fixture](../bench/dflash2_qsa_prefix_aot_fixture.py) tests
+the built prefix with the existing one- and three-query comparisons.
+Use its native module format and exact-state checks before running a model.
+
 Retired the original bracket's `dflash2-prefill-module-model-v1/{host,0,1,2}`
 after matching the three closed owners, captured trace hash and compact Git
 result at `8d477a43e`. The 218 files totaled 355,080,465 bytes. The SHA-256
