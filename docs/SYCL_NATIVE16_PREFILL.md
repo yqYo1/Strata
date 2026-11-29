@@ -11748,6 +11748,15 @@ This makes the measured early-PLE projection a candidate for a combined
 test after the isolated AOT decision. Rebuild its full caller closure,
 keep early PLE fixed between the clean arms and compare whole startup and
 request latency. The separate measured gains give no combined timing.
+Recovering the three sealed build manifests from reachable Git verifies
+the four-file early-PLE delta and the two-file AOT delta are disjoint.
+Their normalized base recipes, compiler inputs and SDK agree. The AOT
+projection uses the exact `968e71988` base and the two recorded CMake
+files, as in its build receipt. Combining those files with the recovered
+early-PLE inputs gives 1,329 sources and manifest SHA-256
+`039f1c87daf6c4a80fd8c00107950fe5a060a0ea0d33f7774c20a6dfd58f335b`.
+Reuse the sealed early-PLE recipe to rebuild its reference when the
+combined comparison becomes eligible.
 
 The first comparison stops at request zero's begin gate. Its generated
 configuration substitutes the native image for `engine_once.py`, so the
