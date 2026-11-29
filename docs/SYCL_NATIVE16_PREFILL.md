@@ -11688,6 +11688,28 @@ outcome is `dflash2_qsa_prefix_aot_fixture_v2`. Advance only to the matched
 model speed comparison on this executable. Physical context, RESTORE and
 sustained decode remain separate candidate qualification stages.
 
+The [clean AOT comparison](../bench/dflash2_qsa_prefix_aot_speed.py) fixes
+the two original 118,785-token requests and uses three counterbalanced
+pairs with independent caches. Only the verified executable and its
+configuration path change. Both host probes pass. Compare first-use prompt
+time, TTFT and launch-to-output across pairs, with separate warmed prompt
+and TTFT screens. Keep each clock and report the 1,000 tok/s crossings
+separately. Route checks establish the original prefill and output extent
+and preserve observed draft accounting for each request.
+
+The clean comparison reads the sealed receipts and committed data. Its
+inputs no longer require the descriptor model and first Arc fixture raw
+captures. Their trace hashes and closed owners match pushed results
+`b71994775` and `159e5434b`. Removed the 81 files under the measurement
+lock. The inventory hashes sorted root-relative paths, byte counts and file
+SHA-256 values. Both original `record.json` files remain byte-identical
+and the live comparison builds remain available.
+
+| Capture paths | Files | Bytes | Inventory SHA-256 | Sealed record SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| `dflash2-prefill-module-identity-model-v2/{host,0}` | 76 | 330,057,566 | `f8b07778061c1cea9fe4a88470f637e6387195486be0b39897e4e92e0d486b24` | `1cf1b03eaacfbf189706c80a4d8d3461952b1649fae98e66525a31e5b747bc32` |
+| `dflash2-qsa-prefix-aot-fixture-v2/trace` | 5 | 5,223,642 | `ceddf94fd103fe8f91c13ef61eed127831ee7624a5fa1bb6460e959d76ae5448` | `8356df29ef91e9df15fac110af6d4f809e4b77818d37a90aa4c46296a21107ca` |
+
 Retired the original bracket's `dflash2-prefill-module-model-v1/{host,0,1,2}`
 after matching the three closed owners, captured trace hash and compact Git
 result at `8d477a43e`. The 218 files totaled 355,080,465 bytes. The SHA-256
