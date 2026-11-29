@@ -5,66 +5,62 @@ from hashlib import sha256
 from pathlib import Path
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
 
 sys.dont_write_bytecode = True
-import dflash2_decode_ranked_refill_build as retained_builder
+import dflash2_prefill_ple_prefix_retained as retained
 import dflash2_primary_checks as checks
 
-bank, primary, builder = retained_builder.bank, retained_builder.primary, retained_builder.builder
-validation, require = retained_builder.validation, retained_builder.require
+bank, builder, require = retained.bank, retained.builder, retained.require
+primary, source = retained.v3.prefix.early.base_build.primary, retained.v3.source
+validation = bank.basis.validation
 KEY = 'dflash2_decode_small_kv_build_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 TREE = ROOT / 'source'
 THIS = str(Path(__file__).resolve().relative_to(bank.P))
+NATIVE = '2fb2f3efa545e3e8cf108e3a02cd4e93ac1ed610'
 PATCH_PARENT = '6f7aeee9745f55659636539b15c5646bbfb0fe65'
 PATCH = '4fd9693618949554930ce30b9cf81556e816befe'
 PATCH_SHA = '96f8c2b721c27b3b8f19bd3218dd9860a389097da3727fd995889abfe34f35c0'
 GENERATOR = 'src/program/generate.cpp'
-GENERATOR_SHA = 'f83fbc369a32ac0eefbb015232964b25d868884d86ea76449059b72926acdf99'
+GENERATOR_SHA = 'c09b69166ecb7f2a158d2f5a88da8517d7ddba384b41cb491839b5938c219f5b'
 FILES = ('include/strata/core/layer.hpp', 'src/core/layer.cpp', GENERATOR, 'tests/sycl/kv.cpp')
 TARGET = 'sycl_kv_test'
 TARGETS = [*primary.TARGETS, TARGET]
-CONTROLLERS = (THIS, checks.THIS, *retained_builder.CONTROLLERS)
 FIXTURE = dict(target=TARGET, args=['--dflash2-kv-resident'],
                expected='DFlash2 width4 resident KV: 3072 slots, 2056 distinct pages, payload and eviction passed',
                limits=checks.device.SMALL)
 
 
-def overlay(payload):
-    patch = validation.git('diff', '--binary', PATCH_PARENT, PATCH, '--', *FILES)
-    require(sha256(patch).hexdigest() == PATCH_SHA, 'the committed smaller-KV delta changed')
-    with TemporaryDirectory(prefix='strata-small-kv-projection-') as temp:
-        root = Path(temp)
-        for name in FILES:
-            path = root / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(payload[name])
-        subprocess.run(['git', 'apply', '--whitespace=error'], input=patch, cwd=root, check=True, timeout=20)
-        changed = {name: (root / name).read_bytes() for name in FILES}
-    require(sha256(changed[GENERATOR]).hexdigest() == GENERATOR_SHA
-            and all(changed[name] == validation.git('show', PATCH + ':' + name) for name in FILES if name != GENERATOR),
-            'the isolated generator or other projected sources changed')
-    return changed
-
-
 def inputs(revision):
-    reference, base, original, payload, controls = retained_builder.retained_build_inputs(revision, CONTROLLERS)
-    changed = overlay(payload)
-    payload.update(changed)
-    old, new = str(primary.ROOT), str(ROOT)
+    base, original = retained.verified_v3()
+    paths = base['source_files']
+    parent = source.git(bank.P, 'rev-parse', NATIVE + '^').decode().strip()
+    payload = dict(source.blobs(bank.P, NATIVE, paths))
+    hashes = bank.stage.hashed(payload)
+    patch = validation.git('diff', '--binary', PATCH_PARENT, PATCH, '--', *FILES)
+    reviewed = dict(source.blobs(bank.P, PATCH, set(FILES) - {GENERATOR}))
+    require(parent == base['native_source_commit'] and hashes.keys() == paths.keys()
+            and {p for p in paths if hashes[p] != paths[p]} == set(FILES)
+            and sha256(patch).hexdigest() == PATCH_SHA and hashes[GENERATOR] == GENERATOR_SHA
+            and all(payload[p] == content for p, content in reviewed.items()),
+            'require the unchanged reviewed smaller-KV delta on measured V3')
+    controls = source.pin(bank.P, (*base['controller_sources'], THIS, retained.THIS,
+                                    checks.THIS, *bank.basis.POLICIES))['source_sha256']
+    require(bank.stage.hashed(dict(source.blobs(bank.P, revision, controls))) == controls,
+            'commit the exact smaller-KV controller and prerequisite readers')
+    old, new = str(retained.v3.ROOT), str(ROOT)
     recipe = base['recipe']
     configure = [arg.replace(old, new) for arg in recipe['configure']]
     require(recipe['targets'] == primary.TARGETS and configure[2:5] == [str(TREE), '-B', str(ROOT / 'build')],
-            'the retained build recipe differs')
-    fields = dict(source_commit=revision, native_source_commit=PATCH,
-                  native_base_commit=reference['native_source_commit'], source_files=bank.stage.hashed(payload),
-                  overlays=bank.stage.hashed(changed), controller_sources=controls, fixture_plan=FIXTURE,
+            'relocate the exact V3 recipe and add the KV fixture target')
+    fields = dict(source_commit=revision, native_source_commit=NATIVE, patch_commit=PATCH,
+                  native_base_commit=parent, source_files=hashes,
+                  overlays={p: hashes[p] for p in FILES}, controller_sources=controls, fixture_plan=FIXTURE,
                   recipe=dict(configure=configure, targets=TARGETS,
                               environment={k: v.replace(old, new) for k, v in recipe['environment'].items()}),
-                  foundation=base['foundation'], external_inputs=base['external_inputs'], driver=reference['driver'],
-                  build_tools=base['build_tools'], base_binary=reference['binary'],
-                  base_build_sha256=reference['native_build_sha256'])
+                  foundation=base['foundation'], external_inputs=base['external_inputs'], driver=base['driver'],
+                  build_tools=base['build_tools'], base_binary=base['binaries']['strata'],
+                  base_build_sha256=bank.signature(builder.compact(base)))
     return fields, payload, original, base
 
 
@@ -121,7 +117,7 @@ def validate():
     row = bank.previous.read(ROOT / 'record.json')
     original = check(row)
     case = ROOT / 'device'
-    require(retained_builder.retained.closed(row, 'built') and 'fixture' not in row and not case.exists(),
+    require(retained.timing.wait.retained.closed(row, 'built') and 'fixture' not in row and not case.exists(),
             'require a fresh closed build and committed component plan')
     ref = checks.parameters(row, original['native_validation_probe'])
     env = dict(ref['environment'], TMPDIR=str(case / 'tmp'), XDG_CACHE_HOME=str(case / 'cache'),
