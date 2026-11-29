@@ -13003,9 +13003,16 @@ The sorted path, size and SHA-256 inventory digest is
 `fa085113df0dc3af67ee2ba64f07d136d44e444600415db1e0af493c649c3b05`.
 
 Next, repeat the clean 118,785-token comparison on V3 with the ordinary
-conversation RAM floor. Match both V2 timing arms, separate first and
-subsequent requests, and compare client TTFT and launch-to-first-output
-separately. The V3 context and RESTORE tests do not supply speed samples.
+4 GiB conversation RAM floor. Use
+`bench/dflash2_prefill_ple_prefix_successor_speed.py` to verify the exact
+V3 build and closed physical and RESTORE receipts. Repeat the original
+six-process order, input bytes, startup warm-up, mode-16 work and native
+environment. The only setting difference within each pair is the RAM
+prefix size. Apply the original first-request and subsequent-request
+gates. Compare client TTFT and launch-to-first-output separately. Use the
+sealed V2 measurements as a historical reference, with the V3 pairs as
+the contemporaneous comparison. Neither correctness test supplies
+speed samples.
 Keep V2 as the measured comparator and the stock whole-window build as
 the fallback until those comparisons close. Check agent sessions and
 thinking-enabled sustained DFlash2 decode with strong and weak observed
