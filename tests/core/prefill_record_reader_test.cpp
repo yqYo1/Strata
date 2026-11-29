@@ -6,11 +6,15 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <source_location>
 
 using namespace strata::ngram;
 
-void require(bool condition) {
-    if (!condition) std::abort();
+void require(bool condition, const std::source_location where = std::source_location::current()) {
+    if (!condition) {
+        std::cerr << where.file_name() << ':' << where.line() << " check failed\n";
+        std::abort();
+    }
 }
 
 void check_ple_reader_window(const std::string& path, uint64_t table_offset, std::string& error) {
