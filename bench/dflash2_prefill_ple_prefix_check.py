@@ -1,6 +1,7 @@
 """Qualify resident-prefix admission and actual whole-request PLE execution."""
 
 import fcntl
+import json
 from pathlib import Path
 import re
 import sys
@@ -141,7 +142,7 @@ def experiment():
     private = load("prefix_residency_campaign", budget.__file__)
     private.ROOT, private.KEY, private.THIS, private.ORDER = ROOT, KEY, THIS, ORDER
     ctx = private.experiment()
-    baseline, environment, route = ctx.baseline, ctx.environment, ctx.request_route
+    baseline, environment, route, current = ctx.baseline, ctx.environment, ctx.request_route, ctx.current
     ctx.extra_sources = (*ctx.extra_sources, budget.THIS, build.THIS, fixtures.THIS)
     ctx.selector = SELECTOR
 
@@ -164,6 +165,26 @@ def experiment():
     def model_environment(row, plan):
         return dict(environment(row, plan), **{SELECTOR: "20480" if plan["arm"] == "prefix" else "0"})
 
+    def model_current(row):
+        verified = current(row)
+        settings = []
+        require(tuple(plan["arm"] for plan in row["plans"]) == ORDER, "unexpected diagnostic arm order")
+        for plan in row["plans"]:
+            case_root = plan["root"]
+            env = model_environment(row, plan)
+            require(env.pop(SELECTOR) == ("20480" if plan["arm"] == "prefix" else "0"),
+                    "unexpected native prefix selector")
+            argv = [value.replace(case_root, "<case>") for value in plan["command"]]
+            argv[argv.index("--port") + 1] = "<port>"
+            settings.append((
+                {k: v.replace(case_root, "<case>") for k, v in env.items()},
+                argv,
+                json.dumps(json.loads((Path(case_root) / "config.json").read_text()), sort_keys=True)
+                .replace(case_root, "<case>"),
+            ))
+        require(settings[0] == settings[1], "another command, config or environment setting differs")
+        return verified
+
     def model_route(text, plan):
         markers = [line for line in text.splitlines() if line.startswith(READ_MARKER)]
         expect = plan["arm"] == "prefix"
@@ -180,6 +201,7 @@ def experiment():
         return frame
 
     ctx.baseline, ctx.environment, ctx.request_route = model_baseline, model_environment, model_route
+    ctx.current = model_current
     ctx.run = lambda index: private.run(ctx, index, watch_memory=PrefixMemory,
                                       validate_process=inspect_process, summarize=decision)
     ctx.protocol.update(scope="Same native executable and two frozen technical-prose inputs. "
