@@ -814763,13 +814763,13 @@
       }
     },
     "fixture_sha256": "df639ed8fadf8c8fea80fb50e0ec545c15e278b9776846e2811f4669afde3b5b",
-    "stage": "running",
+    "stage": "closed",
     "source_commit": "5a6fd10e8c6d03b2b11518e303a12353394f7b5e",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -815763,6 +815763,155 @@
         "passed": true,
         "arm": "control",
         "launch_to_first_output_s": 210.491699
+      },
+      {
+        "index": 5,
+        "read": 118785,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "kernel": "aot",
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-qsa-prefix-aot-native-v2/build/strata",
+          "sha256": "348003e45fb8fea58eda1364117f88f49ab0605105a9fb6971f9b55ec96ccf10",
+          "bytes": 27869448
+        },
+        "native_source_commit": "f54a7cffa0d5e7d49eb6166062e61984f5fa0454",
+        "benchmark_launch_monotonic_ns": 4336501250326581,
+        "native_identity": {
+          "pid": 1506456,
+          "start_ticks": 433650288,
+          "sid": 1506395
+        },
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 1506456,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18974",
+              "jobs": "23978",
+              "source_H2D_bytes": "228065280",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "118784"
+            },
+            "uploads": {
+              "uploads": "18974",
+              "requested_H2D_bytes": "38726553600",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 645120,
+              "reused": 1935360
+            },
+            "fixed_bytes": 3902964736,
+            "free_bytes": 4320698368,
+            "direct_pieces": 720,
+            "native_request": [
+              118785,
+              0,
+              118785,
+              24,
+              13,
+              15
+            ]
+          },
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18902",
+              "jobs": "23912",
+              "source_H2D_bytes": "228065280",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "118784"
+            },
+            "uploads": {
+              "uploads": "18902",
+              "requested_H2D_bytes": "38591923200",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 645120,
+              "reused": 1935360
+            },
+            "fixed_bytes": 3902964736,
+            "free_bytes": 4237029376,
+            "direct_pieces": 720,
+            "native_request": [
+              118785,
+              0,
+              118785,
+              24,
+              13,
+              15
+            ]
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 123076.4,
+            "prompt_tps": 965.1,
+            "ttft_s": 123.3,
+            "total_s": 125.225,
+            "generated_tokens": 24,
+            "request_sha256": "530c9df28b18df72f0dd065d091eaa05f55e4f5740854b65fc7d2d51561a4ec8",
+            "drafts_offered": 15,
+            "drafts_accepted": 13,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 115287.4,
+            "prompt_tps": 1030.3,
+            "ttft_s": 115.488,
+            "total_s": 117.139,
+            "generated_tokens": 24,
+            "request_sha256": "3a1ea5754336c6950af1ee93e9e713f0c175700536b0f331f55f1b2001d6b71d",
+            "drafts_offered": 15,
+            "drafts_accepted": 13,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 115287.4,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "aot",
+        "launch_to_first_output_s": 206.387455023
       }
     ],
     "budgets": {
@@ -815798,6 +815947,72 @@
         "passed": true
       }
     ],
+    "decision": {
+      "pairs": [
+        {
+          "launch_to_output": 0.9847990984126207,
+          "first_prompt_ms": 0.9709367504688191,
+          "first_ttft_s": 0.9709848217437346,
+          "subsequent_prompt_ms": 0.9983313289106345,
+          "subsequent_ttft_s": 0.9984032177320513
+        },
+        {
+          "launch_to_output": 0.9890217639989903,
+          "first_prompt_ms": 0.9702451735165225,
+          "first_ttft_s": 0.9694451446215893,
+          "subsequent_prompt_ms": 0.9906394139070829,
+          "subsequent_ttft_s": 0.9906635802469136
+        },
+        {
+          "launch_to_output": 0.9805016349979673,
+          "first_prompt_ms": 0.9667730766088743,
+          "first_ttft_s": 0.9670360697395355,
+          "subsequent_prompt_ms": 0.9983615728208138,
+          "subsequent_ttft_s": 0.9983834017722066
+        }
+      ],
+      "geomean": {
+        "launch_to_output": 0.984768022537357,
+        "first_prompt_ms": 0.9693166202081783,
+        "first_ttft_s": 0.9691539825619165,
+        "subsequent_prompt_ms": 0.9957707992157016,
+        "subsequent_ttft_s": 0.9958100550386318
+      },
+      "first_use_gain": true,
+      "subsequent_preserved": true,
+      "candidate_eligible": true,
+      "rates_at_least_1000": {
+        "control": [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ],
+        "aot": [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ]
+      },
+      "adopted": false
+    },
     "source_inputs": {
       "files": 825,
       "sha256": "e93e5bef6d0faef357446e6d22a0bdd207ad07a8432e1b2d72e5381567a7455a"

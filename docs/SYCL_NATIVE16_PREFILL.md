@@ -11697,6 +11697,30 @@ and TTFT screens. Keep each clock and report the 1,000 tok/s crossings
 separately. Route checks establish the original prefill and output extent
 and preserve observed draft accounting for each request.
 
+The corrected comparison closes all six owned processes and 12 fresh
+118,785-token requests with matched prefill work, quiet validation, verified
+model assets and zero fresh Xe faults. Every request generates 24 tokens and
+accepts 13 of 15 drafts. The independent-process medians are:
+
+| Clock or rate | Control | B570 prefix AOT |
+| --- | ---: | ---: |
+| First prefill (tok/s) | 933.2 | 965.1 |
+| First client TTFT (s) | 127.485 | 123.300 |
+| Launch to first output (s) | 213.143 | 210.803 |
+| Subsequent prefill (tok/s) | 1027.0 | 1029.7 |
+| Subsequent client TTFT (s) | 115.858 | 115.551 |
+
+AOT saves 3.699, 3.768 and 4.230 seconds of first prefill and 3.255,
+2.340 and 4.104 seconds from launch to output in pair order. The paired
+geometric-mean time ratios are 0.969317 for first prefill, 0.969154
+for first TTFT, 0.984768 for launch to output, 0.995771 for subsequent
+prefill and 0.995810 for subsequent TTFT. Both prespecified speed
+criteria pass. Every subsequent request exceeds 1,000 tok/s. The fastest
+AOT first request still needs 4.092 seconds less to reach 1,000 tok/s.
+The compact result is `dflash2_qsa_prefix_aot_speed_v2`. Advance to
+same-build handoff and capacity checks, live RESTORE and matched sustained
+decode. The AOT option remains opt-in through candidate qualification.
+
 The faster early-PLE source projection at `8f539f82e` changes only
 `include/strata/prefill/prefill.hpp` and the prefill caller, layer scheduler
 and cold host observer. The original SYCL CMake rule, BF16 prefix
