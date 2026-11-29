@@ -808595,13 +808595,13 @@
       "aa3aa0c683262fffb62d25854f9a4a7ef0f0d93f45de5d59a6df18e27261806f",
       "50cce04c80445156d99219805419517c3886ecbd06cdfde6b09580832e18af81"
     ],
-    "stage": "running",
+    "stage": "closed",
     "source_commit": "5efc4bd28d61ccb17150b37dc7692ed1db5d9640",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -810663,6 +810663,371 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "index": 5,
+        "arm": "ranked",
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_identity": {
+          "pid": 1105106,
+          "start_ticks": 432662250,
+          "sid": 1105029
+        },
+        "evidence": {
+          "samples": [
+            {
+              "client_interval": {
+                "first_output_monotonic_ns": 4326705151568795,
+                "request_begin_monotonic_ns": 4326677924276470,
+                "request_end_monotonic_ns": 4326707789646521
+              },
+              "decode_ms": 3007.7,
+              "decode_tps": 8.0,
+              "decode_tps_source": "engine",
+              "drafts_accepted": 19,
+              "drafts_offered": 21,
+              "err": null,
+              "finish_reason": "length",
+              "generated_tokens": 24,
+              "generated_tokens_source": "usage",
+              "ok": true,
+              "output_chars": 0,
+              "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "prompt_ms": 26854.4,
+              "prompt_tokens": 74,
+              "prompt_tps": 2.8,
+              "prompt_tps_source": "engine",
+              "read_tokens": 74,
+              "reasoning_chars": 113,
+              "reasoning_sha256": "8e053119e57f03adfc04f8cb9262afbd88c9a5db275b76f48485bdb9a5c2e5ed",
+              "request_sha256": "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+              "reused_tokens": 0,
+              "stream_complete": true,
+              "total_s": 29.865,
+              "truncated": true,
+              "ttft_s": 27.227,
+              "phase": "warm-up/chat",
+              "run": null,
+              "turn": null
+            },
+            {
+              "client_interval": {
+                "first_output_monotonic_ns": 4326729024332027,
+                "request_begin_monotonic_ns": 4326707792727151,
+                "request_end_monotonic_ns": 4326729025051970
+              },
+              "decode_ms": 132.8,
+              "decode_tps": 7.5,
+              "decode_tps_source": "engine",
+              "drafts_accepted": 0,
+              "drafts_offered": 0,
+              "err": null,
+              "finish_reason": "length",
+              "generated_tokens": 1,
+              "generated_tokens_source": "usage",
+              "ok": true,
+              "output_chars": 3,
+              "output_sha256": "b344d80e24a3679999fa964450b34bc24d1578a35509f934c1418b0a20d21a67",
+              "prompt_ms": 21097.2,
+              "prompt_tokens": 254,
+              "prompt_tps": 12.0,
+              "prompt_tps_source": "engine",
+              "read_tokens": 254,
+              "reasoning_chars": 0,
+              "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "request_sha256": "74babcc6706d00111bc4295e45db01cd74afb343ef6fb42a1134b36f4aa665d8",
+              "reused_tokens": 0,
+              "stream_complete": true,
+              "total_s": 21.232,
+              "truncated": true,
+              "ttft_s": 21.232,
+              "phase": "calibration",
+              "run": 200,
+              "turn": null
+            },
+            {
+              "client_interval": {
+                "first_output_monotonic_ns": 4326739340323999,
+                "request_begin_monotonic_ns": 4326729028013576,
+                "request_end_monotonic_ns": 4326739341059030
+              },
+              "decode_ms": 132.9,
+              "decode_tps": 7.5,
+              "decode_tps_source": "engine",
+              "drafts_accepted": 0,
+              "drafts_offered": 0,
+              "err": null,
+              "finish_reason": "length",
+              "generated_tokens": 1,
+              "generated_tokens_source": "usage",
+              "ok": true,
+              "output_chars": 3,
+              "output_sha256": "b344d80e24a3679999fa964450b34bc24d1578a35509f934c1418b0a20d21a67",
+              "prompt_ms": 10178.1,
+              "prompt_tokens": 900,
+              "prompt_tps": 88.4,
+              "prompt_tps_source": "engine",
+              "read_tokens": 900,
+              "reasoning_chars": 0,
+              "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "request_sha256": "376ffb17e4328cd22e711c2a4075a46ebbbf4f6acf1d0e31d271d97d7b5bd396",
+              "reused_tokens": 0,
+              "stream_complete": true,
+              "total_s": 10.313,
+              "truncated": true,
+              "ttft_s": 10.312,
+              "phase": "calibration",
+              "run": 800,
+              "turn": null
+            },
+            {
+              "client_interval": {
+                "first_output_monotonic_ns": 4326752190140553,
+                "request_begin_monotonic_ns": 4326739344078666,
+                "request_end_monotonic_ns": 4326753025101899
+              },
+              "decode_ms": 1068.3,
+              "decode_tps": 7.5,
+              "decode_tps_source": "engine",
+              "drafts_accepted": 5,
+              "drafts_offered": 6,
+              "err": null,
+              "finish_reason": "length",
+              "generated_tokens": 8,
+              "generated_tokens_source": "usage",
+              "ok": true,
+              "output_chars": 0,
+              "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "prompt_ms": 12610.4,
+              "prompt_tokens": 1068,
+              "prompt_tps": 84.7,
+              "prompt_tps_source": "engine",
+              "read_tokens": 1068,
+              "reasoning_chars": 35,
+              "reasoning_sha256": "66cb010328920c2eb17ba87f47c743dffeeff81062a6c3807dbf5ccb03e71444",
+              "request_sha256": "5a56f547b3770b1a599247f41d329fe24eedca314104ca5389d5a7af93727897",
+              "reused_tokens": 0,
+              "stream_complete": true,
+              "total_s": 13.681,
+              "truncated": true,
+              "ttft_s": 12.846,
+              "phase": "warm-up/prompt",
+              "run": null,
+              "turn": null
+            },
+            {
+              "acceptance_rate": 0.9476309226932669,
+              "agreement_eligible": true,
+              "client_interval": {
+                "request_begin_monotonic_ns": 4326753098362665,
+                "first_output_monotonic_ns": 4326863450840274,
+                "request_end_monotonic_ns": 4327132833346168
+              },
+              "completion_includes_thinking": true,
+              "count_preflight_body_sha256": "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd",
+              "counted_input_tokens": 96204,
+              "decode_ms": 270910.1,
+              "decode_tps": 12.4,
+              "decode_tps_source": "engine",
+              "drafts_accepted": 2280,
+              "drafts_offered": 2406,
+              "eligible": true,
+              "err": null,
+              "finish_reason": "stop",
+              "generated_tokens": 3355,
+              "generated_tokens_source": "usage",
+              "ineligible_reasons": [],
+              "input_case": "split-v1-96k",
+              "native_route_qualified": false,
+              "ok": true,
+              "output_chars": 5496,
+              "output_sha256": "f3d27c7d92e5b7619b52f7f0f3f459ede0162e2d6ad5ae9ac406a1d84e550b2e",
+              "prompt_ms": 108766.0,
+              "prompt_tokens": 96204,
+              "prompt_tps": 884.5,
+              "prompt_tps_source": "engine",
+              "read_tokens": 96204,
+              "reasoning_chars": 4148,
+              "reasoning_sha256": "5f9d7be475982ed00629c83c2e2b46f0fff74bad592338b90f05e99c9fc60d03",
+              "request_sha256": "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd",
+              "reused_tokens": 0,
+              "speed_eligible": true,
+              "speed_ineligible_reasons": [],
+              "stream_complete": true,
+              "target_input_tokens": 98304,
+              "timing_frontend_state": "post-count-preflight",
+              "total_s": 379.735,
+              "truncated": false,
+              "ttft_s": 110.352,
+              "usage_generated_tokens": 3355,
+              "phase": "long-generation/regular-code",
+              "run": 0,
+              "turn": null,
+              "order": 0,
+              "reasoning_tokens": null,
+              "workload": "regular-code",
+              "controller_eligible": true
+            },
+            {
+              "acceptance_rate": 0.6854037267080745,
+              "agreement_eligible": true,
+              "client_interval": {
+                "request_begin_monotonic_ns": 4327132984258372,
+                "first_output_monotonic_ns": 4327235450262981,
+                "request_end_monotonic_ns": 4327905170632382
+              },
+              "completion_includes_thinking": true,
+              "count_preflight_body_sha256": "4e5ddbc03361a482d7cc542bc704c343e7298b5b04191acaefc60f6a1c2833fd",
+              "counted_input_tokens": 96274,
+              "decode_ms": 669870.9,
+              "decode_tps": 9.0,
+              "decode_tps_source": "engine",
+              "drafts_accepted": 2207,
+              "drafts_offered": 3220,
+              "eligible": true,
+              "err": null,
+              "finish_reason": "stop",
+              "generated_tokens": 5998,
+              "generated_tokens_source": "usage",
+              "ineligible_reasons": [],
+              "input_case": "split-v1-96k",
+              "native_route_qualified": false,
+              "ok": true,
+              "output_chars": 5012,
+              "output_sha256": "3bce9abefe495ce4b48235cc4c0607ee53063fcc6ec35d0493db2123948a6c32",
+              "prompt_ms": 102259.3,
+              "prompt_tokens": 96274,
+              "prompt_tps": 941.5,
+              "prompt_tps_source": "engine",
+              "read_tokens": 96274,
+              "reasoning_chars": 9655,
+              "reasoning_sha256": "dc0380967f2b0feb87df693dfe1ffa248966e93dff40cf2ec79a3c0562fad182",
+              "request_sha256": "4e5ddbc03361a482d7cc542bc704c343e7298b5b04191acaefc60f6a1c2833fd",
+              "reused_tokens": 0,
+              "speed_eligible": true,
+              "speed_ineligible_reasons": [],
+              "stream_complete": true,
+              "target_input_tokens": 98304,
+              "timing_frontend_state": "post-count-preflight",
+              "total_s": 772.186,
+              "truncated": false,
+              "ttft_s": 102.466,
+              "usage_generated_tokens": 5998,
+              "phase": "long-generation/varied-prose",
+              "run": 0,
+              "turn": null,
+              "order": 1,
+              "reasoning_tokens": null,
+              "workload": "varied-prose",
+              "controller_eligible": true
+            }
+          ],
+          "journal": {
+            "valid": true,
+            "complete": true,
+            "complete_prefix_rows": 15,
+            "last_sha256": "a05468375d0755fab48111c264d1d3203dd6d74902deaca4f619e1b979df0c6f",
+            "pending": [],
+            "pending_gates": [],
+            "failed_gates": [],
+            "errors": []
+          },
+          "decode_rates": {
+            "regular-code": 12.384182058919178,
+            "varied-prose": 8.953964114577898
+          }
+        },
+        "routes": {
+          "regular-code": {
+            "residual_gpu_rows": 96203,
+            "direct_pieces": 576,
+            "kv": {
+              "reloaded": 405504,
+              "reused": 1216512
+            },
+            "gpu_headroom_bytes": 506103200,
+            "bank_h2d_requested_bytes": 41499571200,
+            "placement_preserved": true,
+            "expert_work": {
+              "submitted_blobs": 0,
+              "submitted_bytes": 0,
+              "completed_blobs": 0,
+              "completed_bytes": 0,
+              "host_view_groups": 0,
+              "gpu_miss_groups": 0,
+              "cpu_unique_misses": 1197668,
+              "cpu_entries": 1504530
+            },
+            "ple_record_window_chunks": 12,
+            "resident_expert_slots": 1308,
+            "expert_lookups": 1671840,
+            "expert_hits": 167310,
+            "ready_vram_mib": 1788,
+            "kv_pool": {
+              "lookups": 21462228,
+              "hit_percent": 97.39,
+              "requested_mib": 2255.0
+            }
+          },
+          "varied-prose": {
+            "residual_gpu_rows": 96273,
+            "direct_pieces": 576,
+            "kv": {
+              "reloaded": 405504,
+              "reused": 1216512
+            },
+            "gpu_headroom_bytes": 735388512,
+            "bank_h2d_requested_bytes": 41133516800,
+            "placement_preserved": true,
+            "expert_work": {
+              "submitted_blobs": 0,
+              "submitted_bytes": 0,
+              "completed_blobs": 0,
+              "completed_bytes": 0,
+              "host_view_groups": 0,
+              "gpu_miss_groups": 0,
+              "cpu_unique_misses": 2338172,
+              "cpu_entries": 3005237
+            },
+            "ple_record_window_chunks": 12,
+            "resident_expert_slots": 1308,
+            "expert_lookups": 3365280,
+            "expert_hits": 360043,
+            "ready_vram_mib": 1788,
+            "kv_pool": {
+              "lookups": 43201812,
+              "hit_percent": 98.52,
+              "requested_mib": 2574.5
+            }
+          }
+        },
+        "validation": {
+          "pid": 1105106,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_exit_code": 0,
+        "postconditions_complete": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
     "budgets": {
@@ -810700,6 +811065,272 @@
         "passed": true
       }
     ],
+    "decision": {
+      "workloads": {
+        "regular-code": {
+          "pairs": [
+            {
+              "matched_prefill": true,
+              "pp": [
+                869.1190101489367,
+                892.4585747602429
+              ],
+              "ttft": [
+                112.531,
+                109.608
+              ],
+              "ttft_ratio": 0.9740249353511476,
+              "prompt_time_ratio": 0.9738480134861427,
+              "tg": [
+                12.369701934706558,
+                12.874551597211882
+              ],
+              "tg_ratio": 1.0408134056236902,
+              "jobs_per_lookup": [
+                0.7218488946617767,
+                0.7163771652789741
+              ],
+              "jobs_ratio": 0.9924198410176047,
+              "jobs_per_output": [
+                354.8378716744914,
+                356.9800298062593
+              ],
+              "drafts": [
+                [
+                  2173,
+                  2248
+                ],
+                [
+                  2280,
+                  2406
+                ]
+              ]
+            },
+            {
+              "matched_prefill": true,
+              "pp": [
+                892.4767891467461,
+                873.4717150385237
+              ],
+              "ttft": [
+                109.64,
+                112.014
+              ],
+              "ttft_ratio": 1.021652681503101,
+              "prompt_time_ratio": 1.0217580876186518,
+              "tg": [
+                12.767100122036695,
+                12.228026637052123
+              ],
+              "tg_ratio": 0.9577763564292802,
+              "jobs_per_lookup": [
+                0.7218488946617767,
+                0.7163771652789741
+              ],
+              "jobs_ratio": 0.9924198410176047,
+              "jobs_per_output": [
+                354.8378716744914,
+                356.9800298062593
+              ],
+              "drafts": [
+                [
+                  2173,
+                  2248
+                ],
+                [
+                  2280,
+                  2406
+                ]
+              ]
+            },
+            {
+              "matched_prefill": true,
+              "pp": [
+                885.8800096871831,
+                884.504348785466
+              ],
+              "ttft": [
+                110.142,
+                110.352
+              ],
+              "ttft_ratio": 1.001906629623577,
+              "prompt_time_ratio": 1.0015552901504736,
+              "tg": [
+                12.907745374421577,
+                12.384182058919178
+              ],
+              "tg_ratio": 0.959438050541351,
+              "jobs_per_lookup": [
+                0.7218488946617767,
+                0.7163771652789741
+              ],
+              "jobs_ratio": 0.9924198410176047,
+              "jobs_per_output": [
+                354.8378716744914,
+                356.9800298062593
+              ],
+              "drafts": [
+                [
+                  2173,
+                  2248
+                ],
+                [
+                  2280,
+                  2406
+                ]
+              ]
+            }
+          ],
+          "tg_wins": 1,
+          "tg_geomean_ratio": 0.9852610382671605,
+          "prefill_preserved": false,
+          "jobs_lower": true,
+          "advance": false
+        },
+        "varied-prose": {
+          "pairs": [
+            {
+              "matched_prefill": true,
+              "pp": [
+                957.6424691367848,
+                962.0655920199939
+              ],
+              "ttft": [
+                100.743,
+                100.295
+              ],
+              "ttft_ratio": 0.995553040906068,
+              "prompt_time_ratio": 0.9954024726381472,
+              "tg": [
+                9.250182443694692,
+                8.708628707422106
+              ],
+              "tg_ratio": 0.9414548048572023,
+              "jobs_per_lookup": [
+                0.7118516167048434,
+                0.6861062855337966
+              ],
+              "jobs_ratio": 0.9638332897377943,
+              "jobs_per_output": [
+                398.1082617776746,
+                385.03028064992617
+              ],
+              "drafts": [
+                [
+                  3442,
+                  4864
+                ],
+                [
+                  2584,
+                  3728
+                ]
+              ]
+            },
+            {
+              "matched_prefill": true,
+              "pp": [
+                956.387673075433,
+                961.3201301677423
+              ],
+              "ttft": [
+                100.999,
+                100.36
+              ],
+              "ttft_ratio": 0.9936732046851949,
+              "prompt_time_ratio": 0.994869079573473,
+              "tg": [
+                9.216305010288403,
+                9.127954096503105
+              ],
+              "tg_ratio": 0.9904136295742524,
+              "jobs_per_lookup": [
+                0.7118516167048434,
+                0.6861062855337966
+              ],
+              "jobs_ratio": 0.9638332897377943,
+              "jobs_per_output": [
+                398.1082617776746,
+                385.03028064992617
+              ],
+              "drafts": [
+                [
+                  3442,
+                  4864
+                ],
+                [
+                  2584,
+                  3728
+                ]
+              ]
+            },
+            {
+              "matched_prefill": true,
+              "pp": [
+                956.3183224646499,
+                941.4693822468959
+              ],
+              "ttft": [
+                100.905,
+                102.466
+              ],
+              "ttft_ratio": 1.015469996531391,
+              "prompt_time_ratio": 1.0157720904128775,
+              "tg": [
+                9.089599317214782,
+                8.953964114577898
+              ],
+              "tg_ratio": 0.9850779778180095,
+              "jobs_per_lookup": [
+                0.7118516167048434,
+                0.6947927066989968
+              ],
+              "jobs_ratio": 0.9760358625231307,
+              "jobs_per_output": [
+                398.1082617776746,
+                389.8252750916972
+              ],
+              "drafts": [
+                [
+                  3442,
+                  4864
+                ],
+                [
+                  2207,
+                  3220
+                ]
+              ]
+            }
+          ],
+          "tg_wins": 0,
+          "tg_geomean_ratio": 0.9720655788673058,
+          "prefill_preserved": true,
+          "jobs_lower": true,
+          "advance": false
+        }
+      },
+      "observed_draft_classes": {
+        "stock": {
+          "qualified": false,
+          "strong_case_confirmed": true,
+          "weak_case_confirmed": false,
+          "minimum_runs": 3,
+          "strong_min_acceptance": 0.6,
+          "weak_max_acceptance": 0.4,
+          "scope": "Observed draft agreement only; prompts do not guarantee an MTP regime or prove speedup."
+        },
+        "ranked": {
+          "qualified": false,
+          "strong_case_confirmed": true,
+          "weak_case_confirmed": false,
+          "minimum_runs": 3,
+          "strong_min_acceptance": 0.6,
+          "weak_max_acceptance": 0.4,
+          "scope": "Observed draft agreement only; prompts do not guarantee an MTP regime or prove speedup."
+        }
+      },
+      "advance": false,
+      "adopted": false
+    },
     "source_inputs": {
       "files": 867,
       "sha256": "17d590c572075091014157e61a1ae3186fc19d918f7461479c506a09e435e06c"
