@@ -1745,6 +1745,36 @@ close this capacity candidate. The 256 MiB expert allocation remains below
 its admission gate. Use a separate decode experiment for the CPU result copy
 and any further residency changes.
 
+The shared contiguous-head review closes the source-level queue question for
+`968e71988`. The target head and the DFlash2 drafter allocate through the
+compatibility adapter. `cudaMalloc` registers a device USM allocation in the
+selected runtime, and `cudaStreamCreateWithFlags` creates the drafter queue
+from that runtime's context and device. `Dflash2Drafter::bind` already checks
+the full target span on this queue. A contiguous borrowed prefix can use the
+same registered span check for its exact byte extent.
+[SYCL USM context rules](https://github.khronos.org/SYCL_Reference/iface/usm_basic_concept.html#usm-accesses-must-be-within-the-sycl-context-used-for-allocation).
+
+`NativeHead` owns the allocation. At an eligible long-prefill boundary the
+request destroys and drains the old drafter before detaching the target head.
+Restore allocates target storage again, and the new drafter binds only after
+it is ready. Any borrowed prefix
+must follow that existing lifetime and keep the release refusal on routes
+with a live drafter. `cudaFree` checks registered queues and releases only the
+original allocation base. The explicit verifier graph retirement covers
+future submissions across detach and restore.
+
+Keep the gathered layout selected. A reordered target would first need
+matched C1 and C4 tests that emit logits in canonical token order while
+retaining the existing gathered draft. Preserve the configured draft row
+order and tie behavior when testing a borrowed prefix separately. Before a
+model trial, account for application-owned device bytes and Xe resident bytes
+at owner destruction, refill, draft binding and decode completion. The prior
+indexed trial saved the startup allocation and finished with a gap of
+88,388,608 bytes. Advance the extra-expert experiment only after a separate
+completed allocation and device touch/readback admits its requested bytes
+at the decode boundary. This capacity check has separate TTFT, sustained
+decode and full-context qualification.
+
 The Xe comparison reads the closed head-memory result at `6cae88023`,
 its exact executable and frozen request hashes. That result preserves the
 phase bytes and all request gates. Retired its `host`, `0` and `1` directories
