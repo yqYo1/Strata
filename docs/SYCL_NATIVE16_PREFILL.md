@@ -11723,6 +11723,11 @@ decode. The AOT option remains opt-in through candidate qualification.
 The [same-build handoff checks](../bench/dflash2_qsa_prefix_aot_qualification.py)
 pin that speed decision, the candidate build and the existing transfer,
 extent, tap and snapshot fixtures before the standalone context test.
+All three fixture stages pass on this executable. They exercise 1,656
+host transfer checks, 134 extent cases, 9,459 KV hash cases, 16 Arc tap
+cases and 113 Arc snapshot smoke checks. Both device jobs finish normally
+with quiet validation and zero fresh Xe faults. The next check uses the
+same AOT build for the original 16,385- and 262,144-input native cases.
 
 The closed timing campaign's `dflash2-qsa-prefix-aot-speed-v2/{host,0,1,2,3,4,5}`
 was retired after matching each child result and exit to the pushed evidence.
