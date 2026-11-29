@@ -1073,18 +1073,24 @@ earlier stock projection. The V3-based candidate configured successfully
 from the 1,333-file source inventory. It still needs a coherent compile
 and a fresh fixture run.
 
-The pre-compile inventory found three existing engine generations. Retain
-V3 for validation and speed comparison, and retain stock `968e71988` for
-the pending no-observer route-census comparison at `ec8e42013`. The
-`be65a4811` whole-window build also remains. The archived V2 reader uses a
-sealed receipt, while the original V2 build controller still calls the
-whole-window build checker. Before compiling the small-KV candidate,
-verify which current qualification readers require that executable,
-recover its exact source and recipe, and retire the whole-window generation
-if those readers can use its committed evidence. Keep the small-KV
-configuration while resolving that check. Retire its eventual executable
-after the capacity and sustained comparison or the first unresolved
-validation failure.
+Retain V3 for validation and speed comparison and stock `968e71988` for
+the pending no-observer route-census comparison at `ec8e42013`. The audit
+recovered the completed `be65a4811` whole-window source and exact recipe
+from the pushed primary. It verified 1,333 project inputs, 1,481 compiler
+inputs, 30 link inputs, 139 objects, all 11 native and both host fixture
+executables, and closed owners. Small-KV admission passed with reads of
+the whole-window payload denied. Closed whole-window trials can recover
+their measurements and recipe from Git. The deferred stock clock comparison
+would first need to rebuild its original placement and reference engines.
+
+Retired 1,539 files totaling 224,576,560 bytes under
+`dflash2-prefill-ple-record-window-native-v1` under the measurement lock.
+The two sealed `record.json` receipts remained byte-identical.
+The SHA-256 of sorted relative paths, sizes and file hashes before removal is
+`baecbf3573f4c8fd98a4ea33d422eaf14464cd2adafb3f2589b53f9228822742`.
+Both retained executable hashes and small-KV admission passed again after
+removal. Retire the eventual small-KV executable after
+the capacity and sustained comparison or the first unresolved validation failure.
 The fixture failed because `qsa_block_topk` had no visible declaration.
 The correction in `4fd969361` includes the declaring header. The retry at
 `56e6d5f53` passes all four units with no diagnostic: the two generator
