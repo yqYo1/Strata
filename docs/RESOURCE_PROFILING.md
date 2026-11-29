@@ -1144,23 +1144,49 @@ a 33-token conversation, then process 118,785 fresh tokens along the
 and every suffix KV check agree with each other and with the original V3
 reference. All 15 asset hashes match at closure and there is no new Xe fault.
 
-The [96K code comparison](../bench/dflash2_decode_small_kv_speed.py) measures
-PP, TTFT, TG and KV misses in three counterbalanced pairs. Hold the
-reference's expert placement and the
-12,288-cell CLI request fixed in both arms. Keep first-use and warmed
-requests separate. Record the KV footer as requested bytes. Time the
-dependent miss service in a separate observer run if the clean paired
-clocks diverge. This short input fits in both pools and measures no
-full-context speed or benefit from extra expert placement.
+The [96K code comparison](../bench/dflash2_decode_small_kv_speed.py) closes at
+`27aec6c47`. All six processes finish normally with quiet validation, matching
+final model assets and no fresh Xe fault. Each timed request reads 96,204
+fresh tokens after the original short warmups, emits 3,195 tokens including
+thinking, and accepts 2,173 of 2,248 drafts. The output and reasoning hashes,
+prefill work and expert dispatch counts agree within all three pairs. The
+same executable uses 1,256 expert slots in both arms.
 
-The next expert-budget point is 1,304 slots, one additional slot in each
-of the 48 layers. The pinned IQ3_S expert manifest and the 256-byte
+| Pair order | PP tok/s, standard → smaller | Client TTFT s, standard → smaller | TG tok/s, standard → smaller |
+| --- | ---: | ---: | ---: |
+| Standard then smaller | 951.538 → 958.333 | 102.489 → 101.743 | 15.5667 → 15.3225 |
+| Smaller then standard | 955.007 → 956.119 | 102.136 → 102.012 | 15.4870 → 15.4930 |
+| Standard then smaller | 954.505 → 955.789 | 102.192 → 101.989 | 15.5165 → 15.4539 |
+
+The median paired prompt-time and TTFT ratios are 0.998657 and 0.998014.
+The paired TG geometric-mean ratio is 0.993532; the capacity-only screen
+fails its TG preservation gate. Keep 20,480 cells as the selected layout.
+Both arms record 20,162,064 KV lookups in every run. The hit rate drops
+from 98.33% to 97.19% and requested miss payload grows from 1,356.5 to
+2,278.5 MiB. At the separate 6.29–6.49 GB/s bulk reference, the additional
+922.0 MiB takes 0.149–0.154 seconds. The measured decode time differences
+range from −0.079 to +3.272 seconds. The footer counts requested bytes.
+Use separately observed replacement, dependent fetch and queue intervals
+to attribute any reproducible penalty.
+
+The allocation plan including the 512 MiB reserve is 3,162,851,936 bytes
+in all six mode-16 requests. Device-reported room beyond that plan is
+500.92–500.97 MiB at 20,480 cells and 372.33–372.40 MiB at 12,288 cells.
+Startup free VRAM increases by 100 MiB in the smaller layout. The
+prefill admission reading moves in the opposite direction and still
+admits every 96K request. Record both boundaries in placement checks.
+
+The [expert-capacity comparison](../bench/dflash2_decode_small_kv_experts.py)
+tests 1,304 slots, one additional slot in each of the 48 layers.
+The pinned IQ3_S expert manifest and the 256-byte
 allocation alignment give 2,575,206,400 bytes at 1,256 slots and
 2,673,433,600 bytes at 1,304. The difference is 98,227,200 bytes
-(93.68 MiB). This leaves about 6 MiB of the measured readiness difference.
-Verify actual allocation and the mode-16 prefill headroom before timing.
-Hold the smaller KV layout fixed for that comparison; 100 MiB at readiness
-alone does not establish how many additional expert jobs will run on GPU.
+(93.68 MiB). Verify actual allocation, mode-16 headroom and prefill handoff
+on the model. Hold the smaller KV layout fixed and require fewer CPU
+expert jobs per routed lookup plus reproducible sustained TG improvement
+with preserved PP and TTFT. If eligible, compare the combined layout with
+20,480 cells and 1,256 slots. Check longer inputs and RESTORE before adopting
+a changed layout.
 
 Retired both short-run output streams of
 `dflash2-decode-small-kv-build-v1/device/owned/resident-kv` and of the
