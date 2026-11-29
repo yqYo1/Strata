@@ -12984,6 +12984,24 @@ then reads 118,785 fresh tokens in the mode-16 whole-request I/O path.
 The owner closes normally and records no fresh Xe fault. Use this exact
 control for the prefix-release comparison.
 
+The matched V3 prefix arm prepares 20 GiB in 14.192 seconds. The host
+headroom check releases it during the first park, before the snapshot is
+published. After a 33-token intervening conversation, the server restores
+16,385 tokens from RAM and reads 118,785 fresh tokens in a 15-chunk
+mode-16 direct-I/O window. Output IDs, state hashes, the RAM snapshot
+and the suffix KV counters agree with the direct control. Both owners
+exit normally with verified assets and no fresh Xe fault. These results
+qualify the tested release, restore and physical-context cases for V3.
+
+Next, repeat the clean 118,785-token comparison on V3 with the ordinary
+conversation RAM floor. Match both V2 timing arms, separate first and
+subsequent requests, and compare client TTFT and launch-to-first-output
+separately. The V3 context and RESTORE tests do not supply speed samples.
+Keep V2 as the measured comparator and the stock whole-window build as
+the fallback until those comparisons close. Check agent sessions and
+thinking-enabled sustained DFlash2 decode with strong and weak observed
+draft acceptance before adopting the V3 throughput route.
+
 The projected generator at `afd9ea961` admits `--consume-prompt` only
 with the one-shot token-file path. The current prefix preparation runs
 inside the server path before readiness. For the physical-context
