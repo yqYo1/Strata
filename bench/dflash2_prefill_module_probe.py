@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 import dflash2_primary_retained as retained
 import current_pti_admission as pti
 import decode_window_trace as device_trace
+import module_timeline
 import request_profile_reader as reader
 import runtime_probe
 
@@ -25,9 +26,11 @@ THIS = str(Path(__file__).resolve().relative_to(bank.P))
 PREVIOUS = 'dflash2_prefill_module_probe_v1'
 KEY = 'dflash2_prefill_module_probe_v2'
 ROOT = bank.B / KEY.replace('_', '-')
+HOST_KEY = 'dflash2_prefill_module_host_probe_v1'
+HOST_ROOT = bank.B / HOST_KEY.replace('_', '-')
 TARGET = 'sycl_dflash2_test'
 ORDER = ('control', 'trace')
-MODULE_APIS = ('zeModuleCreate', 'zeModuleDynamicLink', 'zeKernelCreate')
+MODULE_APIS = module_timeline.MODULE_APIS
 LIMITS = dict(wall=120, cpu=120, rss_cap=4 << 30, text_cap=16 << 20,
               file_cap=64 << 20, total_cap=128 << 20)
 PLAN = dict(scope='Reuse the exact primary executable fixture in one control and one active-from-exec '
@@ -37,6 +40,11 @@ PLAN = dict(scope='Reuse the exact primary executable fixture in one control and
                  'same supervised RAW capture. Keep API and kernel service intervals separate.',
             limits='Fixture clock/schema and safety check only. Module API time can include cached loading '
                    'or JIT. Actual long-prefill contribution and observer overhead need matched model runs.')
+HOST_PLAN = dict(scope='Reuse the closed exact primary control. Repeat the same fixture with only '
+                      'Level Zero host calls enabled from exec, without device events or counters.',
+                 gate='Require the same 16 numerical cases, original providers, quiet validation, '
+                      'closed ownership, no fresh fault and timed module creation in the owned RAW lifetime.',
+                 limits='Host callbacks only; this does not measure runtime attribution on the model.')
 
 
 def basis():
@@ -70,8 +78,8 @@ def source_pins(revision):
     return bank.stage.hashed(dict(bank.stage.source.blobs(bank.P, revision, names)))
 
 
-def launch(row, arm):
-    path = ROOT / arm
+def launch(row, arm, *, host_only=False):
+    path = (HOST_ROOT if host_only else ROOT) / arm
     env = dict(row['environment'], TMPDIR=str(path / 'tmp'), XDG_CACHE_HOME=str(path / 'cache'),
                STRATA_MEASUREMENT_ROOT=str(path),
                UR_LOG_VALIDATION='level:warning;flush:warning;output:file,' + str(path / 'validation.log'))
@@ -81,8 +89,10 @@ def launch(row, arm):
     if arm == 'trace':
         env.update(STRATA_UNITRACE_TARGET_PRELOAD=env.pop('LD_PRELOAD'), UNITRACE_SystemTime='1',
                    UNITRACE_FollowChildProcess='1', UNITRACE_TraceOutputDir=str(path / 'trace'))
-        argv = [row['tools']['unitrace']['path'], '--chrome-call-logging', '--chrome-kernel-logging',
-                '--chrome-event-buffer-size', '128', *argv]
+        flags = ['--chrome-call-logging']
+        if not host_only:
+            flags.append('--chrome-kernel-logging')
+        argv = [row['tools']['unitrace']['path'], *flags, '--chrome-event-buffer-size', '128', *argv]
     return argv, env
 
 
@@ -91,10 +101,10 @@ def compact(row):
                 source_inputs=dict(files=len(row['sources']), sha256=bank.signature(row['sources'])))
 
 
-def save(row):
-    bank.stage.write(ROOT / 'record.json', row)
+def save(row, root=ROOT, key=KEY):
+    bank.stage.write(root / 'record.json', row)
     data = bank.previous.read(pti.RESULT)
-    data[KEY] = compact(row)
+    data[key] = compact(row)
     bank.stage.write(pti.RESULT, data)
 
 
@@ -124,6 +134,31 @@ def prepare():
         for child in ('tmp', 'cache', 'trace'):
             (ROOT / arm / child).mkdir(mode=0o700, parents=True)
     save(row)
+
+
+def prepare_host():
+    dossier = pti.committed_json(pti.RESULT, bank.P)
+    require(not HOST_ROOT.exists() and HOST_KEY not in dossier, 'fresh host-only module fixture required')
+    closed = dossier[KEY]
+    base = basis()
+    require(retained.closed(closed, 'closed') and tuple(s['arm'] for s in closed['outcomes']) == ORDER
+            and all(s['passed'] and not s['fresh_faults'] for s in closed['outcomes'])
+            and all(closed[k] == base[k] for k in ('build_sha256', 'fixture', 'tools', 'runtime_manifest',
+                                                  'boot', 'driver', 'level_zero_driver')),
+            'require the closed same-build mixed timeline and unobserved control')
+    revision = validation.git('rev-parse', 'HEAD').decode().strip()
+    row = dict(base, stage='prepared', source_commit=revision, sources=source_pins(revision),
+               plan=HOST_PLAN, budgets=LIMITS, outcomes=[], active=False, ownership_closed=True,
+               complete=False, passed=False, launches={}, reference_sha256=bank.signature(closed),
+               reference_coverage=closed['outcomes'][0]['coverage'])
+    require(all(bank.sha(bank.P / name) == h for name, h in row['sources'].items()),
+            'commit exact host-only fixture and parser')
+    argv, env = launch(row, 'trace', host_only=True)
+    row['launches']['trace'] = dict(argv=argv, environment_sha256=bank.signature(env))
+    HOST_ROOT.mkdir(mode=0o700)
+    for child in ('tmp', 'cache', 'trace'):
+        (HOST_ROOT / 'trace' / child).mkdir(mode=0o700, parents=True)
+    save(row, HOST_ROOT, HOST_KEY)
 
 
 def summarize(trace, pid, begin, end):
@@ -177,25 +212,35 @@ def mapped_providers(pid, row, env, arm):
     return dict(files=len(actual), sha256=bank.signature({path: allowed[path] for path in sorted(actual)}))
 
 
-def traced_session(root, pid, begin, end):
+def traced_session(root, pid, begin, end, *, host_only=False):
     files = list((root / 'trace').glob('*.json'))
     require(len(files) == 1 and 0 < files[0].stat().st_size <= LIMITS['file_cap'], 'one flushed bounded trace required')
-    trace = summarize(reader.load_json(files[0]), pid, begin, end)
+    data = reader.load_json(files[0])
+    if host_only:
+        spans, host_count = module_timeline.read_intervals(data, pid, begin, end)
+        trace = dict(module_apis=module_timeline.totals(spans), host_calls=host_count)
+    else:
+        trace = summarize(data, pid, begin, end)
     return dict(trace, sha256=bank.sha(files[0]), bytes=files[0].stat().st_size)
 
-def execute(arm):
-    row = bank.previous.read(ROOT / 'record.json')
-    reference = validation.committed(pti.RESULT, (KEY,))
-    require(compact(row) == reference and row['stage'] == ('prepared' if arm == 'control' else 'ready')
-            and len(row['outcomes']) == ORDER.index(arm) and not row['active']
+def execute(arm, *, host_only=False):
+    campaign, key, order, plan = (HOST_ROOT, HOST_KEY, ('trace',), HOST_PLAN) if host_only else (ROOT, KEY, ORDER, PLAN)
+    row = bank.previous.read(campaign / 'record.json')
+    reference = validation.committed(pti.RESULT, (key,))
+    require(compact(row) == reference and row['stage'] == ('prepared' if arm == order[0] else 'ready')
+            and len(row['outcomes']) == order.index(arm) and not row['active']
             and row['ownership_closed'] and all(x['passed'] for x in row['outcomes']),
             'commit the preceding probe state and run in frozen order')
     require(source_pins(row['source_commit']) == row['sources']
             and all(bank.sha(bank.P / name) == h for name, h in row['sources'].items())
             and all(row[k] == v for k, v in basis().items())
-            and row['plan'] == PLAN and row['budgets'] == LIMITS, 'probe source or qualification changed')
-    argv, env = launch(row, arm)
-    root = ROOT / arm
+            and row['plan'] == plan and row['budgets'] == LIMITS, 'probe source or qualification changed')
+    if host_only:
+        closed = validation.committed(pti.RESULT, (KEY,))
+        require(row['reference_sha256'] == bank.signature(closed)
+                and row['reference_coverage'] == closed['outcomes'][0]['coverage'], 'fixture reference changed')
+    argv, env = launch(row, arm, host_only=host_only)
+    root = campaign / arm
     require(row['launches'][arm] == dict(argv=argv, environment_sha256=bank.signature(env))
             and not (root / 'execution.json').exists(), 'changed or already used process plan')
     cursor, = [l.removeprefix('-- cursor: ') for l in subprocess.check_output(
@@ -228,10 +273,11 @@ def execute(arm):
                 (not layer.exists() or layer.stat().st_size == 0), 'quiet same-loader validation required')
         primary.device.diagnostics.diagnostics(errors, item['pid'])
         if arm == 'trace':
-            require(coverage == row['outcomes'][0]['coverage'], 'observed fixture numerics differ')
+            expected = row['reference_coverage'] if host_only else row['outcomes'][0]['coverage']
+            require(coverage == expected, 'observed fixture numerics differ')
             require(not re.search(r'(?i)(lost events|dropped events|trace.{0,16}overflow)', errors),
                     'collector reported lost events')
-            outcome['trace'] = traced_session(root, item['pid'], begin, end)
+            outcome['trace'] = traced_session(root, item['pid'], begin, end, host_only=host_only)
         outcome.update(coverage=coverage, validation=proof, native_exit_code=0,
                        capture_raw_ns=[begin, end], host_probe_accepted=True)
     except Exception as error:
@@ -244,18 +290,23 @@ def execute(arm):
         row.update(stage='closed' if done else 'ready' if outcome['passed'] else 'failed',
                    passed=done, complete=done, active=bool(owner.active),
                    ownership_closed=outcome['ownership_closed'])
-        save(row)
+        save(row, campaign, key)
     require(outcome['passed'], outcome.get('error', 'module fixture validation, driver or ownership failed'))
     print(arm + ' module-attribution fixture passes; commit the result.', flush=True)
 
 
 if __name__ == '__main__':
     require(sys.executable == primary.bank.basis.reference.model.PYTHON
-            and len(sys.argv) == 2 and sys.argv[1] in ('prepare', *ORDER), 'use pinned Python with prepare, control or trace')
+            and len(sys.argv) == 2 and sys.argv[1] in ('prepare', *ORDER, 'host-prepare', 'host-trace'),
+            'use pinned Python and a declared probe stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         builder.guards.no_model_owners([])
         if sys.argv[1] == 'prepare':
             prepare()
+        elif sys.argv[1] == 'host-prepare':
+            prepare_host()
+        elif sys.argv[1] == 'host-trace':
+            execute('trace', host_only=True)
         else:
             execute(sys.argv[1])
