@@ -43188,5 +43188,26 @@
     "consumer": "If verified higher-precision weights and an already-supported smaller GGUF format exist, compare it with IQ3_S on a fixed route/job replay on the B570/Ryzen 5600X system. Track logical bytes, CPU time, and token critical-path time separately; apply held-out rare-route quality gates.",
     "prerequisite": "Verified model weights, route-balanced qualification data, and supported candidate-format dispatch are not established.",
     "schedulable_now": false
+  },
+  "prefill-only-aot-module-boundary-20261129": {
+    "classification": "decision_support",
+    "source_revision": "f7f6241918a5b6c018c8fe15a0dd009209a53da0",
+    "native_source_commit": "a5af7bf61e4cc1e1f293b31780d17c56092f919c",
+    "worker": "Orca gpt-6-luna medium",
+    "dispatch": "ctx_9831cf0e8309",
+    "owners_closed": true,
+    "report_admission": true,
+    "worker_filesystem_sha256": "8a3df290124eabcb2fdfe35e9e7b50cc5e077bef56ad69c37edc3fe0d05d8ecc",
+    "worker_ipc_sha256": "95fe1c1da12c1f9d011118b8c76b57c2d1d35ef04d827f47a5d83c752416abd1",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-only-aot-module-boundary-20261129/report.md",
+    "report_bytes": 8755,
+    "report_sha256": "c74d35f3a7db6b67dca86390e1785beffce3faa6152f7a056d4cb1063107f403",
+    "reviewer": "native gpt-6-luna max",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-prefill-only-aot-module-boundary-20261129-r2/review.json",
+    "review_sha256": "0802827204e4db1a6dd252d89c98fd7360c2d1cc5d5f24e31a87da495658701e",
+    "finding": "The QSA translation unit serves decode as well. The retained isolated BMG object demonstrates a mixed build pattern. Separate module-cache and JIT costs in any future measurement.",
+    "consumer": "Source audit of a prefill-only cold-path candidate before pinning a build or trial.",
+    "prerequisite": "Trace an exclusive prefill call site, device-link dependency closure and runtime registration before selecting this experiment.",
+    "schedulable_now": false
   }
 }
