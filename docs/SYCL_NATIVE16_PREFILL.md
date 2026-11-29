@@ -13037,10 +13037,17 @@ The earlier V2 cohort's startup-inclusive check failed. Keep both
 results and the opt-in throughput selection.
 
 Use V3 for the matched sustained DFlash2 comparison with the same stock
-decode settings. Check actual mode-16 mixed reads and compare end-to-end
-thinking-on decode with matched work, once with strong observed draft
-acceptance and once with weak acceptance. Check the standard agent
-session separately. Each clean speed request here generated 24 tokens.
+decode settings. Start with the existing split-v1-96k regular-code
+workload and `bench/dflash2_prefill_ple_prefix_successor_continuation.py`.
+Hold thinking, greedy sampling, draft width and confidence fixed across
+three counterbalanced pairs. Count the actual input and check the
+whole-request reader, mixed reads and unchanged prefill and decode work.
+Require at least 1,024 generated tokens and a visible answer, the strong
+acceptance band in all six processes, and a paired decode-rate geometric
+mean of at least one for preservation. Keep the earlier prose workload's
+unconfirmed weak classification. Test a separate weak workload and the
+standard agent session before adoption. Each clean speed request here
+generated 24 tokens.
 The V3 build verifier currently rechecks the live V2 and stock binaries.
 Keep them through V3 continuation admission, then review their remaining
 consumers before another build.
