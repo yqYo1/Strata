@@ -12997,6 +12997,11 @@ settings. Keep the stock fallback and V2 measured reference through the
 successor build and its matched checks, then review the three generations
 before starting another build.
 
+The V3 generation rebuilt 139 objects and linked all 11 targets with zero
+uncovered inputs. No objects were reused from the timed generation. Its
+standalone diagnostic SHA-256 is
+`469bc750fdeccdead532fda9efc6580bf3f7e41be8feb5632b335abfc2702337`.
+
 Use `bench/dflash2_prefill_ple_prefix_context.py` for the small traced
 DFlash2 check and physical-context comparison. Run the same-build host
 bounds, original mode-10 short handoff and two 262,144-token cases in that
