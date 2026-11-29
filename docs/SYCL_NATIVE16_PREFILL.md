@@ -11706,6 +11706,18 @@ owned processes, and observes an empty session. The process IDs are gone
 and the interval has zero fresh Xe faults. Preserve the failed v1 record.
 The corrected comparison keeps the common supervisor in the frontend
 configuration and selects each pinned native image in `plan.json`.
+The generated control and AOT cases both pass the supervisor-path and
+native-identity check. The corrected plan and two host probes are pinned at
+`77c986c45`.
+
+The failed campaign's `dflash2-qsa-prefix-aot-speed-v1/{host,0,1,2,3,4,5}`
+ended after the owned child session was empty and its process IDs were gone.
+Removed these 66 files and 11,543,465 bytes under the measurement lock.
+The SHA-256 of sorted root-relative paths, byte counts
+and file hashes is
+`88989a053390aa92d196697dcb3153e2f4878e620290c91824d93b3c13c8b6ee`.
+The sealed record remains with SHA-256
+`4e2318974b5a863bd2f43e8fd6ab01596724099002a196428953b2f138cd84ee`.
 
 The clean comparison reads the sealed receipts and committed data. Its
 inputs no longer require the descriptor model and first Arc fixture raw
