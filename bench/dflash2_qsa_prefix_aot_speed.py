@@ -15,9 +15,10 @@ import dflash2_qsa_prefix_aot_fixture as checked
 
 wait, bank, basis, require = reference.wait, reference.bank, reference.basis, reference.require
 READ, RUNS = reference.READ, reference.RUNS
-KEY = 'dflash2_qsa_prefix_aot_speed_v1'
+KEY = 'dflash2_qsa_prefix_aot_speed_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
+SUPERVISOR = 'tools/sycl/engine_once.py'
 ORDER = ('control', 'aot', 'aot', 'control', 'control', 'aot')
 HEADS = wait.speed.HEADS
 BUDGET = dict(reference.BUDGET, file_cap=64 << 20, total_cap=160 << 20)
@@ -72,8 +73,9 @@ def native_context(row, case):
 
 def inputs(row, case):
     native = native_context(row, case)
-    configured = dict(row, configuration=dict(row['configuration'], exe=native['binary']['path']))
-    return {'config.json': wait.speed.generation.configuration(configured, case),
+    config = wait.speed.generation.configuration(row, case)
+    require(config['exe'] == str(bank.P / SUPERVISOR), 'the frontend must use the common native supervisor')
+    return {'config.json': config,
             'plan.json': {k: native[k] for k in ('binary', 'native_validation_probe')}}
 
 
@@ -86,7 +88,7 @@ def save(row):
 
 def pins(revision):
     source = wait.experiment()
-    source.extra_sources = (THIS, build.THIS, checked.THIS, reference.THIS, checked.probe.THIS)
+    source.extra_sources = (THIS, build.THIS, checked.THIS, reference.THIS, checked.probe.THIS, SUPERVISOR)
     return source.pins(revision)
 
 
@@ -131,7 +133,7 @@ def current(row):
                 and files.keys() == case['generated'].keys()
                 and all(bank.previous.read(root / n) == value and bank.sha(root / n) == case['generated'][n]
                         for n, value in files.items()), 'actual launch, generated files or environment differ')
-        normalized.append((dict(files['config.json'], exe='<engine>', log='<process>'),
+        normalized.append((dict(files['config.json'], log='<process>'),
                            {k: v.replace(str(root), '<process>') for k, v in env.items()}))
     require(all(v == normalized[0] for v in normalized), 'configuration differs beyond the native image')
     contract, manifest = basis.core.frontend.python_manifest()
