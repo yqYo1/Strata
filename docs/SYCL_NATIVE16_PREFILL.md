@@ -12639,16 +12639,21 @@ can therefore affect a later reader of the same inode.
 [Read admission](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/zfs_vnops.c#L2639)
 · [Linux cached-range test](https://github.com/openzfs/zfs/blob/zfs-2.4.1/include/os/linux/zfs/sys/zfs_znode_impl.h#L639)
 
-For the new alignment comparison, verify the shard is unused before
-preparation. With the identity pinned, measure Linux file-page residency
-by `mincore` without touching the mapped bytes. Apply
-`POSIX_FADV_DONTNEED` to this shard when there are resident pages. Close
-the observation mapping before each measurement and require zero resident
-pages after preparation. Repeat that check for each arm. Require pool
-direct read bytes at least 99% of the previously observed 28,263,448,576
-bytes per replay. Keep the service, parity and deadline criteria above.
-The pool delta may include other traffic. Retain the earlier stopped
-control as a failed run.
+The recovery attempt at `2d1628f45` observed 456,566 resident 4 KiB pages
+before and after `POSIX_FADV_DONTNEED`. It stopped at admission and ran no
+timed arm. Its compiled helper matches the deadline-stopped control at
+`eb769573e39eaa2e421bc4ba0f5e9e5d08a7735458f231f5c03bb37981b3155c`.
+
+For the next alignment run, verify the shard is unused before preparation.
+Measure its Linux file-page residency by `mincore`. When pages are already
+resident, use a private mapping with `MADV_RANDOM`, touch the pages marked
+present to establish their page-table entries, then apply `MADV_PAGEOUT`
+to that mapping. Reopen a fresh observation mapping and require zero
+resident pages before each timed arm. Require pool direct read bytes at
+least 99% of the previously observed 28,263,448,576 bytes per replay.
+Keep the service, parity and deadline criteria above. The pool delta may
+include other traffic. Preserve both earlier failed attempts.
+[Linux paging advice](https://www.kernel.org/pub/linux/docs/man-pages/book/man-pages-6.17.pdf)
 
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage

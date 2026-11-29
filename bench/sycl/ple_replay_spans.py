@@ -36,6 +36,7 @@ MAPPING_ORDER = ("direct", "mapped", "mapped", "direct")
 ALIGNMENT_ORDER = ("direct", "whole-record", "whole-record", "direct")
 RECORD_BYTES = 128 * 1024
 REFERENCE_DIRECT_BYTES = 28_263_448_576
+MADV_PAGEOUT = getattr(mmap, "MADV_PAGEOUT", 21)  # Linux UAPI
 
 
 def digest(data):
@@ -153,29 +154,35 @@ def available_ram():
     return int(kib) * 1024
 
 
-def resident_file_pages(descriptor, size):
-    page_bytes = os.sysconf("SC_PAGE_SIZE")
+def mapped_page_flags(mapping, size, page_bytes):
     flags = (ctypes.c_ubyte * ((size + page_bytes - 1) // page_bytes))()
     mincore = ctypes.CDLL(None, use_errno=True).mincore
     mincore.argtypes = (ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_ubyte))
     mincore.restype = ctypes.c_int
-    with mmap.mmap(descriptor, size, access=mmap.ACCESS_COPY) as mapping:
-        first_byte = ctypes.c_char.from_buffer(mapping)
-        try:
-            if mincore(ctypes.addressof(first_byte), size, flags) != 0:
-                error = ctypes.get_errno()
-                raise OSError(error, os.strerror(error))
-        finally:
-            del first_byte
-    return sum(flag & 1 for flag in flags)
+    first_byte = ctypes.c_char.from_buffer(mapping)
+    try:
+        if mincore(ctypes.addressof(first_byte), size, flags) != 0:
+            error = ctypes.get_errno()
+            raise OSError(error, os.strerror(error))
+    finally:
+        del first_byte
+    return flags
 
 
 def prepare_direct_file(file, size):
+    page_bytes = os.sysconf("SC_PAGE_SIZE")
     with file.open("rb") as stream:
-        before = resident_file_pages(stream.fileno(), size)
-        if before:
-            os.posix_fadvise(stream.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
-        after = resident_file_pages(stream.fileno(), size)
+        with mmap.mmap(stream.fileno(), size, access=mmap.ACCESS_COPY) as mapping:
+            flags = mapped_page_flags(mapping, size, page_bytes)
+            before = sum(flag & 1 for flag in flags)
+            if before:
+                mapping.madvise(mmap.MADV_RANDOM)
+                for page, flag in enumerate(flags):
+                    if flag & 1:
+                        _ = mapping[page * page_bytes]
+                mapping.madvise(MADV_PAGEOUT)
+        with mmap.mmap(stream.fileno(), size, access=mmap.ACCESS_COPY) as mapping:
+            after = sum(flag & 1 for flag in mapped_page_flags(mapping, size, page_bytes))
     cache = dict(resident_before=before, resident_after=after)
     print(json.dumps(dict(cache=cache)), file=sys.stderr, flush=True)
     if after:
