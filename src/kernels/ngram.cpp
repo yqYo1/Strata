@@ -452,8 +452,8 @@ bool PleTable::prepare_prefill_record_prefix(uint64_t bytes, const std::function
     return impl_->reader.prepare_prefill_record_prefix(bytes, admit, err);
 }
 
-bool PleTable::release_prefill_record_prefix() {
-    return impl_->reader.release_prefill_record_prefix();
+bool PleTable::release_prefill_record_prefix(bool only_if_used) {
+    return impl_->reader.release_prefill_record_prefix(only_if_used);
 }
 
 bool PleTable::read_prefill_record_window(std::span<const uint32_t> rows, uint32_t chunk_rows, bool first_window,
