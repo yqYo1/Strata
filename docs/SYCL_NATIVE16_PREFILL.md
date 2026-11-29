@@ -12472,8 +12472,26 @@ reads across its three requests.
 Retain stock. First prefill grows by 2.14% and 0.99%. Later prefill and
 TTFT move in opposite directions across the pairs, with median ratios of
 1.00088 and 1.00088. The candidate misses the prospective first-request
-gain criterion. Retire its generation after exact source recovery and keep
-the measured stock generation for the next attribution.
+gain criterion. The measured stock generation is retained for the next
+attribution.
+
+The lookahead executable, build tree and raw comparison output were retired
+under the measurement lock. The original source `0123d09be`, native
+checks `9ed898f07` and `e06587fd0`, and compact result `fe9ecc0a9` are
+reachable from the pushed, permanent `feature/sycl`. Recovery matched
+1,333 source hashes, 283 project compiler inputs, 540 controller hashes
+and the exact ten-file corpus. The final build check matched all 139
+objects and 11 executables. The sealed native `record.json` remains as the
+compiler and dependency manifest. Its digest and both retained stock
+engine identities match before and after retirement. Each inventory hash
+covers sorted relative file paths, byte counts and SHA-256 digests.
+
+| State directory | Paths | Files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-prefill-ple-tail-native-v1` | `build`, `cache`, `host-fixture`, `owned`, `source`, `tmp`, `ownership.json` | 1540 | 224564276 | `098308944e2009b2cc45c42b24615feddff1666406e7316bbeab5396d6797934` |
+| `dflash2-prefill-ple-tail-parity-v1` | `direct`, `record.json` | 60 | 12701507 | `cce613b8615fd6fe0d1d6fee9a20e1b8f8e9f372832eb40f4ce6456750e62b6b` |
+| `dflash2-prefill-ple-tail-speed-v1` | `0`, `1`, `2`, `3`, `host`, `corpus.txt`, `record.json` | 290 | 50954291 | `8f22327e70d94ff2423a44fb7b8a518563203314bff0b36c07326ebb582c2b85` |
+| `dflash2-prefill-ple-tail-stop-v1` | `cancel`, `record.json` | 52 | 12144009 | `30135cdec92efebc550c755d0e19f631b06918e9b96c0e1be7bce76a6d93867f` |
 
 The pending slot-wait observer measures worker lease wait, caller exposure
 and upload-retirement wait on the same monotonic clock. Its clock patch
