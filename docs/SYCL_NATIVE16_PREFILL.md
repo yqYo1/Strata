@@ -11653,6 +11653,12 @@ trace. Then compare independent processes with first-use and subsequent
 118,785-token timings, including launch-to-output to detect a shift into
 startup. Check phase handoff, sustained decode, the full 262,144-token
 extent, and live RESTORE on the candidate before adoption.
+The first host preparation at `741fcfcee` stops before creating a build
+tree. Its historical reader still requires the coherent executable already
+retired after source recovery. The retry uses the previously checked
+historical foundation reader from `15ac8515f` to verify the original
+source, recipe and live SDK. The current primary executable remains
+independently checked as the comparison reference.
 
 Retired the original bracket's `dflash2-prefill-module-model-v1/{host,0,1,2}`
 after matching the three closed owners, captured trace hash and compact Git

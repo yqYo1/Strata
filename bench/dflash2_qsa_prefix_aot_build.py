@@ -7,11 +7,12 @@ from pathlib import Path
 
 import dflash2_prefill_module_identity as measured
 import dflash2_primary_retained as retained
+from dflash2_primary_foundation_proof import historical_foundation
 
 primary = retained.PRIMARY
 bank, require, builder = primary.bank, primary.require, primary.builder
 source = bank.stage.source
-KEY = 'dflash2_qsa_prefix_aot_native_v1'
+KEY = 'dflash2_qsa_prefix_aot_native_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 TREE = ROOT / 'source'
 THIS = str(Path(__file__).resolve().relative_to(bank.P))
@@ -65,7 +66,7 @@ def inputs(revision):
     reference = retained.baseline()
     observed = evidence(reference)
     base = bank.previous.read(primary.ROOT / 'record.json')
-    native, foundation = builder.original.verify_original(expected=base['foundation'])
+    native, foundation = historical_foundation(expected=base['foundation'])
     require(native['external_inputs'] == base['external_inputs']
             and all(bank.sha(path) == h for path, h in base['build_tools'].items()),
             'the baseline compiler inputs changed')
