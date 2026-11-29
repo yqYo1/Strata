@@ -12865,6 +12865,11 @@ oneAPI compiler, dependencies, runtime safety settings and target list.
 Use a fresh build tree for the entire original translation set and keep
 the validated stock executable through the opt-in comparison.
 
+V2 rebuilt all 139 objects with zero uncovered inputs at `a59f168ca`.
+The same-build traced DFlash2 fixture passed all 16 cases at `a93f0a8c4`
+with quiet parameter validation, normal ownership closure and no fresh Xe
+fault. Use the exact executable from this generation for both model arms.
+
 Retire V1's build, source, owned output, cache and temporary staging in
 `dflash2-prefill-ple-prefix-native-v1` after verifying that its 1,333 source
 hashes match the archived stock and exact first-attempt overlays. It
