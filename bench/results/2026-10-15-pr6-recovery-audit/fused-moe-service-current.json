@@ -791840,13 +791840,13 @@
     "clean_horizon_sha256": "897c4e1ca027489db4bca99dd44516ad6819b3e544e8327f9d8f16d8ba490deb",
     "dedicated_cache_reference_sha256": "351194fb65de566ca3c106f973d129534373ee5c761d2c98e081cda0bc8f08f4",
     "staging_replay_sha256": "d123883dd6907683b8826bc943d17d15ce1faf4c57cd105fde656c25e6149080",
-    "stage": "ready",
+    "stage": "closed",
     "source_commit": "b2bc7be5cba8af4e401dcdd03e313905b910a0d8",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -791891,7 +791891,146 @@
         "kv_arm": "retain"
       }
     ],
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "read": 118785,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": false,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-record-window-native-v1/build/strata",
+          "sha256": "4bedf4541afcb6d3407e45e4976819f8695ba680ff44a4dd95fec5ca0c99fcfd",
+          "bytes": 26774600
+        },
+        "native_source_commit": "be65a4811e953e3299dea61e802d09c59071f025",
+        "native_identity": {
+          "pid": 3095521,
+          "start_ticks": 426868081,
+          "sid": 3095420
+        },
+        "host_memory": [
+          {
+            "samples": 288,
+            "start_available": 33830785024,
+            "end_available": 34604003328,
+            "min_available": 33246781440,
+            "min_available_offset_ns": 1001263634,
+            "min_swap_free": 61485056,
+            "maxima": {
+              "VmRSS": 55397244928,
+              "RssAnon": 55281582080,
+              "RssFile": 115982336,
+              "VmSwap": 0
+            },
+            "swap_pages": {
+              "pswpin": 10,
+              "pswpout": 0
+            }
+          },
+          {
+            "samples": 252,
+            "start_available": 34614231040,
+            "end_available": 34609987584,
+            "min_available": 33821257728,
+            "min_available_offset_ns": 3503197631,
+            "min_swap_free": 61526016,
+            "maxima": {
+              "VmRSS": 55373070336,
+              "RssAnon": 55257088000,
+              "RssFile": 115982336,
+              "VmSwap": 0
+            },
+            "swap_pages": {
+              "pswpin": 9,
+              "pswpout": 0
+            }
+          }
+        ],
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 3095521,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              12,
+              17
+            ],
+            "bank_upload_bytes": 49896832000
+          },
+          {
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              16,
+              18
+            ],
+            "bank_upload_bytes": 49898444800
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 140630.3,
+            "prompt_tps": 844.7,
+            "ttft_s": 140.885,
+            "total_s": 143.268,
+            "generated_tokens": 24,
+            "request_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+            "drafts_offered": 17,
+            "drafts_accepted": 12,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 123252.7,
+            "prompt_tps": 963.8,
+            "ttft_s": 123.484,
+            "total_s": 125.458,
+            "generated_tokens": 24,
+            "request_sha256": "fe36c44e5fd159a084612f94685c54a2c1ffef31dbc1a613f62732a779fb4608",
+            "drafts_offered": 18,
+            "drafts_accepted": 16,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 123252.7,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "stock"
+      }
+    ],
     "budgets": {
       "wall": 5400,
       "cpu": 21600,
@@ -791940,6 +792079,14 @@
         "passed": true
       }
     ],
+    "decision": {
+      "visited_min_available": 33246781440,
+      "staged_image_bytes": 28800139264,
+      "host_reserve": 8589934592,
+      "margin_after_image_and_reserve": -4143292416,
+      "enough_sampled_headroom": false,
+      "real_co_residency_tested": false
+    },
     "source_inputs": {
       "files": 836,
       "sha256": "84f87d95b3fca01e1d4a4c0fba1df9bea49206548042b2f34d46b1981c7ddccf"

@@ -12737,6 +12737,18 @@ from the visited floor to screen the option. The sampled floor is an
 upper bound on the minimum between samples. This diagnostic does not
 allocate the additional image or enter a clean speed comparison.
 
+The stock memory screen (`dflash2_prefill_ple_staging_budget_v1`) completes
+both 118,785-token requests with zero
+input reuse, 24 generated tokens each, verified assets and no fresh Xe
+fault. The owned process exits normally. The 288 and 252 samples observe
+minimum available RAM of 30.963 and 31.499 GiB, with peak native RSS of
+51.593 and 51.570 GiB. Neither request swaps out host pages or has native
+swap. The full image needs 26.822 GiB, leaving a 3.859 GiB shortfall
+against the existing 8 GiB reserve at the visit minimum. The arithmetic
+maximum for additional residency is 22.963 GiB. Keep full staging out of
+the active model and use this ceiling to size a bounded host replay. The
+clock samples belong to the RAM observer run.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.
