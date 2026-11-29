@@ -804946,9 +804946,9 @@
       "request_sha256": "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd"
     },
     "kv_comparison_sha256": "bb50b946ca525f3cabc094f53f4b0b9c723d5ee8c8554b7ba0b54d7fe61040a0",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "6b7aeb8c7809613abe4a1f4a0e0178d9cb30aa43",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -805227,6 +805227,16 @@
       "limits": "One code workload, first long request after the original short warmups. An expert placement change can change output and draft counts; require the client and native work to agree within each process. Broader quality, RESTORE, full context and the comparison against the original larger-KV reference are separate gates.",
       "stop": "Stop on source, runtime, workload, route, ownership or fault failure. Preserve the outcome. No speed-based exclusion, alternate extent or automatic adoption."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 864,
       "sha256": "e31924784efb1c8f26c7f6e85fda0e209dfc6e4a439ebdb1e317ccff0809e9c6"
