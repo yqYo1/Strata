@@ -12986,6 +12986,23 @@ fixture is expected to select mode 2, so verify the prepared mapping
 and its retention or release separately from the mode-16 mixed-read
 speed check.
 
+Keep the extracted preparation call before server readiness and invoke it
+from the standalone diagnostic after normal prompt-scratch initialization,
+with `--consume-prompt` as the entry gate. The successor projection changes
+only `src/program/generate.cpp` from the measured V2 source. Rebuild the
+original translation-unit set with the same compiler, dependency inputs
+and runtime settings. Keep the stock fallback and V2 measured reference
+through the successor build and its matched checks, then review the three
+generations before starting another build.
+
+Before full-context execution, require the same-build host bounds and
+small traced DFlash2 checks. Reuse the original mode-10 short handoff and
+262,144-token fixture. In the two full-context cases, vary only the RAM
+prefix selector. Match the mode-2 route, actual KV work, checked final
+slot, zero output and normal teardown. Confirm actual mapping admission
+and measure its retention or release at the mode-2 boundary. Keep any
+pressure-release RESTORE test separate from the physical-capacity result.
+
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
 `dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,
