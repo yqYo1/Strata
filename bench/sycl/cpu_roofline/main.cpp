@@ -188,29 +188,21 @@ struct Inputs {
         return {gu_error,down_error,pool_error,q2_ggml_gap};
     }
 };
-struct PublicationTiming {
-    Clock::duration prefix{}, tail{};
-    uint64_t calls = 0;
-};
-
 template<class F> void measure(F pass, uint64_t bytes, uint64_t visits, const std::string& fields,
-                              cpu::ExpertPool* pool = nullptr, bool audit_host = false,
-                              const PublicationTiming* publication = nullptr) {
+                              cpu::ExpertPool* pool = nullptr, bool audit_host = false) {
     pass();
     double fastest=1e9;
     for(int i=0;i<5;++i) { const auto t=Clock::now(); pass(); fastest=std::min(fastest,seconds(t)); }
     const auto timer_start=Clock::now();
     for(int i=0;i<10000;++i) { const auto t=Clock::now(); (void)t; }
     const double timer_s=seconds(timer_start)/10000;
-    const int queries = publication ? 6 : 1; // Three clocks for each of the two layer batches.
-    require(fastest>0 && queries*timer_s/fastest<.001,"per-pass timer overhead exceeds0.1%");
+    require(fastest>0 && timer_s/fastest<.001,"per-pass timer overhead exceeds0.1%");
     std::cout<<"{\"kind\":\"timer_check\","<<fields<<",\"query_s\":"<<timer_s<<",\"fastest_pass_s\":"<<fastest<<"}"<<std::endl;
     // Integer complete passes, fixed minimum time. An unusually slow pilot
     // cannot select an undersized batch. Preserve the original >=1s gate.
     for(int r=0;r<reps;++r) {
         const double gu=pool?pool->ms_multi_gu:0, q=pool?pool->ms_multi_q:0, down=pool?pool->ms_multi_down:0;
         const auto pool_bytes = pool ? pool->multi_bytes : 0;
-        const PublicationTiming prior = publication ? *publication : PublicationTiming{};
         const auto h0 = audit_host ? cpu_seconds(RUSAGE_THREAD) : 0;
         const auto c0=cpu_seconds(); const auto t0=Clock::now();
         uint64_t iterations=0; double elapsed;
@@ -226,12 +218,6 @@ template<class F> void measure(F pass, uint64_t bytes, uint64_t visits, const st
             <<",\"requested_bytes\":"<<bytes*iterations<<",\"wall_s\":"<<wall<<",\"cpu_s\":"<<process_cpu;
         if(pool) std::cout<<",\"gu_s\":"<<(pool->ms_multi_gu-gu)*.001<<",\"q_s\":"<<(pool->ms_multi_q-q)*.001<<",\"down_s\":"<<(pool->ms_multi_down-down)*.001;
         if (audit_host) std::cout << ",\"host_cpu_s\":" << host_cpu;
-        if (publication) {
-            using Seconds = std::chrono::duration<double>;
-            std::cout << ",\"prefix_s\":" << Seconds(publication->prefix - prior.prefix).count()
-                      << ",\"tail_s\":" << Seconds(publication->tail - prior.tail).count()
-                      << ",\"publications\":" << publication->calls - prior.calls;
-        }
         std::cout<<"}"<<std::endl;
     }
 }
@@ -359,14 +345,10 @@ struct ReplayBatch {
     std::array<std::unique_ptr<Buffer>, replay_rows> acts;
     std::vector<std::unique_ptr<Buffer>> outputs;
     std::vector<cpu::ExpertJobMulti> jobs;
-#ifdef STRATA_DECODE_EXPERT_SCHEDULE
-    std::vector<int> first_token;
-#endif
     const cpu::NativeFmt* format = nullptr;
-    int width = 0;
 
     void read(std::istream& in, std::array<ReplayLayer, 2>& layers) {
-        int window = 0, layer_index = 0, count = 0;
+        int window = 0, width = 0, layer_index = 0, count = 0;
         in >> window >> width >> layer_index >> count;
         require(in.good() && window >= 0 && window < 262144 && width >= 1 && width <= replay_rows &&
                 layer_index >= 0 && layer_index < static_cast<int>(layers.size()) &&
@@ -398,9 +380,6 @@ struct ReplayBatch {
                 int row = 0;
                 in >> row;
                 require(!in.fail() && row > previous_row && row < width, "replay job row order");
-#ifdef STRATA_DECODE_EXPERT_SCHEDULE
-                if (t == 0) first_token.push_back(row);
-#endif
                 previous_row = row;
                 job.nact[t] = acts[row]->data();
                 job.out[t] = reinterpret_cast<float*>(out->data()) + t * cpu::H;
@@ -411,24 +390,16 @@ struct ReplayBatch {
     }
 
     // The pool borrows these buffers until its synchronous retirement.
-    void run(cpu::ExpertPool& pool, bool by_expert = false) {
-#ifdef STRATA_DECODE_EXPERT_SCHEDULE
-        if (by_expert) {
-            require(pool.run_decode_native_by_expert(*format, jobs.data(), static_cast<int>(jobs.size())),
-                    "by-expert schedule refused the replay batch");
-            return;
-        }
-#endif
-        (void) by_expert;
+    void run(cpu::ExpertPool& pool) noexcept {
         pool.run_split_multi_native(*format, jobs.data(), static_cast<int>(jobs.size()),
                                     cpu::NativeGuPhase::Decode);
     }
 
-    void validate(cpu::ExpertPool& pool, bool by_expert = false) {
+    void validate(cpu::ExpertPool& pool) {
         for (const auto& job : jobs)
             for (int t = 0; t < job.nt; ++t)
                 std::fill_n(job.out[t], cpu::H, std::numeric_limits<float>::quiet_NaN());
-        run(pool, by_expert);
+        run(pool);
         for (const auto& job : jobs) {
             std::array<std::array<float, cpu::FF>, replay_rows> hidden;
             std::array<std::array<float, cpu::H>, replay_rows> expected;
@@ -450,188 +421,14 @@ struct ReplayBatch {
                 for (int row = 0; row < cpu::H; ++row)
                     require(std::isfinite(expected[t][row]) && job.out[t][row] == expected[t][row],
                             "replay pool differs from serial native output");
-                require(std::memcmp(job.out[t], expected[t].data(), cpu::H * sizeof(float)) == 0,
-                        "replay pool changes the serialized output bits");
             }
         }
         for (const auto& in : acts) if (in) in->check();
         for (const auto& out : outputs) out->check();
     }
-
-#ifdef STRATA_DECODE_EXPERT_SCHEDULE
-    int first_pair_prefix() const {
-        const int total = static_cast<int>(jobs.size());
-        const int prefix = static_cast<int>(std::count_if(first_token.begin(), first_token.end(),
-                                                         [](int token) { return token < 2; }));
-        require(width == 4 && first_token.size() == jobs.size() && std::is_sorted(first_token.begin(), first_token.end())
-                && 0 < prefix && prefix < total, "exact T4 publication prefix required");
-        return prefix;
-    }
-
-    void time_publication(cpu::ExpertPool& pool, int prefix, bool caller_helps_prefix, PublicationTiming& stats) {
-        Clock::time_point ready;
-        const auto publish = +[](void* context) noexcept {
-            *static_cast<Clock::time_point*>(context) = Clock::now();
-        };
-        const cpu::ExpertPool::DecodePublication publication{prefix, publish, &ready, false, caller_helps_prefix};
-        const auto start = Clock::now();
-        require(pool.run_decode_native_by_expert(*format, jobs.data(), static_cast<int>(jobs.size()), &publication),
-                "timed publication refused the replay batch");
-        const auto end = Clock::now();
-        require(start <= ready && ready <= end, "timed publication order");
-        stats.prefix += ready - start;
-        stats.tail += end - ready;
-        ++stats.calls;
-    }
-
-    void validate_publication(cpu::ExpertPool& pool, bool report = true, bool caller_helps_prefix = false) {
-        const int total = static_cast<int>(jobs.size());
-        const int prefix = first_pair_prefix();
-        validate(pool, true);
-
-        std::vector<std::vector<float>> expected;
-        for (const auto& job : jobs) {
-            auto& values = expected.emplace_back();
-            for (int t = 0; t < job.nt; ++t) values.insert(values.end(), job.out[t], job.out[t] + cpu::H);
-        }
-        struct Readback {
-            const std::vector<cpu::ExpertJobMulti>& jobs;
-            const std::vector<std::vector<float>>& expected;
-            int ready_jobs;
-            int calls = 0;
-            bool exact = true;
-
-            bool matches(int count) const noexcept {
-                for (int j = 0; j < count; ++j)
-                    for (int t = 0; t < jobs[j].nt; ++t)
-                        if (std::memcmp(jobs[j].out[t], expected[j].data() + t * cpu::H,
-                                        cpu::H * sizeof(float)) != 0) return false;
-                return true;
-            }
-        };
-        const auto ready = +[](void* opaque) noexcept {
-            auto& result = *static_cast<Readback*>(opaque);
-            ++result.calls;
-            result.exact &= result.matches(result.ready_jobs);
-        };
-        int cases = 0;
-        for (int cutoff : {prefix, 0, total, prefix}) {
-            for (bool after_all : {false, true}) {
-                for (const auto& job : jobs)
-                    for (int t = 0; t < job.nt; ++t)
-                        std::fill_n(job.out[t], cpu::H, std::numeric_limits<float>::quiet_NaN());
-                Readback check{jobs, expected, after_all ? total : cutoff};
-                const bool help = caller_helps_prefix && !after_all;
-                int caller_jobs = 0;
-                const cpu::ExpertPool::DecodePublication publication{
-                    cutoff, ready, &check, after_all, help, &caller_jobs};
-                require(pool.run_decode_native_by_expert(*format, jobs.data(), total, &publication),
-                        "publication schedule refused a captured layer");
-                require(check.calls == 1 && check.exact && check.matches(total),
-                        "publication callback or final result differs from serial native output");
-                require(caller_jobs >= 0 && caller_jobs <= (help ? cutoff : 0),
-                        "caller work exceeded the admitted publication prefix");
-                for (const auto& out : outputs) out->check();
-                ++cases;
-            }
-        }
-        for (const auto& in : acts) if (in) in->check();
-        if (report)
-            std::cout << "{\"kind\":\"publication_input\",\"jobs\":" << total << ",\"prefix_jobs\":" << prefix
-                      << ",\"gu\":" << format->gu_type << ",\"logical_bytes\":" << total * format->bytes
-                      << ",\"cases\":" << cases << ",\"bitwise\":true}" << std::endl;
-    }
-#endif
 };
 
-constexpr int locality_jobs = 8, locality_banks = 4, locality_observed_passes = 32;
-
-void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index, bool rotating, bool timing) {
-    require(batch.jobs.size() >= locality_jobs, "locality descriptor must supply eight jobs");
-    batch.jobs.resize(locality_jobs);
-    batch.outputs.resize(locality_jobs);
-    batch.validate(pool);
-    const uint64_t blob_bytes = batch.format->bytes;
-    struct Bank {
-        std::array<std::unique_ptr<Buffer>, locality_jobs> blobs;
-        std::array<cpu::ExpertJobMulti, locality_jobs> jobs;
-    };
-    std::array<Bank, locality_banks> banks;
-    std::array<std::vector<float>, locality_jobs> expected;
-    int entries = 0;
-    for (int e = 0; e < locality_jobs; ++e) {
-        const auto& job = batch.jobs[e];
-        expected[e].assign(job.out[0], job.out[0] + job.nt * cpu::H);
-        entries += job.nt;
-        for (auto& bank : banks) {
-            bank.blobs[e] = std::make_unique<Buffer>(blob_bytes);
-            std::memcpy(bank.blobs[e]->data(), job.blob, blob_bytes);
-            bank.jobs[e] = job;
-            bank.jobs[e].blob = rotating ? bank.blobs[e]->data() : banks[0].blobs[e]->data();
-        }
-    }
-    auto run = [&](Bank& bank) {
-        pool.run_split_multi_native(*batch.format, bank.jobs.data(), locality_jobs, cpu::NativeGuPhase::Decode);
-    };
-    auto pass = [&] { for (auto& bank : banks) run(bank); };
-    auto validate = [&] {
-        for (auto& bank : banks) {
-            for (const auto& job : bank.jobs)
-                std::fill_n(job.out[0], job.nt * cpu::H, std::numeric_limits<float>::quiet_NaN());
-            run(bank);
-            for (int e = 0; e < locality_jobs; ++e) {
-                bank.blobs[e]->check();
-                batch.outputs[e]->check();
-                require(std::memcmp(bank.blobs[e]->data(), batch.jobs[e].blob, blob_bytes) == 0 &&
-                        std::equal(expected[e].begin(), expected[e].end(), bank.jobs[e].out[0]),
-                        "locality changed packed weights or serial output");
-            }
-        }
-        for (const auto& act : batch.acts) if (act) act->check();
-    };
-    validate();
-    const uint64_t work = locality_jobs * locality_banks;
-    const char* arm = rotating ? "rotate" : "hot";
-    std::cout << "{\"kind\":\"locality_input\",\"batch\":" << batch_index
-              << ",\"layout\":\"" << arm << "\",\"gu\":" << batch.format->gu_type
-              << ",\"down\":" << batch.format->d_type << ",\"jobs\":" << locality_jobs
-              << ",\"entries\":" << entries << ",\"logical_bytes\":" << work * blob_bytes
-              << ",\"allocated_bytes\":" << work * blob_bytes
-              << ",\"address_bytes\":" << (rotating ? work : locality_jobs) * blob_bytes
-              << ",\"serial_output_equal\":true}" << std::endl;
-    const auto before = pool.service_snapshot();
-    require(before.enabled != timing, "use worker census only for the untimed locality check");
-    if (timing) {
-        measure(pass, work * blob_bytes, work,
-                "\"mode\":\"locality\",\"threads\":5,\"layout\":\"" + std::string(arm) + "\"", &pool, true);
-    } else {
-        for (int i = 0; i < locality_observed_passes; ++i) pass();
-        const auto after = pool.service_snapshot();
-        require(before.valid && after.valid, "invalid locality worker census");
-        std::cout << "{\"kind\":\"locality_workers\",\"passes\":" << locality_observed_passes << ",\"slots\":[";
-        bool comma = false;
-        cpu::service::Counts full;
-        for (size_t i = 0; i < after.threads.size(); ++i) {
-            cpu::service::Counts count;
-            require(cpu::service::subtract(after.threads[i].total, before.threads[i].total, count) &&
-                    cpu::service::add(full, count), "inconsistent locality worker counts");
-            if (count.calls == 0) continue;
-            require(after.threads[i].tid > 0 && (i < 5 || i == cpu::service::kWorkers), "unexpected locality worker");
-            std::cout << (comma ? "," : "") << "{\"slot\":" << i << ",\"calls\":" << count.calls
-                      << ",\"rows\":" << count.rows << ",\"token_rows\":" << count.token_rows
-                      << ",\"wall_ns\":" << count.wall_ns << ",\"cpu_ns\":" << count.cpu_ns << "}";
-            comma = true;
-        }
-        require(full.rows == locality_observed_passes * work * (2 * cpu::FF + cpu::H) &&
-                full.token_rows == locality_observed_passes * locality_banks * entries * (2 * cpu::FF + cpu::H),
-                "locality worker census lost rows");
-        std::cout << "]}" << std::endl;
-    }
-    validate();
-}
-
-void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int threads, bool timing,
-                  int locality_batch = -1, bool rotating = false, std::string_view schedule = {}) {
+void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int threads, bool timing) {
     const bool host_works = threads == 6;
     const int workers = threads - static_cast<int>(host_works);
     cpu::ExpertPool pool(workers, true, host_works);
@@ -648,38 +445,8 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
     in >> std::ws;
     require(in.eof(), "trailing replay instructions");
 
-    const std::vector<int> worker_cores(topo.worker_cores.begin(), topo.worker_cores.begin() + workers);
-#ifdef STRATA_DECODE_EXPERT_SCHEDULE
-    if (schedule == "publication") {
-        verify_placement(topo.host_core, worker_cores);
-        report_placement(topo.host_core, worker_cores, host_works);
-        for (auto& batch : batches) if (batch.width == 4) batch.validate_publication(pool);
-        for (const auto& layer : layers)
-            for (const auto& blob : layer.weights) if (blob) blob->check();
-        verify_placement(topo.host_core, worker_cores);
-        return;
-    }
-#endif
-    if (locality_batch >= 0) {
-        verify_placement(topo.host_core, worker_cores);
-        report_placement(topo.host_core, worker_cores, host_works);
-        replay_locality(batches[locality_batch], pool, locality_batch, rotating, timing);
-        for (const auto& layer : layers)
-            for (const auto& blob : layer.weights) if (blob) blob->check();
-        verify_placement(topo.host_core, worker_cores);
-        return;
-    }
-
-    const bool handoff = schedule.starts_with("handoff-");
-#ifdef STRATA_DECODE_EXPERT_SCHEDULE
-    const bool caller_helps_prefix = schedule == "handoff-prefix-help";
-    const bool early = schedule == "handoff-early" || caller_helps_prefix;
-#endif
     uint64_t jobs = 0, entries = 0, visits = 0, unique_blobs = 0, unique_bytes = 0;
-    size_t replay_count = 0;
     for (const auto& batch : batches) {
-        if (handoff && batch.width != 4) continue;
-        ++replay_count;
         jobs += batch.jobs.size();
         visits += batch.jobs.size() * batch.format->bytes;
         for (const auto& job : batch.jobs) entries += job.nt;
@@ -687,65 +454,23 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
     for (const auto& layer : layers)
         for (const auto& blob : layer.weights)
             if (blob) { ++unique_blobs; unique_bytes += blob->bytes; }
-    const bool by_expert = schedule == "by-expert" || schedule == "handoff-expert";
-    const std::string schedule_field = schedule.empty() ? "" : ",\"schedule\":\"" + std::string(schedule) + "\"";
+    const std::vector<int> worker_cores(topo.worker_cores.begin(), topo.worker_cores.begin() + workers);
     auto validate = [&] {
-        for (auto& batch : batches) {
-            if (handoff && batch.width != 4) continue;
-#ifdef STRATA_DECODE_EXPERT_SCHEDULE
-            if (early) {
-                batch.validate_publication(pool, false, caller_helps_prefix);
-                continue;
-            }
-#endif
-            batch.validate(pool, by_expert);
-        }
+        for (auto& batch : batches) batch.validate(pool);
         for (const auto& layer : layers)
             for (const auto& blob : layer.weights) if (blob) blob->check();
         verify_placement(topo.host_core, worker_cores);
     };
     validate();
     report_placement(topo.host_core, worker_cores, host_works);
-    std::cout << "{\"kind\":\"replay_input\",\"batches\":" << replay_count << ",\"jobs\":" << jobs
+    std::cout << "{\"kind\":\"replay_input\",\"batches\":" << batches.size() << ",\"jobs\":" << jobs
               << ",\"entries\":" << entries << ",\"logical_bytes\":" << visits
               << ",\"unique_blobs\":" << unique_blobs << ",\"unique_bytes\":" << unique_bytes
               << ",\"threads\":" << threads << ",\"host_works\":" << (host_works ? "true" : "false")
-              << ",\"serial_output_equal\":true,\"verified_affinity\":true" << schedule_field << '}' << std::endl;
+              << ",\"serial_output_equal\":true,\"verified_affinity\":true}" << std::endl;
     if (timing) {
-        const auto fields = "\"mode\":\"replay\",\"threads\":" + std::to_string(threads) + schedule_field;
-        const auto full_fields = schedule.empty() ? fields : fields + ",\"gu\":0,\"width\":0";
-        if (!handoff)
-            measure([&] { for (auto& batch : batches) batch.run(pool, by_expert); },
-                    visits, jobs, full_fields, &pool, true);
-        if (!schedule.empty()) {
-            for (int gu : {18, 21}) for (int width : {2, 4}) {
-                if (handoff && width != 4) continue;
-                std::vector<ReplayBatch*> selected;
-                uint64_t shape_bytes = 0, shape_jobs = 0;
-                for (auto& batch : batches) {
-                    if (batch.format->gu_type != gu || batch.width != width) continue;
-                    selected.push_back(&batch);
-                    shape_jobs += batch.jobs.size();
-                    shape_bytes += batch.jobs.size() * batch.format->bytes;
-                }
-                require(selected.size() == 2, "expected two captured batches per scheduling shape");
-                const auto shape_fields = fields + ",\"gu\":" + std::to_string(gu)
-                    + ",\"width\":" + std::to_string(width);
-#ifdef STRATA_DECODE_EXPERT_SCHEDULE
-                if (early) {
-                    PublicationTiming stats;
-                    const std::array<int, 2> prefixes{selected[0]->first_pair_prefix(), selected[1]->first_pair_prefix()};
-                    measure([&] {
-                        for (size_t i = 0; i < selected.size(); ++i)
-                            selected[i]->time_publication(pool, prefixes[i], caller_helps_prefix, stats);
-                    }, shape_bytes, shape_jobs, shape_fields, &pool, true, &stats);
-                    continue;
-                }
-#endif
-                measure([&] { for (auto* batch : selected) batch->run(pool, by_expert); },
-                        shape_bytes, shape_jobs, shape_fields, &pool, true);
-            }
-        }
+        measure([&] { for (auto& batch : batches) batch.run(pool); }, visits, jobs,
+                "\"mode\":\"replay\",\"threads\":" + std::to_string(threads), &pool, true);
         validate();
     }
 }
@@ -754,36 +479,11 @@ int main(int argc,char** argv) try {
     std::cout<<std::setprecision(12);
     const auto topo=cpu::detect_cpu_topology(true);
     require(topo.host_core>=0 && topo.worker_cores.size()>=5,"six physical CPUs required");
-#ifdef STRATA_DECODE_EXPERT_SCHEDULE
-    if (argc == 3 && std::string_view(argv[1]) == "replay-publication-check") {
-        route_replay(argv[2], topo, 5, false, -1, false, "publication");
-    } else if (argc == 6 && std::string_view(argv[1]) == "replay-handoff") {
-        const std::string_view arm(argv[3]), mode(argv[5]);
-        const std::string_view threads(argv[4]);
-        const bool prefix_help = arm == "handoff-prefix-help";
-        const bool existing_arm = arm == "handoff-split" || arm == "handoff-expert" || arm == "handoff-early";
-        require(((prefix_help && threads == "6") || (existing_arm &&
-                (threads == "5" || (threads == "6" && arm == "handoff-split")))) &&
-                (mode == "measure" || mode == "check"), "width-four handoff replay arm");
-        route_replay(argv[2], topo, threads == "6" ? 6 : 5, mode == "measure", -1, false, arm);
-    } else if (argc == 5 && std::string_view(argv[1]) == "replay-schedule") {
-        const std::string_view schedule(argv[3]), mode(argv[4]);
-        require((schedule == "split" || schedule == "by-expert") &&
-                (mode == "measure" || mode == "check"), "expert schedule replay arm");
-        route_replay(argv[2], topo, 6, mode == "measure", -1, false, schedule);
-    } else
-#endif
     if (argc == 5 && std::string_view(argv[1]) == "replay") {
         const int threads = std::stoi(argv[3]);
         const std::string_view mode(argv[4]);
         require(threads >= 1 && threads <= 6 && (mode == "measure" || mode == "check"), "replay arm");
         route_replay(argv[2], topo, threads, mode == "measure");
-    } else if (argc == 6 && std::string_view(argv[1]) == "replay-locality") {
-        const int batch = std::stoi(argv[3]);
-        const std::string_view layout(argv[4]), mode(argv[5]);
-        require((batch == 4 || batch == 5) && (layout == "hot" || layout == "rotate") &&
-                (mode == "measure" || mode == "check"), "locality replay arm");
-        route_replay(argv[2], topo, 5, mode == "measure", batch, layout == "rotate");
     } else if (argc == 5 && std::string_view(argv[1]) == "replay-scan") {
         const int threads = std::stoi(argv[2]);
         const auto bytes = std::stoull(argv[3]);

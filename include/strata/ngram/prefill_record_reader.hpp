@@ -15,6 +15,8 @@ struct PrefillPleReadStats {
     uint64_t issued = 0;
     uint64_t requested_bytes = 0;
     uint64_t returned_bytes = 0;
+    uint64_t resident_reads = 0;
+    uint64_t resident_row_bytes = 0;
 };
 
 #if defined(__linux__)
@@ -26,7 +28,8 @@ template<class Ready, class Stop>
 bool prefill_ple_execute_record_plan(
         platform::DirectFile& file, const PrefillPleRecordPlan& plan, std::span<uint8_t> packed,
         uint32_t row_bytes, uint32_t chunk_rows, uint32_t max_inflight, Ready ready, Stop stop,
-        PrefillPleReadStats& stats, std::string& error, bool trace_first_submit = false) {
+        PrefillPleReadStats& stats, std::string& error, bool trace_first_submit = false,
+        std::span<const uint8_t> resident_prefix = {}) {
     const uint64_t chunk_bytes = uint64_t{row_bytes} * chunk_rows;
     if (!file.is_open() || chunk_bytes == 0 || max_inflight == 0 || max_inflight > prefill_ple_record_max_inflight ||
         plan.chunk_fragments.empty() || packed.empty() ||
@@ -72,6 +75,23 @@ bool prefill_ple_execute_record_plan(
         }
         return true;
     };
+    auto scatter = [&](const PrefillPleRead& read, std::span<const uint8_t> data) -> std::optional<uint64_t> {
+        uint64_t written = 0;
+        for (const auto& copy : std::span(plan.copies).subspan(read.copy_begin, read.copy_count)) {
+            const uint64_t end = uint64_t{copy.destination} + copy.bytes;
+            const auto chunk = copy.destination / chunk_bytes;
+            if (copy.bytes == 0 || uint64_t{copy.source} + copy.bytes > data.size() ||
+                end > packed.size() || chunk != (end - 1) / chunk_bytes || chunk >= remaining.size() ||
+                chunk < next_chunk || remaining[chunk] == 0) {
+                error = "prefill PLE: invalid record scatter";
+                return std::nullopt;
+            }
+            std::memcpy(packed.data() + copy.destination, data.data() + copy.source, copy.bytes);
+            --remaining[chunk];
+            written += copy.bytes;
+        }
+        return written;
+    };
     if (!publish_ready()) return false;
     while (next_read < plan.reads.size() || pending.active != 0) {
         if (stop()) {
@@ -80,10 +100,11 @@ bool prefill_ple_execute_record_plan(
         }
         // Shared records also carry any requested bytes for the next chunk.
         // Leave next-chunk-only reads off the file queue until this chunk is ready.
-        while (next_read < plan.reads.size() && !free_slots.empty() &&
-               plan.reads[next_read].first_chunk == next_chunk) {
-            const auto slot = free_slots.back();
+        while (next_read < plan.reads.size() && plan.reads[next_read].first_chunk == next_chunk) {
             const auto& read = plan.reads[next_read];
+            const bool resident = read.offset < resident_prefix.size() &&
+                                  read.required_bytes <= resident_prefix.size() - read.offset;
+            if (!resident && free_slots.empty()) break;
             if (read.length == 0 || read.length > prefill_ple_record_bytes ||
                 read.required_bytes == 0 || read.required_bytes > read.length ||
                 read.offset >= file.size() || read.required_bytes > file.size() - read.offset ||
@@ -92,6 +113,21 @@ bool prefill_ple_execute_record_plan(
                 error = "prefill PLE: invalid record read span";
                 return false;
             }
+            if (resident) {
+                if (stop()) {
+                    error = "prefill PLE: record read window cancelled";
+                    return false;
+                }
+                const auto written = scatter(
+                    read, resident_prefix.subspan(static_cast<size_t>(read.offset), read.required_bytes));
+                if (!written) return false;
+                ++next_read;
+                ++stats.resident_reads;
+                stats.resident_row_bytes += *written;
+                if (!publish_ready()) return false;
+                continue;
+            }
+            const auto slot = free_slots.back();
             if (!file.submit(read.offset, slot_data(slot), read.length, slot, error)) return false;
             free_slots.pop_back();
             slot_reads[slot] = next_read++;
@@ -105,6 +141,7 @@ bool prefill_ple_execute_record_plan(
         }
 
         if (pending.active == 0) {
+            if (next_read == plan.reads.size() && next_chunk == remaining.size()) return true;
             error = "prefill PLE: missing record reads for the next chunk";
             return false;
         }
@@ -125,18 +162,7 @@ bool prefill_ple_execute_record_plan(
                 return false;
             }
             stats.returned_bytes += completion.bytes;
-            for (const auto& copy : std::span(plan.copies).subspan(read.copy_begin, read.copy_count)) {
-                const uint64_t end = uint64_t{copy.destination} + copy.bytes;
-                const auto chunk = copy.destination / chunk_bytes;
-                if (copy.bytes == 0 || uint64_t{copy.source} + copy.bytes > completion.bytes ||
-                    end > packed.size() || chunk != (end - 1) / chunk_bytes || chunk >= remaining.size() ||
-                    chunk < next_chunk || remaining[chunk] == 0) {
-                    error = "prefill PLE: invalid record scatter";
-                    return false;
-                }
-                std::memcpy(packed.data() + copy.destination, slot_data(slot) + copy.source, copy.bytes);
-                --remaining[chunk];
-            }
+            if (!scatter(read, {slot_data(slot), completion.bytes})) return false;
             free_slots.push_back(static_cast<uint32_t>(slot));
             if (!publish_ready()) return false;
         }

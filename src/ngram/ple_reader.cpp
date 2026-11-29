@@ -2,9 +2,11 @@
 #include "strata/ngram/ple_reader.hpp"
 #if defined(__linux__)
 #include "strata/ngram/prefill_record_reader.hpp"
+#include <sys/mman.h>
 #endif
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
@@ -13,6 +15,7 @@
 #include <deque>
 #include <exception>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <unordered_map>
@@ -22,6 +25,80 @@ namespace strata::ngram {
 using platform::Completion;
 using platform::DirectFile;
 using platform::now_us;
+
+#if defined(__linux__)
+namespace {
+
+class PrefillPleResidentPrefix {
+public:
+    explicit PrefillPleResidentPrefix(size_t size) : size_(size) {}
+    ~PrefillPleResidentPrefix() {
+        if (address_ != MAP_FAILED) munmap(address_, size_);
+    }
+    PrefillPleResidentPrefix(const PrefillPleResidentPrefix&) = delete;
+    PrefillPleResidentPrefix& operator=(const PrefillPleResidentPrefix&) = delete;
+
+    bool prepare(const DirectFile& source, const std::function<bool(uint64_t)>& admit, std::string& err) {
+        constexpr size_t block = 1 << 20;
+        constexpr size_t wave = 16;
+        address_ = mmap(nullptr, size_, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        if (address_ == MAP_FAILED) {
+            err = "prefill PLE: anonymous prefix allocation failed";
+            return false;
+        }
+        // The private direct reader drains accepted jobs before the mapping
+        // can be unmapped, including on submission failure or cancellation.
+        DirectFile file;
+        if (!file.open_prefill_copy(source, err)) return false;
+        auto* bytes = static_cast<uint8_t*>(address_);
+        for (size_t base = 0; base < size_; base += std::min(size_ - base, wave * block)) {
+            if (!admit(size_ - base)) {
+                err = "prefill PLE: prefix RAM admission failed during preparation";
+                return false;
+            }
+            const size_t count = std::min(wave, 1 + (size_ - base - 1) / block);
+            std::array<uint32_t, wave> lengths{};
+            for (size_t slot = 0; slot < count; ++slot) {
+                const size_t offset = base + slot * block;
+                const auto length = static_cast<uint32_t>(std::min(size_ - offset, block));
+                if (!file.submit(offset, bytes + offset, length, slot, err)) return false;
+                lengths[slot] = length;
+            }
+            size_t completed = 0;
+            while (completed < count) {
+                Completion results[wave];
+                const int ready = file.wait(results, wave, 100);
+                for (int idx = 0; idx < ready; ++idx) {
+                    const auto& result = results[idx];
+                    if (!result.ok || result.tag >= count || lengths[result.tag] == 0 ||
+                        lengths[result.tag] != result.bytes) {
+                        err = "prefill PLE: inexact anonymous prefix read";
+                        return false;
+                    }
+                    lengths[result.tag] = 0;
+                    ++completed;
+                }
+            }
+        }
+        file.close();
+        if (mprotect(address_, size_, PROT_READ) != 0) {
+            err = "prefill PLE: cannot seal prepared prefix";
+            return false;
+        }
+        return true;
+    }
+
+    std::span<const uint8_t> bytes() const {
+        return {static_cast<const uint8_t*>(address_), size_};
+    }
+
+private:
+    size_t size_;
+    void* address_ = MAP_FAILED;
+};
+
+} // namespace
+#endif
 
 double ReaderStats::percentile(double q) const {
     if (read_us.empty()) return 0.0;
@@ -204,6 +281,7 @@ struct PleReader::Impl {
     bool stop = false;
 
 #if defined(__linux__)
+    std::shared_ptr<const PrefillPleResidentPrefix> prefill_record_prefix;
     // Called under mu. Preserve the legacy route for synchronous I/O and
     // injected-latency tests, which have their own completion semantics.
     bool record_window_available() const {
@@ -505,6 +583,9 @@ void PleReader::close() {
         }
     }
     m.file.close();
+#if defined(__linux__)
+    m.prefill_record_prefix.reset();
+#endif
     DirectFile::free_aligned(m.slab);
     m.slab = nullptr;
     m.queue.clear();
@@ -610,6 +691,33 @@ bool PleReader::supports_prefill_record_window() const {
     return impl_->record_window_available();
 }
 
+bool PleReader::prepare_prefill_record_prefix(uint64_t bytes, const std::function<bool(uint64_t)>& admit,
+                                              std::string& err) {
+    Impl& m = *impl_;
+    std::lock_guard<std::mutex> lock(m.mu);
+    if (!m.record_window_available() || m.row_bytes != ROW_BYTES || !m.tickets.empty() ||
+        m.prefill_record_prefix || bytes == 0 || bytes % DirectFile::alignment() ||
+        bytes >= m.file.size() || bytes > std::numeric_limits<size_t>::max() || !admit || !admit(bytes)) {
+        err = "prefill PLE: anonymous prefix not admitted";
+        return false;
+    }
+    auto prepared = std::make_shared<PrefillPleResidentPrefix>(static_cast<size_t>(bytes));
+    if (!prepared->prepare(m.file, admit, err) || !admit(0)) {
+        if (err.empty()) err = "prefill PLE: prefix RAM floor after preparation";
+        return false;
+    }
+    m.prefill_record_prefix = std::move(prepared);
+    return true;
+}
+
+bool PleReader::release_prefill_record_prefix() {
+    Impl& m = *impl_;
+    std::lock_guard<std::mutex> lock(m.mu);
+    if (!m.prefill_record_prefix || m.prefill_record_prefix.use_count() != 1) return false;
+    m.prefill_record_prefix.reset();
+    return true;
+}
+
 bool PleReader::read_prefill_record_window(std::span<const uint32_t> rows, uint32_t chunk_rows,
                                          std::span<uint8_t> packed,
                                          const std::function<bool(size_t)>& ready,
@@ -655,12 +763,18 @@ bool PleReader::read_prefill_record_window(std::span<const uint32_t> rows, uint3
     };
     std::vector<uint8_t> needs_read(rows.size());
     RowCache* cache = nullptr;
+    std::shared_ptr<const PrefillPleResidentPrefix> prefix;
     {
         std::lock_guard<std::mutex> lock(m.mu);
         if (!m.record_window_available() || !m.tickets.empty()) {
             err = "PleReader: prefill record window is unavailable";
             return false;
         }
+        if (m.prefill_record_prefix && m.prefill_record_prefix.use_count() != 1) {
+            err = "PleReader: prefill prefix already has a live reader";
+            return false;
+        }
+        prefix = m.prefill_record_prefix;
         cache = m.prefill_cache.sets != 0 ? &m.prefill_cache : &m.cache;
         m.stats.requests += rows.size();
         for (size_t i = 0; i < rows.size(); ++i) {
@@ -718,14 +832,22 @@ bool PleReader::read_prefill_record_window(std::span<const uint32_t> rows, uint3
         }
         return notify(chunk);
     };
+    const auto prefix_bytes = prefix ? prefix->bytes() : std::span<const uint8_t>{};
     const bool ok = prefill_ple_execute_record_plan(file, *plan, packed, m.row_bytes, chunk_rows,
-                                                    m.max_inflight, publish, stop, stats, err, trace_first_submit);
+                                                    m.max_inflight, publish, stop, stats, err,
+                                                    trace_first_submit, prefix_bytes);
     {
         std::lock_guard<std::mutex> lock(m.mu);
         m.stats.reads += stats.issued;
         m.stats.bytes += stats.returned_bytes;
     }
     if (ok) report(chunks, stats);
+    if (ok && prefix)
+        std::fprintf(stderr, "strata prefill PLE prefix read: bytes=%zu resident_reads=%llu "
+                             "resident_row_bytes=%llu direct_reads=%llu direct_bytes=%llu\n",
+                     prefix_bytes.size(), (unsigned long long) stats.resident_reads,
+                     (unsigned long long) stats.resident_row_bytes, (unsigned long long) stats.issued,
+                     (unsigned long long) stats.returned_bytes);
     return ok;
 }
 #endif
