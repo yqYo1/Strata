@@ -801553,9 +801553,9 @@
     "native_build_sha256": "5696fc2a881f47d3ee0fadd6dbd58155c362dcc0711e034bec9d56b01fd9f33c",
     "live_handoff_sha256": "ca34fcbd54c778e10b242638605845cc29ec269e83d428d6ac59b0974f766d60",
     "v3_code_reference_sha256": "5e31c2c0605c2e6f19deaffd25710e68b57f78a491047f2b4fe71e32c3424711",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "1965c2591c02785ba1c3b1286438ce4746f1b776",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -801834,6 +801834,16 @@
       "limits": "One thinking-enabled sustained workload. The effect on later long requests, direct-reader comparison, weak acceptance, full context, RESTORE, agent sessions and adoption need separate evidence.",
       "stop": "Stop on source, runtime, workload, route, ownership or fault failure. Preserve the outcome. No speed-based exclusion, alternate extent or automatic adoption."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 860,
       "sha256": "9703907b2818c37c0b170a9219908671261424b78b87362ef42a7c2308dcc5b4"
