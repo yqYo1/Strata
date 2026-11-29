@@ -12509,9 +12509,12 @@ the first-chunk wait fixed, eliminating all later exposed wait still
 leaves 4.875 and 5.156 seconds above the target. The first-revisit job
 count is 86,721 in both runs, with 6.024 and 9.880 seconds of exposed wait.
 The first-use remainder is 5.788–5.875 seconds longer than the subsequent
-median outside PLE wait. Those requests use distinct bodies. A repeat-body
-diagnostic should require the same request hash and zero native KV reuse
-to separate body variation from first use.
+median outside PLE wait. Those requests use distinct bodies. For the
+first-use diagnostic, use `bench.sh --prefill-repeat-body` with the exact
+input length and a single corpus. Set `--prompt-cache 0` and
+`--conversation-cache-mib 0` on the engine. Check the same body hash and
+zero native KV reuse on each request. Record PLE cache state and waits
+separately from the remaining prefill and client TTFT.
 
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
