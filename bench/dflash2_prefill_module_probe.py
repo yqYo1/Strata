@@ -1,0 +1,245 @@
+"""Check bounded module attribution with the retained primary DFlash2 fixture.
+
+Main-authored composition of the existing owned tools under repository LICENSE.
+"""
+
+import fcntl
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True
+import dflash2_primary_retained as retained
+import current_pti_admission as pti
+import decode_window_trace as device_trace
+import request_profile_reader as reader
+import runtime_probe
+
+primary = retained.checks
+bank, builder, require = primary.bank, primary.builder, primary.require
+validation = bank.basis.validation
+THIS = str(Path(__file__).resolve().relative_to(bank.P))
+KEY = 'dflash2_prefill_module_probe_v1'
+ROOT = bank.B / KEY.replace('_', '-')
+TARGET = 'sycl_dflash2_test'
+ORDER = ('control', 'trace')
+MODULE_APIS = ('zeModuleCreate', 'zeModuleDynamicLink', 'zeKernelCreate')
+LIMITS = dict(wall=120, cpu=120, rss_cap=4 << 30, text_cap=16 << 20,
+              file_cap=64 << 20, total_cap=128 << 20)
+PLAN = dict(scope='Reuse the exact primary executable fixture in one control and one active-from-exec '
+                  'Level Zero host/device profile, with private caches and no metric request.',
+            gate='Verify the original 16 cases, native/collector/provider identities, quiet validation, '
+                 'closed ownership and no fresh fault. Require module calls and joined GPU kernels in the '
+                 'same supervised RAW capture. Keep API and kernel service intervals separate.',
+            limits='Fixture clock/schema and safety check only. Module API time can include cached loading '
+                   'or JIT. Actual long-prefill contribution and observer overhead need matched model runs.')
+
+
+def basis():
+    selected = retained.baseline()
+    native = bank.previous.read(retained.PRIMARY.ROOT / 'record.json')
+    envelope = primary.parameters(native, selected['native_validation_probe'])
+    proof = validation.committed(bank.RESULT, (primary.KEY,))
+    require(proof['complete'] and proof['passed'] and proof['ownership_closed'] and not proof['active']
+            and proof['build_sha256'] == envelope['build_sha256'] == selected['native_build_sha256'],
+            'require the original closed same-build Arc fixture')
+    dossier = pti.committed_json(pti.RESULT, bank.P)
+    tools = pti.verify_tools(dossier)
+    previous = dossier['unitrace_current_runtime_probe_v2']
+    require(previous['complete'] and previous['passed'] and previous['ownership_closed']
+            and not previous['active'] and previous['admission']['tools'] == tools
+            and previous['driver'] == envelope['driver'] and previous['boot'] == envelope['boot'],
+            'require this workstation’s current closed PTI probe and reviewed tooling')
+    return dict(envelope, fixture=native['binaries'][TARGET], tools=tools['artifacts'])
+
+
+def source_pins(revision):
+    paths = validation.git('ls-tree', '-r', '--name-only', revision, '--', 'bench', 'tools').decode().splitlines()
+    names = [name for name in paths if name.endswith('.py')]
+    names.extend(('AGENTS.md', 'docs/ARTIFACT_RETENTION.md', 'tools/sycl/measurement_environment.json'))
+    require(THIS in names, 'commit the exact probe controller')
+    return bank.stage.hashed(dict(bank.stage.source.blobs(bank.P, revision, names)))
+
+
+def launch(row, arm):
+    path = ROOT / arm
+    env = dict(row['environment'], TMPDIR=str(path / 'tmp'), XDG_CACHE_HOME=str(path / 'cache'),
+               STRATA_MEASUREMENT_ROOT=str(path),
+               UR_LOG_VALIDATION='level:warning;flush:warning;output:file,' + str(path / 'validation.log'))
+    require(env['ZES_ENABLE_SYSMAN'] == '0' and env['UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD'] == '1'
+            and env['EnableDirectSubmission'] == '0', 'preserve qualified pre-exec controls')
+    argv = [row['fixture']['path'], '--supervised']
+    if arm == 'trace':
+        env.update(STRATA_UNITRACE_TARGET_PRELOAD=env.pop('LD_PRELOAD'), UNITRACE_SystemTime='1',
+                   UNITRACE_FollowChildProcess='1', UNITRACE_TraceOutputDir=str(path / 'trace'))
+        argv = [row['tools']['unitrace']['path'], '--chrome-call-logging', '--chrome-kernel-logging',
+                '--chrome-event-buffer-size', '128', *argv]
+    return argv, env
+
+
+def compact(row):
+    return dict({k: v for k, v in row.items() if k not in ('environment', 'sources')},
+                source_inputs=dict(files=len(row['sources']), sha256=bank.signature(row['sources'])))
+
+
+def save(row):
+    bank.stage.write(ROOT / 'record.json', row)
+    data = bank.previous.read(pti.RESULT)
+    data[KEY] = compact(row)
+    bank.stage.write(pti.RESULT, data)
+
+
+def prepare():
+    require(not ROOT.exists() and KEY not in pti.committed_json(pti.RESULT, bank.P),
+            'fresh bounded module probe only')
+    revision = validation.git('rev-parse', 'HEAD').decode().strip()
+    row = dict(basis(), stage='prepared', source_commit=revision, sources=source_pins(revision),
+               plan=PLAN, budgets=LIMITS, outcomes=[], active=False, ownership_closed=True,
+               complete=False, passed=False, launches={})
+    require(all(bank.sha(bank.P / name) == h for name, h in row['sources'].items()),
+            'commit exact fixture controller and readers')
+    for arm in ORDER:
+        argv, env = launch(row, arm)
+        row['launches'][arm] = dict(argv=argv, environment_sha256=bank.signature(env))
+    ROOT.mkdir(mode=0o700)
+    for arm in ORDER:
+        for child in ('tmp', 'cache', 'trace'):
+            (ROOT / arm / child).mkdir(mode=0o700, parents=True)
+    save(row)
+
+
+def summarize(trace, pid, begin, end):
+    events = trace['traceEvents']
+    require(type(events) is list and 0 < len(events) <= reader.MAX_EVENTS, 'bounded trace required')
+    # The maintained window reader verifies the ownership joins and PCI lane.
+    # It uses JSON floats for times; retain decimal conversion below for modules.
+    window_events = [dict(e, ts=float(e['ts']), dur=float(e['dur']))
+                     if e.get('ph') == 'X' and e.get('cat') in ('cpu_op', 'gpu_op') else e
+                     for e in events]
+    service = device_trace.summarize(window_events, native_pid=pid, begin_ns=begin, end_ns=end,
+                                     capture_begin_ns=begin, capture_end_ns=end)
+    spans = {name: [] for name in MODULE_APIS}
+    for event in events:
+        name = event.get('name')
+        if event.get('cat') == 'cpu_op' and name in spans:
+            require(event.get('pid') == pid and event.get('ph') == 'X', 'foreign or incomplete module call')
+            start = reader.nanoseconds(event['ts'])
+            stop = start + reader.nanoseconds(event['dur'])
+            require(begin <= start <= stop <= end, 'module call outside the owned RAW capture')
+            spans[name].append((start, stop))
+    require(spans['zeModuleCreate'] and reader.union_ns(spans['zeModuleCreate']) > 0,
+            'nonempty timed module creation required')
+    first = min((reader.nanoseconds(e['ts']), reader.nanoseconds(e['dur']), e['name'])
+                for e in events if e.get('ph') == 'X' and e.get('cat') == 'gpu_op'
+                and device_trace.kind(e['name']) == 'kernel')
+    require(begin <= first[0] < first[0] + first[1] <= end, 'first kernel outside owned capture')
+    first_kernel = dict(start_from_capture_ns=first[0] - begin, service_ns=first[1], name=first[2][:512])
+    return dict(first_kernel=first_kernel, module_apis={name: dict(calls=len(intervals),
+                                      service_ns=sum(stop - start for start, stop in intervals),
+                                      interval_union_ns=reader.union_ns(intervals))
+                             for name, intervals in spans.items()}, device=service)
+
+
+def mapped_providers(pid, row, env, arm):
+    providers = bank.previous.read(Path(row['runtime_manifest']['path']))
+    probe = row['native_validation_probe']
+    expected = [probe['loader'], probe['library'], row['fixture']]
+    if arm == 'trace':
+        expected.append(row['tools']['libunitrace_tool.so'])
+    allowed = {str(Path(path).resolve()): h for path, h in providers.items()}
+    required = {str(Path(env['ZE_ENABLE_ALT_DRIVERS']).resolve()),
+                str(Path(env['UR_ADAPTERS_FORCE_LOAD']).resolve())}
+    for file in expected:
+        path = str(Path(file['path']).resolve())
+        allowed[path] = file['sha256']
+        required.add(path)
+    actual = runtime_probe.executable_mappings(Path('/proc', str(pid), 'maps').read_text())
+    require(required <= actual <= allowed.keys() and all(bank.sha(path) == allowed[path] for path in actual),
+            'the live native fixture, collector or providers differ')
+    return dict(files=len(actual), sha256=bank.signature({path: allowed[path] for path in sorted(actual)}))
+
+
+def traced_session(root, pid, begin, end):
+    files = list((root / 'trace').glob('*.json'))
+    require(len(files) == 1 and 0 < files[0].stat().st_size <= LIMITS['file_cap'], 'one flushed bounded trace required')
+    trace = summarize(reader.load_json(files[0]), pid, begin, end)
+    return dict(trace, sha256=bank.sha(files[0]), bytes=files[0].stat().st_size)
+
+def execute(arm):
+    row = bank.previous.read(ROOT / 'record.json')
+    reference = validation.committed(pti.RESULT, (KEY,))
+    require(compact(row) == reference and row['stage'] == ('prepared' if arm == 'control' else 'ready')
+            and len(row['outcomes']) == ORDER.index(arm) and not row['active']
+            and row['ownership_closed'] and all(x['passed'] for x in row['outcomes']),
+            'commit the preceding probe state and run in frozen order')
+    require(source_pins(row['source_commit']) == row['sources']
+            and all(bank.sha(bank.P / name) == h for name, h in row['sources'].items())
+            and all(row[k] == v for k, v in basis().items())
+            and row['plan'] == PLAN and row['budgets'] == LIMITS, 'probe source or qualification changed')
+    argv, env = launch(row, arm)
+    root = ROOT / arm
+    require(row['launches'][arm] == dict(argv=argv, environment_sha256=bank.signature(env))
+            and not (root / 'execution.json').exists(), 'changed or already used process plan')
+    cursor, = [l.removeprefix('-- cursor: ') for l in subprocess.check_output(
+        ['journalctl', '-k', '-b', '-n', '0', '--show-cursor', '--no-pager'], text=True, timeout=15).splitlines()
+        if l.startswith('-- cursor: ')]
+    outcome = dict(arm=arm, host_probe_accepted=False)
+    owner = builder.ownership.Owner(root / 'owned', lambda: bank.stage.write(
+        root / 'execution.json', dict(active=bool(owner.active), commands=owner.commands)))
+    def interact(io, entry):
+        lines = []
+        while not lines or lines[-1] != 'DF2_WAIT':
+            require(len(lines) < 24, 'unexpected fixture protocol')
+            lines.append(io.line(seconds=90))
+        primary.coverage(TARGET, '\n'.join(lines))
+        outcome['providers'] = mapped_providers(entry['pid'], row, env, arm)
+        io.send(b'QUIT\n')
+        io.exit(20)
+
+    try:
+        begin = time.clock_gettime_ns(time.CLOCK_MONOTONIC_RAW)
+        item, out, err = owner.run(arm, argv, env, root, interaction=interact, **LIMITS)
+        end = time.clock_gettime_ns(time.CLOCK_MONOTONIC_RAW)
+        require(builder.ownership.closed(item) and item['exit_code'] == 0, 'bounded fixture or native ownership failed')
+        errors = err.read_text()
+        coverage = primary.coverage(TARGET, out.read_text())
+        proof = validation.preload_evidence(errors, item['pid'])
+        layer = root / 'validation.log'
+        require(proof['loader'] == row['native_validation_probe']['loader']['path'] and
+                (not layer.exists() or layer.stat().st_size == 0), 'quiet same-loader validation required')
+        primary.device.diagnostics.diagnostics(errors, item['pid'])
+        if arm == 'trace':
+            require(coverage == row['outcomes'][0]['coverage'], 'observed fixture numerics differ')
+            require(not re.search(r'(?i)(lost events|dropped events|trace.{0,16}overflow)', errors),
+                    'collector reported lost events')
+            outcome['trace'] = traced_session(root, item['pid'], begin, end)
+        outcome.update(coverage=coverage, validation=proof, native_exit_code=0,
+                       capture_raw_ns=[begin, end], host_probe_accepted=True)
+    except Exception as error:
+        outcome['error'] = repr(error)
+    finally:
+        validation.finish(outcome, owner, cursor, row['boot'])
+        outcome['passed'] &= outcome.get('driver_after') == row['driver']
+        done = arm == 'trace' and outcome['passed']
+        row['outcomes'].append(outcome)
+        row.update(stage='closed' if done else 'ready' if outcome['passed'] else 'failed',
+                   passed=done, complete=done, active=bool(owner.active),
+                   ownership_closed=outcome['ownership_closed'])
+        save(row)
+    require(outcome['passed'], outcome.get('error', 'module fixture validation, driver or ownership failed'))
+    print(arm + ' module-attribution fixture passes; commit the result.', flush=True)
+
+
+if __name__ == '__main__':
+    require(sys.executable == primary.bank.basis.reference.model.PYTHON
+            and len(sys.argv) == 2 and sys.argv[1] in ('prepare', *ORDER), 'use pinned Python with prepare, control or trace')
+    with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        builder.guards.no_model_owners([])
+        if sys.argv[1] == 'prepare':
+            prepare()
+        else:
+            execute(sys.argv[1])

@@ -1268,16 +1268,26 @@ The 12-layer KV ledger verifies all 384 mirrors, 1,632 D2H calls and
 no fresh Xe fault and all 15 model asset hashes matching. This closes
 the physical and live-restore gates needed for a clean comparison.
 
-Next compare the 1,256-slot stock profile with the 1,308-slot ranked
-profile on the same executable and global loader, holding the resident KV
-pool at 12,288 cells. Use three counterbalanced process pairs with the
-96K code and prose continuations, thinking enabled and detailed observers
-disabled. Verify the executed prefill route, then compare PP, client TTFT,
-sustained TG, draft acceptance and CPU expert jobs per routed lookup.
-A repeated gain without a prefill or TTFT regression advances to a
-separate comparison against the production 20,480-cell, 1,256-slot
-configuration. Agent sessions and weak-draft workloads remain separate
-qualification checks.
+The [six-process speed comparison](https://github.com/yqYo1/Strata/commit/6635bcb210875976260f7249c13800b4a2c77cc0) holds the executable, global loader and 12,288 resident KV cells fixed.
+All six owners exit normally without fresh Xe faults, and the final 15
+asset hashes match. Both 96K thinking-on workloads preserve input hashes,
+zero reuse, the mode-16 prefill route and the requested transfer bytes in
+every pair. The two layouts produce different generation work. Code emits
+3,195 versus 3,355 tokens in every pair. Prose emits 8,618 on stock and
+6,770, 6,770 and 5,998 on the ranked runs.
+
+| Workload | Ranked TG change across the three pairs | Geometric mean change | Ranked wins | Median paired PP time / stock | Median paired TTFT / stock |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Code, first long request | +4.08%, −4.22%, −4.06% | −1.47% | 1/3 | 1.00156 | 1.00191 |
+| Prose, second long request | −5.85%, −0.96%, −1.49% | −2.79% | 0/3 | 0.99540 | 0.99555 |
+
+CPU expert jobs per routed lookup fall 0.76% in every code pair and
+2.40–3.62% in prose. Jobs per emitted token rise 0.60% in code and fall
+2.08–3.29% in prose. These counts and the differing draft yields are recorded
+with the sample clocks. The ranked layout fails the TG repeatability gate in
+both workloads and prefill preservation in code. Keep the production
+20,480-cell, 1,256-slot configuration. Per-lookup work alone is insufficient
+as a predictor for selecting the next verifier optimization.
 
 Retired the routine ranked-capacity captures after the raw outcomes and
 closed owners matched the sealed receipts and the original pushed results
