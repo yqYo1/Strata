@@ -793221,9 +793221,9 @@
     "trace_result_sha256": "1d9563f3e61f9efb62e8359980aef06d9609ddcbc2e8ceffc7e7ac99693d23f9",
     "residency_result_commit": "8e7601a34",
     "residency_result_sha256": "5a1d2b8b821af27ef6e9ea0263ff2a29dd7dc36861253fe3f95ada4ba266abaf",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "dc8187e9b4a266b8190ffa63d7025a6cf65ab73f",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -793540,6 +793540,16 @@
         ]
       ]
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 838,
       "sha256": "0d475c97e040b786a6f036bbe72e3a4b9cd32a86c752ccae9d6cae681aa11665"
