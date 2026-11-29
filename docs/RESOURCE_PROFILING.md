@@ -212,8 +212,8 @@ score-to-selection time and the isolated selector time. The existing shared
 dispatcher also serves prefill and the single-token layer path, so a verifier
 trial needs a phase-specific call site.
 
-The separate [two-bit selector fixture](../bench/decode_qsa_topk_packed.py)
-keeps the reference scorer and starts from the retained binary-threshold
+The separate [two-bit selector fixture](https://github.com/yqYo1/Strata/blob/a780fc94979106d163c6517d1123f4ead45a63a7/bench/decode_qsa_topk_packed.py)
+kept the reference scorer and started from the retained binary-threshold
 selection entry. It tests sixteen two-bit scans in place of thirty-two
 one-bit scans. Each scan counts the three nonzero digits of the current
 prefix in 19-bit fields within one unsigned 64-bit sum. Each query covers
@@ -231,6 +231,84 @@ independent processes. Check raw repeated keys, signed zero, infinities,
 NaNs and negative scores alongside live scorer values, guards, all tail
 remainders and replay across changing extents. Faster completion needs
 measurement because the packed count adds integer operations.
+
+The packed two-bit selector comparison closes at `a780fc949`. The traced
+smoke and full checks preserve all selected IDs and guards at widths one
+through four, including the final physical extent and a full count in the
+highest packed field. Every process closes without a fresh Xe fault. All
+288 clean timing batches meet the duration and empty-clock gates. Candidate
+medians are lower in every process for each of the eight measured shapes.
+Ratios below are paired geometric means for completed graph wall time.
+
+| Width | 96K selector | 96K scorer + selector | 256K selector | 256K scorer + selector |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.6895 | 0.7951 | 0.6238 | 0.6348 |
+| 2 | 0.7692 | 0.7529 | 0.5958 | 0.6483 |
+| 3 | 0.6899 | 0.7415 | 0.5924 | 0.6739 |
+| 4 | 0.6620 | 0.7768 | 0.5995 | 0.6884 |
+
+Width four combined medians move from 0.6640 to 0.5198 ms at 96K and
+2.0694 to 1.4371 ms at 262,144 cells. A separate profiled run passes 160
+ordered device intervals. Its combined medians are 0.5909 to 0.4497 ms
+and 1.9940 to 1.3559 ms, respectively. The reverse width-one process adds
+first-capture time and would need 1,166 combined replays to amortize it at
+96K. Track setup, first-use, warmed generation and shape independently.
+
+The native projection `2bc5c88f4` applies the measured arithmetic to
+V3 at `a5af7bf61`, whose QSA sources match the measured stock fixture.
+The opt-in `STRATA_SYCL_DECODE_QSA_PACKED_TOPK=1` is read during DFlash2
+verifier initialization. The new entry is scoped to the decode phase,
+one to four queries and the physical 262,144-token allocation with the
+measured 2,051-ID capacity. Check finalized graph dispatch and numerical
+parity before a matched sustained comparison. Use the original V3 scorer,
+placement and direct PLE settings in both arms. The native build control
+pins the complete original translation set because class layouts change.
+
+The coherent V3 candidate build closes at `74b8bc2f4` with 139 fresh
+objects, 11 build targets and verified compiler and linker inputs. Its
+separately built host policy test and all 16 traced GPU tap cases pass.
+The [short model admission](https://github.com/yqYo1/Strata/blob/afe2f553b32a94443bc8ab458935ff71c977fcab/bench/dflash2_decode_qsa_packed_admission.py)
+uses the same executable for both arms. Both read 82 tokens, emit the
+same 32 IDs and accept 23 of 23 drafts. Each prompt capture uses the
+reference selector in all 12 QSA layers. Each candidate decode capture
+at widths one, two and four uses the packed selector in all 12 layers.
+Quiet validation, loaded providers, driver state and owner teardown pass
+in both processes with no fresh Xe fault.
+
+The sustained screen completed six independent processes on the V3
+direct-reader route. Every request read 96,204 fresh tokens and generated
+3,195 with thinking enabled. Output, reasoning and observed expert work
+matched, and each accepted 2,173 of 2,248 drafts. All owners closed normally
+with matching model assets and no fresh Xe faults.
+
+| Process pair | Reference TG (tok/s) | Packed TG (tok/s) |
+| --- | ---: | ---: |
+| Reference then packed | 15.49948 | 15.49937 |
+| Packed then reference | 15.56948 | 15.51315 |
+| Reference then packed | 15.48566 | 15.67967 |
+
+The paired TG geometric mean was 1.00294. One of the required two pairs
+improved. The median paired prefill-time and client TTFT ratios passed at
+0.99865 and 0.99921. Keep the reference selector. The candidate source
+remains reachable from the permanent primary branch. The original record
+also pins the controller, recipe, executable and all recorded samples.
+[Complete sustained record](https://github.com/yqYo1/Strata/commit/0d7aee858e774e9f42cfb25fcdec155301e2f962).
+
+The retirement audit recovered 1,333 native project inputs, the matching
+recipe, 139 build objects and 11 executable identities. It recovered the
+component fixture's 693 compiler and 27 link inputs and verified its
+executable. The host policy target's 178 include paths and executable
+also matched. The validated V3 fallback's executable hash was verified
+after cleanup. These closed roots were removed under the measurement lock.
+The inventory digest hashes sorted state-relative path, size and SHA-256
+tuples.
+
+| Retired state root | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-qsa-packed-native-v1` | 1,532 | 225,169,807 | `cd963046f41b137e99ba50f4ff68fff14279d22424e4977b3c86220ba8c5297e` |
+| `decode-qsa-topk-packed-v1` | 70 | 2,696,164 | `9665d2e0c6153ea66213c242613d34f3d852ae4a97779a1a82cb60b4bb25e1e0` |
+| `dflash2-decode-qsa-packed-admission-v1` | 108 | 25,618,059 | `61d4ae44d01f24f85d8328528bce73cd938661808cf11d6b42514e279f052742` |
+| `dflash2-decode-qsa-packed-speed-v1` | 437 | 90,786,369 | `d4258e13beb1da36a30b12b51f393ebf6e67955d9716228e1d292ba424b8dd81` |
 
 The [decode scorer grid comparison](../bench/decode_qsa_score_grid.py)
 isolates the preceding score dispatch. At the 262,144-cell allocation,
@@ -984,13 +1062,80 @@ full pages, tied cutoffs and partial tails. Replay the same selections and
 then switch the full pages while retaining the tails. Check actual selection
 IDs, the four K/V and scale planes, inverse map, guard cells and hit/miss
 counters before testing the real model.
-The [isolated build](../bench/dflash2_decode_small_kv_build.py) applies the
-four-file change through `4fd969361` on `968e71988`. It retains the original
-compiler, dependencies and recipes and adds the same-build KV fixture.
-The projection matches the committed bytes and excludes the separate
-ranked-refill implementation. The first [syntax check](../bench/dflash2_candidate_sycl_syntax.py),
+The [isolated build](../bench/dflash2_decode_small_kv_build.py) now reads the
+four-file projection `2fb2f3efa` on measured V3 `a5af7bf61`. The controller
+verifies the original delta through `4fd969361` and recovers the exact
+V3 compiler, dependencies and recipe, adding the same-build KV fixture.
+The first [syntax check](../bench/dflash2_candidate_sycl_syntax.py),
 at controller `a17905e15` on source `08f852e85`, passed both generator
-units (809 and 810 verified inputs) and the layer unit (726 inputs).
+units (809 and 810 verified inputs) and the layer unit (726 inputs) on the
+earlier stock projection. The V3-based build at `0c78b7156` verified
+1,333 project files, 1,482 compiler and 30 link inputs, 140 fresh objects
+and 12 executable identities with zero uncovered inputs.
+The same-build Arc fixture passed its 2,056-page selection, 3,072-slot
+pool, hit replay, eviction, K/V planes and map and guard checks.
+Both the Level Zero probe and all 33 initialized executable providers
+passed, with normal process closure and no fresh Xe fault.
+
+Retain V3 for validation and speed comparison and stock `968e71988` for
+the pending no-observer route-census comparison at `ec8e42013`. The audit
+recovered the completed `be65a4811` whole-window source and exact recipe
+from the pushed primary. It verified 1,333 project inputs, 1,481 compiler
+inputs, 30 link inputs, 139 objects, all 11 native and both host fixture
+executables, and closed owners. Small-KV admission passed with reads of
+the whole-window payload denied. Closed whole-window trials can recover
+their measurements and recipe from Git. The deferred stock clock comparison
+would first need to rebuild its original placement and reference engines.
+
+Retired 1,539 files totaling 224,576,560 bytes under
+`dflash2-prefill-ple-record-window-native-v1` under the measurement lock.
+The two sealed `record.json` receipts remained byte-identical.
+The SHA-256 of sorted relative paths, sizes and file hashes before removal is
+`baecbf3573f4c8fd98a4ea33d422eaf14464cd2adafb3f2589b53f9228822742`.
+Both retained executable hashes and small-KV admission passed again after
+removal. Retire the eventual small-KV executable after
+the capacity and sustained comparison or the first unresolved validation failure.
+
+After the same-build KV fixture passes, the
+[bounded native admission](../bench/dflash2_decode_small_kv_admission.py)
+starts two fresh processes with the same direct-I/O configuration and
+the same thinking request. Require the actual `INFO` line to show 20,480
+and 12,288 resident cells respectively, with 1,256 expert slots and
+262,144 logical cells in both processes. Record free VRAM at readiness,
+KV lookup and requested-payload counters after the request, and the two
+exact output and draft-count records. This short run checks real allocation,
+fallback and numerical parity. Hold the expert budget fixed again for the
+long KV-cost comparison. Changes to that budget require a subsequent
+comparison with the approved KV capacity held fixed.
+
+Both native processes completed with quiet parameter validation, 37
+verified initialized providers, normal teardown and no fresh Xe fault.
+Both held 1,256 expert slots at a 262,144-token logical context, read 82
+tokens, emitted the same 32 output IDs and accepted all 23 offered drafts.
+
+| Resident K8V8 cells | Free VRAM at readiness (MiB) | KV page lookups | Hit rate | Requested KV payload (MiB) |
+| ---: | ---: | ---: | ---: | ---: |
+| 20,480 | 1,781 | 20,184 | 98.28% | 1.4 |
+| 12,288 | 1,881 | 20,184 | 98.28% | 1.4 |
+
+The smaller layout makes 100 MiB available at readiness. The long trial
+still needs actual mode-16 prefill admission, physical final-slot and
+live RESTORE checks, and independent request repetitions for PP, TTFT,
+TG and KV misses. Hold the reference's expert placement and the
+12,288-cell CLI request fixed in both arms. Keep first-use and warmed
+requests separate. Record the KV footer as requested bytes. Time the
+dependent miss service in a separate observer run if the clean paired
+clocks diverge. This short input fits in both pools and measures no
+full-context speed or benefit from extra expert placement.
+
+Retired both short-run output streams of
+`dflash2-decode-small-kv-build-v1/device/owned/resident-kv` and of the
+`standard/owned/standard` and `smaller/owned/smaller` cases in
+`dflash2-decode-small-kv-admission-v1`. The closed receipts preserve useful
+data and outcomes. The inventory covers 6 files and 185,048 bytes with
+SHA-256 `0701ef06dbc7b76f41b38c716b3a9061119715198141d66efadf4324981b023d`
+over sorted state-relative paths, sizes and hashes. Keep the candidate
+executable for the matched long-input comparison.
 The fixture failed because `qsa_block_topk` had no visible declaration.
 The correction in `4fd969361` includes the declaring header. The retry at
 `56e6d5f53` passes all four units with no diagnostic: the two generator
