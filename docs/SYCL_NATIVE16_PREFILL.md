@@ -12854,6 +12854,26 @@ tree and rebuild every object in the retained build's translation set.
 Keep the validated stock executable untouched through the later opt-in
 comparison. Build success leaves native behavior and speed open.
 
+For the first model check, keep the 20 GiB option separate from clean
+timing. Use the qualified small traced boot and native readiness checks.
+With prefix preparation enabled, observe the owned process's read-only
+anonymous mapping and require its full RSS and zero swap at readiness.
+Then use the two frozen 118,785-token prose requests from the RAM screen
+and confirm the actual mode-16 reader, both resident and direct fragments,
+matching sample work and continued RSS without native swap at request
+boundaries. Compare first encounter and subsequent separately. Abort on
+changed route, insufficient residency, fault or failed retirement.
+
+Exercise the low-headroom release without allocating pressure on the
+workstation: for the separate RESTORE diagnostic, use the existing
+conversation RAM floor between the measured with-prefix and without-prefix
+headroom. Confirm actual release before capture and reuse the original
+direct reader after restoring. The normal text protocol reserves output
+room; use the physical-context diagnostic to exercise the final slot.
+Its standalone entrypoint must explicitly exercise the candidate's
+preparation and fallback before it can qualify co-residency at full
+context. Preserve the earlier stock-capacity proof as a separate result.
+
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
 `dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,
