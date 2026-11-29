@@ -12902,6 +12902,16 @@ Its standalone entrypoint must explicitly exercise the candidate's
 preparation and fallback before it can qualify co-residency at full
 context. Preserve the earlier stock-capacity proof as a separate result.
 
+The projected generator at `afd9ea961` admits `--consume-prompt` only
+with the one-shot token-file path. The current prefix preparation runs
+inside the server path before readiness. For the physical-context
+comparison, share that preparation with the one-shot diagnostic after
+its normal model and prefill scratch setup. Keep the pinned
+262,144-token fixture and zero-output final-slot commit. The physical
+fixture is expected to select mode 2, so verify the prepared mapping
+and its retention or release separately from the mode-16 mixed-read
+speed check.
+
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
 `dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,
