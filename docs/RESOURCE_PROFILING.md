@@ -1188,6 +1188,17 @@ with preserved PP and TTFT. If eligible, compare the combined layout with
 20,480 cells and 1,256 slots. Check longer inputs and RESTORE before adopting
 a changed layout.
 
+Retired the closed 96K timing and matched RESTORE captures after replaying
+the new expert-capacity verifier against all three original smaller-KV logs.
+The compact results at `27aec6c47` and `c02c2d9b6` match the sealed receipts.
+Each root retains its unchanged `record.json`. The inventories hash sorted
+root-relative paths, sizes and file hashes.
+
+| Root and retired subdirectories | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-small-kv-speed-v1/{host,0,1,2,3,4,5}` | 436 | 90,342,661 | `047a624ba013345119720d14605c3c3975913b2e096e31462a92d989b133a5b4` |
+| `dflash2-decode-small-kv-restore-v1/{host,standard,smaller}` | 117 | 24,992,164 | `ad6a9e2be4ae4d9c5f5f404434a6bf648ee1532ce8712109a388b91dab98d1e3` |
+
 Retired both short-run output streams of
 `dflash2-decode-small-kv-build-v1/device/owned/resident-kv` and of the
 `standard/owned/standard` and `smaller/owned/smaller` cases in
