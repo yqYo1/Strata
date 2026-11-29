@@ -29,6 +29,21 @@ def additions(order, stock, sizes, train):
     return sorted(misses, key=lambda pair: (-Fraction(jobs[pair], sizes[pair[0]]), pair))
 
 
+def profile_geometry(order, stock, sizes, extra):
+    # Insert the additional residents before the existing borrowed tail so
+    # an 8192-row prefill can still borrow the same original slot sequence.
+    prefix, tail = stock[:quota.PROTECTED], stock[quota.PROTECTED:]
+    slots = [*prefix, *extra, *tail]
+    ranking, requested = quota.global_profile(slots, order, sizes)
+    first_lent = len(prefix) + len(extra)
+    tail_bytes = sum(sizes[layer] for layer, _ in ranking[first_lent:len(slots)])
+    require(ranking[:quota.PROTECTED] == prefix and ranking[first_lent:len(slots)] == tail
+            and tail_bytes == quota.EXPECTED_TAIL, 'the protected input or prefill loan geometry changed')
+    return dict(profile_sha256=quota.rank_sha256(ranking), expert_cache_argument=requested,
+                expected_slots=len(slots), expected_arena_bytes=sum(sizes[layer] for layer, _ in slots),
+                loan_first=first_lent, loan_slots=len(tail), loan_bytes=tail_bytes)
+
+
 def same_budget(order, stock, sizes, formats, membership, halves):
     # Match --expert-cache-per-layer with one extra stock-profile slot in
     # every layer. Adding 48 keeps the last layer's existing remainder.
@@ -54,6 +69,8 @@ def same_budget(order, stock, sizes, formats, membership, halves):
             scores[name] = dict(added_slots=len(extra), spent_bytes=spent,
                                 extra_members_sha256=quota.rank_sha256(sorted(extra)),
                                 holdout=replay.score(test, resident, formats))
+            if name in ('stock', 'ranked'):
+                scores[name]['profile_geometry'] = profile_geometry(order, stock, sizes, extra)
         checks.append(dict(training_half=first, cases=scores))
     fields = ('cpu_jobs', 'logical_job_blob_bytes')
     return dict(cap_bytes=SAME_BUDGET, checks=checks, ranked_beats_uniform=all(

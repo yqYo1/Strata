@@ -1207,6 +1207,11 @@ the later mode-16 prefill admission, device-reported room above the
 3,162,851,936-byte plan is 372.39 and 482.16 MiB respectively, with all
 residual rows on GPU. The test covers the measured 96K request. The two
 readings describe different allocation boundaries.
+After the long-prefill handoff, verifier width-one capture reports
+235.2–235.3 MiB free at 1,256 slots and 141.5 MiB at 1,304. Widths two,
+three and four report 0.0 MiB in all six processes. These are the SYCL
+device free-memory readings at graph capture. Any larger allocation
+needs its own post-activation and executed-path admission.
 
 The [fixed-budget replay](../bench/dflash2_decode_extra_capacity_replay.py)
 at `7b67231a4` holds the original 1,256 stock placements, captured routing,
@@ -1227,6 +1232,22 @@ two-direction replay gate within one prose request. The new profile
 must preserve the original residents, fit the exact loader byte cap and
 retain checked prefill scratch loans. An engine trial needs measured
 allocation and separate code and prose requests before a throughput decision.
+For the loader geometry check, insert the ranked additions after the 132
+protected stock slots and before the original borrowed tail. Preserve
+all 1,124 tail slots in order and their 2,321,664,000 bytes. Use the
+existing global loader's cap and stop-pair calculation, and verify that
+the original 1,256-slot control remains representable. Check actual
+loans, refill and long-prefill dispatch with the retained small-KV build
+before another speed cohort.
+
+Retired the closed expert-capacity run directories
+`dflash2-decode-small-kv-experts-v1/{host,0,1,2,3,4,5}` after matching
+all six owner receipts to `1d672ca24`. They contained 436 files and
+90,365,591 bytes. The sorted root-relative path, size and file-hash
+inventory has SHA-256
+`00c07b709b7e1b556ac14420db0c1dff1a3e2e894407f29ccb2aba51b2df7b1c`.
+The sealed `record.json` retains SHA-256
+`4cccf6aae91a400119562f6786c8ba228dae241775e6331ee5a6d743d1b6b7ff`.
 
 Retired the closed 96K timing and matched RESTORE captures after replaying
 the new expert-capacity verifier against all three original smaller-KV logs.
