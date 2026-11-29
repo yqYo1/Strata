@@ -800429,7 +800429,7 @@
       "capacity": 262144
     },
     "shared_controller_sha256": "1ebee40087a4d8a52f95df613c2eaabd33c45fc1e9bb291d2ce6f940995cc398",
-    "stage": "1",
+    "stage": "closed",
     "processes": [
       {
         "stage": "smoke",
@@ -802434,12 +802434,950 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "stage": "2",
+        "mode": "forward",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-qsa-topk-packed-v1/fixture-build/decode_qsa_topk_packed",
+          "forward"
+        ],
+        "environment_sha256": "4d8374e57853dbb52c3926e63ad85ffe8216195588db3e973ab96f58a9dfbf08",
+        "ownership_closed": true,
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "setup_ms": {
+          "1": [
+            312.936723,
+            131.609051,
+            156.736636,
+            0.339489
+          ],
+          "2": [
+            0.04788,
+            0.020378,
+            0.018555,
+            0.013926
+          ],
+          "3": [
+            0.045536,
+            0.014697,
+            0.017392,
+            0.012634
+          ],
+          "4": [
+            0.069952,
+            0.018816,
+            0.020869,
+            0.02132
+          ]
+        },
+        "samples": [
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 0,
+            "batch": 0,
+            "arm": 0,
+            "ms": 250.344507,
+            "clock_ms": 0.010259
+          },
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 0,
+            "batch": 0,
+            "arm": 1,
+            "ms": 160.809107,
+            "clock_ms": 0.010259
+          },
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 0,
+            "batch": 1,
+            "arm": 1,
+            "ms": 161.160227,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 0,
+            "batch": 1,
+            "arm": 0,
+            "ms": 233.454557,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 0,
+            "batch": 2,
+            "arm": 0,
+            "ms": 233.861412,
+            "clock_ms": 0.01084
+          },
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 0,
+            "batch": 2,
+            "arm": 1,
+            "ms": 160.834634,
+            "clock_ms": 0.01084
+          },
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 1,
+            "batch": 0,
+            "arm": 0,
+            "ms": 259.041497,
+            "clock_ms": 0.010269
+          },
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 1,
+            "batch": 0,
+            "arm": 1,
+            "ms": 219.817052,
+            "clock_ms": 0.010269
+          },
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 1,
+            "batch": 1,
+            "arm": 1,
+            "ms": 219.104439,
+            "clock_ms": 0.010279
+          },
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 1,
+            "batch": 1,
+            "arm": 0,
+            "ms": 272.411708,
+            "clock_ms": 0.010279
+          },
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 1,
+            "batch": 2,
+            "arm": 0,
+            "ms": 261.620994,
+            "clock_ms": 0.01028
+          },
+          {
+            "width": 1,
+            "context": 96204,
+            "stage": 1,
+            "batch": 2,
+            "arm": 1,
+            "ms": 184.005414,
+            "clock_ms": 0.01028
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 0,
+            "batch": 0,
+            "arm": 0,
+            "ms": 849.400994,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 0,
+            "batch": 0,
+            "arm": 1,
+            "ms": 512.821172,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 0,
+            "batch": 1,
+            "arm": 1,
+            "ms": 559.864182,
+            "clock_ms": 0.011191
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 0,
+            "batch": 1,
+            "arm": 0,
+            "ms": 848.445593,
+            "clock_ms": 0.011191
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 0,
+            "batch": 2,
+            "arm": 0,
+            "ms": 849.314609,
+            "clock_ms": 0.010289
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 0,
+            "batch": 2,
+            "arm": 1,
+            "ms": 544.262939,
+            "clock_ms": 0.010289
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 1,
+            "batch": 0,
+            "arm": 0,
+            "ms": 925.187998,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 1,
+            "batch": 0,
+            "arm": 1,
+            "ms": 576.350832,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 1,
+            "batch": 1,
+            "arm": 1,
+            "ms": 577.084594,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 1,
+            "batch": 1,
+            "arm": 0,
+            "ms": 941.012941,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 1,
+            "batch": 2,
+            "arm": 0,
+            "ms": 914.513552,
+            "clock_ms": 0.011211
+          },
+          {
+            "width": 1,
+            "context": 262144,
+            "stage": 1,
+            "batch": 2,
+            "arm": 1,
+            "ms": 577.862869,
+            "clock_ms": 0.011211
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 0,
+            "batch": 0,
+            "arm": 0,
+            "ms": 255.70955,
+            "clock_ms": 0.0103
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 0,
+            "batch": 0,
+            "arm": 1,
+            "ms": 194.59112,
+            "clock_ms": 0.0103
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 0,
+            "batch": 1,
+            "arm": 1,
+            "ms": 187.298966,
+            "clock_ms": 0.0103
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 0,
+            "batch": 1,
+            "arm": 0,
+            "ms": 233.686421,
+            "clock_ms": 0.0103
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 0,
+            "batch": 2,
+            "arm": 0,
+            "ms": 233.121999,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 0,
+            "batch": 2,
+            "arm": 1,
+            "ms": 162.009927,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 1,
+            "batch": 0,
+            "arm": 0,
+            "ms": 285.807245,
+            "clock_ms": 0.010259
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 1,
+            "batch": 0,
+            "arm": 1,
+            "ms": 214.386933,
+            "clock_ms": 0.010259
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 1,
+            "batch": 1,
+            "arm": 1,
+            "ms": 213.816218,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 1,
+            "batch": 1,
+            "arm": 0,
+            "ms": 288.560981,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 1,
+            "batch": 2,
+            "arm": 0,
+            "ms": 285.880513,
+            "clock_ms": 0.01026
+          },
+          {
+            "width": 2,
+            "context": 96204,
+            "stage": 1,
+            "batch": 2,
+            "arm": 1,
+            "ms": 246.127532,
+            "clock_ms": 0.01026
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 0,
+            "batch": 0,
+            "arm": 0,
+            "ms": 845.169218,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 0,
+            "batch": 0,
+            "arm": 1,
+            "ms": 504.659066,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 0,
+            "batch": 1,
+            "arm": 1,
+            "ms": 502.05934,
+            "clock_ms": 0.01028
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 0,
+            "batch": 1,
+            "arm": 0,
+            "ms": 851.785779,
+            "clock_ms": 0.01028
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 0,
+            "batch": 2,
+            "arm": 0,
+            "ms": 837.567389,
+            "clock_ms": 0.011151
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 0,
+            "batch": 2,
+            "arm": 1,
+            "ms": 502.005498,
+            "clock_ms": 0.011151
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 1,
+            "batch": 0,
+            "arm": 0,
+            "ms": 963.471454,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 1,
+            "batch": 0,
+            "arm": 1,
+            "ms": 643.066109,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 1,
+            "batch": 1,
+            "arm": 1,
+            "ms": 623.759978,
+            "clock_ms": 0.010289
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 1,
+            "batch": 1,
+            "arm": 0,
+            "ms": 951.114821,
+            "clock_ms": 0.010289
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 1,
+            "batch": 2,
+            "arm": 0,
+            "ms": 976.683055,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 2,
+            "context": 262144,
+            "stage": 1,
+            "batch": 2,
+            "arm": 1,
+            "ms": 622.698317,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 0,
+            "batch": 0,
+            "arm": 0,
+            "ms": 233.467568,
+            "clock_ms": 0.01031
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 0,
+            "batch": 0,
+            "arm": 1,
+            "ms": 161.258461,
+            "clock_ms": 0.01031
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 0,
+            "batch": 1,
+            "arm": 1,
+            "ms": 160.93936,
+            "clock_ms": 0.010249
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 0,
+            "batch": 1,
+            "arm": 0,
+            "ms": 232.727313,
+            "clock_ms": 0.010249
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 0,
+            "batch": 2,
+            "arm": 0,
+            "ms": 253.205021,
+            "clock_ms": 0.0103
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 0,
+            "batch": 2,
+            "arm": 1,
+            "ms": 194.808889,
+            "clock_ms": 0.0103
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 1,
+            "batch": 0,
+            "arm": 0,
+            "ms": 333.810101,
+            "clock_ms": 0.010269
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 1,
+            "batch": 0,
+            "arm": 1,
+            "ms": 238.323374,
+            "clock_ms": 0.010269
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 1,
+            "batch": 1,
+            "arm": 1,
+            "ms": 238.618579,
+            "clock_ms": 0.010279
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 1,
+            "batch": 1,
+            "arm": 0,
+            "ms": 311.464005,
+            "clock_ms": 0.010279
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 1,
+            "batch": 2,
+            "arm": 0,
+            "ms": 313.147906,
+            "clock_ms": 0.01027
+          },
+          {
+            "width": 3,
+            "context": 96204,
+            "stage": 1,
+            "batch": 2,
+            "arm": 1,
+            "ms": 241.378337,
+            "clock_ms": 0.01027
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 0,
+            "batch": 0,
+            "arm": 0,
+            "ms": 866.255606,
+            "clock_ms": 0.011111
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 0,
+            "batch": 0,
+            "arm": 1,
+            "ms": 524.077135,
+            "clock_ms": 0.011111
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 0,
+            "batch": 1,
+            "arm": 1,
+            "ms": 510.324072,
+            "clock_ms": 0.010279
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 0,
+            "batch": 1,
+            "arm": 0,
+            "ms": 846.585389,
+            "clock_ms": 0.010279
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 0,
+            "batch": 2,
+            "arm": 0,
+            "ms": 874.332987,
+            "clock_ms": 0.01028
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 0,
+            "batch": 2,
+            "arm": 1,
+            "ms": 512.004787,
+            "clock_ms": 0.01028
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 1,
+            "batch": 0,
+            "arm": 0,
+            "ms": 1020.604852,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 1,
+            "batch": 0,
+            "arm": 1,
+            "ms": 708.915203,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 1,
+            "batch": 1,
+            "arm": 1,
+            "ms": 692.619652,
+            "clock_ms": 0.01028
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 1,
+            "batch": 1,
+            "arm": 0,
+            "ms": 1020.371821,
+            "clock_ms": 0.01028
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 1,
+            "batch": 2,
+            "arm": 0,
+            "ms": 1045.720121,
+            "clock_ms": 0.010279
+          },
+          {
+            "width": 3,
+            "context": 262144,
+            "stage": 1,
+            "batch": 2,
+            "arm": 1,
+            "ms": 697.232889,
+            "clock_ms": 0.010279
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 0,
+            "batch": 0,
+            "arm": 0,
+            "ms": 265.602478,
+            "clock_ms": 0.0106
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 0,
+            "batch": 0,
+            "arm": 1,
+            "ms": 161.63526,
+            "clock_ms": 0.0106
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 0,
+            "batch": 1,
+            "arm": 1,
+            "ms": 158.265322,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 0,
+            "batch": 1,
+            "arm": 0,
+            "ms": 241.604,
+            "clock_ms": 0.01029
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 0,
+            "batch": 2,
+            "arm": 0,
+            "ms": 278.00699,
+            "clock_ms": 0.010269
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 0,
+            "batch": 2,
+            "arm": 1,
+            "ms": 191.646752,
+            "clock_ms": 0.010269
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 1,
+            "batch": 0,
+            "arm": 0,
+            "ms": 374.281331,
+            "clock_ms": 0.010911
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 1,
+            "batch": 0,
+            "arm": 1,
+            "ms": 267.906718,
+            "clock_ms": 0.010911
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 1,
+            "batch": 1,
+            "arm": 1,
+            "ms": 265.296702,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 1,
+            "batch": 1,
+            "arm": 0,
+            "ms": 339.400598,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 1,
+            "batch": 2,
+            "arm": 0,
+            "ms": 337.523331,
+            "clock_ms": 0.010259
+          },
+          {
+            "width": 4,
+            "context": 96204,
+            "stage": 1,
+            "batch": 2,
+            "arm": 1,
+            "ms": 264.964727,
+            "clock_ms": 0.010259
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 0,
+            "batch": 0,
+            "arm": 0,
+            "ms": 856.016215,
+            "clock_ms": 0.010289
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 0,
+            "batch": 0,
+            "arm": 1,
+            "ms": 511.443638,
+            "clock_ms": 0.010289
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 0,
+            "batch": 1,
+            "arm": 1,
+            "ms": 504.585752,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 0,
+            "batch": 1,
+            "arm": 0,
+            "ms": 829.703498,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 0,
+            "batch": 2,
+            "arm": 0,
+            "ms": 857.850339,
+            "clock_ms": 0.01025
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 0,
+            "batch": 2,
+            "arm": 1,
+            "ms": 504.743939,
+            "clock_ms": 0.01025
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 1,
+            "batch": 0,
+            "arm": 0,
+            "ms": 1058.371083,
+            "clock_ms": 0.010289
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 1,
+            "batch": 0,
+            "arm": 1,
+            "ms": 760.319992,
+            "clock_ms": 0.010289
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 1,
+            "batch": 1,
+            "arm": 1,
+            "ms": 735.814689,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 1,
+            "batch": 1,
+            "arm": 0,
+            "ms": 1059.397264,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 1,
+            "batch": 2,
+            "arm": 0,
+            "ms": 1089.77261,
+            "clock_ms": 0.010299
+          },
+          {
+            "width": 4,
+            "context": 262144,
+            "stage": 1,
+            "batch": 2,
+            "arm": 1,
+            "ms": 730.361698,
+            "clock_ms": 0.010299
+          }
+        ],
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 27410,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 27410,
+          "start_ticks": 429862538,
+          "sid": 27410,
+          "pgid": 27410
+        },
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "model_speed_qualified": false,
     "binary": {
       "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-qsa-topk-packed-v1/fixture-build/decode_qsa_topk_packed",
@@ -802447,6 +803385,168 @@
     },
     "build_receipt_sha256": "1b5160a344885a4a0d5616fe38b6418816358e83239cd08681e93a17cc62bb89",
     "compiled_inputs": 693,
-    "linked_inputs": 27
+    "linked_inputs": 27,
+    "decision": [
+      {
+        "width": 1,
+        "context": 96204,
+        "combined_ratios": [
+          0.8313473891453502,
+          0.7219190564117226,
+          0.8374879846225185
+        ],
+        "extra_setup_replays": [
+          0,
+          1166,
+          0
+        ],
+        "eligible": true,
+        "selector_ratios": [
+          0.6893160516812092,
+          0.6915356125005943,
+          0.6877348110769125
+        ]
+      },
+      {
+        "width": 1,
+        "context": 262144,
+        "combined_ratios": [
+          0.625843827471398,
+          0.6553158083685442,
+          0.6237484654443173
+        ],
+        "extra_setup_replays": [
+          0,
+          267,
+          0
+        ],
+        "eligible": true,
+        "selector_ratios": [
+          0.6279102599403235,
+          0.6031761997888897,
+          0.6408260651972371
+        ]
+      },
+      {
+        "width": 2,
+        "context": 96204,
+        "combined_ratios": [
+          0.760893659359529,
+          0.7478371481245346,
+          0.749917966601662
+        ],
+        "extra_setup_replays": [
+          0,
+          1,
+          0
+        ],
+        "eligible": true,
+        "selector_ratios": [
+          0.7904647814705141,
+          0.718470690078692,
+          0.8014970026863478
+        ]
+      },
+      {
+        "width": 2,
+        "context": 262144,
+        "combined_ratios": [
+          0.6530956160385564,
+          0.6444556616786699,
+          0.647408883169672
+        ],
+        "extra_setup_replays": [
+          0,
+          1,
+          0
+        ],
+        "eligible": true,
+        "selector_ratios": [
+          0.5928289314326739,
+          0.6006845626183055,
+          0.5940341050139856
+        ]
+      },
+      {
+        "width": 3,
+        "context": 96204,
+        "combined_ratios": [
+          0.7626161253483544,
+          0.7014646264276078,
+          0.7619995996396669
+        ],
+        "extra_setup_replays": [
+          0,
+          1,
+          0
+        ],
+        "eligible": true,
+        "selector_ratios": [
+          0.6868382443759017,
+          0.6922077577090548,
+          0.6907103302673715
+        ]
+      },
+      {
+        "width": 3,
+        "context": 262144,
+        "combined_ratios": [
+          0.6834600813430036,
+          0.6554426590310487,
+          0.6831565494066454
+        ],
+        "extra_setup_replays": [
+          0,
+          1,
+          0
+        ],
+        "eligible": true,
+        "selector_ratios": [
+          0.5953197430609433,
+          0.5907099441782047,
+          0.5910550921156175
+        ]
+      },
+      {
+        "width": 4,
+        "context": 96204,
+        "combined_ratios": [
+          0.7828385735201943,
+          0.7660782743212776,
+          0.781662447159271
+        ],
+        "extra_setup_replays": [
+          0,
+          1,
+          1
+        ],
+        "eligible": true,
+        "selector_ratios": [
+          0.6892057661595645,
+          0.6915578538295712,
+          0.6085608132014491
+        ]
+      },
+      {
+        "width": 4,
+        "context": 262144,
+        "combined_ratios": [
+          0.6987569002475423,
+          0.6722594983777654,
+          0.6945597407168687
+        ],
+        "extra_setup_replays": [
+          0,
+          1,
+          1
+        ],
+        "eligible": true,
+        "selector_ratios": [
+          0.6138527308234066,
+          0.5952814708985846,
+          0.5896429648823884
+        ]
+      }
+    ]
   }
 }
