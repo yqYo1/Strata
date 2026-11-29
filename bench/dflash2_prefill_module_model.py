@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 from types import SimpleNamespace
 
 import dflash2_prefill_module_probe as probe
@@ -81,7 +82,7 @@ def native_environment(observed, expected, profiling):
     profile.same_environment({k.decode(): v.decode() for k, v in observed.items()}, expected)
 
 
-def observation(root, pid, samples, clocks):
+def observation(root, pid, samples, clocks, *, detail=None):
     trace, = (root / 'trace').glob('*.json')
     require(0 < trace.stat().st_size <= BUDGET['file_cap'] and len(clocks) == 2 + 2 * RUNS,
             'complete bounded host trace and client clock brackets required')
@@ -92,9 +93,12 @@ def observation(root, pid, samples, clocks):
     spans, host_calls = module_timeline.read_intervals(probe.reader.load_json(trace), pid, begin, end)
     windows = [profile_window(sample['client_interval'], clocks) for sample in samples]
     bounds = [(w['begin_raw_ns'], w['end_raw_ns'], (w['sampled_offset_span_ns'] + 1) // 2) for w in windows]
-    return dict(trace_bytes=trace.stat().st_size, trace_sha256=bank.sha(trace), host_calls=host_calls,
-                windows=windows, module_apis=module_timeline.totals(spans),
-                intervals=module_timeline.partition(spans, begin, end, bounds))
+    observation = dict(trace_bytes=trace.stat().st_size, trace_sha256=bank.sha(trace), host_calls=host_calls,
+                       windows=windows, module_apis=module_timeline.totals(spans),
+                       intervals=module_timeline.partition(spans, begin, end, bounds))
+    if detail is not None:
+        observation['metadata'] = detail(errors, pid, begin, end, spans, bounds)
+    return observation
 
 
 def decision(processes):
@@ -112,21 +116,24 @@ def decision(processes):
         first_overhead_qualified=False, adopted=False)
 
 
-def experiment():
+def experiment(variant=None):
+    variant = variant or sys.modules[__name__]
     ctx = wait.experiment()
-    ctx.KEY, ctx.ROOT, ctx.THIS, ctx.ORDER = KEY, ROOT, THIS, ORDER
-    ctx.protocol, ctx.budgets, ctx.baseline, ctx.command = PLAN, BUDGET, baseline, command
-    ctx.native_profile, ctx.extra_sources = native_profile, (*ctx.extra_sources, THIS)
+    ctx.KEY, ctx.ROOT, ctx.THIS, ctx.ORDER = variant.KEY, variant.ROOT, variant.THIS, variant.ORDER
+    ctx.protocol, ctx.budgets, ctx.baseline, ctx.command = variant.PLAN, BUDGET, variant.baseline, command
+    ctx.native_profile, ctx.extra_sources = native_profile, (*ctx.extra_sources, THIS, 'tools/sycl/module_metadata.py')
     ctx.environment = wait.curve.environment
     original_save = ctx.save
 
     def save(row):
         if row['stage'] == 'prepared':
-            (Path(row['plans'][1]['root']) / 'trace').mkdir(mode=0o700)
+            for plan in row['plans']:
+                if native_profile(row, plan):
+                    (Path(plan['root']) / 'trace').mkdir(mode=0o700)
         original_save(row)
 
     def run(index):
-        row = bank.previous.read(ROOT / 'record.json')
+        row = bank.previous.read(ctx.ROOT / 'record.json')
         test = row['plans'][index]
         tracing = native_profile(row, test)
         runner = basis.core.source.device.load_module('primary_mode16_host_module_timeline', basis.comparison.__file__)
@@ -162,17 +169,17 @@ def experiment():
                 root = Path(plan['root'])
                 result, = (root / 'bench').glob('*/results.json')
                 samples = bank.previous.read(result)['results']['prefill_only']['requests']
-                outcome['module_timeline'] = observation(root, outcome['native_identity']['pid'], samples, clocks)
+                outcome['module_timeline'] = variant.observation(root, outcome['native_identity']['pid'], samples, clocks)
 
         runner.shared.models = SimpleNamespace(model_pins=model_pins)
         native = dict(row, native_profile=tracing) if tracing else row
-        policy = SimpleNamespace(ROOT=ROOT, ORDER=[(READ, wait.speed.HEADS)] * len(ORDER), RUNS=RUNS,
+        policy = SimpleNamespace(ROOT=ctx.ROOT, ORDER=[(READ, wait.speed.HEADS)] * len(ctx.ORDER), RUNS=RUNS,
             current=ctx.current, native_context=lambda _data, _plan: native, environment=ctx.environment, save=save,
             request_route=wait.curve.route, validate_model_text=validate_text, after_execution=after_execution,
             check_native_environment=lambda actual, expected, _plan: native_environment(actual, expected, tracing),
             native_extra_maps=lambda _plan: {tracing['collector']['path']} if tracing else set(),
             observe_lifetime=lambda *_: clocks.append(profile.clock_pair()) if tracing else None,
-            observe_gate=gate, decision=decision)
+            observe_gate=gate, decision=variant.decision)
         runner.run(index, policy)
 
     ctx.save, ctx.run = save, run
