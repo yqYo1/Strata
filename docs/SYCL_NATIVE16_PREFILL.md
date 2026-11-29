@@ -11720,6 +11720,18 @@ AOT first request still needs 4.092 seconds less to reach 1,000 tok/s.
 The compact result is `dflash2_qsa_prefix_aot_speed_v2`. Advance to
 same-build handoff and capacity checks, live RESTORE and matched sustained
 decode. The AOT option remains opt-in through candidate qualification.
+The [same-build handoff checks](../bench/dflash2_qsa_prefix_aot_qualification.py)
+pin that speed decision, the candidate build and the existing transfer,
+extent, tap and snapshot fixtures before the standalone context test.
+
+The closed timing campaign's `dflash2-qsa-prefix-aot-speed-v2/{host,0,1,2,3,4,5}`
+was retired after matching each child result and exit to the pushed evidence.
+Removed 430 files and 75,124,590 bytes under the measurement lock.
+The inventory SHA-256 for sorted root-relative paths, byte counts and
+file hashes is `7940f8eb7781b4a41d92b4295658e0cbdde84f1989637d815763264c62b492a6`.
+The sealed `record.json` remains with SHA-256
+`3cfdc80c2f355c20e081c86b42c95501f75a5147440f52c4af3148e8723fe8bd` and
+the original timing samples in Git.
 
 The faster early-PLE source projection at `8f539f82e` changes only
 `include/strata/prefill/prefill.hpp` and the prefill caller, layer scheduler
