@@ -115,7 +115,7 @@ void check_ple_reader_window(const std::string& path, uint64_t table_offset, std
     require(!candidate.prepare_prefill_record_prefix(prefix_bytes, admit, error));
     const auto before_mixed = candidate.snapshot();
     published = 0;
-    require(candidate.read_prefill_record_window(ids, chunk_rows, actual, [&](size_t chunk) {
+    require(!candidate.read_prefill_record_window(ids, chunk_rows, actual, [&](size_t chunk) {
         require(!candidate.release_prefill_record_prefix());
         std::string nested;
         require(!candidate.read_prefill_record_window(ids, chunk_rows, actual, unreachable, no_stop, nested));
