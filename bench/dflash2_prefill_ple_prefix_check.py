@@ -4,6 +4,7 @@ import fcntl
 import json
 from pathlib import Path
 import re
+import statistics
 import sys
 
 sys.dont_write_bytecode = True
@@ -16,12 +17,18 @@ load = wait.basis.core.source.device.load_module
 THIS = "bench/dflash2_prefill_ple_prefix_check.py"
 KEY = "dflash2_prefill_ple_prefix_residency_v1"
 ROOT = bank.B / KEY.replace("_", "-")
+RESIDENCY_COMMIT = "8e7601a34"
+RESIDENCY_SHA = "5a1d2b8b821af27ef6e9ea0263ff2a29dd7dc36861253fe3f95ada4ba266abaf"
+SPEED_KEY = "dflash2_prefill_ple_prefix_speed_v1"
+SPEED_ROOT = bank.B / SPEED_KEY.replace("_", "-")
 TRACE_KEY = "dflash2_prefill_ple_prefix_trace_v1"
 TRACE_ROOT = bank.B / TRACE_KEY.replace("_", "-")
 STOCK = budget.ROOT / "record.json"
 STOCK_SHA = "dd0bb5cc4477d291b99d4b77a02bc853ca6de1a43e382c5b183193fa8bec9899"
 PREFIX_BYTES = 20 << 30
 ORDER = ("direct", "prefix")
+SPEED_PAIRS = (ORDER, ORDER[::-1], ORDER)
+SPEED_ORDER = tuple(arm for pair in SPEED_PAIRS for arm in pair)
 SELECTOR = "STRATA_SYCL_PREFILL_PLE_PREFIX_MIB"
 READ_MARKER = "strata prefill PLE prefix read: "
 PREPARE_MARKER = "strata serve: prefill PLE prefix "
@@ -114,7 +121,8 @@ class PrefixMemory(budget.HostSamples):
 
 
 def inspect_process(outcome, plan):
-    text = (Path(plan["root"]) / "engine.stderr").read_text()
+    root = Path(plan["root"])
+    text = (root / "engine.stderr").read_text()
     markers = [line for line in text.splitlines() if line.startswith(PREPARE_MARKER)]
     expect = plan["arm"] == "prefix"
     require("strata prefill PLE prefix released:" not in text and len(markers) == int(expect),
@@ -124,6 +132,18 @@ def inspect_process(outcome, plan):
         match = re.fullmatch(PREPARE_MARKER + r"requested_mib=20480 prepared=1 prepare_s=(\d+\.\d{3}) detail=", markers[0])
         require(match is not None, "native prefix was not prepared at readiness")
         outcome["prefix_prepare_s"] = float(match[1])
+    if outcome["clean_speed"]:
+        (results,) = (root / "bench").glob("*/results.json")
+        first = bank.previous.read(results)["results"]["prefill_only"]["requests"][0]
+        interval = first["client_interval"]
+        launch = outcome["benchmark_launch_monotonic_ns"]
+        start = interval["request_begin_monotonic_ns"]
+        output = interval["first_output_monotonic_ns"]
+        require(first["request_sha256"] == outcome["samples"][0]["request_sha256"]
+                and 0 < launch < start < output <= interval["request_end_monotonic_ns"]
+                and abs((output - start) / 1e9 - first["ttft_s"]) <= 0.002,
+                "the client clock does not match the first request")
+        outcome["benchmark_launch_to_first_output_s"] = (output - launch) / 1e9
 
 
 def decision(processes):
@@ -138,9 +158,37 @@ def decision(processes):
                     for a, b in zip(prefix["samples"], direct["samples"], strict=True)])
 
 
-def experiment():
+def clean_decision(processes):
+    require(tuple(run["arm"] for run in processes) == SPEED_ORDER
+            and all(run["complete"] and run["passed"] and run["ownership_closed"]
+                    and run["clean_speed"] and run["native_exit_code"] == 0
+                    and not run["fresh_faults"] and len(run["samples"]) == budget.RUNS
+                    for run in processes)
+            and len({(run["native_identity"]["pid"], run["native_identity"]["start_ticks"])
+                     for run in processes}) == len(SPEED_ORDER),
+            "require all six independently closed clean processes")
+    pairs = []
+    for runs in zip(processes[::2], processes[1::2], strict=True):
+        direct, prefix = sorted(runs, key=lambda run: run["arm"])
+        ratios = budget.grouped.request_time_ratios(direct, prefix)
+        ratios["launch_to_first_output"] = (prefix["benchmark_launch_to_first_output_s"]
+                                           / direct["benchmark_launch_to_first_output_s"])
+        pairs.append(ratios)
+    medians = {key: statistics.median(pair[key] for pair in pairs) for key in pairs[0]}
+    gains = sum(pair["first_pp_time"] < 1 and pair["first_ttft"] < 1 for pair in pairs)
+    return dict(pairs=pairs, median_ratios=medians, joint_first_request_gains=gains,
+                repeated_first_gain=gains >= 2 and medians["first_pp_time"] < 1 and medians["first_ttft"] < 1,
+                subsequent_preserved=medians["subsequent_pp_time"] <= 1 and medians["subsequent_ttft"] <= 1,
+                launch_gain=medians["launch_to_first_output"] < 1,
+                prefix_1000=[[s["prompt_ms"] <= wait.READ for s in run["samples"]]
+                             for run in processes if run["arm"] == "prefix"],
+                clean_speed=True, adopted=False)
+
+
+def experiment(clean=False):
+    key, root, order = (SPEED_KEY, SPEED_ROOT, SPEED_ORDER) if clean else (KEY, ROOT, ORDER)
     private = load("prefix_residency_campaign", budget.__file__)
-    private.ROOT, private.KEY, private.THIS, private.ORDER = ROOT, KEY, THIS, ORDER
+    private.ROOT, private.KEY, private.THIS, private.ORDER = root, key, THIS, order
     ctx = private.experiment()
     baseline, environment, route, current = ctx.baseline, ctx.environment, ctx.request_route, ctx.current
     ctx.extra_sources = (*ctx.extra_sources, budget.THIS, build.THIS, fixtures.THIS)
@@ -159,8 +207,21 @@ def experiment():
         result = build.grouped.validate.committed(bank.RESULT, (TRACE_KEY,))
         require(result == {k: v for k, v in traced.items() if k != "environment"},
                 "commit the exact traced result before model execution")
-        return dict(row, binary=native["binaries"]["strata"], native_source_commit=native["native_source_commit"],
-                    native_build_sha256=traced["build_sha256"], trace_result_sha256=bank.signature(result))
+        selected = dict(row, binary=native["binaries"]["strata"], native_source_commit=native["native_source_commit"],
+                        native_build_sha256=traced["build_sha256"], trace_result_sha256=bank.signature(result))
+        if clean:
+            receipt = ROOT / "record.json"
+            require(bank.sha(receipt) == RESIDENCY_SHA, "the sealed model residency proof changed")
+            residency = bank.previous.read(receipt)
+            historical = bank.previous.historic(RESIDENCY_COMMIT, KEY)
+            require(wait.retained.closed(residency, "closed") and ctx.compact(residency) == historical
+                    and residency["decision"] == decision(residency["processes"])
+                    and all(residency[k] == selected[k] for k in (
+                        "binary", "native_source_commit", "native_build_sha256", "trace_result_sha256",
+                        "driver", "boot", "native_validation_probe", "request_hashes", "constant_request_work")),
+                    "require closed co-residency for the same build, runtime and exact work")
+            selected.update(residency_result_commit=RESIDENCY_COMMIT, residency_result_sha256=RESIDENCY_SHA)
+        return selected
 
     def model_environment(row, plan):
         return dict(environment(row, plan), **{SELECTOR: "20480" if plan["arm"] == "prefix" else "0"})
@@ -168,7 +229,7 @@ def experiment():
     def model_current(row):
         verified = current(row)
         settings = []
-        require(tuple(plan["arm"] for plan in row["plans"]) == ORDER, "unexpected diagnostic arm order")
+        require(tuple(plan["arm"] for plan in row["plans"]) == order, "unexpected planned arm order")
         for plan in row["plans"]:
             case_root = plan["root"]
             env = model_environment(row, plan)
@@ -182,7 +243,7 @@ def experiment():
                 json.dumps(json.loads((Path(case_root) / "config.json").read_text()), sort_keys=True)
                 .replace(case_root, "<case>"),
             ))
-        require(settings[0] == settings[1], "another command, config or environment setting differs")
+        require(all(setting == settings[0] for setting in settings), "another command, config or environment setting differs")
         return verified
 
     def model_route(text, plan):
@@ -203,22 +264,38 @@ def experiment():
     ctx.baseline, ctx.environment, ctx.request_route = model_baseline, model_environment, model_route
     ctx.current = model_current
     ctx.run = lambda index: private.run(ctx, index, watch_memory=PrefixMemory,
-                                      validate_process=inspect_process, summarize=decision)
+                                      validate_process=inspect_process,
+                                      summarize=clean_decision if clean else decision,
+                                      collect_host_memory=not clean)
     ctx.protocol.update(scope="Same native executable and two frozen technical-prose inputs. "
                               "Toggle the 20 GiB PLE prefix only. Measure readiness preparation and residency.",
                         decision="Require the exact observed mode-16 route and work, complete mixed-source spans, "
                                  "fully resident un-swapped pages at both gates and no new Xe fault.",
                         limits="Host-memory and mapping observations, one independent process per arm. "
                                "Performance, physical context, RESTORE and sustained decode remain separate.")
+    if clean:
+        ctx.protocol.update(pairs=[list(pair) for pair in SPEED_PAIRS],
+                            scope="Repeat the same inputs and exact native work in three independent model pairs. "
+                                  "Change only the prefix selector, with host memory and smaps sampling off.",
+                            decision="Require lower first prefill and client TTFT together in at least two pairs "
+                                     "and both median ratios below one. Later prefill and TTFT median ratios "
+                                     "must be at most one. Report benchmark launch-to-first output separately.",
+                            limits="Two fixed long prose requests per process. Record 1000 tok/s per request, "
+                                   "and startup preparation separately. Physical context, RESTORE, long decode "
+                                   "and agent-session qualification are separate.")
     return ctx
 
 
 if __name__ == "__main__":
+    clean = sys.argv[1:2] == ["--clean"]
+    if clean:
+        del sys.argv[1]
     (action,) = sys.argv[1:]
     if action in ("trace-prepare", "trace"):
+        require(not clean, "traced fixture is a separate diagnostic stage")
         with (bank.B / "owned-v0141-measurement.lock").open("a+") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             bank.builder.guards.no_model_owners([])
             traced_fixture(action)
     else:
-        wait.speed.clock.main(experiment())
+        wait.speed.clock.main(experiment(clean))

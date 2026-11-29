@@ -12917,6 +12917,18 @@ TTFT gives 140.603 seconds. Keep full launch-to-output timing separate
 from this component sum. Advance to repeated clean timing and retain
 this pair as residency and actual mixed-route evidence.
 
+Use the same controller with `--clean` for three independent process pairs
+in direct/prefix, prefix/direct and direct/prefix order. Keep the same two
+fresh 118,785-token inputs per process, build, runtime and actual mixed-read
+checks. The prefix selector is the only native setting that varies. Turn
+off the host-memory and mapping observers on both arms. Require both first
+prefill and client TTFT to improve in at least two pairs and their median
+ratios to fall below one. Check that the two subsequent median ratios are
+at most one. Report the 1000 tok/s crossing for each request separately.
+Measure benchmark-process launch to the first nonempty output using the
+client monotonic clock. This interval includes setup, request preparation,
+model loading and prefix preparation. Record it separately from client TTFT.
+
 Exercise the low-headroom release without allocating pressure on the
 workstation: for the separate RESTORE diagnostic, use the existing
 conversation RAM floor between the measured with-prefix and without-prefix

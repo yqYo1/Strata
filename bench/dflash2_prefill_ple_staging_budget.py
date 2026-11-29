@@ -108,7 +108,8 @@ def decision(processes):
                 real_co_residency_tested=False)
 
 
-def run(ctx, index, *, watch_memory=None, validate_process=None, summarize=decision):
+def run(ctx, index, *, watch_memory=None, validate_process=None, summarize=decision,
+        collect_host_memory=True):
     row = bank.previous.read(ctx.ROOT / "record.json")
     basis = wait.basis
     original_runner = basis.core.source.device.load_module("ple_host_memory", basis.comparison.__file__)
@@ -148,15 +149,23 @@ def run(ctx, index, *, watch_memory=None, validate_process=None, summarize=decis
                     == row["constant_request_work"],
                 "actual request work or model route changed")
         cache.phase.check_first_cache((Path(plan["root"]) / "engine.stderr").read_text(), "stock", RUNS)
-        outcome.update(arm=plan["arm"], clean_speed=False)
+        outcome.update(arm=plan["arm"], clean_speed=outcome["clean_speed"] and not collect_host_memory)
         if validate_process is not None:
             validate_process(outcome, plan)
+
+    def launch_clock(outcome, edge, _):
+        if edge == "begin":
+            outcome["benchmark_launch_monotonic_ns"] = time.monotonic_ns()
 
     original_runner.shared.models = SimpleNamespace(model_pins=model_pins)
     policy = SimpleNamespace(ROOT=ctx.ROOT, ORDER=[(wait.READ, wait.speed.HEADS)] * len(ctx.ORDER), RUNS=RUNS,
         current=ctx.current, native_context=lambda data, _: data, environment=ctx.environment, save=ctx.save,
-        request_route=ctx.request_route, observe_gate=gate, after_execution=after_execution,
+        request_route=ctx.request_route, after_execution=after_execution,
         decision=summarize, validate_model_text=validate_model)
+    if collect_host_memory:
+        policy.observe_gate = gate
+    else:
+        policy.observe_lifetime = launch_clock
     try:
         original_runner.run(index, policy)
     finally:
