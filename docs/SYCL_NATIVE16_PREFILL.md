@@ -13021,6 +13021,11 @@ standalone control takes mode 10, matches all four reference output IDs
 and exits normally with no fresh Xe fault. Advance to the paired mode-2
 final-slot checks using the identical 262,144-token input.
 
+The direct full-context control processes 262,143 batch rows in mode 2,
+with 122,880 GPU rows and 139,263 host rows. It consumes the final slot,
+emits zero tokens and passes the full per-layer KV check and normal
+teardown with no fresh Xe fault.
+
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
 `dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,
