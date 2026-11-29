@@ -26,7 +26,8 @@ template<class Ready, class Stop>
 bool prefill_ple_execute_record_plan(
         platform::DirectFile& file, const PrefillPleRecordPlan& plan, std::span<uint8_t> packed,
         uint32_t row_bytes, uint32_t chunk_rows, uint32_t max_inflight, Ready ready, Stop stop,
-        PrefillPleReadStats& stats, std::string& error, bool trace_first_submit = false) {
+        PrefillPleReadStats& stats, std::string& error, bool trace_first_submit = false,
+        bool profile_queue = false) {
     const uint64_t chunk_bytes = uint64_t{row_bytes} * chunk_rows;
     if (!file.is_open() || chunk_bytes == 0 || max_inflight == 0 || max_inflight > prefill_ple_record_max_inflight ||
         plan.chunk_fragments.empty() || packed.empty() ||
@@ -62,8 +63,16 @@ bool prefill_ple_execute_record_plan(
     std::iota(free_slots.begin(), free_slots.end(), 0);
     auto remaining = plan.chunk_fragments;
     size_t next_read = 0, next_chunk = 0;
-    auto publish_ready = [&] {
+    auto publish_ready = [&](int buffered_completions) {
         while (next_chunk < remaining.size() && remaining[next_chunk] == 0) {
+            if (profile_queue) {
+                const long long next_read_chunk = next_read == plan.reads.size() ? -1 :
+                    static_cast<long long>(plan.reads[next_read].first_chunk);
+                std::fprintf(stderr, "strata prefill PLE record queue: chunk=%zu pending=%zu "
+                                     "buffered=%d free=%zu unissued=%zu next_read_chunk=%lld\n",
+                             next_chunk, pending.active, buffered_completions, free_slots.size(),
+                             plan.reads.size() - next_read, next_read_chunk);
+            }
             if (stop() || !ready(next_chunk)) {
                 error = "prefill PLE: record read window cancelled";
                 return false;
@@ -72,7 +81,7 @@ bool prefill_ple_execute_record_plan(
         }
         return true;
     };
-    if (!publish_ready()) return false;
+    if (!publish_ready(0)) return false;
     while (next_read < plan.reads.size() || pending.active != 0) {
         if (stop()) {
             error = "prefill PLE: record read window cancelled";
@@ -138,7 +147,7 @@ bool prefill_ple_execute_record_plan(
                 --remaining[chunk];
             }
             free_slots.push_back(static_cast<uint32_t>(slot));
-            if (!publish_ready()) return false;
+            if (!publish_ready(count - i - 1)) return false;
         }
     }
     if (next_chunk == remaining.size()) return true;

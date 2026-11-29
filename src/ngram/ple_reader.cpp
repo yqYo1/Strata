@@ -681,6 +681,10 @@ bool PleReader::read_prefill_record_window(std::span<const uint32_t> rows, uint3
     if (profile) scan_end = plan_end = file_end = Clock::now();
     if (all_cached) {
         for (size_t chunk = 0; chunk < chunks; ++chunk) {
+            if (profile) {
+                std::fprintf(stderr, "strata prefill PLE record queue: chunk=%zu pending=0 "
+                                     "buffered=0 free=0 unissued=0 next_read_chunk=-1\n", chunk);
+            }
             if (stop() || !notify(chunk)) {
                 err = "PleReader: prefill record window cancelled";
                 return false;
@@ -719,7 +723,8 @@ bool PleReader::read_prefill_record_window(std::span<const uint32_t> rows, uint3
         return notify(chunk);
     };
     const bool ok = prefill_ple_execute_record_plan(file, *plan, packed, m.row_bytes, chunk_rows,
-                                                    m.max_inflight, publish, stop, stats, err, trace_first_submit);
+                                                    m.max_inflight, publish, stop, stats, err, trace_first_submit,
+                                                    profile);
     {
         std::lock_guard<std::mutex> lock(m.mu);
         m.stats.reads += stats.issued;
