@@ -12967,14 +12967,16 @@ relative filenames, sizes and SHA-256 values in compact JSON.
 | `dflash2-prefill-ple-prefix-trace-v1` | `taps` | 9 | 2,446,472 | `0e1d7387fa6ba758a1d7a881d2d082c1c44938215b0f0c02bef69adf709db240` |
 
 Exercise the low-headroom release without allocating pressure on the
-workstation: for the separate RESTORE diagnostic, use the existing
-conversation RAM floor between the measured with-prefix and without-prefix
-headroom. Confirm actual release before capture and reuse the original
-direct reader after restoring. The normal text protocol reserves output
-room; use the physical-context diagnostic to exercise the final slot.
-Its standalone entrypoint must explicitly exercise the candidate's
-preparation and fallback before it can qualify co-residency at full
-context. Preserve the earlier stock-capacity proof as a separate result.
+workstation. Use `bench/dflash2_prefill_ple_prefix_restore.py` after both
+full-context arms close. Set the existing conversation RAM floor to 24 GiB
+for both server processes. The sealed observations put available RAM at
+13.19–13.37 GiB at the prefix request ends and at least 30.57 GiB with
+direct I/O in the sampled windows. Require an actual release during the
+first conversation park before snapshot publication. Then restore the
+parked context from RAM and verify the original whole-request direct
+reader on the fresh suffix and matched KV and state. The normal text
+protocol reserves output room. Use the standalone diagnostic for the
+physical final slot.
 
 The projected generator at `afd9ea961` admits `--consume-prompt` only
 with the one-shot token-file path. The current prefix preparation runs
