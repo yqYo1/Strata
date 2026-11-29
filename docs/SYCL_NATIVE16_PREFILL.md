@@ -13002,8 +13002,8 @@ matching the sealed record to Git. The 117 files total 24,992,362 bytes.
 The sorted path, size and SHA-256 inventory digest is
 `fa085113df0dc3af67ee2ba64f07d136d44e444600415db1e0af493c649c3b05`.
 
-Next, repeat the clean 118,785-token comparison on V3 with the ordinary
-4 GiB conversation RAM floor. Use
+Next, repeat the clean 118,785-token comparison on V3 with the original
+default conversation RAM floor of 2,560 MiB. Use
 `bench/dflash2_prefill_ple_prefix_successor_speed.py` to verify the exact
 V3 build and closed physical and RESTORE receipts. Repeat the original
 six-process order, input bytes, startup warm-up, mode-16 work and native
@@ -13011,8 +13011,10 @@ environment. The only setting difference within each pair is the RAM
 prefix size. Apply the original first-request and subsequent-request
 gates. Compare client TTFT and launch-to-first-output separately. Use the
 sealed V2 measurements as a historical reference, with the V3 pairs as
-the contemporaneous comparison. Neither correctness test supplies
-speed samples.
+the contemporaneous comparison. Neither correctness test supplies speed
+samples. The prelaunch check found that the V2 timing command omitted the
+floor argument. The explicit 4 GiB value came from the RESTORE helper.
+Keep the original timing command with the floor argument omitted.
 Keep V2 as the measured comparator and the stock whole-window build as
 the fallback until those comparisons close. Check agent sessions and
 thinking-enabled sustained DFlash2 decode with strong and weak observed

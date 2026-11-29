@@ -37,9 +37,8 @@ def baseline():
     transient = ("stage", "source_commit", "sources", "host_passed", "host_results", "ownership_closed",
                  "active", "passed", "complete", "plans", "processes", "budgets", "plan", "decision")
     args = reference["validated_dflash2_args"]
-    require(args.count(restore.FLOOR_OPT) == 1 and args[args.index(restore.FLOOR_OPT) + 1] == "4096"
-            and native["base_binary"] == previous["binary"],
-            "retain the ordinary timing floor and the V2 reference")
+    require(restore.FLOOR_OPT not in args and native["base_binary"] == previous["binary"],
+            "retain the original implicit conversation floor and the V2 reference")
     selected = {key: value for key, value in reference.items() if key not in transient}
     return dict(selected, trace_result_sha256=checked["trace_sha256"],
                 v2_clean_timing_sha256=timing_sha, v3_physical_sha256=bank.signature(checked),
@@ -56,7 +55,7 @@ def experiment():
     ctx.THIS, ctx.baseline = THIS, baseline
     ctx.protocol.update(
         scope="Reproduce the three V2 direct/prefix timing pairs on the final-slot and RESTORE-checked V3. "
-              "Use the ordinary 4096 MiB conversation floor with observers off. Vary only the prefix selector.",
+              "Leave the conversation floor at its original default with observers off. Vary only the prefix selector.",
         limits="Use the sealed V2 results to show continuity with matched settings, separately from the "
                "contemporaneous V3 direct/prefix effect. Long generation, agent sessions and adoption stay separate.",
     )
