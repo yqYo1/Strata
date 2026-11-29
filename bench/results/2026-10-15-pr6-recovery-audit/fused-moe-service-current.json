@@ -814153,10 +814153,10 @@
       }
     },
     "fixture_sha256": "df639ed8fadf8c8fea80fb50e0ec545c15e278b9776846e2811f4669afde3b5b",
-    "stage": "ready",
+    "stage": "failed",
     "source_commit": "538566c72b32b3751c39f554129763744aa6920d",
     "host_passed": true,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "active": false,
     "passed": false,
     "complete": false,
@@ -814408,7 +814408,38 @@
         "environment_sha256": "45bf4cd2afe8b0f3a92be8906a38001f6945bccc5fc3659a4820c86826920ef2"
       }
     ],
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "read": 118785,
+        "heads": 1,
+        "complete": false,
+        "host_probe_accepted": false,
+        "model_executed": false,
+        "clean_speed": true,
+        "kernel": "control",
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-primary-prefill-native-v1/build/strata",
+          "sha256": "5153182852b607e781570b606d4b2a444b143027425da90c8d05f1a31e85522e",
+          "bytes": 26695112
+        },
+        "native_source_commit": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+        "benchmark_launch_monotonic_ns": 4333697757282019,
+        "error": "RuntimeError('model process failed')",
+        "ownership_closed": false,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    ],
     "budgets": {
       "wall": 1600,
       "cpu": 7200,

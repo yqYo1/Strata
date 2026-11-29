@@ -11697,6 +11697,16 @@ and TTFT screens. Keep each clock and report the 1,000 tok/s crossings
 separately. Route checks establish the original prefill and output extent
 and preserve observed draft accounting for each request.
 
+The first comparison stops at request zero's begin gate. Its generated
+configuration substitutes the native image for `engine_once.py`, so the
+existing benchmark starts the model directly and cannot read the supervisor's
+`engine-start.json`. The short warm-up runs and the 118,785-token request
+remains gated. The owner records the file-not-found error, signals the
+owned processes, and observes an empty session. The process IDs are gone
+and the interval has zero fresh Xe faults. Preserve the failed v1 record.
+The corrected comparison keeps the common supervisor in the frontend
+configuration and selects each pinned native image in `plan.json`.
+
 The clean comparison reads the sealed receipts and committed data. Its
 inputs no longer require the descriptor model and first Arc fixture raw
 captures. Their trace hashes and closed owners match pushed results
