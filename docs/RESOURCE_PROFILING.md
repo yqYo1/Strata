@@ -1258,12 +1258,15 @@ Both processes close normally with quiet validation, no new Xe fault
 and matching final model assets.
 
 The [standalone physical check](../bench/dflash2_decode_ranked_capacity_context.py)
-uses the same ranked profile on the small-KV build's context diagnostic.
-Run the inherited 16,385-input, four-output fixture and consume all
-262,144 tokens in the zero-output fixture. Check actual 1,308-slot
-admission, BF16 row accounting, full per-layer KV work, final-slot
-completion and normal closure. Evaluate 96K first-use speed and
-sustained generation separately after these checks.
+closes at `96dd6545d` on the same profile and small-KV build. Both native
+cases initialize 1,308 experts and 12,288 resident KV cells. The short
+fixture reads 16,385 inputs and emits four tokens. The full fixture
+processes 262,143 batched rows in mode 2, with 122,880 GPU rows and 139,263
+host rows, then commits input position 262,144 with zero outputs.
+The 12-layer KV ledger verifies all 384 mirrors, 1,632 D2H calls and
+3,321,876,096 requested D2H bytes. Both processes exit normally with
+no fresh Xe fault and all 15 model asset hashes matching. This closes
+the physical and live-restore gates needed for a clean comparison.
 
 Retired the closed expert-capacity run directories
 `dflash2-decode-small-kv-experts-v1/{host,0,1,2,3,4,5}` after matching
