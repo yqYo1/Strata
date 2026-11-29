@@ -1118,15 +1118,32 @@ tokens, emitted the same 32 output IDs and accepted all 23 offered drafts.
 | 20,480 | 1,781 | 20,184 | 98.28% | 1.4 |
 | 12,288 | 1,881 | 20,184 | 98.28% | 1.4 |
 
-The smaller layout makes 100 MiB available at readiness. The long trial
-still needs actual mode-16 prefill admission, physical final-slot and
-live RESTORE checks, and independent request repetitions for PP, TTFT,
-TG and KV misses. Hold the reference's expert placement and the
+The smaller layout makes 100 MiB available at readiness. It also passes
+the [standalone context check](../bench/dflash2_decode_small_kv_context.py)
+on the same build. The 16,385-token mode-10 case matches all four output
+IDs. The 262,144-token mode-2 case processes 262,143 batch rows with
+122,880 GPU and 139,263 host rows, consumes the final input slot and
+emits zero tokens. Its 1,632 KV mirror calls and 3,321,876,096 requested
+D2H bytes match the full V3 control. All 15 final model asset hashes
+match, the processes close normally and no new Xe fault is recorded.
+
+The long trial still needs actual mode-16 prefill admission and live
+RESTORE, followed by independent repetitions for PP, TTFT, TG and KV
+misses. Hold the reference's expert placement and the
 12,288-cell CLI request fixed in both arms. Keep first-use and warmed
 requests separate. Record the KV footer as requested bytes. Time the
 dependent miss service in a separate observer run if the clean paired
 clocks diverge. This short input fits in both pools and measures no
 full-context speed or benefit from extra expert placement.
+
+The next expert-budget point is 1,304 slots, one additional slot in each
+of the 48 layers. The pinned IQ3_S expert manifest and the 256-byte
+allocation alignment give 2,575,206,400 bytes at 1,256 slots and
+2,673,433,600 bytes at 1,304. The difference is 98,227,200 bytes
+(93.68 MiB). This leaves about 6 MiB of the measured readiness difference.
+Verify actual allocation and the mode-16 prefill headroom before timing.
+Hold the smaller KV layout fixed for that comparison; 100 MiB at readiness
+alone does not establish how many additional expert jobs will run on GPU.
 
 Retired both short-run output streams of
 `dflash2-decode-small-kv-build-v1/device/owned/resident-kv` and of the
@@ -1140,7 +1157,7 @@ The fixture failed because `qsa_block_topk` had no visible declaration.
 The correction in `4fd969361` includes the declaring header. The retry at
 `56e6d5f53` passes all four units with no diagnostic: the two generator
 units verify 809 and 810 inputs, the layer unit 726 and the fixture 695.
-The full build and device check remain pending. The same controller freezes
+The V3-based result above supersedes that source-only stage. The controller freezes
 the `sycl_kv_test --dflash2-kv-resident` invocation in its build record.
 Its `validate` stage runs the checked executable with the retained Level Zero
 providers and parameter validation. It requires the cold fill, all-hit replay,
