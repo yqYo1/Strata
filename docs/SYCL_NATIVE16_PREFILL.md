@@ -12930,24 +12930,28 @@ timed long request using the client monotonic clock. This interval includes
 model loading, prefix preparation, the benchmark's short warm-up and prompt
 preparation. Record it separately from client TTFT.
 
-The first clean pair completes both timed requests per process with equal
-input, mode-16 work and upload totals. Both owners close normally with no
-fresh Xe fault. The direct and prefix arms respectively reach 826.3 and
-913.2 tok/s first, then 958.5 and 950.6 tok/s on the second request. First
-client TTFT falls from 144.080 to 130.397 seconds. Launch to the first long
-output increases from 238.070 to 239.412 seconds, with 21.153 seconds spent
-preparing the prefix. The second client TTFT rises from 124.151 to 125.183
-seconds. Retain these samples for the predeclared three-pair decision.
+The six clean processes complete all 12 timed requests with matched input,
+mode-16 work, upload totals and draft work. They close normally with quiet
+runtime validation, matching final model hashes and no fresh Xe fault.
 
-The second clean pair reverses process order and completes with the same
-mode-16 work and mixed-read counts, normal owner closure and no fresh Xe
-fault. The direct and prefix arms reach 831.9 and 956.3 tok/s first, then
-955.3 and 1013.1 tok/s on the second request. Client TTFT falls from
-143.099 to 124.509 seconds first and from 124.573 to 117.470 seconds later.
-Launch to the first long output rises from 228.989 to 242.425 seconds, with
-14.205 seconds of prefix preparation. The first-request gains repeat in
-both orders. Second-request prefill and TTFT favor different arms across
-the two pairs. The final direct/prefix pair determines their median ratios.
+| Independent-process median | Direct I/O | 20 GiB prepared prefix | Median paired time ratio |
+| --- | ---: | ---: | ---: |
+| First prefill (tok/s) | 830.2 | 953.8 | 0.870431 |
+| First client TTFT (s) | 143.354 | 124.855 | 0.870956 |
+| Second prefill (tok/s) | 958.5 | 1013.1 | 0.948021 |
+| Second client TTFT (s) | 124.151 | 117.470 | 0.948079 |
+| Launch to first long output (s) | 231.048 | 239.412 | 1.005639 |
+
+First prefill and client TTFT improve in all three pairs. The second
+request improves in two pairs and passes both median preservation checks.
+Two prefix processes exceed 1000 tok/s on their second request. The first
+prefix requests stay between 913.2 and 956.3 tok/s. The launch-to-output
+differences with the prefix are +1.343, +13.436 and -3.137 seconds in pair
+order. Preparation is 21.153, 14.205 and 14.834 seconds. Keep direct I/O
+for the launch-sensitive route. Advance the opt-in throughput candidate
+to physical-context, RESTORE and sustained DFlash2 checks before adoption.
+Retain the measured V2 executable for successor comparison and the stock
+whole-window executable as its validated fallback and build-admission input.
 
 Exercise the low-headroom release without allocating pressure on the
 workstation: for the separate RESTORE diagnostic, use the existing
