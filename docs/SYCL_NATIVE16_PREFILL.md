@@ -13045,6 +13045,18 @@ GPU and host rows, the per-layer KV ledger, 1,632 mirror calls and
 has no fresh Xe fault and matches all final model asset hashes. Advance
 to the separate conversation-floor RESTORE check.
 
+Retire the closed physical and trace captures after matching the sealed
+receipts to `4a06ba47c`. Retain each `record.json`, including the original
+lookup failure. RESTORE uses the sealed physical result. The committed
+controller reconstructs the token files. Hashes cover sorted relative
+file paths, byte counts and SHA-256 values.
+
+| State directory | Retired paths | Files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-prefill-ple-prefix-physical-trace-v1` | `taps` | 9 | 2,445,258 | `32e02620fd7f55d1085dd7941db7d669e5a6e8a6925941404ee2fc45f685ce01` |
+| `dflash2-prefill-ple-prefix-physical-v1` | `host`, `short-copy`, `full-copy`, `full-prefix`, `tokens-short.txt`, `tokens-full.txt` | 175 | 39,150,583 | `87e085d6456f37e491dec745ab11ded824ad7413c0e8b2b16e3f68d996224b68` |
+| `dflash2-prefill-ple-prefix-physical-v2` | `host`, `short-copy`, `full-copy`, `full-prefix`, `tokens-short.txt`, `tokens-full.txt` | 58 | 13,945,875 | `63c016dbb03b24627232428020bbef6770db3632f4bba6eb667f1961a8160fd8` |
+
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
 `dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,
