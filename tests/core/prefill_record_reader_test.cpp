@@ -112,6 +112,7 @@ void check_ple_reader_window(const std::string& path, uint64_t table_offset, std
     require(!candidate.release_prefill_record_prefix());
     error.clear();
     require(candidate.prepare_prefill_record_prefix(prefix_bytes, admit, error));
+    require(!candidate.release_prefill_record_prefix(true));
     require(!candidate.prepare_prefill_record_prefix(prefix_bytes, admit, error));
     const auto before_mixed = candidate.snapshot();
     published = 0;
@@ -125,6 +126,7 @@ void check_ple_reader_window(const std::string& path, uint64_t table_offset, std
     }, no_stop, error));
     require(published == 1 && error == "prefill PLE: record read window cancelled");
     require(candidate.snapshot().reads - before_mixed.reads == 1);
+    require(!candidate.release_prefill_record_prefix(true));
     require(candidate.release_prefill_record_prefix());
     require(!candidate.release_prefill_record_prefix());
     actual.fill(0xff);
@@ -143,6 +145,10 @@ void check_ple_reader_window(const std::string& path, uint64_t table_offset, std
         return true;
     }, no_stop, error));
     require(published == 4 && wide_actual == wide_expected && candidate.snapshot().reads == 1);
+    require(candidate.release_prefill_record_prefix(true));
+    require(!candidate.release_prefill_record_prefix(true));
+    require(candidate.prepare_prefill_record_prefix(prefix_bytes, admit, error));
+    require(!candidate.release_prefill_record_prefix(true));
 
     require(candidate.open(path, table_offset, table_rows, 2, cache_rows, error, false));
     require(!candidate.supports_prefill_record_window());

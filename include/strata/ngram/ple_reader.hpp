@@ -82,7 +82,8 @@ public:
     bool supports_prefill_record_window() const;
     bool prepare_prefill_record_prefix(uint64_t bytes, const std::function<bool(uint64_t)>& admit,
                                        std::string& err);
-    bool release_prefill_record_prefix();
+    // The decode handoff may retire only a prefix used by a completed grouped read.
+    bool release_prefill_record_prefix(bool only_if_used = false);
 
     // The prefill worker owns the open table and packed rows through return.
     // Each ready callback publishes a fully populated chunk.

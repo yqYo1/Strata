@@ -6200,6 +6200,8 @@ int main(int argc, char** argv) {
             }
         }
 #if defined(__linux__) && defined(STRATA_ENABLE_SYCL)
+        const char* prefix_handoff = std::getenv("STRATA_SYCL_PREFILL_PLE_RELEASE_BEFORE_DECODE");
+        const bool release_prefix_before_decode = prefix_handoff && std::strcmp(prefix_handoff, "1") == 0;
         if (!prepare_prefill_ple_prefix(ss.ple.table, use_df2 && n_stages == 1, o.prefill_strategy, "serve"))
             return 1;
 #endif
@@ -6993,6 +6995,11 @@ int main(int argc, char** argv) {
                 return 1;
             }
             tr("prompt done (slots refilled)");
+#if defined(__linux__) && defined(STRATA_ENABLE_SYCL)
+            if (release_prefix_before_decode && use_df2 && !cancelled && max_new > 0 && ss.ple.table &&
+                ss.ple.table->release_prefill_record_prefix(/*only_if_used=*/true))
+                std::fputs("strata prefill PLE prefix released: reason=decode_handoff\n", stderr);
+#endif
 #ifdef STRATA_ENABLE_SYCL
             if (use_df2) {
                 if (cancelled) {
