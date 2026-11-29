@@ -800905,6 +800905,57 @@
         "bytes": 583008
       }
     },
+    "fixture": {
+      "binary": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-small-kv-build-v1/build/sycl_kv_test",
+        "sha256": "528c85665beae5a6faea7810aae46567a29cbd52f2921533cc4d977afda50cdd",
+        "bytes": 583008
+      },
+      "command": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-small-kv-build-v1/build/sycl_kv_test",
+        "--dflash2-kv-resident"
+      ],
+      "environment_sha256": "107bb79f79cfa552933e3fda7d0afb512fc1582696469fc34a3aa3769cb31034",
+      "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+      "runtime_manifest": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+        "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+        "files": 84
+      },
+      "host_probe_accepted": true,
+      "native_exit_code": 0,
+      "validation": {
+        "pid": 299209,
+        "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "threads_before": 1,
+        "preinit": 37,
+        "config_enabled": true,
+        "first_init": true,
+        "dispatch_result": 46,
+        "output_untouched": true,
+        "retained_reference_until_exit": true,
+        "runtime_teardown_qualified": false
+      },
+      "providers": {
+        "initialized_ELFs": 33,
+        "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+        "required_providers_verified": true,
+        "source": "glibc constructors;not speed or hardware utilization"
+      },
+      "summary": "DFlash2 width4 resident KV: 3072 slots, 2056 distinct pages, payload and eviction passed",
+      "ownership_closed": true,
+      "fresh_faults": [],
+      "boot_unchanged": true,
+      "driver_after": {
+        "pci": "/sys/bus/pci/devices/0000:05:00.0",
+        "driver": "xe",
+        "vendor": "0x8086",
+        "device": "0xe20c",
+        "kernel": "7.0.0-38-generic",
+        "devcoredump": false
+      },
+      "passed": true
+    },
     "controller_sources": {
       "files": 545,
       "sha256": "0474c15dde039ef9487aff468d2fe8b3483d2911f82b6640fbd0ad47004cb8b5"

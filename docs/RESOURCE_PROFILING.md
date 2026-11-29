@@ -1069,9 +1069,13 @@ V3 compiler, dependencies and recipe, adding the same-build KV fixture.
 The first [syntax check](../bench/dflash2_candidate_sycl_syntax.py),
 at controller `a17905e15` on source `08f852e85`, passed both generator
 units (809 and 810 verified inputs) and the layer unit (726 inputs) on the
-earlier stock projection. The V3-based candidate configured successfully
-from the 1,333-file source inventory. It still needs a coherent compile
-and a fresh fixture run.
+earlier stock projection. The V3-based build at `0c78b7156` verified
+1,333 project files, 1,482 compiler and 30 link inputs, 140 fresh objects
+and 12 executable identities with zero uncovered inputs.
+The same-build Arc fixture passed its 2,056-page selection, 3,072-slot
+pool, hit replay, eviction, K/V planes and map and guard checks.
+Both the Level Zero probe and all 33 initialized executable providers
+passed, with normal process closure and no fresh Xe fault.
 
 Retain V3 for validation and speed comparison and stock `968e71988` for
 the pending no-observer route-census comparison at `ec8e42013`. The audit
