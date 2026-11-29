@@ -104,6 +104,7 @@ def sampled_spans(helper, ids, offset, size):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("measurement_commit", help="full commit holding the observed PLE timing record")
+    parser.add_argument("measurement_record", type=Path, help="original measurement receipt holding asset identities")
     parser.add_argument("helper", type=Path, help="built ple_replay_spans executable")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", args.measurement_commit):
@@ -118,7 +119,9 @@ def main():
             or sample["actual_reused_tokens"] != 0):
         raise ValueError("require the closed observed request from the matching model run")
 
-    assets = row["model_assets"]
+    assets = json.loads(args.measurement_record.read_text())["model_assets"]
+    if corpora.bank.signature(assets) != row["model_assets_sha256"]:
+        raise ValueError("asset identities do not match the committed measurement")
     corpus = corpora.corpus_payload("technical-prose")
     if digest(corpus) != row["plan"]["corpus_sha256"]:
         raise ValueError("measured corpus changed")
