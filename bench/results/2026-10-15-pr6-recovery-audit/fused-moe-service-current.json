@@ -792725,9 +792725,9 @@
       "cancel": "4bd9a028d37d50c1df296e3bb6c3b01efb3af8bc5def82774987d5841e62e299",
       "direct": "fec4a599e6e70cbcb48315a36d868da62b81693525ebab99dc0d6889926dcf84"
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "52e3e6dd50db11cfcb985dcb0cfbcc61cfe3303d",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -792944,6 +792944,16 @@
       "limits": "Software queue state at publication is not SSD occupancy. Lease and caller waits are overlapping observations. They provide no direct speedup or adoption claim.",
       "stop": "Stop on changed inputs, routing or work, unclosed ownership, runtime validation or a fresh Xe fault."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 838,
       "sha256": "dddc9d7448c060d14b54cdb25cdeee7f390dc03b5dfadc125e36c0518001396e"
