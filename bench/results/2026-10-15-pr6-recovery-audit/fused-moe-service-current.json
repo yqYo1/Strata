@@ -800100,5 +800100,204 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_prefill_ple_prefix_release_native_v1": {
+    "external_inputs": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/adaptive-payload-audit-model-v2/external-inputs.json",
+      "sha256": "146c394792d6c6a632735c1019e1b1d7184b223a18a882d6318b70924e883c4b"
+    },
+    "build_tools": {
+      "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
+      "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb"
+    },
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "source_commit": "e1a4654b4920817de8d8d5a488074e11116f2cc4",
+    "native_base_commit": "a5af7bf61e4cc1e1f293b31780d17c56092f919c",
+    "native_source_commit": "14b18afd7c8dcb4390aa0bdb59470c8392eac3c6",
+    "overlay_commit": "14b18afd7c8dcb4390aa0bdb59470c8392eac3c6",
+    "overlays": {
+      "include/strata/ngram/ple_reader.hpp": "7c6c5697686430f1a3abb7debd4b348b093716eb51d5c1509e92e48d5d07bab7",
+      "include/strata/kernels/ngram.hpp": "0f2e42fb664c48c096b7720c735308bc95b26ef15d48130bce2a10a16a898ffb",
+      "src/ngram/ple_reader.cpp": "cdfe95bf554deffeda4b9e8d33d991023aa79d8992e4b86a9078036bf3bbc004",
+      "src/kernels/ngram.cpp": "eb5353f94174c23b764722ad18ef1fcccf1cb19c9f6e11a38446bb13b329c6ef",
+      "src/program/generate.cpp": "edb2da7f645507b92b48cd3979bb4af331bfbf0968a8f7fcb79219db301e4749",
+      "tests/core/prefill_record_reader_test.cpp": "210a27d12f57063da72d030efb53af2b536d2eb5ddd5373353ed7a3d268e1a9c"
+    },
+    "base_binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-native-v3/build/strata",
+      "sha256": "e936bb66cb5604c61d8e1580e82ab3aeac5de933c66ebf5bb26e65b81f7dd525",
+      "bytes": 26786472
+    },
+    "base_build_sha256": "6dfdc10bd455f1ace91215e4c59a2d3d0072ef0f0327f70a77c1702f1b94b2d1",
+    "continuation_sha256": "5e31c2c0605c2e6f19deaffd25710e68b57f78a491047f2b4fe71e32c3424711",
+    "object_paths_sha256": "1c5284493a5997eb9e61572a7be77d647543b9a29789faf50b9ec8088275667d",
+    "recipe": {
+      "configure": [
+        "/usr/bin/cmake",
+        "-S",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/source",
+        "-B",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/build",
+        "-G",
+        "Ninja",
+        "-DCMAKE_CXX_COMPILER=/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+        "-DMKL_DIR=/opt/intel/oneapi/mkl/2026.1/lib/cmake/mkl",
+        "-DSTRATA_BUILD_CONVERSATION_TESTS:BOOL=ON",
+        "-DSTRATA_BUILD_PREFILL_HOST_TESTS:BOOL=ON",
+        "-DSTRATA_BUILD_TESTS:BOOL=OFF",
+        "-DSTRATA_CPU_ARCH:STRING=znver3",
+        "-DSTRATA_ENABLE_CUDA:BOOL=OFF",
+        "-DSTRATA_ENABLE_HIP:BOOL=OFF",
+        "-DSTRATA_ENABLE_SYCL:BOOL=ON",
+        "-DSTRATA_GGML_DIR:PATH=/home/yayoi/ghq/github.com/ggml-org/llama.cpp/.worktree/dep-ggml-3cf-xe-e32-20261011",
+        "-DSTRATA_MMQ_KQUANTS:BOOL=OFF",
+        "-DSTRATA_NATIVE_EXPERTS:BOOL=ON",
+        "-DSTRATA_ORCA_Q4KS_MMQ:BOOL=OFF",
+        "-DSTRATA_PORTABLE:BOOL=OFF",
+        "-DSTRATA_PREFILL_MMQ:BOOL=OFF",
+        "-DSTRATA_SYCL_AOT_DOUBLE_GRF:BOOL=OFF",
+        "-DSTRATA_SYCL_TESTS:BOOL=ON",
+        "-DSTRATA_WERROR:BOOL=ON",
+        "-DSTRATA_SYCL_VLLM_XE2_NATIVE16=ON",
+        "-DSTRATA_SYCL_DEVICE_ARCH=",
+        "-DSYCL_TLA_SOURCE_DIR=/home/yayoi/ghq/github.com/intel/sycl-tla/.worktree/strata-native16-87f",
+        "-DCMAKE_CXX_FLAGS=-fsycl-id-queries-range=size_t -Wno-error=deprecated-declarations --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-t",
+        "-DSTRATA_CPU_SERVICE_PROFILE:BOOL=ON",
+        "-DSTRATA_SYCL_PREFILL_NATIVE_COPY=ON"
+      ],
+      "targets": [
+        "strata",
+        "prefill_moe_routes_test",
+        "prefill_moe_workspace_test",
+        "sycl_expert_bank_test",
+        "sycl_moe_down_scatter_bench",
+        "sycl_native16_paired_gemm_bench",
+        "strata_full_context_diagnostic",
+        "full_context_diagnostic_host_test",
+        "sycl_conversation_transfer_test",
+        "sycl_conversation_snapshot_test",
+        "sycl_dflash2_test"
+      ],
+      "environment": {
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/home/yayoi",
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib:/opt/intel/oneapi/umf/1.2/lib:/opt/intel/oneapi/mkl/2026.1/lib",
+        "ONEAPI_DEVICE_SELECTOR": "level_zero:gpu",
+        "UR_ADAPTERS_FORCE_LOAD": "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+        "UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD": "1",
+        "NEOReadDebugKeys": "1",
+        "EnableDirectSubmission": "0",
+        "STRATA_SYCL_PREFILL_SAME_QUEUE": "1",
+        "STRATA_SYCL_VERIFY_NATIVE_CAPTURE": "0",
+        "SYCL_CACHE_PERSISTENT": "0",
+        "ZES_ENABLE_SYSMAN": "0",
+        "UR_ENABLE_LAYERS": "UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION",
+        "UR_LOG_TRACING": "level:info;flush:info;output:stderr",
+        "UR_LOG_VALIDATION": "level:warning;flush:warning;output:stderr",
+        "UR_LOG_LOADER": "level:warning;flush:warning;output:stderr",
+        "UR_LOG_LEVEL_ZERO": "level:warning;flush:warning;output:stderr",
+        "TMPDIR": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/tmp",
+        "XDG_CACHE_HOME": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/cache",
+        "STRATA_IQ_SINGLE_EXACT": "0",
+        "STRATA_IQ3_PAIR": "1",
+        "STRATA_IQ3_PAIR_AUDIT": "1",
+        "STRATA_CPU_SERVICE": "0",
+        "STRATA_SYCL_DECODE_Q6_COLUMNS": "1",
+        "STRATA_SYCL_DECODE_Q6_CENTERING": "0",
+        "STRATA_SYCL_DECODE_SERVICE_PROFILE": "0",
+        "STRATA_SYCL_DECODE_Q6_NATIVE_HALF": "0",
+        "STRATA_SYCL_Q6_ROUTE_AUDIT": "0",
+        "STRATA_SYCL_DECODE_Q6_DPAS_HEAD": "0",
+        "STRATA_SYCL_DECODE_Q6_DPAS_DENSE": "0",
+        "STRATA_PREFILL_HEAD_HOST_BACKING": "0",
+        "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
+      }
+    },
+    "host_fixture_recipe": {
+      "compiler": "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+      "compiler_sha256": "59eaaf55744c7290fb870cd12049ec11877b5224e333cba33270b433bdb73213",
+      "cases": {
+        "planner": {
+          "compile": [
+            "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+            "-std=c++20",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-pthread",
+            "-I",
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/source/include",
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/source/tests/core/prefill_record_plan_test.cpp",
+            "-o",
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/host-fixture/planner"
+          ],
+          "command": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/host-fixture/planner"
+          ]
+        },
+        "reader": {
+          "compile": [
+            "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+            "-std=c++20",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-pthread",
+            "-I",
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/source/include",
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/source/tests/core/prefill_record_reader_test.cpp",
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/source/src/ngram/ple_reader.cpp",
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/source/src/platform/direct_file.cpp",
+            "-o",
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/host-fixture/reader"
+          ],
+          "command": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/host-fixture/reader",
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/host-fixture/cases"
+          ]
+        }
+      },
+      "source_sha256": {
+        "tests/core/prefill_record_plan_test.cpp": "82092a7e0a11af02b41493196ed89cc8c47bd4f5e71e4c6c4c11f52c0cd89a7b",
+        "tests/core/prefill_record_reader_test.cpp": "210a27d12f57063da72d030efb53af2b536d2eb5ddd5373353ed7a3d268e1a9c",
+        "src/ngram/ple_reader.cpp": "cdfe95bf554deffeda4b9e8d33d991023aa79d8992e4b86a9078036bf3bbc004",
+        "src/platform/direct_file.cpp": "49e9ed6d39a1d2c25d725828d4caba88d0044cd247a0d600294e45cc6fe3726b",
+        "include/strata/ngram/prefill_record_plan.hpp": "b3a9848ca62f5c6fa7826e43cfafca3fafa47028e503d6b482503bb185f153df",
+        "include/strata/ngram/prefill_record_reader.hpp": "eba1c0f8a3f3f33af7e2b4c9aaaf2739c03da0cdb36f63ac7256785d14faedc5",
+        "include/strata/ngram/ple_reader.hpp": "7c6c5697686430f1a3abb7debd4b348b093716eb51d5c1509e92e48d5d07bab7",
+        "include/strata/platform/direct_file.hpp": "adf5812d0c10c2f63f8935b176d5d938e4c1520170b670eb19a58af1af6f19c9"
+      }
+    },
+    "stage": "prepared",
+    "active": false,
+    "complete": false,
+    "passed": false,
+    "ownership_closed": true,
+    "scope": "Release a consumed 20 GiB PLE mapping at the decode handoff.",
+    "retention": "Keep V3 and the stock fallback through the same-build host and model admission. Review their consumers at comparison closure.",
+    "controller_sources": {
+      "files": 546,
+      "sha256": "a24a1eb6ded7cf356dd308c405e892dea264e3ff310a9fbafd87a5cd05d09c73"
+    },
+    "source_files": {
+      "files": 1333,
+      "sha256": "e08bd5dd4d738b803e60b6f85f599d33fef10079e63da0c5c31e71290a15c567"
+    },
+    "foundation_sha256": "18ad20d96078ec3748509af556a90c78bf3fa05666d662179ace9db27dd5b736"
   }
 }

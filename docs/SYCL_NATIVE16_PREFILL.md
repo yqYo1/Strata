@@ -13100,13 +13100,14 @@ original V3 recipe. Run the host reader fixture and a small traced
 DFlash2 handoff before collecting long timings.
 
 The retained-build reader validates V3 using the V2 receipt and Git's
-exact source and recipe. Recover all 1,333 V2 source inputs at
-`afd9ea961`, confirm the live compiler census and executable against
-`a59f168ca`, and check V3 and its successor inputs while every V2 path
-except `record.json` is absent. The exact V2 build receipt SHA-256 is
+exact source and recipe. It recovered all 1,333 V2 source inputs at
+`afd9ea961`, verified the live compiler census and executable against
+`a59f168ca`, and checked V3 and its successor inputs with only the
+V2 `record.json` present. The V2 build receipt SHA-256 is
 `c1b12f59115c395f6f87cbb11df13b1f00b91fa223000345ac51ed36e71a3497`.
-Retire its closed `build`, `cache`, `owned`, `ownership.json`, `source`
-and `tmp` paths after this admission passes on the pushed primary.
+The check passed with the evidence reachable from the pushed primary.
+The closed `build`, `cache`, `owned`, `ownership.json`, `source`
+and `tmp` paths have been retired.
 The 1,529 files total 224,302,270 bytes. The digest of sorted relative
 paths, sizes and file hashes is
 `637c7ff72c796a228e444898b2bcf12b2f3319502475c5f04fe76bd5083b62bf`.
