@@ -792093,5 +792093,144 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_prefill_ple_prefix20_replay_v1": {
+    "source_commit": "a08f16d6a4a7705f5c6d0feffcb6d8454c327d2a",
+    "measurement_commit": "f5cff31f24e794285afdf4ff5d5261169861dbdb",
+    "stock_budget_result_commit": "52de1aa34cc34b8844e78922fe68247fcf2fbbe0",
+    "token_ids_sha256": "a57f02bcbadbb47e996de7f24d481d628ea76876d1c30175592c49da0ab6b566",
+    "recipe_sha256": "ee63eb3112afa3d4b324982b0b8888c436086c5409020a70b23245ffe37400e7",
+    "helper_sha256": "02597ca9d81998d0a5710946fb7260c26bdef583fa3a3a68236a8dde4f45da80",
+    "receipt_sha256": "8e1a04d62c9556bd61519f0eef5ee46146657a19fe0258a6a10585013eda38c5",
+    "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+    "pinned_build_inputs": 409,
+    "input_tokens": 118785,
+    "chunks": 15,
+    "table_file_bytes": 28800138432,
+    "plan_reads": 215633,
+    "plan_requested_bytes": 16846680064,
+    "packed_fnv64": "691dbab03405eee0",
+    "samples": [
+      {
+        "method": "direct",
+        "worker_count": 16,
+        "prepared_first_ns": 5710918425,
+        "gather_ns": 21699552907,
+        "preparation_ns": 0,
+        "residency": null,
+        "prefix": null,
+        "file_cache": {
+          "resident_before": 1,
+          "resident_after": 0
+        },
+        "process_cpu_us": 7011247,
+        "caller_cpu_us": 1353460,
+        "pool_direct_bytes": 28263448576,
+        "nvme_partition_read_bytes": 28463951872
+      },
+      {
+        "method": "staged",
+        "worker_count": 16,
+        "prepared_first_ns": 1795920371,
+        "gather_ns": 4949208403,
+        "preparation_ns": 14979173429,
+        "residency": {
+          "page_bytes": 4096,
+          "total_pages": 5242880,
+          "before_pages": 5242880,
+          "after_pages": 5242880,
+          "open_ns": 14979173429,
+          "peak_rss_kib": 21215716
+        },
+        "prefix": {
+          "bytes": 21474836480,
+          "resident_reads": 159970,
+          "resident_span_bytes": 11903901696,
+          "resident_row_bytes": 127568250,
+          "direct_reads": 55663,
+          "direct_requested_bytes": 4942778368,
+          "direct_returned_bytes": 4942778368
+        },
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "process_cpu_us": 1906692,
+        "caller_cpu_us": 405430,
+        "pool_direct_bytes": 28770697216,
+        "nvme_partition_read_bytes": 28916834304
+      },
+      {
+        "method": "staged",
+        "worker_count": 16,
+        "prepared_first_ns": 2107064829,
+        "gather_ns": 5153503853,
+        "preparation_ns": 19700167934,
+        "residency": {
+          "page_bytes": 4096,
+          "total_pages": 5242880,
+          "before_pages": 5242880,
+          "after_pages": 5242880,
+          "open_ns": 19700167934,
+          "peak_rss_kib": 21215212
+        },
+        "prefix": {
+          "bytes": 21474836480,
+          "resident_reads": 159970,
+          "resident_span_bytes": 11903901696,
+          "resident_row_bytes": 127568250,
+          "direct_reads": 55663,
+          "direct_requested_bytes": 4942778368,
+          "direct_returned_bytes": 4942778368
+        },
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "process_cpu_us": 1843317,
+        "caller_cpu_us": 392685,
+        "pool_direct_bytes": 28770697216,
+        "nvme_partition_read_bytes": 29104119808
+      },
+      {
+        "method": "direct",
+        "worker_count": 16,
+        "prepared_first_ns": 5657212049,
+        "gather_ns": 22899190302,
+        "preparation_ns": 0,
+        "residency": null,
+        "prefix": null,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "process_cpu_us": 7064895,
+        "caller_cpu_us": 1364497,
+        "pool_direct_bytes": 28263448576,
+        "nvme_partition_read_bytes": 28563636224
+      }
+    ],
+    "decision": {
+      "advance_prepared": true,
+      "advance_first_use": false,
+      "prepared_gather_geomean_ratio": 0.22656025107253772,
+      "control_gather_median_ns": 22299371604.5,
+      "prefix_gather_median_ns": 5051356128.0,
+      "comparison": "Isolated host replay. No model co-residency, PP, TTFT or decode measurement.",
+      "pairs": [
+        {
+          "prepared_first_ratio": 0.31447137524118984,
+          "prepared_gather_ratio": 0.2280788191448612,
+          "startup_first_ratio": 2.937372336919696,
+          "startup_gather_ratio": 0.9183775314362056
+        },
+        {
+          "prepared_first_ratio": 0.37245639915025924,
+          "prepared_gather_ratio": 0.22505179375490392,
+          "startup_first_ratio": 3.8547667250434365,
+          "startup_gather_ratio": 1.0853515543223944
+        }
+      ]
+    }
   }
 }

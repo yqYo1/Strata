@@ -12775,6 +12775,28 @@ RECIPE --prefix-mib 20480` under the retained measurement lock. Verify the
 controller, recipe and helper identities before the four arms. Retain one
 bounded output with a 150-second deadline per arm.
 
+The host replay at `a08f16d6a` passes both prepared-memory comparisons
+(`dflash2_prefill_ple_prefix20_replay_v1`). All arms publish 15 chunks and
+the same packed digest. Each prepared arm keeps all 5,242,880 anonymous
+pages resident. It serves 159,970 of 215,633 planned reads from RAM
+and leaves 55,663 direct reads requesting 4,942,778,368 bytes.
+
+| Arm | Preparation (s) | First chunk after preparation (s) | Gather (s) | Preparation + gather (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Direct | — | 5.711 | 21.700 | 21.700 |
+| Prefix | 14.979 | 1.796 | 4.949 | 19.928 |
+| Prefix | 19.700 | 2.107 | 5.154 | 24.854 |
+| Direct | — | 5.657 | 22.899 | 22.899 |
+
+Prepared gather time falls in both pairs. Startup-inclusive first-chunk
+time increases in both and startup-inclusive full time improves in one.
+Keep direct I/O for TTFT-oriented launches. Advance the prepared prefix
+to the throughput route, with the existing direct suffix and a host-memory
+admission decision that also covers physical-context prefill. Check actual
+co-residency and exposed PLE wait in the real model before making speed
+claims. Startup and subsequent TTFT, decode preservation and RESTORE
+remain separate checks.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.
