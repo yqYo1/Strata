@@ -12530,6 +12530,12 @@ every storage arm.
   -o "$replay_dir/ple_replay_spans"
 ```
 
+The CPU reconstruction at `964b4f47a` matches the measured body hash and
+118,785 actual input tokens. Across 15 chunks it plans 215,633 reads and
+16,846,680,064 requested bytes, compared with 215,616 reads and
+16,837,029,888 bytes in the native first request. The empty-cache replay
+exports 240 spans totaling 12,398,592 bytes. Storage timing remains pending.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.
