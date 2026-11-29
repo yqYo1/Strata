@@ -1,0 +1,171 @@
+"""Compare sustained DFlash2 decode on the primary and prefix AOT images."""
+
+import fcntl
+from pathlib import Path
+import statistics
+import sys
+
+import dflash2_primary_continuation as primary
+import dflash2_qsa_prefix_aot_context as context
+
+
+bank, basis, require = primary.bank, primary.basis, primary.require
+clock, retained, qualified = primary.clock, primary.retained, context.qualified
+KEY = 'dflash2_qsa_prefix_aot_continuation_v1'
+THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
+ORDER = qualified.timing.ORDER
+ARMS = ('control', 'aot')
+IDENTITY = ('binary', 'native_source_commit', 'native_build_sha256')
+PREFILL_WORK = ('residual_gpu_rows', 'direct_pieces', 'kv', 'bank_h2d_requested_bytes', 'placement_preserved')
+DECODE_WORK = ('generated_tokens', 'drafts_accepted', 'drafts_offered')
+PLAN = dict(primary.PLAN, order=list(ORDER),
+    scope='Run three counterbalanced process pairs on the exact primary and B570-prefix AOT images. '
+          'Use the same fixed thinking-enabled split-v1 code and prose bodies and mode16 handoff. '
+          'Only the admitted backend image changes. Keep both independent request clocks.',
+    decision='Record every PP-time, TTFT and TG ratio by workload. Decode preservation requires equal '
+             'fresh prefill work, equal decode work counts and geometric-mean AOT/control TG >= 1 for each '
+             'workload. Track observed draft classes independently. Different generation work may still '
+             'describe workload throughput. Agent sessions and any missing draft class need separate evidence.',
+    stop='Stop on source, workload, route, ownership, validation or fault failure. Keep all closed samples.')
+
+
+def baseline(arm):
+    row = retained.baseline()
+    speed = basis.validation.committed(bank.RESULT, (qualified.timing.KEY,))
+    require(retained.closed(speed, 'closed') and speed['decision']['candidate_eligible']
+            and speed['arms']['control'] == {key: row[key] for key in IDENTITY},
+            'require the exact primary image from the counterbalanced prefill comparison')
+    image = speed['arms'][arm]
+    full_key, live_key = context.physical.KEY, context.restore.KEY
+    if arm == 'aot':
+        native, probe = qualified.admitted_build()
+        require(probe == row['native_validation_probe'] and image['binary'] == native['binaries']['strata'],
+                'the continuation candidate differs from the measured AOT image')
+        full_key, live_key = context.CORRECTNESS_KEY, context.RESTORE_KEY
+    physical = basis.validation.committed(bank.RESULT, (full_key,))
+    live = basis.validation.committed(bank.RESULT, (live_key,))
+    require(retained.closed(physical, 'closed') and retained.closed(live, 'closed')
+            and physical['outcomes']['full-copy']['final_slot_consumed']
+            and physical['native_build_sha256'] == image['native_build_sha256']
+            and live['physical_context_sha256'] == bank.signature(physical)
+            and live['model_assets_sha256'] == speed['model_assets_sha256']
+            and live['drafter_assets'] == row['dflash2_assets']
+            and all(live[key] == value for key, value in image.items())
+            and all(live[key] == row[key] for key in ('boot', 'driver', 'runtime_manifest', 'native_validation_probe'))
+            and tuple(live['outcomes']) == context.restore.ORDER,
+            'require completed physical-context and live RESTORE checks on the serving image')
+    for label, parked in (('short-copy', 32769), ('near-copy', 253919)):
+        case = live['outcomes'][label]
+        require(case['complete'] and case['passed'] and case['ownership_closed']
+                and case['native_exit_code'] == 0 and not case['fresh_faults']
+                and case['restored_tokens'] == parked and case['requests'][-1]['prompt'] == parked + 8209,
+                'the serving image must pass both real RAM restore and suffix cases')
+    return dict(row, **image, comparison_speed_sha256=bank.signature(speed),
+                physical_context_sha256=bank.signature(physical), live_restore_sha256=bank.signature(live))
+
+
+def experiment(arm):
+    ctx = primary.experiment()
+    ctx.KEY = KEY.removesuffix('_v1') + '_' + arm + '_v1'
+    ctx.ROOT = bank.B / ctx.KEY.replace('_', '-')
+    ctx.THIS = THIS
+    ctx.protocol = dict(PLAN, order=list(ctx.ORDER), pair_order=list(ORDER), arm=arm)
+    ctx.baseline = lambda: baseline(arm)
+    ctx.pins = context.pin_reader(ctx.pins, (THIS, context.THIS, context.restore.THIS,
+                                           context.physical.THIS, *qualified.CONTROLLERS))
+    return ctx
+
+
+def checked_progress(contexts, count):
+    rows = {}
+    for arm, ctx in contexts.items():
+        row = bank.previous.read(ctx.ROOT / 'record.json')
+        require(ctx.compact(row) == basis.validation.committed(bank.RESULT, (ctx.KEY,))
+                and row['plan'] == ctx.protocol and row['host_passed']
+                and row['stage'] in ('ready', 'running', 'closed') and row['ownership_closed'] and not row['active']
+                and len(row['processes']) == ORDER[:count].count(arm)
+                and all(process['passed'] and process['complete'] and process['ownership_closed']
+                        and process['native_exit_code'] == 0 and not process['fresh_faults']
+                        for process in row['processes']), 'complete and commit the preceding paired stages in order')
+        rows[arm] = row
+    left, right = (rows[arm] for arm in ARMS)
+    shared = ('configuration', 'environment_template', 'ordinary_control', 'model_assets', 'dflash2_assets',
+              'validated_dflash2_args', 'python_contract', 'python_selected', 'boot', 'driver',
+              'runtime_manifest', 'native_validation_probe', 'selected_arm', 'comparison_speed_sha256', 'sources',
+              'budgets')
+    require(all(left[key] == right[key] for key in shared) and left['binary'] != right['binary'],
+            'the two arms must use the same committed inputs and differ in image')
+    control, aot = (contexts[arm] for arm in ARMS)
+    for a, b in zip(left['plans'], right['plans'], strict=True):
+        control_config = dict(control.configuration(left, a), log='<process>')
+        aot_config = dict(aot.configuration(right, b), log='<process>')
+        control_env = {k: v.replace(a['root'], '<process>') for k, v in control.environment(left, a).items()}
+        aot_env = {k: v.replace(b['root'], '<process>') for k, v in aot.environment(right, b).items()}
+        require(control_config == aot_config and control_env == aot_env,
+                'the paired launch may differ only by image and private process paths')
+    return rows
+
+
+def decision(rows):
+    positions = dict.fromkeys(ARMS, 0)
+    processes = []
+    for arm in ORDER:
+        processes.append(rows[arm]['processes'][positions[arm]])
+        positions[arm] += 1
+    starts = [p['native_identity']['start_ticks'] for p in processes]
+    require(all(a < b for a, b in zip(starts, starts[1:])), 'independent native starts must match the paired order')
+    summaries = {}
+    for name in primary.WORKLOADS:
+        pairs = []
+        for i in range(0, len(ORDER), 2):
+            a, b = processes[i:i + 2]
+            control, aot = (a, b) if ORDER[i] == 'control' else (b, a)
+            x, y = [next(s for s in p['evidence']['samples'] if s.get('workload') == name) for p in (control, aot)]
+            old, new = (p['routes'][name] for p in (control, aot))
+            pairs.append(dict(prefill_time_ratio=y['prompt_ms'] / x['prompt_ms'],
+                              client_ttft_ratio=y['ttft_s'] / x['ttft_s'],
+                              decode_rate_ratio=aot['evidence']['decode_rates'][name] / control['evidence']['decode_rates'][name],
+                              matched_prefill=all(x[k] == y[k] for k in ('request_sha256', 'read_tokens'))
+                                  and all(old[k] == new[k] for k in PREFILL_WORK),
+                              matched_decode=all(x[k] == y[k] for k in DECODE_WORK)
+                                  and old['expert_work'] == new['expert_work']))
+        geomean = statistics.geometric_mean(p['decode_rate_ratio'] for p in pairs)
+        summaries[name] = dict(pairs=pairs, decode_rate_geomean=geomean,
+                               decode_preserved=geomean >= 1 and all(p['matched_prefill'] and p['matched_decode'] for p in pairs))
+    return dict(workloads=summaries, decode_preserved=all(s['decode_preserved'] for s in summaries.values()),
+                draft_classes={arm: row['decision']['observed_draft_classes'] for arm, row in rows.items()},
+                candidate_sustained_70=rows['aot']['decision']['sustained_70_all_samples'], adopted=False)
+
+
+def main(action, item=None):
+    contexts = {arm: experiment(arm) for arm in ARMS}
+    require(sys.executable == basis.reference.model.PYTHON, 'use the pinned interpreter')
+    with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        bank.builder.guards.no_model_owners([])
+        if action in ('prepare', 'host'):
+            ctx = contexts[item]
+            if action == 'prepare':
+                clock.prepare(ctx)
+            else:
+                basis.comparison.host(ctx)
+        elif action == 'run':
+            index = int(item)
+            require(0 <= index < len(ORDER), 'select a valid pair position')
+            arm = ORDER[index]
+            checked_progress(contexts, index)
+            contexts[arm].run(ORDER[:index].count(arm))
+        else:
+            require(action == 'summarize' and item is None, 'select a planned continuation stage')
+            rows = checked_progress(contexts, len(ORDER))
+            results = basis.validation.committed(bank.RESULT)
+            require(KEY not in results and all(retained.closed(r, 'closed') for r in rows.values()),
+                    'summarize only after the complete, committed paired comparison')
+            results[KEY] = dict(plan=PLAN, candidate=rows['aot']['binary'],
+                                evidence={arm: dict(key=contexts[arm].KEY, sha256=bank.signature(contexts[arm].compact(row)))
+                                          for arm, row in rows.items()}, decision=decision(rows))
+            bank.stage.write(bank.RESULT, results)
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
