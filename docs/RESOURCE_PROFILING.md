@@ -1291,15 +1291,18 @@ as a predictor for selecting the next verifier optimization.
 
 Retired the routine ranked-capacity captures after the raw outcomes and
 closed owners matched the sealed receipts and the original pushed results
-at `9eb31f093` and `96dd6545d`. Keep both sealed records and the two exact
-profile files for the speed comparison. The standalone controller can
-recreate its token inputs. Inventory hashes cover sorted paths relative to
-each root, file sizes and file hashes.
+at `9eb31f093`, `96dd6545d` and `6635bcb21`. The speed record retains SHA-256
+`40ceed59167629108b639d8c418fd4dba5d7edfa8c673de6c2a2d76eb050d0e7`.
+The sealed RESTORE and physical records and two exact profile files are
+retained for reproducing the global-loader placement check. The standalone
+controller can recreate its token inputs. Inventory hashes cover sorted
+paths relative to each root, file sizes and file hashes.
 
 | Root and retired paths | Files | Bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
 | `dflash2-decode-ranked-capacity-restore-v1/{host,stock,ranked}` | 119 | 25,005,917 | `f312f30714442dae50ab73cff1167fe073eca5990f088e1a3a4216e7109e08a5` |
 | `dflash2-decode-ranked-capacity-physical-v1/{host,short-copy,full-copy,tokens-short.txt,tokens-full.txt}` | 119 | 26,523,923 | `88dce242244f71195894eeecbc0793e2db1e5b3a63f0d27ce47ebbeee962c754` |
+| `dflash2-decode-ranked-capacity-speed-v1/{host,0,1,2,3,4,5}` | 436 | 90,796,105 | `ab7d0c65675c186c48f609255515dcf9b13371dc295c308a19f112566285498b` |
 
 Retired the closed expert-capacity run directories
 `dflash2-decode-small-kv-experts-v1/{host,0,1,2,3,4,5}` after matching
