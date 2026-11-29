@@ -264,6 +264,19 @@ parity before a matched sustained comparison. Use the original V3 scorer,
 placement and direct PLE settings in both arms. The native build control
 pins the complete original translation set because class layouts change.
 
+The coherent V3 candidate build closes at `74b8bc2f4` with 139 fresh
+objects, 11 build targets and verified compiler and linker inputs. Its
+separately built host policy test and all 16 traced GPU tap cases pass.
+The [short model admission](../bench/dflash2_decode_qsa_packed_admission.py)
+uses the same executable for both arms. Both read 82 tokens, emit the
+same 32 IDs and accept 23 of 23 drafts. Each prompt capture uses the
+reference selector in all 12 QSA layers. Each candidate decode capture
+at widths one, two and four uses the packed selector in all 12 layers.
+Quiet validation, loaded providers, driver state and owner teardown pass
+in both processes with no fresh Xe fault. The
+[sustained screen](../bench/dflash2_decode_qsa_packed_speed.py) reuses the
+96,204-token V3 direct-reader code workload in three matched pairs.
+
 The [decode scorer grid comparison](../bench/decode_qsa_score_grid.py)
 isolates the preceding score dispatch. At the 262,144-cell allocation,
 the existing scorer launches 65,538 workgroups per query. A 96,204-cell step

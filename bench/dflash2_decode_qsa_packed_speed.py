@@ -44,7 +44,9 @@ def baseline():
     build.context().check(native)
     proof = validation.committed(bank.RESULT, (admission.KEY,))
     identity = bank.signature(build.builder.compact(native))
-    require(build.timing.wait.retained.closed(proof, 'closed') and proof['build_sha256'] == identity
+    require(proof == bank.previous.read(admission.ROOT / 'record.json')
+            and proof['stage'] == 'closed' and proof['complete'] and proof['passed'] and proof['ownership_closed']
+            and proof['build_sha256'] == identity
             and proof['native_source_commit'] == native['native_source_commit']
             and tuple(proof['outcomes']) == admission.ORDER
             and all(p['passed'] and p['ownership_closed'] and not p['fresh_faults'] for p in proof['outcomes'].values())
