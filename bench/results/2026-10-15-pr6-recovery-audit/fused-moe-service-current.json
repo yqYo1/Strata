@@ -811616,9 +811616,9 @@
         }
       }
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "6afa0971a57b9976b42bfb56104e45b2c6b125c4",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -811767,6 +811767,16 @@
       "acceptance": "Verify exact workload, native route, validation, owner and providers. Compare the observed prompt and client TTFT at each request position against both clean controls. Require warmed ratios in [0.90,1.10] for attribution; keep first-use ratios descriptive.",
       "stop": "Preserve the first work, ownership, fault, clock, trace-loss or output-budget failure. A complete diagnostic or a module API interval does not qualify a speedup."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 819,
       "sha256": "6cc49212b32683773dbaa41055bdbf95bbe36d14b3e73b6de4e92ced2c574833"

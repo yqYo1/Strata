@@ -11573,6 +11573,19 @@ and compilation. Measure the same intervals inside matched first and subsequent
 long requests with a bounded capture and separate observer-cost controls before
 choosing a prefill compilation or scheduling change.
 
+The host-only retry passes the same 16 numerical cases at `0ca587a62`.
+It records 767 host calls, including four `zeModuleCreate` intervals
+covering 7.772 seconds, with no device events or fresh Xe fault. The trace
+is 118,033 bytes, compared with 222,412 on the earlier combined fixture.
+The [model controller](../bench/dflash2_prefill_module_model.py) uses three
+independent processes on the same retained primary build. The middle
+process collects host calls from exec, and the two controls measure the
+same first and subsequent 118,785-token requests with the collector off.
+The report places calls wholly inside client request-to-first-output windows
+and counts calls near the clock or request boundaries separately. Use the
+paired warmed observer-cost gate before using the attribution to choose an
+optimization. The model check has a finite 768 MiB trace-file cap.
+
 The measured environment selects `libze_intel_gpu.so.1.17.39758` from
 `libze-intel-gpu1` package `26.35.39758.17-1~24.04~ppa1` via
 `ZE_ENABLE_ALT_DRIVERS`. Its provider manifest also pins the local IGC
