@@ -790786,13 +790786,13 @@
       "cancel": "b058e4de551182b958f1e119797cd797ec125f3a43ba7637d7de376e35e351e0",
       "direct": "aa94d3fd6e43a47483f029328727242e5e735150997d339de18a3d4a6836860b"
     },
-    "stage": "running",
+    "stage": "closed",
     "source_commit": "e06587fd0d3c400774f22a00ea4e2d5e04d2122d",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -791362,6 +791362,139 @@
           185,
           224
         ]
+      },
+      {
+        "index": 3,
+        "read": 118785,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-tail-native-v1/build/strata",
+          "sha256": "acd9f1bfbbb1cbfc8b1ae507bd21dfa217ceb7f32be5810031b2022cef873282",
+          "bytes": 26775488
+        },
+        "native_source_commit": "0123d09bedf04e7622b1727bd5831916c9b6e560",
+        "native_identity": {
+          "pid": 2717890,
+          "start_ticks": 425927722,
+          "sid": 2717837
+        },
+        "request_routes_checked_before_continue": 3,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 2717890,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              12,
+              17
+            ],
+            "bank_upload_bytes": 49896832000,
+            "tail_lookahead_reads": 0
+          },
+          {
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              16,
+              18
+            ],
+            "bank_upload_bytes": 49898444800,
+            "tail_lookahead_reads": 0
+          },
+          {
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              15,
+              17
+            ],
+            "bank_upload_bytes": 49871436800,
+            "tail_lookahead_reads": 0
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 140414.5,
+            "prompt_tps": 846.0,
+            "ttft_s": 140.689,
+            "total_s": 143.065,
+            "generated_tokens": 24,
+            "request_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+            "drafts_offered": 17,
+            "drafts_accepted": 12,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 122248.5,
+            "prompt_tps": 971.7,
+            "ttft_s": 122.498,
+            "total_s": 124.603,
+            "generated_tokens": 24,
+            "request_sha256": "fe36c44e5fd159a084612f94685c54a2c1ffef31dbc1a613f62732a779fb4608",
+            "drafts_offered": 18,
+            "drafts_accepted": 16,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 122216.1,
+            "prompt_tps": 971.9,
+            "ttft_s": 122.48,
+            "total_s": 124.269,
+            "generated_tokens": 24,
+            "request_sha256": "8cbe292463fd8403c38c605952d2f6f527e9a642cc70d625d6ebf64093a5749e",
+            "drafts_offered": 17,
+            "drafts_accepted": 15,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 122232.3,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "dedicated_cache_rows": 0,
+        "arm": "stock",
+        "lookahead_reads": [
+          0,
+          0,
+          0
+        ]
       }
     ],
     "budgets": {
@@ -791416,6 +791549,44 @@
         "passed": true
       }
     ],
+    "decision": {
+      "pairs": [
+        {
+          "first_pp_time": 1.0214327205871985,
+          "first_ttft": 1.0215780771801457,
+          "subsequent_pp_time": 0.9936992245948516,
+          "subsequent_ttft": 0.9937769752131701,
+          "first_prioritized_reads": 224,
+          "subsequent_prioritized_reads": [
+            185,
+            224
+          ]
+        },
+        {
+          "first_pp_time": 1.009937720107254,
+          "first_ttft": 1.010007889742624,
+          "subsequent_pp_time": 1.0080563811692982,
+          "subsequent_ttft": 1.0079925544334591,
+          "first_prioritized_reads": 224,
+          "subsequent_prioritized_reads": [
+            185,
+            224
+          ]
+        }
+      ],
+      "subsequent_median_ratios": {
+        "subsequent_pp_time": 1.0008778028820748,
+        "subsequent_ttft": 1.0008847648233146
+      },
+      "actual_lookahead_in_both": true,
+      "repeated_first_gain": false,
+      "advance_to_validation": false,
+      "first_1000": [
+        false,
+        false
+      ],
+      "adopted": false
+    },
     "source_inputs": {
       "files": 838,
       "sha256": "592f90c8c70c40aa71cf50eb57d948e7d4c805016b3036f7f79ce423a182fd7a"
