@@ -11586,11 +11586,19 @@ and counts calls near the clock or request boundaries separately. Use the
 paired warmed observer-cost gate before using the attribution to choose an
 optimization. The model check has a finite 768 MiB trace-file cap.
 
-The first control and host-observed processes completed with matching work,
-quiet validation and no fresh Xe fault. At 118,785 inputs their first/subsequent
-prefill intervals were 131.718/120.551 s and 131.876/121.113 s. Client TTFT was
-131.981/120.807 s and 132.263/121.413 s respectively. The final independent
-control is part of the observer-cost decision.
+All three processes completed two matched fresh 118,785-token requests with
+quiet validation, verified final model assets and no fresh Xe fault.
+
+| Process | First / subsequent PP (tok/s) | First / subsequent prompt time (s) | First / subsequent client TTFT (s) |
+| --- | ---: | ---: | ---: |
+| Clean before | 901.8 / 985.4 | 131.718 / 120.551 | 131.981 / 120.807 |
+| Host trace | 900.7 / 980.8 | 131.876 / 121.113 | 132.263 / 121.413 |
+| Clean after | 901.1 / 980.6 | 131.822 / 121.131 | 132.150 / 121.378 |
+
+The subsequent prompt-time ratios versus the two clean controls are
+1.004661 and 0.999849, and the TTFT ratios are 1.005016 and 1.000288.
+These pass the prospective observer-cost gate for warmed requests.
+Both clean warmed requests are below 1,000 tok/s in this bracket.
 
 Of the 74 observed `zeModuleCreate` calls, 41 precede the first long request
 and cover 35.318 s. The other 33 are wholly inside its first-output window
@@ -11600,8 +11608,12 @@ The second request and the boundary-uncertain region contain zero module
 creates. These are API wall intervals. The timeline does not identify module
 input format, cache outcomes or driver compilation time. Crediting the entire
 5.672 s as savings at unchanged remaining work would give about 941 tok/s on
-this sample, with roughly 7.42 s still to recover for 1,000 tok/s. After the
-bracketing control, localize the longest call before choosing an AOT change.
+this sample, with roughly 7.42 s still to recover for 1,000 tok/s. The
+[metadata collector build](../tools/sycl/build_module_metadata_collector.py)
+adds a bounded record for module format, input size and related kernel names.
+It reads the public Level Zero callback arguments and does not query the
+driver from inside the callbacks. Run the same small Arc fixture before
+using it to localize the longest call on the model.
 
 The measured environment selects `libze_intel_gpu.so.1.17.39758` from
 `libze-intel-gpu1` package `26.35.39758.17-1~24.04~ppa1` via
