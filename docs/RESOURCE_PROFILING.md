@@ -1235,10 +1235,15 @@ allocation and separate code and prose requests before a throughput decision.
 For the loader geometry check, insert the ranked additions after the 132
 protected stock slots and before the original borrowed tail. Preserve
 all 1,124 tail slots in order and their 2,321,664,000 bytes. Use the
-existing global loader's cap and stop-pair calculation, and verify that
-the original 1,256-slot control remains representable. Check actual
-loans, refill and long-prefill dispatch with the retained small-KV build
-before another speed cohort.
+existing global loader's cap and stop-pair calculation. The check at
+`a1e1090cf` recovers the original 1,256-slot global control with
+`--expert-cache 968` and an identical profile digest. The first-half-trained
+candidate gives 1,308 effective slots and 2,672,947,200 bytes with
+`--expert-cache 1004`. Its forecast loan begins at slot 184 and preserves
+the original tail's exact slot order and size. Use that candidate for the
+bounded startup and checked loan/refill on the retained small-KV build.
+The reverse split is a replay cross-check. Verify actual 96K prefill
+dispatch, near-capacity behavior and RESTORE before a new speed cohort.
 
 Retired the closed expert-capacity run directories
 `dflash2-decode-small-kv-experts-v1/{host,0,1,2,3,4,5}` after matching

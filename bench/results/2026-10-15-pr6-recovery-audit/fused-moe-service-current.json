@@ -807065,6 +807065,56 @@
     },
     "ranked_beats_uniform": true,
     "scope": "Replay of one archived 33,287-token prose request, with either half used as training. Fixed verifier windows and original resident membership in all arms. CPU jobs and logical bytes only.",
-    "next": "Screen exact ranked profile loading and prefill loan geometry before any native timing. Use separate held-out model prompts for native qualification."
+    "next": "Screen exact ranked profile loading and prefill loan geometry before any native timing. Use separate held-out model prompts for native qualification.",
+    "loader_geometry": {
+      "source_commit": "a1e1090cf4292dbd2b7ec5996987c781263619cc",
+      "cases": [
+        {
+          "training_half": 0,
+          "arm": "stock",
+          "profile_sha256": "07362e5b275d174eba7a1dcb4511fca13f26825e4c328fde576f2b9ac9b04547",
+          "expert_cache_argument": 968,
+          "expected_slots": 1256,
+          "expected_arena_bytes": 2575206400,
+          "loan_first": 132,
+          "loan_slots": 1124,
+          "loan_bytes": 2321664000
+        },
+        {
+          "training_half": 0,
+          "arm": "ranked",
+          "profile_sha256": "0b2b70a03305cf3e02cf1bc1ce5dc5d9699f47791061f6844701bb4ed2b326d2",
+          "expert_cache_argument": 1004,
+          "expected_slots": 1308,
+          "expected_arena_bytes": 2672947200,
+          "loan_first": 184,
+          "loan_slots": 1124,
+          "loan_bytes": 2321664000
+        },
+        {
+          "training_half": 1,
+          "arm": "stock",
+          "profile_sha256": "07362e5b275d174eba7a1dcb4511fca13f26825e4c328fde576f2b9ac9b04547",
+          "expert_cache_argument": 968,
+          "expected_slots": 1256,
+          "expected_arena_bytes": 2575206400,
+          "loan_first": 132,
+          "loan_slots": 1124,
+          "loan_bytes": 2321664000
+        },
+        {
+          "training_half": 1,
+          "arm": "ranked",
+          "profile_sha256": "90f6a3a87ce34091a2780111d8a448f54d4afc91b7d495ad101b19401c18a662",
+          "expert_cache_argument": 1004,
+          "expected_slots": 1303,
+          "expected_arena_bytes": 2671436800,
+          "loan_first": 179,
+          "loan_slots": 1124,
+          "loan_bytes": 2321664000
+        }
+      ],
+      "checked_scope": "Source-derived global loader cap and original protected/tail slot geometry. Native allocation and actual handoff pending."
+    }
   }
 }
