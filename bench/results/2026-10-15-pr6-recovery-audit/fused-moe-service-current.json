@@ -813743,13 +813743,19 @@
       "sha256": "5153182852b607e781570b606d4b2a444b143027425da90c8d05f1a31e85522e",
       "bytes": 26695112
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "The exact primary engine with only QSA BF16 prefix precompiled.",
     "retention": "Keep the primary fallback and this candidate through prefix numerical and matched first-prefill checks. Review at the first failed gate or comparison closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-qsa-prefix-aot-native-v2/build/CMakeCache.txt": "5287a28fade58f77b22bdd110d62fc474bf3b439a7a6032ed69c757a0b337fb4",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-qsa-prefix-aot-native-v2/build/build.ninja": "7d134c9aa7e585ff5821c6ecbf07abffea8afd68d2ce0858426b9475ab389c84",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-qsa-prefix-aot-native-v2/build/compile_commands.json": "e756b8def1c7aaec33ddf359b65f9e665eb16f764094f3547abffbdf446c9534",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-qsa-prefix-aot-native-v2/build/CMakeFiles/rules.ninja": "62a88b58a6844d0a885aed120f008ede17648a59ff9056af49bff9370a792a71"
+    },
     "controller_sources": {
       "files": 529,
       "sha256": "9e46bcba1bd310f588417bd4df0f1ce140fa2b37430e615f43fb51a3ef3b945a"
