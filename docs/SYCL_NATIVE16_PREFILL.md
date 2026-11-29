@@ -12993,6 +12993,15 @@ and the suffix KV counters agree with the direct control. Both owners
 exit normally with verified assets and no fresh Xe fault. These results
 qualify the tested release, restore and physical-context cases for V3.
 
+Keep `dflash2-prefill-ple-prefix-restore-v1/record.json` for successor
+admission. Its SHA-256 is
+`9e6185f5ec9df2621439cfc4745cef686e5c4826f92870c8aab585bf13039e32`.
+The compact comparison is recoverable at `fc88fa0b3`. Retire that state
+directory's closed `host`, `direct` and `prefix-release` captures after
+matching the sealed record to Git. The 117 files total 24,992,362 bytes.
+The sorted path, size and SHA-256 inventory digest is
+`fa085113df0dc3af67ee2ba64f07d136d44e444600415db1e0af493c649c3b05`.
+
 Next, repeat the clean 118,785-token comparison on V3 with the ordinary
 conversation RAM floor. Match both V2 timing arms, separate first and
 subsequent requests, and compare client TTFT and launch-to-first-output
