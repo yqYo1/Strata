@@ -814153,9 +814153,9 @@
       }
     },
     "fixture_sha256": "df639ed8fadf8c8fea80fb50e0ec545c15e278b9776846e2811f4669afde3b5b",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "538566c72b32b3751c39f554129763744aa6920d",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -814432,6 +814432,16 @@
       "scope": "Change only the pinned native image. Close on the first runtime, route, source, owner or work failure. Component and performance checks are separate from physical context, RESTORE and sustained decode.",
       "decision": "Require two of three gains and geometric mean below one for first PP time, TTFT and launch-to-output. For each subsequent clock require geometric mean <=1.01 and every ratio <=1.03. Record first-use and subsequent 1000 tok/s crossings independently. No adoption from this screen."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 825,
       "sha256": "58fc3c5861f2fbb67f0a490923c2068e20b5c377b964289c326d35ad2e654602"
