@@ -141,8 +141,13 @@ def experiment():
 
     def pins(revision):
         pinned = prior_pins(revision)
-        require(all(pinned.get(k) == v for k, v in residence_reference()["sources"].items()),
-                "the original diagnostic benchmark inputs changed")
+        archived = residence_reference()["sources"]
+        # These two controllers later gained the clean timing mode used on V3.
+        # The long-request producer and the observed HostSamples path are unchanged.
+        v3 = build.sustained.speed_receipt()["sources"]
+        comparison = archived | {path: v3[path] for path in (timing.THIS, budget.THIS)}
+        require(all(pinned.get(k) == v for k, v in comparison.items()),
+                "the frozen diagnostic inputs or V3 controller revisions differ")
         return pinned
 
     def current(row):
