@@ -1137,9 +1137,16 @@ The RESTORE reader uses the committed result and retains the sealed
 `record.json` with SHA-256
 `b1c5f7cd7a56d196b52afe4250f9276fe12c11992627510e220334853cb09ea2`.
 
-The long trial still needs actual mode-16 prefill admission and live
-RESTORE, followed by independent repetitions for PP, TTFT, TG and KV
-misses. Hold the reference's expert placement and the
+The [matched RESTORE](../bench/dflash2_decode_small_kv_restore.py) passes
+at both capacities. Both processes restore 16,385 tokens from RAM after
+a 33-token conversation, then process 118,785 fresh tokens along the
+15-chunk mode-16 Direct I/O route. Snapshot, output IDs, active state
+and every suffix KV check agree with each other and with the original V3
+reference. All 15 asset hashes match at closure and there is no new Xe fault.
+
+The [96K code comparison](../bench/dflash2_decode_small_kv_speed.py) measures
+PP, TTFT, TG and KV misses in three counterbalanced pairs. Hold the
+reference's expert placement and the
 12,288-cell CLI request fixed in both arms. Keep first-use and warmed
 requests separate. Record the KV footer as requested bytes. Time the
 dependent miss service in a separate observer run if the clean paired
