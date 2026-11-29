@@ -12595,6 +12595,20 @@ resident. A warmed result can motivate reuse. First-use improvement needs
 an isolated low-residency result and a startup-inclusive model test under
 its real memory budget.
 
+The first demand-mapped process at `3dd5e2720` reached the committed
+150-second limit and was reaped. The mapped pair, packed-output check and
+resident-page measurements are incomplete. At 124 seconds the live
+process's Linux `read_bytes` was 94,157,537,280. This is task I/O accounting
+and does not establish partition traffic or the final mapping work. The
+completed DirectFile worker comparison above remains the service reference.
+The demand-mapped route fails the model-trial screen. The next storage
+question is whether sequential preparation can make the relevant pages
+resident within the first-use I/O budget. Measure preparation separately
+and require both observed residency and packed parity. Also test aligned
+whole-record DirectFile reads without changing the model file or cache policy.
+The deadline-stopped executable SHA-256 is
+`9e80802ee657acd6240da0322e1f7e16b9514789b1f2668d787b5135c443e51e`.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.
