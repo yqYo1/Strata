@@ -13106,10 +13106,26 @@ Run retain then release in separate processes on the same executable.
 Both prepare 20 GiB and process two frozen 118,785-token prose requests.
 Check the first request's mixed reads, the release between completed
 prefill and DFlash2 activation, and the exact mapping before and after
-each request. Require the original request and engine work, preserved
-RAM headroom, normal teardown and no fresh Xe fault. The host observers
-make these timings diagnostic. Use independent clean processes for the
-sustained comparison.
+each request. Both processes completed both requests and closed normally
+with no fresh Xe fault. First requests matched all mixed-read counts,
+including 159,954 resident and 55,662 direct reads. The release marker
+followed prefill completion and preceded DFlash2 activation. The 20 GiB
+mapping was gone at the first request's end and stayed absent throughout
+the second, which used the ordinary direct reader. Minimum sampled
+available RAM was 13.35 GiB for retain and 13.44 GiB for release. Available
+RAM at the first release request's end was 34.07 GiB. Native swap stayed
+at zero. Diagnostic PP was 953.4/1,013.5 tok/s for retain and 946.5/965.4
+for release. These are single-process observations with host memory
+sampling. The exact closed receipt SHA-256 is
+`6991df38b39665a9bc7b6ff3b00a007adc6351213df7ad92aecafb9e1bdac98f`.
+
+Use `bench/dflash2_prefill_ple_prefix_handoff_speed.py` for the sustained
+comparison. Its six independent processes use the previous 96K regular-code
+input with thinking enabled. Both prepare the prefix and vary only release.
+Preserve the first request's PP and client TTFT separately from sustained
+TG, draft acceptance and matched verifier work. Keep the live diagnostic
+receipt for admission. Review raw captures after verifying the next
+reader needs only the committed compact observations and receipt.
 
 The retained-build reader validates V3 using the V2 receipt and Git's
 exact source and recipe. It recovered all 1,333 V2 source inputs at

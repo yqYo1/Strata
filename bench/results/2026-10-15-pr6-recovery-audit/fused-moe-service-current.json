@@ -800874,13 +800874,13 @@
     "release_host_proof_sha256": "9d3a33b0865e7b6064c50acfcf87e180680e1c1056ba9567656fc623780e701e",
     "residency_result_commit": "8e7601a34",
     "residency_result_sha256": "5a1d2b8b821af27ef6e9ea0263ff2a29dd7dc36861253fe3f95ada4ba266abaf",
-    "stage": "running",
+    "stage": "closed",
     "source_commit": "a2b7e91cd8a4fc15d154c76a2ef86e5ba7b33fbb",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -801142,6 +801142,163 @@
         "passed": true,
         "arm": "retain",
         "prefix_prepare_s": 16.008
+      },
+      {
+        "index": 1,
+        "read": 118785,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": false,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/build/strata",
+          "sha256": "9e1ea5eca603386aaa316614a2e8ba8a62289aa8bc23def99e962845ed02fdf2",
+          "bytes": 26786472
+        },
+        "native_source_commit": "14b18afd7c8dcb4390aa0bdb59470c8392eac3c6",
+        "native_identity": {
+          "pid": 4032815,
+          "start_ticks": 429354562,
+          "sid": 4032755
+        },
+        "host_memory": [
+          {
+            "samples": 258,
+            "start_available": 15064899584,
+            "end_available": 36583530496,
+            "min_available": 14429175808,
+            "min_available_offset_ns": 1001236285,
+            "min_swap_free": 28672,
+            "maxima": {
+              "VmRSS": 76868706304,
+              "RssAnon": 76753231872,
+              "RssFile": 115785728,
+              "VmSwap": 0
+            },
+            "swap_pages": {
+              "pswpin": 245,
+              "pswpout": 0
+            },
+            "prefix_start": {
+              "size_bytes": 21474836480,
+              "rss_bytes": 21474836480,
+              "swap_bytes": 0
+            },
+            "prefix_end": null
+          },
+          {
+            "samples": 252,
+            "start_available": 36594839552,
+            "end_available": 36519620608,
+            "min_available": 35979018240,
+            "min_available_offset_ns": 1001101870,
+            "min_swap_free": 929792,
+            "maxima": {
+              "VmRSS": 55369601024,
+              "RssAnon": 55253815296,
+              "RssFile": 115785728,
+              "VmSwap": 0
+            },
+            "swap_pages": {
+              "pswpin": 26,
+              "pswpout": 0
+            },
+            "prefix_start": null,
+            "prefix_end": null
+          }
+        ],
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 4032815,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              12,
+              17
+            ],
+            "bank_upload_bytes": 49896832000,
+            "prefix_reader": {
+              "bytes": 21474836480,
+              "resident_reads": 159954,
+              "resident_row_bytes": 127217700,
+              "direct_reads": 55662,
+              "direct_bytes": 4941164544
+            },
+            "released": true
+          },
+          {
+            "request_work": [
+              118785,
+              0,
+              118785,
+              24,
+              16,
+              18
+            ],
+            "bank_upload_bytes": 49898444800,
+            "prefix_reader": null,
+            "released": false
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 125496.3,
+            "prompt_tps": 946.5,
+            "ttft_s": 125.819,
+            "total_s": 128.227,
+            "generated_tokens": 24,
+            "request_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+            "drafts_offered": 17,
+            "drafts_accepted": 12,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 123044.6,
+            "prompt_tps": 965.4,
+            "ttft_s": 123.28,
+            "total_s": 125.31,
+            "generated_tokens": 24,
+            "request_sha256": "fe36c44e5fd159a084612f94685c54a2c1ffef31dbc1a613f62732a779fb4608",
+            "drafts_offered": 18,
+            "drafts_accepted": 16,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 123044.6,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "release",
+        "prefix_prepare_s": 14.595
       }
     ],
     "budgets": {
@@ -801193,6 +801350,14 @@
         "passed": true
       }
     ],
+    "decision": {
+      "handoff_verified": true,
+      "later_direct_reader_verified": true,
+      "matched_first_reader_work": true,
+      "prefix_bytes": 21474836480,
+      "qualified_sustained_speed": false,
+      "adopted": false
+    },
     "source_inputs": {
       "files": 842,
       "sha256": "2badc73ebfb1c409876773400590dba2a0f5daf8c2f3b0e035934fdabf4cdff7"
