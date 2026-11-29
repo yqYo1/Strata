@@ -36,10 +36,20 @@ def archived_v2_reference():
             and speed["native_source_commit"] == row["native_source_commit"]
             and speed["native_build_sha256"] == identity and speed["binary"] == row["binaries"]["strata"]
             and speed["driver"] == row["driver"], "require the original measured V2 generation")
-    original, foundation = builder.original.verify_original(expected=row["foundation"])
-    require(foundation == row["foundation"] and original["external_inputs"] == row["external_inputs"]
-            and all(bank.sha(p) == h for p, h in row["build_tools"].items()),
+    original_path = builder.original.ROOT / "record.json"
+    require(bank.sha(original_path) == row["foundation"]["original_record_sha256"],
+            "the original dependency receipt changed")
+    original = bank.previous.read(original_path)
+    external = original["external_inputs"]
+    external_path = Path(external["path"])
+    require(external == row["external_inputs"] and bank.sha(external_path) == external["sha256"]
+            and all(bank.sha(p) == h for p, h in (original["toolchain"] | row["build_tools"]).items())
+            and all(bank.sha(p) == h for p, h in bank.previous.read(external_path).items()),
             "the retained compiler, dependencies or SDK changed")
+    for dep in original["dependencies"]:
+        root, files = Path(dep["root"]), dep["source_sha256"]
+        require(bank.stage.hashed(dict(v3.source.blobs(root, dep["revision"], files))) == files
+                and all(bank.sha(root / p) == h for p, h in files.items()), "the dependency checkout changed")
     return row, original, identity
 
 
