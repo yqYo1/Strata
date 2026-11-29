@@ -576,6 +576,52 @@ bool refill_blocking() {
 
 using Clock = std::chrono::steady_clock;
 
+#if defined(__linux__) && defined(STRATA_ENABLE_SYCL)
+bool prepare_prefill_ple_prefix(strata::kernels::PleTable* table, bool single_device_dflash2,
+                               strata::prefill::Strategy strategy, const char* entrypoint) {
+    const char* option = std::getenv("STRATA_SYCL_PREFILL_PLE_PREFIX_MIB");
+    if (!option) return true;
+
+    constexpr uint64_t max_mib = 20u << 10;
+    constexpr uint64_t reserve = 8ull << 30;
+    const std::string_view value(option);
+    uint64_t mib = 0;
+    const auto parsed = std::from_chars(value.data(), value.data() + value.size(), mib);
+    if (parsed.ec != std::errc{} || parsed.ptr != value.end() || mib > max_mib) {
+        std::fprintf(stderr, "strata %s: STRATA_SYCL_PREFILL_PLE_PREFIX_MIB must be 0..20480\n", entrypoint);
+        return false;
+    }
+    if (mib == 0) return true;
+
+    const char* window = std::getenv("STRATA_SYCL_PREFILL_PLE_RECORD_WINDOW");
+    const char* early = std::getenv("STRATA_SYCL_PREFILL_PLE_EARLY_READ");
+    const bool eligible = single_device_dflash2 && table &&
+        strategy == strata::prefill::Strategy::throughput &&
+        window && std::strcmp(window, "all") == 0 && early && std::strcmp(early, "1") == 0;
+    std::string prefix_error;
+    const auto t0 = Clock::now();
+    const auto admit = [](uint64_t remaining) {
+        using namespace strata::core;
+        return conversation_memory_admit(conversation_available_memory(), remaining, reserve);
+    };
+    bool prepared = false;
+    if (eligible) {
+        try {
+            prepared = table->prepare_prefill_record_prefix(mib << 20, admit, prefix_error);
+        } catch (const std::exception& failure) {
+            prefix_error = failure.what();
+        }
+    } else {
+        prefix_error = "requires single-device DFlash2 throughput with the early whole-request record reader";
+    }
+    const auto elapsed = std::chrono::duration<double>(Clock::now() - t0).count();
+    std::fprintf(stderr, "strata %s: prefill PLE prefix requested_mib=%llu prepared=%d "
+                         "prepare_s=%.3f detail=%s\n",
+                 entrypoint, (unsigned long long)mib, int(prepared), elapsed, prefix_error.c_str());
+    return true;
+}
+#endif
+
 // Opt-in diagnostic: fail a second refill record through the real compatibility
 // API, after the caller has already queued its copies. The old event remains
 // intact, exercising the stale-event error path without faulting the device.
@@ -6154,44 +6200,8 @@ int main(int argc, char** argv) {
             }
         }
 #if defined(__linux__) && defined(STRATA_ENABLE_SYCL)
-        if (const char* option = std::getenv("STRATA_SYCL_PREFILL_PLE_PREFIX_MIB")) {
-            constexpr uint64_t max_mib = 20u << 10;
-            constexpr uint64_t reserve = 8ull << 30;
-            const std::string_view value(option);
-            uint64_t mib = 0;
-            const auto parsed = std::from_chars(value.data(), value.data() + value.size(), mib);
-            if (parsed.ec != std::errc{} || parsed.ptr != value.end() || mib > max_mib) {
-                std::fputs("strata serve: STRATA_SYCL_PREFILL_PLE_PREFIX_MIB must be 0..20480\n", stderr);
-                return 1;
-            }
-            if (mib != 0) {
-                const char* window = std::getenv("STRATA_SYCL_PREFILL_PLE_RECORD_WINDOW");
-                const char* early = std::getenv("STRATA_SYCL_PREFILL_PLE_EARLY_READ");
-                const bool eligible = use_df2 && n_stages == 1 && ss.ple.table &&
-                    o.prefill_strategy == strata::prefill::Strategy::throughput &&
-                    window && std::strcmp(window, "all") == 0 && early && std::strcmp(early, "1") == 0;
-                std::string prefix_error;
-                const auto t0 = Clock::now();
-                const auto admit = [](uint64_t remaining) {
-                    using namespace strata::core;
-                    return conversation_memory_admit(conversation_available_memory(), remaining, reserve);
-                };
-                bool prepared = false;
-                if (eligible) {
-                    try {
-                        prepared = ss.ple.table->prepare_prefill_record_prefix(mib << 20, admit, prefix_error);
-                    } catch (const std::exception& failure) {
-                        prefix_error = failure.what();
-                    }
-                } else {
-                    prefix_error = "requires single-device DFlash2 throughput with the early whole-request record reader";
-                }
-                const auto elapsed = std::chrono::duration<double>(Clock::now() - t0).count();
-                std::fprintf(stderr, "strata serve: prefill PLE prefix requested_mib=%llu prepared=%d "
-                                     "prepare_s=%.3f detail=%s\n",
-                             (unsigned long long)mib, int(prepared), elapsed, prefix_error.c_str());
-            }
-        }
+        if (!prepare_prefill_ple_prefix(ss.ple.table, use_df2 && n_stages == 1, o.prefill_strategy, "serve"))
+            return 1;
 #endif
         std::printf("READY %lld stop\n", (long long) o.max_context);   // "stop": this engine honours STOP
         std::fflush(stdout);
@@ -7653,6 +7663,11 @@ int main(int argc, char** argv) {
             return 1;
         }
         mem_mark("the standalone prompt buffers");
+#if defined(__linux__) && defined(STRATA_ENABLE_SYCL) && defined(STRATA_SYCL_FULL_CONTEXT_DIAGNOSTIC)
+        if (o.consume_prompt &&
+            !prepare_prefill_ple_prefix(ss.ple.table, use_df2 && split_devs.empty(), o.prefill_strategy, "generate"))
+            return 1;
+#endif
         if (!o.mtp.empty()) {
             if (!mtp.bind(wt, &native_head, nullptr, err)) {
                 std::fprintf(stderr, "strata generate: %s\n", err.c_str());

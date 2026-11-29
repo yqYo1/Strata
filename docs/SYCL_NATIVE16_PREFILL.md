@@ -12967,14 +12967,49 @@ relative filenames, sizes and SHA-256 values in compact JSON.
 | `dflash2-prefill-ple-prefix-trace-v1` | `taps` | 9 | 2,446,472 | `0e1d7387fa6ba758a1d7a881d2d082c1c44938215b0f0c02bef69adf709db240` |
 
 Exercise the low-headroom release without allocating pressure on the
-workstation: for the separate RESTORE diagnostic, use the existing
-conversation RAM floor between the measured with-prefix and without-prefix
-headroom. Confirm actual release before capture and reuse the original
-direct reader after restoring. The normal text protocol reserves output
-room; use the physical-context diagnostic to exercise the final slot.
-Its standalone entrypoint must explicitly exercise the candidate's
-preparation and fallback before it can qualify co-residency at full
-context. Preserve the earlier stock-capacity proof as a separate result.
+workstation. Use `bench/dflash2_prefill_ple_prefix_restore.py` after both
+full-context arms close. Set the existing conversation RAM floor to 24 GiB
+for both server processes. The sealed observations put available RAM at
+13.19–13.37 GiB at the prefix request ends and at least 30.57 GiB with
+direct I/O in the sampled windows. Require an actual release during the
+first conversation park before snapshot publication. Then restore the
+parked context from RAM and verify the original whole-request direct
+reader on the fresh suffix and matched KV and state. The normal text
+protocol reserves output room. Use the standalone diagnostic for the
+physical final slot.
+
+The direct control passes on V3 with the 24 GiB floor. It restores all
+16,385 tokens from RAM, with 232,840,704 target KV bytes across 12 layers,
+then reads 118,785 fresh tokens in the mode-16 whole-request I/O path.
+The owner closes normally and records no fresh Xe fault. Use this exact
+control for the prefix-release comparison.
+
+The matched V3 prefix arm prepares 20 GiB in 14.192 seconds. The host
+headroom check releases it during the first park, before the snapshot is
+published. After a 33-token intervening conversation, the server restores
+16,385 tokens from RAM and reads 118,785 fresh tokens in a 15-chunk
+mode-16 direct-I/O window. Output IDs, state hashes, the RAM snapshot
+and the suffix KV counters agree with the direct control. Both owners
+exit normally with verified assets and no fresh Xe fault. These results
+qualify the tested release, restore and physical-context cases for V3.
+
+Keep `dflash2-prefill-ple-prefix-restore-v1/record.json` for successor
+admission. Its SHA-256 is
+`9e6185f5ec9df2621439cfc4745cef686e5c4826f92870c8aab585bf13039e32`.
+The compact comparison is recoverable at `fc88fa0b3`. Retire that state
+directory's closed `host`, `direct` and `prefix-release` captures after
+matching the sealed record to Git. The 117 files total 24,992,362 bytes.
+The sorted path, size and SHA-256 inventory digest is
+`fa085113df0dc3af67ee2ba64f07d136d44e444600415db1e0af493c649c3b05`.
+
+Next, repeat the clean 118,785-token comparison on V3 with the ordinary
+conversation RAM floor. Match both V2 timing arms, separate first and
+subsequent requests, and compare client TTFT and launch-to-first-output
+separately. The V3 context and RESTORE tests do not supply speed samples.
+Keep V2 as the measured comparator and the stock whole-window build as
+the fallback until those comparisons close. Check agent sessions and
+thinking-enabled sustained DFlash2 decode with strong and weak observed
+draft acceptance before adopting the V3 throughput route.
 
 The projected generator at `afd9ea961` admits `--consume-prompt` only
 with the one-shot token-file path. The current prefix preparation runs
@@ -12985,6 +13020,75 @@ its normal model and prefill scratch setup. Keep the pinned
 fixture is expected to select mode 2, so verify the prepared mapping
 and its retention or release separately from the mode-16 mixed-read
 speed check.
+
+Keep the extracted preparation call before server readiness and invoke it
+from the standalone diagnostic after normal prompt-scratch initialization,
+with `--consume-prompt` as the entry gate. The successor projection changes
+only `src/program/generate.cpp` from the measured V2 source at `a5af7bf61`.
+Run `bench/dflash2_prefill_ple_prefix_context_build.py` through its owned
+`prepare`, `configure` and `compile` stages. Rebuild the original
+translation-unit set with the same compiler, dependency inputs and runtime
+settings. Keep the stock fallback and V2 measured reference through the
+successor build and its matched checks, then review the three generations
+before starting another build.
+
+The V3 generation rebuilt 139 objects and linked all 11 targets with zero
+uncovered inputs. No objects were reused from the timed generation. Its
+standalone diagnostic SHA-256 is
+`469bc750fdeccdead532fda9efc6580bf3f7e41be8feb5632b335abfc2702337`.
+The same-build DFlash2 tap fixture passes all 16 traced cases, closes
+normally and records no fresh Xe fault.
+
+The first physical-context controller at `fd775c175` runs the small traced
+DFlash2 check, same-build host bounds, original mode-10 short handoff and
+two 262,144-token cases. The two full-context cases vary only the RAM
+prefix selector.
+Match the mode-2 route, actual KV work, checked final slot, zero output and
+normal teardown. Check the live mapping after host admission at mode-2
+prefill entry. Require zero prefix swap when the mapping is retained, or
+the recorded release and no mapping when the host headroom guard drops it.
+Keep the pressure-release RESTORE test separate.
+
+The successor's host bounds and KV byte-order checks pass. The 16,385-input
+standalone control takes mode 10, matches all four reference output IDs
+and exits normally with no fresh Xe fault. Advance to the paired mode-2
+final-slot checks using the identical 262,144-token input.
+
+The direct full-context control processes 262,143 batch rows in mode 2,
+with 122,880 GPU rows and 139,263 host rows. It consumes the final slot,
+emits zero tokens and passes the full per-layer KV check and normal
+teardown with no fresh Xe fault.
+
+The first enabled full-context process exits zero with no fresh Xe fault.
+The controller fails on the historical reference key `full-prefix`.
+Replay of the captured stdout and stderr reproduces the exception. Keep
+that failed receipt and re-run only the enabled arm in a new campaign
+after matching the already validated controls to the frozen workload and
+build. Use the historical full-copy case for reference lookup and keep the
+enabled arm's live memory witness in the owned process receipt. Run
+`bench/dflash2_prefill_ple_prefix_context.py` with `prepare` and then
+`full-prefix`, committing the new control-matching receipt before launch.
+
+The corrected campaign closes with both final-slot cases verified on V3.
+The enabled arm prepares the prefix in 14.406 seconds. At mode-2 entry
+its read-only mapping has 20 GiB of RSS and zero swap. Both cases process
+262,143 batch rows and consume the final input slot with zero output.
+GPU and host rows, the per-layer KV ledger, 1,632 mirror calls and
+3,321,876,096 requested D2H bytes match. The enabled owner closes normally,
+has no fresh Xe fault and matches all final model asset hashes. Advance
+to the separate conversation-floor RESTORE check.
+
+Retire the closed physical and trace captures after matching the sealed
+receipts to `4a06ba47c`. Retain each `record.json`, including the original
+lookup failure. RESTORE uses the sealed physical result. The committed
+controller reconstructs the token files. Hashes cover sorted relative
+file paths, byte counts and SHA-256 values.
+
+| State directory | Retired paths | Files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-prefill-ple-prefix-physical-trace-v1` | `taps` | 9 | 2,445,258 | `32e02620fd7f55d1085dd7941db7d669e5a6e8a6925941404ee2fc45f685ce01` |
+| `dflash2-prefill-ple-prefix-physical-v1` | `host`, `short-copy`, `full-copy`, `full-prefix`, `tokens-short.txt`, `tokens-full.txt` | 175 | 39,150,583 | `87e085d6456f37e491dec745ab11ded824ad7413c0e8b2b16e3f68d996224b68` |
+| `dflash2-prefill-ple-prefix-physical-v2` | `host`, `short-copy`, `full-copy`, `full-prefix`, `tokens-short.txt`, `tokens-full.txt` | 58 | 13,945,875 | `63c016dbb03b24627232428020bbef6770db3632f4bba6eb667f1961a8160fd8` |
 
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory

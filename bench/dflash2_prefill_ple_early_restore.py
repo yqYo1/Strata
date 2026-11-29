@@ -100,7 +100,7 @@ def inspect(peer, log, pid, name, requests, row):
 
 def experiment(*, key=KEY, root=ROOT, order=ORDER, plan=PLAN, physical_key=capacity.KEY,
                selector=capacity.SELECTOR, prerequisites=None, launch_environment=environment,
-               inspect_result=inspect, extra_sources=()):
+               inspect_result=inspect, extra_sources=(), launch_command=None):
     require(len(order) == 3 and order[0] == 'host', 'require one host check and two restore arms')
     peer = basis.core.source.device.load_module('early_ple_live_peer', original.restore.__file__)
     peer.workloads = workloads
@@ -127,7 +127,8 @@ def experiment(*, key=KEY, root=ROOT, order=ORDER, plan=PLAN, physical_key=capac
                   'environment_template', 'binary', 'native_source_commit', 'native_build_sha256',
                   'selected_arm', 'ordinary_control', 'python_selected', 'dflash2_assets')
         row = {k: baseline[k] for k in fields}
-        command = peer.argv(dict(row, configuration=dict(row['configuration'], args=baseline['validated_dflash2_args'])))
+        launch = dict(row, configuration=dict(row['configuration'], args=baseline['validated_dflash2_args']))
+        command = peer.argv(launch) if launch_command is None else launch_command(peer, launch)
         request_plan = peer.input_plan(False)
         require(all(p['prompt'] + p['max_new'] + 8 <= 262144 for p in request_plan), 'restore input exceeds context')
         cases = [dict(name=name, root=str(root / name), near=False, requests=request_plan, command=command)
@@ -185,6 +186,8 @@ def experiment(*, key=KEY, root=ROOT, order=ORDER, plan=PLAN, physical_key=capac
                 case = next(c for c in row['plans'] if c['name'] == name)
                 cmd, env = case['command'], launch_environment(row, case)
                 require(bank.signature(env) == case['environment_sha256'], 'the pre-exec runtime changed')
+                floor = cmd[cmd.index('--conversation-cache-min-free-mib') + 1]
+                peer.INFO = dict(peer.INFO, conversation_cache_min_free_mib=floor)
                 limits = dict(wall=1800, cpu=18000, rss_cap=104 << 30, text_cap=16 << 20,
                               file_cap=32 << 20, total_cap=256 << 20)
 
