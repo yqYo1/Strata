@@ -808595,9 +808595,9 @@
       "aa3aa0c683262fffb62d25854f9a4a7ef0f0d93f45de5d59a6df18e27261806f",
       "50cce04c80445156d99219805419517c3886ecbd06cdfde6b09580832e18af81"
     ],
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "5efc4bd28d61ccb17150b37dc7692ed1db5d9640",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -808864,6 +808864,16 @@
       "decision": "In each workload require at least two TG wins and a paired geometric mean above one, median paired prompt and TTFT ratios at most one, and fewer CPU jobs per lookup in the median pair. Keep the generated counts and draft classes as observed.",
       "limits": "A passed screen advances only to a comparison with the production KV and expert layout. Agent sessions, task quality and a confirmed weak-draft workload remain separate."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 867,
       "sha256": "17d590c572075091014157e61a1ae3186fc19d918f7461479c506a09e435e06c"
