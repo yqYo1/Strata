@@ -13026,6 +13026,14 @@ with 122,880 GPU rows and 139,263 host rows. It consumes the final slot,
 emits zero tokens and passes the full per-layer KV check and normal
 teardown with no fresh Xe fault.
 
+The first enabled full-context process exits zero with no fresh Xe fault.
+The controller fails on the historical reference key `full-prefix`.
+Replay of the captured stdout and stderr reproduces the exception. Keep
+that failed receipt and re-run only the enabled arm in a new campaign
+after matching the already validated controls to the frozen workload and
+build. Use the historical full-copy case for reference lookup and keep the
+enabled arm's live memory witness in the owned process receipt.
+
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory
 `dflash2-prefill-ple-staging-budget-v1/0` (71 files, 12,517,821 bytes,

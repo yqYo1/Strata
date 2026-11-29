@@ -795036,7 +795036,7 @@
         "environment_sha256": "7fb6d7f8a90e03dced9e2dc9e01fbd8393c3ae6bb0b8d5770590b0fab0163fc7"
       }
     ],
-    "stage": "running",
+    "stage": "failed",
     "outcomes": {
       "host": {
         "complete": true,
@@ -795188,6 +795188,28 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "full-prefix": {
+        "complete": false,
+        "GPU_executed": false,
+        "host_probe_accepted": false,
+        "native_execution_attempted": true,
+        "native_exit_code": 0,
+        "stdout_sha256": "43946fe2391df3dde1bb13a8fb855f3ab135f53fa691524c10e09bfc9ee2c2f2",
+        "stderr_sha256": "f95c7000d79c81d9d9de516147440688cbe45730a93760bf2316b0ad481b7fb3",
+        "error": "KeyError('full-prefix')",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
       }
     },
     "complete": false,
