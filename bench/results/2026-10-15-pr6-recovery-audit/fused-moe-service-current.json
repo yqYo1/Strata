@@ -794390,13 +794390,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "complete": false,
     "passed": false,
     "ownership_closed": true,
     "scope": "Rebuild the V2 timed engine with the physical diagnostic call.",
     "retention": "Keep V3, measured V2 and the whole-window fallback through the successor checks. Review at the first failed gate or their comparison closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-native-v3/build/CMakeCache.txt": "50f40a0c2966833cdc738fab062db3741d0435ce672493a8dbef5ed799914327",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-native-v3/build/build.ninja": "04d11b4c1c78be66e7237d667eec5b20d9c6ea6252196b463671538cb5edec06",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-native-v3/build/compile_commands.json": "29898158da7fecbe5546737e40af8489bbed89f7346c04e0f4bb4201464ee319",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-native-v3/build/CMakeFiles/rules.ninja": "6fd42394807e61f41b9b2844dac8c34145bcc1dc6e10197e76461c944015eb32"
+    },
     "controller_sources": {
       "files": 543,
       "sha256": "739eb3dd2d68b9893f5ba06dffdf4bd4660a4c68be399b5b6a4c4d90455f8ea2"
