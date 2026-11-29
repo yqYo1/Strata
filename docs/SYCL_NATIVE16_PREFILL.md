@@ -12925,9 +12925,10 @@ off the host-memory and mapping observers on both arms. Require both first
 prefill and client TTFT to improve in at least two pairs and their median
 ratios to fall below one. Check that the two subsequent median ratios are
 at most one. Report the 1000 tok/s crossing for each request separately.
-Measure benchmark-process launch to the first nonempty output using the
-client monotonic clock. This interval includes setup, request preparation,
-model loading and prefix preparation. Record it separately from client TTFT.
+Measure benchmark-process launch to the first nonempty output of the first
+timed long request using the client monotonic clock. This interval includes
+model loading, prefix preparation, the benchmark's short warm-up and prompt
+preparation. Record it separately from client TTFT.
 
 Exercise the low-headroom release without allocating pressure on the
 workstation: for the separate RESTORE diagnostic, use the existing
