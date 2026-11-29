@@ -12930,6 +12930,15 @@ timed long request using the client monotonic clock. This interval includes
 model loading, prefix preparation, the benchmark's short warm-up and prompt
 preparation. Record it separately from client TTFT.
 
+The first clean pair completes both timed requests per process with equal
+input, mode-16 work and upload totals. Both owners close normally with no
+fresh Xe fault. The direct and prefix arms respectively reach 826.3 and
+913.2 tok/s first, then 958.5 and 950.6 tok/s on the second request. First
+client TTFT falls from 144.080 to 130.397 seconds. Launch to the first long
+output increases from 238.070 to 239.412 seconds, with 21.153 seconds spent
+preparing the prefix. The second client TTFT rises from 124.151 to 125.183
+seconds. Retain these samples for the predeclared three-pair decision.
+
 Exercise the low-headroom release without allocating pressure on the
 workstation: for the separate RESTORE diagnostic, use the existing
 conversation RAM floor between the measured with-prefix and without-prefix
