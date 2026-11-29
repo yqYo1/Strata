@@ -1,5 +1,6 @@
 """Build the decode-handoff candidate from the measured V3 projection."""
 
+import fcntl
 from pathlib import Path
 import sys
 
@@ -16,6 +17,8 @@ ROOT = bank.B / KEY.replace("_", "-")
 TREE = ROOT / "source"
 HOST_KEY = "dflash2_prefill_ple_prefix_release_host_v1"
 HOST_ROOT = ROOT / "host-fixture"
+TRACE_KEY = "dflash2_prefill_ple_prefix_release_trace_v1"
+TRACE_ROOT = bank.B / TRACE_KEY.replace("_", "-")
 SOURCE = "14b18afd7c8dcb4390aa0bdb59470c8392eac3c6"
 CONTINUATION_COMMIT = "1b1b7e876"
 CONTINUATION_SHA = "5e31c2c0605c2e6f19deaffd25710e68b57f78a491047f2b4fe71e32c3424711"
@@ -69,6 +72,7 @@ def inputs(revision):
             and recipe["targets"] == v3.prefix.early.base_build.primary.TARGETS,
             "relocate only the measured V3 configure recipe")
     fields = {key: base[key] for key in ("foundation", "external_inputs", "build_tools", "driver")}
+    toolchain = original["toolchain"] | base["build_tools"]
     fields.update(source_commit=revision, native_base_commit=v3.SOURCE, native_source_commit=SOURCE,
                   overlay_commit=SOURCE, overlays={p: hashes[p] for p in OVERLAYS},
                   source_files=hashes, controller_sources=controls, base_binary=base["binaries"]["strata"],
@@ -76,7 +80,7 @@ def inputs(revision):
                   object_paths_sha256=bank.signature(v3.prefix.object_paths(base, v3.ROOT)),
                   recipe=dict(configure=configure, targets=recipe["targets"],
                               environment={k: v.replace(previous, current) for k, v in recipe["environment"].items()}),
-                  host_fixture_recipe=host_controller().host_recipe(configure, base["build_tools"], hashes))
+                  host_fixture_recipe=host_controller().host_recipe(configure, toolchain, hashes))
     return fields, payload, original, base
 
 
@@ -118,10 +122,33 @@ def context():
     return ctx
 
 
+def trace(action):
+    fixtures = timing.load("ple_release_trace", timing.fixtures.__file__)
+    fixtures.KEY, fixtures.ROOT, fixtures.THIS, fixtures.ORDER = TRACE_KEY, TRACE_ROOT, THIS, ("taps",)
+
+    def checked_build():
+        native = bank.previous.read(ROOT / "record.json")
+        require(timing.wait.retained.closed(native, "built"), "finish the coherent release build")
+        context().check(native)
+        host_controller().checked_host(native)
+        return native, timing.stock_reference()["native_validation_probe"]
+
+    fixtures.build = checked_build
+    with (bank.B / "owned-v0141-measurement.lock").open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        builder.guards.no_model_owners([])
+        if action == "trace-prepare":
+            fixtures.prepare()
+        else:
+            fixtures.execute("taps")
+
+
 if __name__ == "__main__":
     (action,) = sys.argv[1:]
     require(sys.executable == bank.basis.reference.model.PYTHON, "use the pinned build interpreter")
     if action == "host":
         host_controller().host_fixture()
+    elif action in ("trace-prepare", "trace"):
+        trace(action)
     else:
         context().main(action)
