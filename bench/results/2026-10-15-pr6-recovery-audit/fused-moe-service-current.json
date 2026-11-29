@@ -791970,13 +791970,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "complete": false,
     "passed": false,
     "ownership_closed": true,
     "scope": "Rebuild the measured engine with bounded PLE prefix admission.",
     "retention": "Keep the stock engine and this candidate through the same-build route checks and the named 118785-token comparison.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-native-v1/build/CMakeCache.txt": "be3e76f2b3b350c3af64a2c2304199cb81ee3263fb35b0981be8fc52c2cb56a4",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-native-v1/build/build.ninja": "230ed4c506d8f1cff6f749c9c7266e2a17ca8b6454c2b91759e499c9dec14b51",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-native-v1/build/compile_commands.json": "42e59fd0bdcf3df783374617c17eacf89e287a01cc241f6e8058a9d4637ffcb5",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-native-v1/build/CMakeFiles/rules.ninja": "5d9b3cd71ac7306a6caba82d51ee8878fbc123d2f33126fe73a2c72f715d4358"
+    },
     "controller_sources": {
       "files": 539,
       "sha256": "010c9304c0e1fd27adf9db400eb43efa7a44298db6c8386d5bb24c6f39152656"
