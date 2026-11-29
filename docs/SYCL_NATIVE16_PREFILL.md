@@ -12501,6 +12501,12 @@ The two first observed requests each ask for 215,616 reads and 16.837 GB.
 Their caller exposure is 17.228 and 41.114 seconds, with zero publisher
 slot wait in both. Keep these as observations and retain stock publication.
 The producer split fails its eligibility criterion in both first requests.
+After publishing the decision in PR 259, all 1,333 project source inputs,
+the compiler/link ledger and 11 executable hashes matched the original
+Git-bound build. The 1,939 verified files totaling 300,294,748 bytes were
+retired across `dflash2-prefill-ple-slot-wait-{native-v1,v1,parity-v1,stop-v1}`.
+Small receipts remain for provenance and replay admission. The retained
+whole-request stock engine matched before and after cleanup.
 
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
@@ -12572,6 +12578,22 @@ time and RAM alongside any in-request savings. Keep this as a host screen
 before testing a prefill-only source in the model.
 Executable SHA-256 `896fde1c61c7af4fd4b91e1233f3235cf782d47ed38e2ca9e0918685d1e0b2d6`.
 Capture SHA-256 `6215bb648fc2755d1bc9f5bcda2ea641bf3d9061cdc41a658a647d8ea2373832`.
+
+Run the mapping screen with `--compare-mapping BUILD_RECORD` in the order
+direct, mapped, mapped, direct. Use the same executable, token digest,
+plan and actual output parity on all four processes. DirectFile keeps 16
+workers. The mapping copies the same row fragments and reports the file's
+4 KiB resident pages before and after each gather. Measure mapping setup,
+gather wall and CPU time, memory availability and shared storage counters.
+Leave cache state as found. Admit mapping only with available memory for
+the file and an additional 8 GiB before the child, without starting the
+model. Retain the 150-second per-child deadline. Consider the candidate
+for a phase-local model comparison only if both pairs improve first chunk
+and full completion and both mapped results match the DirectFile payload.
+Label a request with more than five percent resident pages as partially
+resident. A warmed result can motivate reuse. First-use improvement needs
+an isolated low-residency result and a startup-inclusive model test under
+its real memory budget.
 
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage

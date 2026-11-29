@@ -29,6 +29,7 @@ TOKENIZER_NAMES = {"vocab.json", "merges.txt", "token_type.json", "tokenizer.jso
 WORKLOAD = "native_gdn_20261018"
 STORAGE_WORKERS = (16, 32, 32, 16)
 STORAGE_TIMEOUT = 150
+MAPPING_ORDER = ("direct", "mapped", "mapped", "direct")
 
 
 def digest(data):
@@ -137,27 +138,52 @@ def counter_delta(before):
     return delta
 
 
-def compare_storage(command, tokens, chunks, expected_file, assets, recipe):
+def available_ram():
+    line, = [line for line in Path("/proc/meminfo").read_text().splitlines()
+             if line.startswith("MemAvailable:")]
+    _, kib, unit = line.split()
+    if unit != "kB":
+        raise ValueError("unexpected RAM counter units")
+    return int(kib) * 1024
+
+
+def compare_storage(command, tokens, chunks, expected_file, assets, recipe, compare_mapping):
     geometry = storage_geometry({"model_assets": assets})
     file = Path(expected_file["realpath"])
     requests = sum(row[1] for row in chunks)
     requested = sum(row[2] for row in chunks)
     order = [row[0] for row in chunks]
+    arms = [(16, method) for method in MAPPING_ORDER] if compare_mapping else [
+        (workers, "direct") for workers in STORAGE_WORKERS]
     samples = []
-    for workers in STORAGE_WORKERS:
+    for workers, method in arms:
         if identity(file) != expected_file or digest(Path(command[0]).read_bytes()) != recipe["helper_sha256"]:
             raise ValueError("a replay input changed before execution")
+        available_before = available_ram()
+        if method == "mapped" and available_before < expected_file["bytes"] + (8 << 30):
+            raise ValueError("the mapped file exceeds the available RAM budget")
         before_idle = storage_counters()
         idle_start = time.monotonic_ns()
         time.sleep(1)
         idle = dict(ns=time.monotonic_ns() - idle_start, counters=counter_delta(before_idle))
         before = storage_counters()
         start = time.monotonic_ns()
-        out = subprocess.check_output([*command, str(file)], input=tokens, text=True, timeout=STORAGE_TIMEOUT,
+        extra = [method] if method == "mapped" else []
+        out = subprocess.check_output([*command, str(file), *extra], input=tokens, text=True, timeout=STORAGE_TIMEOUT,
                                       env=dict(recipe["environment"], STRATA_IO_THREADS=str(workers)))
         window_ns = time.monotonic_ns() - start
         counters = counter_delta(before)
         measure, *ready = [line.split() for line in out.splitlines()]
+        residency = None
+        if method == "mapped":
+            marker, pages, first, last, setup = ready.pop()
+            total, before_pages, after_pages, setup_ns = map(int, (pages, first, last, setup))
+            if (marker != "residency" or total != (expected_file["bytes"] + 4095) // 4096
+                    or not 0 <= before_pages <= total or not 0 <= after_pages <= total
+                    or not 0 < setup_ns <= window_ns):
+                raise ValueError("invalid mapped residency observation")
+            residency = dict(page_bytes=4096, total_pages=total, before_pages=before_pages,
+                             after_pages=after_pages, open_ns=setup_ns)
         label, *values = measure
         issued, requested_bytes, returned, elapsed, user, system, caller_user, caller_sys, packed = map(int, values)
         times = [int(row[2]) for row in ready]
@@ -168,10 +194,13 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe):
                 or caller_user > user + 1000 or caller_sys > system + 1000
                 or identity(file) != expected_file):
             raise ValueError("inconsistent replay coverage, clocks or identity")
-        sample = dict(workers=workers, elapsed_ns=elapsed, ready_ns=times, user_us=user, system_us=system,
+        sample = dict(workers=workers, method=method, elapsed_ns=elapsed, ready_ns=times,
+                      user_us=user, system_us=system,
                       caller_user_us=caller_user, caller_sys_us=caller_sys, packed_fnv64=f"{packed:016x}",
-                      returned_bytes=returned, counter_window_ns=window_ns, counters=counters, preceding_idle=idle)
-        if samples and any(sample[key] != samples[0][key] for key in ("returned_bytes", "packed_fnv64")):
+                      returned_bytes=returned, counter_window_ns=window_ns, counters=counters, preceding_idle=idle,
+                      mem_available_before=available_before, mem_available_after=available_ram(), residency=residency)
+        if samples and (sample["packed_fnv64"] != samples[0]["packed_fnv64"] or any(
+                prior["method"] == method and prior["returned_bytes"] != returned for prior in samples)):
             raise ValueError("matched storage arms returned different data")
         samples.append(sample)
     return dict(geometry=geometry, requested_bytes=requested, issued=requests, samples=samples)
@@ -182,8 +211,11 @@ def main():
     parser.add_argument("measurement_commit", help="full commit holding the observed PLE timing record")
     parser.add_argument("measurement_record", type=Path, help="original measurement receipt holding asset identities")
     parser.add_argument("helper", type=Path, help="built ple_replay_spans executable")
-    parser.add_argument("--compare-storage", type=Path, metavar="BUILD_RECORD",
-                        help="run the four-process storage comparison with the pinned helper")
+    arms = parser.add_mutually_exclusive_group()
+    arms.add_argument("--compare-storage", type=Path, metavar="BUILD_RECORD",
+                      help="compare 16 and 32 DirectFile workers in four processes")
+    arms.add_argument("--compare-mapping", type=Path, metavar="BUILD_RECORD",
+                      help="compare direct I/O with the read-only mapping in four processes")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", args.measurement_commit):
         parser.error("a full immutable measurement commit is required")
@@ -215,8 +247,9 @@ def main():
     helper_sha = digest(helper.read_bytes())
     ids = request_tokens(assets, corpus, read, sample["request_sha256"])
     command, tokens = planner_input(helper, ids, gguf.data_start + tensor.offset, artifact["identity"]["bytes"])
-    if args.compare_storage:
-        recipe = verify_build(args.compare_storage, helper, helper_sha)
+    build_record = args.compare_storage or args.compare_mapping
+    if build_record:
+        recipe = verify_build(build_record, helper, helper_sha)
     chunks, spans = sampled_spans(command, tokens, (len(ids) - 2) // 8192 + 1, artifact["identity"]["bytes"])
     if identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha:
         raise ValueError("file identity changed during planning")
@@ -230,12 +263,13 @@ def main():
         scope="Production record planner with the measured tokens and an empty PLE row cache.",
         chunk_fields=["chunk", "read_jobs", "requested_bytes"], chunks=chunks,
         span_fields=["chunk", "offset", "length", "required_bytes"], spans=spans)
-    if args.compare_storage:
+    if build_record:
         if (result["token_ids_sha256"] != "a57f02bcbadbb47e996de7f24d481d628ea76876d1c30175592c49da0ab6b566"
                 or len(chunks) != 15 or sum(row[1] for row in chunks) != 215633
                 or sum(row[2] for row in chunks) != 16846680064):
             raise ValueError("the storage comparison requires the previously validated 118785-token plan")
-        result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe)
+        result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe,
+                                            compare_mapping=bool(args.compare_mapping))
     print(json.dumps(result))
 
 
