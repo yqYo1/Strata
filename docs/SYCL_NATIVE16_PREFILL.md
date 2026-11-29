@@ -11750,6 +11750,17 @@ both real long-prefill handoffs, actual decode work and each workload's
 observed draft acceptance. Agent-session evidence, weak-case qualification
 if the prose samples exceed the band, and candidate adoption remain open.
 
+The source audit at `968e71988` finds ten production calls to the BF16
+prefix unit, all in the typed prefill dispatch. The decode verifier uses
+`qsa_block_scores`, `qsa_block_topk`, KV resolution and
+`qsa_decode_attn_batch`. The checked build recipe keeps the other translation
+commands identical. The source audit establishes which kernels changed. The
+paired runs measure the serving effect across both phases. If a repeated decode
+loss remains, bracket the existing request-scoped decode clocks with clean
+controls at matched work before choosing a service or handoff change.
+[Prefill dispatch](https://github.com/yqYo1/Strata/blob/968e71988953dca3d98037d3b3fec9f903bdfd6f/src/prefill/prefill.cpp#L3410)
+· [Verifier dispatch](https://github.com/yqYo1/Strata/blob/968e71988953dca3d98037d3b3fec9f903bdfd6f/src/core/verify.cpp#L1261).
+
 The closed timing campaign's `dflash2-qsa-prefix-aot-speed-v2/{host,0,1,2,3,4,5}`
 was retired after matching each child result and exit to the pushed evidence.
 Removed 430 files and 75,124,590 bytes under the measurement lock.
