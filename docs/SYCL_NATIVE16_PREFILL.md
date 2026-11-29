@@ -11732,7 +11732,23 @@ standalone 16,385-input case matches all four fixture output IDs. The
 139,263 in RAM. It consumes the final slot with zero outputs and passes
 commit wait, refill drain and all 15 asset hashes. Both model processes
 close normally with zero fresh Xe faults. The compact result is
-`dflash2_qsa_prefix_aot_physical_v1`. Live RESTORE is the next check.
+`dflash2_qsa_prefix_aot_physical_v1`.
+
+Live RESTORE passes on the same serving build. Each case parks a prefix,
+runs a separate 33-token conversation, restores the prefix from RAM and
+appends 8,209 fresh tokens. The 32,769- and 253,919-token prefixes reach
+40,978 and 262,128 tokens and match the reference state and output checks.
+The near-capacity case verifies 3,607,695,360 bytes of target KV across 12
+layers and 118,069,304 bytes of running state. Both owners exit normally
+with zero fresh Xe faults, and all 15 final asset hashes match. The compact
+result is `dflash2_qsa_prefix_aot_live_restore_v1`.
+
+The [sustained generation comparison](../bench/dflash2_qsa_prefix_aot_continuation.py)
+uses both checked binaries, with three counterbalanced pairs of independent
+processes on the existing thinking-enabled 96K code and prose inputs. Check
+both real long-prefill handoffs, actual decode work and each workload's
+observed draft acceptance. Agent-session evidence, weak-case qualification
+if the prose samples exceed the band, and candidate adoption remain open.
 
 The closed timing campaign's `dflash2-qsa-prefix-aot-speed-v2/{host,0,1,2,3,4,5}`
 was retired after matching each child result and exit to the pushed evidence.
