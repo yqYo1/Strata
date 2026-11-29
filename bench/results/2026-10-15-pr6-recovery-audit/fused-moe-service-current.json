@@ -800283,13 +800283,19 @@
         "include/strata/platform/direct_file.hpp": "adf5812d0c10c2f63f8935b176d5d938e4c1520170b670eb19a58af1af6f19c9"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "complete": false,
     "passed": false,
     "ownership_closed": true,
     "scope": "Release a consumed 20 GiB PLE mapping at the decode handoff.",
     "retention": "Keep V3 and the stock fallback through the same-build host and model admission. Review their consumers at comparison closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/build/CMakeCache.txt": "924a1601c2dddc8b3c4f863c3c9be38336c10ae05726e03167976eb8aba43e84",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/build/build.ninja": "3da1296675148bc2a19582597ea5f9d5c5e347e56ed727b1d856f6e1be751045",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/build/compile_commands.json": "7ee9d6a83f0f24a19ff2fa948169c45b06e43af647be6152f278876ef12f514d",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-prefix-release-native-v1/build/CMakeFiles/rules.ninja": "5016b9d77dd074a32954c7e4df5259b326ca6c1e27793126061db9907a908423"
+    },
     "controller_sources": {
       "files": 546,
       "sha256": "a24a1eb6ded7cf356dd308c405e892dea264e3ff310a9fbafd87a5cd05d09c73"
