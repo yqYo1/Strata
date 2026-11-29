@@ -47,9 +47,12 @@ def inputs(revision, *, base=None):
             and wire == prior['plan']['cases']['copy']['wire'], 'recover the original request bytes')
     args = row['validated_dflash2_args']
     expected = prior['plan']['cases']['copy']['command'][2:]
-    rank = str(bank.P / 'data/expert-profile.bin')
-    require(args == [rank if arg == expected[expected.index('--expert-profile') + 1] else arg
-                     for arg in expected], 'native inference flags changed')
+    rank_index = expected.index('--expert-profile') + 1
+    require(len(args) == len(expected) and args[:rank_index] == expected[:rank_index]
+            and args[rank_index + 1:] == expected[rank_index + 1:], 'native inference flags changed')
+    rank = Path(args[rank_index])
+    require(rank.is_absolute() and bank.sha(rank) == bank.sha(bank.P / 'data/expert-profile.bin'),
+            'the recorded expert profile must match this worktree')
     command = [row['binary']['path'], '--serve', *args]
     sources = speed.experiment().pins(revision)
     for module in (sys.modules[__name__], curve, model, taps):
