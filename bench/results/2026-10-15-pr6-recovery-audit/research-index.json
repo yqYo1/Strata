@@ -43027,5 +43027,23 @@
     "consumer": "Use the lease and upload-retirement timing to decide whether decoupling publication can remove exposed waits. Add bounded queue-state measurements if needed, then verify state parity and repeat matched clean timing before adoption.",
     "schedulable_now": false,
     "retention": "Keep the reviewed report through the named attribution and scheduling decision."
+  },
+  "ple-pageable-table-readiness-20261129": {
+    "classification": "decision_support",
+    "source_revision": "2e4cd2ac9aa26e92af6be17b9c1356f3815731eb",
+    "native_source_revision": "be65a4811e953e3299dea61e802d09c59071f025",
+    "worker": "Orca gpt-6-luna medium",
+    "dispatch": "ctx_2e32ed5e0184",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/ple-pageable-table-readiness-20261129/report.md",
+    "report_sha256": "223dcfba4d38106e575716f02c577343cd7f9ba143f3f56efec38b69614b5393",
+    "report_bytes": 6583,
+    "reviewer": "native gpt-6-luna max",
+    "review_sha256": "68fd0c2a8d1bb25dd0956de3e90ab27e8073a6a51b000ead45aacb83239d0a3c",
+    "finding": "The existing ram fallback touches pageable PLE pages before engine readiness. Measure readiness, first request time and observed mapping residency separately.",
+    "correction": "Confirm the actual open flags. A restarted process does not prove cold file-cache state. Hold the existing shard and its effective storage geometry fixed for the mmap warm-up contrast.",
+    "consumer": "After the varied-prose timing, use identical-offset replay and matched no-read controls to decide whether a bounded startup touch comparison is warranted. Require residency-state and memory/swap budget evidence before model runs.",
+    "schedulable_now": false,
+    "retention": "Keep this concise decision and the original report until the named storage admission check."
   }
 }
