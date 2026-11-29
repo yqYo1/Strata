@@ -1241,14 +1241,29 @@ existing global loader's cap and stop-pair calculation. The check at
 candidate gives 1,308 effective slots and 2,672,947,200 bytes with
 `--expert-cache 1004`. Its forecast loan begins at slot 184 and preserves
 the original tail's exact slot order and size. The
-[native check](../bench/dflash2_decode_ranked_capacity_restore.py) uses the
+[native check](../bench/dflash2_decode_ranked_capacity_restore.py) at `9eb31f093` uses the
 retained small-KV build and global loader in both arms. Check stock output
 and restored state against the existing per-layer result. In the ranked
 arm check the actual 1,308 initialized slots, two borrow/refill sequences,
 all resident expert bytes and the restored suffix's absolute KV work.
-Both arms exercise the same live RAM restore and mode-16 Direct I/O route.
-The reverse split is a replay cross-check. Verify actual 96K prefill
-dispatch, near-capacity behavior and RESTORE before a new speed cohort.
+Both arms pass the same live RAM restore and mode-16 Direct I/O route.
+Startup free VRAM is 1,881 MiB at 1,256 slots and 1,788 MiB at 1,308.
+Each arm lends 1,124 slots twice and verifies all occupied expert bytes
+on both refills. The measured scratch requirement is 2,319,958,528 bytes,
+and the actual borrowed region is 2,321,664,000 bytes in both arms.
+The RAM snapshot covers 16,385 tokens and 232,840,704 KV bytes, and the
+restored suffix processes 118,785 fresh tokens over 15 mode-16 chunks.
+All 12 layers match the absolute suffix KV ledger across the two arms.
+Both processes close normally with quiet validation, no new Xe fault
+and matching final model assets.
+
+The [standalone physical check](../bench/dflash2_decode_ranked_capacity_context.py)
+uses the same ranked profile on the small-KV build's context diagnostic.
+Run the inherited 16,385-input, four-output fixture and consume all
+262,144 tokens in the zero-output fixture. Check actual 1,308-slot
+admission, BF16 row accounting, full per-layer KV work, final-slot
+completion and normal closure. Evaluate 96K first-use speed and
+sustained generation separately after these checks.
 
 Retired the closed expert-capacity run directories
 `dflash2-decode-small-kv-experts-v1/{host,0,1,2,3,4,5}` after matching
