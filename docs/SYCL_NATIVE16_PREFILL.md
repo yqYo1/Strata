@@ -12501,6 +12501,12 @@ The two first observed requests each ask for 215,616 reads and 16.837 GB.
 Their caller exposure is 17.228 and 41.114 seconds, with zero publisher
 slot wait in both. Keep these as observations and retain stock publication.
 The producer split fails its eligibility criterion in both first requests.
+After publishing the decision in PR 259, all 1,333 project source inputs,
+the compiler/link ledger and 11 executable hashes matched the original
+Git-bound build. The 1,939 verified files totaling 300,294,748 bytes were
+retired across `dflash2-prefill-ple-slot-wait-{native-v1,v1,parity-v1,stop-v1}`.
+Small receipts remain for provenance and replay admission. The retained
+whole-request stock engine matched before and after cleanup.
 
 For the two whole-request first samples, subtracting exposed PLE wait
 leaves 121.216–121.280 seconds, above the 118.785-second target by
@@ -12572,6 +12578,151 @@ time and RAM alongside any in-request savings. Keep this as a host screen
 before testing a prefill-only source in the model.
 Executable SHA-256 `896fde1c61c7af4fd4b91e1233f3235cf782d47ed38e2ca9e0918685d1e0b2d6`.
 Capture SHA-256 `6215bb648fc2755d1bc9f5bcda2ea641bf3d9061cdc41a658a647d8ea2373832`.
+
+Run the mapping screen with `--compare-mapping BUILD_RECORD` in the order
+direct, mapped, mapped, direct. Use the same executable, token digest,
+plan and actual output parity on all four processes. DirectFile keeps 16
+workers. The mapping copies the same row fragments and reports the file's
+4 KiB resident pages before and after each gather. Measure mapping setup,
+gather wall and CPU time, memory availability and shared storage counters.
+Leave cache state as found. Admit mapping only with available memory for
+the file and an additional 8 GiB before the child, without starting the
+model. Retain the 150-second per-child deadline. Consider the candidate
+for a phase-local model comparison only if both pairs improve first chunk
+and full completion and both mapped results match the DirectFile payload.
+Label a request with more than five percent resident pages as partially
+resident. A warmed result can motivate reuse. First-use improvement needs
+an isolated low-residency result and a startup-inclusive model test under
+its real memory budget.
+
+The first demand-mapped process at `3dd5e2720` reached the committed
+150-second limit and was reaped. The mapped pair, packed-output check and
+resident-page measurements are incomplete. At 124 seconds the live
+process's Linux `read_bytes` was 94,157,537,280. This is task I/O accounting
+and does not establish partition traffic or the final mapping work. The
+completed DirectFile worker comparison above remains the service reference.
+The demand-mapped route fails the model-trial screen. The next storage
+question is whether sequential preparation can make the relevant pages
+resident within the first-use I/O budget. Measure preparation separately
+and require both observed residency and packed parity. Also test aligned
+whole-record DirectFile reads without changing the model file or cache policy.
+The deadline-stopped executable SHA-256 is
+`9e80802ee657acd6240da0322e1f7e16b9514789b1f2668d787b5135c443e51e`.
+
+The OpenZFS 2.4 Direct I/O interface accepts page-aligned reads within a
+record. The 28.263 GB Direct I/O counter on the partial-span replay is
+reason to test the extra copying and dispatch cost of requesting the whole
+record. [OpenZFS properties](https://openzfs.github.io/openzfs-docs/man/v2.4/7/zfsprops.7.html)
+
+Run `--compare-record-alignment BUILD_RECORD` in the order partial,
+whole-record, whole-record, partial. Use 16 DirectFile workers, the same
+256-slot native executor and the same n-gram, order, copy fragments and
+chunk publications. Expand each request to its enclosing 128 KiB block
+and rebase its scatter offsets before entering the timed executor. Check
+the file identity and record size. Only a read spanning physical EOF may
+return fewer bytes than requested. Require the prior packed digest, all
+215,633 reads and 15 ordered chunk clocks in each arm. Record application,
+ZFS and partition byte counts separately. Advance a prefill-only model
+candidate only if both whole-record arms improve first-chunk and full
+completion time over their paired controls. Stop on verification failure
+or the 150-second child deadline. Preserve completed samples if a later
+arm fails.
+
+The original alignment screen at `18d1edb89` stopped at the 150-second
+deadline on its first partial-span control, before the whole-record arm.
+The live control at the last observation had 5,652,486,764 requested task
+read bytes (`rchar`) and 138,544,787,456 task I/O read bytes (`read_bytes`).
+Both are task accounting. The file-cache state at its start is unknown.
+The OpenZFS 2.4.1 Linux path tests for page-cache entries in each requested
+range before enabling actual Direct I/O. Pages from the earlier mapping
+can therefore affect a later reader of the same inode.
+[Read admission](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/zfs_vnops.c#L2639)
+· [Linux cached-range test](https://github.com/openzfs/zfs/blob/zfs-2.4.1/include/os/linux/zfs/sys/zfs_znode_impl.h#L639)
+
+The recovery attempt at `2d1628f45` observed 456,566 resident 4 KiB pages
+before and after `POSIX_FADV_DONTNEED`. It stopped at admission and ran no
+timed arm. Its compiled helper matches the deadline-stopped control at
+`eb769573e39eaa2e421bc4ba0f5e9e5d08a7735458f231f5c03bb37981b3155c`.
+
+For the next alignment run, verify the shard is unused before preparation.
+Measure its Linux file-page residency by `mincore`. When pages are already
+resident, use a private mapping with `MADV_RANDOM`, touch the pages marked
+present to establish their page-table entries, then apply `MADV_PAGEOUT`
+to that mapping. Reopen a fresh observation mapping and require zero
+resident pages before each timed arm. Require pool direct read bytes at
+least 99% of the previously observed 28,263,448,576 bytes per replay.
+Keep the service, parity and deadline criteria above. The pool delta may
+include other traffic. Preserve both earlier failed attempts.
+[Linux paging advice](https://www.kernel.org/pub/linux/docs/man-pages/book/man-pages-6.17.pdf)
+
+At `3d04e68e2`, the first preparation reduced 456,566 resident pages to
+zero. The partial-span control then returned to 21.948 seconds with a
+matching helper executable. Later arms began with zero resident pages.
+Each process completed 215,633 reads, 15 chunks and packed digest
+`691dbab03405eee0`. ZFS accounted for 215,633 direct reads and
+28,263,448,576 bytes in every arm. Application-requested and returned
+bytes were 16,846,680,064 for partial spans and 28,263,448,576 for whole
+records. None of the requested whole-record reads shortened at EOF.
+
+| Direct read geometry | First chunk (s) | Full replay (s) | Process CPU (s) | NVMe read wait (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Partial spans | 5.773 | 21.948 | 7.100 | 216.192 |
+| Whole records | 5.986 | 22.515 | 7.267 | 221.921 |
+| Whole records | 5.714 | 21.768 | 7.240 | 214.621 |
+| Partial spans | 5.696 | 33.900 | 7.235 | 335.912 |
+
+The final control is 0.248 seconds faster than the first through six
+chunks and spends 15.587 rather than 3.387 seconds on chunks 7–15.
+Its partition read wait rises by 119.720 cumulative seconds for similar
+bytes and process CPU time. These shared counters locate the variation
+in the storage interval without isolating device service. The whole-record
+screen fails first-chunk improvement in both pairs and full completion
+in the first pair. Retain the partial-span geometry and 16 workers.
+The page-recovery check restores a reproducible Direct I/O comparison
+after experiments with the file mapping. For the next screen, measure
+sequential preparation into an independently owned read-only anonymous
+buffer, its startup cost and its memory footprint, then compare the same
+packed rows. This keeps the observed shared-inode effect out of the model
+route under test. Capture SHA-256
+`c76232e63a2e1198600643d2c96a72444c8c351b7ce4146377d3c07e3f87e847`.
+
+Run `--compare-staging BUILD_RECORD` as direct, staged, staged, direct.
+Use the verified shard and zero initial Linux file pages for each arm.
+In the staged arms, read the shard sequentially into anonymous memory
+using 1 MiB requests and waves of 16 DirectFile submissions. Drain the
+reader before sealing the buffer read-only. Account for all bytes through
+physical EOF and require all anonymous pages resident before and after
+gather. Use the 8 GiB host reserve, the packed-row digest, and the
+150-second deadline from the replay. Record peak RSS and preparation
+time independently of first-chunk and full gather time. Compare the
+startup-inclusive sum separately from a request into prepared memory.
+A faster prepared gather can justify testing the throughput strategy
+with the engine's real RAM budget. A first-use claim requires both
+startup-inclusive pairs to improve and separate model validation.
+
+All four processes at `9a8f8df50` publish the same 15 chunks and packed
+digest `691dbab03405eee0`. Each staged process reads the complete
+28,800,138,432-byte shard and keeps all 7,031,284 pages resident during
+gather. Each arm begins with zero Linux file pages. The direct control
+following the second staged process also starts at zero.
+
+| Arm | Prepare (s) | First chunk after preparation (s) | Gather (s) | Prepare + gather (s) | Peak staged RSS (GiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Direct | — | 6.209 | 22.515 | 22.515 | — |
+| Staged | 21.193 | 0.0321 | 0.0787 | 21.272 | 27.025 |
+| Staged | 21.779 | 0.0323 | 0.0790 | 21.858 | 27.025 |
+| Direct | — | 5.659 | 22.472 | 22.472 | — |
+
+Startup-inclusive first-chunk readiness is later in both pairs. Full
+host completion improves by 1.243 and 0.614 seconds when preparation is
+charged. Once prepared, the gather removes about 22.4 seconds of isolated
+file and scatter service. Actual model waiting overlaps other operations.
+Keep staging eligible for the throughput strategy. Measure available RAM
+with the live model, expert arena and long-prefill workspace before adding
+it to the engine. Preserve independent decode Direct I/O and test cold and
+prepared model requests, physical context and RESTORE before adoption.
+Helper SHA-256 `d1bd683e566f3f13f6ebef1f3ee34e8b65f362504ff50cb1bcae8e675cc701ac`.
+Capture SHA-256 `d123883dd6907683b8826bc943d17d15ce1faf4c57cd105fde656c25e6149080`.
 
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage

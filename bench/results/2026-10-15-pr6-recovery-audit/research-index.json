@@ -43066,5 +43066,53 @@
     "consumer": "Retrieve this scope only if the fixed-span storage replay supports an engine trial. Preserve short prefill and decode, 262144 physical extent, clipped tails and position-aligned RESTORE.",
     "schedulable_now": false,
     "retention": "Retain the compact conditional decision. Review external draft and raw lifecycle artifacts for retirement after the active benchmark closes."
+  },
+  "direct-read-cpu-attribution-20261129": {
+    "classification": "decision_support",
+    "source_revision": "d208338630304c633748a0497c3ddd272ec6a591",
+    "worker": "Orca gpt-6-luna medium",
+    "dispatch": "ctx_98c42dd8a90e",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/direct-read-cpu-attribution-20261129/report.md",
+    "report_sha256": "f280c18376eb431952871ba1d91ceadb910b409a263ef651b523eeb59c9c3c60",
+    "report_bytes": 7936,
+    "reviewer": "native gpt-6-luna max",
+    "review_sha256": "6f90bebab43f7c86116a09a6a27bc36c7a0e64f5760e22a07d90a312fad6e31e",
+    "finding": "The pinned DirectFile queue uses blocking pread workers and an independent completion drain. The paired full replay supports keeping sixteen workers.",
+    "correction": "The final report exceeds its target length and meets the hard cap. Pool-wide reads and wall time cannot attribute CPU contention, ZFS saturation or the physical work of individual requests.",
+    "consumer": "Retrieve if a subsequent storage change requires separating host CPU and off-CPU I/O service.",
+    "schedulable_now": false
+  },
+  "ssd-graph-read-batching-methods-20261129": {
+    "classification": "knowledge_collection",
+    "source_revision": "d208338630304c633748a0497c3ddd272ec6a591",
+    "worker": "Orca gpt-6-luna medium",
+    "dispatch": "ctx_e5867c1bc1a5",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/ssd-graph-read-batching-methods-20261129/report.md",
+    "report_sha256": "a69ce363eb1425a3bbbb3b9e5c5d2ec3f4d1293f6797c00b6a0a4b51f9b0322f",
+    "report_bytes": 6286,
+    "reviewer": "native gpt-6-luna max",
+    "review_sha256": "6f90bebab43f7c86116a09a6a27bc36c7a0e64f5760e22a07d90a312fad6e31e",
+    "finding": "Distinct external graph references on duplicate fan-out and locality under ordered application publication.",
+    "correction": "The cited systems supply transferable comparison methods. The PLE planner and executor already use the same local storage route.",
+    "consumer": "Retrieve for a selected batching or duplicate-read preservation experiment.",
+    "schedulable_now": false
+  },
+  "ple-sequential-staging-ownership-20261129": {
+    "classification": "decision_support",
+    "source_revision": "18d1edb899a52572bcfe974ac3c6bc6fa09119f2",
+    "worker": "Orca gpt-6-luna medium",
+    "dispatch": "ctx_33294c81277f",
+    "owners_closed": true,
+    "outcome": "Scope deadline, abandoned dispatch, and draft exceeds the 8500-byte cap.",
+    "draft_bytes": 9011,
+    "draft_sha256": "aea1a5152b2b83e59a144f4e37cda2632c9adaf64919b8e7a9168783436a68f0",
+    "reviewer": "native gpt-6-luna max",
+    "review_sha256": "d34d9727972dc017072e9bbd04dd78e043d54aaf78efa32b0d68a037b5c0706f",
+    "finding": "Account for short completions and physical EOF when staging the full source file.",
+    "correction": "The independent replay already binds whole-file coverage and exact valid bytes per completion. The draft gives no performance evidence.",
+    "consumer": "Retain the index decision. The unqualified draft and capture have no open consumer.",
+    "schedulable_now": false
   }
 }
