@@ -3,6 +3,7 @@
 #include "strata/ngram/prefill_record_reader.hpp"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <chrono>
 #include <cstring>
@@ -66,6 +67,43 @@ struct ReadOnlyMapping {
     const uint8_t* bytes() const { return static_cast<const uint8_t*>(address); }
 };
 
+bool stage_anonymous_file(strata::platform::DirectFile& file, ReadOnlyMapping& mapping, std::string& error) {
+    constexpr uint32_t block_bytes = 1 << 20;
+    constexpr size_t wave = 16;
+    constexpr uint32_t page = strata::platform::DirectFile::alignment();
+    mapping.address = mmap(nullptr, mapping.size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (mapping.address == MAP_FAILED) return false;
+    auto* bytes = static_cast<uint8_t*>(mapping.address);
+    for (size_t base = 0; base < mapping.size; base += wave * block_bytes) {
+        const auto blocks = std::min(wave, (mapping.size - base + block_bytes - 1) / block_bytes);
+        std::array<uint32_t, wave> pending{};
+        for (size_t slot = 0; slot < blocks; ++slot) {
+            const size_t offset = base + slot * block_bytes;
+            const auto valid = static_cast<uint32_t>(std::min<size_t>(mapping.size - offset, block_bytes));
+            const uint32_t length = ((valid + page - 1) / page) * page;
+            if (!file.submit(offset, bytes + offset, length, slot, error)) return false;
+            pending[slot] = valid;
+        }
+        size_t completed = 0;
+        while (completed < blocks) {
+            strata::platform::Completion results[wave];
+            const int count = file.wait(results, wave, 100);
+            for (int i = 0; i < count; ++i) {
+                const auto& result = results[i];
+                if (!result.ok || result.tag >= blocks || pending[result.tag] == 0 ||
+                    pending[result.tag] != result.bytes) {
+                    error = "sequential staging returned an invalid completion";
+                    return false;
+                }
+                pending[result.tag] = 0;
+                ++completed;
+            }
+        }
+    }
+    file.close();
+    return mprotect(mapping.address, mapping.size, PROT_READ) == 0;
+}
+
 template<class Ready>
 bool gather_mapped(const ReadOnlyMapping& mapping, const strata::ngram::PrefillPleRecordPlan& plan,
                    std::span<uint8_t> packed, uint64_t chunk_bytes, Ready ready,
@@ -96,7 +134,7 @@ bool gather_mapped(const ReadOnlyMapping& mapping, const strata::ngram::PrefillP
 }
 
 int measure(const char* path, uint64_t file_bytes, const strata::ngram::PrefillPleRecordPlan& plan,
-            size_t rows, uint32_t chunk_rows, bool mapped) {
+            size_t rows, uint32_t chunk_rows, std::string_view method) {
     using namespace strata::ngram;
     using strata::kernels::PLE_ROW_BYTES;
     using Clock = std::chrono::steady_clock;
@@ -104,13 +142,17 @@ int measure(const char* path, uint64_t file_bytes, const strata::ngram::PrefillP
     std::vector<int64_t> ready_ns;
     ready_ns.reserve(plan.chunk_fragments.size());
     std::string error;
-    strata::platform::DirectFile file;
     ReadOnlyMapping mapping{.size = static_cast<size_t>(file_bytes)};
+    // Outstanding reads must drain before their anonymous destination is unmapped.
+    strata::platform::DirectFile file;
+    const bool staged = method == "staged";
+    const bool mapped = staged || method == "mapped";
     std::vector<unsigned char> residency;
     size_t resident_before = 0;
     const auto open_start = Clock::now();
-    if (mapped) {
-        if (file_bytes > (32ull << 30) || sysconf(_SC_PAGESIZE) != prefill_ple_page_bytes || !mapping.open(path)) {
+    if (mapped && (file_bytes > (32ull << 30) || sysconf(_SC_PAGESIZE) != prefill_ple_page_bytes)) return 1;
+    if (method == "mapped") {
+        if (!mapping.open(path)) {
             std::cerr << "read-only replay mapping failed\n";
             return 1;
         }
@@ -118,11 +160,16 @@ int measure(const char* path, uint64_t file_bytes, const strata::ngram::PrefillP
         std::cerr << "replay file admission failed: " << error << '\n';
         return 1;
     }
+    if (staged && !stage_anonymous_file(file, mapping, error)) {
+        std::cerr << "anonymous replay staging failed: " << error << '\n';
+        return 1;
+    }
     const auto open_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - open_start).count();
     if (mapped) {
         residency.resize((file_bytes + prefill_ple_page_bytes - 1) / prefill_ple_page_bytes);
         if (mincore(mapping.address, mapping.size, residency.data()) != 0) return 1;
         resident_before = std::count_if(residency.begin(), residency.end(), [](auto flag) { return flag & 1; });
+        if (staged && resident_before != residency.size()) return 1;
     }
 
     rusage before{}, after{}, caller_before{}, caller_after{};
@@ -163,7 +210,7 @@ int measure(const char* path, uint64_t file_bytes, const strata::ngram::PrefillP
         if (mincore(mapping.address, mapping.size, residency.data()) != 0) return 1;
         const auto resident_after = std::count_if(residency.begin(), residency.end(), [](auto flag) { return flag & 1; });
         std::cout << "residency " << residency.size() << ' ' << resident_before << ' ' << resident_after << ' '
-                  << open_ns << '\n';
+                  << open_ns << ' ' << after.ru_maxrss << '\n';
     }
     return std::cout ? 0 : 1;
 }
@@ -174,12 +221,13 @@ int main(int argc, char** argv) {
     using namespace strata::ngram;
     uint64_t table_offset = 0, file_bytes = 0, token_count = 0, chunk_tokens = 0;
     const std::string_view method = argc == 7 ? argv[6] : "direct";
-    if (argc < 5 || argc > 7 || (method != "direct" && method != "mapped" && method != "whole-record") ||
+    if (argc < 5 || argc > 7 || (method != "direct" && method != "mapped" &&
+        method != "whole-record" && method != "staged") ||
         !parse_u64(argv[1], table_offset) || !parse_u64(argv[2], file_bytes) ||
         !parse_u64(argv[3], token_count) || !parse_u64(argv[4], chunk_tokens) ||
         token_count < 1 || token_count >= 262144 || chunk_tokens != 8192) {
         std::cerr << "usage: ple_replay_spans TABLE_OFFSET FILE_BYTES BATCHED_TOKENS CHUNK_TOKENS "
-                     "[FILE [mapped|whole-record]]\n";
+                     "[FILE [mapped|whole-record|staged]]\n";
         return 2;
     }
     std::vector<uint32_t> rows(token_count * PLE_N_HEADS);
@@ -210,7 +258,7 @@ int main(int argc, char** argv) {
         std::cerr << "record expansion exceeded the native scatter bounds\n";
         return 2;
     }
-    if (argc >= 6) return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method == "mapped");
+    if (argc >= 6) return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method);
     constexpr size_t samples_per_chunk = 16;
     for (size_t start = 0; start < plan->reads.size();) {
         const auto chunk = plan->reads[start].first_chunk;

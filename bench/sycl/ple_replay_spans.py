@@ -34,6 +34,7 @@ STORAGE_WORKERS = (16, 32, 32, 16)
 STORAGE_TIMEOUT = 150
 MAPPING_ORDER = ("direct", "mapped", "mapped", "direct")
 ALIGNMENT_ORDER = ("direct", "whole-record", "whole-record", "direct")
+STAGING_ORDER = ("direct", "staged", "staged", "direct")
 RECORD_BYTES = 128 * 1024
 REFERENCE_DIRECT_BYTES = 28_263_448_576
 MADV_PAGEOUT = getattr(mmap, "MADV_PAGEOUT", 21)  # Linux UAPI
@@ -204,7 +205,7 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         if identity(file) != expected_file:
             raise ValueError("the replay shard changed during cache preparation")
         available_before = available_ram()
-        if method == "mapped" and available_before < expected_file["bytes"] + (8 << 30):
+        if method in ("mapped", "staged") and available_before < expected_file["bytes"] + (8 << 30):
             raise ValueError("the mapped file exceeds the available RAM budget")
         before_idle = storage_counters()
         idle_start = time.monotonic_ns()
@@ -219,15 +220,16 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         counters = counter_delta(before)
         measure, *ready = [line.split() for line in out.splitlines()]
         residency = None
-        if method == "mapped":
-            marker, pages, first, last, setup = ready.pop()
-            total, before_pages, after_pages, setup_ns = map(int, (pages, first, last, setup))
+        if method in ("mapped", "staged"):
+            marker, pages, first, last, setup, rss = ready.pop()
+            total, before_pages, after_pages, setup_ns, peak_rss_kib = map(int, (pages, first, last, setup, rss))
             if (marker != "residency" or total != (expected_file["bytes"] + 4095) // 4096
                     or not 0 <= before_pages <= total or not 0 <= after_pages <= total
-                    or not 0 < setup_ns <= window_ns):
+                    or not 0 < setup_ns <= window_ns or peak_rss_kib <= 0
+                    or (method == "staged" and not before_pages == after_pages == total)):
                 raise ValueError("invalid mapped residency observation")
             residency = dict(page_bytes=4096, total_pages=total, before_pages=before_pages,
-                             after_pages=after_pages, open_ns=setup_ns)
+                             after_pages=after_pages, open_ns=setup_ns, peak_rss_kib=peak_rss_kib)
         label, *values = measure
         issued, requested_bytes, returned, elapsed, user, system, caller_user, caller_sys, packed = map(int, values)
         expected_bytes = requests * RECORD_BYTES if method == "whole-record" else requested
@@ -256,7 +258,8 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         samples.append(sample)
         print(json.dumps(dict(method=method, workers=workers, elapsed_ns=elapsed, first_chunk_ns=times[0],
                               requested_bytes=requested_bytes, returned_bytes=returned,
-                              direct_bytes=counters["zfs_direct_bytes"])), file=sys.stderr, flush=True)
+                              direct_bytes=counters["zfs_direct_bytes"], residency=residency)),
+              file=sys.stderr, flush=True)
         if match_direct_cache and counters["zfs_direct_bytes"] * 100 < REFERENCE_DIRECT_BYTES * 99:
             raise ValueError("ZFS Direct I/O counter is below the matched-read reference")
     return dict(geometry=geometry, requested_bytes=requested, issued=requests, samples=samples)
@@ -274,6 +277,8 @@ def main():
                       help="compare direct I/O with the read-only mapping in four processes")
     arms.add_argument("--compare-record-alignment", type=Path, metavar="BUILD_RECORD",
                       help="compare 4 KiB spans with whole-record direct reads")
+    arms.add_argument("--compare-staging", type=Path, metavar="BUILD_RECORD",
+                      help="compare direct spans with sequential preparation into anonymous memory")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", args.measurement_commit):
         parser.error("a full immutable measurement commit is required")
@@ -305,7 +310,8 @@ def main():
     helper_sha = digest(helper.read_bytes())
     ids = request_tokens(assets, corpus, read, sample["request_sha256"])
     command, tokens = planner_input(helper, ids, gguf.data_start + tensor.offset, artifact["identity"]["bytes"])
-    build_record = args.compare_storage or args.compare_mapping or args.compare_record_alignment
+    build_record = (args.compare_storage or args.compare_mapping or args.compare_record_alignment
+                    or args.compare_staging)
     if build_record:
         recipe = verify_build(build_record, helper, helper_sha)
     chunks, spans = sampled_spans(command, tokens, (len(ids) - 2) // 8192 + 1, artifact["identity"]["bytes"])
@@ -329,10 +335,14 @@ def main():
         if args.compare_storage:
             replay_arms = [(workers, "direct") for workers in STORAGE_WORKERS]
         else:
-            order = ALIGNMENT_ORDER if args.compare_record_alignment else MAPPING_ORDER
+            order = MAPPING_ORDER
+            if args.compare_record_alignment:
+                order = ALIGNMENT_ORDER
+            elif args.compare_staging:
+                order = STAGING_ORDER
             replay_arms = [(16, method) for method in order]
         result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe, replay_arms,
-                                            match_direct_cache=bool(args.compare_record_alignment))
+                                            match_direct_cache=bool(args.compare_record_alignment or args.compare_staging))
     print(json.dumps(result))
 
 

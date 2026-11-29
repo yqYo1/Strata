@@ -12686,6 +12686,20 @@ packed rows. This keeps the observed shared-inode effect out of the model
 route under test. Capture SHA-256
 `c76232e63a2e1198600643d2c96a72444c8c351b7ce4146377d3c07e3f87e847`.
 
+Run `--compare-staging BUILD_RECORD` as direct, staged, staged, direct.
+Use the verified shard and zero initial Linux file pages for each arm.
+In the staged arms, read the shard sequentially into anonymous memory
+using 1 MiB requests and waves of 16 DirectFile submissions. Drain the
+reader before sealing the buffer read-only. Account for all bytes through
+physical EOF and require all anonymous pages resident before and after
+gather. Use the 8 GiB host reserve, the packed-row digest, and the
+150-second deadline from the replay. Record peak RSS and preparation
+time independently of first-chunk and full gather time. Compare the
+startup-inclusive sum separately from a request into prepared memory.
+A faster prepared gather can justify testing the throughput strategy
+with the engine's real RAM budget. A first-use claim requires both
+startup-inclusive pairs to improve and separate model validation.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.
