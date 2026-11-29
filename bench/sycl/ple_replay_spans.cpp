@@ -105,14 +105,20 @@ bool stage_anonymous_file(strata::platform::DirectFile& file, ReadOnlyMapping& m
 }
 
 template<class Ready>
-bool gather_mapped(const ReadOnlyMapping& mapping, const strata::ngram::PrefillPleRecordPlan& plan,
-                   std::span<uint8_t> packed, uint64_t chunk_bytes, Ready ready,
-                   strata::ngram::PrefillPleReadStats& stats) {
-    auto remaining = plan.chunk_fragments;
-    size_t next = 0;
+bool gather_mapped(const ReadOnlyMapping& mapping, strata::ngram::PrefillPleRecordPlan& plan,
+                   std::span<uint8_t> packed, uint32_t row_bytes, uint32_t chunk_rows,
+                   strata::platform::DirectFile* suffix, Ready ready, strata::ngram::PrefillPleReadStats& stats,
+                   strata::ngram::PrefillPleReadStats& resident, std::string& error) {
+    const uint64_t chunk_bytes = uint64_t{row_bytes} * chunk_rows;
+    auto& remaining = plan.chunk_fragments;
+    size_t next = 0, missing = 0;
     for (const auto& read : plan.reads) {
-        if (read.offset > mapping.size || read.required_bytes > mapping.size - read.offset ||
-            read.copy_begin > plan.copies.size() || read.copy_count > plan.copies.size() - read.copy_begin)
+        if (read.offset > mapping.size || read.required_bytes > mapping.size - read.offset) {
+            if (!suffix) return false;
+            plan.reads[missing++] = read;
+            continue;
+        }
+        if (read.copy_begin > plan.copies.size() || read.copy_count > plan.copies.size() - read.copy_begin)
             return false;
         for (const auto& copy : std::span(plan.copies).subspan(read.copy_begin, read.copy_count)) {
             const auto end = uint64_t{copy.destination} + copy.bytes;
@@ -121,20 +127,34 @@ bool gather_mapped(const ReadOnlyMapping& mapping, const strata::ngram::PrefillP
                 chunk != (end - 1) / chunk_bytes || chunk >= remaining.size() || !remaining[chunk]) return false;
             std::memcpy(packed.data() + copy.destination, mapping.bytes() + read.offset + copy.source, copy.bytes);
             --remaining[chunk];
-            stats.returned_bytes += copy.bytes;
+            resident.returned_bytes += copy.bytes;
         }
-        ++stats.issued;
-        stats.requested_bytes += read.length;
-        while (next < remaining.size() && remaining[next] == 0) {
+        ++resident.issued;
+        resident.requested_bytes += read.length;
+        while (!suffix && next < remaining.size() && remaining[next] == 0) {
             if (!ready(next)) return false;
             ++next;
         }
     }
-    return next == remaining.size() && stats.returned_bytes == packed.size();
+    if (!suffix) {
+        stats = resident;
+        return next == remaining.size() && resident.returned_bytes == packed.size();
+    }
+    // The remaining reads keep their first-chunk order. Only the original
+    // reader publishes the chunks, using the outstanding fragment counts.
+    plan.reads.resize(missing);
+    if (!prefill_ple_execute_record_plan(*suffix, plan, packed, row_bytes, chunk_rows,
+                                         strata::ngram::prefill_ple_record_max_inflight,
+                                         ready, [] { return false; }, stats, error))
+        return false;
+    stats.issued += resident.issued;
+    stats.requested_bytes += resident.requested_bytes;
+    stats.returned_bytes += resident.returned_bytes;
+    return true;
 }
 
-int measure(const char* path, uint64_t file_bytes, const strata::ngram::PrefillPleRecordPlan& plan,
-            size_t rows, uint32_t chunk_rows, std::string_view method) {
+int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleRecordPlan& plan,
+            size_t rows, uint32_t chunk_rows, std::string_view method, uint64_t prefix_bytes) {
     using namespace strata::ngram;
     using strata::kernels::PLE_ROW_BYTES;
     using Clock = std::chrono::steady_clock;
@@ -142,7 +162,8 @@ int measure(const char* path, uint64_t file_bytes, const strata::ngram::PrefillP
     std::vector<int64_t> ready_ns;
     ready_ns.reserve(plan.chunk_fragments.size());
     std::string error;
-    ReadOnlyMapping mapping{.size = static_cast<size_t>(file_bytes)};
+    const size_t planned_reads = plan.reads.size();
+    ReadOnlyMapping mapping{.size = static_cast<size_t>(prefix_bytes ? prefix_bytes : file_bytes)};
     // Outstanding reads must drain before their anonymous destination is unmapped.
     strata::platform::DirectFile file;
     const bool staged = method == "staged";
@@ -164,9 +185,13 @@ int measure(const char* path, uint64_t file_bytes, const strata::ngram::PrefillP
         std::cerr << "anonymous replay staging failed: " << error << '\n';
         return 1;
     }
+    if (prefix_bytes && (!file.open(path, error) || file.size() != file_bytes)) {
+        std::cerr << "replay suffix admission failed: " << error << '\n';
+        return 1;
+    }
     const auto open_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - open_start).count();
     if (mapped) {
-        residency.resize((file_bytes + prefill_ple_page_bytes - 1) / prefill_ple_page_bytes);
+        residency.resize((mapping.size + prefill_ple_page_bytes - 1) / prefill_ple_page_bytes);
         if (mincore(mapping.address, mapping.size, residency.data()) != 0) return 1;
         resident_before = std::count_if(residency.begin(), residency.end(), [](auto flag) { return flag & 1; });
         if (staged && resident_before != residency.size()) return 1;
@@ -183,8 +208,9 @@ int measure(const char* path, uint64_t file_bytes, const strata::ngram::PrefillP
         ready_ns.push_back(elapsed_ns());
         return true;
     };
-    PrefillPleReadStats stats;
-    const bool ok = mapped ? gather_mapped(mapping, plan, packed, uint64_t{PLE_ROW_BYTES} * chunk_rows, ready, stats)
+    PrefillPleReadStats stats, resident;
+    const bool ok = mapped ? gather_mapped(mapping, plan, packed, PLE_ROW_BYTES, chunk_rows,
+                                           prefix_bytes ? &file : nullptr, ready, stats, resident, error)
         : prefill_ple_execute_record_plan(file, plan, packed, PLE_ROW_BYTES, chunk_rows,
                                           prefill_ple_record_max_inflight, ready, [] { return false; }, stats, error);
     if (!ok) {
@@ -193,7 +219,7 @@ int measure(const char* path, uint64_t file_bytes, const strata::ngram::PrefillP
     }
     const auto duration_ns = elapsed_ns();
     if (getrusage(RUSAGE_SELF, &after) != 0 || getrusage(RUSAGE_THREAD, &caller_after) != 0) return 1;
-    if (ready_ns.size() != plan.chunk_fragments.size() || stats.issued != plan.reads.size()) return 1;
+    if (ready_ns.size() != plan.chunk_fragments.size() || stats.issued != planned_reads) return 1;
 
     uint64_t digest = 14695981039346656037ull;
     for (const uint8_t byte : packed) digest = (digest ^ byte) * 1099511628211ull;
@@ -206,6 +232,9 @@ int measure(const char* path, uint64_t file_bytes, const strata::ngram::PrefillP
               << digest << '\n';
     for (size_t chunk = 0; chunk < ready_ns.size(); ++chunk)
         std::cout << "ready " << chunk << ' ' << ready_ns[chunk] << '\n';
+    if (prefix_bytes)
+        std::cout << "prefix " << prefix_bytes << ' ' << resident.issued << ' '
+                  << resident.requested_bytes << ' ' << resident.returned_bytes << '\n';
     if (mapped) {
         if (mincore(mapping.address, mapping.size, residency.data()) != 0) return 1;
         const auto resident_after = std::count_if(residency.begin(), residency.end(), [](auto flag) { return flag & 1; });
@@ -219,15 +248,18 @@ int measure(const char* path, uint64_t file_bytes, const strata::ngram::PrefillP
 int main(int argc, char** argv) {
     using namespace strata::kernels;
     using namespace strata::ngram;
-    uint64_t table_offset = 0, file_bytes = 0, token_count = 0, chunk_tokens = 0;
-    const std::string_view method = argc == 7 ? argv[6] : "direct";
-    if (argc < 5 || argc > 7 || (method != "direct" && method != "mapped" &&
+    constexpr uint64_t mib = 1 << 20;
+    uint64_t table_offset = 0, file_bytes = 0, token_count = 0, chunk_tokens = 0, prefix_mib = 0;
+    const std::string_view method = argc >= 7 ? argv[6] : "direct";
+    if (argc < 5 || argc > 8 || (method != "direct" && method != "mapped" &&
         method != "whole-record" && method != "staged") ||
         !parse_u64(argv[1], table_offset) || !parse_u64(argv[2], file_bytes) ||
         !parse_u64(argv[3], token_count) || !parse_u64(argv[4], chunk_tokens) ||
-        token_count < 1 || token_count >= 262144 || chunk_tokens != 8192) {
+        token_count < 1 || token_count >= 262144 || chunk_tokens != 8192 ||
+        (argc == 8 && (method != "staged" || !parse_u64(argv[7], prefix_mib) || prefix_mib == 0 ||
+                       prefix_mib > UINT64_MAX / mib || prefix_mib * mib >= file_bytes))) {
         std::cerr << "usage: ple_replay_spans TABLE_OFFSET FILE_BYTES BATCHED_TOKENS CHUNK_TOKENS "
-                     "[FILE [mapped|whole-record|staged]]\n";
+                     "[FILE [mapped|whole-record|staged [PREFIX_MIB]]]\n";
         return 2;
     }
     std::vector<uint32_t> rows(token_count * PLE_N_HEADS);
@@ -258,7 +290,7 @@ int main(int argc, char** argv) {
         std::cerr << "record expansion exceeded the native scatter bounds\n";
         return 2;
     }
-    if (argc >= 6) return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method);
+    if (argc >= 6) return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method, prefix_mib * mib);
     constexpr size_t samples_per_chunk = 16;
     for (size_t start = 0; start < plan->reads.size();) {
         const auto chunk = plan->reads[start].first_chunk;

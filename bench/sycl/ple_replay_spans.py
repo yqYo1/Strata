@@ -191,7 +191,8 @@ def prepare_direct_file(file, size):
     return cache
 
 
-def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms, *, match_direct_cache):
+def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms, *,
+                    match_direct_cache, prefix_mib):
     geometry = storage_geometry({"model_assets": assets})
     file = Path(expected_file["realpath"])
     requests = sum(row[1] for row in chunks)
@@ -204,8 +205,10 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         cache = prepare_direct_file(file, expected_file["bytes"]) if match_direct_cache else None
         if identity(file) != expected_file:
             raise ValueError("the replay shard changed during cache preparation")
+        prefix_bytes = prefix_mib << 20 if method == "staged" else 0
+        mapped_bytes = prefix_bytes or expected_file["bytes"]
         available_before = available_ram()
-        if method in ("mapped", "staged") and available_before < expected_file["bytes"] + (8 << 30):
+        if method in ("mapped", "staged") and available_before < mapped_bytes + (8 << 30):
             raise ValueError("the mapped file exceeds the available RAM budget")
         before_idle = storage_counters()
         idle_start = time.monotonic_ns()
@@ -214,6 +217,8 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         before = storage_counters()
         start = time.monotonic_ns()
         extra = [method] if method != "direct" else []
+        if prefix_bytes:
+            extra.append(str(prefix_mib))
         out = subprocess.check_output([*command, str(file), *extra], input=tokens, text=True, timeout=STORAGE_TIMEOUT,
                                       env=dict(recipe["environment"], STRATA_IO_THREADS=str(workers)))
         window_ns = time.monotonic_ns() - start
@@ -223,7 +228,7 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         if method in ("mapped", "staged"):
             marker, pages, first, last, setup, rss = ready.pop()
             total, before_pages, after_pages, setup_ns, peak_rss_kib = map(int, (pages, first, last, setup, rss))
-            if (marker != "residency" or total != (expected_file["bytes"] + 4095) // 4096
+            if (marker != "residency" or total != (mapped_bytes + 4095) // 4096
                     or not 0 <= before_pages <= total or not 0 <= after_pages <= total
                     or not 0 < setup_ns <= window_ns or peak_rss_kib <= 0
                     or (method == "staged" and not before_pages == after_pages == total)):
@@ -233,6 +238,18 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         label, *values = measure
         issued, requested_bytes, returned, elapsed, user, system, caller_user, caller_sys, packed = map(int, values)
         expected_bytes = requests * RECORD_BYTES if method == "whole-record" else requested
+        prefix = None
+        if prefix_bytes:
+            marker, size, hits, spans, scatter = ready.pop()
+            size, hits, spans, scatter = map(int, (size, hits, spans, scatter))
+            if (marker != "prefix" or size != prefix_bytes or not 0 < hits < issued
+                    or not 0 < scatter <= spans < requested_bytes
+                    or not 0 < returned - scatter <= requested_bytes - spans
+                    or counters["zfs_direct_bytes"] < size):
+                raise ValueError("inconsistent prefix and direct-suffix accounting")
+            prefix = dict(bytes=size, resident_reads=hits, resident_span_bytes=spans,
+                          resident_row_bytes=scatter, direct_reads=issued - hits,
+                          direct_requested_bytes=requested_bytes - spans, direct_returned_bytes=returned - scatter)
         if method == "whole-record" and returned not in (
                 expected_bytes, expected_bytes - (-expected_file["bytes"]) % RECORD_BYTES):
             raise ValueError("whole-record reads may shorten only at physical EOF")
@@ -251,16 +268,17 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
                       requested_bytes=requested_bytes, returned_bytes=returned, counter_window_ns=window_ns,
                       counters=counters, preceding_idle=idle,
                       mem_available_before=available_before, mem_available_after=available_ram(), residency=residency,
-                      file_cache=cache)
+                      file_cache=cache, prefix=prefix)
         if samples and (sample["packed_fnv64"] != samples[0]["packed_fnv64"] or any(
                 prior["method"] == method and prior["returned_bytes"] != returned for prior in samples)):
             raise ValueError("matched storage arms returned different data")
         samples.append(sample)
         print(json.dumps(dict(method=method, workers=workers, elapsed_ns=elapsed, first_chunk_ns=times[0],
                               requested_bytes=requested_bytes, returned_bytes=returned,
-                              direct_bytes=counters["zfs_direct_bytes"], residency=residency)),
+                              direct_bytes=counters["zfs_direct_bytes"], residency=residency, prefix=prefix)),
               file=sys.stderr, flush=True)
-        if match_direct_cache and counters["zfs_direct_bytes"] * 100 < REFERENCE_DIRECT_BYTES * 99:
+        if (match_direct_cache and not prefix_bytes
+                and counters["zfs_direct_bytes"] * 100 < REFERENCE_DIRECT_BYTES * 99):
             raise ValueError("ZFS Direct I/O counter is below the matched-read reference")
     return dict(geometry=geometry, requested_bytes=requested, issued=requests, samples=samples)
 
@@ -279,9 +297,13 @@ def main():
                       help="compare 4 KiB spans with whole-record direct reads")
     arms.add_argument("--compare-staging", type=Path, metavar="BUILD_RECORD",
                       help="compare direct spans with sequential preparation into anonymous memory")
+    parser.add_argument("--prefix-mib", type=int, default=0,
+                        help="prepare this many MiB from the start of the shard, using direct I/O for remaining reads")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", args.measurement_commit):
         parser.error("a full immutable measurement commit is required")
+    if args.prefix_mib < 0 or (args.prefix_mib and not args.compare_staging):
+        parser.error("a positive prefix size requires --compare-staging")
     text = subprocess.check_output(["git", "show", f"{args.measurement_commit}:{RESULT}"], cwd=ROOT)
     row = json.loads(text)[KEY]
     read = row["plan"]["read"]
@@ -300,6 +322,8 @@ def main():
         raise ValueError("measured corpus changed")
     path, = [Path(p) for p in assets if p.endswith("IQ3_S-00002-of-00002.gguf")]
     artifact = assets[str(path)]
+    if (args.prefix_mib << 20) >= artifact["identity"]["bytes"]:
+        parser.error("the prepared prefix must leave a direct-read suffix")
     if identity(path) != artifact["identity"]:
         raise ValueError("measured PLE file identity changed")
     gguf = GGUFFile(path)
@@ -314,6 +338,9 @@ def main():
                     or args.compare_staging)
     if build_record:
         recipe = verify_build(build_record, helper, helper_sha)
+        if (args.measurement_commit != recipe["measurement_commit"]
+                or args.prefix_mib != recipe.get("staging_prefix_mib", 0)):
+            raise ValueError("the measurement or prefix size differs from the frozen recipe")
     chunks, spans = sampled_spans(command, tokens, (len(ids) - 2) // 8192 + 1, artifact["identity"]["bytes"])
     if identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha:
         raise ValueError("file identity changed during planning")
@@ -342,7 +369,8 @@ def main():
                 order = STAGING_ORDER
             replay_arms = [(16, method) for method in order]
         result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe, replay_arms,
-                                            match_direct_cache=bool(args.compare_record_alignment or args.compare_staging))
+                                            match_direct_cache=bool(args.compare_record_alignment or args.compare_staging),
+                                            prefix_mib=args.prefix_mib)
     print(json.dumps(result))
 
 

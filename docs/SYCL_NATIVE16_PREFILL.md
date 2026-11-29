@@ -12749,6 +12749,32 @@ maximum for additional residency is 22.963 GiB. Keep full staging out of
 the active model and use this ceiling to size a bounded host replay. The
 clock samples belong to the RAM observer run.
 
+Compare a 20 GiB anonymous prefix with the existing direct reader for
+the same 118,785-token fixture, choosing that capacity to leave 2.963 GiB
+above the existing reserve at the stock visit minimum. Use 16 workers
+and direct/prefix/prefix/direct process order. Prepare through byte
+21,474,836,480 with the existing sequential 1 MiB reads. Scatter records
+whose required bytes fit in the read-only mapping, then let the native
+reader consume the remaining spans and publish ready chunks in order.
+Verify full prefix residency, a zero-page file cache before each arm, exact
+packed digest, ordered publication of all 15 chunks and conservation of
+the 215,633 planned reads and 16,846,680,064 requested span bytes.
+Record resident span and direct suffix bytes, time to first chunk, full
+gather, preparation and peak RSS per arm. In both pairs the prepared
+first chunk and complete gather must improve to advance. Compare clocks
+with preparation charged separately to judge first-use eligibility.
+Keep model throughput, real RAM co-residency and physical context open.
+
+Build the host-only helper from the committed tree with `/usr/bin/g++`
+using `-std=c++20 -O2 -pthread -Iinclude -ffunction-sections -fdata-sections
+-Wl,--gc-sections`, the existing replay, ngram and DirectFile sources,
+and the pinned compiler, Python, dependency and environment recipe from
+`9a8f8df50`. Reconstruct the token IDs using the original `f5cff31f2`
+model receipt. Run the same replay controller with `--compare-staging
+RECIPE --prefix-mib 20480` under the retained measurement lock. Verify the
+controller, recipe and helper identities before the four arms. Retain one
+bounded output with a 150-second deadline per arm.
+
 The [clean horizon comparison](https://github.com/yqYo1/Strata/commit/91f8527b9f01bb8716a93911e3dc5c135f61dd4f)
 replays the same 12 requests with the PLE timing and shared-storage
 observers disabled. Both orders preserve the route and native work.
