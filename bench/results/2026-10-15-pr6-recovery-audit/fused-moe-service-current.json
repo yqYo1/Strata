@@ -800874,9 +800874,9 @@
     "release_host_proof_sha256": "9d3a33b0865e7b6064c50acfcf87e180680e1c1056ba9567656fc623780e701e",
     "residency_result_commit": "8e7601a34",
     "residency_result_sha256": "5a1d2b8b821af27ef6e9ea0263ff2a29dd7dc36861253fe3f95ada4ba266abaf",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "a2b7e91cd8a4fc15d154c76a2ef86e5ba7b33fbb",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -801007,6 +801007,16 @@
       "limits": "One independent process per arm with host memory sampling. No clean speed, physical context, RESTORE or model adoption is inferred from this test.",
       "stop": "Stop on changed inputs, routing or work, unclosed ownership, runtime validation or a fresh Xe fault."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 842,
       "sha256": "2badc73ebfb1c409876773400590dba2a0f5daf8c2f3b0e035934fdabf4cdff7"
