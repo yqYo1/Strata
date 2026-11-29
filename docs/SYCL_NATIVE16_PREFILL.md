@@ -12953,6 +12953,19 @@ to physical-context, RESTORE and sustained DFlash2 checks before adoption.
 Retain the measured V2 executable for successor comparison and the stock
 whole-window executable as its validated fallback and build-admission input.
 
+The closed trace, residency check and clean timing retain their sealed
+`record.json` files and compact committed evidence at `03528acea`.
+The later qualification reads those records, and Git supplies the frozen
+corpus inputs. Retire the completed per-process output, generated corpus
+copies and host probes shown below. The inventory hashes cover sorted
+relative filenames, sizes and SHA-256 values in compact JSON.
+
+| State directory | Retired paths | Files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-prefill-ple-prefix-residency-v1` | `0`, `1`, `host`, `corpus.txt` | 147 | 25,713,154 | `71ff363bdb9b91763a9f2e2f8c3afb553f418628a94cb63125a1df4c2a17fdd6` |
+| `dflash2-prefill-ple-prefix-speed-v1` | `0`, `1`, `2`, `3`, `4`, `5`, `host`, `corpus.txt` | 431 | 75,780,740 | `bf6004326f9490214a2ed8f0f4e6e86854c21bb8c380a5163a18215a8f6cb2dd` |
+| `dflash2-prefill-ple-prefix-trace-v1` | `taps` | 9 | 2,446,472 | `0e1d7387fa6ba758a1d7a881d2d082c1c44938215b0f0c02bef69adf709db240` |
+
 Exercise the low-headroom release without allocating pressure on the
 workstation: for the separate RESTORE diagnostic, use the existing
 conversation RAM floor between the measured with-prefix and without-prefix
