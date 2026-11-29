@@ -13006,10 +13006,10 @@ standalone diagnostic SHA-256 is
 The same-build DFlash2 tap fixture passes all 16 traced cases, closes
 normally and records no fresh Xe fault.
 
-Use `bench/dflash2_prefill_ple_prefix_context.py` for the small traced
-DFlash2 check and physical-context comparison. Run the same-build host
-bounds, original mode-10 short handoff and two 262,144-token cases in that
-order. In the two full-context cases, vary only the RAM prefix selector.
+The first physical-context controller at `fd775c175` runs the small traced
+DFlash2 check, same-build host bounds, original mode-10 short handoff and
+two 262,144-token cases. The two full-context cases vary only the RAM
+prefix selector.
 Match the mode-2 route, actual KV work, checked final slot, zero output and
 normal teardown. Check the live mapping after host admission at mode-2
 prefill entry. Require zero prefix swap when the mapping is retained, or
@@ -13032,7 +13032,9 @@ Replay of the captured stdout and stderr reproduces the exception. Keep
 that failed receipt and re-run only the enabled arm in a new campaign
 after matching the already validated controls to the frozen workload and
 build. Use the historical full-copy case for reference lookup and keep the
-enabled arm's live memory witness in the owned process receipt.
+enabled arm's live memory witness in the owned process receipt. Run
+`bench/dflash2_prefill_ple_prefix_context.py` with `prepare` and then
+`full-prefix`, committing the new control-matching receipt before launch.
 
 The RAM screen's full result is recoverable at `52de1aa34`. Retire its
 closed external per-process directory

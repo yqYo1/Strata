@@ -14,14 +14,18 @@ import dflash2_primary_context as physical
 timing, bank, require = successor.timing, successor.bank, successor.require
 basis = physical.basis
 THIS = str(Path(__file__).resolve().relative_to(bank.P))
-KEY = "dflash2_prefill_ple_prefix_physical_v1"
+KEY = "dflash2_prefill_ple_prefix_physical_v2"
 ROOT = bank.B / KEY.replace("_", "-")
+PREVIOUS_KEY = "dflash2_prefill_ple_prefix_physical_v1"
+PREVIOUS_ROOT = bank.B / PREVIOUS_KEY.replace("_", "-")
+PREVIOUS_COMMIT = "43acd6224c52f415352f4048fa382eb19590e942"
+PREVIOUS_SHA = "fb3403f15c990f4c5f49569515d18fa1846fedf9966d668ba8ba014dff8ea786"
 TRACE_KEY = "dflash2_prefill_ple_prefix_physical_trace_v1"
 TRACE_ROOT = bank.B / TRACE_KEY.replace("_", "-")
 ORDER = ("short-copy", "full-copy", "full-prefix")
 PLAN = dict(
     order=["host", *ORDER],
-    scope="Run the original short handoff and compare the two full-context cases on the same successor build.",
+    scope="Reuse the three already verified controls. Repeat the enabled arm on the same successor build.",
     gates="Check bounded host controls, both exact physical routes, full per-layer KV coverage and the final "
           "262144th input slot with zero output. Verify the RAM prefix is prepared, then retained or released "
           "at mode-2 prefill entry. Only the prefix selector differs between the full cases.",
@@ -39,20 +43,6 @@ def native_build():
     require(timing.wait.retained.closed(row, "built"), "require the coherent successor build")
     successor.context().check(row)
     return row
-
-
-def trace(action):
-    fixture = timing.load("ple_physical_traced_fixture", timing.fixtures.__file__)
-    fixture.KEY, fixture.ROOT, fixture.THIS, fixture.ORDER = TRACE_KEY, TRACE_ROOT, THIS, ("taps",)
-    fixture.build = lambda: (native_build(), timing.stock_reference()["native_validation_probe"])
-    if action == "trace-prepare":
-        fixture.prepare()
-    else:
-        row = bank.previous.read(TRACE_ROOT / "record.json")
-        path = bank.P / timing.fixtures.THIS
-        require(path.read_bytes() == basis.validation.git("show", f"{row['controller_commit']}:{timing.fixtures.THIS}"),
-                "the inherited traced fixture controller changed")
-        fixture.execute("taps")
 
 
 def inspect_mapping(io, entry, stderr, identity):
@@ -74,6 +64,7 @@ def inspect_mapping(io, entry, stderr, identity):
                     require(PREPARED.encode() in text, "missing standalone RAM preparation")
                     snapshot = dict(released=released,
                                     mapping=timing.read_prefix_smaps(saved, not released))
+                    entry["prefix_at_mode2_entry"] = snapshot
             if select.select([io.proc.stdout], [], [], 0.10)[0]:
                 io.read()
                 io.pending.clear()
@@ -168,9 +159,41 @@ def experiment():
         require(comparable[0] == comparable[1], "another full-context setting changed")
         return result
 
+    def controls(row):
+        receipt = PREVIOUS_ROOT / "record.json"
+        require(bank.sha(receipt) == PREVIOUS_SHA, "the original failed campaign changed")
+        previous = bank.previous.read(receipt)
+        archived = bank.previous.historic(PREVIOUS_COMMIT, PREVIOUS_KEY)
+        require(basis.compact(previous) == archived
+                and previous["stage"] == "failed" and previous["ownership_closed"] and not previous["active"]
+                and previous["outcomes"]["full-prefix"]["error"] == "KeyError('full-prefix')"
+                and previous["outcomes"]["full-prefix"]["native_exit_code"] == 0,
+                "require the original closed lookup failure")
+        require(all(previous[k] == row[k] for k in (
+            "configuration", "environment_template", "model_assets", "native_validation_probe", "driver", "boot",
+            "runtime_manifest", "dflash2_assets", "vocab_size", "native_source_commit", "native_build_sha256",
+            "binary", "host_binary", "budgets", "trace_sha256", "draft_arguments", "prior_evidence", "ranking_paths")),
+            "the already measured control inputs differ")
+        for old, new in zip(previous["cases"], row["cases"], strict=True):
+            original = environment(previous, old)
+            current = environment(row, new)
+            require(all(old[k] == new[k] for k in ("name", "full", "direct", "tokens", "outputs", "wall"))
+                    and old["fixture"]["sha256"] == new["fixture"]["sha256"]
+                    and [arg.replace(str(PREVIOUS_ROOT), str(ROOT)) for arg in old["command"]] == new["command"]
+                    and bank.signature(original) == old["environment_sha256"]
+                    and bank.signature(current) == new["environment_sha256"]
+                    and {k: v.replace(str(PREVIOUS_ROOT), str(ROOT)) for k, v in original.items()} == current,
+                    "the successor changed a frozen physical case")
+        accepted = {name: previous["outcomes"][name] for name in ("host", "short-copy", "full-copy")}
+        require(all(outcome["complete"] and outcome["passed"] and outcome["ownership_closed"]
+                    and not outcome["fresh_faults"] for outcome in accepted.values())
+                and accepted["full-copy"]["final_slot_consumed"], "require the three verified controls")
+        return accepted
+
     def evidence(stdout, stderr, row, case, pid):
-        result = original_evidence(stdout, stderr, row, case, pid)
         enabled = case["name"] == "full-prefix"
+        reference_case = dict(case, name="full-copy") if enabled else case
+        result = original_evidence(stdout, stderr, row, reference_case, pid)
         markers = [line for line in stderr.splitlines() if line.startswith(PREPARED)]
         require(result["same_fixture_output_ids"] and timing.READ_MARKER not in stderr
                 and timing.budget.grouped.MARKER not in stderr
@@ -200,7 +223,8 @@ def experiment():
         for case in row["cases"]:
             for directory in ("tmp", "cache"):
                 (Path(case["root"]) / directory).mkdir(mode=0o700, parents=True)
-        row.update(stage="prepared", outcomes={}, complete=False, passed=False, active=False, ownership_closed=True)
+        row.update(stage="running", outcomes=controls(row), previous_result_sha256=PREVIOUS_SHA,
+                   complete=False, passed=False, active=False, ownership_closed=True)
         ctx.save(row)
 
     def current(row):
@@ -209,6 +233,9 @@ def experiment():
         expected, prior = inputs(row["source_commit"])
         require(all(row[k] == v for k, v in expected.items()) and row["cases"] == cases(row, prior),
                 "the frozen physical-context plan changed")
+        require(row["previous_result_sha256"] == PREVIOUS_SHA
+                and {name: row["outcomes"][name] for name in ("host", "short-copy", "full-copy")} == controls(row),
+                "the original verified controls changed")
 
     ctx.owner_module = SimpleNamespace(**(vars(original_owner) | {"Owner": Owner}))
     ctx.environment, ctx.evidence, ctx.prepare, ctx.current = environment, evidence, prepare, current
@@ -217,14 +244,10 @@ def experiment():
 
 if __name__ == "__main__":
     (action,) = sys.argv[1:]
-    require(sys.executable == basis.reference.model.PYTHON
-            and action in ("trace-prepare", "trace", "prepare", "host", *ORDER),
-            "select one full-context stage with the pinned interpreter")
+    require(sys.executable == basis.reference.model.PYTHON and action in ("prepare", "full-prefix"),
+            "select one full-context repair stage with the pinned interpreter")
     with (bank.B / "owned-v0141-measurement.lock").open("a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         bank.builder.guards.no_model_owners([])
-        if action in ("trace-prepare", "trace"):
-            trace(action)
-        else:
-            ctx = experiment()
-            ctx.prepare() if action == "prepare" else ctx.run(action)
+        ctx = experiment()
+        ctx.prepare() if action == "prepare" else ctx.run(action)
