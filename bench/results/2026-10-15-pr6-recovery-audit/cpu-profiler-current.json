@@ -32946,9 +32946,21 @@
       "consumer": "Same-build 16-case Arc fixture, then localize the longest first-request module on the primary prefill path. Keep the original collector for comparison.",
       "provenance": "Independent local callback member code under repository LICENSE. Unchanged surrounding Intel MIT PTI source from the pinned recipe."
     },
-    "stage": "prepared",
-    "passed": false,
+    "stage": "built",
+    "passed": true,
     "active": false,
-    "ownership_closed": true
+    "ownership_closed": true,
+    "artifacts": {
+      "unitrace": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-metadata-collector-v1/unitrace",
+        "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244",
+        "bytes": 513168
+      },
+      "libunitrace_tool.so": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-metadata-collector-v1/libunitrace_tool.so",
+        "sha256": "7de8845b2607d677dd0af0d2e57d49d58b417b5458d14171e84fad0a87b55e6a",
+        "bytes": 2346752
+      }
+    }
   }
 }

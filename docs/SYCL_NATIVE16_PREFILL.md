@@ -11615,6 +11615,16 @@ It reads the public Level Zero callback arguments and does not query the
 driver from inside the callbacks. Run the same small Arc fixture before
 using it to localize the longest call on the model.
 
+The metadata collector's dependency checks and host build pass. The launcher
+has the original hash. The new collector remains pending GPU qualification.
+Retired the original bracket's `dflash2-prefill-module-model-v1/{host,0,1,2}`
+after matching the three closed owners, captured trace hash and compact Git
+result at `8d477a43e`. The 218 files totaled 355,080,465 bytes. The SHA-256
+of sorted relative paths, sizes and file hashes is
+`2eff4b1a0f9f24b2d57d5f1848dfb7b1e7b60745618479183b747e9c60f287cc`.
+The sealed `record.json` retains SHA-256
+`a51fc997b3d36977dade5d18ffba62b31325d491da1086d685ae9eb5bed6eb08`.
+
 The measured environment selects `libze_intel_gpu.so.1.17.39758` from
 `libze-intel-gpu1` package `26.35.39758.17-1~24.04~ppa1` via
 `ZE_ENABLE_ALT_DRIVERS`. Its provider manifest also pins the local IGC
