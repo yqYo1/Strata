@@ -11776,8 +11776,13 @@ projection uses the exact `968e71988` base and the two recorded CMake
 files, as in its build receipt. Combining those files with the recovered
 early-PLE inputs gives 1,329 sources and manifest SHA-256
 `039f1c87daf6c4a80fd8c00107950fe5a060a0ea0d33f7774c20a6dfd58f335b`.
-Reuse the sealed early-PLE recipe to rebuild its reference when the
-combined comparison becomes eligible.
+The [paired build controller](../bench/dflash2_early_ple_prefix_aot_build.py)
+recovers the sealed early-PLE recipe for the reference and the verified
+combined manifest for the other arm. It checks the isolated sustained
+decode decision before materializing either build, and requires all
+early-PLE caller and header inputs in the combined compiler census. Select
+the retained fallback and retire closed comparison generations before
+building the two imminent prefill arms.
 
 The first comparison stops at request zero's begin gate. Its generated
 configuration substitutes the native image for `engine_once.py`, so the
