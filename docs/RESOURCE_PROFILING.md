@@ -1209,14 +1209,24 @@ residual rows on GPU. The test covers the measured 96K request. The two
 readings describe different allocation boundaries.
 
 The [fixed-budget replay](../bench/dflash2_decode_extra_capacity_replay.py)
-holds the original 1,256 stock placements, captured routing, verifier
-windows and packed formats fixed. Compare one extra stock expert per
-layer against a ranking by CPU jobs per aligned byte, both within
-98,227,200 added bytes. Train on either half of the recovered 33,287-token
-prose capture and use the other half for evaluation. Advance the ranking
-mechanism if it removes more held-out CPU jobs and logical weight bytes
-than uniform placement in both directions. An engine trial still needs
-real allocation, protected prefill placement and matched workload timing.
+at `7b67231a4` holds the original 1,256 stock placements, captured routing,
+verifier windows and packed formats fixed. Both arms use up to 98,227,200
+added bytes. The uniform arm adds one stock-profile expert per layer.
+The ranked arm uses CPU jobs per aligned byte from one half of the recovered
+33,287-token prose capture, then scores the other half. The stock replay
+conserves all 4,668,262 CPU jobs across the two halves.
+
+| Evaluation half | Stock CPU jobs | Uniform CPU jobs | Ranked CPU jobs | Ranked extra slots and bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Second, 3,243 windows | 2,581,636 | 2,576,473 | 2,515,299 | 52 / 97,740,800 |
+| First, 3,242 windows | 2,086,626 | 2,077,503 | 2,030,962 | 47 / 96,230,400 |
+
+The ranked arm removes 2.37% and 2.24% more CPU jobs than uniform placement.
+Requested logical weight bytes fall by 2.17% and 2.22%. This passes the
+two-direction replay gate within one prose request. The new profile
+must preserve the original residents, fit the exact loader byte cap and
+retain checked prefill scratch loans. An engine trial needs measured
+allocation and separate code and prose requests before a throughput decision.
 
 Retired the closed 96K timing and matched RESTORE captures after replaying
 the new expert-capacity verifier against all three original smaller-KV logs.

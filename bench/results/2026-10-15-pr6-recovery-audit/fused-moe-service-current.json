@@ -806981,5 +806981,90 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_decode_extra_capacity_same_budget_replay_v1": {
+    "source_commit": "7b67231a407dca1c00008bf26b8f72b403673469",
+    "capture_commit": "b28a9372bc1943812a87d170402435cc1c7425f0",
+    "routing_sha256": "08dce3920dea2de8752b16cbbbaddc07e9486515dfde39264c92fa116b27926f",
+    "verified_original_cpu_jobs": 4668262,
+    "windows_by_half": [
+      3242,
+      3243
+    ],
+    "stock_slots": 1256,
+    "stock_bytes": 2575206400,
+    "stock_order_sha256": "18279301970de96d5888055dcaf239962610506f9fa3b624424b6903d58e6776",
+    "additional_cap_bytes": 98227200,
+    "comparisons": [
+      {
+        "training_half": 0,
+        "evaluated_half": 1,
+        "cases": {
+          "stock": {
+            "slots_added": 0,
+            "bytes_added": 0,
+            "extra_members_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "cpu_jobs": 2581636,
+            "cpu_entries": 3359952,
+            "logical_job_blob_bytes": 5266123776000
+          },
+          "uniform": {
+            "slots_added": 48,
+            "bytes_added": 98227200,
+            "extra_members_sha256": "2fbb70a7cd6e74d6ba4c4eea9f9094f77eb2ba5cd24d8c08886bb5215e54a9e3",
+            "cpu_jobs": 2576473,
+            "cpu_entries": 3353373,
+            "logical_job_blob_bytes": 5255565926400
+          },
+          "ranked": {
+            "slots_added": 52,
+            "bytes_added": 97740800,
+            "extra_members_sha256": "980d38c38aaaf554b2089a72267a315a48351313fe3c0ffb661a101691399fde",
+            "cpu_jobs": 2515299,
+            "cpu_entries": 3253574,
+            "logical_job_blob_bytes": 5141388313600
+          }
+        }
+      },
+      {
+        "training_half": 1,
+        "evaluated_half": 0,
+        "cases": {
+          "stock": {
+            "slots_added": 0,
+            "bytes_added": 0,
+            "extra_members_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "cpu_jobs": 2086626,
+            "cpu_entries": 2622986,
+            "logical_job_blob_bytes": 4262941440000
+          },
+          "uniform": {
+            "slots_added": 48,
+            "bytes_added": 98227200,
+            "extra_members_sha256": "2fbb70a7cd6e74d6ba4c4eea9f9094f77eb2ba5cd24d8c08886bb5215e54a9e3",
+            "cpu_jobs": 2077503,
+            "cpu_entries": 2612030,
+            "logical_job_blob_bytes": 4243829222400
+          },
+          "ranked": {
+            "slots_added": 47,
+            "bytes_added": 96230400,
+            "extra_members_sha256": "9e708cb1cb3fd772a986cf0b6fd9b1493a8a7d1b6de33f720d2b0ed45ef23765",
+            "cpu_jobs": 2030962,
+            "cpu_entries": 2526885,
+            "logical_job_blob_bytes": 4149451801600
+          }
+        }
+      }
+    ],
+    "larger_128MiB_reference": {
+      "slots_added": 70,
+      "bytes_added": 133529600,
+      "cpu_jobs_saved": 87691,
+      "logical_job_blob_bytes_saved": 167777766400
+    },
+    "ranked_beats_uniform": true,
+    "scope": "Replay of one archived 33,287-token prose request, with either half used as training. Fixed verifier windows and original resident membership in all arms. CPU jobs and logical bytes only.",
+    "next": "Screen exact ranked profile loading and prefill loan geometry before any native timing. Use separate held-out model prompts for native qualification."
   }
 }
