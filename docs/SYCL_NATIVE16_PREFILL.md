@@ -13048,9 +13048,54 @@ mean of at least one for preservation. Keep the earlier prose workload's
 unconfirmed weak classification. Test a separate weak workload and the
 standard agent session before adoption. Each clean speed request here
 generated 24 tokens.
-The V3 build verifier currently rechecks the live V2 and stock binaries.
-Keep them through V3 continuation admission, then review their remaining
-consumers before another build.
+
+The sustained code comparison closes at `1b1b7e876`. Each process reads
+96,204 fresh tokens and generates 3,195 including thinking. Output and
+reasoning hashes match in all three pairs. All arms are strong at 96.62–96.66%
+acceptance. The six owners close normally with verified model assets and
+no fresh Xe fault.
+
+| Process pair | Direct I/O PP (tok/s) | Prefix PP (tok/s) | Direct I/O TG (tok/s) | Prefix TG (tok/s) |
+| --- | ---: | ---: | ---: | ---: |
+| Direct then prefix | 952.0 | 967.4 | 15.4845 | 12.0883 |
+| Prefix then direct | 930.1 | 972.0 | 15.4190 | 15.3203 |
+| Direct then prefix | 954.7 | 968.6 | 15.3710 | 15.2737 |
+
+Client TTFT improves in all three pairs, with medians of 102.426 and
+100.761 seconds. Decode preservation fails. The paired TG geometric-mean
+ratio is 0.916866 and the third direct process offers one additional
+draft and visits 27 additional CPU expert jobs. Keep the first pair's
+large difference. The two later ratios are about 0.994. The first prefix
+process's 74-token warm-up also spends 3.745 seconds on generation,
+compared with 2.421–2.621 for the other prefix processes. One direct
+warm-up takes 3.559 seconds. The paired data leave the cause of the first
+process's slowdown unresolved.
+
+Peak owned-session RSS is about 51.82 GiB for direct and 71.82 GiB for
+prefix. The native source at `a5af7bf61` reads the prepared mapping only
+from the grouped prefill path. The allocation can remain in RAM for the
+full decode. Keep direct I/O as the sustained reference and the prepared
+route opt-in. Compare retaining versus releasing the prefix once after
+prompt work and slot refill and before activating the DFlash2 drafter.
+Keep the same 20 GiB preparation and input in both arms. Show actual
+release with no live reader and account for its cost in client TTFT.
+Check identical prefill and decode work, state handoff, reader fallback
+on later requests and performance before adoption. Use separate
+physical-context and live RESTORE checks for any changed route.
+Before another native build, replace the continuation verifier's
+dependency on the live V2 comparator with archived source and recipe
+evidence. Verify the admission path and retire V2 when its live consumer
+is removed. Keep the known-good stock fallback and measured V3 through
+that check.
+
+Keep `dflash2-prefill-ple-prefix-continuation-v3/record.json` for the
+handoff comparison. Its SHA-256 is
+`5e31c2c0605c2e6f19deaffd25710e68b57f78a491047f2b4fe71e32c3424711`.
+The compact result is recoverable at `1b1b7e876`. Retire the closed
+directories `0` through `5` and `host` after matching the sealed
+receipt to Git. These 436 files total 90,347,880 bytes. The SHA-256 over
+sorted paths, sizes and hashes is
+`01c6daa53f81dcf10278e415f96197b029519a50ca25c11d2d8eeef9905af0cd`.
 
 Keep `dflash2-prefill-ple-prefix-speed-v3/record.json` for the next
 admission. Its SHA-256 is
