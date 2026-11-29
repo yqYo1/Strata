@@ -32,6 +32,9 @@ def native_environment(plan, parent):
 
 def profile_command(profiling, command):
     mode = profiling.get('mode', 'trace')
+    if mode == 'module_timeline':
+        return [profiling['launcher']['path'], '--chrome-call-logging',
+                '--chrome-event-buffer-size', '128', *command]
     if mode == 'whole_request':
         # Record from exec, including graph construction. Match the current
         # qualified small fixture; no paused collection or host API tracing.
