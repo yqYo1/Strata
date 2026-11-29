@@ -13095,9 +13095,12 @@ checks absent, unused, cancelled, active and consumed cases. The
 default retains the existing mapping lifetime. The selected arm releases
 it only with the reader lease retired, after slot refill and before
 DFlash2 activation. A later request uses the ordinary direct reader.
-Rebuild all translation units from the committed projection with the
-original V3 recipe. Run the host reader fixture and a small traced
-DFlash2 handoff before collecting long timings.
+The original V3 recipe rebuilds all 139 objects and 11 executables, with
+no uncovered compiler inputs (`d651d4bb9`). The host planner and reader
+checks pass (`4341d50ea`). The same-build DFlash2 GPU fixture passes all
+16 cases with Level Zero tracing and no fresh Xe fault. Next verify the
+actual release and the later direct-reader fallback in the live model,
+then compare retained versus released mappings in sustained generation.
 
 The retained-build reader validates V3 using the V2 receipt and Git's
 exact source and recipe. It recovered all 1,333 V2 source inputs at
