@@ -11697,6 +11697,18 @@ Check 262,144 physical slots, live RESTORE and independently measured
 sustained DFlash2 before adopting. The reproduced reference build remains for
 the imminent isolated-QSA comparison alongside the known-good primary.
 
+Use `bench/dflash2_seeded_qsa_ordered_aot_build.py` with the reproduced
+JIT reference recipe and the three committed QSA source overlays. The
+opt-in compiles the same source twice. The BMG object exports the two
+ordered-exp prefill entrypoints. The original SYCL target compiles the other
+specializations, including the state probe. The build controller requires
+every non-prefix compile command to match the reference after path
+relocation. It checks the original FP flags and both isolated link outputs.
+The primary decode/fallback build and seeded JIT prefill comparator are the
+two independent references for this bounded additional generation. Revisit
+their consumers when the first candidate gate fails or the model comparison
+closes.
+
 The closed external `dflash2-seeded-prefill-module-v2` tree (`0`, `1`, `2`,
 `host`, `record.json`) was retired after verifying the committed result,
 clock samples, kernel identity digests and trace summary. Its 219 files total
