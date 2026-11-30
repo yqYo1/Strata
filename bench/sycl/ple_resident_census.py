@@ -65,15 +65,16 @@ def replay_inputs(receipt, helper):
         corpus = b"\n\n".join(git_file(replay.corpora.CORPUS_REVISION, p) for p in paths)
         if replay.digest(corpus) != expected:
             raise ValueError(f"committed corpus differs for {name}")
+        token_prefix = name != "technical-prose"
         try:
-            ids, body = replay.exact_replay_request(assets, corpus, TOKENS)
+            ids, body = replay.exact_replay_request(assets, corpus, TOKENS, token_prefix=token_prefix)
         except ValueError as error:
             raise ValueError(f"cannot prepare {name}: {error}") from error
         if name == "technical-prose" and body != REFERENCE_BODY:
             raise ValueError("technical prose differs from the measured replay request")
         command, tokens = replay.planner_input(helper, ids, offset, identity["bytes"])
         commands[name] = (command, tokens)
-        hashes[name] = dict(corpus_sha256=expected, body_sha256=body,
+        hashes[name] = dict(corpus_sha256=expected, body_sha256=body, token_prefix=token_prefix,
                             token_ids_sha256=replay.digest(json.dumps(ids, separators=(",", ":")).encode()))
     if len({m["token_ids_sha256"] for m in hashes.values()}) != len(CORPORA):
         raise ValueError("require four distinct prompts")
