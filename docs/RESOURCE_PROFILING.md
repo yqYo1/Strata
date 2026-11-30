@@ -3796,24 +3796,31 @@ stock prompt and PCIe selections. It reuses the existing Q8_1 block
 encoding and rounds in the same expression order. Separate compilation
 and fusion can still affect the numerical result.
 
-The candidate lives in the isolated local worktree while the standard
-agent inputs are frozen. Before any build, pin the complete source and
-recipe, including the changed header's full dependent rebuild and the
-existing known-good fallback. Run the explicit native grouped fixture's
-`--decode-swiglu-q81` case first with parameter validation. It requires
-bitwise match of packed bytes and guarded Down outputs across the seven
-actual model format pairs at zero, one, two, three, four, five and ten
-resident rows. Commit `3f0e1a5c0` adds a 48-layer replay with distinct weight
-addresses for each layer, using IQ2_S Gate/Up and IQ4_NL Down at each of
-those row counts. It checks the packed bytes, guarded outputs, repeated
-candidate replay and teardown. Its three independent timing processes
-compare five pairs of completed replays per row count. Both arms use the
-same repeat count. Each eligible batch must reach 10 ms, with measured
-timer overhead at most 1%. The three fixture source preimages match the
-retained primary build, so the first comparison can use its recovered
-source and build recipe with only the header, kernel and fixture changed.
-Validate actual resident capture and dispatch separately before comparing
-model throughput. Build, device and timing results are open.
+The source review led to `c9f371f71`, which preserves the existing generic
+quantizer body byte-for-byte and restricts the opt-in decode call to IQ2_S
+Gate/Up, IQ4_NL Down and FF=640, the graph fixture's actual shape. The research
+report's FF=768 proposal remains outside this comparison. The implementation
+and fixture use this fork's own kernel and scratch contract.
+
+The [component controller](../bench/dflash2_resident_swiglu_q81.py) recovers
+the exact retained primary sources and recipe. It overlays the matching
+header, kernel and fixture preimages and adds only the explicit SYCL test
+target from `d7830d745`. The model dispatcher stays at the original primary
+source. A coherent build regenerates all header-dependent objects and
+preserves the existing validated fallback.
+
+First run 133 eager bitwise cases with parameter validation and tracing.
+They check packed bytes, Down outputs and scratch/output guards across seven
+format pairs, sparse and full 40-row plans, two-to-four rows per expert and
+a zero activation. Replayed graph parity checks 48 distinct layer weight
+addresses with the intended quantized format pair at zero to five and ten
+resident rows. Three independent timing processes compare five pairs of
+completed host-observed graph replays per shape with equal repeat counts.
+Each batch must reach 10 ms and the empty host clock plus idle wait must
+cost at most 1% of the measured batch. For advancement require a lower
+median fused/separate ratio at each positive row count and preservation
+at zero in every process. Actual dispatch and model clocks have separate
+gates. Build, device and timing results are open.
 
 ### Decode worker instrumentation on the a347 build
 
