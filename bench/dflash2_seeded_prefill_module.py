@@ -8,6 +8,7 @@ sys.dont_write_bytecode = True
 import dflash2_prefill_module_identity as descriptors
 import dflash2_prefill_ple_early_speed as timing
 import dflash2_primary_driver_cache as cache
+import dflash2_qsa_prefix_aot_fixture as aot_fixture
 import dflash2_seeded_prefill_reference_build as reference
 import module_metadata
 
@@ -31,7 +32,21 @@ PLAN = dict(model.PLAN,
 
 
 def baseline():
-    retained = descriptors.baseline()
+    retained = model.baseline()
+    collector = aot_fixture.historical_collector({'tools': retained['collector_proof']['tools']})
+    probe = model.probe
+    fixture = probe.pti.committed_json(probe.pti.RESULT, bank.P)[probe.METADATA_KEY]
+    outcome, = fixture['outcomes']
+    require(model.wait.retained.closed(fixture, 'closed') and outcome['coverage'] == {'cases': 16}
+            and outcome['passed'] and not outcome['fresh_faults']
+            and outcome['trace']['metadata']['matched_kernel_families'] == ['df2_q4_tile', 'df2_tap_rows']
+            and fixture['tools'] == collector['tools']
+            and fixture['metadata_build_sha256'] == collector['metadata_build_sha256']
+            and fixture['build_sha256'] == retained['native_build_sha256']
+            and all(fixture[k] == retained[k] for k in ('native_source_commit', 'runtime_manifest', 'driver', 'boot')),
+            'require the closed same-runtime 16-case descriptor fixture')
+    retained['collector_proof'] = dict(sha256=bank.signature(fixture), source_commit=fixture['source_commit'],
+                                      build_sha256=collector['metadata_build_sha256'], tools=collector['tools'])
     proof = bank.previous.historic(SEED_PROOF, cache.EARLY_KEY)
     sealed = bank.previous.read(bank.B / cache.EARLY_KEY.replace('_', '-') / 'record.json')
     native = bank.previous.read(reference.ROOT / 'record.json')
@@ -48,7 +63,7 @@ def baseline():
               'validated_dflash2_args', 'selected_arm', 'selection_sha256')
     require(all(retained[key] == sealed[key] for key in shared), 'runtime or model configuration changed')
     # The 16-case collector qualification uses the same fixture bytes.
-    prior_fixture = bank.previous.read(model.probe.retained.PRIMARY.ROOT / 'record.json')['binaries']['sycl_dflash2_test']
+    prior_fixture = bank.previous.read(probe.retained.PRIMARY.ROOT / 'record.json')['binaries']['sycl_dflash2_test']
     require(native['binaries']['sycl_dflash2_test']['sha256'] == prior_fixture['sha256']
             and native['binaries']['sycl_dflash2_test']['bytes'] == prior_fixture['bytes'],
             'the descriptor collector safety fixture must be bit-for-bit identical')
@@ -133,5 +148,5 @@ def decision(processes):
 if __name__ == '__main__':
     experiment = model.experiment(variant=sys.modules[__name__])
     experiment.extra_sources = tuple(dict.fromkeys((*experiment.extra_sources, reference.THIS,
-                                                   cache.THIS, timing.THIS, descriptors.THIS)))
+                                                   cache.THIS, timing.THIS, descriptors.THIS, aot_fixture.THIS)))
     model.clock.main(experiment)
