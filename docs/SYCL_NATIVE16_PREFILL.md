@@ -11817,6 +11817,30 @@ Retain its sealed receipt SHA-256
 `799833310e6d996cf5800d8d35d2c0be66d0f9a6aee06231a52eb8e556780731`
 with the failed outcome and the matched reconstruction above.
 
+The paired `dflash2_answer_room_replay_v1` comparison closes two
+independent processes with the same initial route, checked asset hashes
+and no fresh Xe fault. The first 33,390 input tokens use zero reuse in
+both arms. The native first-generation output count, drafts and expert
+work agree. Both API requests return 16,384 tokens with 17 server-supplied
+wrap-up tokens.
+
+| Measured scope | Cache disabled | One live cache slot |
+| --- | ---: | ---: |
+| First prefill (s) | 53.061 | 53.274 |
+| Client TTFT including thinking (s) | 54.419 | 54.609 |
+| Fresh tokens at the answer transition | 45,696 | 18 |
+| Native answer prefill (s) | 54.333 | 1.444 |
+| Client request to completion (s) | 1212.781 | 1164.692 |
+| API decode (tok/s) | 14.822 | 14.761 |
+
+The live arm reuses 45,678 tokens and skips the second layer-major bank.
+The answer-prefill clock falls by 52.889 s. The complete request saves
+48.089 s, including both decode intervals. The answer generates 4,078
+tokens in each arm, with different draft and CPU expert counts. Keep
+decode preservation and adoption pending. Model and agent tests must
+check unrelated and repeated requests, the live prefix's exact admission
+and the measured effects on both phases.
+
 Retired the owned captures at
 `dflash2-qsa-prefix-aot-continuation-{control,aot}-v1/{0,1,2,host}` under the
 measurement lock after matching the closed sessions and sealed summaries
