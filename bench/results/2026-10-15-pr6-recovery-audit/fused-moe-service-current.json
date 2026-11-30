@@ -851424,9 +851424,9 @@
     "selection_sha256": "e11f8ba2578f2e7d80a25ab117140cdfb0cb35effd759e8a618886655673cf77",
     "fallback_physical_context_sha256": "88f091162a4694cfbcce148e5732a3fb6c16a0b6fd964617064396792dc46fb1",
     "admission_sha256": "7c89bd269ccd808a68dd94f5ceab59d95196688f5dd193c9ae1b042ee8e67ef8",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "11137906b34dd9afbca5c5da5ebf1fe5b6cf12bf",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -851622,6 +851622,16 @@
       "selection": "A strictly faster matched-work decode in both pairs is a repeated diagnostic gain. Record prefill and TTFT ratios independently. A slowdown or mixed direction remains open. Weak draft, agent, context, RESTORE and adoption gates are outside this diagnostic.",
       "stop": "Keep every completed pair. Stop on altered input, missing dispatch, changed configuration, eligibility, validation, ownership or new GPU fault. No speed-based replacement."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 837,
       "sha256": "12641f7d3017d24bab768e31a73e2008235c7ecbdf74378873a31e70990b28ca"
