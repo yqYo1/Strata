@@ -826497,9 +826497,9 @@
       "dflash2_seeded_qsa_ordered_aot_suffix_v2": "e44c38e89a68d985f3deb8f01989bb551253a5de111638463c9f01f3a5fa23a0"
     },
     "startup_prior_sha256": "fd5a2116d7d142f4b6b63ee6ff2ec322363a0c829a4be4673b8028c93a122f6c",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "93e2cbcc11df525877ddeb1d5447b8044875bf35",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -826783,6 +826783,16 @@
       "clocks": "Record launch before seed copy, bracket the flushed server ready line passively, and record the bench health return before client setup. Verify common process clocks and matched warm-up work. Compare counterbalanced paired differences, propagating the ready bracket. Keep short post-warm-up request timings out of the throughput conclusion.",
       "stop": "Stop on changed inputs, clocks, work, providers, ownership, validation, or any fresh Xe fault. Retain the original long-input decision. This diagnostic does not qualify adoption."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 833,
       "sha256": "21bd85b180f307f3a1356f4bd23986cdb06f3c6837d4dcd9b871e0c2226e47d0"
