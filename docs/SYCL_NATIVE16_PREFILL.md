@@ -11721,6 +11721,18 @@ limit. Report every control and candidate crossing of 1,000 tok/s. These
 24-output requests measure prefill and TTFT. Sustained DFlash2 generation
 uses a separate qualification.
 
+The first suffix process at `3aedfb65b` completes normally and passes the
+14 transition and four rejected-extent checks. Its identity gate fails.
+`prefix_batch_impl` submits a separate packing lambda in the
+`OrderedExp && !CaptureState` branch when `retained_pages` is nonzero. The
+scope originally listed only the full-prefix pack and attention kernels
+seen in the long model trace. The suffix fixture exercises the third
+kernel. Its runtime kernel-name SHA-256 is
+`08c03341c4322c704eace4cd4b863f527f9f05b131b9a1b73d6fad19bedcde31`.
+The V2 suffix plan requires all three digests on native modules and keeps
+the SPIR-V gate for every other prefix specialization. It reruns the same
+binary and numerical fixture in a fresh process.
+
 The closed external `dflash2-seeded-prefill-module-v2` tree (`0`, `1`, `2`,
 `host`, `record.json`) was retired after verifying the committed result,
 clock samples, kernel identity digests and trace summary. Its 219 files total

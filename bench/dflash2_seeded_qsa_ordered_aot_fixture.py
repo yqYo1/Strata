@@ -2,6 +2,7 @@
 
 import fcntl
 import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -11,11 +12,15 @@ import dflash2_seeded_qsa_ordered_aot_build as build
 bank, builder, probe, require = legacy.bank, legacy.builder, legacy.probe, legacy.require
 THIS = str(Path(__file__).resolve().relative_to(bank.P))
 SMOKE = 'dflash2_seeded_qsa_ordered_aot_smoke_v1'
-SUFFIX = 'dflash2_seeded_qsa_ordered_aot_suffix_v1'
+SUFFIX = 'dflash2_seeded_qsa_ordered_aot_suffix_v2'
+FAILED_SUFFIX = 'dflash2_seeded_qsa_ordered_aot_suffix_v1'
+FAILED_COMMIT = '3aedfb65b68f8f4db8ff25853e4de3781c0838d0'
 EXPECTED = (
     '9f538f5fd47cdeac9ceb6d79925aaebaa0615b60107bed23e249b8d9eb9a7ac7',
     'ad878cf15cc511fc4c0b080e61006217c61cf7c2edb5880160c07cc44d5d9f86',
 )
+# The ordered-exp retained-page branch submits its own packing lambda.
+EXPECTED_SUFFIX = (*EXPECTED, '08c03341c4322c704eace4cd4b863f527f9f05b131b9a1b73d6fad19bedcde31')
 SUFFIX_LINE = 'packed_suffix=PASS page_size=4 live_cells=71 transitions=14 invalid_extents=4'
 
 
@@ -35,17 +40,27 @@ def fixture_inputs(case):
     require(base['driver'] == row['driver'] == traced['driver'] and all(base[k] == traced[k] for k in (
             'boot', 'runtime_manifest', 'native_validation_probe'))
             and base['tools'] == traced['collector_proof']['tools'], 'require the previously qualified runtime and metadata collector')
-    smoke_hash = None
+    evidence = {}
     if case == 'suffix':
         smoke = probe.validation.committed(probe.pti.RESULT, (SMOKE,))
         outcome, = smoke['outcomes']
         require(build.legacy.retained.closed(smoke, 'closed') and smoke['fixture'] == row['binaries'][legacy.TARGET]
                 and outcome['coverage']['exact_FP32_state'] and not outcome['fresh_faults'],
                 'run the smaller exact-state Arc check before the suffix fixture')
-        smoke_hash = bank.signature(smoke)
+        failed = probe.validation.committed(probe.pti.RESULT, (FAILED_SUFFIX,))
+        historical = json.loads(probe.validation.git('show', FAILED_COMMIT + ':' +
+                                str(probe.pti.RESULT.relative_to(bank.P))))[FAILED_SUFFIX]
+        previous, = failed['outcomes']
+        require(failed == historical and failed['stage'] == 'failed' and failed['ownership_closed']
+                and failed['fixture'] == smoke['fixture'] and previous['native_exit_code'] == 0
+                and previous['coverage'] == {'cases': 1, 'transitions': 14, 'rejected_extents': 4}
+                and not previous['fresh_faults']
+                and previous['error'] == "RuntimeError('the other ordered-exp probe or prefix variants must remain SPIR-V')",
+                'preserve the original suffix identity failure before running the new check')
+        evidence = dict(smoke_evidence_sha256=bank.signature(smoke), failed_suffix_sha256=bank.signature(failed))
     return dict(base, fixture=row['binaries'][legacy.TARGET], reference_build_sha256=row['base_build_sha256'],
                 build_sha256=bank.signature(builder.compact(row)), native_source_commit=row['native_source_commit'],
-                expected_prefix_kernels=list(EXPECTED), smoke_evidence_sha256=smoke_hash)
+                expected_prefix_kernels=list(EXPECTED if case == 'smoke' else EXPECTED_SUFFIX), **evidence)
 
 
 def experiment(case):

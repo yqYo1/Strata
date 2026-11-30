@@ -39,12 +39,13 @@ def baseline():
         row = bank.previous.read(path)
         receipt = checked.probe.validation.committed(checked.probe.pti.RESULT, (key,))
         outcome, = row['outcomes']
+        names = checked.EXPECTED if key == checked.SMOKE else checked.EXPECTED_SUFFIX
         require(checked.probe.compact(row) == receipt and build.legacy.retained.closed(row, 'closed')
                 and row['build_sha256'] == digest and row['fixture'] == candidate['binaries'][checked.legacy.TARGET]
                 and row['native_source_commit'] == candidate['native_source_commit']
                 and row['reference_build_sha256'] == base['native_build_sha256']
                 and all(row[k] == base[k] for k in ('boot', 'driver', 'runtime_manifest', 'native_validation_probe'))
-                and set(outcome['trace']['formats']) == set(checked.EXPECTED)
+                and set(outcome['trace']['formats']) == set(names)
                 and all(v == ['native'] for v in outcome['trace']['formats'].values()) and not outcome['fresh_faults'],
                 'require both same-build fixtures and the isolated native module identities')
         proofs[key] = bank.signature(receipt)
