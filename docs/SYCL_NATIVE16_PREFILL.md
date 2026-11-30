@@ -11775,6 +11775,19 @@ interval between the end of warm-up and the first long request.
 | 2 | -0.101 | +7.035 | -0.708 | -6.348 |
 | 3 | +9.013 | -0.156 | +0.006 | -3.908 |
 
+The closed long-input process logs also identify the intervals behind the
+two large startup differences. In pair 3, both processes load 46.84 GiB of
+expert weights. The buffered reader reports 1.55 GiB/s for JIT and 1.18
+GiB/s for AOT. Their rounded values imply that the read and arena copy
+took 9.20–9.75 s longer in the AOT process, accounting for the +9.013 s
+before warm-up within about 0.74 s. This is elapsed loader work, including
+host copies, and does not identify the storage device as the bottleneck.
+In pair 2 the warm-up's engine prompt clocks are 6.3276 and 13.4631 s for
+JIT and AOT. Client warm-up TTFT rises 7.123 s and its post-first-output
+interval falls 0.088 s. The warm-up has the same 74 fresh input and 24
+output tokens in both arms. It uses the short, decode-oriented prefill
+route, outside the two specialized layer-major entrypoints.
+
 [`wait_ready`](../tools/strata_bench.py) sleeps three seconds between
 unsuccessful health checks. The first column includes that detection delay.
 The saved clocks do not locate server-ready publication. Diagnose startup
@@ -11782,8 +11795,66 @@ with the existing owned, passive `read_ready` marker observer and the
 same short warm-up on both binaries. Bound readiness separately from
 client admission and warm-up. The follow-up diagnoses this failed gate and
 keeps the original clean model comparison decision. Keep the two comparison
-builds and primary fallback through that named startup check. Review which
-generation to retain when the startup check closes.
+builds and primary fallback for the named comparisons below.
+
+The [startup diagnostic](../bench/dflash2_seeded_qsa_startup.py) uses the
+same six-process order, both retained executables and independent copies
+of the measured cache seed. It verifies the original 74-token warm-up
+body and work counts. Two exact 1,286-token requests follow it to check
+the short route and owned shutdown. Measure launch to the server's flushed
+ready marker, marker to the first successful loaded health response, health
+response to warm-up start, and the warm-up itself. Keep the existing
+three-second polling and the original long-input speed decision.
+
+All six startup processes match the warm-up and short-request work, close
+their owned sessions and record no fresh Xe faults. The last process
+rechecks all model assets. Durations below are AOT minus JIT in seconds.
+Expert-load deltas use the rounded rates printed for the same 46.84 GiB.
+
+| Order | Launch to ready | Ready to health return | Warm-up | Launch to warm-up end | Expert load, approximate |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JIT, AOT | -5.409 to -5.238 | -0.742 to -0.571 | -0.021 | -6.028 | -5.416 |
+| AOT, JIT | +2.044 to +2.215 | -2.247 to -2.076 | +0.024 | +0.043 | +1.602 |
+| JIT, AOT | +6.420 to +6.591 | -0.624 to -0.453 | -0.183 | +5.758 | +6.284 |
+
+Even the two same-order pairs have opposite launch differences. In all
+three pairs, the elapsed load and host copy vary in the same direction as
+readiness and by a similar amount. The warm-up varies by at most 0.184 s
+within a pair, so this diagnostic does not reproduce the prior warm-up
+outlier. Keep the failed 118,785-token launch-to-output decision. The next
+comparison can measure the request on a ready server directly while also
+reporting total first-use latency.
+
+Use the actual 126,977-token point from the validated mode-16 curve
+(`71ddd9046`) for the next paired benchmark. The fixed allocation,
+including reserve, is 4,171,465,728 bytes. The recently measured 118,785
+arms both have at least 4,237,033,472 bytes free on subsequent requests.
+Confirm admission for every native sample with the loaded cache and
+single-allocation limit. Retain both pinned JIT and AOT executables for
+this comparison and the qualified primary fallback. Revisit the two
+experimental generations when it closes.
+
+The closed diagnostic's `dflash2-seeded-qsa-startup-v1/{host,0,1,2,3,4,5}`
+captures were retired under the measurement lock. The next comparison reads the Git
+receipt and the original external donor, with both executable identities
+checked separately. The 436 captured files total 90,152,711 bytes and hash
+to `c2ba09e9acbbf498d5233ee81171b1e32858bd5777d4528f18181155f95b44ab`
+over sorted paths, sizes and SHA-256 values. Verified the sealed
+`record.json` with SHA-256
+`2e604763b0630cf59398bbc4889b5d242ef5785f72f8fd9e38de803a4f4db93c`.
+
+The closed long-input comparison at `49f5c3098` supplies the original
+individual samples and decision. Its buffered loader and short warm-up
+outlier evidence is summarized above. Retired the now-unused
+`dflash2-seeded-qsa-ordered-aot-speed-v1/{host,0,1,2,3,4,5}` captures
+after confirming the six native and benchmark closures. The retained
+startup diagnostic uses the Git result, same-build fixtures and the
+original cache donor from separate state directories. The inventory of
+430 files and 75,128,695 bytes hashes to
+`aef05d1b3d85c3d69a5b026cae2a0ae4e0abce31910b09930da9d1fc3771e862`
+over sorted relative paths, sizes and file hashes. Verified the unchanged
+`record.json` with SHA-256
+`683dfe89aef4a444afe73ad85ec5e22a0c935069bc40079f794f39d7608705fe`.
 
 The raw captures below were retired after confirming their closed receipts
 and inventory digests. The two passing `record.json` files remain until the

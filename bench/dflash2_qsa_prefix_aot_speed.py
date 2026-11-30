@@ -15,6 +15,7 @@ import dflash2_qsa_prefix_aot_fixture as checked
 
 wait, bank, basis, require = reference.wait, reference.bank, reference.basis, reference.require
 READ, RUNS = reference.READ, reference.RUNS
+MIN_PROMPT_MS = 10_000
 KEY = 'dflash2_qsa_prefix_aot_speed_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
@@ -23,6 +24,7 @@ ORDER = ('control', 'aot', 'aot', 'control', 'control', 'aot')
 HEADS = wait.speed.HEADS
 BUDGET = dict(reference.BUDGET, file_cap=64 << 20, total_cap=160 << 20)
 environment, request_route = wait.curve.environment, wait.curve.route
+benchmark_command = reference.command
 PLAN = {
     'order': list(ORDER), 'read': READ, 'requests_per_process': RUNS,
     'work': 'Same fresh 118785-token bench.sh requests, DFlash2 spec4, mode16 and 24 thinking-on outputs. '
@@ -111,7 +113,7 @@ def prepare():
         files = inputs(row, case)
         for name, value in files.items():
             bank.stage.write(root / name, value)
-        case.update(command=reference.command(case), generated={n: bank.sha(root / n) for n in files},
+        case.update(command=benchmark_command(case), generated={n: bank.sha(root / n) for n in files},
                     environment_sha256=bank.signature(environment(row, case)))
         row['plans'].append(case)
     save(row)
@@ -129,7 +131,7 @@ def current(row):
                 == (index, arm, arm, READ, HEADS, 'retain', str(root)), 'unexpected frozen schedule')
         files = inputs(row, case)
         env = environment(row, case)
-        require(case['command'] == reference.command(case)
+        require(case['command'] == benchmark_command(case)
                 and case['environment_sha256'] == bank.signature(env)
                 and files.keys() == case['generated'].keys()
                 and all(bank.previous.read(root / n) == value and bank.sha(root / n) == case['generated'][n]
@@ -228,6 +230,7 @@ def run(index):
 
     runner.shared.models = SimpleNamespace(model_pins=model_pins)
     runner.run(index, SimpleNamespace(ROOT=ROOT, ORDER=[(READ, HEADS)] * len(ORDER), RUNS=RUNS,
+        MIN_PROMPT_MS=MIN_PROMPT_MS,
         current=current, native_context=native_context, environment=environment, save=save,
         request_route=request_route, validate_model_text=validate, after_execution=after_execution,
         observe_lifetime=observe_lifetime, observe_gate=observe_gate, decision=decision))
