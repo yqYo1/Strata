@@ -823182,6 +823182,15 @@
       "model_adopted": false,
       "next": "Replay the technical-prose request with no seed, a 2 GiB contiguous seed, and a distinct 2 GiB ranked seed. Measure preparation and publication separately and together."
     },
-    "retention": "Retire the census executable and receipts after verifying measured source and recipe. Keep source for held-out seed reconstruction."
+    "retention": {
+      "stage": "retired",
+      "source_inputs": 16,
+      "external_build_inputs": 397,
+      "frontend_inputs": 31,
+      "files": 5,
+      "bytes": 129916,
+      "inventory_sha256": "3f9d93936f7b410911dce24054412ba955a8cb4f1a16efc48b186cdf2a08da25",
+      "consumer": "The storage replay reconstructs the seed from committed source and the frozen token identities."
+    }
   }
 }

@@ -13009,6 +13009,37 @@ token hashes and frontend input signatures before `census`. Both steps
 use the original slot-wait receipt and exact build record, run serially
 under the measurement lock, and omit raw record lists from the output.
 
+The four folds close at `19c29b723`. The original technical-prose input
+reproduces all 215,633 planned records, 66,614 first-chunk records and
+16,846,680,064 span bytes. The 2 GiB rank is the first eligible size.
+Each cell below counts full 128 KiB records removed from the cold plan.
+
+| Held-out corpus | First chunk, prefix → rank | Through chunk 3, prefix → rank | Whole request, prefix → rank |
+| --- | ---: | ---: | ---: |
+| C++ | 3,194 → 5,283 | 8,109 → 10,897 | 14,270 → 15,545 |
+| Technical prose | 4,255 → 7,575 | 10,802 → 13,871 | 15,848 → 16,261 |
+| Operations prose | 5,266 → 8,621 | 12,226 → 14,415 | 15,781 → 16,260 |
+| Python server | 5,083 → 7,853 | 10,853 → 13,380 | 15,446 → 16,103 |
+
+The ranked seed removes 1.33–1.76 GiB of record demand through chunk 3.
+The 2 GiB contiguous preparation reference scales to 1.50–1.97 seconds
+from the two earlier 20 GiB runs. Ranked preparation has about 15,000
+discontinuous runs and needs its own measurement. The planner output has
+no measured media bytes, setup latency or model throughput. Keep the
+four exact token paths and retire the census binary and raw output after
+recovering the 413 build and controller inputs and 31 frontend pins.
+
+The storage replay should use the original technical-prose anchor for
+the first timing test. Prepare ranks from the other three token streams
+only and verify the original 2 GiB coverage before staging. Measure no
+seed, contiguous 2 GiB and ranked 2 GiB in forward and reverse order.
+Separately compare contiguous vs direct and ranked vs contiguous. Match
+the 16 workers, production plan, initial file-page state, output parity,
+ordered chunk publication and retained-byte budget. Record the actual
+seed time, first and full gather, the corresponding startup-inclusive
+clocks, returned spans, direct counters and peak RSS. Preserve the
+primary Arc build and keep GPU work outside this storage experiment.
+
 Compare DirectFile workers in the order 16, 32, 32, 16 in separate Linux
 processes. Use the full recovered plan through the native record executor
 with 256 slots and actual scatter, without a row cache or GPU consumer.
