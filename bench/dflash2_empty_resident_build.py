@@ -46,7 +46,8 @@ PLAN = dict(
     control='Selector 0 on the same candidate executable. Stock groups outside empty plans in both arms.',
     next_gate='After host and traced real-queue ordering checks, require a separately pinned short real-model '
               'parity and capture-allocation check. Use STRATA_SYCL_DFLASH2_EMPTY_RESIDENT_AUDIT=1 in both '
-              'admission arms to verify the executed graph bypass count. Disable the audit for clean timing.',
+              'admission arms to verify the executed graph bypass count. Predeclare how the timing plan '
+              'will verify actual dispatch and bound any observer overhead.',
     retention='One validated fallback and this build after the completed grid generation is retired.',
 )
 
