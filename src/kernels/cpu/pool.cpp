@@ -589,7 +589,7 @@ int ExpertPool::drain(int id, ExpertScratch& scratch, uint32_t epoch, uint32_t p
                 } else {
                     const void* hq[MAXT];
                     for (int t = 0; t < mjobs_[e].nt; ++t) hq[t] = sb.hq[t];
-                    native_down_rows(*nfmt_, mjobs_[e].blob, hq, mjobs_[e].nt, mjobs_[e].out, r0, r1, native_gu_phase_);
+                    native_down_rows(*nfmt_, mjobs_[e].blob, hq, mjobs_[e].nt, mjobs_[e].out, r0, r1);
                 }
                 r += r1 - r0;
             }
@@ -776,7 +776,7 @@ void ExpertPool::finish_decode_native_expert(int id, unsigned expert) {
 #ifdef STRATA_CPU_SERVICE_PROFILE
         service::Profile::Scope profile(service_profile_, id, fmt, service::Op::Down, job.nt, H, NativeGuPhase::Decode);
 #endif
-        native_down_rows(fmt, job.blob, quantized, job.nt, job.out, 0, H, NativeGuPhase::Decode);
+        native_down_rows(fmt, job.blob, quantized, job.nt, job.out, 0, H);
     }
 }
 

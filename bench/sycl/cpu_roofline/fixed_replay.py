@@ -10,7 +10,6 @@ import os
 from contextlib import ExitStack
 from pathlib import Path
 import re
-import shlex
 import statistics
 import struct
 import sys
@@ -88,30 +87,6 @@ CONTENTION_PROTOCOL = (
     'The result is a fixed-work shared-memory sensitivity screen. Cache and TLB effects '
     'remain possible. Physical RAM or PCIe bytes and model throughput require separate evidence.'
 )
-DOWN_PREFETCH_MODE = False
-DOWN_PREFETCH_EVIDENCE = '363171cc17519b9782dd7a066a866064ae170bf4'
-DOWN_PREFETCH_FAILED_PREFLIGHT = '0fa7f9760f882dfd09739b78687a09bb3ec5cb9d'
-DOWN_PREFETCH_FLAG = 'STRATA_CPU_IQ4NL_DECODE_PREFETCH'
-DOWN_PREFETCH_CONDITIONS = ('quiet', 'stream')
-DOWN_PREFETCH_VARIANTS = {'blocks': 'bounded-blocks', 'lines': 'bounded-lines', 'off': 'off'}
-DOWN_PREFETCH_DEFINE = 'STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST'
-DOWN_PREFETCH_OPTIONS = ('-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=OFF', f'-D{DOWN_PREFETCH_DEFINE}:BOOL=ON')
-DOWN_PREFETCH_ORDERS = (('blocks', 'lines', 'off'), ('lines', 'off', 'blocks'), ('off', 'blocks', 'lines'))
-DOWN_PREFETCH_ENV = dict(CONTENTION_ENV, STRATA_IQ_PREFETCH='2048', STRATA_IQ_MT_MIN='2')
-DOWN_PREFETCH_CALLS = 30
-DOWN_PREFETCH_PROTOCOL = (
-    'Use the exact eight captured batches, quantized weights, seeded activations and four-worker stock pool. '
-    'Hold IQ4_NL arithmetic, task boundaries and other prefetch settings fixed. Compare bounded T0 hints '
-    'per block and once per target cache line, with the same first in-bounds hint and 2048-byte lead. '
-    'Use a separate hardware-prefetch-only arm for the benefit of issuing software hints. '
-    'Verify exact serial output bits, aligned and unaligned hint offsets, boundaries, '
-    'and 30 calls across the 23 multi-token jobs per full pass. '
-    'Use 80 passes for correctness and five batches of 80 passes in each timed process. '
-    'Keep quiet and 128 MiB contention results separate, with three independent ordered blocks per condition. '
-    'For each contrast require Down faster in at least two pairs, paired Down geometric mean below one '
-    'and whole-pass geometric mean at most one. Require both conditions before any general model follow-up. '
-    'This measures only CPU fixed work against bounded and hardware-only controls.'
-)
 SCHEDULE_ARMS = ('split', 'by-expert')
 SCHEDULE_SHAPES = ((0, 0), (18, 2), (18, 4), (21, 2), (21, 4))
 SCHEDULE_MODE = False
@@ -158,21 +133,6 @@ def select_contention():
     PROTOCOL = CONTENTION_PROTOCOL
     CHECK_ORDER = [(0, 4, arm) for arm in CONTENTION_SPANS]
     ORDER = [(block, 4, arm) for block, arms in enumerate(CONTENTION_BLOCKS) for arm in arms]
-
-
-def select_down_prefetch():
-    global ROOT, BUILD, RESULT, PROTOCOL, CHECK_ORDER, ORDER, DOWN_PREFETCH_MODE
-    DOWN_PREFETCH_MODE = True
-    ROOT = B / 'cpu-fixed-iq4nl-down-prefetch-v2'
-    BUILD = ROOT / 'build'
-    RESULT = recipe.RESULT.with_name('cpu-fixed-iq4nl-down-prefetch-current.json')
-    PROTOCOL = DOWN_PREFETCH_PROTOCOL
-    CHECK_ORDER = [(0, 4, f'{condition}-{variant}')
-                   for condition in DOWN_PREFETCH_CONDITIONS for variant in DOWN_PREFETCH_VARIANTS]
-    ORDER = [(block, 4, f'{condition}-{variant}')
-             for block, variants in enumerate(DOWN_PREFETCH_ORDERS)
-             for condition in (DOWN_PREFETCH_CONDITIONS[::-1] if block == 1 else DOWN_PREFETCH_CONDITIONS)
-             for variant in variants]
 
 
 def select_schedule():
@@ -397,12 +357,7 @@ def contention_projection(source, revision):
 
 
 def prepare():
-    need(not ROOT.exists(), 'one fresh replay plan')
-    if DOWN_PREFETCH_MODE:
-        prior = git(P, 'show', f'{DOWN_PREFETCH_FAILED_PREFLIGHT}:{RESULT.relative_to(P)}')
-        need(RESULT.read_bytes() == prior, 'preserve the closed V1 preflight before preparing V2')
-    else:
-        need(not RESULT.exists(), 'one fresh replay plan')
+    need(not ROOT.exists() and not RESULT.exists(), 'one fresh replay plan')
     revision = git(P, 'rev-parse', 'HEAD').decode().strip()
     need(git(recipe.GGML, 'rev-parse', 'HEAD').decode().strip() == recipe.GGML_REV, 'pinned GGML source')
     project = recipe.pins(P, revision, PROJECT)
@@ -416,13 +371,6 @@ def prepare():
              and [(x['gu'], x['eligible']) for x in prior['schedule_result']['shapes']
                   if x['width'] == 4] == [(18, True), (21, True)], 'width-four scheduling evidence changed')
     weight_pin = weights(fixture)
-    if DOWN_PREFETCH_MODE:
-        prior_path = RESULT.with_name('cpu-fixed-expert-contention-current.json').relative_to(P)
-        prior = json.loads(git(P, 'show', f'{DOWN_PREFETCH_EVIDENCE}:{prior_path}'))
-        need(prior['stage'] == 'closed' and prior['ownership_closed'] and not prior['active']
-             and prior['contention_result']['footprint_sensitivity'] and prior['fixture'] == fixture
-             and prior['weights'] == weight_pin and prior['machine'] == calibration.machine(),
-             'recover the exact closed contention workload and machine')
     need(sha(recipe.SDK) == recipe.SDK_SHA, 'pinned SDK manifest changed')
     allowed = json.loads(recipe.SDK.read_text())
     need(len(allowed) == 10945 and all(sha(p) == h for p, h in allowed.items()), 'SDK input drift')
@@ -432,8 +380,6 @@ def prepare():
                TMPDIR=str(ROOT / 'tmp'), XDG_CACHE_HOME=str(ROOT / 'cache'))
     if SCHEDULE_MODE:
         env['STRATA_IQ3_PAIR'] = '1'
-    if DOWN_PREFETCH_MODE:
-        env.update(DOWN_PREFETCH_ENV)
     if CONTENTION_MODE:
         result_path = recipe.RESULT.relative_to(P).as_posix()
         results = json.loads(git(P, 'show', CONTENTION_REFERENCE + ':' + result_path))
@@ -504,11 +450,6 @@ def prepare():
     if SCHEDULE_MODE:
         row['configure'].append('-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=ON')
         row['schedule_shapes'] = [list(shape) for shape in scheduling_shapes(fixture)]
-    if DOWN_PREFETCH_MODE:
-        row['configure'].extend(DOWN_PREFETCH_OPTIONS)
-        row['down_prefetch_variants'] = dict(environment=DOWN_PREFETCH_FLAG, values=DOWN_PREFETCH_VARIANTS,
-                                             evidence=DOWN_PREFETCH_EVIDENCE,
-                                             failed_preflight=DOWN_PREFETCH_FAILED_PREFLIGHT)
     save(row)
     print('Prepared fixed CPU replay; commit the plan before compiling.', flush=True)
 
@@ -556,14 +497,6 @@ def load():
              and row['budgets']['run_wall'] == 60
              and row['budgets'].get('run_cpu', 180) == (180 if PUBLICATION_MODE else 300),
              'fixed decode scheduling inputs')
-    if DOWN_PREFETCH_MODE:
-        need(tuple(row['configure'][-len(DOWN_PREFETCH_OPTIONS):]) == DOWN_PREFETCH_OPTIONS
-             and row['down_prefetch_variants'] == dict(environment=DOWN_PREFETCH_FLAG, values=DOWN_PREFETCH_VARIANTS,
-                                                     evidence=DOWN_PREFETCH_EVIDENCE,
-                                                     failed_preflight=DOWN_PREFETCH_FAILED_PREFLIGHT)
-             and DOWN_PREFETCH_FLAG not in row['environment']
-             and all(row['environment'][key] == value for key, value in DOWN_PREFETCH_ENV.items()),
-             'fixed IQ4_NL Down prefetch inputs')
     return row
 
 
@@ -791,53 +724,6 @@ def contention_result(measured):
                 hardware_saturation_qualified=False)
 
 
-def down_prefetch_summary(row, text, mode, cores, timed):
-    condition, variant = mode.rsplit('-', 1)
-    replay_lines, calls = [], []
-    for line in text.splitlines():
-        record = json.loads(line)
-        if record['kind'] == 'decode_down_prefetch':
-            calls.append(record)
-        else:
-            replay_lines.append(line)
-    actual, = calls
-    parsed = contention_summary(row, '\n'.join(replay_lines), condition, cores, timed)
-    passes = 6 + sum(s['iterations'] for s in parsed['samples']) if timed else CONTENTION_PASSES
-    expected = {v: passes * DOWN_PREFETCH_CALLS if v == variant else 0 for v in DOWN_PREFETCH_VARIANTS}
-    need(actual == dict(kind='decode_down_prefetch', **expected), 'IQ4_NL Down dispatch differs from the plan')
-    parsed['mode'] = mode
-    parsed['down_prefetch'] = actual
-    if timed:
-        costs = [s['down_s'] / s['iterations'] for s in parsed['samples']]
-        need(all(math.isfinite(x) and x > 0 for x in costs), 'invalid Down phase clock')
-        parsed['median_down_s_per_pass'] = statistics.median(costs)
-    return parsed
-
-
-def down_prefetch_result(measured):
-    need([(x['round'], x['cores'], x['mode']) for x in measured] == ORDER, 'incorrect Down prefetch order')
-    samples = {(x['round'], x['mode']): x for x in measured}
-    results = {}
-    for condition in DOWN_PREFETCH_CONDITIONS:
-        contrasts = {}
-        for variant, reference in (('lines', 'blocks'), ('lines', 'off'), ('off', 'blocks')):
-            pairs = []
-            for block in range(len(DOWN_PREFETCH_ORDERS)):
-                old = samples[block, f'{condition}-{reference}']
-                new = samples[block, f'{condition}-{variant}']
-                pairs.append(dict(down=new['median_down_s_per_pass'] / old['median_down_s_per_pass'],
-                                  replay=new['median_s_per_pass'] / old['median_s_per_pass']))
-            down = statistics.geometric_mean(p['down'] for p in pairs)
-            replay = statistics.geometric_mean(p['replay'] for p in pairs)
-            contrasts[f'{variant}_over_{reference}'] = dict(pairs=pairs, down_geomean=down, replay_geomean=replay,
-                advance=sum(p['down'] < 1 for p in pairs) >= 2 and down < 1 and replay <= 1)
-        results[condition] = contrasts
-    lines_eligible = all(contrasts['lines_over_blocks']['advance'] and contrasts['lines_over_off']['advance']
-                         for contrasts in results.values())
-    off_eligible = all(contrasts['off_over_blocks']['advance'] for contrasts in results.values())
-    return dict(conditions=results, lines_eligible=lines_eligible, off_eligible=off_eligible,
-                model_speed_qualified=False)
-
 def execute(stage):
     row = load()
     expected = dict(build='prepared', check='built', measure='checked')
@@ -852,10 +738,8 @@ def execute(stage):
 
     owner = owned.Owner(scope, persist=persist)
 
-    def run(label, argv, *, build=False, observe=False, down_variant=None):
+    def run(label, argv, *, build=False, observe=False):
         env = row['observer_environment'] if observe else row['environment']
-        if down_variant is not None:
-            env = dict(env, **{DOWN_PREFETCH_FLAG: DOWN_PREFETCH_VARIANTS[down_variant]})
         entry, out, err = owner.run(label, argv, env, ROOT,
             wall=row['budgets']['build_wall' if build else 'run_wall'],
             rss_cap=row['budgets']['build_rss' if build else 'run_rss'],
@@ -869,12 +753,6 @@ def execute(stage):
         if stage == 'build':
             allowed = recipe.input_map(row)
             run('configure', row['configure'], build=True)
-            if DOWN_PREFETCH_MODE:
-                commands = json.loads((BUILD / 'compile_commands.json').read_text())
-                audit_units = {str(P / 'bench/sycl/cpu_roofline/main.cpp'), str(P / 'src/kernels/cpu/iq_avx2.cpp')}
-                audited = {item['file'] for item in commands
-                           if f'-D{DOWN_PREFETCH_DEFINE}=1' in shlex.split(item['command'])}
-                need(audit_units <= audited, 'Down prefetch audit missing from generated compiler commands')
             run('compile', row['build'], build=True)
             run('deps', ['/usr/bin/ninja', '-C', str(BUILD), '-t', 'deps'])
             required = REQUIRED
@@ -905,14 +783,10 @@ def execute(stage):
             cases = CHECK_ORDER if stage == 'check' else ORDER
             for i, (round_id, cores, mode) in enumerate(cases):
                 verify_binary(row)
-                down_variant = None
                 if PUBLICATION_MODE:
                     args = ['replay-publication-check', str(ROOT / 'replay.txt')]
                 elif CONTENTION_MODE:
                     args = ['replay-contention', str(ROOT / 'replay.txt'), mode, stage]
-                elif DOWN_PREFETCH_MODE:
-                    condition, down_variant = mode.rsplit('-', 1)
-                    args = ['replay-down-prefetch', str(ROOT / 'replay.txt'), condition, stage]
                 elif mode in LOCALITY_ARMS:
                     layout, batch = LOCALITY_ARMS[mode]
                     args = ['replay-locality', str(ROOT / 'replay.txt'), str(batch), layout, stage]
@@ -924,14 +798,11 @@ def execute(stage):
                     args = ['replay', str(ROOT / 'replay.txt'), str(cores), stage]
                 else:
                     args = ['replay-scan', str(cores), str(row['fixture']['unique_bytes']), stage]
-                entry, out, err = run(f'case-{i}', [row['binary']['path'], *args],
-                                      observe=LOCALITY_MODE and stage == 'check', down_variant=down_variant)
+                entry, out, err = run(f'case-{i}', [row['binary']['path'], *args], observe=LOCALITY_MODE and stage == 'check')
                 need(err.stat().st_size == 0, 'replay emitted stderr')
                 text = out.read_text()
                 if CONTENTION_MODE:
                     data = contention_summary(row, text, mode, cores, stage == 'measure')
-                elif DOWN_PREFETCH_MODE:
-                    data = down_prefetch_summary(row, text, mode, cores, stage == 'measure')
                 elif PUBLICATION_MODE:
                     data = publication_summary(row, text)
                 else:
@@ -951,8 +822,6 @@ def execute(stage):
                     row['locality_pairs'] = locality_pairs(measured)
                 elif CONTENTION_MODE:
                     row['contention_result'] = contention_result(measured)
-                elif DOWN_PREFETCH_MODE:
-                    row['down_prefetch_result'] = down_prefetch_result(measured)
                 elif PREFIX_HELP_MODE:
                     row['prefix_help_result'] = prefix_help_result(measured)
                 elif HANDOFF_MODE:
@@ -971,8 +840,7 @@ def execute(stage):
     finally:
         row.update(active=bool(owner.active), ownership_closed=not owner.active and all(owned.closed(e) for e in owner.commands))
         save(row)
-    result = next((row[k] for k in ('locality_pairs', 'contention_result', 'down_prefetch_result',
-                                    'schedule_result', 'handoff_result', 'prefix_help_result',
+    result = next((row[k] for k in ('locality_pairs', 'contention_result', 'schedule_result', 'handoff_result', 'prefix_help_result',
                                     'medians_s_per_pass')
                    if k in row), {})
     print(row['stage'], result, flush=True)
@@ -1065,9 +933,6 @@ if __name__ == '__main__':
     elif sys.argv[1:2] == ['--contention']:
         sys.argv.pop(1)
         select_contention()
-    elif sys.argv[1:2] == ['--down-prefetch']:
-        sys.argv.pop(1)
-        select_down_prefetch()
     elif sys.argv[1:2] == ['--schedule']:
         sys.argv.pop(1)
         select_schedule()

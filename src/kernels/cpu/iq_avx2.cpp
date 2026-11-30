@@ -11,7 +11,6 @@
 //
 // Formats: IQ2_XXS (16), IQ2_XS (17), IQ3_XXS (18), IQ3_S (21), IQ2_S (22), IQ4_XS (23).  IQ1_M stays on ggml-cpu.
 #include "strata/kernels/cpu/iq_avx2.hpp"
-#include "strata/kernels/cpu/iq4nl_down_prefetch.hpp"
 
 #define GGML_COMMON_DECL_CPP
 #define GGML_COMMON_IMPL_CPP
@@ -22,9 +21,6 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
-#ifdef STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST
-#include <atomic>
-#endif
 
 namespace strata::kernels::cpu {
 namespace {
@@ -417,35 +413,20 @@ void iq256_rows(int type, const uint8_t* w, size_t row_bytes, int n, const void*
 // kvalues_iq4nl pshufb decode and the |w| half of the signed x signed product.  Here both are computed once
 // per block; every token then costs a sign, a maddubs, a madd and an fmadd.  The arithmetic is ggml's - only
 // the order of the float additions differs.
-template <int NT, Iq4nlDownPrefetch Prefetch>
+template <int NT>
 void iq4nl_rows(const uint8_t* w, size_t row_bytes, int n, const block_q8_0* const* y, float* const* out,
                 int r0, int r1) {
     const __m128i values = _mm_loadu_si128((const __m128i*) kvalues_iq4nl);
     const __m128i m4b = _mm_set1_epi8(0x0f);
     const __m256i ones = _mm256_set1_epi16(1);
     const int nb = n / QK4_NL;
-    if (r0 >= r1) return;
-    const size_t end = static_cast<size_t>(r1 - 1) * row_bytes + static_cast<size_t>(nb) * sizeof(block_iq4_nl);
-    const size_t alignment = reinterpret_cast<uintptr_t>(w) % iq4nl_down_cache_line;
-    size_t next_line = 0;
-    const size_t lead = prefetch_ahead > 0 ? static_cast<size_t>(prefetch_ahead) : 0;
     for (int r = r0; r < r1; ++r) {
         const uint8_t* row = w + (size_t) r * row_bytes;
         __m256 accf[NT];
         for (int t = 0; t < NT; ++t) accf[t] = _mm256_setzero_ps();
         for (int ib = 0; ib < nb; ++ib) {
-            const size_t block = (size_t) ib * sizeof(block_iq4_nl);
-            const uint8_t* blk = row + block;
-            if constexpr (Prefetch == Iq4nlDownPrefetch::Legacy) {
-                rows_ahead(blk + prefetch_ahead);
-            } else if constexpr (Prefetch != Iq4nlDownPrefetch::Disabled) {
-                constexpr bool deduplicate = Prefetch == Iq4nlDownPrefetch::BoundedCacheLines;
-                const auto issue = [w](size_t offset) {
-                    _mm_prefetch(reinterpret_cast<const char*>(w + offset), _MM_HINT_T0);
-                };
-                iq4nl_down_prefetch_offsets<deduplicate>(static_cast<size_t>(r) * row_bytes + block,
-                                                       end, lead, alignment, next_line, issue);
-            }
+            const uint8_t* blk = row + (size_t) ib * sizeof(block_iq4_nl);
+            rows_ahead(blk + prefetch_ahead);
             const __m128i bits = _mm_loadu_si128((const __m128i*) (blk + 2));
             const __m128i lo = _mm_and_si128(bits, m4b);                      // values 0..15
             const __m128i hi = _mm_and_si128(_mm_srli_epi16(bits, 4), m4b);    // values 16..31
@@ -464,57 +445,19 @@ void iq4nl_rows(const uint8_t* w, size_t row_bytes, int n, const block_q8_0* con
     }
 }
 
-template <Iq4nlDownPrefetch Prefetch>
-void iq4nl256_down_rows_impl(const uint8_t* w, size_t row_bytes, int n, const void* const* hq, int nt,
-                            float* const* out, int r0, int r1) {
+void iq4nl256_down_rows(const uint8_t* w, size_t row_bytes, int n, const void* const* hq, int nt, float* const* out,
+                        int r0, int r1) {
     const block_q8_0* y[8];
     for (int t = 0; t < nt; ++t) y[t] = (const block_q8_0*) hq[t];
     switch (nt) {
-        case 1: iq4nl_rows<1, Prefetch>(w, row_bytes, n, y, out, r0, r1); break;
-        case 2: iq4nl_rows<2, Prefetch>(w, row_bytes, n, y, out, r0, r1); break;
-        case 3: iq4nl_rows<3, Prefetch>(w, row_bytes, n, y, out, r0, r1); break;
-        case 4: iq4nl_rows<4, Prefetch>(w, row_bytes, n, y, out, r0, r1); break;
+        case 1: iq4nl_rows<1>(w, row_bytes, n, y, out, r0, r1); break;
+        case 2: iq4nl_rows<2>(w, row_bytes, n, y, out, r0, r1); break;
+        case 3: iq4nl_rows<3>(w, row_bytes, n, y, out, r0, r1); break;
+        case 4: iq4nl_rows<4>(w, row_bytes, n, y, out, r0, r1); break;
         default: for (int t0 = 0; t0 < nt; t0 += 4) {
             const int k = nt - t0 < 4 ? nt - t0 : 4;
-            iq4nl256_down_rows_impl<Prefetch>(w, row_bytes, n, hq + t0, k, out + t0, r0, r1);
+            iq4nl256_down_rows(w, row_bytes, n, hq + t0, k, out + t0, r0, r1);
         }
-    }
-}
-
-#ifdef STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST
-namespace {
-std::atomic<uint64_t> disabled_prefetch_calls{0};
-std::atomic<uint64_t> bounded_block_calls{0};
-std::atomic<uint64_t> bounded_line_calls{0};
-}
-uint64_t iq4nl_decode_down_prefetch_calls(Iq4nlDownPrefetch prefetch) {
-    if (prefetch == Iq4nlDownPrefetch::Disabled) return disabled_prefetch_calls.load(std::memory_order_relaxed);
-    if (prefetch == Iq4nlDownPrefetch::BoundedBlocks) return bounded_block_calls.load(std::memory_order_relaxed);
-    if (prefetch == Iq4nlDownPrefetch::BoundedCacheLines) return bounded_line_calls.load(std::memory_order_relaxed);
-    return 0;
-}
-#endif
-
-void iq4nl256_down_rows(const uint8_t* w, size_t row_bytes, int n, const void* const* hq, int nt,
-                        float* const* out, int r0, int r1, Iq4nlDownPrefetch prefetch) {
-    switch (prefetch) {
-        case Iq4nlDownPrefetch::Disabled:
-#ifdef STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST
-            disabled_prefetch_calls.fetch_add(1, std::memory_order_relaxed);
-#endif
-            return iq4nl256_down_rows_impl<Iq4nlDownPrefetch::Disabled>(w, row_bytes, n, hq, nt, out, r0, r1);
-        case Iq4nlDownPrefetch::BoundedBlocks:
-#ifdef STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST
-            bounded_block_calls.fetch_add(1, std::memory_order_relaxed);
-#endif
-            return iq4nl256_down_rows_impl<Iq4nlDownPrefetch::BoundedBlocks>(w, row_bytes, n, hq, nt, out, r0, r1);
-        case Iq4nlDownPrefetch::BoundedCacheLines:
-#ifdef STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST
-            bounded_line_calls.fetch_add(1, std::memory_order_relaxed);
-#endif
-            return iq4nl256_down_rows_impl<Iq4nlDownPrefetch::BoundedCacheLines>(w, row_bytes, n, hq, nt, out, r0, r1);
-        case Iq4nlDownPrefetch::Legacy:
-            return iq4nl256_down_rows_impl<Iq4nlDownPrefetch::Legacy>(w, row_bytes, n, hq, nt, out, r0, r1);
     }
 }
 

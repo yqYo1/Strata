@@ -40,12 +40,7 @@ void iq256_rows(int ggml_type, const uint8_t* w, size_t row_bytes, int n, const 
 
 /// out[t][r] = w_r . h[t] for IQ4_NL (type 20) rows against Q8_0 activations (ggml's block_q8_0).
 /// IQ4_NL is a 32-value-block format, so this does not go through iq256_rows (QK_K blocks, Q8_K acts).
-enum class Iq4nlDownPrefetch { Legacy, Disabled, BoundedBlocks, BoundedCacheLines };
 void iq4nl256_down_rows(const uint8_t* w, size_t row_bytes, int n, const void* const* hq, int nt,
-                        float* const* out, int r0, int r1,
-                        Iq4nlDownPrefetch prefetch = Iq4nlDownPrefetch::Legacy);
-#ifdef STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST
-uint64_t iq4nl_decode_down_prefetch_calls(Iq4nlDownPrefetch prefetch);
-#endif
+                        float* const* out, int r0, int r1);
 
 }  // namespace strata::kernels::cpu

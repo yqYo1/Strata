@@ -8237,6 +8237,17 @@ controller passed the wrong CMake option name and left the dispatch audit
 disabled. V2 checks the generated compiler commands for the audit define
 before compiling. The V1 benchmark has no speed samples.
 
+Retired the two closed IQ4_NL Down prefetch fixtures and captures. The pushed
+`feature/sycl` retains the original source and recipes, V1's failed preflight,
+and the 90 timing samples for V2 at `dda6d86a9`. The recovery checks matched
+both final executables, 635 compiler inputs and 22 linker inputs per build.
+The sorted relative paths, sizes and file hashes produce these inventories.
+
+| State directory | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `cpu-fixed-iq4nl-down-prefetch-v1` | 80 | 16,513,122 | `fe1ff3c3d1fd75f8fad11abae6d279164a5f3a2c67066fbc82f607a95fc02596` |
+| `cpu-fixed-iq4nl-down-prefetch-v2` | 126 | 16,685,458 | `277337c62e2b24f9ec17d8a67e34409c723eebe864014634749dcded551e066e` |
+
 V1 stopped at `ee0864ba3` during a single-pass correctness check. All four
 children exited normally and the last child selected all eight expert
 phases. Its 128 MiB contender ran for 30.866 ms of 45.606 ms, below the
