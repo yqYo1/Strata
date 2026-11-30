@@ -162,7 +162,7 @@ struct Setup {
     }
     // groups of these sizes from entry `base` on, each its own blob (as long as there are enough: a window's groups
     // are different experts); scattered destinations, random tokens
-    int plan_sizes(const std::vector<int>& sizes, int base, std::mt19937& rng) {
+    int plan_sizes(const std::vector<int>& sizes, int base, std::mt19937& rng, bool distinct_tokens = false) {
         std::uniform_int_distribution<int> tk(0, T - 1);
         std::vector<int> order(n_blobs);
         std::iota(order.begin(), order.end(), 0);
@@ -178,6 +178,19 @@ struct Setup {
         std::iota(ds.begin(), ds.end(), 0);
         std::shuffle(ds.begin(), ds.end(), rng);                  // scattered rows of `out`
         for (int e = 0; e < cap; ++e) tk_v.push_back(tk(rng));
+        if (distinct_tokens) {
+            std::vector<int32_t> tokens(T);
+            std::iota(tokens.begin(), tokens.end(), 0);
+            for (int g = 0; g < ng; ++g) {
+                const int size = st[g + 1] - st[g];
+                if (size > T) {
+                    std::fprintf(stderr, "plan: %d distinct tokens > width %d\n", size, T);
+                    std::exit(2);
+                }
+                std::shuffle(tokens.begin(), tokens.end(), rng);
+                std::copy_n(tokens.begin(), size, tk_v.begin() + st[g]);
+            }
+        }
         if (ng) ck(cudaMemcpy(ptr, p.data(), p.size() * 8, cudaMemcpyHostToDevice), "ptr");
         ck(cudaMemcpy(start, st.data(), st.size() * 4, cudaMemcpyHostToDevice), "start");
         ck(cudaMemcpy(n, &ng, 4, cudaMemcpyHostToDevice), "n");
@@ -291,6 +304,23 @@ cudaGraphExec_t make_graph(cudaStream_t s, Setup& S, const Layers& Ls, bool v1, 
 #ifdef STRATA_ENABLE_SYCL
 constexpr std::array<int, 3> resident_grids = {2, 4, 8};
 constexpr std::array<int, 7> resident_measured_rows = {0, 1, 2, 3, 4, 5, 10};
+const std::vector<std::vector<int>> resident_routed_shapes = {
+    {2, 1}, {2}, {2, 1, 1}, {3}, {3, 1}, {2, 1, 1, 1},
+    {3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1},
+    {4, 4, 4, 3, 3, 3, 3, 1, 1, 1},
+};
+
+std::vector<std::vector<int>> resident_singleton_shapes() {
+    std::vector<std::vector<int>> shapes;
+    for (const int rows : resident_measured_rows) shapes.emplace_back(rows, 1);
+    return shapes;
+}
+
+int maximum_expert_groups(const std::vector<std::vector<int>>& shapes) {
+    size_t groups = 0;
+    for (const auto& shape : shapes) groups = std::max(groups, shape.size());
+    return static_cast<int>(groups);
+}
 
 void initialize_grid_parity(const Setup& setup, uint8_t junk) {
     ck(cudaMemset(setup.out, 0xFF, setup.out_floats * sizeof(float)), "reset output");
@@ -331,10 +361,12 @@ bool grid_parity_equal(const Setup& setup, int rows, const GridParityState& refe
            reference.output == candidate.output && reference.scratch == candidate.scratch;
 }
 
-bool check_resident_gate_grid(cudaStream_t stream, std::mt19937& rng) {
+bool check_resident_gate_grid(cudaStream_t stream, std::mt19937& rng, bool routed_shapes) {
+    const auto shapes = routed_shapes ? resident_routed_shapes : resident_singleton_shapes();
     Setup setup(22, 20, 2560, 640, 4, 10, 40, rng, stream);
+    int eager = 0;
     const auto check_eager = [&](const std::vector<int>& sizes, int base) {
-        setup.plan_sizes(sizes, base, rng);
+        setup.plan_sizes(sizes, base, rng, routed_shapes);
         initialize_grid_parity(setup, 0xA5);
         setup.call(0, stream);
         const auto reference = read_grid_parity(setup, stream);
@@ -346,40 +378,44 @@ bool check_resident_gate_grid(cudaStream_t stream, std::mt19937& rng) {
             const auto candidate = read_grid_parity(setup, stream);
             const int rows = std::accumulate(sizes.begin(), sizes.end(), 0);
             if (!grid_parity_equal(setup, rows, reference, candidate)) return false;
+            ++eager;
         }
         return true;
     };
     for (const int base : {0, 7}) {
-        for (const int rows : resident_measured_rows)
-            if (!check_eager(std::vector<int>(rows, 1), base)) return false;
-        if (!check_eager({4, 3, 2, 1}, base)) return false;
+        for (const auto& shape : shapes)
+            if (!check_eager(shape, base)) return false;
+        if (!routed_shapes && !check_eager({4, 3, 2, 1}, base)) return false;
     }
     if (!check_eager(std::vector<int>(39, 1), 0) ||
         !check_eager(std::vector<int>(40, 1), 0)) return false;
-    std::printf("resident Gate/Up grid: 54 eager exact comparisons passed\n");
+    std::printf("resident Gate/Up grid: %d eager exact comparisons passed\n", eager);
 
-    const Layers layers(setup, resident_measured_rows.back());
+    int replay = 0;
+    const Layers layers(setup, maximum_expert_groups(shapes));
     const auto reference = make_graph(stream, setup, layers, false, 0);
     for (const int grid : resident_grids) {
         const auto candidate = make_graph(stream, setup, layers, false, 0, grid);
-        for (const int rows : resident_measured_rows) {
-            setup.plan_sizes(std::vector<int>(rows, 1), 0, rng);
+        for (const auto& shape : shapes) {
+            setup.plan_sizes(shape, 0, rng, routed_shapes);
             initialize_grid_parity(setup, 0xA5);
             ck(cudaGraphLaunch(reference, stream), "replay stock grid");
             const auto stock_state = read_grid_parity(setup, stream);
             initialize_grid_parity(setup, 0x5A);
             ck(cudaGraphLaunch(candidate, stream), "replay bounded grid");
             const auto grid_state = read_grid_parity(setup, stream);
+            const int rows = std::accumulate(shape.begin(), shape.end(), 0);
             if (!grid_parity_equal(setup, rows, stock_state, grid_state)) {
                 ck(cudaGraphExecDestroy(candidate), "destroy candidate graph");
                 ck(cudaGraphExecDestroy(reference), "destroy reference graph");
                 return false;
             }
+            ++replay;
         }
         ck(cudaGraphExecDestroy(candidate), "destroy candidate graph");
     }
     ck(cudaGraphExecDestroy(reference), "destroy reference graph");
-    std::printf("resident Gate/Up grid: 21 replay exact comparisons passed\n");
+    std::printf("resident Gate/Up grid: %d replay exact comparisons passed\n", replay);
     return true;
 }
 
@@ -391,16 +427,18 @@ double completed_grid_batch_ms(cudaStream_t stream, cudaGraphExec_t graph, int r
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin).count();
 }
 
-bool time_resident_gate_grid(cudaStream_t stream, std::mt19937& rng, int grid, int process) {
-    Setup setup(22, 20, 2560, 640, 4, 10, 10, rng, stream);
-    const Layers layers(setup, resident_measured_rows.back());
+bool time_resident_gate_grid(cudaStream_t stream, std::mt19937& rng, int grid, int process, bool routed_shapes) {
+    const auto shapes = routed_shapes ? resident_routed_shapes : resident_singleton_shapes();
+    const int groups = maximum_expert_groups(shapes);
+    Setup setup(22, 20, 2560, 640, 4, 10, groups, rng, stream);
+    const Layers layers(setup, groups);
     const bool reference_first = process != 1;
     const auto first = make_graph(stream, setup, layers, false, 0, reference_first ? 0 : grid);
     const auto second = make_graph(stream, setup, layers, false, 0, reference_first ? grid : 0);
     const auto reference = reference_first ? first : second;
     const auto candidate = reference_first ? second : first;
-    const auto time_shape = [&](int rows) {
-        setup.plan_sizes(std::vector<int>(rows, 1), 0, rng);
+    const auto time_shape = [&](const std::vector<int>& shape, int label) {
+        setup.plan_sizes(shape, 0, rng, routed_shapes);
         completed_grid_batch_ms(stream, first, 2);
         completed_grid_batch_ms(stream, second, 2);
         constexpr double minimum_ms = 10.0;
@@ -422,15 +460,20 @@ bool time_resident_gate_grid(cudaStream_t stream, std::mt19937& rng, int grid, i
             const double minimum = std::min(a, b);
             const bool eligible = std::isfinite(a) && std::isfinite(b) && minimum >= minimum_ms &&
                                   overhead <= minimum * 0.01;
-            std::printf("resident Gate/Up grid: grid=%d process=%d rows=%d pair=%d repeats=%d "
+            std::printf("resident Gate/Up grid: grid=%d process=%d %s=%d pair=%d repeats=%d "
                         "stock_first=%d stock_ms=%.6f bounded_ms=%.6f overhead_ms=%.6f eligible=%d\n",
-                        grid, process, rows, pair, repeats, int(control_first), control_first ? a : b,
+                        grid, process, routed_shapes ? "shape" : "rows", label, pair, repeats,
+                        int(control_first), control_first ? a : b,
                         control_first ? b : a, overhead, int(eligible));
             if (!eligible) return false;
         }
         return true;
     };
-    const bool passed = std::all_of(resident_measured_rows.begin(), resident_measured_rows.end(), time_shape);
+    bool passed = true;
+    for (size_t i = 0; i < shapes.size() && passed; ++i) {
+        const int label = routed_shapes ? static_cast<int>(i) : resident_measured_rows[i];
+        passed = time_shape(shapes[i], label);
+    }
     ck(cudaGraphExecDestroy(reference), "destroy reference graph");
     ck(cudaGraphExecDestroy(candidate), "destroy candidate graph");
     return passed;
@@ -502,16 +545,18 @@ int main(int argc, char** argv) {
     ck(cudaStreamCreate(&s), "stream");
     std::mt19937 rng(316);
 #ifdef STRATA_ENABLE_SYCL
-    if (argc > 1 && std::string(argv[1]) == "--check-decode-resident-gate-grid") {
-        const bool passed = argc == 2 && check_resident_gate_grid(s, rng);
+    const std::string option = argc > 1 ? argv[1] : "";
+    if (option == "--check-decode-resident-gate-grid" || option == "--check-decode-resident-gate-grid-shapes") {
+        const bool passed = argc == 2 && check_resident_gate_grid(s, rng, option.ends_with("-shapes"));
         ck(cudaStreamDestroy(s), "destroy stream");
         return passed ? 0 : 1;
     }
-    if (argc > 1 && std::string(argv[1]) == "--time-decode-resident-gate-grid") {
+    if (option == "--time-decode-resident-gate-grid" || option == "--time-decode-resident-gate-grid-shapes") {
         const bool valid = argc == 4 && std::strlen(argv[2]) == 1 && std::strlen(argv[3]) == 1 &&
             std::find(resident_grids.begin(), resident_grids.end(), argv[2][0] - '0') != resident_grids.end() &&
             argv[3][0] >= '0' && argv[3][0] <= '2';
-        const bool passed = valid && time_resident_gate_grid(s, rng, argv[2][0] - '0', argv[3][0] - '0');
+        const bool passed = valid && time_resident_gate_grid(s, rng, argv[2][0] - '0', argv[3][0] - '0',
+                                                            option.ends_with("-shapes"));
         ck(cudaStreamDestroy(s), "destroy stream");
         return passed ? 0 : 1;
     }
