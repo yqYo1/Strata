@@ -33477,9 +33477,52 @@
       "ad878cf15cc511fc4c0b080e61006217c61cf7c2edb5880160c07cc44d5d9f86"
     ],
     "smoke_evidence_sha256": "a91e8dcf2363d235d10823b20db32d6ce4d5e8695b97a1aceaf25f68a56a1b8b",
-    "stage": "prepared",
+    "stage": "failed",
     "source_commit": "a87bdcb9245855d22ee75d655b0ad7c1fcece55b",
-    "outcomes": [],
+    "outcomes": [
+      {
+        "host_probe_accepted": false,
+        "providers": {
+          "files": 35,
+          "sha256": "7ea0684552cb5ec731f187ea9a004709cd8cd596d25fecf11964551cced96a58"
+        },
+        "native_exit_code": 0,
+        "coverage": {
+          "cases": 1,
+          "transitions": 14,
+          "rejected_extents": 4
+        },
+        "validation": {
+          "pid": 2587812,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "capture_raw_ns": [
+          4365868747282133,
+          4365870969259965
+        ],
+        "error": "RuntimeError('the other ordered-exp probe or prefix variants must remain SPIR-V')",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    ],
     "budgets": {
       "wall": 120,
       "cpu": 120,
