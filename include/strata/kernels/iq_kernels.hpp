@@ -63,6 +63,13 @@ void native_expert_grouped(const NativeExpertLayout& L, const unsigned long long
                            const int32_t* n_groups, const int32_t* ent_dst, const int32_t* ent_tok, int64_t cap_groups,
                            int64_t cap_entries, const void* x_q8_1, void* scratch, float* out, void* stream,
                            int64_t grid_groups = 0);
+#ifdef STRATA_ENABLE_SYCL
+/// Resident decode variant with a single SwiGLU and Q8_1 packing submission.
+void native_expert_grouped_decode_swiglu_q81(
+    const NativeExpertLayout& L, const unsigned long long* grp_ptr, const int32_t* grp_start,
+    const int32_t* n_groups, const int32_t* ent_dst, const int32_t* ent_tok, int64_t cap_groups,
+    int64_t cap_entries, const void* x_q8_1, void* scratch, float* out, void* stream);
+#endif
 /// true: `native_expert_grouped`'s launches before the group stride (STRATA_GROUPED_V1=1 at startup) - a block row
 /// per possible group, SwiGLU and the q8_1 quantization as two kernels over all cap_entries.  Bitwise the same results
 /// (native_grouped_parity checks it); kept for A/B timing.  Set before graph capture; captured graphs keep theirs.

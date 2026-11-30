@@ -13,6 +13,9 @@
 // Random bytes are valid codes for every format here (every grid index is in range); only the fp16 block scales are
 // set, small enough that the SwiGLU outputs keep a finite fp16 q8_1 scale.
 #include "strata/kernels/iq_kernels.hpp"
+#ifdef STRATA_ENABLE_SYCL
+#include "strata/kernels/native_mmvq.hpp"
+#endif
 
 #include <cuda_runtime.h>
 
@@ -187,10 +190,17 @@ struct Setup {
         k::native_expert_grouped(L, ptr, start, n, dst, tok, cap, cap, xq, scr, out, s, grid_groups);
     }
     // `out` after one call from the NaN pattern, the scratch holding `junk` (what earlier calls left there)
-    std::vector<uint32_t> result(bool v1, int64_t grid_groups, int junk, cudaStream_t s) {
+    std::vector<uint32_t> result(bool v1, int64_t grid_groups, int junk, cudaStream_t s,
+                                 [[maybe_unused]] bool fuse_decode_swiglu = false) {
         ck(cudaMemset(out, 0xFF, out_floats * 4), "memset");
         ck(cudaMemset(scr, junk, scr_bytes), "memset");
         k::native_grouped_set_v1(v1);
+#ifdef STRATA_ENABLE_SYCL
+        if (fuse_decode_swiglu) {
+            k::native_expert_grouped_decode_swiglu_q81(L, ptr, start, n, dst, tok,
+                                                       cap, cap, xq, scr, out, s);
+        } else
+#endif
         call(grid_groups, s);
         k::native_grouped_set_v1(false);
         ck(cudaStreamSynchronize(s), "sync");
@@ -198,6 +208,16 @@ struct Setup {
         ck(cudaMemcpy(o.data(), out, o.size() * 4, cudaMemcpyDeviceToHost), "out");
         return o;
     }
+#ifdef STRATA_ENABLE_SYCL
+    std::vector<uint8_t> packed_activations() const {
+        const size_t elements = static_cast<size_t>(cap) * L.n_ff;
+        const size_t plane = (elements * sizeof(float) + 255) & ~size_t(255);
+        std::vector<uint8_t> packed(k::native_q8_1_bytes(static_cast<int>(elements), 1));
+        ck(cudaMemcpy(packed.data(), scr + 3 * plane, packed.size(), cudaMemcpyDeviceToHost),
+           "copy Q8_1 scratch");
+        return packed;
+    }
+#endif
 };
 
 void check(int gu, int dt, int64_t H, int64_t FF, cudaStream_t s, std::mt19937& rng) {
@@ -229,6 +249,29 @@ void check(int gu, int dt, int64_t H, int64_t FF, cudaStream_t s, std::mt19937& 
     if (written == 0) { std::printf("  nothing was written: the check checked nothing  FAIL\n"); ++bad; }
     g_fail += bad;
 }
+
+#ifdef STRATA_ENABLE_SYCL
+void check_decode_swiglu_q81(int gu, int down, cudaStream_t stream, std::mt19937& rng) {
+    Setup setup(gu, down, 2560, 640, 4, 10, 10, rng, stream);
+    for (const int base : {0, 7}) {
+        for (const int hits : {0, 1, 2, 3, 4, 5, 10}) {
+            setup.plan_sizes(std::vector<int>(hits, 1), base, rng);
+            const auto separate = setup.result(false, 0, 0xA5, stream);
+            const auto separate_packed = setup.packed_activations();
+            const auto fused = setup.result(false, 0, 0x5A, stream, true);
+            const auto written = std::count_if(separate.begin(), separate.end(), [](uint32_t bits) {
+                return bits != 0xFFFFFFFFu;
+            });
+            if (written != hits * setup.L.n_embd || separate != fused ||
+                separate_packed != setup.packed_activations()) {
+                std::fprintf(stderr, "decode SwiGLU/Q8_1 parity failed for %d/%d, base %d, hits %d\n",
+                             gu, down, base, hits);
+                ++g_fail;
+            }
+        }
+    }
+}
+#endif
 
 // ------------------------------------------------------------------------------------------------ --bench
 // A window's 48 calls, one per layer, each with ITS OWN experts as the layers have: copies of the Setup's blobs in one
@@ -340,6 +383,17 @@ int main(int argc, char** argv) {
     cudaStream_t s;
     ck(cudaStreamCreate(&s), "stream");
     std::mt19937 rng(316);
+#ifdef STRATA_ENABLE_SYCL
+    if (argc == 2 && std::string(argv[1]) == "--decode-swiglu-q81") {
+        for (int gu : {18, 21, 22, 23}) {
+            check_decode_swiglu_q81(gu, 20, s, rng);
+            if (gu != 23) check_decode_swiglu_q81(gu, 42, s, rng);
+        }
+        std::printf("decode SwiGLU/Q8_1: 98 cases, %d failures\n", g_fail);
+        ck(cudaStreamDestroy(s), "destroy stream");
+        return g_fail ? 1 : 0;
+    }
+#endif
     for (int gu : {16, 17, 18, 21, 22, 23, 29, 42, 12, 13, 8})        // STRATA_GU_FMTS
         for (int dt : {20, 23, 42, 7, 8}) check(gu, dt, 512, 256, s, rng);   // STRATA_D_FMTS; IQ4_XS: n_ff % 256
     check(21, 20, 2560, 640, s, rng);                                   // a model's shapes

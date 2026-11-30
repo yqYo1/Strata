@@ -1041,6 +1041,13 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     const int G = (split_ && T >= 2) ? 2 : 1;
     static const bool dec_batch = [] { const char* v = std::getenv("STRATA_DEC_BATCH"); return v == nullptr || std::atoi(v) != 0; }();
 #ifdef STRATA_ENABLE_SYCL
+    static const bool resident_decode_swiglu_q81 = [] {
+        const char* value = std::getenv("STRATA_SYCL_DECODE_RESIDENT_SWIGLU_Q81");
+        return value && std::strcmp(value, "1") == 0;
+    }();
+    const bool fuse_resident_decode_swiglu = resident_decode_swiglu_q81 &&
+        input == VerifyInput::decode && T == 4 && G == 1 && N == 2560 && K == 10 && !device_plan_;
+    int fused_resident_decode_groups = 0;
     static const bool decode_combine_mapped_rows = [] {
         const char* value = std::getenv("STRATA_SYCL_DECODE_MOE_COMBINE_MAPPED");
         return value && std::strcmp(value, "1") == 0;
@@ -1439,7 +1446,8 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     };
 
     auto project_group = [&](int64_t l, int grp, const unsigned long long* gp,
-                             const int32_t* gs, const int32_t* gn, int64_t gy = 0) {
+                             const int32_t* gs, const int32_t* gn, int64_t gy = 0,
+                             [[maybe_unused]] bool resident = false) {
         const int tb = tb_[grp], n = te_[grp] - tb;
         const int64_t cap = (int64_t) n * K, capx = (int64_t) max_t_ * K;
         const int32_t* pl = plan_ + (size_t) grp * (size_t) (plan_i32_ + 16);
@@ -1450,8 +1458,16 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
         if (lay.native) {
             const auto& f = lay.fmt[(size_t) l];
             const NativeExpertLayout L = native_expert_layout(f.gu_type, f.d_type, f.n_embd, f.n_ff);
-            native_expert_grouped(L, gp, gs, gn, p_dst, p_tok, cap, cap,
-                                  nat_xq_ + (size_t) tb * (N / 32) * 36, hit_scratch_, hit_out, cs, gy);
+            const void* activation = nat_xq_ + (size_t) tb * (N / 32) * 36;
+#ifdef STRATA_ENABLE_SYCL
+            if (resident && fuse_resident_decode_swiglu && f.n_ff == 640) {
+                native_expert_grouped_decode_swiglu_q81(L, gp, gs, gn, p_dst, p_tok, cap, cap,
+                                                       activation, hit_scratch_, hit_out, cs);
+                ++fused_resident_decode_groups;
+                return;
+            }
+#endif
+            native_expert_grouped(L, gp, gs, gn, p_dst, p_tok, cap, cap, activation, hit_scratch_, hit_out, cs, gy);
         } else {
             moe_grouped_s2(gp, gs, gn, p_dst, p_tok, cap, cap, hit_xq_ + (size_t) tb * (N / 32) * 34,
                            hit_xs_ + (size_t) tb * (N / 32), hit_scratch_, hit_out, cs);
@@ -1584,7 +1600,7 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
                 copy_i32_from_mapped(pl, m_plan_ + (size_t) grp * (size_t) plan_i32_, plan_i32_, cs);
                 const int64_t capx = (int64_t) max_t_ * K;
                 const int64_t ptr_off = ((4 + (capx + 1) + 2 * capx) + 1) & ~1ll;
-                project_group(l, grp, (const unsigned long long*) (pl + ptr_off), pl + 4, pl);
+                project_group(l, grp, (const unsigned long long*) (pl + ptr_off), pl + 4, pl, 0, true);
                 if (!end_segment(T, err, input, SegmentKind::resident)) return false;
                 if (early_pcie_) {
                     if (begin_verify_capture(cs, T) != cudaSuccess) {
@@ -1699,6 +1715,9 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
         std::fprintf(stderr, "strata verify decode MoE combine: T=4 fused=%lld layers=%lld\n",
                      static_cast<long long>(decode_combine ? le_ - lb_ : 0),
                      static_cast<long long>(le_ - lb_));
+    if (fuse_resident_decode_swiglu)
+        std::fprintf(stderr, "strata verify resident SwiGLU/Q8_1: phase=decode T=4 groups=%d\n",
+                     fused_resident_decode_groups);
 #endif
     return true;
 }

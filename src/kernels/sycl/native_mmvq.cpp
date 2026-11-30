@@ -1416,23 +1416,22 @@ size_t native_q8_1_bytes(int n_in, int ncols) {
   validate_shape(n_in, ncols);
   return checked_count(checked_count(ncols, n_in / 32), 36);
 }
-void native_quantize_q8_1(const float *x, void *scratch, int n_in, int ncols,
-                          void *stream) {
-  const auto bytes = native_q8_1_bytes(n_in, ncols);
-  const auto total = checked_count(n_in, ncols);
-  validate_stream(stream);
-  validate_spans({{scratch, bytes}}, {{x, checked_count(total, 4)}});
+template <bool DecodeSwiGLU>
+static void submit_q81_pack(sycl::queue &queue, const float *input,
+                            const float *up, void *scratch, size_t total) {
   // The scratch allocation is an encoded byte span. Write its representation
   // without assuming that a Q81Block array was constructed in device storage.
   auto *out = static_cast<unsigned char *>(scratch);
-  queue_for(stream).parallel_for(
+  queue.parallel_for(
       sycl::nd_range<1>((total + 255) / 256 * 256, 256),
       [=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(32)]] {
         const size_t i = item.get_global_linear_id();
         if (i >= total)
           return; // Only whole subgroups return.
         const auto group = item.get_sub_group();
-        const float v = x[i];
+        float v = input[i];
+        if constexpr (DecodeSwiGLU)
+          v = (v / (1.f + sycl::exp(-v))) * up[i];
         float maximum = sycl::fabs(v), sum = v;
         for (int offset = 16; offset; offset >>= 1) {
           maximum = sycl::fmax(
@@ -1451,6 +1450,14 @@ void native_quantize_q8_1(const float *x, void *scratch, int n_in, int ncols,
           __builtin_memcpy(block + offsetof(Q81Block, ds), &ds, sizeof(ds));
         }
       });
+}
+void native_quantize_q8_1(const float *x, void *scratch, int n_in, int ncols,
+                          void *stream) {
+  const auto bytes = native_q8_1_bytes(n_in, ncols);
+  const auto total = checked_count(n_in, ncols);
+  validate_stream(stream);
+  validate_spans({{scratch, bytes}}, {{x, checked_count(total, 4)}});
+  submit_q81_pack<false>(queue_for(stream), x, nullptr, scratch, total);
 }
 bool native_mmvq_supported(int type) noexcept {
   return type == 2 || type == 6 || type == 7 || type == 8 || type == 11 || type == 12 ||
@@ -1622,12 +1629,11 @@ void native_grouped_set_v1(bool) {
   // SYCL uses separate SwiGLU and quantization launches in both modes.
   // CUDA's launch-geometry/fusion switch does not change this implementation.
 }
-void native_expert_grouped(const NativeExpertLayout &L,
-                           const unsigned long long *ptr, const int32_t *start,
-                           const int32_t *count, const int32_t *dst,
-                           const int32_t *tok, int64_t groups, int64_t entries,
-                           const void *x, void *scratch, float *out,
-                           void *stream, int64_t /*grid_groups*/) {
+static void submit_grouped_experts(
+    const NativeExpertLayout &L, const unsigned long long *ptr,
+    const int32_t *start, const int32_t *count, const int32_t *dst,
+    const int32_t *tok, int64_t groups, int64_t entries, const void *x,
+    void *scratch, float *out, void *stream, bool fuse_decode_swiglu) {
   // CUDA's group-grid hint is optional; SYCL keeps its validated entry tiling.
   if (groups <= 0 || groups > INT_MAX || entries <= 0 || entries > INT_MAX ||
       groups > entries)
@@ -1666,15 +1672,39 @@ void native_expert_grouped(const NativeExpertLayout &L,
   grouped_dispatch<false>(
       L.gu_type, L, ptr, start, count, dst, tok, int(groups), int(entries),
       static_cast<const Q81Block *>(x), gate, up, nullptr, tile, q);
-  q.parallel_for(sycl::range<1>(size_t(entries) * L.n_ff), [=](sycl::id<1> i) {
-    const float v = gate[i];
-    h[i] = (v / (1.f + sycl::exp(-v))) * up[i];
-  });
-  native_quantize_q8_1(h, hq, int(entries * L.n_ff), 1, &q);
+  const size_t elements = checked_count(entries, L.n_ff);
+  if (fuse_decode_swiglu) {
+    submit_q81_pack<true>(q, gate, up, hq, elements);
+  } else {
+    q.parallel_for(sycl::range<1>(elements), [=](sycl::id<1> i) {
+      const float v = gate[i];
+      h[i] = (v / (1.f + sycl::exp(-v))) * up[i];
+    });
+    native_quantize_q8_1(h, hq, int(elements), 1, &q);
+  }
   grouped_dispatch<true>(L.d_type, L, ptr, start, count, dst, tok, int(groups),
                          int(entries), hq, nullptr, nullptr, out, tile, q);
   if (!stream)
     strata::sycl_backend::cpu_wait_profile::blocking(
         strata::sycl_backend::cpu_wait_profile::direct_queue, [&] { q.wait_and_throw(); });
+}
+
+void native_expert_grouped(const NativeExpertLayout &L,
+                           const unsigned long long *ptr, const int32_t *start,
+                           const int32_t *count, const int32_t *dst,
+                           const int32_t *tok, int64_t groups, int64_t entries,
+                           const void *x, void *scratch, float *out,
+                           void *stream, int64_t /*grid_groups*/) {
+  submit_grouped_experts(L, ptr, start, count, dst, tok, groups, entries, x,
+                         scratch, out, stream, false);
+}
+
+void native_expert_grouped_decode_swiglu_q81(
+    const NativeExpertLayout &L, const unsigned long long *ptr,
+    const int32_t *start, const int32_t *count, const int32_t *dst,
+    const int32_t *tok, int64_t groups, int64_t entries, const void *x,
+    void *scratch, float *out, void *stream) {
+  submit_grouped_experts(L, ptr, start, count, dst, tok, groups, entries, x,
+                         scratch, out, stream, true);
 }
 } // namespace strata::kernels
