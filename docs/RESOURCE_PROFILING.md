@@ -3977,6 +3977,29 @@ pairs and independent process order. Preserve the first ineligible timing
 line on any new clock failure. The production implementation and speed
 selection criteria are identical to the original mixed-row plan.
 
+The longer-batch comparison at `dflash2_resident_gate_grid_shapes_component_v2`
+passes 54 eager and 24 replay exact checks. All nine timing processes
+close normally with 360 eligible pairs, a shortest measured batch of
+136.111014 ms, at most 0.004912% relative idle-clock cost and no fresh Xe
+faults. All three grids meet the predeclared speed criteria. Ranges are
+the paired bounded/stock medians across three independent processes.
+
+| Grid | `[2,1]` | `[2]` | 12-group tail | 27-row tail |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 0.750–0.752 | 0.698–0.702 | 0.903–0.903 | 0.925–0.925 |
+| 4 | 0.750–0.752 | 0.698–0.711 | 0.896–0.897 | 0.915–0.917 |
+| 8 | 0.777–0.778 | 0.725–0.745 | 0.917–0.919 | 0.934–0.934 |
+
+Weighting paired deltas by the 2,803 matching multi-row calls adds about
+94/91/83 ms of isolated savings for grids 2/4/8 to the corresponding
+empty and singleton estimates. Across the 985 captured width-four windows,
+the combined ranges are about 401–403, 387–395 and 347–361 ms. The estimate
+covers 11,767 of 14,775 calls for IQ2_S/IQ4_NL and prices fixture work before
+overlap. Select grid 2 for one model comparison, including measured
+dispatch, capture cost and exposed caller time. Keep the existing prompt,
+single-token and PCIe projection paths. No model speed is inferred from
+these fixture intervals.
+
 On retained model source `968e71988`, the CPU expert planner writes the
 resident group and entry counts before calling `Verifier::publish_plan`.
 That callback directly enters `Verifier::launch_work` on the publishing

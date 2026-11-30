@@ -848403,5 +848403,2101 @@
       "partial_archive_reuse": false,
       "uncovered": 0
     }
+  },
+  "dflash2_resident_gate_grid_shapes_component_v2": {
+    "source_commit": "d89c348adbbcf22c20dad64c5678dada420003de",
+    "native_source_commit": "0ebf5dce18ae166a919cdf5584c936321280476a",
+    "build_sha256": "1cac7bcdb6b76019192851ecd5b1f9b0e43ae6f57a30b3e5c72d4872ef6731b7",
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-resident-gate-grid-shapes-native-v2/build/sycl_native_grouped_parity",
+      "sha256": "fbd79c632f8ce2328122f0ee23681edc978fbe7e6daaa7f4164547056b23dcc0",
+      "bytes": 11653616
+    },
+    "plan": {
+      "commands": [
+        [
+          "--check-decode-resident-gate-grid-shapes"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "4",
+          "0",
+          "100"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "2",
+          "0",
+          "100"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "8",
+          "0",
+          "100"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "8",
+          "1",
+          "100"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "2",
+          "1",
+          "100"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "4",
+          "1",
+          "100"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "2",
+          "2",
+          "100"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "8",
+          "2",
+          "100"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "4",
+          "2",
+          "100"
+        ]
+      ],
+      "shapes": [
+        [
+          2,
+          1
+        ],
+        [
+          2
+        ],
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          3
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          4,
+          4,
+          4,
+          3,
+          3,
+          3,
+          3,
+          1,
+          1,
+          1
+        ]
+      ],
+      "capture_counts": [
+        856,
+        776,
+        453,
+        272,
+        227,
+        217,
+        1,
+        1
+      ],
+      "window_capture": "b28a9372bc1943812a87d170402435cc1c7425f0",
+      "prior_component": "52bbe459abb39d7b55219f9e26091ddf3a973fc8",
+      "stopped_mixed_comparison": "0597a881d4ae706356284cf3bfcc598bed11bb92",
+      "timing_pairs": 5,
+      "minimum_ms": 100,
+      "calibration_ms": 125,
+      "max_clock_fraction": 0.01,
+      "metric": "Host time to complete all graph replays. The empty batch measures clock and idle-wait overhead.",
+      "advance": "For each grid require exact parity and the bounded median paired ratio below one on the six most frequent multi-row shapes, and at most one on the observed 12-group and 27-row tails, in all three independent processes. Qualifying grids remain component candidates.",
+      "retain": "One component generation and the validated fallback. Recover the component source and recipe and retire its build at its failed gate or comparison closure."
+    },
+    "processes": [
+      {
+        "index": 0,
+        "args": [
+          "--check-decode-resident-gate-grid-shapes"
+        ],
+        "environment_sha256": "a0f7f781564022fcd19f016888971a55fcdf8a4cd947efcdffc7bac5489ae906",
+        "exit_code": 0,
+        "validation": {
+          "pid": 514693,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 514693,
+          "start_ticks": 442184892,
+          "sid": 514693,
+          "pgid": 514693
+        },
+        "cases": {
+          "eager": 54,
+          "replay": 24
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 1,
+        "args": [
+          "--time-decode-resident-gate-grid-shapes",
+          "4",
+          "0",
+          "100"
+        ],
+        "environment_sha256": "f3e2470a3154131022e856690c010a49ba79f23191af556e89a2d5e30e82275f",
+        "exit_code": 0,
+        "validation": {
+          "pid": 515525,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 515525,
+          "start_ticks": 442186546,
+          "sid": 515525,
+          "pgid": 515525
+        },
+        "grid": 4,
+        "process": 0,
+        "paired_samples": {
+          "0": {
+            "repeats": 32,
+            "overhead_ms": 0.001442,
+            "stock_ms": [
+              206.152188,
+              208.737562,
+              212.236908,
+              206.130867,
+              206.497087
+            ],
+            "bounded_ms": [
+              154.845939,
+              154.992184,
+              160.269686,
+              155.766982,
+              154.858944
+            ]
+          },
+          "1": {
+            "repeats": 64,
+            "overhead_ms": 0.000592,
+            "stock_ms": [
+              338.360267,
+              333.355459,
+              333.26543,
+              333.118203,
+              333.179578
+            ],
+            "bounded_ms": [
+              240.489083,
+              238.454574,
+              234.037172,
+              232.817417,
+              241.559086
+            ]
+          },
+          "2": {
+            "repeats": 32,
+            "overhead_ms": 0.001262,
+            "stock_ms": [
+              244.658078,
+              244.702672,
+              244.852734,
+              250.026481,
+              249.620957
+            ],
+            "bounded_ms": [
+              195.351212,
+              195.552933,
+              195.362003,
+              197.070148,
+              195.477971
+            ]
+          },
+          "3": {
+            "repeats": 32,
+            "overhead_ms": 0.000511,
+            "stock_ms": [
+              185.591166,
+              185.025832,
+              185.074443,
+              189.933949,
+              191.325758
+            ],
+            "bounded_ms": [
+              136.736281,
+              136.224368,
+              136.17277,
+              136.111014,
+              142.462196
+            ]
+          },
+          "4": {
+            "repeats": 32,
+            "overhead_ms": 0.000551,
+            "stock_ms": [
+              225.000086,
+              225.360644,
+              225.10822,
+              229.138313,
+              227.54196
+            ],
+            "bounded_ms": [
+              173.497598,
+              173.505153,
+              173.667438,
+              178.284757,
+              173.616733
+            ]
+          },
+          "5": {
+            "repeats": 32,
+            "overhead_ms": 0.001172,
+            "stock_ms": [
+              283.213813,
+              290.375771,
+              286.881235,
+              283.202211,
+              283.055867
+            ],
+            "bounded_ms": [
+              235.106806,
+              236.176268,
+              234.989444,
+              235.27969,
+              235.01907
+            ]
+          },
+          "6": {
+            "repeats": 8,
+            "overhead_ms": 0.001442,
+            "stock_ms": [
+              183.053231,
+              181.769174,
+              181.670939,
+              181.642076,
+              181.660059
+            ],
+            "bounded_ms": [
+              165.079958,
+              165.116347,
+              162.87513,
+              162.872424,
+              162.895087
+            ]
+          },
+          "7": {
+            "repeats": 8,
+            "overhead_ms": 0.001262,
+            "stock_ms": [
+              205.266551,
+              204.549562,
+              203.747062,
+              203.699974,
+              203.795624
+            ],
+            "bounded_ms": [
+              188.694827,
+              188.581143,
+              186.720943,
+              186.743836,
+              186.68755
+            ]
+          }
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 2,
+        "args": [
+          "--time-decode-resident-gate-grid-shapes",
+          "2",
+          "0",
+          "100"
+        ],
+        "environment_sha256": "c49a309a3626dd16d3ba0bfdc528afae946f1d3a6072341894104eff2c3c73e0",
+        "exit_code": 0,
+        "validation": {
+          "pid": 516908,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 516908,
+          "start_ticks": 442190405,
+          "sid": 516908,
+          "pgid": 516908
+        },
+        "grid": 2,
+        "process": 0,
+        "paired_samples": {
+          "0": {
+            "repeats": 32,
+            "overhead_ms": 0.003357,
+            "stock_ms": [
+              206.910977,
+              206.18971,
+              206.152439,
+              206.299727,
+              206.352826
+            ],
+            "bounded_ms": [
+              154.863944,
+              154.861049,
+              155.262845,
+              156.659242,
+              154.868413
+            ]
+          },
+          "1": {
+            "repeats": 64,
+            "overhead_ms": 0.000702,
+            "stock_ms": [
+              334.249144,
+              333.49798,
+              333.192956,
+              335.607319,
+              333.030731
+            ],
+            "bounded_ms": [
+              232.872863,
+              232.663849,
+              241.496981,
+              242.012291,
+              232.424839
+            ]
+          },
+          "2": {
+            "repeats": 32,
+            "overhead_ms": 0.000421,
+            "stock_ms": [
+              244.579513,
+              250.84346,
+              244.727371,
+              244.747148,
+              244.978483
+            ],
+            "bounded_ms": [
+              192.182461,
+              195.629568,
+              191.702308,
+              192.370796,
+              191.833104
+            ]
+          },
+          "3": {
+            "repeats": 32,
+            "overhead_ms": 0.000551,
+            "stock_ms": [
+              191.580539,
+              187.644171,
+              185.240818,
+              185.402984,
+              185.387374
+            ],
+            "bounded_ms": [
+              140.698979,
+              141.17807,
+              136.402052,
+              136.376275,
+              136.827804
+            ]
+          },
+          "4": {
+            "repeats": 32,
+            "overhead_ms": 0.000732,
+            "stock_ms": [
+              228.166045,
+              226.877811,
+              225.396313,
+              225.169016,
+              225.170148
+            ],
+            "bounded_ms": [
+              179.031644,
+              177.427545,
+              173.943519,
+              173.600994,
+              173.591877
+            ]
+          },
+          "5": {
+            "repeats": 32,
+            "overhead_ms": 0.001403,
+            "stock_ms": [
+              285.443131,
+              283.19,
+              283.426525,
+              283.211762,
+              286.441379
+            ],
+            "bounded_ms": [
+              226.918638,
+              226.928346,
+              226.911735,
+              226.984773,
+              233.039216
+            ]
+          },
+          "6": {
+            "repeats": 8,
+            "overhead_ms": 0.002645,
+            "stock_ms": [
+              181.684457,
+              181.704043,
+              181.662746,
+              181.691279,
+              182.976127
+            ],
+            "bounded_ms": [
+              164.015336,
+              164.061102,
+              164.113461,
+              164.026948,
+              166.45125
+            ]
+          },
+          "7": {
+            "repeats": 8,
+            "overhead_ms": 0.001523,
+            "stock_ms": [
+              203.792049,
+              203.825291,
+              203.878201,
+              203.878932,
+              206.412991
+            ],
+            "bounded_ms": [
+              188.4774,
+              188.461198,
+              188.535279,
+              188.513047,
+              190.154656
+            ]
+          }
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 3,
+        "args": [
+          "--time-decode-resident-gate-grid-shapes",
+          "8",
+          "0",
+          "100"
+        ],
+        "environment_sha256": "5bf2414acd57f307ee51dc380cf4227d42e82946aafe6b0f65ba7960315a32bc",
+        "exit_code": 0,
+        "validation": {
+          "pid": 518684,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 518684,
+          "start_ticks": 442194204,
+          "sid": 518684,
+          "pgid": 518684
+        },
+        "grid": 8,
+        "process": 0,
+        "paired_samples": {
+          "0": {
+            "repeats": 32,
+            "overhead_ms": 0.000471,
+            "stock_ms": [
+              206.249894,
+              206.154666,
+              206.138735,
+              206.729637,
+              210.270831
+            ],
+            "bounded_ms": [
+              160.487347,
+              160.424029,
+              160.999141,
+              160.551128,
+              165.496304
+            ]
+          },
+          "1": {
+            "repeats": 64,
+            "overhead_ms": 0.000621,
+            "stock_ms": [
+              332.953367,
+              337.522857,
+              344.571901,
+              333.114591,
+              333.366295
+            ],
+            "bounded_ms": [
+              241.799713,
+              241.610787,
+              241.577866,
+              241.977497,
+              241.993167
+            ]
+          },
+          "2": {
+            "repeats": 32,
+            "overhead_ms": 0.002314,
+            "stock_ms": [
+              249.485055,
+              244.468335,
+              244.447155,
+              244.729747,
+              244.625581
+            ],
+            "bounded_ms": [
+              199.237268,
+              199.178197,
+              199.676224,
+              199.15843,
+              199.384826
+            ]
+          },
+          "3": {
+            "repeats": 32,
+            "overhead_ms": 0.000481,
+            "stock_ms": [
+              185.227935,
+              185.170838,
+              185.211525,
+              185.323575,
+              185.615104
+            ],
+            "bounded_ms": [
+              139.47132,
+              139.776785,
+              139.60991,
+              139.756978,
+              139.731329
+            ]
+          },
+          "4": {
+            "repeats": 32,
+            "overhead_ms": 0.000842,
+            "stock_ms": [
+              225.055764,
+              225.182633,
+              225.347753,
+              225.294223,
+              225.287541
+            ],
+            "bounded_ms": [
+              178.990017,
+              179.037857,
+              179.037987,
+              179.015425,
+              182.964747
+            ]
+          },
+          "5": {
+            "repeats": 32,
+            "overhead_ms": 0.000681,
+            "stock_ms": [
+              283.105684,
+              283.271105,
+              283.245086,
+              285.334438,
+              283.118327
+            ],
+            "bounded_ms": [
+              237.306848,
+              237.267805,
+              245.682058,
+              242.609926,
+              240.716084
+            ]
+          },
+          "6": {
+            "repeats": 8,
+            "overhead_ms": 0.000762,
+            "stock_ms": [
+              181.640805,
+              181.962179,
+              183.538757,
+              181.769187,
+              181.810635
+            ],
+            "bounded_ms": [
+              166.426604,
+              166.479575,
+              169.597351,
+              168.336179,
+              167.126983
+            ]
+          },
+          "7": {
+            "repeats": 8,
+            "overhead_ms": 0.002665,
+            "stock_ms": [
+              203.810123,
+              204.499752,
+              206.625843,
+              203.823459,
+              203.78737
+            ],
+            "bounded_ms": [
+              190.949482,
+              190.282738,
+              192.39866,
+              191.047958,
+              190.24642
+            ]
+          }
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 4,
+        "args": [
+          "--time-decode-resident-gate-grid-shapes",
+          "8",
+          "1",
+          "100"
+        ],
+        "environment_sha256": "64ba79c6dd5675fd415f4dacbffec8fa713fee94a40de806c1c76d751ff23565",
+        "exit_code": 0,
+        "validation": {
+          "pid": 520641,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 520641,
+          "start_ticks": 442198038,
+          "sid": 520641,
+          "pgid": 520641
+        },
+        "grid": 8,
+        "process": 1,
+        "paired_samples": {
+          "0": {
+            "repeats": 32,
+            "overhead_ms": 0.000841,
+            "stock_ms": [
+              213.347041,
+              211.514312,
+              206.176387,
+              206.733756,
+              206.17729
+            ],
+            "bounded_ms": [
+              162.452376,
+              162.399416,
+              160.550638,
+              160.705369,
+              160.619538
+            ]
+          },
+          "1": {
+            "repeats": 64,
+            "overhead_ms": 0.000611,
+            "stock_ms": [
+              333.2034,
+              333.361638,
+              333.438893,
+              333.247463,
+              336.655286
+            ],
+            "bounded_ms": [
+              248.194709,
+              242.483491,
+              242.989954,
+              248.520071,
+              255.823505
+            ]
+          },
+          "2": {
+            "repeats": 32,
+            "overhead_ms": 0.000732,
+            "stock_ms": [
+              245.076841,
+              244.521546,
+              250.887547,
+              247.207311,
+              244.503903
+            ],
+            "bounded_ms": [
+              199.184741,
+              199.259691,
+              205.579685,
+              199.29056,
+              199.142111
+            ]
+          },
+          "3": {
+            "repeats": 32,
+            "overhead_ms": 0.000531,
+            "stock_ms": [
+              185.035234,
+              185.076511,
+              191.79804,
+              186.899161,
+              185.682802
+            ],
+            "bounded_ms": [
+              139.727733,
+              143.751104,
+              144.383524,
+              139.717774,
+              139.693518
+            ]
+          },
+          "4": {
+            "repeats": 32,
+            "overhead_ms": 0.000862,
+            "stock_ms": [
+              225.031399,
+              225.553904,
+              229.7447,
+              225.021942,
+              225.234141
+            ],
+            "bounded_ms": [
+              179.479739,
+              183.907482,
+              186.604507,
+              179.382467,
+              179.387987
+            ]
+          },
+          "5": {
+            "repeats": 32,
+            "overhead_ms": 0.000762,
+            "stock_ms": [
+              289.737155,
+              284.065091,
+              283.114662,
+              283.013322,
+              283.855246
+            ],
+            "bounded_ms": [
+              242.657339,
+              237.603859,
+              238.118498,
+              237.861324,
+              237.442725
+            ]
+          },
+          "6": {
+            "repeats": 8,
+            "overhead_ms": 0.001643,
+            "stock_ms": [
+              181.661916,
+              181.652579,
+              181.672286,
+              181.638242,
+              181.649372
+            ],
+            "bounded_ms": [
+              166.499593,
+              166.512888,
+              166.589683,
+              166.565627,
+              166.470187
+            ]
+          },
+          "7": {
+            "repeats": 8,
+            "overhead_ms": 0.002174,
+            "stock_ms": [
+              203.82879,
+              204.518458,
+              203.785259,
+              203.795778,
+              205.065618
+            ],
+            "bounded_ms": [
+              190.379431,
+              190.335238,
+              190.367359,
+              190.39466,
+              190.295553
+            ]
+          }
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 5,
+        "args": [
+          "--time-decode-resident-gate-grid-shapes",
+          "2",
+          "1",
+          "100"
+        ],
+        "environment_sha256": "6d397f9aef78ff5270671a8c8325c02e194e0b54df718d0c18e4e7f17d87416f",
+        "exit_code": 0,
+        "validation": {
+          "pid": 522563,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 522563,
+          "start_ticks": 442201927,
+          "sid": 522563,
+          "pgid": 522563
+        },
+        "grid": 2,
+        "process": 1,
+        "paired_samples": {
+          "0": {
+            "repeats": 32,
+            "overhead_ms": 0.000611,
+            "stock_ms": [
+              206.032408,
+              206.030384,
+              206.803498,
+              206.119161,
+              206.062004
+            ],
+            "bounded_ms": [
+              154.99777,
+              154.947073,
+              155.029108,
+              155.115631,
+              155.035821
+            ]
+          },
+          "1": {
+            "repeats": 64,
+            "overhead_ms": 0.000812,
+            "stock_ms": [
+              335.661979,
+              332.980793,
+              342.157562,
+              339.370006,
+              333.156424
+            ],
+            "bounded_ms": [
+              239.618722,
+              233.162241,
+              232.779552,
+              235.173596,
+              233.11371
+            ]
+          },
+          "2": {
+            "repeats": 32,
+            "overhead_ms": 0.001804,
+            "stock_ms": [
+              249.192007,
+              251.288102,
+              245.253395,
+              244.606428,
+              244.496271
+            ],
+            "bounded_ms": [
+              191.864507,
+              193.315457,
+              192.091153,
+              191.803722,
+              191.736967
+            ]
+          },
+          "3": {
+            "repeats": 32,
+            "overhead_ms": 0.000861,
+            "stock_ms": [
+              190.623752,
+              187.224325,
+              185.145843,
+              185.279825,
+              185.158657
+            ],
+            "bounded_ms": [
+              141.781799,
+              136.405923,
+              136.403288,
+              136.549402,
+              136.963903
+            ]
+          },
+          "4": {
+            "repeats": 32,
+            "overhead_ms": 0.001272,
+            "stock_ms": [
+              228.895583,
+              228.168405,
+              225.252657,
+              224.937394,
+              225.192735
+            ],
+            "bounded_ms": [
+              177.248632,
+              173.748986,
+              173.710424,
+              173.67074,
+              173.881936
+            ]
+          },
+          "5": {
+            "repeats": 32,
+            "overhead_ms": 0.004057,
+            "stock_ms": [
+              283.11219,
+              283.051956,
+              283.577846,
+              283.265447,
+              287.255276
+            ],
+            "bounded_ms": [
+              227.527909,
+              227.272148,
+              227.144417,
+              228.108912,
+              232.860644
+            ]
+          },
+          "6": {
+            "repeats": 8,
+            "overhead_ms": 0.000801,
+            "stock_ms": [
+              181.629165,
+              181.620239,
+              181.630548,
+              181.665895,
+              184.238746
+            ],
+            "bounded_ms": [
+              163.947942,
+              164.063881,
+              164.091924,
+              165.339842,
+              166.463516
+            ]
+          },
+          "7": {
+            "repeats": 8,
+            "overhead_ms": 0.002956,
+            "stock_ms": [
+              203.78004,
+              204.193578,
+              203.767166,
+              203.808423,
+              205.154957
+            ],
+            "bounded_ms": [
+              188.446946,
+              188.577041,
+              188.519232,
+              190.072835,
+              191.225354
+            ]
+          }
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 6,
+        "args": [
+          "--time-decode-resident-gate-grid-shapes",
+          "4",
+          "1",
+          "100"
+        ],
+        "environment_sha256": "5b75bccb3aab54d69279986ff1b69ebb093a8ec71c62f8682543e05f93ba9dba",
+        "exit_code": 0,
+        "validation": {
+          "pid": 524596,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 524596,
+          "start_ticks": 442205715,
+          "sid": 524596,
+          "pgid": 524596
+        },
+        "grid": 4,
+        "process": 1,
+        "paired_samples": {
+          "0": {
+            "repeats": 32,
+            "overhead_ms": 0.000661,
+            "stock_ms": [
+              206.174386,
+              206.262372,
+              206.530697,
+              206.283101,
+              211.230111
+            ],
+            "bounded_ms": [
+              154.655627,
+              154.661397,
+              154.645066,
+              155.396771,
+              160.561581
+            ]
+          },
+          "1": {
+            "repeats": 64,
+            "overhead_ms": 0.000641,
+            "stock_ms": [
+              333.379856,
+              333.367352,
+              336.924456,
+              333.745574,
+              333.447323
+            ],
+            "bounded_ms": [
+              232.541916,
+              238.912133,
+              242.121193,
+              232.914938,
+              232.816803
+            ]
+          },
+          "2": {
+            "repeats": 32,
+            "overhead_ms": 0.007033,
+            "stock_ms": [
+              247.076267,
+              244.684877,
+              245.034324,
+              244.714573,
+              244.880766
+            ],
+            "bounded_ms": [
+              208.937556,
+              195.339938,
+              195.269936,
+              195.300103,
+              195.339066
+            ]
+          },
+          "3": {
+            "repeats": 32,
+            "overhead_ms": 0.001052,
+            "stock_ms": [
+              185.285326,
+              185.506482,
+              185.271471,
+              185.426112,
+              185.955448
+            ],
+            "bounded_ms": [
+              136.284996,
+              136.157326,
+              136.12765,
+              136.169389,
+              136.134733
+            ]
+          },
+          "4": {
+            "repeats": 32,
+            "overhead_ms": 0.001423,
+            "stock_ms": [
+              225.392071,
+              225.315046,
+              225.483874,
+              225.182667,
+              225.232892
+            ],
+            "bounded_ms": [
+              175.516102,
+              173.56431,
+              173.450155,
+              173.703251,
+              173.717709
+            ]
+          },
+          "5": {
+            "repeats": 32,
+            "overhead_ms": 0.001213,
+            "stock_ms": [
+              283.376979,
+              283.300916,
+              284.211519,
+              289.724875,
+              283.256582
+            ],
+            "bounded_ms": [
+              235.565055,
+              234.95147,
+              235.759742,
+              240.773306,
+              235.058842
+            ]
+          },
+          "6": {
+            "repeats": 8,
+            "overhead_ms": 0.001303,
+            "stock_ms": [
+              181.675193,
+              181.642762,
+              184.345538,
+              183.790263,
+              181.657108
+            ],
+            "bounded_ms": [
+              162.809541,
+              162.846411,
+              163.914861,
+              164.204887,
+              162.843104
+            ]
+          },
+          "7": {
+            "repeats": 8,
+            "overhead_ms": 0.002235,
+            "stock_ms": [
+              203.809145,
+              204.089443,
+              206.25579,
+              206.237886,
+              203.810788
+            ],
+            "bounded_ms": [
+              186.656707,
+              186.653993,
+              187.897953,
+              187.362786,
+              186.649935
+            ]
+          }
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 7,
+        "args": [
+          "--time-decode-resident-gate-grid-shapes",
+          "2",
+          "2",
+          "100"
+        ],
+        "environment_sha256": "557aab91e67946ba4e0ff7165174562cf6fa74fcdbcfcd9c4c8059635776a02d",
+        "exit_code": 0,
+        "validation": {
+          "pid": 526807,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 526807,
+          "start_ticks": 442209529,
+          "sid": 526807,
+          "pgid": 526807
+        },
+        "grid": 2,
+        "process": 2,
+        "paired_samples": {
+          "0": {
+            "repeats": 32,
+            "overhead_ms": 0.000852,
+            "stock_ms": [
+              206.496133,
+              212.991456,
+              211.411743,
+              206.23427,
+              206.315282
+            ],
+            "bounded_ms": [
+              154.891942,
+              156.231803,
+              157.671843,
+              156.223348,
+              154.94422
+            ]
+          },
+          "1": {
+            "repeats": 64,
+            "overhead_ms": 0.000441,
+            "stock_ms": [
+              341.437831,
+              333.363757,
+              333.228694,
+              333.353969,
+              336.813399
+            ],
+            "bounded_ms": [
+              240.191082,
+              232.622298,
+              233.993679,
+              232.77211,
+              245.530419
+            ]
+          },
+          "2": {
+            "repeats": 32,
+            "overhead_ms": 0.000631,
+            "stock_ms": [
+              244.750802,
+              245.21751,
+              244.794354,
+              253.4858,
+              246.660425
+            ],
+            "bounded_ms": [
+              191.721449,
+              191.743882,
+              191.820075,
+              197.523227,
+              191.635077
+            ]
+          },
+          "3": {
+            "repeats": 32,
+            "overhead_ms": 0.000641,
+            "stock_ms": [
+              185.795307,
+              185.159741,
+              185.234071,
+              188.940627,
+              190.187623
+            ],
+            "bounded_ms": [
+              136.240362,
+              136.22843,
+              136.275128,
+              139.20915,
+              138.26903
+            ]
+          },
+          "4": {
+            "repeats": 32,
+            "overhead_ms": 0.001142,
+            "stock_ms": [
+              225.223235,
+              225.87971,
+              225.13576,
+              231.321411,
+              226.624011
+            ],
+            "bounded_ms": [
+              173.735032,
+              173.712459,
+              175.078389,
+              178.225762,
+              173.756242
+            ]
+          },
+          "5": {
+            "repeats": 32,
+            "overhead_ms": 0.000681,
+            "stock_ms": [
+              283.25465,
+              290.15243,
+              284.249993,
+              283.154872,
+              283.321586
+            ],
+            "bounded_ms": [
+              227.062816,
+              231.492061,
+              226.959922,
+              227.188493,
+              227.087633
+            ]
+          },
+          "6": {
+            "repeats": 8,
+            "overhead_ms": 0.008055,
+            "stock_ms": [
+              184.19726,
+              181.713005,
+              181.650197,
+              181.681395,
+              181.724807
+            ],
+            "bounded_ms": [
+              166.099723,
+              165.915627,
+              164.146949,
+              164.011965,
+              164.003599
+            ]
+          },
+          "7": {
+            "repeats": 8,
+            "overhead_ms": 0.002254,
+            "stock_ms": [
+              205.839667,
+              203.80032,
+              203.823114,
+              203.824315,
+              203.854702
+            ],
+            "bounded_ms": [
+              190.460526,
+              191.130988,
+              188.540143,
+              188.360885,
+              188.413134
+            ]
+          }
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 8,
+        "args": [
+          "--time-decode-resident-gate-grid-shapes",
+          "8",
+          "2",
+          "100"
+        ],
+        "environment_sha256": "02950163c495776ba8d05423867bc36291ce73580f570c23434b3a114297dfe5",
+        "exit_code": 0,
+        "validation": {
+          "pid": 529343,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 529343,
+          "start_ticks": 442213359,
+          "sid": 529343,
+          "pgid": 529343
+        },
+        "grid": 8,
+        "process": 2,
+        "paired_samples": {
+          "0": {
+            "repeats": 32,
+            "overhead_ms": 0.001342,
+            "stock_ms": [
+              211.623482,
+              206.159089,
+              206.148089,
+              206.723281,
+              206.297479
+            ],
+            "bounded_ms": [
+              162.222758,
+              160.362418,
+              160.303596,
+              160.286305,
+              160.330467
+            ]
+          },
+          "1": {
+            "repeats": 64,
+            "overhead_ms": 0.000501,
+            "stock_ms": [
+              333.751298,
+              333.344743,
+              333.666068,
+              346.768684,
+              334.775767
+            ],
+            "bounded_ms": [
+              241.770034,
+              241.894267,
+              241.935555,
+              253.374632,
+              242.167622
+            ]
+          },
+          "2": {
+            "repeats": 32,
+            "overhead_ms": 0.000491,
+            "stock_ms": [
+              244.614256,
+              249.85051,
+              249.209675,
+              244.937675,
+              244.54689
+            ],
+            "bounded_ms": [
+              199.224199,
+              203.057974,
+              199.04932,
+              199.244297,
+              199.251431
+            ]
+          },
+          "3": {
+            "repeats": 32,
+            "overhead_ms": 0.000381,
+            "stock_ms": [
+              185.450629,
+              188.250378,
+              186.787435,
+              185.327798,
+              185.151687
+            ],
+            "bounded_ms": [
+              146.962341,
+              145.901103,
+              139.669426,
+              139.77259,
+              139.551845
+            ]
+          },
+          "4": {
+            "repeats": 32,
+            "overhead_ms": 0.00045,
+            "stock_ms": [
+              225.251749,
+              229.396288,
+              225.206695,
+              225.113519,
+              225.125681
+            ],
+            "bounded_ms": [
+              183.231293,
+              184.229021,
+              179.250041,
+              180.188127,
+              179.039295
+            ]
+          },
+          "5": {
+            "repeats": 32,
+            "overhead_ms": 0.002074,
+            "stock_ms": [
+              289.347598,
+              285.309007,
+              283.371562,
+              283.257828,
+              286.870276
+            ],
+            "bounded_ms": [
+              237.513234,
+              237.365565,
+              237.526408,
+              237.307998,
+              243.97816
+            ]
+          },
+          "6": {
+            "repeats": 8,
+            "overhead_ms": 0.002935,
+            "stock_ms": [
+              181.683741,
+              181.649767,
+              181.638476,
+              181.652883,
+              183.189915
+            ],
+            "bounded_ms": [
+              166.451907,
+              166.499496,
+              166.506409,
+              167.199895,
+              168.730395
+            ]
+          },
+          "7": {
+            "repeats": 8,
+            "overhead_ms": 0.002535,
+            "stock_ms": [
+              203.77314,
+              203.792636,
+              203.822533,
+              205.788502,
+              206.728381
+            ],
+            "bounded_ms": [
+              190.306878,
+              190.334981,
+              190.897911,
+              190.370548,
+              192.741771
+            ]
+          }
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 9,
+        "args": [
+          "--time-decode-resident-gate-grid-shapes",
+          "4",
+          "2",
+          "100"
+        ],
+        "environment_sha256": "1edf9632d2f62de1aea640663e76eb9100cc13f99cf674d6ef4c43ccff56a0c2",
+        "exit_code": 0,
+        "validation": {
+          "pid": 531758,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 531758,
+          "start_ticks": 442218281,
+          "sid": 531758,
+          "pgid": 531758
+        },
+        "grid": 4,
+        "process": 2,
+        "paired_samples": {
+          "0": {
+            "repeats": 32,
+            "overhead_ms": 0.000882,
+            "stock_ms": [
+              206.164491,
+              206.202833,
+              211.98292,
+              206.988081,
+              206.25988
+            ],
+            "bounded_ms": [
+              155.080979,
+              154.768381,
+              159.822382,
+              159.119659,
+              154.812134
+            ]
+          },
+          "1": {
+            "repeats": 64,
+            "overhead_ms": 0.000621,
+            "stock_ms": [
+              335.416824,
+              333.180757,
+              333.872127,
+              333.551644,
+              333.858993
+            ],
+            "bounded_ms": [
+              245.157009,
+              240.921398,
+              233.120148,
+              232.98879,
+              236.573226
+            ]
+          },
+          "2": {
+            "repeats": 32,
+            "overhead_ms": 0.000872,
+            "stock_ms": [
+              244.58921,
+              244.464416,
+              244.518337,
+              249.990815,
+              251.840667
+            ],
+            "bounded_ms": [
+              195.359107,
+              195.818902,
+              195.277944,
+              195.227589,
+              196.629007
+            ]
+          },
+          "3": {
+            "repeats": 32,
+            "overhead_ms": 0.000802,
+            "stock_ms": [
+              185.23257,
+              185.208435,
+              185.618295,
+              186.354251,
+              190.627403
+            ],
+            "bounded_ms": [
+              136.483231,
+              136.461861,
+              136.247728,
+              136.225737,
+              142.408782
+            ]
+          },
+          "4": {
+            "repeats": 32,
+            "overhead_ms": 0.001663,
+            "stock_ms": [
+              225.20883,
+              225.209842,
+              225.268492,
+              230.041634,
+              229.941446
+            ],
+            "bounded_ms": [
+              173.963964,
+              173.623284,
+              173.814794,
+              175.373437,
+              173.61643
+            ]
+          },
+          "5": {
+            "repeats": 32,
+            "overhead_ms": 0.000912,
+            "stock_ms": [
+              283.189902,
+              288.713997,
+              290.096699,
+              283.127764,
+              283.144406
+            ],
+            "bounded_ms": [
+              235.314687,
+              234.91229,
+              235.223335,
+              234.926688,
+              234.910476
+            ]
+          },
+          "6": {
+            "repeats": 8,
+            "overhead_ms": 0.001493,
+            "stock_ms": [
+              182.367078,
+              183.044683,
+              181.628868,
+              184.415884,
+              184.155833
+            ],
+            "bounded_ms": [
+              165.77833,
+              165.827322,
+              162.920582,
+              162.913469,
+              163.568421
+            ]
+          },
+          "7": {
+            "repeats": 8,
+            "overhead_ms": 0.001854,
+            "stock_ms": [
+              204.204583,
+              205.766272,
+              203.774825,
+              203.809509,
+              203.821532
+            ],
+            "bounded_ms": [
+              189.229622,
+              188.240732,
+              186.67766,
+              186.701905,
+              186.650759
+            ]
+          }
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
+    "complete": true,
+    "passed": true,
+    "advance_to_model": true,
+    "ratios": {
+      "2": {
+        "0": [
+          0.7510609962058729,
+          0.7522980074086209,
+          0.7500960901771464
+        ],
+        "1": [
+          0.6979080828429614,
+          0.6997124870088052,
+          0.7022014706812733
+        ],
+        "2": [
+          0.7833300673180524,
+          0.7832354491973494,
+          0.7819338920780984
+        ],
+        "3": [
+          0.7363498686342446,
+          0.7369901283099766,
+          0.7356914808615311
+        ],
+        "4": [
+          0.7717230006331116,
+          0.7720847872897468,
+          0.7704680739648436
+        ],
+        "5": [
+          0.8013289522935132,
+          0.8036669456020245,
+          0.8015189954499267
+        ],
+        "6": [
+          0.9029028704661238,
+          0.9034379172825047,
+          0.9027449673644349
+        ],
+        "7": [
+          0.9246323058039171,
+          0.9251698185761684,
+          0.9250184598788929
+        ]
+      },
+      "4": {
+        "0": [
+          0.7511244023274688,
+          0.7501204684077488,
+          0.7522196390260047
+        ],
+        "1": [
+          0.7107485909390182,
+          0.698211642262907,
+          0.7086022271684023
+        ],
+        "2": [
+          0.7978755221904118,
+          0.7980730391565197,
+          0.7986229024615032
+        ],
+        "3": [
+          0.7362451314365661,
+          0.7343592956314589,
+          0.7368015447028641
+        ],
+        "4": [
+          0.7711001408239462,
+          0.7712803732058816,
+          0.770940037336379
+        ],
+        "5": [
+          0.8301389099266849,
+          0.829844236417426,
+          0.8296490095587479
+        ],
+        "6": [
+          0.8967028189724413,
+          0.8961572480619299,
+          0.8969971777834347
+        ],
+        "7": [
+          0.9167592529982355,
+          0.9145695644825687,
+          0.9160608153960079
+        ]
+      },
+      "8": {
+        "0": [
+          0.7781731653844789,
+          0.7773542749351489,
+          0.7771809320074143
+        ],
+        "1": [
+          0.7259077196151459,
+          0.7448744790719423,
+          0.7250828843644959
+        ],
+        "2": [
+          0.8147402689186721,
+          0.814474159948277,
+          0.8134489600262597
+        ],
+        "3": [
+          0.7537862992057326,
+          0.7527893611425852,
+          0.7541911764364675
+        ],
+        "4": [
+          0.7950784419507165,
+          0.7975764262124149,
+          0.8004322787917505
+        ],
+        "5": [
+          0.8502313734002814,
+          0.8375085307923316,
+          0.8377808997391591
+        ],
+        "6": [
+          0.9192365617115853,
+          0.9166557883001485,
+          0.9166912906712562
+        ],
+        "7": [
+          0.9335535367083838,
+          0.9340163918943933,
+          0.9339154218264488
+        ]
+      }
+    },
+    "eligible_grids": [
+      2,
+      4,
+      8
+    ],
+    "ownership_closed": true
   }
 }
