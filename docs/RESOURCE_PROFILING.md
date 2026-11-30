@@ -3957,16 +3957,25 @@ For a new comparison, raise the completed-batch floor and leave the
 paired plan, workgroup candidates and 1% overhead limit in place.
 
 The first mixed-row source is recoverable from pushed `feature/sycl` at
-`6b826bcf7`. Recover recipe `b3d8e9c04`, verify the 1,476 compiler inputs and
-the linked files and executable, and reconcile both process receipts and
-the failed timing line. The SHA-256 of the failed process's stdout is
+`6b826bcf7`. Retirement verified recipe `b3d8e9c04`, 1,476 compiler inputs,
+the linked files and executable, both process receipts and the failed timing
+line. The SHA-256 of the failed process's stdout is
 `360b03614440f462f001864f1bc0f1804f407a90b0192a80c9dbc470e5923514`.
-Retire `build`, `cache`, `component`, `owned`, `ownership.json`, `source`
+Retired `build`, `cache`, `component`, `owned`, `ownership.json`, `source`
 and `tmp` under `dflash2-resident-gate-grid-shapes-native-v1`. The 1,541 files
-occupy 250,787,878 bytes with sorted inventory SHA-256
+occupied 250,787,878 bytes with sorted inventory SHA-256
 `253f386fa811d76211f7617cdffa3f8c75c76379d1ef8e83619c718b4fd6f133`.
 Retain `record.json` at SHA-256
 `6bdcfeb2ab00a7320fc71dc912cecda94ee5f718465ae9a463e36e3bcb12f41b`.
+
+The retry at fixture source `0ebf5dce1` takes a 100 ms batch floor in
+its committed command. Calibrate completed batches to 125 ms to allow for
+clock recovery within the same process. Each measured pair still has to
+clear 100 ms and its seven empty checks stay subject to the 1% cap. Repeat
+all 78 parity checks and keep the same eight shapes, five alternating
+pairs and independent process order. Preserve the first ineligible timing
+line on any new clock failure. The production implementation and speed
+selection criteria are identical to the original mixed-row plan.
 
 On retained model source `968e71988`, the CPU expert planner writes the
 resident group and entry counts before calling `Verifier::publish_plan`.

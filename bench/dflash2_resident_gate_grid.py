@@ -16,13 +16,16 @@ from official_model_sources import merge_delta
 primary = retained.PRIMARY
 bank, builder, require = primary.bank, primary.builder, primary.require
 HERE = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_resident_gate_grid_shapes_native_v1'
-RESULT_KEY = 'dflash2_resident_gate_grid_shapes_component_v1'
+KEY = 'dflash2_resident_gate_grid_shapes_native_v2'
+RESULT_KEY = 'dflash2_resident_gate_grid_shapes_component_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 SINGLETON_SOURCE = '0cf646c97ab6407941357e0cf418677b9204cd02'
 SINGLETON_RESULT = '52bbe459abb39d7b55219f9e26091ddf3a973fc8'
 SINGLETON_KEY = 'dflash2_resident_gate_grid_component_v1'
-PROJECTION = '7882d70a4e77ed9da898b4a56665f1eb7bf79fc8'
+PREVIOUS_SOURCE = '7882d70a4e77ed9da898b4a56665f1eb7bf79fc8'
+PREVIOUS_RESULT = '0597a881d4ae706356284cf3bfcc598bed11bb92'
+PREVIOUS_KEY = 'dflash2_resident_gate_grid_shapes_component_v1'
+PROJECTION = '0ebf5dce18ae166a919cdf5584c936321280476a'
 BEFORE = SINGLETON_SOURCE + '^'
 SYCL_RULES = 'cmake/sycl_backend.cmake'
 COMPILED = ('include/strata/kernels/iq_kernels.hpp', 'src/kernels/sycl/native_mmvq.cpp',
@@ -38,10 +41,12 @@ GRIDS = (2, 4, 8)
 ORDER = ((4, 0), (2, 0), (8, 0), (8, 1), (2, 1), (4, 1), (2, 2), (8, 2), (4, 2))
 PARITY = ('--check-decode-resident-gate-grid-shapes',)
 TIMING = '--time-decode-resident-gate-grid-shapes'
-COMMANDS = (PARITY, *((TIMING, str(g), str(p)) for g, p in ORDER))
+MINIMUM_MS = 100
+COMMANDS = (PARITY, *((TIMING, str(g), str(p), str(MINIMUM_MS)) for g, p in ORDER))
 PLAN = dict(commands=[list(args) for args in COMMANDS], shapes=[list(s) for s in SHAPES],
             capture_counts=list(SHAPE_COUNTS), window_capture='b28a9372bc1943812a87d170402435cc1c7425f0',
-            prior_component=SINGLETON_RESULT, timing_pairs=5, minimum_ms=10, max_clock_fraction=0.01,
+            prior_component=SINGLETON_RESULT, stopped_mixed_comparison=PREVIOUS_RESULT,
+            timing_pairs=5, minimum_ms=MINIMUM_MS, calibration_ms=125, max_clock_fraction=0.01,
             metric='Host time to complete all graph replays. The empty batch measures clock and idle-wait overhead.',
             advance='For each grid require exact parity and the bounded median paired ratio below one on the six '
                     'most frequent multi-row shapes, and at most one on the observed 12-group and 27-row tails, '
@@ -63,9 +68,15 @@ def project():
         ['git', 'show', SINGLETON_RESULT + ':' + evidence_path], cwd=bank.P, timeout=30))[SINGLETON_KEY]
     require(baseline_fixture['eligible_grids'] == list(GRIDS) and baseline_fixture['ownership_closed']
             and baseline_fixture['complete'] and baseline_fixture['passed'], 'singleton component is a prerequisite')
-    delta = subprocess.check_output(['git', 'diff', '--name-only', SINGLETON_SOURCE, PROJECTION],
-                                    cwd=bank.P, text=True).splitlines()
-    require(delta == ['src/kernels/native_grouped_parity.cpp'], 'follow-up must change only the fixture')
+    previous = json.loads(subprocess.check_output(
+        ['git', 'show', PREVIOUS_RESULT + ':' + evidence_path], cwd=bank.P, timeout=30))[PREVIOUS_KEY]
+    require(previous['native_source_commit'] == PREVIOUS_SOURCE and previous['ownership_closed']
+            and not previous['complete'] and not previous['passed']
+            and previous['plan']['shapes'] == PLAN['shapes'], 'original mixed-row outcome must remain stopped')
+    for before in (SINGLETON_SOURCE, PREVIOUS_SOURCE):
+        delta = subprocess.check_output(['git', 'diff', '--name-only', before, PROJECTION],
+                                        cwd=bank.P, text=True, timeout=30).splitlines()
+        require(delta == ['src/kernels/native_grouped_parity.cpp'], 'follow-up must change only the fixture')
     base = bank.previous.read(primary.ROOT / 'record.json')
     reference = retained.baseline()
     native, foundation = historical_foundation(expected=base['foundation'])
@@ -135,7 +146,7 @@ def save(row):
 
 def prepare():
     require(not ROOT.exists() and KEY not in bank.basis.validation.committed(bank.RESULT)
-            and not (bank.B / 'dflash2-resident-gate-grid-native-v1' / 'build').exists(),
+            and not (bank.B / 'dflash2-resident-gate-grid-shapes-native-v1' / 'build').exists(),
             'close the preceding resident component and keep the validated fallback')
     fields, payload, _ = project()
     control = bank.stage.source.pin(bank.P, CONTROLLERS)
@@ -211,8 +222,13 @@ def device_case(row, native, index, args):
     try:
         entry, out, err = owner.run('fixture', (binary['path'], *args), env, bank.P, **LIMITS)
         result['exit_code'] = entry['exit_code']
+        output = out.read_text().strip()
+        if index > 0 and entry['exit_code'] != 0 and output:
+            line = output.rsplit('\n', 1)[-1]
+            if len(line) <= 256 and line.startswith('resident Gate/Up grid: ') and line.endswith(' eligible=0'):
+                result['rejected_timing_row'] = line
         require(builder.ownership.closed(entry) and entry['exit_code'] == 0, 'fixture failed')
-        output, errors = out.read_text().strip(), err.read_text()
+        errors = err.read_text()
         result['validation'] = bank.basis.validation.preload_evidence(errors, entry['pid'])
         require(result['validation']['loader'] == probe['loader']['path']
                 and (not warnings.exists() or warnings.stat().st_size == 0), 'loader or validation warning')
@@ -226,7 +242,8 @@ def device_case(row, native, index, args):
                 'bitwise parity or trace incomplete')
             result['cases'] = dict(eager=54, replay=24)
         else:
-            grid, process = (int(v) for v in args[1:])
+            grid, process, minimum = (int(v) for v in args[1:])
+            require(minimum == MINIMUM_MS, 'timing command does not match its floor')
             result.update(grid=grid, process=process, paired_samples=timings(output, grid, process))
         result['host_probe_accepted'] = True
     except Exception as error:
