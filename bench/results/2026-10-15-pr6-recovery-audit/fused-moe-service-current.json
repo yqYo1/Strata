@@ -828384,6 +828384,192 @@
         "launch_to_first_output_s": 183.325645715,
         "warmup_end_to_first_output_s": 132.989967768,
         "cache_after_sha256": "3f446cfc40183ac3802da9824718be75bd17f712edcb401270d3232b53d28351"
+      },
+      {
+        "index": 1,
+        "read": 126977,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "kernel": "aot",
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/strata",
+          "sha256": "0d2360c7ba70533ce4f5f12ac841c285a59685982134d234de9e9e0ea484c79c",
+          "bytes": 26855728
+        },
+        "native_source_commit": "2a41321fa6c0ae4286c8df749870bd043ae3d1de",
+        "benchmark_launch_monotonic_ns": 4373335601825217,
+        "native_identity": {
+          "pid": 2876398,
+          "start_ticks": 437333743,
+          "sid": 2876334
+        },
+        "readiness": {
+          "server_pid": 2876347,
+          "server_start_ticks": 437333604,
+          "owner": 2876334,
+          "native": {
+            "pid": 2876398,
+            "start_ticks": 437333743,
+            "sid": 2876334
+          },
+          "lower_s": 44.781157072633505,
+          "upper_s": 44.866595486178994
+        },
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 2876398,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18998",
+              "jobs": "24423",
+              "source_H2D_bytes": "243793920",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "126976"
+            },
+            "uploads": {
+              "uploads": "18998",
+              "requested_H2D_bytes": "38779008000",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 737280,
+              "reused": 2211840
+            },
+            "fixed_bytes": 4171465728,
+            "free_bytes": 4320702464,
+            "direct_pieces": 768,
+            "native_request": [
+              126977,
+              0,
+              126977,
+              24,
+              14,
+              16
+            ],
+            "ple_early_reads": 1
+          },
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18976",
+              "jobs": "24386",
+              "source_H2D_bytes": "243793920",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "126976"
+            },
+            "uploads": {
+              "uploads": "18976",
+              "requested_H2D_bytes": "38738432000",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 737280,
+              "reused": 2211840
+            },
+            "fixed_bytes": 4171465728,
+            "free_bytes": 4238094336,
+            "direct_pieces": 768,
+            "native_request": [
+              126977,
+              0,
+              126977,
+              24,
+              15,
+              17
+            ],
+            "ple_early_reads": 1
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 126977,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 127475.5,
+            "prompt_tps": 996.1,
+            "ttft_s": 127.676,
+            "total_s": 129.402,
+            "generated_tokens": 24,
+            "request_sha256": "b33d44ec0d233fcc2f52f013e20d16b14dc1b293dbe0ea83c76c00aa3b280306",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 126977,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 123215.4,
+            "prompt_tps": 1030.5,
+            "ttft_s": 123.417,
+            "total_s": 125.254,
+            "generated_tokens": 24,
+            "request_sha256": "f6a7bb0a58d20ae9c7c37f7e5e7c1a8c3853775e4b1bc1073144657d920c234f",
+            "drafts_offered": 17,
+            "drafts_accepted": 15,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 123215.4,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "aot",
+        "warmup_work": {
+          "request_sha256": "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+          "read_tokens": 74,
+          "reused_tokens": 0,
+          "generated_tokens": 24,
+          "drafts_offered": 21,
+          "drafts_accepted": 19
+        },
+        "startup": {
+          "launch_to_ready_s": [
+            45.219330713,
+            45.304770721
+          ],
+          "ready_to_health_s": [
+            0.150152703,
+            0.235592711
+          ],
+          "health_to_warmup_s": 0.047667362,
+          "warmup_s": 6.799729648,
+          "launch_to_warmup_end_s": 52.302320434
+        },
+        "launch_to_first_output_s": 182.099143133,
+        "warmup_end_to_first_output_s": 129.79682269900002,
+        "cache_after_sha256": "3f446cfc40183ac3802da9824718be75bd17f712edcb401270d3232b53d28351"
       }
     ],
     "budgets": {

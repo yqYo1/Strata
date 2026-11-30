@@ -11843,6 +11843,28 @@ gate separately, with no sample selection by readiness. Advancing the
 request screen permits separate context, RESTORE, agent-session and
 sustained DFlash2 qualification.
 
+The first 126,977-token JIT process preserves the full mode-16 device
+route on both requests and exits normally with no fresh Xe faults. It
+records 971.6 tok/s and 130.895 s client TTFT first, then 1,033.8 tok/s
+and 123.030 s. The tighter admission leaves 65,645,568 bytes above the
+fixed allocation including reserve. The native first-use time exceeds
+the subsequent time by 7.858 s. The two distinct bodies request 38.779
+and 38.738 GB of expert-bank H2D copies respectively. The 40.576 MB
+increment would take about 6.3–6.4 ms at the independent bulk-copy rate
+of 6.292–6.485 GB/s. The requested-byte difference is small compared with
+the first-use gap. Effective transfer time and overlap remain unmeasured
+in this clean arm. The first request needs another 3.712 s of prefill
+reduction to reach 1,000 tok/s.
+
+The first AOT process passes the same work and ownership checks with zero
+fresh Xe faults. Its first and subsequent rates are 996.1 and 1,030.5 tok/s.
+First prefill saves 3.214 s and first client TTFT saves 3.219 s. Warm-up-end
+to first output falls from 132.990 to 129.797 s, and launch to first output
+falls from 183.326 to 182.099 s. Subsequent prefill takes 0.385 s longer
+(+0.31%). The new first-use peak needs 0.499 s more to reach 1,000 tok/s.
+The first pair passes native execution and route checks. Finish both
+remaining pairs for the request-time and subsequent preservation decision.
+
 The closed diagnostic's `dflash2-seeded-qsa-startup-v1/{host,0,1,2,3,4,5}`
 captures were retired under the measurement lock. The next comparison reads the Git
 receipt and the original external donor, with both executable identities
