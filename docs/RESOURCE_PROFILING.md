@@ -4095,6 +4095,22 @@ Use an empty–nonempty–empty replay sequence on the same allocation to test
 stale-row exclusion and checked retirement before timing. Direct wall-clock
 evidence and graph-memory charges remain required.
 
+Run the first empty-plan comparison on the retained width-four decode
+path, restricted to the 15 IQ2_S/IQ4_NL layers used by the grid trial.
+The control submits the existing resident graph. The candidate captures
+an additional shared-and-plan-copy graph and selects it only for the
+three zero counts. Keep the stock graph for all other plans. Use the same
+host publication, completion event and combine in both arms. Alternate
+empty, nonempty and empty plans on the same storage, including a nonempty
+plan with staged work. Compare checked outputs after completion, test
+partial-capture cleanup, and measure both the completed replay interval
+and the extra capture time and allocation. The primary long route has
+reported zero free MiB at width-four capture, so verify actual allocation
+and replay headroom before any model trial. Charge extra capture against
+the savings across the 4,429 observed empty calls, with no credit for
+overlap until measured. Use the retained build and the ongoing grid result
+to choose the nonempty control before committing a timing controller.
+
 ### Decode worker instrumentation on the a347 build
 
 The current a347 engine, built from `221e95e9ad890383deb418d0a865ee32c99168b6`,
