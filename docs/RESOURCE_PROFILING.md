@@ -1406,6 +1406,16 @@ six-thread 256 MiB checksum-read calibration reached 24.03 GB/s of requested
 payload. Expert and cache reuse, partial reads and the packed kernel's access
 pattern determine actual DRAM traffic.
 
+The 48-layer retained pack has 50,292,326,400 expert bytes. Every blob in
+its manifest is already a multiple of the cache's 256-byte slot alignment,
+so removing slot padding would save zero bytes. If every logical visit in
+this capture reached DRAM, the separate 39.30 GB/s six-core streaming rate
+would allow 561.43 MB per output at 70 tok/s, a 21.93% reduction from
+719.14 MB. At 42.27 GB/s on three cores the corresponding budget is
+603.86 MB, a 16.03% reduction. These are full-visit payload bounds that
+exclude decompression work and other memory users. Measure physical traffic
+or fixed-work elapsed time before crediting a compressed layout with a gain.
+
 Splitting the same packed-weight visits by projection assigns
 1,748,634,496,000 logical bytes to Gate/Up and 1,207,766,476,800 to Down.
 Use the quantization block sizes for the 2,560×640 tensors and check the
