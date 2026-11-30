@@ -507,6 +507,10 @@ Verifier::~Verifier() {
         // not authorize releasing those owners or returning from destruction.
         if(cs_ && cudaStreamSynchronize(cs_)!=cudaSuccess)strata::sycl_backend::cleanup_fail_stop("verify teardown compute drain");
         if(copy_ && cudaStreamSynchronize(copy_)!=cudaSuccess)strata::sycl_backend::cleanup_fail_stop("verify teardown copy drain");
+        if (decode_empty_resident_audit_)
+            std::fprintf(stderr, "strata verify DFLASH2_EMPTY_RESIDENT: width=4 launches=%llu bypassed=%llu\n",
+                         static_cast<unsigned long long>(decode_resident_audit_launches_),
+                         static_cast<unsigned long long>(decode_empty_resident_audit_launches_));
         auto checked=[](cudaError_t status){if(status!=cudaSuccess)strata::sycl_backend::cleanup_fail_stop("verify checked owner teardown");};
         for(auto e:exec_)if(e)checked(cudaGraphExecDestroy(e));
         window_graphs_.clear([&](cudaGraphExec_t e){checked(cudaGraphExecDestroy(e));});
@@ -842,6 +846,15 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
 #ifdef STRATA_ENABLE_SYCL
     const char* overlap = std::getenv("STRATA_SYCL_VERIFY_OVERLAP");
     overlap_gpu_ = overlap == nullptr || std::strcmp(overlap, "0") != 0;
+    if (const char* text = std::getenv("STRATA_SYCL_DFLASH2_EMPTY_RESIDENT")) {
+        decode_empty_resident_ = std::strcmp(text, "1") == 0;
+        if (!decode_empty_resident_ && std::strcmp(text, "0") != 0) {
+            err = "verify: STRATA_SYCL_DFLASH2_EMPTY_RESIDENT must be 0 or 1";
+            return false;
+        }
+    }
+    const char* empty_audit = std::getenv("STRATA_SYCL_DFLASH2_EMPTY_RESIDENT_AUDIT");
+    decode_empty_resident_audit_ = empty_audit && std::strcmp(empty_audit, "1") == 0;
     const char* early = std::getenv("STRATA_SYCL_VERIFY_PCIE_EARLY");
     early_pcie_ = early && std::strcmp(early, "1") == 0;
     const char* audit = std::getenv("STRATA_SYCL_VERIFY_PCIE_EARLY_AUDIT");
@@ -894,6 +907,15 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
                  (double) count.used / 1048576.0);
     return true;
 }
+
+#ifdef STRATA_ENABLE_SYCL
+bool Verifier::decode_empty_resident_window(VerifyInput input, int width) const noexcept {
+    return decode_empty_resident_ && overlap_gpu_ && !device_plan_ &&
+        input == VerifyInput::decode && width == 4 && groups_[width] == 1 &&
+        !tap_req_.empty() &&
+        lb_ == 0 && le_ == g_->n_layers && g_->n_embd == 2560 && g_->n_expert == 512 && ss_->k == 10;
+}
+#endif
 
 const float* Verifier::final_R(int t) const {
     return released_.load() ? nullptr : R_ + (size_t) t * (size_t) (g_->hc * g_->n_embd);
@@ -992,6 +1014,9 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     auto stamp = [&](int64_t l, int i, int grp) { if (prof_on_ && grp == 0) gpu_stamp(prof_, (int) (l * kProfPer + i), cs); };
     const int tb_[2] = {0, (T + 1) / 2}, te_[2] = {G == 2 ? (T + 1) / 2 : T, T};
     groups_[T] = G;
+#ifdef STRATA_ENABLE_SYCL
+    const bool empty_resident = decode_empty_resident_window(input, T);
+#endif
 
     // ---- the window's inputs, from mapped staging
     copy_i32_from_mapped(tok_, m_tok_, T, cs);
@@ -1489,17 +1514,33 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
             // caller completes the preceding segment and serves this group.
             if (!end_segment(T, err, input)) return false;
             if (overlap_gpu_) {
-                if (begin_verify_capture(cs, T) != cudaSuccess) {
-                    err = "verify: begin shared/hit capture failed";
-                    return false;
-                }
-                if (!shared(l, grp)) return false;
                 int32_t* pl = plan_ + (size_t) grp * (size_t) (plan_i32_ + 16);
-                copy_i32_from_mapped(pl, m_plan_ + (size_t) grp * (size_t) plan_i32_, plan_i32_, cs);
+                const auto record_shared_plan = [&] {
+                    if (begin_verify_capture(cs, T) != cudaSuccess) {
+                        err = "verify: begin shared/hit capture failed";
+                        return false;
+                    }
+                    if (!shared(l, grp)) return false;
+                    copy_i32_from_mapped(pl, m_plan_ + (size_t) grp * (size_t) plan_i32_, plan_i32_, cs);
+                    return true;
+                };
+                if (!record_shared_plan()) return false;
                 const int64_t capx = (int64_t) max_t_ * K;
                 const int64_t ptr_off = ((4 + (capx + 1) + 2 * capx) + 1) & ~1ll;
                 project_group(l, grp, (const unsigned long long*) (pl + ptr_off), pl + 4, pl);
                 if (!end_segment(T, err, input, SegmentKind::resident)) return false;
+                if (empty_resident) {
+                    const auto& layout = strata::kernels::cpu::expert_layout();
+                    const auto index = static_cast<std::size_t>(l);
+                    const bool eligible = layout.native && index < layout.fmt.size() &&
+                        layout.fmt[index].gu_type == 22 && layout.fmt[index].d_type == 20 &&
+                        layout.fmt[index].n_embd == 2560 && layout.fmt[index].n_ff == 640;
+                    if (eligible) {
+                        if (!record_shared_plan() || !end_segment(T, err, input, SegmentKind::resident_empty)) return false;
+                    } else {
+                        graph_window.resident_empty.push_back(nullptr);
+                    }
+                }
                 if (early_pcie_) {
                     if (begin_verify_capture(cs, T) != cudaSuccess) {
                         err = "verify: begin PCIe expert capture failed";
@@ -1635,7 +1676,8 @@ bool Verifier::end_segment(int T, std::string& err, VerifyInput input, SegmentKi
     }
     auto& window = window_graphs_.at(input, T);
     auto& target = kind == SegmentKind::pcie ? window.pcie :
-                   kind == SegmentKind::resident ? window.resident : window.layer;
+                   kind == SegmentKind::resident ? window.resident :
+                   kind == SegmentKind::resident_empty ? window.resident_empty : window.layer;
     try { target.push_back(exec); }
     catch (...) {
         if (cudaGraphExecDestroy(exec) != cudaSuccess)
@@ -1657,7 +1699,8 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
     if (q6_route_audit_ && q6_capture_sequence_ == std::numeric_limits<uint64_t>::max()) {
         err = "verify: Q6 capture identity exhausted"; return false;
     }
-    if (!window.layer.empty() || !window.resident.empty() || !window.pcie.empty()) {
+    if (!window.layer.empty() || !window.resident.empty() || !window.resident_empty.empty() ||
+        !window.pcie.empty()) {
         err = "verify: incomplete phase graph cache"; return false;
     }
     const auto capture_start = Clock::now();
@@ -1670,6 +1713,7 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
     const size_t steps = static_cast<size_t>(le_ - lb_) * static_cast<size_t>(groups_[T]);
     if (!recorded || window.layer.size() != steps + 1 ||
         window.resident.size() != (overlap_gpu_ ? steps : 0) ||
+        window.resident_empty.size() != (decode_empty_resident_window(input, T) ? steps : 0) ||
         window.pcie.size() != (overlap_gpu_ && early_pcie_ ? steps : 0)) {
         if (recorded) err = "verify: incomplete phase graph families";
         if(head_recapture_checked_)strata::sycl_backend::cleanup_fail_stop("verify head window recapture incomplete");
@@ -1712,6 +1756,10 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
                      T, ms_since(capture_start), double(free_bytes) / (1024 * 1024));
     if (overlap_gpu_)
         std::fprintf(stderr, "strata verify: %zu shared/hit graphs can overlap CPU experts\n", window.resident.size());
+    if (!window.resident_empty.empty())
+        std::fprintf(stderr, "strata verify: %zu empty resident decode graphs captured\n",
+                     static_cast<size_t>(std::count_if(window.resident_empty.begin(), window.resident_empty.end(),
+                                                      [](auto graph) { return graph != nullptr; })));
     return true;
 #else
     if (exec_[T] != nullptr) return true;
@@ -2426,10 +2474,15 @@ void Verifier::launch_work() {
     }
     // pre() completed before the CPU read its payload. The published plan is
     // now stable until the next completed layer; CPU workers write y_miss only.
-    work_status_ = strata::sycl_backend::compat::graph_launch_with_completion(
-        window_graphs_.at(last_input_, last_t_).resident[index], cs_, work_done_);
+    const auto& window = window_graphs_.at(last_input_, last_t_);
+    const auto graph = window.resident_for_step(index, sink_.counts);
+    work_status_ = strata::sycl_backend::compat::graph_launch_with_completion(graph, cs_, work_done_);
     if (work_status_ == cudaSuccess) {
         work_launched_ = true;
+        if (decode_empty_resident_audit_ && last_input_ == VerifyInput::decode && last_t_ == 4 && groups_[4] == 1) {
+            ++decode_resident_audit_launches_;
+            if (graph != window.resident[index]) ++decode_empty_resident_audit_launches_;
+        }
         const auto status = query_event(work_done_, QueryPoint::resident_launch);
         if (status != cudaSuccess && status != cudaErrorNotReady) work_status_ = status;
     }
