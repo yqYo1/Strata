@@ -845068,9 +845068,9 @@
     },
     "selected_arm": "retain",
     "selection_sha256": "e11f8ba2578f2e7d80a25ab117140cdfb0cb35effd759e8a618886655673cf77",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "fd21ecf5cc9638ab31087bd342c35e3c6c3ae004",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -845122,6 +845122,16 @@
       "acceptance": "Bind the live input count, wire body, native segments and API history. Verify the visible optimal schedule and record client TTFT, native generation and draft coverage. A repeated weak trial requires at least 1024 native outputs, at least 256 offers and acceptance at most 40 percent on this request.",
       "limits": "One exploratory request. Preserve the observed result even if it is ineligible. The official agent, prefills and sustained generation cohorts remain separate."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 838,
       "sha256": "75e37401ca5806222e9cb22ff9792667b8a82f8f398a78c7137f533fa9afbfea"
