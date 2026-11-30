@@ -11883,6 +11883,12 @@ PLE enabled, and compare stock and early-PLE live RESTORE on that same
 image. The sustained-generation and agent-session comparisons remain
 additional steps before adoption.
 
+The fixture sequence on the tested AOT image passes 1,656 transfer
+checks, 134 host extent cases, 9,459 KV hash cases, 16 Arc DFlash2 tap
+cases and 113 Arc snapshot checks. All owners close normally with no
+fresh Xe fault. The physical fill and live RESTORE checks use these
+same-build receipts.
+
 The raw `dflash2-seeded-qsa-127k-v1/{host,0,1,2,3,4,5}` captures have
 no remaining consumer. Retired them under the measurement lock after
 matching the six closed owners to `cfcfd400e`. The 430 files total
