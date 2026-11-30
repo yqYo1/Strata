@@ -427,7 +427,8 @@ double completed_grid_batch_ms(cudaStream_t stream, cudaGraphExec_t graph, int r
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin).count();
 }
 
-bool time_resident_gate_grid(cudaStream_t stream, std::mt19937& rng, int grid, int process, bool routed_shapes) {
+bool time_resident_gate_grid(cudaStream_t stream, std::mt19937& rng, int grid, int process,
+                             bool routed_shapes, double minimum_ms) {
     const auto shapes = routed_shapes ? resident_routed_shapes : resident_singleton_shapes();
     const int groups = maximum_expert_groups(shapes);
     Setup setup(22, 20, 2560, 640, 4, 10, groups, rng, stream);
@@ -441,13 +442,13 @@ bool time_resident_gate_grid(cudaStream_t stream, std::mt19937& rng, int grid, i
         setup.plan_sizes(shape, 0, rng, routed_shapes);
         completed_grid_batch_ms(stream, first, 2);
         completed_grid_batch_ms(stream, second, 2);
-        constexpr double minimum_ms = 10.0;
+        const double calibration_ms = routed_shapes ? 1.25 * minimum_ms : minimum_ms;
         constexpr int max_replays = 128;
         int repeats = 4;
         for (; repeats <= max_replays; repeats *= 2) {
             const double a = completed_grid_batch_ms(stream, first, repeats);
             const double b = completed_grid_batch_ms(stream, second, repeats);
-            if (std::min(a, b) >= minimum_ms) break;
+            if (std::min(a, b) >= calibration_ms) break;
         }
         if (repeats > max_replays) return false;
         double overhead = 0;
@@ -552,11 +553,17 @@ int main(int argc, char** argv) {
         return passed ? 0 : 1;
     }
     if (option == "--time-decode-resident-gate-grid" || option == "--time-decode-resident-gate-grid-shapes") {
-        const bool valid = argc == 4 && std::strlen(argv[2]) == 1 && std::strlen(argv[3]) == 1 &&
+        const bool routed_shapes = option.ends_with("-shapes");
+        char* floor_end = nullptr;
+        const long minimum_ms = routed_shapes && argc == 5 ? std::strtol(argv[4], &floor_end, 10) : 10;
+        const bool valid_floor = !routed_shapes || (floor_end && *floor_end == '\0' &&
+                                                   minimum_ms >= 10 && minimum_ms <= 500);
+        const bool valid = argc == (routed_shapes ? 5 : 4) && valid_floor &&
+            std::strlen(argv[2]) == 1 && std::strlen(argv[3]) == 1 &&
             std::find(resident_grids.begin(), resident_grids.end(), argv[2][0] - '0') != resident_grids.end() &&
             argv[3][0] >= '0' && argv[3][0] <= '2';
         const bool passed = valid && time_resident_gate_grid(s, rng, argv[2][0] - '0', argv[3][0] - '0',
-                                                            option.ends_with("-shapes"));
+                                                            routed_shapes, static_cast<double>(minimum_ms));
         ck(cudaStreamDestroy(s), "destroy stream");
         return passed ? 0 : 1;
     }
