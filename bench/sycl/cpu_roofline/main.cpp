@@ -797,8 +797,10 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
             if (timing)
                 measure(pass, visits, jobs, "\"mode\":\"replay\",\"threads\":4", &pool, true,
                         nullptr, contention_passes);
-            else
-                pass();
+            else {
+                const uint64_t passes = audit_decode_down ? contention_passes : 1;
+                for (uint64_t i = 0; i < passes; ++i) pass();
+            }
         });
 #ifdef STRATA_CPU_DECODE_DOWN_TASKS_TEST
         if (audit_decode_down) {

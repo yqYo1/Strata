@@ -99,6 +99,7 @@ DOWN_TASKS_PROTOCOL = (
     'Change only IQ4_NL decode Down task partition from three row-range tasks per compute thread '
     'to one task per expert. Preserve gate/up, quantization, row arithmetic, claims and synchronous retirement. '
     'Validate bit-identical serial outputs, guards and actual Down phase selection outside the clock. '
+    'Exercise 80 passes per correctness process so contender coverage is measured over the same fixed work. '
     'Compare three independent counterbalanced pairs with the spare core quiet and three with its '
     '128 MiB read loop active. Score five batches of exactly 80 passes in each process with the '
     'existing elapsed-time floor and contender coverage. An envelope advances only with Down faster in '
@@ -156,7 +157,7 @@ def select_contention():
 def select_down_tasks():
     global ROOT, BUILD, RESULT, PROTOCOL, CHECK_ORDER, ORDER, DOWN_TASKS_MODE
     DOWN_TASKS_MODE = True
-    ROOT = B / 'cpu-fixed-decode-down-tasks-v1'
+    ROOT = B / 'cpu-fixed-decode-down-tasks-v2'
     BUILD = ROOT / 'build'
     RESULT = recipe.RESULT.with_name('cpu-fixed-decode-down-tasks-current.json')
     PROTOCOL = DOWN_TASKS_PROTOCOL
@@ -789,7 +790,7 @@ def down_task_summary(row, text, mode, cores, timed):
             replay_lines.append(line)
     tasks, = task_records
     parsed = contention_summary(row, '\n'.join(replay_lines), condition, cores, timed)
-    passes = 6 + sum(s['iterations'] for s in parsed['samples']) if timed else 1
+    passes = 6 + sum(s['iterations'] for s in parsed['samples']) if timed else CONTENTION_PASSES
     expected = passes * len(json.loads(row['fixture']['blocks'])) if variant == 'expert' else 0
     need(tasks['passes'] == passes and tasks['expert_phases'] == expected,
          'the actual decode Down dispatch does not match the declared arm')

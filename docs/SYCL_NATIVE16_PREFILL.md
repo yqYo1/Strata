@@ -8207,6 +8207,19 @@ three independent pairs each with the sixth core quiet and with the same
 a lower Down geometric mean and whole-pass preservation in each condition
 before a general model trial.
 
+V1 stopped at `ee0864ba3` during a single-pass correctness check. All four
+children exited normally and the last child selected all eight expert
+phases. Its 128 MiB contender ran for 30.866 ms of 45.606 ms, below the
+80% coverage gate. This remains a failed preflight with no scored speed
+data. The V2 correctness runs use 80 passes and preserve the coverage rule.
+Retired the V1 fixture and captures under the measurement lock after
+matching the original source and recipe. The inventory covers 86 files
+and 16,482,016 bytes.
+The sorted relative paths, sizes and file hashes give SHA-256
+`49ef60b5f4eae479259b7403c535e8ef8cb5e4472b821d2a52c756729f282e43`.
+The final fixture, 634 compiler inputs and 22 external linker inputs match
+the original recipe.
+
 Retired the closed `cpu-fixed-expert-contention-v1` fixture and captures under
 the measurement lock. The pushed branch contains the exact source and recipe.
 The recovery check matches the final executable, 634 compiler inputs and
