@@ -11697,12 +11697,13 @@ Check 262,144 physical slots, live RESTORE and independently measured
 sustained DFlash2 before adopting. The reproduced reference build remains for
 the imminent isolated-QSA comparison alongside the known-good primary.
 
-Retire the closed external `dflash2-seeded-prefill-module-v2` tree (`0`, `1`,
-`2`, `host`, `record.json`) after verifying the committed result, clock
-samples, kernel identity digests and trace summary. Its 219 files total
+The closed external `dflash2-seeded-prefill-module-v2` tree (`0`, `1`, `2`,
+`host`, `record.json`) was retired after verifying the committed result,
+clock samples, kernel identity digests and trace summary. Its 219 files total
 355,193,357 bytes with sorted path, size and SHA-256 inventory digest
 `a9255697e9aace1e53b0e4e37dd480f42af9782acbd1beb3f267711fc215b370`.
-The next candidate consumes the Git result and preserved build identities.
+Recover the complete comparison from `d4ad1e4bb`. The next candidate
+consumes that Git result and the preserved build identities.
 
 The [bounded module probe](../bench/dflash2_prefill_module_probe.py) validates
 Level Zero host-call and GPU-event attribution on the retained primary build.
