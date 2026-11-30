@@ -4013,9 +4013,9 @@ checks pass.
 The mixed-row fixture at `5c1311d72` has ended. Its original source is
 reachable from pushed `feature/sycl` at `5b8233b75`. Recover recipe
 `d89c348ad` and verify the 1,476 compiler inputs, linked files, executable
-and all 360 eligible pairs against the original receipts. Retire `build`,
+and all 360 eligible pairs against the original receipts. Retired `build`,
 `cache`, `component`, `owned`, `ownership.json`, `source` and `tmp` under
-`dflash2-resident-gate-grid-shapes-native-v2`. The 1,605 files occupy
+`dflash2-resident-gate-grid-shapes-native-v2`. The 1,605 files occupied
 289,211,373 bytes with sorted inventory SHA-256
 `3937f00e229ed0cdf9a5b33fe06782857719af301c185c65559e59d650a5507d`.
 Preserve `record.json` at SHA-256
