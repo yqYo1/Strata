@@ -4107,9 +4107,16 @@ partial-capture cleanup, and measure both the completed replay interval
 and the extra capture time and allocation. The primary long route has
 reported zero free MiB at width-four capture, so verify actual allocation
 and replay headroom before any model trial. Charge extra capture against
-the savings across the 4,429 observed empty calls, with no credit for
-overlap until measured. Use the retained build and the ongoing grid result
-to choose the nonempty control before committing a timing controller.
+the savings across the 4,429 observed empty calls, with overlap measured
+separately. Any trial combining the empty graph with the bounded grid
+depends on the two isolated results.
+
+The candidate's first checks use stock projections on nonempty plans.
+The exact retained-engine source is `7d5739fd5`, with the build and initial
+fixture recipe at `f4c6783df` on `perf/sycl-empty-resident`. Selection,
+publication and real-queue retirement are the first gates. Arithmetic and
+throughput comparisons follow separately. Start building after retiring the
+grid comparison generation.
 
 ### Decode worker instrumentation on the a347 build
 
