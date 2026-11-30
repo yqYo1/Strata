@@ -11744,11 +11744,24 @@ with zero fresh Xe faults, and all 15 final asset hashes match. The compact
 result is `dflash2_qsa_prefix_aot_live_restore_v1`.
 
 The [sustained generation comparison](../bench/dflash2_qsa_prefix_aot_continuation.py)
-uses both checked binaries, with three counterbalanced pairs of independent
-processes on the existing thinking-enabled 96K code and prose inputs. Check
-both real long-prefill handoffs, actual decode work and each workload's
-observed draft acceptance. Agent-session evidence, weak-case qualification
-if the prose samples exceed the band, and candidate adoption remain open.
+completed all six independent processes in the locked pair order with quiet
+validation, verified assets and zero fresh Xe faults. The 96,204-token code
+requests match all work counts. AOT increases first prefill from
+914.2/878.1/909.5 to 939.9/948.5/936.4 tok/s, with TTFT falling in each pair.
+Decode rate ratios are 1.00225, 0.98811 and 1.00039. Their geometric mean
+is 0.99689 and misses the prespecified preservation threshold. The sign
+varies across the three pairs.
+
+The 96,274-token subsequent prose requests match prefill work. Only the
+first pair matches decode work, with 8,618 outputs and 3,442/4,864 accepted
+drafts in each arm. Its decode is 10.753 → 10.599 tok/s. Pairs two and three
+have different output and expert-job counts. The output extent also varies
+between launches of the same control binary. The compact decision
+`dflash2_qsa_prefix_aot_continuation_v1` keeps the candidate opt-in and its
+combined early-PLE build gated. The code cases confirm strong acceptance.
+Each prose acceptance is 69–71%, above the weak-case band. Screen the
+previously observed 33K weak prose workload on the retained engine and
+keep agent-session coverage pending.
 
 The source audit at `968e71988` finds ten production calls to the BF16
 prefix unit, all in the typed prefill dispatch. The decode verifier uses
