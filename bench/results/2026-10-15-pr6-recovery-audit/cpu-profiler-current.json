@@ -33606,9 +33606,75 @@
     ],
     "smoke_evidence_sha256": "a91e8dcf2363d235d10823b20db32d6ce4d5e8695b97a1aceaf25f68a56a1b8b",
     "failed_suffix_sha256": "ce063b37619b6fa7beaefd3c5395d0a8ed0b52a3742a4610dcfbff369eba5af4",
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "478dc52dd3d5a9c1a7593e2d370d3b75902dcb6b",
-    "outcomes": [],
+    "outcomes": [
+      {
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 35,
+          "sha256": "7ea0684552cb5ec731f187ea9a004709cd8cd596d25fecf11964551cced96a58"
+        },
+        "native_exit_code": 0,
+        "coverage": {
+          "cases": 1,
+          "transitions": 14,
+          "rejected_extents": 4
+        },
+        "validation": {
+          "pid": 2596490,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "capture_raw_ns": [
+          4366084449063369,
+          4366086727328647
+        ],
+        "trace": {
+          "modules": 3,
+          "calls_by_format": {
+            "native": 2,
+            "spirv": 1
+          },
+          "kernels": 4,
+          "unnamed": 0,
+          "host_calls": 1326,
+          "formats": {
+            "9f538f5fd47cdeac9ceb6d79925aaebaa0615b60107bed23e249b8d9eb9a7ac7": [
+              "native"
+            ],
+            "ad878cf15cc511fc4c0b080e61006217c61cf7c2edb5880160c07cc44d5d9f86": [
+              "native"
+            ],
+            "08c03341c4322c704eace4cd4b863f527f9f05b131b9a1b73d6fad19bedcde31": [
+              "native"
+            ]
+          },
+          "other_prefix_formats": [],
+          "sha256": "7a65356c470ea41424269abc59ac6e7d07676957362dc5ba3f781b77e8b09e02",
+          "bytes": 205599
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "budgets": {
       "wall": 120,
       "cpu": 120,
@@ -33619,8 +33685,8 @@
     },
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "scope": "Exact packed suffix, 14 transitions, 4 rejected extents and native kernel proof.",
     "launch": {
       "argv": [

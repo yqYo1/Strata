@@ -11733,6 +11733,28 @@ The V2 suffix plan requires all three digests on native modules and keeps
 the SPIR-V gate for every other prefix specialization. It reruns the same
 binary and numerical fixture in a fresh process.
 
+The isolated build at `3f06d7962` emits 12 executables with 141 fresh
+objects and zero uncovered compiler or link inputs. All 293 non-prefix
+compile commands match the seeded reference after path relocation. The
+Arc smoke fixture passes the one- and three-query exact output and FP32
+state checks and the extended boundary cases. Its two measured kernel
+identities resolve to native modules, and the state probe uses SPIR-V.
+The fresh V2 suffix fixture passes all 14 transitions and four invalid
+extents, with all three intended kernel identities on native modules.
+Both passing owners exit normally with quiet validation and no fresh Xe
+faults. Advance to the pinned clean model comparison.
+
+Retire the raw captures below after confirming their closed receipts and
+inventory digests. The two passing `record.json` files remain until the
+model comparison closes. The failed suffix receipt is recoverable from
+`3aedfb65b` and is read from Git by the follow-up controller.
+
+| Owned path under the tuning state | Files | Bytes | Sorted path, size and SHA-256 inventory digest |
+| --- | ---: | ---: | --- |
+| `dflash2-seeded-qsa-ordered-aot-smoke-v1/trace` | 5 | 5233662 | `434b196708380c5ce56310bd29193226249280a5616803644e3a7cc1038d1ef7` |
+| `dflash2-seeded-qsa-ordered-aot-suffix-v1` | 8 | 787295 | `063bb1b64cbe3b5f871e0084acb6bfc35a28e7f8a1b3f224de47acf192ac3c41` |
+| `dflash2-seeded-qsa-ordered-aot-suffix-v2/trace` | 7 | 697991 | `025a990d9e3ce12ace920073145fd8486a1c97645811758eb1e28a2cd4093c2c` |
+
 The closed external `dflash2-seeded-prefill-module-v2` tree (`0`, `1`, `2`,
 `host`, `record.json`) was retired after verifying the committed result,
 clock samples, kernel identity digests and trace summary. Its 219 files total
