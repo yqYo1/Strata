@@ -821836,9 +821836,9 @@
     },
     "selected_arm": "retain",
     "selection_sha256": "e11f8ba2578f2e7d80a25ab117140cdfb0cb35effd759e8a618886655673cf77",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "56efca57c02c3ab87503162824ce90fe98976f9e",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -821956,6 +821956,16 @@
       "decision": "The live-prefix mechanism passes when the control rereads the full answer prompt and the candidate reads at most 64 fresh tokens after the wrap, with lower answer-prefill time. Report any differences in generated and expert work. A pair is a mechanism screen. Repeats and independent request/agent correctness remain separate.",
       "observed_replay_commit": "3d46dfcb448053d94b1b8f1015ca93216ea4b9d1"
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 835,
       "sha256": "5d20d0972f6f9db6d61d674bfbcccbbe616501b208312bdc72eaa3177c143bda"
