@@ -4056,6 +4056,16 @@ context, live RESTORE and the separate prefill preservation check. Review
 this generation at the next failed gate or the adoption decision before
 building the empty-resident variant. The default route remains stock.
 
+The [same-build qualification controller](../bench/dflash2_resident_gate_grid_qualification.py)
+binds the successful diagnostic to the existing physical-context and live
+RESTORE fixtures. The host transfer and extent checks, 16 Arc DFlash2 tap
+cases and 113 Arc snapshot checks pass at `ea8c5c70b`. The standalone
+16,385-input handoff at `51cc61361` batches 16,384 rows, matches all four
+reference output IDs and closes without a fresh Xe fault. The full test
+must consume the original 262,144 tokens with zero output room. The
+[same-binary agent comparison](../bench/dflash2_resident_gate_grid_agent.py)
+requires both context and live RESTORE to pass before preparation.
+
 Reconciled the four native and client receipts with `f3dc50a9e` and checked
 terminal ownership. The next qualification consumes the exact build and the
 committed result. Retired `0`, `1`, `2`, `3` and `host` under
