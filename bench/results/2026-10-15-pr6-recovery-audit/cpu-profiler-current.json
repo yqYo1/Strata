@@ -33323,9 +33323,79 @@
       "ad878cf15cc511fc4c0b080e61006217c61cf7c2edb5880160c07cc44d5d9f86"
     ],
     "smoke_evidence_sha256": null,
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "3f06d7962248ab81b5ca469ec29ca03bfc26b3d2",
-    "outcomes": [],
+    "outcomes": [
+      {
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 35,
+          "sha256": "7ea0684552cb5ec731f187ea9a004709cd8cd596d25fecf11964551cced96a58"
+        },
+        "native_exit_code": 0,
+        "coverage": {
+          "cases": 2,
+          "query_counts": [
+            1,
+            3
+          ],
+          "exact_prefix33_bits": true,
+          "exact_FP32_state": true,
+          "extended_boundary_checks": true
+        },
+        "validation": {
+          "pid": 2581999,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "capture_raw_ns": [
+          4365732081349755,
+          4365738493486095
+        ],
+        "trace": {
+          "modules": 4,
+          "calls_by_format": {
+            "native": 2,
+            "spirv": 2
+          },
+          "kernels": 8,
+          "unnamed": 0,
+          "host_calls": 9659,
+          "formats": {
+            "9f538f5fd47cdeac9ceb6d79925aaebaa0615b60107bed23e249b8d9eb9a7ac7": [
+              "native"
+            ],
+            "ad878cf15cc511fc4c0b080e61006217c61cf7c2edb5880160c07cc44d5d9f86": [
+              "native"
+            ]
+          },
+          "other_prefix_formats": [
+            "spirv"
+          ],
+          "sha256": "fb7b7a408e516eae1cd30812d2e3f8d151e071a97576e2e3f4412f8743d72746",
+          "bytes": 1505961
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "budgets": {
       "wall": 120,
       "cpu": 120,
@@ -33336,8 +33406,8 @@
     },
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "scope": "Isolated ordered-exp prefill image, exact FP32 and output bits with native kernel proof.",
     "launch": {
       "argv": [
