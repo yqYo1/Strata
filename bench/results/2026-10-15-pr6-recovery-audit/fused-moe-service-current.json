@@ -853234,5 +853234,142 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_resident_gate_grid_checks_v1": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "4d70f1229917feaeb36f4390f4747a982eccdb90",
+    "build_sha256": "61a4391582e7fc541c107b0cbdba7b3e5cbaf8368ffeaeafa3b2ff5918b6a616",
+    "controller_commit": "c71ae5e88fa82fbf79ed469faaba1bf4b4654fc5",
+    "controller_sha256": "be5e543459557517fe4f793efdb6ba8914908a35a088afede51a1576a584b538",
+    "plans": [
+      {
+        "step": "host",
+        "commands": [
+          {
+            "target": "sycl_conversation_transfer_test",
+            "argv": [
+              "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-resident-gate-grid-model-native-v1/build/sycl_conversation_transfer_test"
+            ],
+            "binary": {
+              "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-resident-gate-grid-model-native-v1/build/sycl_conversation_transfer_test",
+              "sha256": "caefc90ecbd4318dbbbc994de3616cc0a603f38d5d223484ce67e427d268c7ce",
+              "bytes": 209336
+            }
+          },
+          {
+            "target": "full_context_diagnostic_host_test",
+            "argv": [
+              "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-resident-gate-grid-model-native-v1/build/full_context_diagnostic_host_test"
+            ],
+            "binary": {
+              "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-resident-gate-grid-model-native-v1/build/full_context_diagnostic_host_test",
+              "sha256": "fb0986707b74ece3dbbb5f9e4f602e2bda08d324cab310a835f2c30a14953e0e",
+              "bytes": 91448
+            }
+          }
+        ],
+        "environment_sha256": "01f795a20e8895e6d1b4d4fc5ea97692c33ecf1757f469846b579ae89b8c1230",
+        "budget": {
+          "wall": 90,
+          "cpu": 120,
+          "rss_cap": 2147483648,
+          "text_cap": 131072,
+          "file_cap": 1048576,
+          "total_cap": 4194304
+        }
+      },
+      {
+        "step": "taps",
+        "commands": [
+          {
+            "target": "sycl_dflash2_test",
+            "argv": [
+              "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-resident-gate-grid-model-native-v1/build/sycl_dflash2_test"
+            ],
+            "binary": {
+              "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-resident-gate-grid-model-native-v1/build/sycl_dflash2_test",
+              "sha256": "4c2031e1c5a96c80b989a6c6da909aa8ffd87dcc934abb89e3c58b6a67d227ba",
+              "bytes": 16125544
+            }
+          }
+        ],
+        "environment_sha256": "f025ca18a1aabf670d32037511e9720e8bb0dce377d976eb81bcf5485f3fe8dc",
+        "budget": {
+          "wall": 180,
+          "cpu": 360,
+          "rss_cap": 4294967296,
+          "text_cap": 33554432,
+          "file_cap": 67108864,
+          "total_cap": 83886080
+        }
+      },
+      {
+        "step": "restore",
+        "commands": [
+          {
+            "target": "sycl_conversation_snapshot_test",
+            "argv": [
+              "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-resident-gate-grid-model-native-v1/build/sycl_conversation_snapshot_test",
+              "--restore-smoke"
+            ],
+            "binary": {
+              "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-resident-gate-grid-model-native-v1/build/sycl_conversation_snapshot_test",
+              "sha256": "7d946590ac2fd58a088309e385b609612c5210ff5cd1b9846096f05e03cd0d3c",
+              "bytes": 14263192
+            }
+          }
+        ],
+        "environment_sha256": "608bee00a1149b3274758bae92232c6d6e6419cbf5eade9f740ec63f66a06ad8",
+        "budget": {
+          "wall": 180,
+          "cpu": 360,
+          "rss_cap": 4294967296,
+          "text_cap": 33554432,
+          "file_cap": 67108864,
+          "total_cap": 83886080
+        }
+      }
+    ],
+    "stage": "prepared",
+    "results": [],
+    "passed": false,
+    "complete": false,
+    "ownership_closed": true,
+    "active": false,
+    "scope": "Bounded same-build transfer, host extent, DFlash2 tap and snapshot smoke. Model and speed are separate.",
+    "qualification_sources": {
+      "bench/dflash2_resident_gate_grid_qualification.py": "be5e543459557517fe4f793efdb6ba8914908a35a088afede51a1576a584b538",
+      "bench/dflash2_qsa_prefix_aot_context.py": "6056847fb72dd9d9a9333df293058bf150dfce9c6f73de652e2939b362e83cc3",
+      "bench/dflash2_primary_checks.py": "7e6d08905c41c942fa88d4d0461317d8812ee7861093f96dc938feeb9f97839b",
+      "bench/dflash2_primary_context.py": "ed5195fe9e6d7c508d197a1f13a7613219e53947bc13a2401b53ca01792c1480",
+      "bench/dflash2_resident_gate_grid_continuation.py": "cdb48eaccb99aca5875d481fcbd5ddd8a62f4fcd051bedf5945f61ce238253ad",
+      "bench/dflash2_resident_gate_grid_admission.py": "9ff533130fb5d2c719966b1dfe678a4b88dbd4fd54f64a92865c8da53031b0f0",
+      "bench/dflash2_resident_gate_grid_model_build.py": "95b8cb5289305279c38ae1cc22946a5ca021bd3fac068c81716ab70097bedb61",
+      "bench/dflash2_resident_gate_grid.py": "bf1ca6efe94a34f7e7b8f26a25733f6e8dab1cde6dd76be0150a8b77bb12d762"
+    },
+    "timing_result": "f3dc50a9e5af70a9592147222869cb42e9376174"
   }
 }
