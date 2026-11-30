@@ -4061,8 +4061,8 @@ Decode-time ratios are 0.994406 and 0.989929, with a geometric mean of
 0.992165. The diagnostic repeatability gate passes. The prefill and TTFT
 changes have mixed directions. Keep the exact grid executable for the next
 matched serving check with the pinned agent session and a separate sustained
-workload targeting weak draft acceptance. Qualification still needs physical
-context, live RESTORE and the separate prefill preservation check. Review
+workload targeting weak draft acceptance. Complete the physical-context and
+live RESTORE checks before the separate prefill preservation check. Review
 this generation at the next failed gate or the adoption decision before
 building the empty-resident variant. The default route remains stock.
 
@@ -4075,8 +4075,17 @@ reference output IDs and closes without a fresh Xe fault. The full test
 at `da4f4c414` consumes all 262,144 tokens with zero output. It batches
 122,880 rows in VRAM and 139,263 in host RAM in mode 2, then commits the
 last slot with checked wait and drain. Native ownership and final model
-hashes pass with no fresh Xe fault. The
-[same-binary agent comparison](../bench/dflash2_resident_gate_grid_agent.py)
+hashes pass with no fresh Xe fault.
+
+Live RESTORE closes on the same executable at `99042eadb`. After a switch
+to an unrelated 33-token conversation, the two processes restore 32,769
+or 253,919 cached tokens and read 8,209 fresh tokens. The final extents are
+40,978 and 262,128. Both cases match the pinned snapshot and state
+checks, generate one output token, close normally without a fresh Xe
+fault, and match the final model asset hashes. These are correctness
+checks with validation enabled.
+
+The [same-binary agent comparison](../bench/dflash2_resident_gate_grid_agent.py)
 requires both context and live RESTORE to pass before preparation.
 
 Reconciled the four native and client receipts with `f3dc50a9e` and checked

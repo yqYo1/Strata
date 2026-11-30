@@ -43506,5 +43506,43 @@
     "report_bytes": 8528,
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-vermeer-physical-dram-counter-scope-20261201-control/review-digest.json",
     "review_sha256": "dbe1518e8efebfb48f9f16dac11e4f8b0b9eca66c3503c7aa11a927bd9c52528"
+  },
+  "dflash2-weak-sampled-workload-20261201": {
+    "finding": "Use sampled 96K prose for a realistic weak-agreement screen. The pinned served engine counts only drafts included in a verifier window after confidence and context clipping.",
+    "correction": "The old greedy 96K prose request records 3,442 of 4,864 drafts and 96,274 fresh tokens. Its wire hash covers the full JSON, including greedy controls. Use the sampled request's own count-only preflight hash and reconcile it with the timed request.",
+    "consumer": "Run the committed seed-1 qwen-thinking screen on the retained baseline with spec4/confidence0.6, thinking, a visible answer, at least 1024 actual outputs and at least 256 offers. If agreement is at most 40%, commit a separate three-process, distinct-seed confirmation plan.",
+    "classification": "decision_support",
+    "report_sha256": "40624d77c6e7d998da7840d07fa6eb388853a03a49a6f5489cf6d1c9b58dc9a5",
+    "report_bytes": 12314,
+    "review_sha256": "711c86083f9e16fd2026691c87e1e11e07a15a489dbb79c16b0f61273b4587f3",
+    "dispatch": "ctx_41c09e357016",
+    "schedulable_now": false,
+    "stage": "reviewed",
+    "source_revision": "ccc97f059d0832e37c9367a44c0cd5a3b4180a85",
+    "native_source_commit": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-weak-sampled-workload-20261201/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-weak-sampled-workload-20261201-control/review-digest.json"
+  },
+  "zen3-packed-expert-secondary-compression-20261201": {
+    "finding": "The report covers CPU-side lossless encoding, restart costs, scratch and entropy of the actual expert stream. All blobs in the retained pack already align to 256 bytes.",
+    "correction": "The 719.14 MB/output figure is logical Gate/Up and Down weight visits. The 105.6 CPU-ms/output bound assumes all Down work moves off the CPU. Check precise source licenses before reusing any codec.",
+    "consumer": "Retrieve if measured CPU memory traffic or a fixed-work comparison supports secondary coding and an actual packed-weight scan shows savings after restart and metadata costs.",
+    "classification": "knowledge_collection",
+    "report_sha256": "2706979e0c0ef0947f8d0d4b3fbcbb1a55bf4b66e60533d061b2e0179ba5ed6c",
+    "report_bytes": 12124,
+    "review_sha256": "9e1eaf525c1ad2432cba7890f53c76b81380da59ef61e97eac86f7eba0af3178",
+    "dispatch": "ctx_e9c7add1e02e",
+    "schedulable_now": false,
+    "stage": "reviewed",
+    "source_revision": "ccc97f059d0832e37c9367a44c0cd5a3b4180a85",
+    "native_source_commit": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-packed-expert-secondary-compression-20261201/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-packed-expert-secondary-compression-20261201-control/review-digest.json"
   }
 }
