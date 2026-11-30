@@ -12128,6 +12128,26 @@ physical-context and RESTORE evidence above. The isolated screen leaves
 the candidate opt-in and the 70 tok/s decode target open. The compact
 decision is `dflash2_seeded_qsa_pair_continuation_v1`.
 
+The [standard agent comparison](../bench/dflash2_seeded_qsa_agent.py) uses
+live prompt reuse, with the parking and checkpoint options off in both arms.
+The first JIT process closes at `69c79eb8d` with six complete turns, normal
+owner closure and no fresh Xe fault. Its five follow-ups reuse 30,749 of
+43,889 prompt tokens and have median client TTFT of 21.607 s and decode of
+12.409 tok/s. The standard nominal 32K request reads 32,089 actual tokens,
+records 810.5 prefill tok/s and has client TTFT of 39.740 s. The 32,768 fresh
+token requirement remains separate from this standard workload result.
+
+The first native log confirms layer-major BF16 prefill with 32,088 GPU rows
+and effective mode 10 on that request. In the frozen controller, the
+`layer_major` field counts the long-workspace completion marker. It omits
+this mode 10 route. Keep the original sample and use the native mode, row,
+work and checked-drain lines from each closed process to verify matching
+dispatch separately before an adoption decision. Keep the raw native logs
+through that audit. The matching nominal 16K request reads 16,098 tokens
+using mode 10. The bank requests 33.33 GB of H2D on nominal 16K and 35.07 GB
+on nominal 32K. Those values are requested payloads. Device transfer time,
+actual link traffic and overlap remain unmeasured in this suite.
+
 | Build state directory | Paths retired | Files | Bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |
 | `dflash2-seeded-prefill-reference-native-v1` | `build,cache,owned,ownership.json,source,tmp` | 1524 | 223,874,739 | `86f07194e20ef3900a4aebef51835db1803b49dfce95348ef29a3c2b0ac2f2ff` |
