@@ -823192,5 +823192,41 @@
       "inventory_sha256": "3f9d93936f7b410911dce24054412ba955a8cb4f1a16efc48b186cdf2a08da25",
       "consumer": "The storage replay reconstructs the seed from committed source and the frozen token identities."
     }
+  },
+  "dflash2_prefill_ple_prefix2_replay_v1": {
+    "stage": "prepared",
+    "source_commit": "80740d06308aaf877d22589b84cba922b1fcb2a7",
+    "compiler_argv": [
+      "/usr/bin/g++",
+      "-std=c++20",
+      "-O2",
+      "-pthread",
+      "-Iinclude",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Wl,--gc-sections",
+      "bench/sycl/ple_replay_spans.cpp",
+      "src/kernels/ngram.cpp",
+      "src/platform/direct_file.cpp",
+      "-o",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-replay-prefix2-v1/ple_replay_spans"
+    ],
+    "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+    "recipe_sha256": "c6009d1fe1a84f44b0e7bbd49a3ef12c59e0042bf069f49186acd65c6bd4b1a0",
+    "helper_sha256": "652554ee72d8026aa5ada79f547252b36b5a26ff3f0b8247c530e221153297bb",
+    "compiler_and_controller_input_sha256": "c7ea6baa09ba5f6d250243deb78c547559afc3baff1ab75f6d2a8d158d6a650c",
+    "inputs": 412,
+    "frontend_receipt": "2326d68ba",
+    "measurement_commit": "f5cff31f24e794285afdf4ff5d5261169861dbdb",
+    "measurement_receipt_sha256": "2b20e19b140579f9219c416a98623f45e405d15d11d58b138b672d555ab08eff",
+    "census": "19c29b723",
+    "order": [
+      "direct",
+      "staged",
+      "staged",
+      "direct"
+    ],
+    "prefix_mib": 2048,
+    "resident_read_jobs": 15848
   }
 }
