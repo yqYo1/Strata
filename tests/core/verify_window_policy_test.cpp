@@ -197,7 +197,21 @@ int main() try {
     prompt.ready = true;
     auto& decode = cache.at(VerifyInput::decode, 4);
     need(decode.layer.empty() && decode.resident.empty() && decode.pcie.empty(), "phase cache alias");
-    decode.layer = {21}; decode.resident = {22}; decode.pcie = {23};
+    decode.layer = {21}; decode.resident = {22, 25}; decode.pcie = {23};
+    decode.resident_empty = {24, 0};
+    constexpr int32_t empty_plan[] = {0, 0, 0};
+    constexpr int32_t resident_plan[] = {1, 1, 0};
+    constexpr int32_t staged_plan[] = {0, 1, 1};
+    constexpr int32_t unsettled_plan[] = {0, 1, 0};
+    need(decode.resident_for_step(0, empty_plan) == 24 &&
+         decode.resident_for_step(0, resident_plan) == 22 &&
+         decode.resident_for_step(0, staged_plan) == 22 &&
+         decode.resident_for_step(0, unsettled_plan) == 22 &&
+         decode.resident_for_step(0, empty_plan) == 24 &&
+         decode.resident_for_step(0, nullptr) == 22 &&
+         decode.resident_for_step(1, empty_plan) == 25 &&
+         prompt.resident_for_step(0, empty_plan) == 12,
+         "empty resident graph selected for a nonempty plan or wrong phase");
     decode.q6_columns_calls = 42;
     decode.kv_coalesced_calls = 10;
     decode.q6_centered_calls = 12;
@@ -261,10 +275,10 @@ int main() try {
     need(interrupted && destroyed == std::vector<int>{11} && prompt.resident[0] == 12 &&
          decode.layer[0] == 21, "failed cleanup released remaining graph owners");
     cache.clear([&](int handle) { destroyed.push_back(handle); });
-    need(destroyed == std::vector<int>({11, 12, 13, 21, 22, 23, 31}),
+    need(destroyed == std::vector<int>({11, 12, 13, 21, 22, 25, 24, 23, 31}),
          "retirement missed or double-destroyed a phase graph");
     need(prompt.layer.empty() && prompt.resident.empty() && prompt.pcie.empty() &&
-         decode.layer.empty() && decode.resident.empty() && decode.pcie.empty() &&
+         decode.layer.empty() && decode.resident.empty() && decode.resident_empty.empty() && decode.pcie.empty() &&
          prompt.q6_reference_calls == 0 && decode.q6_columns_calls == 0 &&
          prompt.kv_scalar_calls == 0 && prompt.kv_coalesced_calls == 0 &&
          decode.kv_scalar_calls == 0 && decode.kv_coalesced_calls == 0 &&

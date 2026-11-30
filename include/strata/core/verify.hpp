@@ -329,6 +329,8 @@ private:
     cudaEvent_t layer_done_ = nullptr;
     cudaEvent_t work_done_ = nullptr;
     bool overlap_gpu_ = true, work_launched_ = false;
+    bool decode_empty_resident_ = false;
+    bool decode_empty_resident_window(VerifyInput input, int width) const noexcept;
     cudaError_t work_status_ = cudaSuccess;
     cudaError_t copy_submit_status_ = cudaSuccess;
     size_t staging_blob_bytes_ = 0;
@@ -340,7 +342,7 @@ private:
     bool finish_expert_copies(std::string& err);
     friend struct VerifierRetirementTestAccess;
     std::atomic<uint32_t> reached_{0};
-    enum class SegmentKind { layer, resident, pcie, first_pair };
+    enum class SegmentKind { layer, resident, resident_empty, pcie, first_pair };
     bool end_segment(int T, std::string& err, VerifyInput input, SegmentKind kind = SegmentKind::layer);
     void launch_work();
     void launch_pcie(int groups);
