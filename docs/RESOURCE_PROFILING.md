@@ -3886,6 +3886,18 @@ timer overhead. To advance a fixed grid, require a lower median for each
 grid's outcome. Actual dispatch coverage, larger-shape throughput,
 graph startup cost and model performance need their own checks.
 
+Replay the sealed prose route at `b28a9372b` using the original
+resident mask and expert manifest. In its 985 width-four windows, the
+15 IQ2_S/IQ4_NL layers contribute 14,775 calls. There are 4,429 zero-group
+calls, 5,774 calls with multiple rows for one expert, and only five with
+more than ten distinct resident groups. A further distinction matters
+for the actual dispatch: 533 calls have more than ten resident rows.
+The singleton and empty timing shapes cover 8,964 exact calls. Among
+multi-row calls the most frequent shapes are group sizes `[2,1]`, `[2]`
+and `[2,1,1]` with 856, 776 and 453 calls. If a bounded grid advances,
+time those shapes before using singleton replay measurements to price
+the model path. These counts describe one captured route.
+
 ### Decode worker instrumentation on the a347 build
 
 The current a347 engine, built from `221e95e9ad890383deb418d0a865ee32c99168b6`,
