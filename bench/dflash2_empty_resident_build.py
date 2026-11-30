@@ -26,7 +26,6 @@ COMPILED = (
 )
 HOST = 'sycl_verify_window_policy_test'
 DEVICE = 'sycl_verifier_retirement_test'
-TARGETS = ['strata', HOST, DEVICE]
 PRIOR_BUILD = bank.B / 'dflash2-resident-gate-grid-model-native-v1' / 'build'
 CONTROLLERS = (*sorted({HERE} | {
     module_path.relative_to(bank.P).as_posix()
@@ -79,7 +78,7 @@ def project():
                         overlays={p: files[p] for p in COMPILED}),
         recipe=dict(configure=[arg.replace(old, new) for arg in recipe['configure']],
                     environment={k: v.replace(old, new) for k, v in recipe['environment'].items()},
-                    targets=TARGETS),
+                    targets=[*recipe['targets'], HOST, DEVICE]),
     )
     return fields, payload, native
 
@@ -105,7 +104,7 @@ def check(row, committed=True):
         require(not actual['partial_archive_reuse'] and actual['uncovered'] == 0
                 and all(actual['compiled'].get(str(tree / p)) == row['source_files'][p] for p in COMPILED)
                 and all(bank.sha(p) == h for group in bank.previous.ACTUAL for p, h in actual[group].items())
-                and set(row['binaries']) == set(TARGETS)
+                and set(row['binaries']) == set(fields['recipe']['targets'])
                 and all(bank.sha(b['path']) == b['sha256'] and Path(b['path']).stat().st_size == b['bytes']
                         for b in row['binaries'].values()), 'require coherent objects and actual fixture identities')
     return native
@@ -214,13 +213,14 @@ def main(action):
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         builder.guards.no_model_owners([])
-        builder.ROOT, builder.KEY, builder.TARGETS = ROOT, KEY, TARGETS
+        builder.ROOT, builder.KEY = ROOT, KEY
         builder.check, builder.save = check, save
         if action == 'prepare':
             prepare()
         elif action == 'fixtures':
             verify_fixtures(bank.previous.read(ROOT / 'record.json'))
         else:
+            builder.TARGETS = bank.previous.read(ROOT / 'record.json')['recipe']['targets']
             builder.execute(action)
 
 
