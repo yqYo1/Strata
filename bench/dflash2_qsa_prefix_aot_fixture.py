@@ -22,6 +22,9 @@ EXTENDED = (
     'case positive_logical_page_overflow=PASS status=PASS',
     'case state_admission_rejections=9 status=PASS',
 )
+SMOKE_PREFIXES = ('case ',) * (6 + len(EXTENDED))
+SMOKE_SCOPE = ('Two ordered-exp smoke cases with exact FP32 state, prefix33 bits, guards, live providers, '
+               'measured kernel names on native modules, bounded execution and no fresh Xe fault.')
 
 
 def historical_collector(base):
@@ -67,7 +70,7 @@ def command(row):
     return argv, env
 
 
-def prepare():
+def prepare(*, scope=SMOKE_SCOPE):
     require(not ROOT.exists() and KEY not in probe.pti.committed_json(probe.pti.RESULT, bank.P),
             'one fresh prefix fixture plan required')
     revision = probe.validation.git('rev-parse', 'HEAD').decode().strip()
@@ -76,9 +79,7 @@ def prepare():
             'commit the exact fixture controller and its readers')
     row = dict(fixture_inputs(), stage='prepared', source_commit=revision, sources=sources, outcomes=[],
                budgets=probe.LIMITS, active=False, ownership_closed=True, complete=False, passed=False,
-               scope='Two existing ordered-exp smoke cases with the same-build binary and a host-only trace. '
-                     'Require exact FP32 state, prefix33 bits, guards, live providers, the measured prefix '
-                     'kernel names on native modules, quiet validation, bounded execution and no fresh Xe fault.')
+               scope=scope)
     argv, env = command(row)
     row['launch'] = {'argv': argv, 'environment_sha256': bank.signature(env)}
     for part in ('tmp', 'cache', 'trace'):
@@ -101,7 +102,7 @@ def coverage(text):
             'extended_boundary_checks': True}
 
 
-def modules(root, pid, begin, end, errors, expected):
+def modules(root, pid, begin, end, errors, expected, *, identity=str):
     trace, = (root / 'trace').glob('*.json')
     require(0 < trace.stat().st_size <= probe.LIMITS['file_cap'], 'one bounded prefix trace required')
     spans, count = probe.module_timeline.read_intervals(probe.reader.load_json(trace), pid, begin, end)
@@ -109,12 +110,15 @@ def modules(root, pid, begin, end, errors, expected):
     probe.module_metadata.match(records, spans['zeModuleCreate'])
     summary = probe.module_metadata.summarize(records)
     require(summary['kernels'] == len(spans['zeKernelCreate']), 'descriptor kernel count differs')
-    formats = {name: sorted({m['format'] for m in records for k in m['kernels'] if k['name'] == name})
+    formats = {name: sorted({m['format'] for m in records for k in m['kernels'] if identity(k['name']) == name})
                for name in expected}
-    return dict(summary, host_calls=count, formats=formats, sha256=bank.sha(trace), bytes=trace.stat().st_size)
+    other_prefix_formats = sorted({m['format'] for m in records for k in m['kernels']
+                                   if 'prefix_batch_impl' in k['name'] and identity(k['name']) not in expected})
+    return dict(summary, host_calls=count, formats=formats, other_prefix_formats=other_prefix_formats,
+                sha256=bank.sha(trace), bytes=trace.stat().st_size)
 
 
-def execute():
+def execute(*, prefixes=SMOKE_PREFIXES):
     row = bank.previous.read(ROOT / 'record.json')
     previous = probe.validation.committed(probe.pti.RESULT, (KEY,))
     require(previous == probe.compact(row) and row['stage'] == 'prepared' and not row['outcomes']
@@ -143,8 +147,8 @@ def execute():
                 io.line(10) == 'QSA_BF16_READY runtime-ready', 'expected the Arc B570')
         outcome['providers'] = probe.mapped_providers(entry['pid'], row, env, ARM)
         io.send(b'X')
-        for _ in range(6 + len(EXTENDED)):
-            require(io.line(30).startswith('case '), 'unexpected numerical fixture protocol')
+        for prefix in prefixes:
+            require(io.line(30).startswith(prefix), 'unexpected numerical fixture protocol')
         require(io.line(20) == 'QSA_BF16_READY after-cleanup', 'missing teardown gate')
         io.send(b'X')
         require(io.line(10).startswith('fixture_status=PASS '), 'incomplete fixture')
