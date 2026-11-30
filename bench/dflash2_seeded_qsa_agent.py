@@ -1,0 +1,219 @@
+"""Compare the sealed JIT and AOT prefill images on the standard agent suite."""
+
+import fcntl
+import math
+from pathlib import Path
+import re
+import statistics
+import sys
+
+sys.dont_write_bytecode = True
+
+import dflash2_answer_room_reuse as live_cache
+import dflash2_seeded_qsa_pair_continuation as pair
+from dflash2_v2_generation import model
+import official_suite_evidence as suite
+
+
+bank, basis, require = pair.bank, pair.basis, pair.require
+THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
+KEY = 'dflash2_seeded_qsa_agent_v1'
+RESULT_REVISION = '622d4252c60a61bbf824698da1ba78337fcfea98'
+WORKLOAD = 'dflash2_seeded_qsa_agent_v1'
+ORDER, ARMS = pair.ORDER, pair.ARMS
+PHASES = ('agent', 'prompt/32K')
+WORK_FIELDS = ('prompt_tokens', 'reused_tokens', 'read_tokens', 'generated_tokens',
+               'drafts_accepted', 'drafts_offered')
+PLAN = dict(order=list(ORDER),
+    scope='Three independent counterbalanced pairs on the verified seeded JIT and B570 AOT images. '
+          'Use the production server and standard bench.sh --long --think --runs 1. Enable live prefix '
+          'reuse in both arms and keep all periodic, root, turn and parked checkpoints off.',
+    work='Pin the benchmark files, cache seed, placement, actual native executable, and all launch inputs. '
+         'Match wire bodies, fresh/reused tokens, generated and drafted tokens, prefill route and experts '
+         'when qualifying a timing pair. Keep each session and every measured turn even if trajectories differ.',
+    decision='Report all per-turn paired PP, TTFT and TG ratios with separate matched-prefill and matched-decode '
+             'flags. Record descriptive follow-up ratios for all pairs. Apply the preservation gate only to '
+             'matched work. Require three matched pairs, prefix reuse on each follow-up, '
+             'geometric-mean TTFT ratio <=1 and TG ratio >=1. Report nominal 32K independently and '
+             'require >=32768 actual fresh tokens for a long-prefill claim.',
+    stop='Stop on the first input, runtime, ownership, validation, fault or incomplete suite failure. '
+         'No speed-based exclusions or default adoption. The existing long-generation decision stays separate.')
+
+
+def baseline(arm):
+    row = pair.baseline(arm)
+    decision = bank.previous.historic(RESULT_REVISION, pair.KEY)
+    receipt = bank.previous.historic(RESULT_REVISION, pair.experiment(arm).KEY)
+    require(decision == basis.validation.committed(bank.RESULT, (pair.KEY,))
+            and decision['decision']['decode_preserved'] and not decision['decision']['adopted']
+            and receipt['binary'] == row['binary'] and receipt['native_source_commit'] == row['native_source_commit']
+            and receipt['native_build_sha256'] == row['native_build_sha256'],
+            'require the exact images and successful isolated long-generation gate')
+    return dict(row, continuation_decision_sha256=bank.signature(decision))
+
+
+def command(case):
+    root = Path(case['root'])
+    return ['/bin/sh', str(bank.P / 'bench.sh'), '--config', str(root / 'config.json'),
+            '--port', str(case['port']), '--long', '--think', '--runs', '1',
+            '--workload-id', WORKLOAD, '--fail-fast-engine-error', '--ready-timeout', '600',
+            '--out', str(root / 'bench')]
+
+
+def read_suite(root, workload_id):
+    evidence = suite.read_complete_suite(root, workload_id, include_long_generation=False)
+    for sample in evidence['samples']:
+        if sample['phase'] in PHASES:
+            require(all(type(sample[k]) is int and sample[k] >= 0 for k in WORK_FIELDS)
+                    and sample['read_tokens'] + sample['reused_tokens'] == sample['prompt_tokens']
+                    and sample['read_tokens'] > 0 and sample['generated_tokens'] > 0
+                    and sample['drafts_accepted'] <= sample['drafts_offered']
+                    and sample['prompt_tps_source'] == sample['decode_tps_source'] == 'engine'
+                    and all(math.isfinite(sample[k]) and sample[k] > 0 for k in ('prompt_ms', 'decode_ms')),
+                    'actual positive prefill/decode clocks and conserved work are required')
+    return evidence
+
+
+def route_key(sample):
+    return '32K' if sample['phase'] == 'prompt/32K' else f'agent-{sample["turn"]}'
+
+
+def routes(text, samples, arm):
+    pair.prior.primary.continuation.standard.profiles.check_profile_startup(text, 'original')
+    require(arm == 'dflash2' and text.count('strata native head DPAS: ready=1 columns=4 layout=canonical') == 1
+            and not any(marker in text for marker in ('strata trace:', 'strata loan audit:', 'strata decode timing:')),
+            'unexpected native head, drafter or observer')
+    footer = pair.clock.footer
+    headers = list(re.finditer(footer.HEADER, text, re.M))
+    copies = list(re.finditer(footer.COPY, text, re.M))
+    require(len(headers) == len(copies) == len(samples), 'one native request and expert footer per wire request')
+    checked = {}
+    for i, (header, copy, sample) in enumerate(zip(headers, copies, samples, strict=True)):
+        start = copies[i - 1].end() if i else 0
+        end = headers[i + 1].start() if i + 1 < len(headers) else len(text)
+        require(header.end() <= copy.start() < end
+                and tuple(map(int, header.groups())) == tuple(sample[k] for k in WORK_FIELDS),
+                'native and client request work differs')
+        if sample['phase'] not in PHASES:
+            continue
+        frame = text[start:header.start()]
+        work = dict(zip(footer.COPY_KEYS, map(int, copy.groups()), strict=True))
+        require(all(work[k] == 0 for k in footer.COPY_KEYS[:6])
+                and work['cpu_unique_misses'] <= work['cpu_entries'], 'decode placement changed')
+        layer_major = frame.count('strata MoE long workspace complete: ')
+        early_reads = frame.splitlines().count(pair.PLE.check.CONSUMED)
+        require(layer_major <= 1 and early_reads == frame.count(pair.PLE.MARKER) <= 1,
+                'ambiguous prefill lifecycle marker')
+        prefill = dict(layer_major=bool(layer_major), early_ple_reads=early_reads)
+        if layer_major:
+            one = pair.prior.primary.speed.workspace.one
+            complete = one(frame, 'strata MoE long workspace complete: ')
+            require(complete['final_drain'] == 'checked' and complete['decode_changed'] == '0',
+                    'dedicated prefill must drain and restore the original decode placement')
+            prefill.update(rows=int(complete['rows']),
+                           expert_bank=one(frame, 'strata MoE expert bank complete: '),
+                           accumulator=one(frame, 'strata MoE accumulator window: '))
+        checked[route_key(sample)] = dict(prefill=prefill, expert_work=work)
+    require(len(checked) == 7, 'all six agent turns and the 32K request must reach native closure')
+    return checked
+
+
+def paired_metrics(control, aot):
+    turns = {}
+    select = lambda process: (s for s in process['evidence']['samples'] if s['phase'] in PHASES)
+    for x, y in zip(select(control), select(aot), strict=True):
+        key = route_key(x)
+        require(key == route_key(y), 'paired request order changed')
+        old, new = control['routes'][key], aot['routes'][key]
+        same_prefill = (all(x[k] == y[k] for k in (*WORK_FIELDS[:3], 'request_sha256'))
+                        and old['prefill'] == new['prefill'])
+        same_decode = same_prefill and all(x[k] == y[k] for k in WORK_FIELDS[3:]) and old['expert_work'] == new['expert_work']
+        turns[key] = dict(matched_prefill=same_prefill, matched_decode=same_decode,
+                          prefill_time_ratio=y['prompt_ms'] / x['prompt_ms'], ttft_ratio=y['ttft_s'] / x['ttft_s'],
+                          tg_ratio=(y['generated_tokens'] / y['decode_ms']) / (x['generated_tokens'] / x['decode_ms']),
+                          both_reused=x['reused_tokens'] > 0 and y['reused_tokens'] > 0,
+                          both_32k_fresh=min(x['read_tokens'], y['read_tokens']) >= 32768)
+    follow = [turns[f'agent-{i}'] for i in range(1, 6)]
+    return dict(turns=turns,
+                followup_exact=all(s['matched_decode'] and s['both_reused'] for s in follow),
+                followup_ttft_ratio=statistics.geometric_mean(s['ttft_ratio'] for s in follow),
+                followup_tg_ratio=aot['evidence']['decode_rates']['agent_followup'] /
+                                  control['evidence']['decode_rates']['agent_followup'])
+
+
+def decision(rows):
+    cases = {arm: iter(rows[arm]['processes']) for arm in ARMS}
+    processes = [next(cases[arm]) for arm in ORDER]
+    starts = [p['native_identity']['start_ticks'] for p in processes]
+    require(all(x < y for x, y in zip(starts, starts[1:])), 'native start order differs')
+    pairs = []
+    for i in range(0, len(ORDER), 2):
+        first, second = processes[i:i+2]
+        pairs.append(paired_metrics(first, second) if ORDER[i] == 'control' else paired_metrics(second, first))
+    ttft = statistics.geometric_mean(p['followup_ttft_ratio'] for p in pairs)
+    tg = statistics.geometric_mean(p['followup_tg_ratio'] for p in pairs)
+    return dict(pairs=pairs, followup_ttft_ratio=ttft, followup_tg_ratio=tg,
+                followup_preserved=all(p['followup_exact'] for p in pairs) and ttft <= 1 and tg >= 1,
+                matched_long_32k=all(p['turns']['32K']['both_32k_fresh'] and p['turns']['32K']['matched_prefill']
+                                     for p in pairs), adopted=False)
+
+
+def experiment(arm):
+    ctx = pair.experiment(arm)
+    ctx.KEY = f'{KEY[:-3]}_{arm}_v1'
+    ctx.ROOT, ctx.THIS, ctx.WORKLOAD_ID = bank.B / ctx.KEY.replace('_', '-'), THIS, WORKLOAD
+    ctx.protocol = dict(PLAN, arm=arm, order=list(ctx.ORDER), pair_order=list(ORDER))
+    ctx.baseline, ctx.command, ctx.routes = lambda: baseline(arm), command, routes
+    base_configuration = ctx.configuration
+
+    def configuration(row, case):
+        cfg = live_cache.set_live_cache(base_configuration(row, case))
+        effective = model.server.engine_args(cfg, exe=cfg['exe'], announce=False)
+        for flag, value in (('--prompt-cache', '1'), ('--prompt-cache-every', '0'), ('--prompt-cache-root', '0'),
+                            ('--turn-token', '-1'), ('--conversation-cache-mib', '0')):
+            require(effective.count(flag) == 1 and effective[effective.index(flag) + 1] == value,
+                    'unexpected effective cache setting: ' + flag)
+        return dict(cfg, args=effective)
+
+    ctx.configuration = configuration
+    ctx.evidence_reader.read_complete_suite = read_suite
+    ctx.evidence_reader.decide = lambda processes: dict(closed_sessions=len(processes), adopted=False)
+    ctx.pins = pair.prior.context.pin_reader(ctx.pins, (THIS, live_cache.THIS, 'tools/sycl/official_suite_evidence.py',
+                                                       *suite.official.DOCS))
+    return ctx
+
+
+def main(action, item=None):
+    contexts = {arm: experiment(arm) for arm in ARMS}
+    require(sys.executable == basis.reference.model.PYTHON, 'use the pinned comparison interpreter')
+    with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        bank.builder.guards.no_model_owners([])
+        if action == 'prepare':
+            pair.clock.prepare(contexts[item])
+        elif action == 'host':
+            basis.comparison.host(contexts[item])
+        elif action == 'run':
+            index = int(item)
+            require(0 <= index < len(ORDER), 'select a planned process')
+            rows = pair.prior.checked_progress(contexts, index)
+            arm = ORDER[index]
+            ctx, row = contexts[arm], rows[arm]
+            number = ORDER[:index].count(arm)
+            require(rows['control']['seed'] == rows['aot']['seed'], 'require the same NEO cache seed')
+            ctx.current(row)
+            folder = Path(row['plans'][number]['root']) / 'neo'
+            pair.cache.private_copy(Path(row['seed']['path']), folder, tuple(row['seed']['inventory']))
+            ctx.run(number)
+        else:
+            require(action == 'summarize' and item is None, 'select a declared comparison stage')
+            rows = pair.prior.checked_progress(contexts, len(ORDER))
+            results = basis.validation.committed(bank.RESULT)
+            require(KEY not in results and all(pair.prior.retained.closed(r, 'closed') for r in rows.values()),
+                    'finish and commit both arms before summarizing')
+            results[KEY] = dict(plan=PLAN, evidence={arm: ctx.KEY for arm, ctx in contexts.items()}, decision=decision(rows))
+            bank.stage.write(bank.RESULT, results)
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
