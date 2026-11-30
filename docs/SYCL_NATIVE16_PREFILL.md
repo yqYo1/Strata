@@ -11709,6 +11709,18 @@ two independent references for this bounded additional generation. Revisit
 their consumers when the first candidate gate fails or the model comparison
 closes.
 
+Run the existing full-prefix and packed-suffix Arc fixtures as separate
+bounded processes. Their two measured kernel identities must resolve to
+native modules. The ordered-exp state-probe kernels must still use SPIR-V.
+Before model timing, commit both fixture outcomes and the six-process plan
+in `bench/dflash2_seeded_qsa_ordered_aot_speed.py`. Give each process an
+independent private copy of the same qualified NEO seed. Compare first
+prefill, client TTFT and startup-inclusive time to output in three paired
+orders. The warmed gate uses a 1% geometric-mean and 3% individual-time
+limit. Report every control and candidate crossing of 1,000 tok/s. These
+24-output requests measure prefill and TTFT. Sustained DFlash2 generation
+uses a separate qualification.
+
 The closed external `dflash2-seeded-prefill-module-v2` tree (`0`, `1`, `2`,
 `host`, `record.json`) was retired after verifying the committed result,
 clock samples, kernel identity digests and trace summary. Its 219 files total
