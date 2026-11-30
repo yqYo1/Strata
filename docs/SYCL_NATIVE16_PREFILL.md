@@ -2460,6 +2460,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   final-slot consumption with zero output. It records any differing tap
   digests for the state-parity check. STOP, live RESTORE and clean timing need
   their own validation before selection.
+  The host preflight at `549d788b4` recovers 1,327 source files and 536
+  pinned controller inputs. It reproduces the historical environment hashes
+  and checks that the full arms differ only by the split selector after
+  path normalization. Complete generated traces pass for both arms. Five
+  corrupt traces are refused for invalid slice, layer coverage, tap position,
+  omission of ingestion or a failed final wait. The absolute KV extent
+  check also passes for each generated sweep. Native qualification is next.
   Use matched standalone and serving checks with the same binary, then
   compare clean prefill at the existing 253,919-token workload in both
   orders. Record residual placement, repeated weight uploads and exposed
