@@ -11794,9 +11794,21 @@ sealed `record.json` alongside the individual samples in Git.
 | Control | 220 | 45,391,635 | `d10a2e9b5e0705e853416006f9004612cad1cde9262f53c4bc565415593a5294` | `e557418be027bc3178dcc51ff2b008dab5d2a70cdfbaf50e7113619f57f2ce4e` |
 | AOT | 220 | 45,402,953 | `bcaaf4cce103fa47dfdb01c6399888bc6ad1076c7f51d2356fc661e880f2e65f` | `2ab744eed893beb25afd92dab440e6bf6695967b8e1dc119e984743dc971abab` |
 
-Keep the primary executable for the next DFlash2 workload. Audit recovery
-of the exact AOT build inputs and executable identity before retiring that
-generation. Complete that audit before the next build.
+Keep the primary executable for the next DFlash2 workload. The AOT
+retirement audit recovered 1,328 sources and the exact recipe from
+`f54a7cffa` and its pinned base. The 1,476 actual compiler paths,
+configured files and all 12 build-product identities match the final
+receipt. The measured `strata` SHA-256 is
+`348003e45fb8fea58eda1364117f88f49ab0605105a9fb6971f9b55ec96ccf10`.
+The 33K screen's retained receipt matches `d808419b4` and its only owner
+is closed. Retired the following paths under the measurement lock after
+matching both inventories. Both sealed receipts remain with the original
+build and sample evidence in Git.
+
+| Root-relative selected paths | Files | Bytes | Inventory SHA-256 | Retained receipt SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| `dflash2-qsa-prefix-aot-native-v2/{build,source,owned,cache,tmp,ownership.json}` | 1,528 | 236,519,925 | `1cdd51a919c49b2c2ab2c63d03d8694aea0136ad7c139a004daaca7174b1e187` | `bf1828993f385212c07c2a9565f59e93447a15ad93b3c43af155d8a82a606ffa` |
+| `dflash2-primary-33k-generation-v1/{0,host}` | 76 | 15,131,993 | `6ab259ec5aca9d702cd8cd255a9013697e78a7228cb8cd4fe2297993336bbc98` | `12b1f848bb6726c5fabd0f6fb4d42868b7fdbcb7ae5d1e89418b6c5f0dcad126` |
 
 The source audit at `968e71988` finds ten production calls to the BF16
 prefix unit, all in the typed prefill dispatch. The decode verifier uses
