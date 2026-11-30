@@ -35,7 +35,11 @@ def baseline(arm):
     record = bank.previous.read(build.root(arm) / 'record.json')
     require(prior.retained.closed(record, 'built'), 'finish the reproduced native build first')
     build.check(arm, record)
-    speed = bank.previous.historic(build.SPEED_REVISION, build.SPEED_KEY)
+    committed_speed = bank.previous.historic(build.SPEED_REVISION, build.SPEED_KEY)
+    speed = bank.previous.read(prior.ordered.timing.ROOT / 'record.json')
+    require(prior.retained.closed(speed, 'closed')
+            and prior.ordered.basis.compact(speed) == committed_speed,
+            'recover the sealed launch settings for the original speed comparison')
     runtime_fields = ('boot', 'driver', 'runtime_manifest', 'native_validation_probe',
                       'configuration', 'environment_template', 'model_assets', 'dflash2_assets',
                       'validated_dflash2_args', 'ordinary_control', 'python_contract', 'python_selected', 'selected_arm')
@@ -69,7 +73,7 @@ def baseline(arm):
     require(cache.inventory(Path(seed['path'])) == tuple(seed['inventory']), 'recover the complete original NEO seed')
     return dict(reference, binary=record['binaries']['strata'], native_source_commit=record['native_source_commit'],
                 native_build_sha256=bank.signature(build.builder.compact(record)), seed=seed,
-                comparison_speed_sha256=bank.signature(speed), physical_context_sha256=bank.signature(physical),
+                comparison_speed_sha256=bank.signature(committed_speed), physical_context_sha256=bank.signature(physical),
                 live_restore_sha256=bank.signature(restore))
 
 
