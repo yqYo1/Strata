@@ -1,5 +1,5 @@
 {
-  "stage": "built",
+  "stage": "checked",
   "source_commit": "f924215cd6ec82426d7970bfa73ad8937e79e338",
   "machine": {
     "boot_id": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
@@ -301,7 +301,212 @@
     "file": 67108864,
     "total": 402653184
   },
-  "processes": [],
+  "processes": [
+    {
+      "round": 0,
+      "mode": "quiet-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 80,
+        "expert_phases": 0
+      },
+      "owner": {
+        "pid": 3764231,
+        "direct_identity": {
+          "pid": 3764231,
+          "state": "R",
+          "ppid": 3764069,
+          "pgid": 3764231,
+          "sid": 3764231,
+          "start_ticks": 439822102,
+          "rss_bytes": 294912
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.556267268024385,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387051520
+      }
+    },
+    {
+      "round": 0,
+      "mode": "quiet-expert",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 80,
+        "expert_phases": 640
+      },
+      "owner": {
+        "pid": 3764382,
+        "direct_identity": {
+          "pid": 3764382,
+          "state": "R",
+          "ppid": 3764069,
+          "pgid": 3764382,
+          "sid": 3764382,
+          "start_ticks": 439822470,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.2882334906607866,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387284992
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 318,
+        "wall_s": 2.149179886,
+        "thread_cpu_s": 2.135943
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 80,
+        "expert_phases": 0
+      },
+      "owner": {
+        "pid": 3764480,
+        "direct_identity": {
+          "pid": 3764480,
+          "state": "R",
+          "ppid": 3764069,
+          "pgid": 3764480,
+          "sid": 3764480,
+          "start_ticks": 439822808,
+          "rss_bytes": 483328
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.305729034356773,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521494528
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-expert",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 327,
+        "wall_s": 2.074262876,
+        "thread_cpu_s": 2.07481
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 80,
+        "expert_phases": 640
+      },
+      "owner": {
+        "pid": 3764586,
+        "direct_identity": {
+          "pid": 3764586,
+          "state": "R",
+          "ppid": 3764069,
+          "pgid": 3764586,
+          "sid": 3764586,
+          "start_ticks": 439823149,
+          "rss_bytes": 475136
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.285421907901764,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521605120
+      }
+    }
+  ],
   "active": false,
   "ownership_closed": true,
   "gpu_executed": false,
