@@ -43544,5 +43544,43 @@
     "owners_closed": true,
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-packed-expert-secondary-compression-20261201/report.md",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-packed-expert-secondary-compression-20261201-control/review-digest.json"
+  },
+  "dflash2-no-offer-verifier-specialization-20261201": {
+    "finding": "Width-one verification still needs the target, commit, tap and next-draft work. The historical 33,287-input prose run has 2,533 width-one windows among 6,485.",
+    "correction": "39.06% is a count share, including first and capacity-limited windows. Use time-weighted avoidable cost and a prospectively committed noise and stop gate before selecting a specialization.",
+    "consumer": "Keep the production route until an owned attribution isolates removable width-one dispatch or capture wall time after compulsory work.",
+    "classification": "decision_support",
+    "dispatch": "ctx_73957008ba2a",
+    "report_bytes": 9706,
+    "report_sha256": "d99f2181c5bebeb6324e547413d0f28dcfad0bebfae1b208487acb4752b033bf",
+    "review_sha256": "83615ecdaeb7754e1308754a4d59c77c503fbb1ecfc57b0877e71ca6c813473c",
+    "schedulable_now": false,
+    "stage": "reviewed",
+    "source_revision": "95462474b9245c4abea2fc116c932bbeed2005b1",
+    "native_source_commit": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-no-offer-verifier-specialization-20261201/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-no-offer-verifier-specialization-20261201-control/retry-review-digest.json"
+  },
+  "prefill-residual-exact-checkpoint-cut-20261201": {
+    "finding": "Maps exact residual, recurrent state and ownership dependencies. Its activation cut differs from QSA V-only rematerialization.",
+    "correction": "Treat saved bytes divided by an effective rate as a transfer estimate. Measure completed-copy waits and overlap before treating it as exposed time.",
+    "consumer": "Retrieve after per-owner admission or completed-byte/event evidence shows host residual spill limits the relevant long route. Compare one exact scheduling or dependency-cut candidate.",
+    "classification": "knowledge_collection",
+    "dispatch": "ctx_ac0dbbb9f76b",
+    "report_bytes": 14873,
+    "report_sha256": "96eb64ff81a73fe3916fa9e51644d33bd346bdafbf6ee765c2d75004aee655bb",
+    "review_sha256": "3c5ac1e9c6f5fa46c81cb4181f120212f85fbfe2bc90238b90f20ebab136899e",
+    "schedulable_now": false,
+    "stage": "reviewed",
+    "source_revision": "95462474b9245c4abea2fc116c932bbeed2005b1",
+    "native_source_commit": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-residual-exact-checkpoint-cut-20261201/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-residual-exact-checkpoint-cut-20261201-control/review-digest.json"
   }
 }
