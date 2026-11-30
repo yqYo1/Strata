@@ -27,12 +27,8 @@ COMPILED = (
 HOST = 'sycl_verify_window_policy_test'
 DEVICE = 'sycl_verifier_retirement_test'
 PRIOR_BUILD = bank.B / 'dflash2-resident-gate-grid-model-native-v1' / 'build'
-CONTROLLERS = (*sorted({HERE} | {
-    module_path.relative_to(bank.P).as_posix()
-    for module in tuple(sys.modules.values()) if getattr(module, '__file__', None)
-    for module_path in (Path(module.__file__).resolve(),)
-    if module_path.parent == bank.P / 'bench'
-}), 'bench/sycl', 'tools/sycl', *bank.basis.POLICIES)
+CONTROLLERS = (HERE, fixtures.THIS, retained.THIS, retained.speed.THIS, retained.speed.physical.THIS,
+               'bench/sycl', 'tools/sycl', *bank.basis.POLICIES)
 PLAN = dict(
     source=SOURCE, fallback=BASE, startup_setting='STRATA_SYCL_DFLASH2_EMPTY_RESIDENT',
     initial_checks={
