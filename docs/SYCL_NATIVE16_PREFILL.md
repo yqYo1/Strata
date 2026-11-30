@@ -13042,6 +13042,25 @@ gather in both pairs, once after preparation and once with preparation
 charged. A gain must repeat within its scope. The result sets the 2 GiB
 launch cost reference without changing the ranked selection rule.
 
+The contiguous comparison closes four independent host replays with the
+same packed digest, all 15 chunk completions and zero resident file pages
+at entry. Both staged processes retain all 524,288 anonymous pages through
+the gather and serve exactly 15,848 of 215,633 planned reads from RAM.
+Peak fixture RSS is about 2.23 GiB in both processes.
+
+| Pair order | Stage (s) | First chunk, direct → prepared (s) | First with stage, direct → prefix (s) | Full gather, direct → prepared (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Direct then prefix | 4.702 | 6.246 → 5.114 | 6.246 → 9.815 | 23.418 → 21.921 |
+| Prefix then direct | 1.860 | 6.537 → 5.109 | 6.537 → 6.969 | 23.525 → 23.951 |
+
+Prepared first-chunk latency improves in both pairs. Prepared full-gather
+time changes sign. Charging preparation costs 3.569 and 0.432 seconds at
+the first chunk and 3.204 and 2.285 seconds at full completion. The ZFS
+counter reads 28.263 GB directly and 28.334 GB with staging included.
+Keep the direct reader for synchronous first use. Retain the prepared
+clock and the charged clock for the separate rank comparison. These are
+host-only observations without model overlap.
+
 Prepare ranks from the other three token streams only and verify the
 original 2 GiB coverage before staging. Compare ranked vs contiguous in
 separate forward and reverse pairs using the same replay entry. Match
