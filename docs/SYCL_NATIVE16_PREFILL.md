@@ -12375,6 +12375,21 @@ observed first prefill would yield about 895 tok/s at unchanged other work.
 The exact symbols, timings and scope checks are in
 `dflash2_prefill_module_identity_model_v2` in the compact result.
 
+The next-largest module takes 0.607 s and registers
+`norm_rope_split` and `append_q8_streamed` from
+`src/prefill/sycl/qsa_native16.cpp`. On source `968e71988`, the production
+callers of those two functions live in `src/prefill/prefill.cpp`. The
+standalone QSA fixture compiles the source separately from `strata_prefill`.
+An isolated build would need to keep identical floating-point and USM
+contracts in both paths and register its device image at final link.
+At unchanged work, removing the entire observed 0.607 s from the
+137.620 s first prefill would move 863.1 to 867.0 tok/s. The other module
+calls after excluding both instances of `prefix_batch_impl` account for
+1.871 s in total, equivalent to 875.0 tok/s if every interval could be
+removed. These bounds apply to API time on the observed request and leave
+warm kernel speed, startup shifts and decode effects open. Defer a new
+image for this QSA unit until profiling identifies a larger exposed cost.
+
 The next candidate projects only the BF16 prefix translation unit's build
 rule onto that retained engine. The opt-in rule targets Arc B570 and keeps
 its existing floating-point contract. First check the same-build ordered-exp
