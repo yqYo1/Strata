@@ -1,5 +1,5 @@
 {
-  "stage": "built",
+  "stage": "failed",
   "source_commit": "e59cb7c64436a822a0defe3279c0d9a418b792e4",
   "machine": {
     "boot_id": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
@@ -301,7 +301,161 @@
     "file": 67108864,
     "total": 402653184
   },
-  "processes": [],
+  "processes": [
+    {
+      "round": 0,
+      "mode": "quiet-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 1,
+        "expert_phases": 0
+      },
+      "owner": {
+        "pid": 3752816,
+        "direct_identity": {
+          "pid": 3752816,
+          "state": "R",
+          "ppid": 3752643,
+          "pgid": 3752816,
+          "sid": 3752816,
+          "start_ticks": 439790707,
+          "rss_bytes": 294912
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 1.2137391697615385,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 386965504
+      }
+    },
+    {
+      "round": 0,
+      "mode": "quiet-expert",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 1,
+        "expert_phases": 8
+      },
+      "owner": {
+        "pid": 3752861,
+        "direct_identity": {
+          "pid": 3752861,
+          "state": "R",
+          "ppid": 3752643,
+          "pgid": 3752861,
+          "sid": 3752861,
+          "start_ticks": 439790835,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 1.3746557710692286,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387059712
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 20,
+        "wall_s": 0.123865865,
+        "thread_cpu_s": 0.122126
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 1,
+        "expert_phases": 0
+      },
+      "owner": {
+        "pid": 3752911,
+        "direct_identity": {
+          "pid": 3752911,
+          "state": "R",
+          "ppid": 3752643,
+          "pgid": 3752911,
+          "sid": 3752911,
+          "start_ticks": 439790983,
+          "rss_bytes": 311296
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 1.3153398502618074,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521539584
+      }
+    }
+  ],
   "active": false,
   "ownership_closed": true,
   "gpu_executed": false,
@@ -359,6 +513,7 @@
     "/usr/lib/x86_64-linux-gnu/libc.so.6": "3a15d66867d83762c7f2f1e37359cb8f6c5743edb369c65285cb0b1c4f7498bf",
     "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c20a2dc8917c755f02b94049356320fe1f62ac7d9f8994731f807d9df39302da"
   },
+  "error": "RuntimeError('contender did not cover a reserved physical core')",
   "project_inputs": {
     "files": 212,
     "aggregate_sha256": "ff5c52eef82f32871c679907ed9bee18afeff3bd472dcae77c846366f496f070"
