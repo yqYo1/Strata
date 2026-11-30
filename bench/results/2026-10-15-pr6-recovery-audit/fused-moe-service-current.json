@@ -827943,9 +827943,9 @@
     },
     "startup_evidence_sha256": "7fca2f95b5e7da35b51f01b94c00d685cad40795c95f6202676ab62a93874a04",
     "shape_evidence": "71ddd904661fbf61a04c70451843a4e6ae1d049c",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "cf3c6bdbeb9bf7431b61c4b7f2587d45873a0252",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -828224,6 +828224,16 @@
       "startup": "Measure absolute launch to first long output and report its original gain criterion separately. Do not select samples by startup time or subtract a fitted I/O correction. The old 118785-token decision remains unchanged.",
       "stop": "Stop on source, model, route, work, driver, validation or ownership failure. The request-time gate only permits separate physical context, RESTORE, agent-session and sustained DFlash2 checks. It does not qualify adoption or decode speed."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 835,
       "sha256": "3dd1fe9b181fa684f17f2c61813f1a688aca9d3b0ba29ae0ee19bccbab7dce17"
