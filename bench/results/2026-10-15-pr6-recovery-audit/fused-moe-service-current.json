@@ -822604,5 +822604,193 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_prefill_ple_replay_coalesced_first_v1": {
+    "stage": "closed",
+    "source_commit": "429c845cb10a2b9307a13129074644333b20cefe",
+    "helper_sha256": "14b4f44e337d18da532ca77238e38fd9dbeaba301a048279f3c8ca708235a989",
+    "recipe_sha256": "bdaf04c5985bbc465867877b57fab7e306c9ab47bcb21568115b374d48aea8af",
+    "checked_compiler_and_controller_inputs": 412,
+    "measurement_commit": "f5cff31f24e794285afdf4ff5d5261169861dbdb",
+    "measurement_receipt_sha256": "2b20e19b140579f9219c416a98623f45e405d15d11d58b138b672d555ab08eff",
+    "prior_launch": {
+      "exit": 1,
+      "error": "Isolated system Python could not import regex. No DirectFile replay child started."
+    },
+    "output": "comparison-v2.json",
+    "clock": "Costs include the in-place merge pass.",
+    "passed": true,
+    "complete": true,
+    "active": false,
+    "ownership_closed": true,
+    "launch_plan_commit": "2326d68bac2fbe21626c93c10d86eeb55914e64b",
+    "output_sha256": "13d27e7b10e4556588e3aab95c0aa2fe426f762e3487c84c2d86f4de597ad7a9",
+    "device_work": false,
+    "body_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+    "token_ids_sha256": "a57f02bcbadbb47e996de7f24d481d628ea76876d1c30175592c49da0ab6b566",
+    "batched_tokens": 118784,
+    "packed_fnv64": "691dbab03405eee0",
+    "completed_chunks": 15,
+    "geometry": {
+      "pool": "rpool",
+      "filesystem_device": "0:40",
+      "file_block_bytes": 131072,
+      "module": "2.4.1-1ubuntu5.1",
+      "partition": "nvme0n1p3",
+      "partition_device": "259:7"
+    },
+    "first_chunk_fields": [
+      "chunk",
+      "requests",
+      "requested_bytes"
+    ],
+    "first_chunk_stock": [
+      0,
+      66614,
+      5851332608
+    ],
+    "first_chunk_coalesced": [
+      0,
+      46422,
+      6704476160
+    ],
+    "compiler_argv": [
+      "/usr/bin/g++",
+      "-std=c++20",
+      "-O2",
+      "-pthread",
+      "-Iinclude",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Wl,--gc-sections",
+      "bench/sycl/ple_replay_spans.cpp",
+      "src/kernels/ngram.cpp",
+      "src/platform/direct_file.cpp",
+      "-o",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-replay-coalesced-first-v1/ple_replay_spans"
+    ],
+    "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+    "compiler_and_controller_input_sha256": "a7251aecc10d86f70b1efe9f3b613328834d350ee03f9bfaa8ccbcf8fb2cf89a",
+    "first_request_savings_ns_floor": 350000000,
+    "service_time_ratio_limit": 1.02,
+    "samples": [
+      {
+        "method": "record-control",
+        "issued": 215633,
+        "coalesce_ns": 0,
+        "first_cost_ns": 6008253671,
+        "service_cost_ns": 23096315289,
+        "file_cache": {
+          "resident_before": 1,
+          "resident_after": 0
+        },
+        "requested_bytes": 16846680064,
+        "returned_bytes": 16846680064,
+        "user_us": 774865,
+        "system_us": 6144272,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218922,
+          "partition_read_bytes": 28415315968,
+          "partition_read_wait_ms": 228305,
+          "partition_write_bytes": 39579648
+        }
+      },
+      {
+        "method": "coalesced-first",
+        "issued": 195441,
+        "coalesce_ns": 1178730,
+        "first_cost_ns": 5801665375,
+        "service_cost_ns": 23208075671,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "requested_bytes": 17699823616,
+        "returned_bytes": 17699823616,
+        "user_us": 742399,
+        "system_us": 5888691,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218722,
+          "partition_read_bytes": 28385615872,
+          "partition_read_wait_ms": 229239,
+          "partition_write_bytes": 20705280
+        }
+      },
+      {
+        "method": "coalesced-first",
+        "issued": 195441,
+        "coalesce_ns": 1196413,
+        "first_cost_ns": 5790290491,
+        "service_cost_ns": 22518105475,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "requested_bytes": 17699823616,
+        "returned_bytes": 17699823616,
+        "user_us": 766743,
+        "system_us": 5845546,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218474,
+          "partition_read_bytes": 28384399360,
+          "partition_read_wait_ms": 222367,
+          "partition_write_bytes": 143454208
+        }
+      },
+      {
+        "method": "record-control",
+        "issued": 215633,
+        "coalesce_ns": 0,
+        "first_cost_ns": 6451152872,
+        "service_cost_ns": 24302877184,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "requested_bytes": 16846680064,
+        "returned_bytes": 16846680064,
+        "user_us": 804466,
+        "system_us": 6091499,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218048,
+          "partition_read_bytes": 28323749888,
+          "partition_read_wait_ms": 240356,
+          "partition_write_bytes": 121339904
+        }
+      }
+    ],
+    "pairs": [
+      {
+        "first_savings_ns": 206588296,
+        "service_time_ratio": 1.004838883631504
+      },
+      {
+        "first_savings_ns": 660862381,
+        "service_time_ratio": 0.9265612999034115
+      }
+    ],
+    "decision": {
+      "advance": false,
+      "model_adopted": false,
+      "reason": "Both first chunks finish earlier. The smaller gain misses the frozen 0.350 s floor. ZFS direct bytes are identical."
+    },
+    "retention": {
+      "stage": "retired",
+      "source_inputs": 15,
+      "external_inputs": 397,
+      "files": 4,
+      "bytes": 138639,
+      "archive": "e88c2453d52e130c6fb55a06d4220be9109d2b00",
+      "inventory_sha256": "b69ad8ef4f0f4ed3744ac3aa7ac1a38fafa29723fdcacb91a6b69913a3dac0ab",
+      "reason": "Closed host screen with no further executable or raw capture consumer. Exact source, recipe and frontend recoverable from the named revisions."
+    }
   }
 }

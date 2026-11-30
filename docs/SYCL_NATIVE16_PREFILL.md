@@ -12946,6 +12946,29 @@ The CPU reconstruction at `964b4f47a` matches the measured body hash and
 16,837,029,888 bytes in the native first request. The empty-cache replay
 exports 240 diagnostic spans totaling 12,398,592 bytes.
 
+The first-chunk coalescing screen at `e88c2453d` joins at most four
+consecutive needed records while keeping 16 DirectFile workers and 256
+slots fixed. All four host replay processes start with zero resident file
+pages, publish all 15 chunks in order and produce the same packed digest.
+First-chunk requests fall from 66,614 to 46,422. First-chunk completion,
+including the merge pass, improves from 6.008 to 5.802 seconds and from
+6.451 to 5.790 seconds. Full service is 23.096 to 23.208 and 24.303 to
+22.518 seconds. Both full-service pairs meet their limit. The first pair
+misses the 0.350-second first-chunk threshold, so retain the existing
+reader. The exact fixture is in `429c845cb` and its compact result is
+`dflash2_prefill_ple_replay_coalesced_first_v1`.
+
+Each arm records the same 28.263 GB on the ZFS direct-read counter. The
+larger submitted spans raise requested bytes from 16.847 to 17.700 GB.
+The partition-wide counters and replay timings do not measure model
+overlap or client TTFT. Before another request-grouping candidate, compare
+how many of the largest first-use record reads a bounded resident set could
+remove on distinct prompts. Count records eliminated, including those
+also needed by later chunks, and charge both seeding time and retained RAM.
+The coalescing executable and raw output were retired after 412 compiler
+and controller inputs and 31 frontend pins matched the archived source
+and recipe. Its experimental command and reader instantiation were removed.
+
 Compare DirectFile workers in the order 16, 32, 32, 16 in separate Linux
 processes. Use the full recovered plan through the native record executor
 with 256 slots and actual scatter, without a row cache or GPU consumer.
