@@ -11803,8 +11803,19 @@ prefill, and `--prompt-cache 0` disables live reuse. Test one live slot on
 the same binary and body, keeping conversation caching, checkpoint
 interval and turn markers disabled. Require a fresh first prompt, bind
 both native generations to the single API request, and measure answer
-replay and decode separately. Keep the failed screen and its owned raw
-capture until the two-segment reader is checked.
+replay and decode separately.
+
+The [two-segment comparison](../bench/dflash2_answer_room_replay.py)
+reconciles the archived native footers, wrap tokens and API work.
+Offline checks reject changed clocks, generated counts and draft counts.
+The two resolved configurations differ only in `--prompt-cache 0/1`.
+The failed screen remains at `3d46dfcb4`. Retired the verified raw paths
+`dflash2-primary-methods-dossier-v1/{0,host}` under the measurement lock.
+The 76 files occupied 15,143,048 bytes. The sorted path, size and SHA-256 inventory is
+`24c97a9ecc95ae3bbd10a873705c4b6b50b4f28bbfc5904ce6fb6ed27eb37e57`.
+Retain its sealed receipt SHA-256
+`799833310e6d996cf5800d8d35d2c0be66d0f9a6aee06231a52eb8e556780731`
+with the failed outcome and the matched reconstruction above.
 
 Retired the owned captures at
 `dflash2-qsa-prefix-aot-continuation-{control,aot}-v1/{0,1,2,host}` under the
