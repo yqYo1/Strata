@@ -12128,6 +12128,17 @@ physical-context and RESTORE evidence above. The isolated screen leaves
 the candidate opt-in and the 70 tok/s decode target open. The compact
 decision is `dflash2_seeded_qsa_pair_continuation_v1`.
 
+Retired the raw `{0,1,2,host}` captures for the isolated 96K comparison
+under the measurement lock. The six closed execution receipts match the
+published `622d4252c` evidence on `feature/sycl`. The agent comparison uses
+the committed decision, build proofs and original NEO seed. The two root
+`record.json` receipts were retained and hash-checked after cleanup.
+
+| Capture directory | Files retired | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-seeded-qsa-pair-continuation-control-v1` | 220 | 45,401,665 | `ab9c117a9076e9b84e8646d25c8f58ea63605d7d09ff136d1bc7dd25ff7ac90b` |
+| `dflash2-seeded-qsa-pair-continuation-aot-v1` | 220 | 45,399,503 | `3a08e2b79f9912987b8f909b3f2b9f8b8b9a7fee551f03e19b548c426842ded3` |
+
 The [standard agent comparison](../bench/dflash2_seeded_qsa_agent.py) uses
 live prompt reuse, with the parking and checkpoint options off in both arms.
 The first JIT and AOT processes close at `69c79eb8d` and `7e235d136`
@@ -12158,6 +12169,13 @@ Keep the raw native logs until the remaining runs close and the full audit
 is committed. The bank requests 33.33 GB of H2D on nominal 16K and 35.07 GB
 on nominal 32K per process. Device transfer time, actual link traffic and
 overlap remain unmeasured in this suite.
+
+The reverse-order AOT process closes at `39b08d467` with matching request,
+decode and audited prefill work against the first AOT process. It measures
+566.1 and 811.4 prefill tok/s at nominal 16K and 32K. Follow-up TTFT and
+decode medians are 21.471 s and 12.193 tok/s. Both AOT processes use the
+same 30,749 reused prompt tokens. The matched reverse-order JIT sample is
+required before interpreting the direction of the performance change.
 
 | Build state directory | Paths retired | Files | Bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |
