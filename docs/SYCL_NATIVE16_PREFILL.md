@@ -12975,7 +12975,10 @@ original tokenizer, table layout and 8,192-token chunking. It reproduces
 the measured technical-prose body and constructs C++, Python server and
 operations-document bodies from the same pinned source revision. The first
 preparation at `6129a8e7c` refused the C++ body hash before starting the
-planner. Keep the original C++ measurement separate. The
+planner. Keep the original C++ measurement separate. The V2 preparation
+at `88aea05de` cannot fit the target count with the original short
+operations corpus. Add the pinned operational and integration chapters
+to supply a longer text without repeating it. The
 production planner assigns each 128 KiB record to its first consumer.
 Retain the first and last consumer of each planned record to count shared
 work without counting one record twice. The census starts with an empty
@@ -12996,7 +12999,7 @@ seeding costs. It establishes no model speed or disk service time.
 
 Build the existing C++ replay helper using the preceding compiler recipe
 and the pinned `/usr/bin/g++` 13 toolchain. Use a new owned
-`dflash2-prefill-ple-resident-census-v2` generation. Run `prepare` through
+`dflash2-prefill-ple-resident-census-v3` generation. Run `prepare` through
 the verified Strata Python virtualenv and commit the exact body and
 token hashes and frontend input signatures before `census`. Both steps
 use the original slot-wait receipt and exact build record, run serially

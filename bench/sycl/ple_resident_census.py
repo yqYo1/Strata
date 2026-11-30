@@ -24,10 +24,11 @@ REFERENCE_BODY = "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d2
 CORPORA = {
     **replay.corpora.CORPORA,
     "operations-prose": (
-        "4a49c8b6b3c00f926921e72d9a74f7d209a5cb7c370da18f93d0a4c7d50f7339",
+        "c0ffaf9821d90951bab2fb7b1d6f70f75b2275d99aa5772222cde7fbd6879695",
         ("docs/AI_SETUP.md", "docs/ORCA.md", "docs/TROUBLESHOOTING.md",
          "docs/ARTIFACT_RETENTION.md", "docs/BENCHMARKS.md",
-         "docs/SYCL_USM_ATOMICS.md", "docs/SYCL_RESEARCH.md"),
+         "docs/SYCL_USM_ATOMICS.md", "docs/SYCL_RESEARCH.md",
+         "docs/UPSTREAM_INTEGRATION.md", "docs/SYCL_NATIVE16_PREFILL.md"),
     ),
     "python-server": (
         "9322f428fd0ce5aa31e709eacc8e0b8c3eb0ec6795b0136510adc6ee7e9a133d",
@@ -64,7 +65,10 @@ def replay_inputs(receipt, helper):
         corpus = b"\n\n".join(git_file(replay.corpora.CORPUS_REVISION, p) for p in paths)
         if replay.digest(corpus) != expected:
             raise ValueError(f"committed corpus differs for {name}")
-        ids, body = replay.exact_replay_request(assets, corpus, TOKENS)
+        try:
+            ids, body = replay.exact_replay_request(assets, corpus, TOKENS)
+        except ValueError as error:
+            raise ValueError(f"cannot prepare {name}: {error}") from error
         if name == "technical-prose" and body != REFERENCE_BODY:
             raise ValueError("technical prose differs from the measured replay request")
         command, tokens = replay.planner_input(helper, ids, offset, identity["bytes"])
