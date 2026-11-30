@@ -8213,8 +8213,40 @@ The quiet candidate increases whole-pass time in all three pairs.
 The 128 MiB candidate reduces Down time in all three pairs. The general
 model trial gate remains closed. Preserve the candidate and its fixture
 at `f924215cd` and keep stock task boundaries in the active pool.
-The next Down locality candidate should isolate bounded cache-line
-prefetching while preserving the stock task boundaries and row arithmetic.
+The [Down prefetch comparison](../bench/results/2026-10-15-pr6-recovery-audit/cpu-fixed-iq4nl-down-prefetch-current.json)
+kept stock row ranges and arithmetic. It compared bounded software hints
+per quantized block, one per cache line, and hardware prefetching alone.
+All six correctness processes and 18 timing processes passed. Outputs and
+guards matched. The bounds check preserved the first hint for each cache
+line at every tested alignment. The fixture observed 30 selected native
+calls across the 23 multi-token jobs in each fixed replay pass.
+
+| Sixth core | Line vs. block Down time | Line vs. block whole time | Hardware only vs. block whole time |
+| --- | ---: | ---: | ---: |
+| Quiet | 1.0189 | 1.0220 | 1.0081 |
+| 128 MiB contender | 1.0127 | 1.0063 | 1.0030 |
+
+Ratios are paired geometric means over three rounds per condition. Both
+alternatives miss the preregistered component gate. Keep the stock model
+route and recover the comparison from `d87e697fc` and its closed result.
+The comparison isolates the bounded hints and measures no model throughput
+or physical memory traffic. The report provenance is indexed under
+`zen3-iq4nl-down-prefetch-20261130`.
+V1 stopped in the first CPU correctness process at `0fa7f9760` because the
+controller passed the wrong CMake option name and left the dispatch audit
+disabled. V2 checks the generated compiler commands for the audit define
+before compiling. The V1 benchmark has no speed samples.
+
+Retired the two closed IQ4_NL Down prefetch fixtures and captures. The pushed
+`feature/sycl` retains the original source and recipes, V1's failed preflight,
+and the 90 timing samples for V2 at `dda6d86a9`. The recovery checks matched
+both final executables, 635 compiler inputs and 22 linker inputs per build.
+The sorted relative paths, sizes and file hashes produce these inventories.
+
+| State directory | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `cpu-fixed-iq4nl-down-prefetch-v1` | 80 | 16,513,122 | `fe1ff3c3d1fd75f8fad11abae6d279164a5f3a2c67066fbc82f607a95fc02596` |
+| `cpu-fixed-iq4nl-down-prefetch-v2` | 126 | 16,685,458 | `277337c62e2b24f9ec17d8a67e34409c723eebe864014634749dcded551e066e` |
 
 V1 stopped at `ee0864ba3` during a single-pass correctness check. All four
 children exited normally and the last child selected all eight expert
@@ -12035,9 +12067,15 @@ code pair drops from 11.62 to 9.82 tok/s. The last prose pair generates
 throughput belongs in the workload record, but it does not qualify
 matched decode latency. The candidate has no default adoption.
 Preserve the separate 126,977-token AOT prefill result and the qualified
-primary reference. For new phase-specific evidence, hold the verifier
-and decode placement fixed and check the prefill handoff and sustained
-decode under a new committed comparison plan. Weak-draft and
+primary reference. The sealed source manifests show that the timed 96K
+control uses the primary build at `968e71988`. The AOT image's paired JIT
+source is `8f539f82e`, which differs from that primary build in four
+prefill source/header inputs, including early PLE. On that JIT base the
+AOT projection changes two build-rule paths and only the ordered-exp
+entrypoint split in `qsa_bf16_prefix.cpp`. Recover those two exact recipes
+for the next isolated sustained comparison. Match the early PLE route,
+cache seed policy, verifier work, and decode placement. Keep the original
+96K failure and tie any adoption decision to a new committed plan. Weak-draft and
 agent-session evidence remains open. Run the prepared CPU contention
 replay independently to assess shared-memory sensitivity.
 

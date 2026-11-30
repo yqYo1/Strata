@@ -43376,5 +43376,28 @@
     ],
     "consumer": "Compare no contender, a beyond-LLC stream and cache-resident compute in at least five randomized paired blocks at fixed physical-core placement and worker count.",
     "prerequisite": "Validate held-out code and prose replay against fixed expert IDs, activations, verifier width, layer and job counts, and outputs. Check clocks and GPU activity before attribution."
+  },
+  "zen3-iq4nl-down-prefetch-20261130": {
+    "stage": "native_reviewed",
+    "classification": "decision_support",
+    "schedulable_now": false,
+    "question": "Isolate redundant software prefetch in the decode IQ4_NL Down kernel at the stock task boundaries.",
+    "source_revision": "2d97d7a80d9ca55982056b97fe35efb10e83e41e",
+    "model": "gpt-6-luna",
+    "reasoning": "medium",
+    "dispatch": "ctx_6ead0524da9f",
+    "ownership_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-iq4nl-down-prefetch-20261130/report.md",
+    "report_sha256": "32b869f760ad73e0cafe7a29b83c9f946e453b08166127e94419afc2acda8429",
+    "report_bytes": 6758,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-iq4nl-down-prefetch-20261130-review/digest-v2.md",
+    "review_sha256": "34d89a90256ce7099d34a7064d26bb28ba5906600fa28ebdf7df6a6842e29b1a",
+    "reviewer": "native Codex gpt-6-luna max",
+    "finding": "Preserve the first eligible T0 hint for each actual target cache line. Bound the offset before forming a pointer and keep a hardware-only control. Stock mt_min=2 limits the candidate to 23 of 201 replay jobs. Physical traffic and model speed require separate evidence.",
+    "previous_scopes": [
+      "zen3_expert_prefetch_collection_20261105",
+      "speculative-moe-host-prefetch-methods-20261125"
+    ],
+    "consumer": "Use the bounds and controls in the fixed replay. Review retention when the replay decision closes."
   }
 }
