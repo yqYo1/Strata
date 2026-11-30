@@ -707,6 +707,10 @@ void ExpertPool::run_split_multi_native(const NativeFmt& f, ExpertJobMulti* jobs
     service::Profile::BatchScope service_batch(service_profile_,phase);
 #endif
     if (n <= 0) return;
+    static const bool decode_down_by_expert = [] {
+        const char* value = std::getenv("STRATA_CPU_DECODE_DOWN_BY_EXPERT");
+        return value && value[0] == '1' && value[1] == '\0';
+    }();
     const auto t0 = std::chrono::steady_clock::now();
     // more distinct experts than buffers: run them in batches
     for (int b0 = 0; b0 < n; b0 += kMaxSplitMulti) {
@@ -735,8 +739,16 @@ void ExpertPool::run_split_multi_native(const NativeFmt& f, ExpertJobMulti* jobs
         }
         const auto c = std::chrono::steady_clock::now();
         mrows_ = (int64_t) nb * H;
+        // In the existing row partition, nb tasks give one full expert to
+        // each claim. Keep enough independent claims to occupy every worker.
+        const bool expert_down = phase == NativeGuPhase::Decode && f.d_type == 20 &&
+                                 nb >= threads && decode_down_by_expert;
+        if (expert_down) mtasks_ = nb;
         run_phase(6, mtasks_);
         const auto d = std::chrono::steady_clock::now();
+#ifdef STRATA_CPU_DECODE_DOWN_TASKS_TEST
+        if (expert_down) ++decode_down_expert_phases;
+#endif
         ms_multi_gu += std::chrono::duration<double, std::milli>(b - a).count();
         ms_multi_q += std::chrono::duration<double, std::milli>(c - b).count();
         ms_multi_down += std::chrono::duration<double, std::milli>(d - c).count();

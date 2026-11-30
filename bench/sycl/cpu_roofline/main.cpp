@@ -698,7 +698,7 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
 
 void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int threads, bool timing,
                   int locality_batch = -1, bool rotating = false, std::string_view schedule = {},
-                  std::string_view contention = {}) {
+                  std::string_view contention = {}, bool audit_decode_down = false) {
     const bool host_works = threads == 6;
     const int workers = threads - static_cast<int>(host_works);
     cpu::ExpertPool pool(workers, true, host_works);
@@ -780,7 +780,18 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
               << ",\"serial_output_equal\":true,\"verified_affinity\":true" << schedule_field << '}' << std::endl;
     if (!contention.empty()) {
         require(threads == 4 && topo.worker_cores.size() >= 5, "contention requires a spare physical core");
-        const auto pass = [&] { for (auto& batch : batches) batch.run(pool, false); };
+#ifdef STRATA_CPU_DECODE_DOWN_TASKS_TEST
+        const auto phase_begin = pool.decode_down_expert_phases;
+        uint64_t pass_count = 0;
+#else
+        require(!audit_decode_down, "Down task selection is not enabled in this fixture");
+#endif
+        const auto pass = [&] {
+            for (auto& batch : batches) batch.run(pool, false);
+#ifdef STRATA_CPU_DECODE_DOWN_TASKS_TEST
+            ++pass_count;
+#endif
+        };
         const int contender_core = topo.worker_cores[4];
         with_replay_contention(contention, contender_core, [&] {
             if (timing)
@@ -789,6 +800,21 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
             else
                 pass();
         });
+#ifdef STRATA_CPU_DECODE_DOWN_TASKS_TEST
+        if (audit_decode_down) {
+            if (!timing) {
+                auto& first = batches.front();
+                const auto previous = pool.decode_down_expert_phases;
+                pool.run_split_multi_native(*first.format, first.jobs.data(), static_cast<int>(first.jobs.size()),
+                                            cpu::NativeGuPhase::Prefill);
+                pool.run_split_multi_native(*first.format, first.jobs.data(), 1, cpu::NativeGuPhase::Decode);
+                require(pool.decode_down_expert_phases == previous,
+                        "prefill and undersized decode batches must use row ranges");
+            }
+            std::cout << "{\"kind\":\"decode_down_tasks\",\"passes\":" << pass_count
+                      << ",\"expert_phases\":" << pool.decode_down_expert_phases - phase_begin << "}" << std::endl;
+        }
+#endif
         validate();
         return;
     }
@@ -859,11 +885,13 @@ int main(int argc,char** argv) try {
         const std::string_view mode(argv[4]);
         require(threads >= 1 && threads <= 6 && (mode == "measure" || mode == "check"), "replay arm");
         route_replay(argv[2], topo, threads, mode == "measure");
-    } else if (argc == 5 && std::string_view(argv[1]) == "replay-contention") {
+    } else if (argc == 5 && (std::string_view(argv[1]) == "replay-contention" ||
+                            std::string_view(argv[1]) == "replay-down-tasks")) {
         const std::string_view arm(argv[3]), mode(argv[4]);
         require((arm == "quiet" || arm == "cached" || arm == "stream") &&
                 (mode == "measure" || mode == "check"), "expert replay contention arm");
-        route_replay(argv[2], topo, 4, mode == "measure", -1, false, {}, arm);
+        route_replay(argv[2], topo, 4, mode == "measure", -1, false, {}, arm,
+                     std::string_view(argv[1]) == "replay-down-tasks");
     } else if (argc == 6 && std::string_view(argv[1]) == "replay-locality") {
         const int batch = std::stoi(argv[3]);
         const std::string_view layout(argv[4]), mode(argv[5]);

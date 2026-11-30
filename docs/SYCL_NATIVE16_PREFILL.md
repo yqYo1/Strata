@@ -8194,6 +8194,19 @@ overlap and sustained decode while preserving prefill. This test establishes
 sensitivity to competing memory footprint on fixed CPU work. Physical DRAM
 traffic, RAM saturation, GPU overlap and model-level benefit remain open.
 
+The first locality comparison changes only the IQ4_NL decode Down task
+boundaries. The stock pool divides the rows into three tasks per thread,
+so two workers can read different parts of one packed expert. The candidate
+`STRATA_CPU_DECODE_DOWN_BY_EXPERT=1` gives each claim one complete expert
+when there are enough experts for all workers. Keep gate/up, hidden
+quantization, row arithmetic and the completion barrier matched. The
+`--down-tasks` fixture checks serial output bits and records actual Down
+dispatch, including the stock prefill and undersized decode cases. Test
+three independent pairs each with the sixth core quiet and with the same
+128 MiB read contender. Require a Down gain in at least two of three pairs,
+a lower Down geometric mean and whole-pass preservation in each condition
+before a general model trial.
+
 Retired the closed `cpu-fixed-expert-contention-v1` fixture and captures under
 the measurement lock. The pushed branch contains the exact source and recipe.
 The recovery check matches the final executable, 634 compiler inputs and
