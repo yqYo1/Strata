@@ -12196,8 +12196,19 @@ processes for the two long prompts and the six agent turns, including the
 already observed cold DFlash2 prefix at agent turn 2. Retain one copy of
 the identical request signatures and the six original log identities.
 The preserved 126,977-token, physical context and RESTORE evidence remain
-separate. Recover the two sealed agent binaries' original inputs before
-retiring them and their closed captures. Keep the validated primary image.
+separate. The agent comparison was the last named consumer of both sealed
+binaries and the raw captures. After committing the route audit at
+`ed8533b31`, recover 1,328 JIT and 1,329 AOT source inputs from Git and check
+the original recipes, actual compiler and linker inputs, and executable
+identities. Then retire the following paths and verify that each directory
+still contains its unchanged `record.json`. Keep the validated primary image.
+
+| State directory | Retired paths | Files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-seeded-qsa-pair-native-control-v1` | `build,cache,owned,ownership.json,source,tmp` | 1524 | 223,867,750 | `da5e2a876401d0efcbcdb61ca2797bfafdd6b075100c9c026ed475401d17f296` |
+| `dflash2-seeded-qsa-pair-native-aot-v1` | `build,cache,owned,ownership.json,source,tmp` | 1530 | 227,005,972 | `fa93e60d2d5e3233d1ee2c769c6230cc9ccd4ec67894952d0750492726c8dc85` |
+| `dflash2-seeded-qsa-agent-control-v1` | `0,1,2,host` | 220 | 45,413,783 | `dbff06f4e56af6375d642e13e75c7e8be0e14d1d4c9af505cb2dec0a68ba847f` |
+| `dflash2-seeded-qsa-agent-aot-v1` | `0,1,2,host` | 220 | 45,413,725 | `b8fdd4eb524d3726c354958ac30e80a21baf760513df6940dc7451fbd0acf543` |
 
 | Build state directory | Paths retired | Files | Bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |

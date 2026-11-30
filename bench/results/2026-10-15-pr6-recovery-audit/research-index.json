@@ -43421,5 +43421,23 @@
     "previous_scopes": ["prefill-only-aot-module-boundary-20261129", "accelerator-pipeline-first-use-practices-20261130"],
     "prerequisite": "Before another coexistence scope, recover installed-toolchain kernel IDs and device-image registration and define a JIT to AOT to JIT dispatch control for both prefill entrypoints.",
     "consumer": "Review the two-image 96K decision before selecting a coexistence experiment or retaining the draft."
+  },
+  "resident-decode-swiglu-q81-epilogue-20261201": {
+    "stage": "reviewed",
+    "classification": "decision_support",
+    "schedulable_now": false,
+    "question": "Fuse resident decode SwiGLU with Q8_1 packing on Arc B570.",
+    "source_revision": "931a9a9ec7a20e2ca5c723f0528afcf33b13c916",
+    "worker": "Orca gpt-6-luna medium",
+    "task": "task_2edc79f448d4",
+    "dispatch": "ctx_47c1cd9e17de",
+    "ownership_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/resident-decode-swiglu-q81-epilogue-20261201/report.md",
+    "report_sha256": "635869b68c091f2288c45b5eabe459631a6041b43f16a813d49a8de383f17c42",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/resident-decode-swiglu-q81-epilogue-20261201.md",
+    "review_sha256": "4a5f0c83ad7faf193d14e8f5d682301b1cb59af70fb3092c51c4cdfefb6b899c",
+    "reviewer": "native Codex gpt-6-luna max",
+    "finding": "Preserve the stock quantizer, test exact bytes and restrict the first trial to the resident IQ2_S/IQ4_NL T4 FF=640 path exercised by the fixture.",
+    "consumer": "The isolated component plan at c53555f8c uses the reviewed restrictions. Revisit only if the bounded fixture shows a reproducible completed-graph gain."
   }
 }
