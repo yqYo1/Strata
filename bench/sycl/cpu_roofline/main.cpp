@@ -11,12 +11,14 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <immintrin.h>
 #include <iostream>
+#include <latch>
 #include <limits>
 #include <memory>
 #include <numeric>
@@ -26,6 +28,7 @@
 #include <string_view>
 #include <sys/resource.h>
 #include <sys/stat.h>
+#include <thread>
 #include <unistd.h>
 #include <vector>
 
@@ -33,6 +36,7 @@ namespace cpu = strata::kernels::cpu;
 using Clock = std::chrono::steady_clock;
 constexpr int group = 6, reps = 5;
 constexpr size_t guard = 64;
+constexpr uint64_t contention_passes = 80;
 void require(bool ok, const char* message) { if (!ok) throw std::runtime_error(message); }
 double seconds(Clock::time_point start) { return std::chrono::duration<double>(Clock::now()-start).count(); }
 double cpu_seconds(int who = RUSAGE_SELF) {
@@ -195,7 +199,8 @@ struct PublicationTiming {
 
 template<class F> void measure(F pass, uint64_t bytes, uint64_t visits, const std::string& fields,
                               cpu::ExpertPool* pool = nullptr, bool audit_host = false,
-                              const PublicationTiming* publication = nullptr) {
+                              const PublicationTiming* publication = nullptr,
+                              uint64_t fixed_passes = 0) {
     pass();
     double fastest=1e9;
     for(int i=0;i<5;++i) { const auto t=Clock::now(); pass(); fastest=std::min(fastest,seconds(t)); }
@@ -214,7 +219,8 @@ template<class F> void measure(F pass, uint64_t bytes, uint64_t visits, const st
         const auto h0 = audit_host ? cpu_seconds(RUSAGE_THREAD) : 0;
         const auto c0=cpu_seconds(); const auto t0=Clock::now();
         uint64_t iterations=0; double elapsed;
-        do { pass(); ++iterations; elapsed=seconds(t0); } while(elapsed<1.3 && iterations<1000000);
+        do { pass(); ++iterations; elapsed=seconds(t0); }
+        while (fixed_passes ? iterations < fixed_passes : elapsed < 1.3 && iterations < 1000000);
         const double wall=seconds(t0), process_cpu=cpu_seconds()-c0;
         const double host_cpu = audit_host ? cpu_seconds(RUSAGE_THREAD) - h0 : 0;
         require(wall>=1.0 && iterations<1000000,"timing floor/iteration budget");
@@ -243,6 +249,66 @@ __attribute__((noinline)) uint64_t scan(const uint64_t* p, size_t n) {
     for(size_t i=0;i<n;i+=4) v=_mm256_add_epi64(v,_mm256_loadu_si256(reinterpret_cast<const __m256i*>(p+i)));
     alignas(32) uint64_t a[4]; _mm256_store_si256(reinterpret_cast<__m256i*>(a),v);
     return a[0]+a[1]+a[2]+a[3];
+}
+
+template<class F> void with_replay_contention(std::string_view arm, int core, F pass) {
+    if (arm == "quiet") {
+        pass();
+        std::cout << "{\"kind\":\"contender\",\"arm\":\"quiet\",\"cpu\":-1,\"span_bytes\":0,"
+                     "\"passes\":0,\"wall_s\":0,\"thread_cpu_s\":0}" << std::endl;
+        return;
+    }
+
+    const size_t bytes = arm == "cached" ? 256ull << 10 : 128ull << 20;
+    uint64_t scans = 0;
+    double wall = 0, thread_cpu = 0;
+    std::latch ready(1);
+    std::exception_ptr setup_error, run_error;
+    std::jthread worker([&](std::stop_token stop) {
+        std::vector<uint64_t> data;
+        uint64_t expected = 0;
+        Clock::time_point start;
+        double cpu_start = 0;
+        try {
+            pin(core);
+            require(sched_getcpu() == core, "contender core placement");
+            data.resize(bytes / sizeof(uint64_t));
+            for (size_t i = 0; i < data.size(); ++i) {
+                data[i] = i * 6364136223846793005ull + 1442695040888963407ull;
+                expected += data[i];
+            }
+            require(scan(data.data(), data.size()) == expected, "initial contender checksum");
+            cpu_start = cpu_seconds(RUSAGE_THREAD);
+            start = Clock::now();
+        } catch (...) {
+            setup_error = std::current_exception();
+            ready.count_down();
+            return;
+        }
+        ready.count_down();
+        try {
+            do {
+                // Every pass must reload the buffer even though its values stay fixed.
+                asm volatile("" ::: "memory");
+                require(scan(data.data(), data.size()) == expected, "contender checksum");
+                ++scans;
+            } while (!stop.stop_requested());
+            thread_cpu = cpu_seconds(RUSAGE_THREAD) - cpu_start;
+            wall = seconds(start);
+            require(sched_getcpu() == core, "contender core changed");
+        } catch (...) {
+            run_error = std::current_exception();
+        }
+    });
+    ready.wait();
+    if (setup_error) std::rethrow_exception(setup_error);
+    pass();
+    worker.request_stop();
+    worker.join();
+    if (run_error) std::rethrow_exception(run_error);
+    std::cout << "{\"kind\":\"contender\",\"arm\":\"" << arm << "\",\"cpu\":" << core
+              << ",\"span_bytes\":" << bytes << ",\"passes\":" << scans
+              << ",\"wall_s\":" << wall << ",\"thread_cpu_s\":" << thread_cpu << '}' << std::endl;
 }
 void verify_placement(int host, std::vector<int> workers) {
     std::vector<int> observed;
@@ -631,7 +697,8 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
 }
 
 void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int threads, bool timing,
-                  int locality_batch = -1, bool rotating = false, std::string_view schedule = {}) {
+                  int locality_batch = -1, bool rotating = false, std::string_view schedule = {},
+                  std::string_view contention = {}) {
     const bool host_works = threads == 6;
     const int workers = threads - static_cast<int>(host_works);
     cpu::ExpertPool pool(workers, true, host_works);
@@ -711,6 +778,20 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
               << ",\"unique_blobs\":" << unique_blobs << ",\"unique_bytes\":" << unique_bytes
               << ",\"threads\":" << threads << ",\"host_works\":" << (host_works ? "true" : "false")
               << ",\"serial_output_equal\":true,\"verified_affinity\":true" << schedule_field << '}' << std::endl;
+    if (!contention.empty()) {
+        require(threads == 4 && topo.worker_cores.size() >= 5, "contention requires a spare physical core");
+        const auto pass = [&] { for (auto& batch : batches) batch.run(pool, false); };
+        const int contender_core = topo.worker_cores[4];
+        with_replay_contention(contention, contender_core, [&] {
+            if (timing)
+                measure(pass, visits, jobs, "\"mode\":\"replay\",\"threads\":4", &pool, true,
+                        nullptr, contention_passes);
+            else
+                pass();
+        });
+        validate();
+        return;
+    }
     if (timing) {
         const auto fields = "\"mode\":\"replay\",\"threads\":" + std::to_string(threads) + schedule_field;
         const auto full_fields = schedule.empty() ? fields : fields + ",\"gu\":0,\"width\":0";
@@ -778,6 +859,11 @@ int main(int argc,char** argv) try {
         const std::string_view mode(argv[4]);
         require(threads >= 1 && threads <= 6 && (mode == "measure" || mode == "check"), "replay arm");
         route_replay(argv[2], topo, threads, mode == "measure");
+    } else if (argc == 5 && std::string_view(argv[1]) == "replay-contention") {
+        const std::string_view arm(argv[3]), mode(argv[4]);
+        require((arm == "quiet" || arm == "cached" || arm == "stream") &&
+                (mode == "measure" || mode == "check"), "expert replay contention arm");
+        route_replay(argv[2], topo, 4, mode == "measure", -1, false, {}, arm);
     } else if (argc == 6 && std::string_view(argv[1]) == "replay-locality") {
         const int batch = std::stoi(argv[3]);
         const std::string_view layout(argv[4]), mode(argv[5]);

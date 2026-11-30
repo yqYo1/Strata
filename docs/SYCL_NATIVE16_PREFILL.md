@@ -8163,6 +8163,25 @@ workload and check its overlap with GPU work in the model before choosing a
 worker setting. The scan bounds this read pattern only. Physical DRAM traffic,
 model-level overlap and the effect on sustained decode remain unmeasured.
 
+The next CPU attribution screen uses the existing fixed expert replay with
+`--contention`. Four pool workers and the caller stay on the same five
+physical cores. The sixth core is quiet, scans a 256 KiB cache-resident
+buffer, or scans a 128 MiB buffer using the same AVX2 code. The live CPU
+topology reports 512 KiB of L2 per core and 32 MiB of shared L3. The replay
+keeps the eight captured batches, exact model slices, seeded activations and
+the measured AOT CPU source and selectors. Recover the pool translation
+unit and differing headers from the measured JIT base, which the ordered-exp
+AOT overlay leaves intact. Check the compiler inputs to confirm the archive
+files are used. Each process scores five batches
+of 80 complete passes. Compare five ordered blocks of all three conditions.
+Record whole-pass and gate/up latency separately and check serial outputs,
+guards, affinity, contender activity and timing eligibility. The planned
+screen tests sensitivity to a larger competing memory footprint. Fixed work
+with seeded activations supports this component comparison, and live
+activations, observed GPU overlap and physical RAM traffic remain separate
+questions. Build and run it at a serialized boundary after the active 96K
+comparison. [Replay controller](../bench/sycl/cpu_roofline/fixed_replay.py).
+
 The fixed-work comparison planned at `d8fd00bf4` exercises the production
 IQ3_S single-token gate/up entry with five workers and a reserved caller.
 Of the 81 IQ3_S single-token expert jobs, the current pool partition leaves
@@ -11926,6 +11945,16 @@ The two images receive the same early PLE switch and the route check
 requires that the AOT image actually consumes the early rows. Check output
 and expert-work counts when interpreting decode preservation. Agent-session
 and weak-acceptance workloads remain separate qualification steps.
+
+The first baseline process finished both 96K requests and exited normally.
+It observed 912.9/1,018.0 tok/s prefill and 14.94/10.65 tok/s decode for
+code/prose. The postcheck rejected the process when historical build
+recovery compared its broad `bench/sycl` controller list with a current
+CPU replay edit. Preserve the failed evidence at `f37169c1c`. The new
+campaign recovers those historical controller bytes and the exact native
+projection from Git. It separately verifies the live compiled inputs,
+runtime, measured executable and pinned current measurement sources.
+The new campaign retains the same workloads and performance decision rules.
 
 The raw `dflash2-seeded-qsa-127k-v1/{host,0,1,2,3,4,5}` captures have
 no remaining consumer. Retired them under the measurement lock after
