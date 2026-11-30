@@ -823444,5 +823444,123 @@
       "bytes": 133532,
       "inventory_sha256": "0caec52f61b53a2469d6f7178bc86894a899261b3aade191818c67f05d885e34"
     }
+  },
+  "dflash2_prefill_ple_ranked2_replay_v1": {
+    "prepared": {
+      "source_commit": "f82aa09354f6cff9c3bb7e5f333eb3e712b108c1",
+      "helper_sha256": "d7afed564eaedcf8e001ae5dff5312e06af83bec745cabbaf6e9ef7b696890f3",
+      "recipe_sha256": "d95e646dc036eedd1286fb94926009b14d295bec19d6e1d2fa7abec71f4e9b3b",
+      "workloads": {
+        "cxx": {
+          "corpus_sha256": "0f722fc22123dc2d17007681de9ff05886f2c467a52d9cd70cf60314849eb618",
+          "body_sha256": "d4a0c9eb24c5f8e1d16595c7cb1d2c86b6210d569e3d2b473ae8a6a05ef58486",
+          "token_prefix": true,
+          "token_ids_sha256": "aff9358133948bc9d493c44141fe474fd39954aeb6883439e9813289fc420d2b"
+        },
+        "technical-prose": {
+          "corpus_sha256": "f58e5b223152a6d566b35cbfdb8cf25568823ab85eb877517de245b756d995d0",
+          "body_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+          "token_prefix": false,
+          "token_ids_sha256": "a57f02bcbadbb47e996de7f24d481d628ea76876d1c30175592c49da0ab6b566"
+        },
+        "operations-prose": {
+          "corpus_sha256": "c0ffaf9821d90951bab2fb7b1d6f70f75b2275d99aa5772222cde7fbd6879695",
+          "body_sha256": "1c039cf780825fa45505e0e3128548b38a9ffd0aa910e39813e1ea605de869c6",
+          "token_prefix": true,
+          "token_ids_sha256": "8f7395f749f6cffe6e6195bbf2a2b9a325ac9c9a53bce693b955d36a6cf93161"
+        },
+        "python-server": {
+          "corpus_sha256": "9322f428fd0ce5aa31e709eacc8e0b8c3eb0ec6795b0136510adc6ee7e9a133d",
+          "body_sha256": "5e7fa478ee1477b823a65bac319055d8adb8e8fcfedb80a8f4a81c9ce897afcb",
+          "token_prefix": true,
+          "token_ids_sha256": "08a0805d715d6c734209bf1452b54743dbb681e7f07e52e6b3bb2cd6d4dded16"
+        }
+      }
+    },
+    "fixture": {
+      "seed_sha256": "a16aec3ac5f6b10179403eead2c4b6f409ccf08cc74ed72773bd02d16a9c36df",
+      "size_bytes": 2147483648,
+      "runs": 15001,
+      "coverage": {
+        "prefix": {
+          "first": 4255,
+          "first_four": 10802,
+          "all": 15848,
+          "shared_later": 14236,
+          "requested_bytes": 1056591872
+        },
+        "ranked": {
+          "first": 7575,
+          "first_four": 13871,
+          "all": 16261,
+          "shared_later": 15799,
+          "requested_bytes": 1357639680
+        }
+      },
+      "ranked_preparation_reads": 15001
+    },
+    "stage": "prepared",
+    "frontend_inputs": {
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/_virtualenv.py": "cfb3db86aaa53bb62b5ff764970bec2d71c9228590a0ebec57f6ec926cc0bf1a",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/certifi/__init__.py": "7a52e5f4205f9b3d12a31898ceaa7e3f6837d19cc230700bcae1a9d91d1486c1",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/certifi/core.py": "5c55f2727746e697f7edac9e17c377d8752e0da7ecca191531b3b80403d61dad",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/__init__.py": "c717a93bd8bb0c7b2a910ae004476e2ed7e8cf6402b93ebf81b2f85d237585b5",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/_identifier.py": "ff361cb4d2b346a964fe6bab4cd973ae3bb514524bed56bf223aaa77b8a2da55",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/async_utils.py": "bcaf8f76cba8ace3275929c4913de25094489139d880ed93e8c9c6c43807239a",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/bccache.py": "821d2ab3daee9675e8d0f857e634c9cb6507cc8f3016743ade8fefc3b9e1cd18",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/compiler.py": "f51a42425e57f3c0479652623ec1cf876f791e1d2e029bf0149350baeb542de3",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/defaults.py": "6e805c4b0efc87e969db461b697489b2a900236b8dfe60ff4ed0b27697aae705",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/environment.py": "f6786b3fb0a1f8d6c65f4d30bf2af8cb2fae84d1ead8e09ceb48201ab9e2fdf9",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/exceptions.py": "8a81de1eb5b009635a5d7d629c798755b96f73885a3bb017b230a9dc67d6bf1d",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/filters.py": "3d0fc481df67f634a0b671906321782b98f69d8c21508ba584f9f28a691dafe9",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/idtracking.py": "fa5979948a7bde930bdc4ad46222098fbb5d996c5c1ff2250efdf203f862658a",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/lexer.py": "2d88988a8e9bafe4dea7d9cf72ea565ec3c4b6396ec37a75994fa534155151f9",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/loaders.py": "c08ae7c63bdc6ea8795705b6f0d4a47e8b620eaf2a342c4839215b1948922c1e",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/nodes.py": "9b50eecdcafaaa1648f0943a57226050d8a78c07f96d0ce28d29839ccb2f531f",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/optimizer.py": "ac99c246543ba59b04126321b100e00bfa4ac831f13f94cf4bacd53c6b2072ef",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/parser.py": "94b385cb7b0498773921a1074621f5b1056721dda6a14433872789653b5d637d",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/runtime.py": "80393e1af76b8895ea82c19b1e0adc2933f4629eb33d7ce1ceb2290851f78c05",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/sandbox.py": "330d9a8ad958d88f256bb15885c5f6606f41b5461c2e70f41a1ddddbd7035ab6",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/tests.py": "54bb018551675a0f8fc52073d4c8519cd5a03f5a2f5e4de778ed452d031e0bd4",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/utils.py": "ad1a77a3d7bb64a4b87f2ad645b10bc8b729b8655315c9e8a1a39ad6ac7f1489",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/visitor.py": "11c9cbd4f2307ffe1154238cc6c44db91f005c76d2d6a7c074c384da780a273e",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/markupsafe/__init__.py": "bb57cb70d0b1d0ff04ecb4facf73977fa8a99d29a09ba69e7e77b9cbe77ba38d",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/markupsafe/_speedups.cpython-312-x86_64-linux-gnu.so": "f4a31de071c565959002db29bf36c6f8d35ae7929f64700adeeba46fa4f90daf",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/regex/__init__.py": "039934ae6f0b9fb1cab1f1bef2c11661e85e93ccc22847bab105b94065009925",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/regex/_main.py": "b3ef1c11f7a7721e6e0fe462d8bba85b32fb814ca6210d07bb17da1bb128e436",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/regex/_regex.cpython-312-x86_64-linux-gnu.so": "b625e4e77eae0efae30f930eb83fc5a345b0083b0d110a96041983fdab08a405",
+      "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/regex/_regex_core.py": "604eb46253402336c66362f32c4a20af095d3bd0b5505501b44e6077e92951a2",
+      "/home/yayoi/.local/share/strata-sycl/venv/pyvenv.cfg": "9b797fbecdbf5e8143ae3ce643cacfc29f82ec2a2d74b550520aa0ad347a4796",
+      "/usr/bin/python3.12": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+    },
+    "frontend_receipt": "2326d68ba",
+    "compiler_argv": [
+      "/usr/bin/g++",
+      "-std=c++20",
+      "-O2",
+      "-pthread",
+      "-Iinclude",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Wl,--gc-sections",
+      "bench/sycl/ple_replay_spans.cpp",
+      "src/kernels/ngram.cpp",
+      "src/platform/direct_file.cpp",
+      "-o",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-ranked2-replay-v1/ple_replay_spans"
+    ],
+    "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+    "compiler_and_controller_input_sha256": "71c94de3407b30af9b476b83d04f01d4e6d662df508fa7bd8fc2f5c84709fc42",
+    "inputs": 413,
+    "measurement_commit": "f5cff31f24e794285afdf4ff5d5261169861dbdb",
+    "measurement_receipt_sha256": "2b20e19b140579f9219c416a98623f45e405d15d11d58b138b672d555ab08eff",
+    "census_commit": "19c29b72354862694baa1ed8b251cbad201270f7",
+    "ordered_arms": [
+      "staged",
+      "ranked",
+      "ranked",
+      "staged"
+    ],
+    "closed_prefix_reference": "7a66dfd40"
   }
 }
