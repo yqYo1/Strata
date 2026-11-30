@@ -823905,13 +823905,19 @@
       }
     },
     "archive_build_sha256": "d66362f5f2b581673252430b37e033f8873306421b799e56d31cc70daf74b6ce",
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Rebuild the original early-PLE engine for the seeded module-creation bracket.",
     "retention": "Keep this exact reference through the owned same-build bracket. Review it when the bracket closes, alongside the primary fallback.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-prefill-reference-native-v1/build/CMakeCache.txt": "678a5ba573e8a4bcefe6c7335113e3c606d6482370fe5c7d848d0d985e85a100",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-prefill-reference-native-v1/build/build.ninja": "cf9427e113d8050fccffa2635687608b8b5e7b2afa8b73481b9f025368fa9769",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-prefill-reference-native-v1/build/compile_commands.json": "a5eda048563cb5ab3addaaded6fb45a95cc4ccf56b5f5bfdbdddd10849a4e32c",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-prefill-reference-native-v1/build/CMakeFiles/rules.ninja": "1779487dcc575bf81eb32cf5c9cdd949c674720fd1a88b30f8b708720fbad033"
+    },
     "controller_sources": {
       "files": 531,
       "sha256": "8da71b273acedb25a0f2575c5d77b0bfb3e1173e865113fc8c3f68628c8be1f3"
