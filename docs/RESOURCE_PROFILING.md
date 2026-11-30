@@ -3922,6 +3922,17 @@ are unpriced. The next comparison should include the common multi-row
 shapes and the observed tail at 12 groups or 27 rows. Keep the production
 dispatch unchanged through that comparison.
 
+At the `52bbe459a` result boundary, the original fixture source is reachable
+from the pushed primary branch through `ed8ccbce8`. The retirement check
+recovers recipe source `d7c750461`, verifies 1,476 compiler inputs, the linked
+files and executables, and reconciles every raw timing and owner receipt with
+the committed comparison. Retire `build,cache,component,owned,ownership.json,
+source,tmp` under `dflash2-resident-gate-grid-native-v1` before creating the
+mixed-row build. The 1,605 files occupy 288,989,706 bytes with sorted inventory
+SHA-256 `9a975a8734ac02a99b7b1bdbb993aeb1a396450dfd2dfd9b47ab9929fd95cd17`.
+Retain the compact root receipt at SHA-256
+`2df9e9a6da5a71268b16b3947eb04d13638e7daba95043ee128a42fba9b61dee`.
+
 ### Decode worker instrumentation on the a347 build
 
 The current a347 engine, built from `221e95e9ad890383deb418d0a865ee32c99168b6`,
