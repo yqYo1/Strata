@@ -8194,6 +8194,15 @@ overlap and sustained decode while preserving prefill. This test establishes
 sensitivity to competing memory footprint on fixed CPU work. Physical DRAM
 traffic, RAM saturation, GPU overlap and model-level benefit remain open.
 
+Retired the closed `cpu-fixed-expert-contention-v1` fixture and captures under
+the measurement lock. The pushed branch contains the exact source and recipe.
+The recovery check matches the final executable, 634 compiler inputs and
+22 external linker inputs. The retirement inventory covers 125 files and
+16,783,629 bytes with SHA-256
+`7107c02eea9db81c59503e487e8d7d55b6ba481a0517c444864d417f280a3a6b` over the sorted
+relative paths, byte counts and file hashes. Use the committed comparison
+for the next Down study.
+
 The fixed-work comparison planned at `d8fd00bf4` exercises the production
 IQ3_S single-token gate/up entry with five workers and a reserved caller.
 Of the 81 IQ3_S single-token expert jobs, the current pool partition leaves
@@ -11995,6 +12004,12 @@ measurement lock. The sealed records match the compact Git evidence and
 confirm the six owners are closed. The inventories below hash the sorted
 relative paths, byte counts and file hashes. Keep each sealed `record.json`
 through recovery and retirement of the measured builds.
+
+The retained primary image is `dflash2-primary-prefill-native-v1`.
+The seeded JIT and ordered-exp AOT build directories are still present.
+Recheck their exact source projections, compiler/link inputs, recipes and
+remaining fixture consumers at the next serialized retirement check. Use
+the sealed 127K, physical-context and RESTORE receipts for that audit.
 
 | State directory | Files retired | Bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
