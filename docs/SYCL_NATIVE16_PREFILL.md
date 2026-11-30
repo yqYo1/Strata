@@ -11763,6 +11763,22 @@ Each prose acceptance is 69–71%, above the weak-case band. Screen the
 previously observed 33K weak prose workload on the retained engine and
 keep agent-session coverage pending.
 
+Retired the owned captures at
+`dflash2-qsa-prefix-aot-continuation-{control,aot}-v1/{0,1,2,host}` under the
+measurement lock after matching the closed sessions and sealed summaries
+to the pushed decision at `895070325`. Inventory hashes cover sorted
+root-relative paths, byte counts and SHA-256 values. Each arm retains its
+sealed `record.json` alongside the individual samples in Git.
+
+| Arm | Files | Bytes | Capture inventory SHA-256 | Retained receipt SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| Control | 220 | 45,391,635 | `d10a2e9b5e0705e853416006f9004612cad1cde9262f53c4bc565415593a5294` | `e557418be027bc3178dcc51ff2b008dab5d2a70cdfbaf50e7113619f57f2ce4e` |
+| AOT | 220 | 45,402,953 | `bcaaf4cce103fa47dfdb01c6399888bc6ad1076c7f51d2356fc661e880f2e65f` | `2ab744eed893beb25afd92dab440e6bf6695967b8e1dc119e984743dc971abab` |
+
+Keep the primary executable for the next DFlash2 workload. Audit recovery
+of the exact AOT build inputs and executable identity before retiring that
+generation. Complete that audit before the next build.
+
 The source audit at `968e71988` finds ten production calls to the BF16
 prefix unit, all in the typed prefill dispatch. The decode verifier uses
 `qsa_block_scores`, `qsa_block_topk`, KV resolution and
