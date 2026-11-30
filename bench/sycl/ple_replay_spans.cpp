@@ -9,6 +9,7 @@
 #include <cstring>
 #include <cstdint>
 #include <fcntl.h>
+#include <fstream>
 #include <iostream>
 #include <string_view>
 #include <sys/mman.h>
@@ -18,6 +19,8 @@
 #include <vector>
 
 namespace {
+constexpr uint64_t ranked_seed_bytes = 2ull << 30;
+
 bool parse_u64(const char* arg, uint64_t& value) {
     const std::string_view text(arg);
     const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
@@ -67,22 +70,34 @@ struct ReadOnlyMapping {
     const uint8_t* bytes() const { return static_cast<const uint8_t*>(address); }
 };
 
-bool stage_anonymous_file(strata::platform::DirectFile& file, ReadOnlyMapping& mapping, std::string& error) {
+bool stage_anonymous_file(strata::platform::DirectFile& file, ReadOnlyMapping& mapping,
+                          std::span<const uint64_t> records, size_t& submitted, std::string& error) {
+    using strata::ngram::prefill_ple_record_bytes;
     constexpr uint32_t block_bytes = 1 << 20;
     constexpr size_t wave = 16;
     constexpr uint32_t page = strata::platform::DirectFile::alignment();
     mapping.address = mmap(nullptr, mapping.size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (mapping.address == MAP_FAILED) return false;
     auto* bytes = static_cast<uint8_t*>(mapping.address);
-    for (size_t base = 0; base < mapping.size; base += wave * block_bytes) {
-        const auto blocks = std::min(wave, (mapping.size - base + block_bytes - 1) / block_bytes);
+    for (size_t next = 0; next < mapping.size;) {
         std::array<uint32_t, wave> pending{};
-        for (size_t slot = 0; slot < blocks; ++slot) {
-            const size_t offset = base + slot * block_bytes;
-            const auto valid = static_cast<uint32_t>(std::min<size_t>(mapping.size - offset, block_bytes));
+        size_t blocks = 0;
+        for (; blocks < wave && next < mapping.size; ++blocks) {
+            uint64_t source = next;
+            auto valid = static_cast<uint32_t>(std::min<size_t>(mapping.size - next, block_bytes));
+            if (!records.empty()) {
+                const size_t first = next / prefill_ple_record_bytes;
+                size_t count = 1;
+                while (count < block_bytes / prefill_ple_record_bytes && first + count < records.size() &&
+                       records[first + count] == records[first] + count) ++count;
+                source = records[first] * prefill_ple_record_bytes;
+                valid = count * prefill_ple_record_bytes;
+            }
             const uint32_t length = ((valid + page - 1) / page) * page;
-            if (!file.submit(offset, bytes + offset, length, slot, error)) return false;
-            pending[slot] = valid;
+            if (!file.submit(source, bytes + next, length, blocks, error)) return false;
+            pending[blocks] = valid;
+            next += valid;
+            ++submitted;
         }
         size_t completed = 0;
         while (completed < blocks) {
@@ -92,7 +107,7 @@ bool stage_anonymous_file(strata::platform::DirectFile& file, ReadOnlyMapping& m
                 const auto& result = results[i];
                 if (!result.ok || result.tag >= blocks || pending[result.tag] == 0 ||
                     pending[result.tag] != result.bytes) {
-                    error = "sequential staging returned an invalid completion";
+                    error = "resident staging returned an invalid completion";
                     return false;
                 }
                 pending[result.tag] = 0;
@@ -108,12 +123,23 @@ template<class Ready>
 bool gather_mapped(const ReadOnlyMapping& mapping, strata::ngram::PrefillPleRecordPlan& plan,
                    std::span<uint8_t> packed, uint32_t row_bytes, uint32_t chunk_rows,
                    strata::platform::DirectFile* suffix, Ready ready, strata::ngram::PrefillPleReadStats& stats,
-                   strata::ngram::PrefillPleReadStats& resident, std::string& error) {
+                   strata::ngram::PrefillPleReadStats& resident, std::span<const int32_t> record_slots,
+                   std::string& error) {
+    using strata::ngram::prefill_ple_record_bytes;
     const uint64_t chunk_bytes = uint64_t{row_bytes} * chunk_rows;
     auto& remaining = plan.chunk_fragments;
     size_t next = 0, missing = 0;
     for (const auto& read : plan.reads) {
-        if (read.offset > mapping.size || read.required_bytes > mapping.size - read.offset) {
+        uint64_t offset = read.offset;
+        if (!record_slots.empty()) {
+            const auto record = read.offset / prefill_ple_record_bytes;
+            const auto within = read.offset % prefill_ple_record_bytes;
+            if (record >= record_slots.size() || read.required_bytes > prefill_ple_record_bytes - within)
+                return false;
+            const auto slot = record_slots[record];
+            offset = slot < 0 ? mapping.size : uint64_t{static_cast<uint32_t>(slot)} * prefill_ple_record_bytes + within;
+        }
+        if (offset >= mapping.size || read.required_bytes > mapping.size - offset) {
             if (!suffix) return false;
             plan.reads[missing++] = read;
             continue;
@@ -125,7 +151,7 @@ bool gather_mapped(const ReadOnlyMapping& mapping, strata::ngram::PrefillPleReco
             const auto chunk = copy.destination / chunk_bytes;
             if (copy.bytes == 0 || uint64_t{copy.source} + copy.bytes > read.required_bytes || end > packed.size() ||
                 chunk != (end - 1) / chunk_bytes || chunk >= remaining.size() || !remaining[chunk]) return false;
-            std::memcpy(packed.data() + copy.destination, mapping.bytes() + read.offset + copy.source, copy.bytes);
+            std::memcpy(packed.data() + copy.destination, mapping.bytes() + offset + copy.source, copy.bytes);
             --remaining[chunk];
             resident.returned_bytes += copy.bytes;
         }
@@ -154,7 +180,8 @@ bool gather_mapped(const ReadOnlyMapping& mapping, strata::ngram::PrefillPleReco
 }
 
 int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleRecordPlan& plan,
-            size_t rows, uint32_t chunk_rows, std::string_view method, uint64_t prefix_bytes) {
+            size_t rows, uint32_t chunk_rows, std::string_view method, uint64_t prefix_bytes,
+            const char* ranked_seed) {
     using namespace strata::ngram;
     using strata::kernels::PLE_ROW_BYTES;
     using Clock = std::chrono::steady_clock;
@@ -166,12 +193,29 @@ int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleReco
     ReadOnlyMapping mapping{.size = static_cast<size_t>(prefix_bytes ? prefix_bytes : file_bytes)};
     // Outstanding reads must drain before their anonymous destination is unmapped.
     strata::platform::DirectFile file;
-    const bool staged = method == "staged";
+    const bool staged = method == "staged" || ranked_seed;
     const bool mapped = staged || method == "mapped";
     std::vector<unsigned char> residency;
     size_t resident_before = 0;
     const auto open_start = Clock::now();
     if (mapped && (file_bytes > (32ull << 30) || sysconf(_SC_PAGESIZE) != prefill_ple_page_bytes)) return 1;
+    std::vector<uint64_t> records;
+    std::vector<int32_t> record_slots;
+    if (ranked_seed) {
+        std::ifstream input(ranked_seed);
+        const size_t expected = ranked_seed_bytes / prefill_ple_record_bytes;
+        const size_t full_records = file_bytes / prefill_ple_record_bytes;
+        record_slots.resize(full_records + 1, -1);
+        records.reserve(expected);
+        uint64_t record;
+        while (input >> record) {
+            if (records.size() == expected || record >= full_records ||
+                (!records.empty() && record <= records.back())) return 1;
+            record_slots[record] = static_cast<int32_t>(records.size());
+            records.push_back(record);
+        }
+        if (!input.eof() || records.size() != expected) return 1;
+    }
     if (method == "mapped") {
         if (!mapping.open(path)) {
             std::cerr << "read-only replay mapping failed\n";
@@ -181,7 +225,8 @@ int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleReco
         std::cerr << "replay file admission failed: " << error << '\n';
         return 1;
     }
-    if (staged && !stage_anonymous_file(file, mapping, error)) {
+    size_t staging_reads = 0;
+    if (staged && !stage_anonymous_file(file, mapping, records, staging_reads, error)) {
         std::cerr << "anonymous replay staging failed: " << error << '\n';
         return 1;
     }
@@ -210,7 +255,7 @@ int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleReco
     };
     PrefillPleReadStats stats, resident;
     const bool ok = mapped ? gather_mapped(mapping, plan, packed, PLE_ROW_BYTES, chunk_rows,
-                                           prefix_bytes ? &file : nullptr, ready, stats, resident, error)
+                                           prefix_bytes ? &file : nullptr, ready, stats, resident, record_slots, error)
         : prefill_ple_execute_record_plan(file, plan, packed, PLE_ROW_BYTES, chunk_rows,
                                           prefill_ple_record_max_inflight, ready, [] { return false; }, stats, error);
     if (!ok) {
@@ -234,7 +279,7 @@ int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleReco
         std::cout << "ready " << chunk << ' ' << ready_ns[chunk] << '\n';
     if (prefix_bytes)
         std::cout << "prefix " << prefix_bytes << ' ' << resident.issued << ' '
-                  << resident.requested_bytes << ' ' << resident.returned_bytes << '\n';
+                  << resident.requested_bytes << ' ' << resident.returned_bytes << ' ' << staging_reads << '\n';
     if (mapped) {
         if (mincore(mapping.address, mapping.size, residency.data()) != 0) return 1;
         const auto resident_after = std::count_if(residency.begin(), residency.end(), [](auto flag) { return flag & 1; });
@@ -251,15 +296,17 @@ int main(int argc, char** argv) {
     constexpr uint64_t mib = 1 << 20;
     uint64_t table_offset = 0, file_bytes = 0, token_count = 0, chunk_tokens = 0, prefix_mib = 0;
     const std::string_view method = argc >= 7 ? argv[6] : "direct";
+    const bool ranked = method == "ranked";
     if (argc < 5 || argc > 8 || (method != "direct" && method != "mapped" &&
-        method != "whole-record" && method != "staged") ||
+        method != "whole-record" && method != "staged" && !ranked) ||
         !parse_u64(argv[1], table_offset) || !parse_u64(argv[2], file_bytes) ||
         !parse_u64(argv[3], token_count) || !parse_u64(argv[4], chunk_tokens) ||
         token_count < 1 || token_count >= 262144 || chunk_tokens != 8192 ||
-        (argc == 8 && (method != "staged" || !parse_u64(argv[7], prefix_mib) || prefix_mib == 0 ||
-                       prefix_mib > UINT64_MAX / mib || prefix_mib * mib >= file_bytes))) {
+        (ranked && (argc != 8 || file_bytes <= ranked_seed_bytes)) ||
+        (argc == 8 && !ranked && (method != "staged" || !parse_u64(argv[7], prefix_mib) || prefix_mib == 0 ||
+                                  prefix_mib > UINT64_MAX / mib || prefix_mib * mib >= file_bytes))) {
         std::cerr << "usage: ple_replay_spans TABLE_OFFSET FILE_BYTES BATCHED_TOKENS CHUNK_TOKENS "
-                     "[--record-census | FILE [mapped|whole-record|staged [PREFIX_MIB]]]\n";
+                     "[--record-census | FILE [mapped|whole-record|staged [PREFIX_MIB]|ranked RECORDS]]\n";
         return 2;
     }
     std::vector<uint32_t> rows(token_count * PLE_N_HEADS);
@@ -302,7 +349,9 @@ int main(int argc, char** argv) {
         }
         return std::cout ? 0 : 1;
     }
-    if (argc >= 6) return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method, prefix_mib * mib);
+    if (argc >= 6)
+        return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method,
+                       ranked ? ranked_seed_bytes : prefix_mib * mib, ranked ? argv[7] : nullptr);
     constexpr size_t samples_per_chunk = 16;
     for (size_t start = 0; start < plan->reads.size();) {
         const auto chunk = plan->reads[start].first_chunk;

@@ -205,7 +205,7 @@ def prepare_direct_file(file, size):
 
 
 def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms, *,
-                    match_direct_cache, prefix_mib):
+                    match_direct_cache, prefix_mib, ranked_seed=None, resident_expectations=None):
     geometry = storage_geometry({"model_assets": assets})
     file = Path(expected_file["realpath"])
     requests = sum(row[1] for row in chunks)
@@ -215,13 +215,18 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
     for workers, method in arms:
         if identity(file) != expected_file or digest(Path(command[0]).read_bytes()) != recipe["helper_sha256"]:
             raise ValueError("a replay input changed before execution")
+        if method == "ranked":
+            seed_file, expected_seed = ranked_seed
+            if digest(seed_file.read_bytes()) != expected_seed:
+                raise ValueError("the ranked seed changed before execution")
         cache = prepare_direct_file(file, expected_file["bytes"]) if match_direct_cache else None
         if identity(file) != expected_file:
             raise ValueError("the replay shard changed during cache preparation")
-        prefix_bytes = prefix_mib << 20 if method == "staged" else 0
+        staged = method in ("staged", "ranked")
+        prefix_bytes = prefix_mib << 20 if staged else 0
         mapped_bytes = prefix_bytes or expected_file["bytes"]
         available_before = available_ram()
-        if method in ("mapped", "staged") and available_before < mapped_bytes + (8 << 30):
+        if (staged or method == "mapped") and available_before < mapped_bytes + (8 << 30):
             raise ValueError("the mapped file exceeds the available RAM budget")
         before_idle = storage_counters()
         idle_start = time.monotonic_ns()
@@ -230,7 +235,9 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         before = storage_counters()
         start = time.monotonic_ns()
         extra = [method] if method != "direct" else []
-        if prefix_bytes:
+        if method == "ranked":
+            extra.append(str(seed_file))
+        elif prefix_bytes:
             extra.append(str(prefix_mib))
         out = subprocess.check_output([*command, str(file), *extra], input=tokens, text=True, timeout=STORAGE_TIMEOUT,
                                       env=dict(recipe["environment"], STRATA_IO_THREADS=str(workers)))
@@ -238,13 +245,13 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         counters = counter_delta(before)
         measure, *ready = [line.split() for line in out.splitlines()]
         residency = None
-        if method in ("mapped", "staged"):
+        if staged or method == "mapped":
             marker, pages, first, last, setup, rss = ready.pop()
             total, before_pages, after_pages, setup_ns, peak_rss_kib = map(int, (pages, first, last, setup, rss))
             if (marker != "residency" or total != (mapped_bytes + 4095) // 4096
                     or not 0 <= before_pages <= total or not 0 <= after_pages <= total
                     or not 0 < setup_ns <= window_ns or peak_rss_kib <= 0
-                    or (method == "staged" and not before_pages == after_pages == total)):
+                    or (staged and not before_pages == after_pages == total)):
                 raise ValueError("invalid mapped residency observation")
             residency = dict(page_bytes=4096, total_pages=total, before_pages=before_pages,
                              after_pages=after_pages, open_ns=setup_ns, peak_rss_kib=peak_rss_kib)
@@ -253,16 +260,20 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         expected_bytes = requests * RECORD_BYTES if method == "whole-record" else requested
         prefix = None
         if prefix_bytes:
-            marker, size, hits, spans, scatter = ready.pop()
-            size, hits, spans, scatter = map(int, (size, hits, spans, scatter))
+            marker, *fields = ready.pop()
+            size, hits, spans, scatter, staging_reads = map(int, fields)
             if (marker != "prefix" or size != prefix_bytes or not 0 < hits < issued
                     or not 0 < scatter <= spans < requested_bytes
                     or not 0 < returned - scatter <= requested_bytes - spans
+                    or not 0 < staging_reads <= (size + 4095) // 4096
                     or counters["zfs_direct_bytes"] < size):
                 raise ValueError("inconsistent prefix and direct-suffix accounting")
             prefix = dict(bytes=size, resident_reads=hits, resident_span_bytes=spans,
                           resident_row_bytes=scatter, direct_reads=issued - hits,
-                          direct_requested_bytes=requested_bytes - spans, direct_returned_bytes=returned - scatter)
+                          direct_requested_bytes=requested_bytes - spans, direct_returned_bytes=returned - scatter,
+                          preparation_reads=staging_reads)
+            if resident_expectations is not None and (hits, spans, staging_reads) != resident_expectations[method]:
+                raise ValueError("actual resident and seed work differ from the closed plan")
         if method == "whole-record" and returned not in (
                 expected_bytes, expected_bytes - (-expected_file["bytes"]) % RECORD_BYTES):
             raise ValueError("whole-record reads may shorten only at physical EOF")
@@ -275,6 +286,8 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
                 or caller_user > user + 1000 or caller_sys > system + 1000
                 or identity(file) != expected_file):
             raise ValueError("inconsistent replay coverage, clocks or identity")
+        if method == "ranked" and digest(seed_file.read_bytes()) != expected_seed:
+            raise ValueError("the ranked seed changed during execution")
         sample = dict(workers=workers, method=method, elapsed_ns=elapsed, ready_ns=times,
                       user_us=user, system_us=system,
                       caller_user_us=caller_user, caller_sys_us=caller_sys, packed_fnv64=f"{packed:016x}",

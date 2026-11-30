@@ -11,6 +11,9 @@ import ple_replay_spans as replay
 
 
 KEY = "dflash2_prefill_ple_resident_census_v1"
+RANKED_KEY = "dflash2_prefill_ple_ranked2_replay_v1"
+CENSUS_PROOF = "19c29b72354862694baa1ed8b251cbad201270f7"
+RANKED_ORDER = ("staged", "ranked", "ranked", "staged")
 MEASUREMENT = "f5cff31f24e794285afdf4ff5d5261169861dbdb"
 MEASUREMENT_RECEIPT = "2b20e19b140579f9219c416a98623f45e405d15d11d58b138b672d555ab08eff"
 SEED_REFERENCE = "94fe09708a2069222fe40a19e488fe3065f155c4"
@@ -143,9 +146,56 @@ def compare(censuses, file_bytes, prefix_rates):
     return dict(totals=totals, held_out=folds, next_capacity_bytes=min(eligible, default=None))
 
 
+def ranked_fixture(censuses, hashes, file_bytes):
+    anchor = json.loads(git_file(CENSUS_PROOF, replay.RESULT))[KEY]
+    size = anchor["decision"]["selected_capacity_bytes"]
+    if size != 2 * GIB or anchor["prepared"]["workloads"] != hashes or not anchor["ownership_closed"]:
+        raise ValueError("require the original four held-out input identities and 2 GiB decision")
+    held_out = "technical-prose"
+    count = size // RECORD_BYTES
+    ranked = [r for r in rank_training(censuses, held_out) if (r + 1) * RECORD_BYTES <= file_bytes]
+    records = sorted(ranked[:count])
+    if len(records) != count:
+        raise ValueError("rank could not fill the committed seed extent")
+    expected, = (row for row in anchor["held_out"][held_out] if row[0] == size)
+    expected = dict(zip(anchor["held_out_fields"], expected, strict=True))
+    payload = "".join(f"{record}\n" for record in records).encode("ascii")
+    runs = seed_runs(records)
+    coverage_by_arm = {"prefix": coverage(censuses[held_out], range(count)),
+                       "ranked": coverage(censuses[held_out], records)}
+    if runs != expected["ranked_seed_runs"] or any(
+            expected[f"{arm}_{field}"] != value
+            for arm, covered in coverage_by_arm.items() for field, value in covered.items()):
+        raise ValueError("reconstructed seed coverage differs from the committed census")
+    # Break a contiguous source run at each 1 MiB submission boundary.
+    reads, run = 0, 0
+    previous = -2
+    for record in records:
+        if record != previous + 1 or run == (1 << 20) // RECORD_BYTES:
+            reads, run = reads + 1, 0
+        run += 1
+        previous = record
+    return payload, dict(seed_sha256=replay.digest(payload), size_bytes=size, runs=runs,
+                         coverage=coverage_by_arm, ranked_preparation_reads=reads)
+
+
+def ranked_replay(command, tokens, assets, identity, recipe, fixture, seed_file):
+    chunks, _ = replay.sampled_spans(command, tokens, CHUNKS, identity["bytes"])
+    if len(chunks) != CHUNKS or sum(row[1] for row in chunks) != 215633:
+        raise ValueError("timing input differs from the measured grouped request")
+    prefix, ranked = fixture["coverage"]["prefix"], fixture["coverage"]["ranked"]
+    expected = {"staged": (prefix["all"], prefix["requested_bytes"], 2048),
+                "ranked": (ranked["all"], ranked["requested_bytes"], fixture["ranked_preparation_reads"])}
+    return replay.compare_storage(command, tokens, chunks, identity, assets, recipe,
+                                  [(16, method) for method in RANKED_ORDER],
+                                  match_direct_cache=True, prefix_mib=2048,
+                                  ranked_seed=(seed_file, fixture["seed_sha256"]),
+                                  resident_expectations=expected)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage", choices=("prepare", "census"))
+    p.add_argument("stage", choices=("prepare", "census", "prepare-ranked", "replay-ranked"))
     p.add_argument("measurement_receipt", type=Path)
     p.add_argument("build_record", type=Path)
     p.add_argument("--prepared-commit")
@@ -153,27 +203,46 @@ def main():
     helper = Path(json.loads(args.build_record.read_text())["compiler_argv"][-1]).resolve(strict=True)
     helper_sha = replay.digest(helper.read_bytes())
     recipe = replay.verify_build(args.build_record, helper, helper_sha)
-    if recipe["measurement_commit"] != MEASUREMENT or recipe.get("storage_comparison") != "resident-census":
-        p.error("require the frozen census recipe")
+    ranked = args.stage in ("prepare-ranked", "replay-ranked")
+    comparison = "ranked-replay" if ranked else "resident-census"
+    if recipe["measurement_commit"] != MEASUREMENT or recipe.get("storage_comparison") != comparison:
+        p.error("require the matching frozen recipe")
     commands, hashes, shard, identity = replay_inputs(args.measurement_receipt, helper)
     prepared = dict(source_commit=recipe["source_commit"], helper_sha256=helper_sha,
                     recipe_sha256=replay.digest(args.build_record.read_bytes()), workloads=hashes)
     if args.stage == "prepare":
         print(json.dumps(prepared))
         return
-    if not re.fullmatch(r"[0-9a-f]{40}", args.prepared_commit or ""):
-        p.error("census requires the committed preparation")
-    committed = json.loads(git_file(args.prepared_commit, replay.RESULT))[KEY]
-    if committed["prepared"] != prepared:
-        raise ValueError("build or exact workload changed after preparation")
-    for path, expected in committed["frontend_inputs"].items():
-        if replay.digest(Path(path).read_bytes()) != expected:
-            raise ValueError(f"frontend input changed: {path}")
+    if args.stage != "prepare-ranked":
+        if not re.fullmatch(r"[0-9a-f]{40}", args.prepared_commit or ""):
+            p.error("this measurement requires its committed preparation")
+        committed = json.loads(git_file(args.prepared_commit, replay.RESULT))[RANKED_KEY if ranked else KEY]
+        if committed["prepared"] != prepared:
+            raise ValueError("build or exact workload changed after preparation")
+        for path, expected in committed["frontend_inputs"].items():
+            if replay.digest(Path(path).read_bytes()) != expected:
+                raise ValueError(f"frontend input changed: {path}")
     censuses = {name: census(command, tokens, identity["bytes"], recipe["environment"])
                 for name, (command, tokens) in commands.items()}
     old = censuses["technical-prose"]
     if (len(old), coverage(old, old)["first"], sum(v[2] for v in old.values())) != (215633, 66614, 16846680064):
         raise ValueError("original request does not reproduce the known plan")
+    if ranked:
+        payload, fixture = ranked_fixture(censuses, hashes, identity["bytes"])
+        seed_file = args.build_record.parent / "ranked-records.txt"
+        if args.stage == "prepare-ranked":
+            with seed_file.open("xb") as stream:
+                stream.write(payload)
+            seed_file.chmod(0o400)
+            print(json.dumps(dict(prepared=prepared, fixture=fixture)))
+            return
+        if committed["fixture"] != fixture or seed_file.read_bytes() != payload:
+            raise ValueError("the exact ranked record list differs from the frozen inputs")
+        assets = json.loads(args.measurement_receipt.read_bytes())["model_assets"]
+        command, tokens = commands["technical-prose"]
+        result = ranked_replay(command, tokens, assets, identity, recipe, fixture, seed_file)
+        print(json.dumps(dict(prepared=prepared, fixture=fixture, replay=result)))
+        return
     reference = json.loads(git_file(SEED_REFERENCE, replay.RESULT))["dflash2_prefill_ple_prefix20_replay_v1"]
     rates = sorted(20 * GIB / (r["preparation_ns"] / 1e9) for r in reference["samples"] if r["method"] == "staged")
     if len(rates) != 2 or replay.identity(shard) != identity or replay.digest(helper.read_bytes()) != helper_sha:

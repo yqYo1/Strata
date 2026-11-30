@@ -13062,13 +13062,32 @@ clock and the charged clock for the separate rank comparison. These are
 host-only observations without model overlap.
 
 Prepare ranks from the other three token streams only and verify the
-original 2 GiB coverage before staging. Compare ranked vs contiguous in
-separate forward and reverse pairs using the same replay entry. Match
-the 16 workers, production plan, initial file-page state, output parity,
-ordered chunk publication and retained-byte budget. Record the actual
-seed time, first and full gather, the corresponding startup-inclusive
-clocks, returned spans, direct counters and peak RSS. Preserve the
-primary Arc build and keep GPU work outside this storage experiment.
+original 2 GiB coverage before staging. The ranked helper reads only the
+16,384 selected full records, sorted by file offset, with adjacent reads
+merged up to 1 MiB. Both arms use the same 16-request staging waves and
+the same scatter function, which addresses each resident record by its
+validated compact slot in the ranked arm. The same DirectFile executor
+consumes all remaining spans. Both retain 2 GiB of payload and require
+8 GiB of available host headroom before starting a replay.
+
+Build a fresh `dflash2-prefill-ple-ranked2-replay-v1` helper with the
+earlier GCC 13 recipe. Use `ple_resident_census.py prepare-ranked` with
+the original slot-wait receipt and exact build record, then commit the
+record-list SHA-256, frozen workloads and frontend input signatures.
+Run `replay-ranked` with that prepared commit, in contiguous, ranked,
+ranked, contiguous order using independent processes and the same
+150-second deadline per child. Match initial file-page state and require
+all 524,288 anonymous pages to remain resident. Check the real preparation
+submission count and complete ordered coverage against the frozen plan.
+Every arm must produce packed digest `691dbab03405eee0`.
+
+Compare both paired first-chunk and full-gather clocks, with preparation
+both excluded and charged. Require a gain in both pairs in the claimed
+scope. Preserve the full clocks, usage and ZFS counter deltas, including
+any variation. A repeated prepared gain can select a resident-path follow-up.
+A startup-inclusive gain over the contiguous arm still needs a matched
+uncached DirectFile comparison. The primary Arc build stays reserved for
+model work outside this host experiment.
 
 Compare DirectFile workers in the order 16, 32, 32, 16 in separate Linux
 processes. Use the full recovered plan through the native record executor
