@@ -11744,6 +11744,47 @@ extents, with all three intended kernel identities on native modules.
 Both passing owners exit normally with quiet validation and no fresh Xe
 faults. Advance to the pinned clean model comparison.
 
+The three isolated-AOT pairs complete all 12 fresh 118,785-token requests.
+All six owners close normally, the seed inventory is unchanged, the final
+model asset hashes match, and the driver logs record zero fresh Xe faults.
+The rates below are JIT and AOT, in that order.
+
+| Process order | First PP (tok/s) | Subsequent PP (tok/s) | Launch to first output (s) |
+| --- | ---: | ---: | ---: |
+| JIT, AOT | 956.8 / 978.9 | 1029.7 / 1017.6 | 176.581 / 175.922 |
+| AOT, JIT | 916.8 / 964.0 | 1028.7 / 1028.2 | 185.667 / 185.545 |
+| JIT, AOT | 962.6 / 994.1 | 1019.4 / 1027.1 | 174.466 / 179.422 |
+
+First prefill time falls 2.801, 6.350 and 3.911 s, with a paired geometric
+mean ratio of 0.965516. First client TTFT falls in all three pairs with a
+ratio of 0.965335. The subsequent time ratio is 1.001592 and meets its
+preservation gate. All six subsequent rates exceed 1,000 tok/s. The
+fastest first request needs another 0.708 s to reach 1,000 tok/s. Launch
+to output gains 0.659 and 0.122 s, then loses 4.956 s. Its ratio of
+1.007900 fails the prospective gain criterion. Preserve that outcome and
+the open context, RESTORE and sustained DFlash2 gates.
+
+Break down the launch clock using the committed begin marker and the two
+matched client request intervals saved by `bench.sh`. The following
+AOT-minus-JIT differences are in seconds. The third column covers the
+interval between the end of warm-up and the first long request.
+
+| Pair | Launch to warm-up start | Warm-up request | Warm-up end to long request | First long TTFT |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | +3.007 | -0.603 | -0.168 | -2.896 |
+| 2 | -0.101 | +7.035 | -0.708 | -6.348 |
+| 3 | +9.013 | -0.156 | +0.006 | -3.908 |
+
+[`wait_ready`](../tools/strata_bench.py) sleeps three seconds between
+unsuccessful health checks. The first column includes that detection delay.
+The saved clocks do not locate server-ready publication. Diagnose startup
+with the existing owned, passive `read_ready` marker observer and the
+same short warm-up on both binaries. Bound readiness separately from
+client admission and warm-up. The follow-up diagnoses this failed gate and
+keeps the original clean model comparison decision. Keep the two comparison
+builds and primary fallback through that named startup check. Review which
+generation to retain when the startup check closes.
+
 The raw captures below were retired after confirming their closed receipts
 and inventory digests. The two passing `record.json` files remain until the
 model comparison closes. The failed suffix receipt is recoverable from
