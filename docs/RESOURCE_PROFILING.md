@@ -3855,6 +3855,37 @@ The sorted file inventory SHA-256 is
 The root receipt remains at SHA-256
 `c9d0625094a802a91ed21b158a682f60fad8954ee8c706f33b485452c1e4136b`.
 
+### Resident decode Gate/Up launch grid
+
+For the IQ2_S/IQ4_NL width-four resident shape, the Gate/Up SPMD kernel
+launches one 128-item workgroup for each of 1,280 output rows and each of
+40 group slots. The device count exits unused workgroups after launch.
+The ESIMD Gate/Up shortcut rejects entry capacities above 16. The earlier
+zero-row epilogue control takes about 3.0–3.2 ms for 48 completed graph
+calls even with no routed expert arithmetic. The clock covers the complete
+fixture, including Down, and does not attribute time to individual kernels.
+
+The isolated source at `0cf646c97` adds a resident-decode-only Gate/Up
+entry with grids of 2, 4 and 8 groups. Each workgroup traverses its assigned
+expert groups in strides, preserving the per-expert reduction order and
+the local-memory barrier before reuse. The corresponding Gate/Up launch
+counts are 2,560, 5,120 and 10,240 workgroups. The IQ3_S pack has 15 of its
+48 layers in this exact format pair. Keep the original dispatcher selected
+while checking the component on the recovered primary build.
+
+First check the new entry in 54 eager and 21 graph parity comparisons.
+Compare all live scratch bytes, Down outputs and allocation canaries,
+including empty and sparse plans, mixed group sizes and 39/40 groups.
+The replay cases change the published plan within a single capture.
+For each grid, measure three independent processes against the original
+40-slot launch at 0, 1, 2, 3, 4, 5 and 10 rows. Use the same 48 layer
+addresses, five alternating pairs per shape and an equal repeat count
+within each pair. Require at least 10 ms per batch and at most 1% idle
+timer overhead. To advance a fixed grid, require a lower median for each
+0–5-row shape and preservation at 10 in every process. Preserve each
+grid's outcome. Actual dispatch coverage, larger-shape throughput,
+graph startup cost and model performance need their own checks.
+
 ### Decode worker instrumentation on the a347 build
 
 The current a347 engine, built from `221e95e9ad890383deb418d0a865ee32c99168b6`,
