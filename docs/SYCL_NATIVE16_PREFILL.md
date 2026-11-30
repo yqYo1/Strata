@@ -11955,6 +11955,40 @@ campaign recovers those historical controller bytes and the exact native
 projection from Git. It separately verifies the live compiled inputs,
 runtime, measured executable and pinned current measurement sources.
 The new campaign retains the same workloads and performance decision rules.
+
+The restarted comparison closes at `69356832f`. All six processes exit
+normally with verified model assets, closed ownership and no fresh Xe
+fault. All three pairs match prefill work for both requests. Median
+initial code prefill improves from 912.3 to 966.6 tok/s and client TTFT
+from 107.039 to 101.031 s. Individual prefill savings are 5.927, 5.986
+and 7.156 s. Subsequent prose prefill medians are 1,010.3 and 1,010.7
+tok/s, with client TTFT of 95.519 and 95.442 s.
+
+The preregistered decode-preservation decision fails for both requests.
+Code matches work in all pairs, and the AOT/control decode rate ratios
+are 1.0024, 1.0168 and 0.8454, with geometric mean 0.9516. The last
+code pair drops from 11.62 to 9.82 tok/s. The last prose pair generates
+8,889 and 8,618 tokens with different draft and expert work. Its
+throughput belongs in the workload record, but it does not qualify
+matched decode latency. The candidate has no default adoption.
+Preserve the separate 126,977-token AOT prefill result and the qualified
+primary reference. For new phase-specific evidence, hold the verifier
+and decode placement fixed and check the prefill handoff and sustained
+decode under a new committed comparison plan. Weak-draft and
+agent-session evidence remains open. Run the prepared CPU contention
+replay independently to assess shared-memory sensitivity.
+
+Retired the raw `{host,0,1,2}` directories on both V2 arms under the
+measurement lock. The sealed records match the compact Git evidence and
+confirm the six owners are closed. The inventories below hash the sorted
+relative paths, byte counts and file hashes. Keep each sealed `record.json`
+through recovery and retirement of the measured builds.
+
+| State directory | Files retired | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-seeded-qsa-127k-continuation-control-v2` | 220 | 45,419,866 | `61813809aca5b3bbb623ce171876378dc5b166d5c5b89291790d4c1e8b507d60` |
+| `dflash2-seeded-qsa-127k-continuation-aot-v2` | 220 | 45,417,329 | `dc5f3332b680cb61bf834176a1138d0bc8c520c8678a5f5ae89f24aa702841c8` |
+
 The stopped `dflash2-seeded-qsa-127k-continuation-{control,aot}-v1`
 directories have no remaining consumers. Retired both under the measurement
 lock after matching the closed control and unlaunched AOT records to Git.
