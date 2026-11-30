@@ -1830,6 +1830,7 @@ def main(argv=None) -> int:
         base = server_base(cfg.get("host"), port)
     red = redactor(key=key)
     started = False
+    startup_health_monotonic_ns = None
     try:
         if is_strata(base, key):
             say(f"Using the Strata server already running at {base}.")
@@ -1848,6 +1849,8 @@ def main(argv=None) -> int:
                 tail = log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-15:] if log_path.exists() else []
                 print("The server did not become ready. Last log lines:\n" + red("\n".join(tail)), file=sys.stderr)
                 return 1
+            if a.profile_request_gates:
+                startup_health_monotonic_ns = time.monotonic_ns()
         t0 = time.time()
         pre = collect_machine(base, key, cfg)
         parent = Path(a.out) if a.out else ROOT / "bench" / "results"
@@ -1929,6 +1932,8 @@ def main(argv=None) -> int:
                        "agent_files": [(n, hashlib.sha256(v.encode()).hexdigest()) for n, v in ([] if a.prefill_only else suite.agent_files())],
                        "agent_max_tokens": AGENT_THINK_MAX_TOKENS if a.think else AGENT_MAX_TOKENS},
                    "complete": terminal_error is None}
+            if startup_health_monotonic_ns is not None:
+                res["startup_health_monotonic_ns"] = startup_health_monotonic_ns
             if a.prefill_only:
                 res["qualified"]=False
             if terminal_error is not None:

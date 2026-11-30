@@ -11785,6 +11785,15 @@ keeps the original clean model comparison decision. Keep the two comparison
 builds and primary fallback through that named startup check. Review which
 generation to retain when the startup check closes.
 
+The [startup diagnostic](../bench/dflash2_seeded_qsa_startup.py) uses the
+same six-process order, both retained executables and independent copies
+of the measured cache seed. It verifies the original 74-token warm-up
+body and work counts. Two exact 1,286-token requests follow it to check
+the short route and owned shutdown. Measure launch to the server's flushed
+ready marker, marker to the first successful loaded health response, health
+response to warm-up start, and the warm-up itself. Keep the existing
+three-second polling and the original long-input speed decision.
+
 The raw captures below were retired after confirming their closed receipts
 and inventory digests. The two passing `record.json` files remain until the
 model comparison closes. The failed suffix receipt is recoverable from

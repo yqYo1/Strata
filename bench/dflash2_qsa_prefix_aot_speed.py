@@ -15,6 +15,7 @@ import dflash2_qsa_prefix_aot_fixture as checked
 
 wait, bank, basis, require = reference.wait, reference.bank, reference.basis, reference.require
 READ, RUNS = reference.READ, reference.RUNS
+MIN_PROMPT_MS = 10_000
 KEY = 'dflash2_qsa_prefix_aot_speed_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
@@ -228,6 +229,7 @@ def run(index):
 
     runner.shared.models = SimpleNamespace(model_pins=model_pins)
     runner.run(index, SimpleNamespace(ROOT=ROOT, ORDER=[(READ, HEADS)] * len(ORDER), RUNS=RUNS,
+        MIN_PROMPT_MS=MIN_PROMPT_MS,
         current=current, native_context=native_context, environment=environment, save=save,
         request_route=request_route, validate_model_text=validate, after_execution=after_execution,
         observe_lifetime=observe_lifetime, observe_gate=observe_gate, decision=decision))
