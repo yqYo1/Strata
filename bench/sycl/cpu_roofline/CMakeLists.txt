@@ -18,12 +18,19 @@ set(GGML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 add_subdirectory("${STRATA_GGML_DIR}/ggml" ggml EXCLUDE_FROM_ALL)
 set(CPU "${STRATA_ROOT}/src/kernels/cpu")
+set(CPU_POOL "${CPU}/pool.cpp")
+if(STRATA_CPU_REPLAY_SOURCE_OVERLAY)
+  set(CPU_POOL "${STRATA_CPU_REPLAY_SOURCE_OVERLAY}/src/kernels/cpu/pool.cpp")
+endif()
 # Compile the production sources; do not trust an unrecorded existing archive.
 add_library(expert_cpu STATIC
-  ${CPU}/expert.cpp ${CPU}/pool.cpp ${CPU}/expert_layout.cpp ${CPU}/q2_avx2.cpp
+  ${CPU}/expert.cpp ${CPU_POOL} ${CPU}/expert_layout.cpp ${CPU}/q2_avx2.cpp
   ${CPU}/native_expert.cpp ${CPU}/iq_avx512.cpp ${CPU}/iq_avx2.cpp
   ${CPU}/iq_single_avx2.cpp ${CPU}/iq2_pair_avx2.cpp ${CPU}/kq_avx2.cpp)
 target_include_directories(expert_cpu PUBLIC "${STRATA_ROOT}/include" PRIVATE "${STRATA_ROOT}/third_party/ggml")
+if(STRATA_CPU_REPLAY_SOURCE_OVERLAY)
+  target_include_directories(expert_cpu BEFORE PUBLIC "${STRATA_CPU_REPLAY_SOURCE_OVERLAY}/include")
+endif()
 target_compile_definitions(expert_cpu PUBLIC STRATA_NATIVE_EXPERTS=1 STRATA_CPU_SERVICE_PROFILE=1)
 option(STRATA_CPU_EXPERT_SCHEDULE_TEST "Build the by-expert decode scheduling replay" OFF)
 if(STRATA_CPU_EXPERT_SCHEDULE_TEST)

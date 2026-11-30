@@ -8163,6 +8163,25 @@ workload and check its overlap with GPU work in the model before choosing a
 worker setting. The scan bounds this read pattern only. Physical DRAM traffic,
 model-level overlap and the effect on sustained decode remain unmeasured.
 
+The next CPU attribution screen uses the existing fixed expert replay with
+`--contention`. Four pool workers and the caller stay on the same five
+physical cores. The sixth core is quiet, scans a 256 KiB cache-resident
+buffer, or scans a 128 MiB buffer using the same AVX2 code. The live CPU
+topology reports 512 KiB of L2 per core and 32 MiB of shared L3. The replay
+keeps the eight captured batches, exact model slices, seeded activations and
+the measured AOT CPU source and selectors. Recover the pool translation
+unit and differing headers from the measured JIT base, which the ordered-exp
+AOT overlay leaves intact. Check the compiler inputs to confirm the archive
+files are used. Each process scores five batches
+of 80 complete passes. Compare five ordered blocks of all three conditions.
+Record whole-pass and gate/up latency separately and check serial outputs,
+guards, affinity, contender activity and timing eligibility. The planned
+screen tests sensitivity to a larger competing memory footprint. Fixed work
+with seeded activations supports this component comparison, and live
+activations, observed GPU overlap and physical RAM traffic remain separate
+questions. Build and run it at a serialized boundary after the active 96K
+comparison. [Replay controller](../bench/sycl/cpu_roofline/fixed_replay.py).
+
 The fixed-work comparison planned at `d8fd00bf4` exercises the production
 IQ3_S single-token gate/up entry with five workers and a reserved caller.
 Of the 81 IQ3_S single-token expert jobs, the current pool partition leaves
@@ -11926,6 +11945,58 @@ The two images receive the same early PLE switch and the route check
 requires that the AOT image actually consumes the early rows. Check output
 and expert-work counts when interpreting decode preservation. Agent-session
 and weak-acceptance workloads remain separate qualification steps.
+
+The first baseline process finished both 96K requests and exited normally.
+It observed 912.9/1,018.0 tok/s prefill and 14.94/10.65 tok/s decode for
+code/prose. The postcheck rejected the process when historical build
+recovery compared its broad `bench/sycl` controller list with a current
+CPU replay edit. Preserve the failed evidence at `f37169c1c`. The new
+campaign recovers those historical controller bytes and the exact native
+projection from Git. It separately verifies the live compiled inputs,
+runtime, measured executable and pinned current measurement sources.
+The new campaign retains the same workloads and performance decision rules.
+
+The restarted comparison closes at `69356832f`. All six processes exit
+normally with verified model assets, closed ownership and no fresh Xe
+fault. All three pairs match prefill work for both requests. Median
+initial code prefill improves from 912.3 to 966.6 tok/s and client TTFT
+from 107.039 to 101.031 s. Individual prefill savings are 5.927, 5.986
+and 7.156 s. Subsequent prose prefill medians are 1,010.3 and 1,010.7
+tok/s, with client TTFT of 95.519 and 95.442 s.
+
+The preregistered decode-preservation decision fails for both requests.
+Code matches work in all pairs, and the AOT/control decode rate ratios
+are 1.0024, 1.0168 and 0.8454, with geometric mean 0.9516. The last
+code pair drops from 11.62 to 9.82 tok/s. The last prose pair generates
+8,889 and 8,618 tokens with different draft and expert work. Its
+throughput belongs in the workload record, but it does not qualify
+matched decode latency. The candidate has no default adoption.
+Preserve the separate 126,977-token AOT prefill result and the qualified
+primary reference. For new phase-specific evidence, hold the verifier
+and decode placement fixed and check the prefill handoff and sustained
+decode under a new committed comparison plan. Weak-draft and
+agent-session evidence remains open. Run the prepared CPU contention
+replay independently to assess shared-memory sensitivity.
+
+Retired the raw `{host,0,1,2}` directories on both V2 arms under the
+measurement lock. The sealed records match the compact Git evidence and
+confirm the six owners are closed. The inventories below hash the sorted
+relative paths, byte counts and file hashes. Keep each sealed `record.json`
+through recovery and retirement of the measured builds.
+
+| State directory | Files retired | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-seeded-qsa-127k-continuation-control-v2` | 220 | 45,419,866 | `61813809aca5b3bbb623ce171876378dc5b166d5c5b89291790d4c1e8b507d60` |
+| `dflash2-seeded-qsa-127k-continuation-aot-v2` | 220 | 45,417,329 | `dc5f3332b680cb61bf834176a1138d0bc8c520c8678a5f5ae89f24aa702841c8` |
+
+The stopped `dflash2-seeded-qsa-127k-continuation-{control,aot}-v1`
+directories have no remaining consumers. Retired both under the measurement
+lock after matching the closed control and unlaunched AOT records to Git.
+The control inventory covers 81 files and 15,282,006 bytes and hashes to
+`91c764a744ed98d07ab0e0f168bc0f59559074309744574ae822aba17a4ea070`.
+The AOT inventory covers 11 files and 146,012 bytes and hashes to
+`a01ac77187c1554b7f8e6ae671e16422d55dace7442c8f775eb8d19c1c582314`.
+Both digests cover relative paths, sizes and file hashes.
 
 The raw `dflash2-seeded-qsa-127k-v1/{host,0,1,2,3,4,5}` captures have
 no remaining consumer. Retired them under the measurement lock after

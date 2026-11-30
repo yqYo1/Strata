@@ -60,6 +60,32 @@ LOCALITY_PROTOCOL = (
     'are separate questions, and the component does not qualify a model speedup.'
 )
 LOCALITY_MODE = False
+CONTENTION_MODE = False
+CONTENTION_PASSES = 80
+CONTENTION_REFERENCE = 'cfcfd400e5b774f63fb354e9e691be28c9e62aa6'
+CONTENTION_ENV = {'STRATA_IQ3_PAIR': '1', 'STRATA_IQ2_PAIR': '1',
+                  'STRATA_IQ_SINGLE_EXACT': '0', 'STRATA_CPU_SERVICE': '0'}
+CONTENTION_POOL = 'src/kernels/cpu/pool.cpp'
+CONTENTION_SPANS = {'quiet': 0, 'cached': 256 << 10, 'stream': 128 << 20}
+CONTENTION_BLOCKS = (
+    ('quiet', 'stream', 'cached'), ('cached', 'quiet', 'stream'), ('stream', 'cached', 'quiet'),
+    ('stream', 'quiet', 'cached'), ('cached', 'stream', 'quiet'),
+)
+CONTENTION_PROTOCOL = (
+    'Reuse all eight held-out routing batches, model weight slices and seeded native activations. '
+    'Bind the CPU source and expert selectors to the measured AOT build. '
+    'Keep four pool workers and a reserved caller pinned to the same five physical cores. '
+    'On the sixth physical core, compare no contender, 256 KiB of cached AVX2 reads and '
+    '128 MiB of AVX2 reads using the identical scan instructions. '
+    'Verify placement, checksums, guards and serial outputs. Measure five independent ordered '
+    'blocks of all three arms. Each process measures five batches of exactly 80 full passes. '
+    'Require the original one-second floor and at least 80 percent contender CPU coverage. '
+    'Report whole-pass and gate/up latency ratios within each block. Require stream latency '
+    'above cached and quiet in at least four blocks and both geometric means above one to '
+    'advance the footprint sensitivity hypothesis. Process CPU includes the contender. '
+    'The result is a fixed-work shared-memory sensitivity screen. Cache and TLB effects '
+    'remain possible. Physical RAM or PCIe bytes and model throughput require separate evidence.'
+)
 SCHEDULE_ARMS = ('split', 'by-expert')
 SCHEDULE_SHAPES = ((0, 0), (18, 2), (18, 4), (21, 2), (21, 4))
 SCHEDULE_MODE = False
@@ -95,6 +121,17 @@ def select_locality():
              for round_id, batches in enumerate(((4, 5), (5, 4), (4, 5)))
              for batch in batches
              for layout in (('rotate', 'hot') if round_id == 1 else ('hot', 'rotate'))]
+
+
+def select_contention():
+    global ROOT, BUILD, RESULT, PROTOCOL, CHECK_ORDER, ORDER, CONTENTION_MODE
+    CONTENTION_MODE = True
+    ROOT = B / 'cpu-fixed-expert-contention-v1'
+    BUILD = ROOT / 'build'
+    RESULT = recipe.RESULT.with_name('cpu-fixed-expert-contention-current.json')
+    PROTOCOL = CONTENTION_PROTOCOL
+    CHECK_ORDER = [(0, 4, arm) for arm in CONTENTION_SPANS]
+    ORDER = [(block, 4, arm) for block, arms in enumerate(CONTENTION_BLOCKS) for arm in arms]
 
 
 def select_schedule():
@@ -301,6 +338,14 @@ def weights(fixture):
     return dict(shards=identities, sha256=digest.hexdigest(), bytes=total)
 
 
+def contention_projection(source, revision):
+    changed = git(P, 'diff', '--name-only', source, revision, '--',
+                  'src/kernels/cpu', 'include', 'third_party/ggml').decode().splitlines()
+    need(all(name == CONTENTION_POOL or name.startswith('include/') for name in changed),
+         'the replay overlay must cover the actual CPU sources')
+    return {name: git(P, 'show', source + ':' + name) for name in sorted(set(changed) | {CONTENTION_POOL})}
+
+
 def prepare():
     need(not ROOT.exists() and not RESULT.exists(), 'one fresh replay plan')
     revision = git(P, 'rev-parse', 'HEAD').decode().strip()
@@ -325,6 +370,21 @@ def prepare():
                TMPDIR=str(ROOT / 'tmp'), XDG_CACHE_HOME=str(ROOT / 'cache'))
     if SCHEDULE_MODE:
         env['STRATA_IQ3_PAIR'] = '1'
+    if CONTENTION_MODE:
+        result_path = recipe.RESULT.relative_to(P).as_posix()
+        results = json.loads(git(P, 'show', CONTENTION_REFERENCE + ':' + result_path))
+        recorded = results['dflash2_seeded_qsa_127k_v1']
+        build = results['dflash2_seeded_qsa_ordered_aot_native_v1']
+        source = recorded['arms']['control']['native_source_commit']
+        need(recorded['decision']['request_advance'] and recorded['ownership_closed']
+             and build['native_base_commit'] == source
+             and build['binaries']['strata'] == recorded['arms']['aot']['binary']
+             and not any(name.startswith(('src/kernels/cpu/', 'include/', 'third_party/ggml/'))
+                         for name in build['projection']['overlays'])
+             and all(recorded['environment_template'][key] == value for key, value in CONTENTION_ENV.items()),
+             'the fixed contention replay must use the measured AOT CPU source and selectors')
+        projected = contention_projection(source, revision)
+        env.update(CONTENTION_ENV)
     allowed.update(recipe.host_inventory(env)['files'])
     tools = {str(Path(p).resolve()): sha(p) for p in
              (recipe.CC, recipe.CXX, '/usr/bin/cmake', '/usr/bin/ninja', '/usr/bin/ldd', sys.executable)}
@@ -359,6 +419,17 @@ def prepare():
                processes=[], active=False, ownership_closed=True, gpu_executed=False)
     if LOCALITY_MODE:
         row['observer_environment'] = dict(env, STRATA_CPU_SERVICE='1')
+    if CONTENTION_MODE:
+        overlay = ROOT / 'native-overlay'
+        for name, content in projected.items():
+            path = overlay / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+            row['generated_expected'][str(path)] = hashlib.sha256(content).hexdigest()
+        row['configure'].append('-DSTRATA_CPU_REPLAY_SOURCE_OVERLAY=' + str(overlay))
+        row['configure'].append('-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=OFF')
+        row['contention_reference'] = dict(record=CONTENTION_REFERENCE, pool_source=source,
+                                           native_source=build['native_source_commit'], selectors=CONTENTION_ENV)
     if SCHEDULE_MODE:
         row['configure'].append('-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=ON')
         row['schedule_shapes'] = [list(shape) for shape in scheduling_shapes(fixture)]
@@ -388,6 +459,18 @@ def load():
         need(row['environment']['STRATA_CPU_SERVICE'] == '0'
              and row['observer_environment'] == dict(row['environment'], STRATA_CPU_SERVICE='1'),
              'separate clean and observed worker envelopes required')
+    if CONTENTION_MODE:
+        overlay = ROOT / 'native-overlay'
+        projected = contention_projection(row['contention_reference']['pool_source'], row['source_commit'])
+        need(row['contention_reference']['record'] == CONTENTION_REFERENCE
+             and row['contention_reference']['selectors'] == CONTENTION_ENV
+             and row['configure'][-2] == '-DSTRATA_CPU_REPLAY_SOURCE_OVERLAY=' + str(overlay)
+             and row['configure'][-1] == '-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=OFF'
+             and all((overlay / name).read_bytes() == content and
+                     row['generated_expected'][str(overlay / name)] == hashlib.sha256(content).hexdigest()
+                     for name, content in projected.items())
+             and all(row['environment'][key] == value for key, value in CONTENTION_ENV.items()),
+             'measured AOT pool settings changed during the contention experiment')
     if SCHEDULE_MODE:
         need(row['environment']['STRATA_IQ3_PAIR'] == '1'
              and row['environment']['STRATA_IQ_SINGLE_EXACT'] == row['environment']['STRATA_CPU_SERVICE'] == '0'
@@ -573,6 +656,56 @@ def publication_summary(row, text):
     return dict(placement=placement, slices=expected, gpu_executed=False)
 
 
+def contention_summary(row, text, mode, cores, timed):
+    replay_lines, contender = [], []
+    for line in text.splitlines():
+        payload = json.loads(line)
+        if payload['kind'] == 'contender':
+            contender.append(payload)
+        else:
+            replay_lines.append(line)
+    activity, = contender
+    parsed = summaries(row, '\n'.join(replay_lines), 'pool', cores, timed)
+    physical_cpus = row['machine']['physical_cpus']
+    need(cores == 4 and len(set(physical_cpus[:6])) == 6 and activity['arm'] == mode
+         and activity['span_bytes'] == CONTENTION_SPANS[mode], 'wrong fixed-work contention arm')
+    wall, cpu = activity['wall_s'], activity['thread_cpu_s']
+    if mode == 'quiet':
+        need(activity['cpu'] == -1 and (activity['passes'], wall, cpu) == (0, 0, 0),
+             'quiet replay started a contender')
+    else:
+        need(activity['cpu'] == physical_cpus[5] and activity['passes'] > 0
+             and math.isfinite(wall) and math.isfinite(cpu) and wall > 0
+             and .8 * wall <= cpu <= wall + .005, 'contender did not cover a reserved physical core')
+    if timed:
+        samples = parsed['samples']
+        need(all(s['iterations'] == CONTENTION_PASSES and s['gu_s'] > 0 for s in samples),
+             'fixed contention pass count or gate/up clock changed')
+        if mode != 'quiet':
+            need(wall + .005 >= sum(s['wall_s'] for s in samples), 'contender did not cover the timed replay')
+        parsed['median_gu_s_per_pass'] = statistics.median(s['gu_s'] / s['iterations'] for s in samples)
+    return dict(parsed, mode=mode, contender=activity)
+
+
+def contention_result(measured):
+    need([(row['round'], row['cores'], row['mode']) for row in measured] == ORDER,
+         'incorrect independent contention block order')
+    pairs = []
+    for i, order in enumerate(CONTENTION_BLOCKS):
+        start = i * len(order)
+        rows = {row['mode']: row for row in measured[start:start + len(order)]}
+        pairs.append({f'{a}_over_{b}': dict(
+            replay=rows[a]['median_s_per_pass'] / rows[b]['median_s_per_pass'],
+            gate_up=rows[a]['median_gu_s_per_pass'] / rows[b]['median_gu_s_per_pass'])
+            for a, b in (('cached', 'quiet'), ('stream', 'quiet'), ('stream', 'cached'))})
+    means = {k: statistics.geometric_mean(pair[k]['replay'] for pair in pairs) for k in pairs[0]}
+    stream = ('stream_over_cached', 'stream_over_quiet')
+    consistent = sum(all(pair[key]['replay'] > 1 for key in stream) for pair in pairs)
+    return dict(pairs=pairs, replay_geomean=means, blocks_stream_slower=consistent,
+                footprint_sensitivity=consistent >= 4 and all(means[key] > 1 for key in stream),
+                hardware_saturation_qualified=False)
+
+
 def execute(stage):
     row = load()
     expected = dict(build='prepared', check='built', measure='checked')
@@ -604,7 +737,17 @@ def execute(stage):
             run('configure', row['configure'], build=True)
             run('compile', row['build'], build=True)
             run('deps', ['/usr/bin/ninja', '-C', str(BUILD), '-t', 'deps'])
-            row['build_evidence'] = recipe.build_check(row, scope, build_root=BUILD, required_units=REQUIRED)
+            required = REQUIRED
+            if CONTENTION_MODE:
+                overlay = ROOT / 'native-overlay'
+                required = tuple(str(overlay / name) if name == CONTENTION_POOL else name for name in REQUIRED)
+            row['build_evidence'] = recipe.build_check(row, scope, build_root=BUILD, required_units=required)
+            if CONTENTION_MODE:
+                dependencies = {str((BUILD / line.strip()).resolve()) for line in
+                                (scope / 'deps.stdout').read_text().splitlines() if line.startswith('    ') and line.strip()}
+                shadowed = {str(P / p.relative_to(overlay)) for p in overlay.rglob('*') if p.is_file()}
+                need(not dependencies & shadowed and str(overlay / 'include/strata/kernels/cpu/pool.hpp') in dependencies,
+                     'the compiler used live files in place of the sealed CPU source overlay')
             binary = BUILD / 'cpu_roofline'
             row['binary'] = dict(path=str(binary), bytes=binary.stat().st_size, sha256=sha(binary))
             _, out, _ = run('runtime', ['/usr/bin/ldd', str(binary)])
@@ -623,6 +766,8 @@ def execute(stage):
                 verify_binary(row)
                 if PUBLICATION_MODE:
                     args = ['replay-publication-check', str(ROOT / 'replay.txt')]
+                elif CONTENTION_MODE:
+                    args = ['replay-contention', str(ROOT / 'replay.txt'), mode, stage]
                 elif mode in LOCALITY_ARMS:
                     layout, batch = LOCALITY_ARMS[mode]
                     args = ['replay-locality', str(ROOT / 'replay.txt'), str(batch), layout, stage]
@@ -636,8 +781,13 @@ def execute(stage):
                     args = ['replay-scan', str(cores), str(row['fixture']['unique_bytes']), stage]
                 entry, out, err = run(f'case-{i}', [row['binary']['path'], *args], observe=LOCALITY_MODE and stage == 'check')
                 need(err.stat().st_size == 0, 'replay emitted stderr')
-                data = (publication_summary(row, out.read_text()) if PUBLICATION_MODE
-                        else summaries(row, out.read_text(), mode, cores, stage == 'measure'))
+                text = out.read_text()
+                if CONTENTION_MODE:
+                    data = contention_summary(row, text, mode, cores, stage == 'measure')
+                elif PUBLICATION_MODE:
+                    data = publication_summary(row, text)
+                else:
+                    data = summaries(row, text, mode, cores, stage == 'measure')
                 row['processes'].append(dict(round=round_id, **data, owner=recipe.receipt(entry)))
             need(weights(row['fixture']) == row['weights'], 'expert weight slices changed during replay')
             if stage == 'check':
@@ -651,6 +801,8 @@ def execute(stage):
                           for x in measured}) == len(ORDER), 'independent replay process count')
                 if LOCALITY_MODE:
                     row['locality_pairs'] = locality_pairs(measured)
+                elif CONTENTION_MODE:
+                    row['contention_result'] = contention_result(measured)
                 elif PREFIX_HELP_MODE:
                     row['prefix_help_result'] = prefix_help_result(measured)
                 elif HANDOFF_MODE:
@@ -669,7 +821,7 @@ def execute(stage):
     finally:
         row.update(active=bool(owner.active), ownership_closed=not owner.active and all(owned.closed(e) for e in owner.commands))
         save(row)
-    result = next((row[k] for k in ('locality_pairs', 'schedule_result', 'handoff_result', 'prefix_help_result',
+    result = next((row[k] for k in ('locality_pairs', 'contention_result', 'schedule_result', 'handoff_result', 'prefix_help_result',
                                     'medians_s_per_pass')
                    if k in row), {})
     print(row['stage'], result, flush=True)
@@ -759,6 +911,9 @@ if __name__ == '__main__':
     if sys.argv[1:2] == ['--locality']:
         sys.argv.pop(1)
         select_locality()
+    elif sys.argv[1:2] == ['--contention']:
+        sys.argv.pop(1)
+        select_contention()
     elif sys.argv[1:2] == ['--schedule']:
         sys.argv.pop(1)
         select_schedule()
