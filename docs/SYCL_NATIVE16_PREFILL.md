@@ -2434,8 +2434,11 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   and stage callbacks keep the ordinary route. The default keeps the
   original single sweep.
 
-  Project the one guard change onto the retained `968e71988` prefill
-  source and build its full caller closure before executing it. Verify
+  The [build controller](../bench/dflash2_prefill_sweep_build.py) verifies
+  the reversible one-file projection onto retained `968e71988`, pins
+  source and toolchain inputs, and rebuilds all retained targets. First
+  close the ongoing Gate/Up comparison and review the retained generation.
+  Verify
   actual 98,304/98,304/65,535-row dispatch for the physical fill, absolute
   tap positions and all five payloads, final state and slot, STOP between
   sweeps, and live RESTORE on the same build. Verify loan ownership at
