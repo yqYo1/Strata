@@ -3803,9 +3803,17 @@ existing known-good fallback. Run the explicit native grouped fixture's
 `--decode-swiglu-q81` case first with parameter validation. It requires
 bitwise match of packed bytes and guarded Down outputs across the seven
 actual model format pairs at zero, one, two, three, four, five and ten
-resident rows. After parity, measure completed graph replay at those
-same shapes. Validate actual resident capture, reuse and teardown before
-a production timing comparison. Build, device and timing results are open.
+resident rows. Commit `3f0e1a5c0` adds a 48-layer replay with distinct weight
+addresses for each layer, using IQ2_S Gate/Up and IQ4_NL Down at each of
+those row counts. It checks the packed bytes, guarded outputs, repeated
+candidate replay and teardown. Its three independent timing processes
+compare five pairs of completed replays per row count. Both arms use the
+same repeat count. Each eligible batch must reach 10 ms, with measured
+timer overhead at most 1%. The three fixture source preimages match the
+retained primary build, so the first comparison can use its recovered
+source and build recipe with only the header, kernel and fixture changed.
+Validate actual resident capture and dispatch separately before comparing
+model throughput. Build, device and timing results are open.
 
 ### Decode worker instrumentation on the a347 build
 
