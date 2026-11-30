@@ -12048,10 +12048,18 @@ relative paths, byte counts and file hashes. Keep each sealed `record.json`
 through recovery and retirement of the measured builds.
 
 The retained primary image is `dflash2-primary-prefill-native-v1`.
-The seeded JIT and ordered-exp AOT build directories are still present.
-Recheck their exact source projections, compiler/link inputs, recipes and
-remaining fixture consumers at the next serialized retirement check. Use
-the sealed 127K, physical-context and RESTORE receipts for that audit.
+Retired the closed seeded JIT and ordered-exp AOT comparison builds under
+the measurement lock. The retirement check recovers 1,328 and 1,329
+project inputs from Git and verifies the
+relocated JIT recipe, isolated AOT flags, 1,479 and 1,480 compiler inputs,
+30 link inputs per image and final executable identities. The physical
+context and RESTORE proofs bind the measured AOT image. Keep the sealed
+build receipts for reconstruction.
+
+| Build state directory | Paths retired | Files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-seeded-prefill-reference-native-v1` | `build,cache,owned,ownership.json,source,tmp` | 1524 | 223,874,739 | `86f07194e20ef3900a4aebef51835db1803b49dfce95348ef29a3c2b0ac2f2ff` |
+| `dflash2-seeded-qsa-ordered-aot-native-v1` | `build,cache,owned,ownership.json,source,tmp` | 1530 | 227,025,409 | `113fe1eaa9f136c992cf6352540e0bd89ffba162e7fb6947e7b9591352dff37e` |
 
 | State directory | Files retired | Bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
