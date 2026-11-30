@@ -854948,9 +854948,9 @@
     "admission_sha256": "7c89bd269ccd808a68dd94f5ceab59d95196688f5dd193c9ae1b042ee8e67ef8",
     "candidate_physical_sha256": "a1e6758e0052651824245610d42c3180b4bc7ef47508de600e1b216b5616bd02",
     "candidate_live_restore_sha256": "fd62f666142d5af3f425e5a0fe3adb5aa602f9403c83ee9ad6cdaadec83cda3e",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "aee2ba34ef4cfda2a9cea357a7cc50c86a60d857",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -855190,6 +855190,16 @@
       "selection": "Match prefill and decode work on all six turns. Require reused tokens on all follow-ups. Compare follow-up TTFT and TG using the existing agent reader and report prompt time and TTFT independently for every turn. Preserve agent prefill time, follow-up TTFT and follow-up TG at paired geometric means.",
       "stop": "Stop on a changed input, incomplete session, excluded timing, runtime error, new Xe fault or unclosed owner. Retain all completed samples. Weak draft and adoption are separate."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 841,
       "sha256": "453926ae0128dd0b0fb446d7bacb9a6e1a00fbc58e1b263b1427e0fa537b4d99"
