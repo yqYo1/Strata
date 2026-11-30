@@ -43350,5 +43350,31 @@
       "accelerator-pipeline-first-use-practices-20261130"
     ],
     "consumer": "Retrieve the relevant section after a matched startup measurement separates device reads from copy and allocation time, or review retention at the next library pruning."
+  },
+  "zen3-counter-free-expert-service-20261130": {
+    "stage": "native_reviewed",
+    "classification": "decision_support",
+    "schedulable_now": false,
+    "question": "Distinguish CPU expert-service limits with fixed-work comparisons on the Ryzen 5 5600X.",
+    "source_revision": "7eae7f7bb7cc636afa113698d2615a7ec3313e55",
+    "native_revision": "96832af6f7119631a78e16f066129860faf0a619",
+    "model": "gpt-6-luna",
+    "reasoning": "medium",
+    "dispatch": "ctx_32c04c5c17fd",
+    "ownership_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-counter-free-expert-service-20261130/report.md",
+    "report_sha256": "00f6465c3995a3ef27670dee0145f1c8f5abd030fd97305e636489c4624a78a5",
+    "report_bytes": 11059,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-counter-free-expert-service-20261130-review/native-review.md",
+    "review_sha256": "289f3edb11b60241597e40540a70b1a92018eae9f9cacc0120f60737efc45524",
+    "reviewer": "native Codex gpt-6-luna max",
+    "finding": "An expert and stream plateau at the same worker count is insufficient evidence. Follow with same-kernel capacity controls and independent bandwidth and compute contenders. Physical RAM bytes, accelerator share and PCIe traffic remain unknown.",
+    "previous_scopes": [
+      "zen3-dflash2-ram-attribution-20261125",
+      "zen3-5600x-memory-counter-sources-20261125",
+      "zen3-kv-ram-traffic-observability-20261129"
+    ],
+    "consumer": "Compare no contender, a beyond-LLC stream and cache-resident compute in at least five randomized paired blocks at fixed physical-core placement and worker count.",
+    "prerequisite": "Validate held-out code and prose replay against fixed expert IDs, activations, verifier width, layer and job counts, and outputs. Check clocks and GPU activity before attribution."
   }
 }
