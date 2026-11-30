@@ -1,5 +1,5 @@
 {
-  "stage": "built",
+  "stage": "checked",
   "source_commit": "aabb59bd57ef0069ca220249ac9a2d784d6dbe76",
   "machine": {
     "boot_id": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
@@ -322,7 +322,146 @@
     "file": 67108864,
     "total": 402653184
   },
-  "processes": [],
+  "processes": [
+    {
+      "round": 0,
+      "mode": "quiet",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "owner": {
+        "pid": 3714358,
+        "direct_identity": {
+          "pid": 3714358,
+          "state": "R",
+          "ppid": 3713901,
+          "pgid": 3714358,
+          "sid": 3714358,
+          "start_ticks": 439688433,
+          "rss_bytes": 286720
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 4.803843836300075,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 386695168
+      }
+    },
+    {
+      "round": 0,
+      "mode": "cached",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "cached",
+        "cpu": 5,
+        "span_bytes": 262144,
+        "passes": 40788,
+        "wall_s": 0.093863884,
+        "thread_cpu_s": 0.082188
+      },
+      "owner": {
+        "pid": 3714519,
+        "direct_identity": {
+          "pid": 3714519,
+          "state": "R",
+          "ppid": 3713901,
+          "pgid": 3714519,
+          "sid": 3714519,
+          "start_ticks": 439688970,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.636746817268431,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387551232
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 11,
+        "wall_s": 0.063672641,
+        "thread_cpu_s": 0.0532
+      },
+      "owner": {
+        "pid": 3714672,
+        "direct_identity": {
+          "pid": 3714672,
+          "state": "R",
+          "ppid": 3713901,
+          "pgid": 3714672,
+          "sid": 3714672,
+          "start_ticks": 439689406,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.982961527071893,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521625600
+      }
+    }
+  ],
   "active": false,
   "ownership_closed": true,
   "gpu_executed": false,
