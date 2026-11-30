@@ -12094,15 +12094,39 @@ relocated JIT recipe, isolated AOT flags, 1,479 and 1,480 compiler inputs,
 context and RESTORE proofs bind the measured AOT image. Keep the sealed
 build receipts for reconstruction.
 
-Reproduce the seeded JIT and isolated AOT recipes in private build directories
-for one paired 96K comparison. Check both source manifests against Git, accept
-only the existing ordered-exp prefill overlay and require the relocated
-compiler records, linked inputs and all measured executable bytes to match.
-Keep the validated primary fallback while holding these two comparison arms.
-Retire the two temporary generations at the first failed gate or after the
-matched sustained-decode decision. The
-[build controller](../bench/dflash2_seeded_qsa_pair_build.py) prepares and
-records each stage separately.
+The [build controller](../bench/dflash2_seeded_qsa_pair_build.py) reproduces the
+seeded JIT and isolated B570 AOT images byte-for-byte. The
+[isolated 96K comparison](../bench/dflash2_seeded_qsa_pair_continuation.py)
+closes three independent process pairs with the same early PLE schedule,
+private NEO cache seed, decode placement and thinking-enabled workloads.
+All six processes close normally with no fresh Xe fault. Each pair matches
+request and output counts, draft counts, prefill route, and decode expert work.
+
+| Workload | Output tokens | Prefill JIT / AOT (tok/s) | Client TTFT JIT / AOT (s) | Decode JIT / AOT (tok/s) |
+| --- | ---: | ---: | ---: | ---: |
+| 96,204 input, first long code request | 3,195 | 939.3 / 979.8 | 103.857 / 99.717 | 14.894 / 14.981 |
+| 96,274 input, subsequent prose request | 8,618 | 1,012.3 / 1,012.5 | 95.321 / 95.270 | 10.690 / 10.722 |
+
+The table gives three-process medians. First-code prefill saves 4.164,
+4.309 and 9.690 seconds. AOT's range is 978.9–980.5 tok/s, and the
+third JIT process records 891.0 tok/s. Subsequent prose speed is similar
+in the aggregate, with mixed paired prefill results. The decode ratios
+have geometric means of 1.00294 for code and 1.01530 for prose. Both pass
+the predeclared decode-preservation gate against the matched JIT image.
+Draft acceptance is 96.7% for code and 70.8% for prose. The weak case
+requires at most 40%. The earlier failed sustained comparison remains
+recorded. The retained production reference has separate 96K medians
+of 16.286 and 11.574 decode tok/s at `9261c4b44`.
+
+Keep the validated primary image and the two sealed comparison builds for
+the next pinned agent-session comparison. Check the same serving entrypoint,
+actual prefix reuse, and per-turn prefill, TTFT and decode. Review the
+comparison builds for retirement at that decision. Qualify a weak-draft
+workload on the retained reference, then compare the candidate with the
+production decode path before any default change. Preserve the exact
+physical-context and RESTORE evidence above. The isolated screen leaves
+the candidate opt-in and the 70 tok/s decode target open. The compact
+decision is `dflash2_seeded_qsa_pair_continuation_v1`.
 
 | Build state directory | Paths retired | Files | Bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |

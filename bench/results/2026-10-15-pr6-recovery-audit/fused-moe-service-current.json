@@ -838240,5 +838240,121 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_seeded_qsa_pair_continuation_v1": {
+    "plan": {
+      "order": [
+        "control",
+        "aot",
+        "aot",
+        "control",
+        "control",
+        "aot"
+      ],
+      "input_case": "split-v1-96k",
+      "scope": "Three counterbalanced process pairs on reproduced seeded JIT and isolated B570 AOT images. The same early PLE implementation and private NEO seed are used on both arms.",
+      "route": "Keep the selected KV stage retention, direct attention store, BF16 all-GPU residuals, 8192-row chunks, demand uploads and private 32-slot bank. Preserve decode placement and DFlash2 spec4/confidence0.6. Check actual route and request extent, including a ragged tail. Require one early PLE consumption for each actual long request in both arms.",
+      "evidence": "Require both exact count-preflight bodies and their fresh native read extents. Require a visible answer, >=1024 actual native outputs, quiet validation and normal owner closure. Separate first and subsequent long-request scope, report observed draft classes and all TG samples. This checks the long-route handoff. The standard agent and independent performance comparisons have separate plans.",
+      "stop": "Stop on source, workload, route, ownership, validation or fault failure. Keep all closed samples. Require the original bytes of both images and all same-build fixtures.",
+      "decision": "Record every PP-time, TTFT and TG ratio by workload. Decode preservation requires equal fresh prefill work, equal decode work counts and geometric-mean AOT/control TG >= 1 for each workload. Track observed draft classes independently. Different generation work may still describe workload throughput. Agent sessions and any missing draft class need separate evidence.",
+      "prior_sustained": "69356832fa1f65aa32f9ef3bc32926e5bda73692",
+      "isolated_speed": "cfcfd400e5b774f63fb354e9e691be28c9e62aa6"
+    },
+    "candidate": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-pair-native-aot-v1/build/strata",
+      "sha256": "0d2360c7ba70533ce4f5f12ac841c285a59685982134d234de9e9e0ea484c79c",
+      "bytes": 26855728
+    },
+    "evidence": {
+      "control": {
+        "key": "dflash2_seeded_qsa_pair_continuation_control_v1",
+        "sha256": "4a6b4cc7bdf13167c4e5f7c0866dda99f02b2c8f263e4e7a1ec7b3ce13109176"
+      },
+      "aot": {
+        "key": "dflash2_seeded_qsa_pair_continuation_aot_v1",
+        "sha256": "74bef3272062a99c5715c7ae3369908f71a35bf20e238f8af25b292a35598809"
+      }
+    },
+    "decision": {
+      "workloads": {
+        "regular-code": {
+          "pairs": [
+            {
+              "prefill_time_ratio": 0.9593228651709543,
+              "client_ttft_ratio": 0.9601374967503394,
+              "decode_rate_ratio": 0.9982107614820445,
+              "matched_prefill": true,
+              "matched_decode": true
+            },
+            {
+              "prefill_time_ratio": 0.9579287741527323,
+              "client_ttft_ratio": 0.9602166496405236,
+              "decode_rate_ratio": 1.0039010145632885,
+              "matched_prefill": true,
+              "matched_decode": true
+            },
+            {
+              "prefill_time_ratio": 0.9102551041199722,
+              "client_ttft_ratio": 0.9115326307329814,
+              "decode_rate_ratio": 1.006728569506123,
+              "matched_prefill": true,
+              "matched_decode": true
+            }
+          ],
+          "decode_rate_geomean": 1.0029405208530378,
+          "decode_preserved": true
+        },
+        "varied-prose": {
+          "pairs": [
+            {
+              "prefill_time_ratio": 1.007052715992065,
+              "client_ttft_ratio": 1.0079493766846361,
+              "decode_rate_ratio": 1.003591894192928,
+              "matched_prefill": true,
+              "matched_decode": true
+            },
+            {
+              "prefill_time_ratio": 0.9954542586750789,
+              "client_ttft_ratio": 0.9951007647842554,
+              "decode_rate_ratio": 1.0418542622015736,
+              "matched_prefill": true,
+              "matched_decode": true
+            },
+            {
+              "prefill_time_ratio": 0.9994250535793305,
+              "client_ttft_ratio": 0.9993496412537238,
+              "decode_rate_ratio": 1.0009664717175761,
+              "matched_prefill": true,
+              "matched_decode": true
+            }
+          ],
+          "decode_rate_geomean": 1.0153003816768043,
+          "decode_preserved": true
+        }
+      },
+      "decode_preserved": true,
+      "draft_classes": {
+        "control": {
+          "qualified": false,
+          "strong_case_confirmed": true,
+          "weak_case_confirmed": false,
+          "minimum_runs": 3,
+          "strong_min_acceptance": 0.6,
+          "weak_max_acceptance": 0.4,
+          "scope": "Observed draft agreement only; prompts do not guarantee an MTP regime or prove speedup."
+        },
+        "aot": {
+          "qualified": false,
+          "strong_case_confirmed": true,
+          "weak_case_confirmed": false,
+          "minimum_runs": 3,
+          "strong_min_acceptance": 0.6,
+          "weak_max_acceptance": 0.4,
+          "scope": "Observed draft agreement only; prompts do not guarantee an MTP regime or prove speedup."
+        }
+      },
+      "candidate_sustained_70": false,
+      "adopted": false
+    }
   }
 }
