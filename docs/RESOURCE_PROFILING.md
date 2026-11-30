@@ -1406,6 +1406,34 @@ six-thread 256 MiB checksum-read calibration reached 24.03 GB/s of requested
 payload. Expert and cache reuse, partial reads and the packed kernel's access
 pattern determine actual DRAM traffic.
 
+Splitting the same packed-weight visits by projection assigns
+1,748,634,496,000 logical bytes to Gate/Up and 1,207,766,476,800 to Down.
+Use the quantization block sizes for the 2,560×640 tensors and check the
+sum against each layer's packed blob size. At 70 tok/s, one full visit
+per job would require 29.77 GB/s for Gate/Up and 20.57 GB/s for Down.
+These are conditional logical byte rates from the same 4,111-output
+capture. They do not estimate actual cache reuse.
+
+With six fully available CPU cores, moving all Down work to the GPU
+would still leave 105.6 CPU ms per emitted token in Gate/Up and hidden
+quantization, or an optimistic CPU ceiling of about 56.8 tok/s on this
+workload. Removing Gate/Up instead would leave 50.8–50.9 CPU ms per token.
+If Down and hidden quantization stay fixed, at least 66.9% of the measured
+Gate/Up CPU time must go to leave CPU room for 70 tok/s. These bounds assume
+the same generated work, no extra CPU cost and perfect core availability.
+
+The 1,812,670 routed CPU entries give a single-boundary activation payload
+of `entries × 640 × bytes_per_value`. At 70 tok/s it is 39.5 MB/s for two
+bytes per value or 79.0 MB/s for four. At the independent 6.29 GB/s bulk
+copy rate, payload-only time would be 0.090 or 0.179 ms per emitted token.
+CPU Gate/Up with GPU Down sends that intermediate to the device and saves
+CPU Down service. GPU Gate/Up with CPU Down sends it to the host and saves
+CPU Gate/Up service. Neither estimate includes the dependent handoff,
+layout conversions, result return, GPU service or selection cost. Before
+any equal-VRAM comparison, measure the actual layer handoff and qualifying
+device format/width coverage. Increasing the CPU budget alone cannot
+remove the GPU dependency chain.
+
 In both worker observations, 1,154,781 jobs (79.64%) handle a single token.
 The three largest Gate/Up bins are single-token IQ3_XXS, IQ2_S and IQ3_S,
 each with IQ4_NL Down. Together their Gate/Up work is 40.31–40.32% of total
