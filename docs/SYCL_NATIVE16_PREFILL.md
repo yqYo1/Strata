@@ -15038,6 +15038,18 @@ including the scheduling packet's count, body, answer oracle and entry
 point. The native screen still needs to verify the live count and body,
 visible answer, output length and per-request draft counters on the model.
 
+The scheduling screen closes normally on retained source `968e71988`
+at `dflash2_scheduling_model_v1`. It reads 52,055 fresh tokens in mode 10
+and reports 632.9 tok/s for the first prefill. Client TTFT is 87.134 s.
+The answer-room request reads 64,361 fresh tokens with zero prefix reuse.
+Together the native intervals emit 13,675 tokens with thinking at
+16.101 tok/s and accept 9,914 of 10,219 offered drafts (97.02%).
+The schedule differs from the verified optimum. The case misses both
+the answer and weak-agreement gates. Retain the individual interval
+clocks and answer decision. The bounded sampled-prose controller remains
+a separate candidate for screening agreement with a realistic sampler
+and the same retained model.
+
 Retired the six numbered directories and `host` under state
 `dflash2-prefill-kv-stage-speed-v4` covering 430 files and 74709297 bytes.
 The inventory SHA-256 over relative paths, byte counts and file hashes is
