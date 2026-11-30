@@ -20,6 +20,7 @@
 #include <cuda_runtime.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -204,9 +205,12 @@ struct Setup {
         call(grid_groups, s);
         k::native_grouped_set_v1(false);
         ck(cudaStreamSynchronize(s), "sync");
-        std::vector<uint32_t> o(out_floats);
-        ck(cudaMemcpy(o.data(), out, o.size() * 4, cudaMemcpyDeviceToHost), "out");
-        return o;
+        return read_output();
+    }
+    std::vector<uint32_t> read_output() const {
+        std::vector<uint32_t> values(out_floats);
+        ck(cudaMemcpy(values.data(), out, values.size() * sizeof(uint32_t), cudaMemcpyDeviceToHost), "out");
+        return values;
     }
 #ifdef STRATA_ENABLE_SYCL
     std::vector<uint8_t> packed_activations() const {
@@ -305,19 +309,112 @@ struct Layers {
 };
 
 // the 48 calls of one variant captured in one graph
-cudaGraphExec_t make_graph(cudaStream_t s, Setup& S, const Layers& Ls, bool v1, int64_t gy) {
+cudaGraphExec_t make_graph(cudaStream_t s, Setup& S, const Layers& Ls, bool v1, int64_t gy,
+                          [[maybe_unused]] bool fuse_decode_swiglu = false) {
     k::native_grouped_set_v1(v1);
     cudaGraph_t g;
     cudaGraphExec_t ge;
     ck(cudaStreamBeginCapture(s, cudaStreamCaptureModeThreadLocal), "capture");
-    for (int l = 0; l < 48; ++l)
+    for (int l = 0; l < 48; ++l) {
+#ifdef STRATA_ENABLE_SYCL
+        if (fuse_decode_swiglu) {
+            k::native_expert_grouped_decode_swiglu_q81(S.L, Ls.ptr[l], S.start, S.n, S.dst, S.tok,
+                                                       S.cap, S.cap, S.xq, S.scr, S.out, s);
+            continue;
+        }
+#endif
         k::native_expert_grouped(S.L, Ls.ptr[l], S.start, S.n, S.dst, S.tok, S.cap, S.cap, S.xq, S.scr, S.out, s, gy);
+    }
     ck(cudaStreamEndCapture(s, &g), "capture");
     ck(cudaGraphInstantiate(&ge, g, 0), "instantiate");
     ck(cudaGraphDestroy(g), "graph");
     k::native_grouped_set_v1(false);
     return ge;
 }
+
+#ifdef STRATA_ENABLE_SYCL
+double completed_batch_ms(cudaStream_t stream, cudaGraphExec_t graph, int repeats) {
+    const auto start = std::chrono::steady_clock::now();
+    for (int i = 0; i < repeats; ++i) ck(cudaGraphLaunch(graph, stream), "replay group");
+    ck(cudaStreamSynchronize(stream), "wait for group replay");
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+}
+
+bool decode_swiglu_graph_parity(Setup& setup, cudaStream_t stream, cudaGraphExec_t reference,
+                                cudaGraphExec_t candidate, int hits) {
+    ck(cudaMemset(setup.out, 0xFF, setup.out_floats * sizeof(float)), "clear separate graph output");
+    ck(cudaMemset(setup.scr, 0xA5, setup.scr_bytes), "initialize separate graph scratch");
+    completed_batch_ms(stream, reference, 1);
+    const auto separate_output = setup.read_output();
+    const auto separate_packed = setup.packed_activations();
+    ck(cudaMemset(setup.out, 0xFF, setup.out_floats * sizeof(float)), "clear fused graph output");
+    ck(cudaMemset(setup.scr, 0x5A, setup.scr_bytes), "initialize fused graph scratch");
+    completed_batch_ms(stream, candidate, 2);
+    const auto written = std::count_if(separate_output.begin(), separate_output.end(), [](uint32_t bits) {
+        return bits != 0xFFFFFFFFu;
+    });
+    return written == hits * setup.L.n_embd && separate_output == setup.read_output() &&
+           separate_packed == setup.packed_activations();
+}
+
+bool time_decode_swiglu_graph(cudaStream_t stream, cudaGraphExec_t reference,
+                             cudaGraphExec_t candidate, int hits, int process) {
+    constexpr double minimum_ms = 10.0;
+    constexpr int max_replays = 128;
+    constexpr int measured_pairs = 5;
+    int repeats = 4;
+    const auto calibration_first = process == 1 ? candidate : reference;
+    const auto calibration_second = process == 1 ? reference : candidate;
+    completed_batch_ms(stream, calibration_first, 2);
+    completed_batch_ms(stream, calibration_second, 2);
+    for (; repeats <= max_replays; repeats *= 2) {
+        const double a = completed_batch_ms(stream, calibration_first, repeats);
+        const double b = completed_batch_ms(stream, calibration_second, repeats);
+        if (std::min(a, b) >= minimum_ms) break;
+    }
+    if (repeats > max_replays) {
+        std::fprintf(stderr, "decode SwiGLU/Q8_1 timing floor unavailable for %d resident rows\n", hits);
+        return false;
+    }
+    double overhead_ms = 0;
+    for (int i = 0; i < 7; ++i)
+        overhead_ms = std::max(overhead_ms, completed_batch_ms(stream, {}, 0));
+    for (int pair = 0; pair < measured_pairs; ++pair) {
+        const bool reference_first = (process + pair) % 2 == 0;
+        const double first = completed_batch_ms(stream, reference_first ? reference : candidate, repeats);
+        const double second = completed_batch_ms(stream, reference_first ? candidate : reference, repeats);
+        const double smaller = std::min(first, second);
+        const bool eligible = std::isfinite(first) && std::isfinite(second) &&
+                              smaller >= minimum_ms && overhead_ms <= smaller * 0.01;
+        std::printf("decode SwiGLU/Q8_1 timing: process=%d hits=%d pair=%d repeats=%d reference_first=%d "
+                    "separate_ms=%.6f fused_ms=%.6f overhead_ms=%.6f eligible=%d\n",
+                    process, hits, pair, repeats, int(reference_first), reference_first ? first : second,
+                    reference_first ? second : first, overhead_ms, int(eligible));
+        if (!eligible) return false;
+    }
+    return true;
+}
+
+bool check_decode_swiglu_graph(cudaStream_t stream, std::mt19937& rng, int process) {
+    Setup setup(22, 20, 2560, 640, 4, 10, 10, rng, stream);
+    for (const int hits : {0, 1, 2, 3, 4, 5, 10}) {
+        const int groups = setup.plan_sizes(std::vector<int>(hits, 1), 0, rng);
+        const Layers layers(setup, groups);
+        const bool fused_first = process == 1;
+        const auto first_graph = make_graph(stream, setup, layers, false, 0, fused_first);
+        const auto second_graph = make_graph(stream, setup, layers, false, 0, !fused_first);
+        const auto reference = fused_first ? second_graph : first_graph;
+        const auto candidate = fused_first ? first_graph : second_graph;
+        const bool passed = process < 0 ? decode_swiglu_graph_parity(setup, stream, reference, candidate, hits)
+                                        : time_decode_swiglu_graph(stream, reference, candidate, hits, process);
+        ck(cudaGraphExecDestroy(reference), "retire separate graph");
+        ck(cudaGraphExecDestroy(candidate), "retire fused graph");
+        if (!passed) return false;
+        if (process < 0) std::printf("decode SwiGLU/Q8_1 graph parity: hits=%d passed=1\n", hits);
+    }
+    return true;
+}
+#endif
 
 // one launch of the graph: microseconds per call
 float launch_us(cudaStream_t s, cudaGraphExec_t ge, cudaEvent_t e0, cudaEvent_t e1) {
@@ -384,6 +481,17 @@ int main(int argc, char** argv) {
     ck(cudaStreamCreate(&s), "stream");
     std::mt19937 rng(316);
 #ifdef STRATA_ENABLE_SYCL
+    if (argc >= 2 && std::string(argv[1]) == "--decode-swiglu-q81-graph") {
+        if (argc > 3 || (argc == 3 && (std::strlen(argv[2]) != 1 || argv[2][0] < '0' || argv[2][0] > '2'))) {
+            std::fprintf(stderr, "decode SwiGLU/Q8_1 graph expects no process index or one of 0, 1, 2\n");
+            ck(cudaStreamDestroy(s), "destroy stream");
+            return 2;
+        }
+        const int process = argc == 3 ? argv[2][0] - '0' : -1;
+        const bool passed = check_decode_swiglu_graph(s, rng, process);
+        ck(cudaStreamDestroy(s), "destroy stream");
+        return passed ? 0 : 1;
+    }
     if (argc == 2 && std::string(argv[1]) == "--decode-swiglu-q81") {
         for (int gu : {18, 21, 22, 23}) {
             check_decode_swiglu_q81(gu, 20, s, rng);
