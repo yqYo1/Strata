@@ -95,14 +95,16 @@ def retained_ordered_build():
                 and image['binary'] == record['binaries']['strata']
                 and all(p['binary'] == image['binary'] and p['native_source_commit'] == image['native_source_commit']
                         for p in row['processes'] if p['arm'] == arm), 'the measured build provenance differs')
-        for revision, fields in ((record['source_commit'], 'controller_sources'),
-                                 (record['native_source_commit'], 'source_files')):
-            files = record[fields]
-            recovered = dict(build.source.blobs(bank.P, revision, files))
-            require(bank.stage.hashed(recovered) == files, 'unrecoverable historical build input: ' + fields)
+        files = record['controller_sources']
+        recovered = dict(build.source.blobs(bank.P, record['source_commit'], files))
+        require(bank.stage.hashed(recovered) == files, 'unrecoverable historical build controllers')
         provenance[arm] = record
 
     native, jit = provenance['aot'], provenance['control']
+    jit_source = dict(build.source.blobs(bank.P, jit['native_source_commit'], jit['source_files']))
+    require(bank.stage.hashed(jit_source) == jit['source_files']
+            and bank.stage.hashed(build.projected(jit, native['source_commit'])) == native['source_files'],
+            'unrecoverable native source or ordered-exp overlay')
     primary_build = bank.previous.read(retained.PRIMARY.ROOT / 'record.json')
     actual = native['actual_inputs']
     require(native['base_build_sha256'] == speed['arms']['control']['native_build_sha256']
