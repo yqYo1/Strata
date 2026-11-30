@@ -11841,6 +11841,14 @@ decode preservation and adoption pending. Model and agent tests must
 check unrelated and repeated requests, the live prefix's exact admission
 and the measured effects on both phases.
 
+Retired the verified raw paths `dflash2-answer-room-replay-v1/{0,1,host}`
+under the measurement lock. The 148 files occupied 30,262,950 bytes.
+The sorted path, size and SHA-256 inventory is
+`a570fb7a05062270b19196ac79ec386bc3fcfc9865f5a4a0c4bfacf4c730481a`.
+Keep the sealed receipt SHA-256
+`b36e2cbf7dfce90bed6646bcc1f765f2e5361824e2278fd3303478248f15849b`
+and the pushed samples at `fd31eba84`.
+
 Retired the owned captures at
 `dflash2-qsa-prefix-aot-continuation-{control,aot}-v1/{0,1,2,host}` under the
 measurement lock after matching the closed sessions and sealed summaries
