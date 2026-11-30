@@ -4021,8 +4021,8 @@ existing paths. Both owners close normally with quiet parameter validation
 and no fresh Xe fault. See `dflash2_resident_gate_grid_admission_v1`.
 
 The closed short checks have no raw-output consumer after reconciliation
-against `25d5e48a0`. Retire `0` and `2` under
-`dflash2-resident-gate-grid-admission-v1`. The 92 files total 23,132,596 bytes
+against `25d5e48a0`. Retired `0` and `2` under
+`dflash2-resident-gate-grid-admission-v1`. The 92 files totaled 23,132,596 bytes
 with sorted inventory SHA-256
 `e6aed6c570f2240ea890642b21e2f8a71fa80c99f548df1aacc4f21ffcac1dda`.
 Keep `record.json` at SHA-256
