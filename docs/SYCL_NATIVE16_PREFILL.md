@@ -11794,6 +11794,24 @@ ready marker, marker to the first successful loaded health response, health
 response to warm-up start, and the warm-up itself. Keep the existing
 three-second polling and the original long-input speed decision.
 
+The first JIT-then-AOT pair closes both owners with the original warm-up
+work and matching short requests. Neither process records a fresh Xe fault.
+
+| Startup interval (s) | JIT | AOT |
+| --- | ---: | ---: |
+| Launch to ready publication | 46.280–46.365 | 40.956–41.042 |
+| Publication to successful health return | 2.093–2.178 | 1.436–1.522 |
+| Health return to warm-up start | 0.047 | 0.020 |
+| Warm-up | 6.793 | 6.772 |
+| Launch to warm-up end | 55.297 | 49.270 |
+
+The buffered expert loader reports 46.84 GiB at 1.30 and 1.53 GiB/s,
+respectively. The rounded totals imply about 5.4 s less elapsed loader
+time, close to the measured readiness difference of 5.24–5.41 s. The
+loader interval includes buffered reads and copying into the expert arena.
+Repeat in reverse order before attributing a startup difference to the
+native image or to a hardware resource.
+
 The raw captures below were retired after confirming their closed receipts
 and inventory digests. The two passing `record.json` files remain until the
 model comparison closes. The failed suffix receipt is recoverable from
