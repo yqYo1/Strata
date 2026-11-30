@@ -4058,8 +4058,8 @@ building the empty-resident variant. The default route remains stock.
 
 Reconciled the four native and client receipts with `f3dc50a9e` and checked
 terminal ownership. The next qualification consumes the exact build and the
-committed result. Retire `0`, `1`, `2`, `3` and `host` under
-`dflash2-resident-gate-grid-continuation-v1`, totaling 292 files and 60,387,275
+committed result. Retired `0`, `1`, `2`, `3` and `host` under
+`dflash2-resident-gate-grid-continuation-v1`. The 292 files totaled 60,387,275
 bytes with sorted inventory SHA-256
 `75043658e42cef03701e0175a3d1fce4b4fb12d0e4825ebdf510b144f7e43552`.
 Retain `record.json` at SHA-256
