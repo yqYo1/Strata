@@ -835221,7 +835221,7 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "complete": false,
     "passed": false,
@@ -835229,6 +835229,12 @@
     "arm": "aot",
     "scope": "Reproduce one of the two original seeded prefill images for matched long generation.",
     "retention": "Keep the qualified primary fallback and both exact reconstructed arms through the imminent matched DFlash2 comparison. Retire comparison arms at its failed gate or closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-pair-native-aot-v1/build/CMakeCache.txt": "e654256604d49659f7f6056ea9418af83c137c8ec488f28b2f1d457701f037e6",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-pair-native-aot-v1/build/build.ninja": "c466da3ecd01debca66dba05d5270b7c45f9694acea03de40b89621440d04ef2",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-pair-native-aot-v1/build/compile_commands.json": "4b84eaf3ed8f1e297d1e0684099ea43bb57bfa03e71081a7d61695378f8941e6",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-pair-native-aot-v1/build/CMakeFiles/rules.ninja": "faf16784e88383e6d0215f15d6cdb965c29150f2db04ba37c7d42e863652357f"
+    },
     "controller_sources": {
       "files": 534,
       "sha256": "0aa8ba1e19e1316739de11cf1783614ed121ef635381e5804f184b100098ae50"
