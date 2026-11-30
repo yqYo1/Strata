@@ -12094,6 +12094,16 @@ relocated JIT recipe, isolated AOT flags, 1,479 and 1,480 compiler inputs,
 context and RESTORE proofs bind the measured AOT image. Keep the sealed
 build receipts for reconstruction.
 
+Reproduce the seeded JIT and isolated AOT recipes in private build directories
+for one paired 96K comparison. Check both source manifests against Git, accept
+only the existing ordered-exp prefill overlay and require the relocated
+compiler records, linked inputs and all measured executable bytes to match.
+Keep the validated primary fallback while holding these two comparison arms.
+Retire the two temporary generations at the first failed gate or after the
+matched sustained-decode decision. The
+[build controller](../bench/dflash2_seeded_qsa_pair_build.py) prepares and
+records each stage separately.
+
 | Build state directory | Paths retired | Files | Bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |
 | `dflash2-seeded-prefill-reference-native-v1` | `build,cache,owned,ownership.json,source,tmp` | 1524 | 223,874,739 | `86f07194e20ef3900a4aebef51835db1803b49dfce95348ef29a3c2b0ac2f2ff` |
