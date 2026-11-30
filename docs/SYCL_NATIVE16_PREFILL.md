@@ -11843,44 +11843,37 @@ gate separately, with no sample selection by readiness. Advancing the
 request screen permits separate context, RESTORE, agent-session and
 sustained DFlash2 qualification.
 
-The first 126,977-token JIT process preserves the full mode-16 device
-route on both requests and exits normally with no fresh Xe faults. It
-records 971.6 tok/s and 130.895 s client TTFT first, then 1,033.8 tok/s
-and 123.030 s. The tighter admission leaves 65,645,568 bytes above the
-fixed allocation including reserve. The native first-use time exceeds
-the subsequent time by 7.858 s. The two distinct bodies request 38.779
-and 38.738 GB of expert-bank H2D copies respectively. The 40.576 MB
-increment would take about 6.3–6.4 ms at the independent bulk-copy rate
-of 6.292–6.485 GB/s. The requested-byte difference is small compared with
-the first-use gap. Effective transfer time and overlap remain unmeasured
-in this clean arm. The first request needs another 3.712 s of prefill
-reduction to reach 1,000 tok/s.
+The six-process 126,977-token comparison closes all 12 requests with
+zero reused tokens, matching model assets, all 126,976 batch rows in
+VRAM, checked drains and zero fresh Xe faults. Each request generates
+24 tokens with thinking enabled. Within each row the rates and times
+are JIT followed by AOT.
 
-The first AOT process passes the same work and ownership checks with zero
-fresh Xe faults. Its first and subsequent rates are 996.1 and 1,030.5 tok/s.
-First prefill saves 3.214 s and first client TTFT saves 3.219 s. Warm-up-end
-to first output falls from 132.990 to 129.797 s, and launch to first output
-falls from 183.326 to 182.099 s. Subsequent prefill takes 0.385 s longer
-(+0.31%). That first-use sample needs another 0.499 s to reach 1,000 tok/s.
-The first pair passes native execution and route checks. Finish both
-remaining pairs for the request-time and subsequent preservation decision.
+| Execution order | First prefill (tok/s) | Subsequent prefill (tok/s) | First client TTFT (s) | Launch to first output (s) |
+| --- | ---: | ---: | ---: | ---: |
+| JIT, AOT | 971.6 / 996.1 | 1033.8 / 1030.5 | 130.895 / 127.676 | 183.326 / 182.099 |
+| AOT, JIT | 965.2 / 1002.5 | 1030.4 / 1035.0 | 131.750 / 126.868 | 183.231 / 177.973 |
+| JIT, AOT | 970.8 / 1002.8 | 1036.3 / 1032.1 | 130.993 / 126.820 | 185.384 / 178.260 |
 
-The AOT arm run first in the reverse pair reaches 1,002.5 tok/s on its
-first fresh 126,977-token request, with 126.6605 s native prefill and
-126.868 s client TTFT. It is the first 1,000 tok/s first-use sample in this
-comparison, 0.317 s under the target time. The subsequent request gives
-1,035.0 tok/s. Both requests preserve the expected GPU route, and the
-process closes normally with no fresh Xe faults. Keep this independent
-sample and finish the remaining comparisons before deciding repeatability
-or qualifying the candidate.
+AOT's independent first-use median is 1,002.5 tok/s (996.1–1,002.8),
+with two of three first requests crossing 1,000 tok/s. JIT's median is
+970.8 tok/s (965.2–971.6). First prefill saves 3.214, 4.890 and 4.175 s.
+AOT/JIT paired time ratios have geometric means of 0.968759 for first
+prefill, 0.968819 for first client TTFT, 0.969140 from warm-up completion
+to first output and 0.975306 from launch through first output. The
+subsequent prompt and TTFT ratios are 1.000912 and 1.000903 and pass
+preservation. Both the ready-server request gate and the launch-inclusive
+gate pass for this workload. Keep the separate 118,785-token result.
 
-The reverse JIT arm closes cleanly at 965.2 tok/s first and 1,030.4 tok/s
-subsequently, with matching route and generation work. The corresponding
-AOT arm saves 4.890 s of first prefill and 4.882 s of first client TTFT.
-Warm-up end to first output saves 4.927 s and total launch to first output
-saves 5.258 s in this pair. Subsequent prefill saves 0.543 s, reversing
-the small loss in pair one. All four owners to date close with zero fresh
-Xe faults. Complete the last pair to apply the prospective gates.
+In the first JIT process, first and subsequent prefill differ by 7.858 s.
+The two distinct request bodies differ by 40.576 MB of requested
+expert-bank H2D traffic, about 6.3–6.4 ms at the independent bulk-copy
+rate. This estimate does not measure in-model transfer service or
+overlap. The 126,977-token benchmark measures first use and prefill.
+Advance the exact AOT image to host and device fixtures, the physical
+262,144-token fill, live RESTORE, sustained DFlash2 and agent-session
+checks. Keep the validated primary fallback and both measured images
+through the next checks. The candidate stays opt-in pending qualification.
 
 The closed diagnostic's `dflash2-seeded-qsa-startup-v1/{host,0,1,2,3,4,5}`
 captures were retired under the measurement lock. The next comparison reads the Git

@@ -827943,13 +827943,13 @@
     },
     "startup_evidence_sha256": "7fca2f95b5e7da35b51f01b94c00d685cad40795c95f6202676ab62a93874a04",
     "shape_evidence": "71ddd904661fbf61a04c70451843a4e6ae1d049c",
-    "stage": "running",
+    "stage": "closed",
     "source_commit": "cf3c6bdbeb9bf7431b61c4b7f2587d45873a0252",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -829128,6 +829128,192 @@
         "launch_to_first_output_s": 185.383770295,
         "warmup_end_to_first_output_s": 133.093870363,
         "cache_after_sha256": "3f446cfc40183ac3802da9824718be75bd17f712edcb401270d3232b53d28351"
+      },
+      {
+        "index": 5,
+        "read": 126977,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "kernel": "aot",
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/strata",
+          "sha256": "0d2360c7ba70533ce4f5f12ac841c285a59685982134d234de9e9e0ea484c79c",
+          "bytes": 26855728
+        },
+        "native_source_commit": "2a41321fa6c0ae4286c8df749870bd043ae3d1de",
+        "benchmark_launch_monotonic_ns": 4375360075758542,
+        "native_identity": {
+          "pid": 2952744,
+          "start_ticks": 437536190,
+          "sid": 2952680
+        },
+        "readiness": {
+          "server_pid": 2952687,
+          "server_start_ticks": 437536053,
+          "owner": 2952680,
+          "native": {
+            "pid": 2952744,
+            "start_ticks": 437536190,
+            "sid": 2952680
+          },
+          "lower_s": 41.60756968241185,
+          "upper_s": 41.6931682638824
+        },
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 2952744,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18998",
+              "jobs": "24423",
+              "source_H2D_bytes": "243793920",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "126976"
+            },
+            "uploads": {
+              "uploads": "18998",
+              "requested_H2D_bytes": "38779008000",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 737280,
+              "reused": 2211840
+            },
+            "fixed_bytes": 4171465728,
+            "free_bytes": 4320702464,
+            "direct_pieces": 768,
+            "native_request": [
+              126977,
+              0,
+              126977,
+              24,
+              14,
+              16
+            ],
+            "ple_early_reads": 1
+          },
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18976",
+              "jobs": "24386",
+              "source_H2D_bytes": "243793920",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "126976"
+            },
+            "uploads": {
+              "uploads": "18976",
+              "requested_H2D_bytes": "38738432000",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 737280,
+              "reused": 2211840
+            },
+            "fixed_bytes": 4171465728,
+            "free_bytes": 4238094336,
+            "direct_pieces": 768,
+            "native_request": [
+              126977,
+              0,
+              126977,
+              24,
+              15,
+              17
+            ],
+            "ple_early_reads": 1
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 126977,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 126617.0,
+            "prompt_tps": 1002.8,
+            "ttft_s": 126.82,
+            "total_s": 128.869,
+            "generated_tokens": 24,
+            "request_sha256": "b33d44ec0d233fcc2f52f013e20d16b14dc1b293dbe0ea83c76c00aa3b280306",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 126977,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 123022.8,
+            "prompt_tps": 1032.1,
+            "ttft_s": 123.223,
+            "total_s": 125.098,
+            "generated_tokens": 24,
+            "request_sha256": "f6a7bb0a58d20ae9c7c37f7e5e7c1a8c3853775e4b1bc1073144657d920c234f",
+            "drafts_offered": 17,
+            "drafts_accepted": 15,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 123022.8,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "aot",
+        "warmup_work": {
+          "request_sha256": "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+          "read_tokens": 74,
+          "reused_tokens": 0,
+          "generated_tokens": 24,
+          "drafts_offered": 21,
+          "drafts_accepted": 19
+        },
+        "startup": {
+          "launch_to_ready_s": [
+            42.061810167,
+            42.147410124
+          ],
+          "ready_to_health_s": [
+            0.31650428,
+            0.402104237
+          ],
+          "health_to_warmup_s": 0.022306019,
+          "warmup_s": 6.903132891,
+          "launch_to_warmup_end_s": 49.389353314
+        },
+        "launch_to_first_output_s": 178.260359727,
+        "warmup_end_to_first_output_s": 128.871006413,
+        "cache_after_sha256": "3f446cfc40183ac3802da9824718be75bd17f712edcb401270d3232b53d28351"
       }
     ],
     "budgets": {
@@ -829165,6 +829351,80 @@
         "passed": true
       }
     ],
+    "decision": {
+      "pairs": [
+        {
+          "launch_to_output": 0.9933097053758276,
+          "first_prompt_ms": 0.9754103440914352,
+          "first_ttft_s": 0.9754077695863096,
+          "subsequent_prompt_ms": 1.0031303198136625,
+          "subsequent_ttft_s": 1.003145574250183
+        },
+        {
+          "launch_to_output": 0.9713048903651244,
+          "first_prompt_ms": 0.9628294272228951,
+          "first_ttft_s": 0.9629449715370019,
+          "subsequent_prompt_ms": 0.9955951354974625,
+          "subsequent_ttft_s": 0.9956250151909194
+        },
+        {
+          "launch_to_output": 0.9615747885768826,
+          "first_prompt_ms": 0.9680798275734201,
+          "first_ttft_s": 0.9681433359034453,
+          "subsequent_prompt_ms": 1.0040333440519194,
+          "subsequent_ttft_s": 1.0039596861582083
+        }
+      ],
+      "geomean": {
+        "launch_to_output": 0.9753064749005689,
+        "first_prompt_ms": 0.9687594699721778,
+        "first_ttft_s": 0.9688185527241516,
+        "subsequent_prompt_ms": 1.0009124386813937,
+        "subsequent_ttft_s": 1.0009030479879248
+      },
+      "first_use_gain": true,
+      "subsequent_preserved": true,
+      "candidate_eligible": true,
+      "rates_at_least_1000": {
+        "control": [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ],
+        "aot": [
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      },
+      "adopted": false,
+      "warmup_end_to_first_output_ratios": [
+        0.9759895793450344,
+        0.9632017426285021,
+        0.9682715369349274
+      ],
+      "warmup_end_to_first_output_geomean": 0.9691400367051242,
+      "request_advance": true,
+      "prior_long_decision_unchanged": true
+    },
     "source_inputs": {
       "files": 835,
       "sha256": "3dd1fe9b181fa684f17f2c61813f1a688aca9d3b0ba29ae0ee19bccbab7dce17"
