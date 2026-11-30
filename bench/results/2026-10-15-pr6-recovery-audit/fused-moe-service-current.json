@@ -829431,5 +829431,139 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_seeded_qsa_127k_checks_v1": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "2a41321fa6c0ae4286c8df749870bd043ae3d1de",
+    "build_sha256": "ffb869cafd5fe66d14dc5d64e9835101162990ffa01b6a37566c7b441513c96c",
+    "controller_commit": "fbfe651dc6e8cdda331edff79175a076bef52657",
+    "controller_sha256": "94ce520d79fb25deb13bd4247c07b2c8be5f2630fbafd9545e4e2525c26bb253",
+    "plans": [
+      {
+        "step": "host",
+        "commands": [
+          {
+            "target": "sycl_conversation_transfer_test",
+            "argv": [
+              "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_conversation_transfer_test"
+            ],
+            "binary": {
+              "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_conversation_transfer_test",
+              "sha256": "caefc90ecbd4318dbbbc994de3616cc0a603f38d5d223484ce67e427d268c7ce",
+              "bytes": 209336
+            }
+          },
+          {
+            "target": "full_context_diagnostic_host_test",
+            "argv": [
+              "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/full_context_diagnostic_host_test"
+            ],
+            "binary": {
+              "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/full_context_diagnostic_host_test",
+              "sha256": "fb0986707b74ece3dbbb5f9e4f602e2bda08d324cab310a835f2c30a14953e0e",
+              "bytes": 91448
+            }
+          }
+        ],
+        "environment_sha256": "37024b73ac84b752603e8790da9d7171985c448d78855e4573bdb03ce046156c",
+        "budget": {
+          "wall": 90,
+          "cpu": 120,
+          "rss_cap": 2147483648,
+          "text_cap": 131072,
+          "file_cap": 1048576,
+          "total_cap": 4194304
+        }
+      },
+      {
+        "step": "taps",
+        "commands": [
+          {
+            "target": "sycl_dflash2_test",
+            "argv": [
+              "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_dflash2_test"
+            ],
+            "binary": {
+              "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_dflash2_test",
+              "sha256": "757580ef1b5efa23ee3998f358db50f4e430eba67d40926e28e55ac84cf65730",
+              "bytes": 16264168
+            }
+          }
+        ],
+        "environment_sha256": "78b1890c618d1b665a23f806a9df26b5d696d3f27067ba435ac972f686aebaac",
+        "budget": {
+          "wall": 180,
+          "cpu": 360,
+          "rss_cap": 4294967296,
+          "text_cap": 33554432,
+          "file_cap": 67108864,
+          "total_cap": 83886080
+        }
+      },
+      {
+        "step": "restore",
+        "commands": [
+          {
+            "target": "sycl_conversation_snapshot_test",
+            "argv": [
+              "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_conversation_snapshot_test",
+              "--restore-smoke"
+            ],
+            "binary": {
+              "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_conversation_snapshot_test",
+              "sha256": "e9887a2f5c6dec10a51e36d6782cac25ac617c25057e496607665bd80c065912",
+              "bytes": 14405984
+            }
+          }
+        ],
+        "environment_sha256": "c437d24943cd31b601dec40224c4b7ed31550cc318609bcdbee495cf026a335f",
+        "budget": {
+          "wall": 180,
+          "cpu": 360,
+          "rss_cap": 4294967296,
+          "text_cap": 33554432,
+          "file_cap": 67108864,
+          "total_cap": 83886080
+        }
+      }
+    ],
+    "stage": "prepared",
+    "results": [],
+    "passed": false,
+    "complete": false,
+    "ownership_closed": true,
+    "active": false,
+    "scope": "Bounded same-build transfer, host extent, DFlash2 tap and snapshot smoke. Model and speed are separate.",
+    "controllers": {
+      "bench/dflash2_seeded_qsa_127k_qualification.py": "94ce520d79fb25deb13bd4247c07b2c8be5f2630fbafd9545e4e2525c26bb253",
+      "bench/dflash2_seeded_qsa_127k.py": "7953380bf01560f91516e4df25c84cf0ed7afa37d703d1d6769ddf1f915b0926",
+      "bench/dflash2_seeded_qsa_ordered_aot_build.py": "1dd7d4c9a9dd5ab07739020ff143b0f3cbcbc72ddca51a0a9982afe84936f6c7",
+      "bench/dflash2_qsa_prefix_aot_qualification.py": "56022fd3982fcade21e12064da0db0377258e72d25570efd3ef82b6d82509f2c",
+      "bench/dflash2_primary_checks.py": "7e6d08905c41c942fa88d4d0461317d8812ee7861093f96dc938feeb9f97839b",
+      "bench/dflash2_qsa_prefix_aot_context.py": "6056847fb72dd9d9a9333df293058bf150dfce9c6f73de652e2939b362e83cc3"
+    }
   }
 }
