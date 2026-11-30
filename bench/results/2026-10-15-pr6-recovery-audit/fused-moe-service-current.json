@@ -823192,5 +823192,257 @@
       "inventory_sha256": "3f9d93936f7b410911dce24054412ba955a8cb4f1a16efc48b186cdf2a08da25",
       "consumer": "The storage replay reconstructs the seed from committed source and the frozen token identities."
     }
+  },
+  "dflash2_prefill_ple_prefix2_replay_v1": {
+    "stage": "closed",
+    "source_commit": "80740d06308aaf877d22589b84cba922b1fcb2a7",
+    "compiler_argv": [
+      "/usr/bin/g++",
+      "-std=c++20",
+      "-O2",
+      "-pthread",
+      "-Iinclude",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Wl,--gc-sections",
+      "bench/sycl/ple_replay_spans.cpp",
+      "src/kernels/ngram.cpp",
+      "src/platform/direct_file.cpp",
+      "-o",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-replay-prefix2-v1/ple_replay_spans"
+    ],
+    "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+    "recipe_sha256": "c6009d1fe1a84f44b0e7bbd49a3ef12c59e0042bf069f49186acd65c6bd4b1a0",
+    "helper_sha256": "652554ee72d8026aa5ada79f547252b36b5a26ff3f0b8247c530e221153297bb",
+    "compiler_and_controller_input_sha256": "c7ea6baa09ba5f6d250243deb78c547559afc3baff1ab75f6d2a8d158d6a650c",
+    "inputs": 412,
+    "frontend_receipt": "2326d68ba",
+    "measurement_commit": "f5cff31f24e794285afdf4ff5d5261169861dbdb",
+    "measurement_receipt_sha256": "2b20e19b140579f9219c416a98623f45e405d15d11d58b138b672d555ab08eff",
+    "census": "19c29b723",
+    "order": [
+      "direct",
+      "staged",
+      "staged",
+      "direct"
+    ],
+    "prefix_mib": 2048,
+    "resident_read_jobs": 15848,
+    "passed": true,
+    "complete": true,
+    "active": false,
+    "ownership_closed": true,
+    "device_work": false,
+    "launch_plan_commit": "45469ea6c2a85d205a7e62e18e07f42691a53908",
+    "body_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+    "token_ids_sha256": "a57f02bcbadbb47e996de7f24d481d628ea76876d1c30175592c49da0ab6b566",
+    "input_tokens": 118785,
+    "issued": 215633,
+    "packed_fnv64": "691dbab03405eee0",
+    "completed_chunks": 15,
+    "output_sha256": "d15d77a2ef04b37904fca8969c4a2ff404bbc04063311bd15b3178c2f0677256",
+    "geometry": {
+      "pool": "rpool",
+      "filesystem_device": "0:40",
+      "file_block_bytes": 131072,
+      "module": "2.4.1-1ubuntu5.1",
+      "partition": "nvme0n1p3",
+      "partition_device": "259:7"
+    },
+    "samples": [
+      {
+        "method": "direct",
+        "preparation_ns": 0,
+        "first_chunk_ns": 6246138340,
+        "fourth_chunk_ns": 16160703617,
+        "gather_ns": 23418364451,
+        "residency": null,
+        "prefix": null,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "cpu_us": 6958867,
+        "requested_bytes": 16846680064,
+        "returned_bytes": 16846680064,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 219743,
+          "partition_read_bytes": 28426465280,
+          "partition_read_wait_ms": 231453,
+          "partition_write_bytes": 56184832
+        },
+        "initial_idle_counters": {
+          "zfs_direct_records": 0,
+          "zfs_direct_bytes": 0,
+          "partition_reads": 112,
+          "partition_read_bytes": 909312,
+          "partition_read_wait_ms": 106,
+          "partition_write_bytes": 0
+        }
+      },
+      {
+        "method": "staged",
+        "preparation_ns": 4701554772,
+        "first_chunk_ns": 5113885297,
+        "fourth_chunk_ns": 15356644225,
+        "gather_ns": 21920830554,
+        "residency": {
+          "page_bytes": 4096,
+          "total_pages": 524288,
+          "before_pages": 524288,
+          "after_pages": 524288,
+          "open_ns": 4701554772,
+          "peak_rss_kib": 2336164
+        },
+        "prefix": {
+          "bytes": 2147483648,
+          "resident_reads": 15848,
+          "resident_span_bytes": 1056591872,
+          "resident_row_bytes": 12703140,
+          "direct_reads": 199785,
+          "direct_requested_bytes": 15790088192,
+          "direct_returned_bytes": 15790088192
+        },
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "cpu_us": 6362468,
+        "requested_bytes": 16846680064,
+        "returned_bytes": 15802791332,
+        "counters": {
+          "zfs_direct_records": 216169,
+          "zfs_direct_bytes": 28333703168,
+          "partition_reads": 219094,
+          "partition_read_bytes": 28456148992,
+          "partition_read_wait_ms": 258544,
+          "partition_write_bytes": 25120768
+        },
+        "initial_idle_counters": {
+          "zfs_direct_records": 0,
+          "zfs_direct_bytes": 0,
+          "partition_reads": 123,
+          "partition_read_bytes": 2592768,
+          "partition_read_wait_ms": 76,
+          "partition_write_bytes": 0
+        }
+      },
+      {
+        "method": "staged",
+        "preparation_ns": 1859808968,
+        "first_chunk_ns": 5109447755,
+        "fourth_chunk_ns": 14416203051,
+        "gather_ns": 23950593761,
+        "residency": {
+          "page_bytes": 4096,
+          "total_pages": 524288,
+          "before_pages": 524288,
+          "after_pages": 524288,
+          "open_ns": 1859808968,
+          "peak_rss_kib": 2336320
+        },
+        "prefix": {
+          "bytes": 2147483648,
+          "resident_reads": 15848,
+          "resident_span_bytes": 1056591872,
+          "resident_row_bytes": 12703140,
+          "direct_reads": 199785,
+          "direct_requested_bytes": 15790088192,
+          "direct_returned_bytes": 15790088192
+        },
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "cpu_us": 6360336,
+        "requested_bytes": 16846680064,
+        "returned_bytes": 15802791332,
+        "counters": {
+          "zfs_direct_records": 216169,
+          "zfs_direct_bytes": 28333703168,
+          "partition_reads": 219089,
+          "partition_read_bytes": 28446326784,
+          "partition_read_wait_ms": 253342,
+          "partition_write_bytes": 57942016
+        },
+        "initial_idle_counters": {
+          "zfs_direct_records": 0,
+          "zfs_direct_bytes": 0,
+          "partition_reads": 126,
+          "partition_read_bytes": 2490368,
+          "partition_read_wait_ms": 109,
+          "partition_write_bytes": 0
+        }
+      },
+      {
+        "method": "direct",
+        "preparation_ns": 0,
+        "first_chunk_ns": 6537074210,
+        "fourth_chunk_ns": 16363779398,
+        "gather_ns": 23525484297,
+        "residency": null,
+        "prefix": null,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "cpu_us": 6905057,
+        "requested_bytes": 16846680064,
+        "returned_bytes": 16846680064,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218236,
+          "partition_read_bytes": 28346806272,
+          "partition_read_wait_ms": 232558,
+          "partition_write_bytes": 33869824
+        },
+        "initial_idle_counters": {
+          "zfs_direct_records": 0,
+          "zfs_direct_bytes": 0,
+          "partition_reads": 220,
+          "partition_read_bytes": 13225984,
+          "partition_read_wait_ms": 247,
+          "partition_write_bytes": 5881856
+        }
+      }
+    ],
+    "paired_gains_ns": {
+      "first_prepared": [
+        1132253043,
+        1427626455
+      ],
+      "first_inclusive": [
+        -3569301729,
+        -432182513
+      ],
+      "full_prepared": [
+        1497533897,
+        -425109464
+      ],
+      "full_inclusive": [
+        -3204020875,
+        -2284918432
+      ]
+    },
+    "decision": {
+      "prepared_first_gain": true,
+      "prepared_full_gain": false,
+      "inclusive_first_gain": false,
+      "inclusive_full_gain": false,
+      "model_adopted": false,
+      "next": "Compare the ranked and contiguous 2 GiB budgets. Charge sparse seeding time and preserve both observed clock scopes."
+    },
+    "retention": {
+      "stage": "retired",
+      "source_inputs": 15,
+      "external_build_inputs": 397,
+      "frontend_inputs": 31,
+      "files": 3,
+      "bytes": 133532,
+      "inventory_sha256": "0caec52f61b53a2469d6f7178bc86894a899261b3aade191818c67f05d885e34"
+    }
   }
 }
