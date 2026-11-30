@@ -13030,10 +13030,21 @@ four exact token paths and retire the census binary and raw output after
 recovering the 413 build and controller inputs and 31 frontend pins.
 
 The storage replay should use the original technical-prose anchor for
-the first timing test. Prepare ranks from the other three token streams
-only and verify the original 2 GiB coverage before staging. Measure no
-seed, contiguous 2 GiB and ranked 2 GiB in forward and reverse order.
-Separately compare contiguous vs direct and ranked vs contiguous. Match
+the first timing test. First isolate the 2 GiB reservation and preparation
+with the existing `ple_replay_spans.py --compare-staging RECIPE --prefix-mib
+2048` controller. Use the earlier compiler recipe, a fresh
+`dflash2-prefill-ple-replay-prefix2-v1` generation, the exact `f5cff31f2`
+measurement receipt and four independent children in direct, prefix,
+prefix, direct order. Require the byte-exact packed digest, 15 ordered
+completions, 15,848 resident reads on each 2 GiB arm and at least the
+existing 8 GiB host reserve before staging. Compare first-chunk and full
+gather in both pairs, once after preparation and once with preparation
+charged. A gain must repeat within its scope. The result sets the 2 GiB
+launch cost reference without changing the ranked selection rule.
+
+Prepare ranks from the other three token streams only and verify the
+original 2 GiB coverage before staging. Compare ranked vs contiguous in
+separate forward and reverse pairs using the same replay entry. Match
 the 16 workers, production plan, initial file-page state, output parity,
 ordered chunk publication and retained-byte budget. Record the actual
 seed time, first and full gather, the corresponding startup-inclusive
