@@ -35,6 +35,7 @@ STORAGE_TIMEOUT = 150
 MAPPING_ORDER = ("direct", "mapped", "mapped", "direct")
 ALIGNMENT_ORDER = ("direct", "whole-record", "whole-record", "direct")
 STAGING_ORDER = ("direct", "staged", "staged", "direct")
+COALESCING_ORDER = ("record-control", "coalesced-first", "coalesced-first", "record-control")
 RECORD_BYTES = 128 * 1024
 REFERENCE_DIRECT_BYTES = 28_263_448_576
 MADV_PAGEOUT = getattr(mmap, "MADV_PAGEOUT", 21)  # Linux UAPI
@@ -89,7 +90,7 @@ def planner_input(helper, ids, offset, size):
     return [str(helper), str(offset), str(size), str(len(ids) - 1), "8192"], " ".join(map(str, ids[:-1]))
 
 
-def sampled_spans(command, tokens, allowed_chunks, size):
+def sampled_spans(command, tokens, allowed_chunks, size, max_span=RECORD_BYTES):
     result = subprocess.check_output(command, input=tokens, text=True, timeout=30)
     chunks, spans = [], []
     for line in result.splitlines():
@@ -110,7 +111,7 @@ def sampled_spans(command, tokens, allowed_chunks, size):
         raise ValueError("planner sample exceeded its bound")
     for chunk, start, length, required in spans:
         if (not 0 <= chunk < allowed_chunks or start < 0 or start % 4096 or length % 4096
-                or not 0 < required <= length <= 131072 or start + required > size):
+                or not 0 < required <= length <= max_span or start + required > size):
             raise ValueError("invalid sampled file span")
     return chunks, spans
 
@@ -192,7 +193,7 @@ def prepare_direct_file(file, size):
 
 
 def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms, *,
-                    match_direct_cache, prefix_mib):
+                    match_direct_cache, prefix_mib, coalesced_chunks=None):
     geometry = storage_geometry({"model_assets": assets})
     file = Path(expected_file["realpath"])
     requests = sum(row[1] for row in chunks)
@@ -225,6 +226,13 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         counters = counter_delta(before)
         measure, *ready = [line.split() for line in out.splitlines()]
         residency = None
+        coalesce_ns = 0
+        if method in COALESCING_ORDER:
+            marker, planning_ns = ready.pop()
+            coalesce_ns = int(planning_ns)
+            if (marker != "coalesce" or not 0 <= coalesce_ns < window_ns
+                    or (coalesce_ns > 0) != (method == "coalesced-first")):
+                raise ValueError("invalid first-chunk coalescing clock")
         if method in ("mapped", "staged"):
             marker, pages, first, last, setup, rss = ready.pop()
             total, before_pages, after_pages, setup_ns, peak_rss_kib = map(int, (pages, first, last, setup, rss))
@@ -237,7 +245,13 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
                              after_pages=after_pages, open_ns=setup_ns, peak_rss_kib=peak_rss_kib)
         label, *values = measure
         issued, requested_bytes, returned, elapsed, user, system, caller_user, caller_sys, packed = map(int, values)
+        expected_reads = requests
         expected_bytes = requests * RECORD_BYTES if method == "whole-record" else requested
+        if method == "coalesced-first":
+            expected_reads = sum(row[1] for row in coalesced_chunks)
+            expected_bytes = sum(row[2] for row in coalesced_chunks)
+        if method in COALESCING_ORDER and returned != expected_bytes:
+            raise ValueError("coalescing comparison returned an incomplete byte range")
         prefix = None
         if prefix_bytes:
             marker, size, hits, spans, scatter = ready.pop()
@@ -256,8 +270,8 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         times = [int(row[2]) for row in ready]
         if (label != "measure" or any(row[0] != "ready" or len(row) != 3 for row in ready)
                 or [int(row[1]) for row in ready] != order or sorted(times) != times
-                or not 0 < times[0] <= times[-1] <= elapsed <= window_ns
-                or issued != requests or requested_bytes != expected_bytes or not 0 < returned <= requested_bytes
+                or not 0 < times[0] <= times[-1] <= elapsed <= window_ns - coalesce_ns
+                or issued != expected_reads or requested_bytes != expected_bytes or not 0 < returned <= requested_bytes
                 or packed != 0x691DBAB03405EEE0
                 or caller_user > user + 1000 or caller_sys > system + 1000
                 or identity(file) != expected_file):
@@ -269,6 +283,9 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
                       counters=counters, preceding_idle=idle,
                       mem_available_before=available_before, mem_available_after=available_ram(), residency=residency,
                       file_cache=cache, prefix=prefix)
+        if method in COALESCING_ORDER:
+            sample.update(issued=issued, coalesce_ns=coalesce_ns,
+                          first_cost_ns=times[0] + coalesce_ns, service_cost_ns=elapsed + coalesce_ns)
         if samples and (sample["packed_fnv64"] != samples[0]["packed_fnv64"] or any(
                 prior["method"] == method and prior["returned_bytes"] != returned for prior in samples)):
             raise ValueError("matched storage arms returned different data")
@@ -297,6 +314,8 @@ def main():
                       help="compare 4 KiB spans with whole-record direct reads")
     arms.add_argument("--compare-staging", type=Path, metavar="BUILD_RECORD",
                       help="compare direct spans with sequential preparation into anonymous memory")
+    arms.add_argument("--compare-coalescing", type=Path, metavar="BUILD_RECORD",
+                      help="compare the same first-chunk records issued singly and in contiguous spans")
     parser.add_argument("--prefix-mib", type=int, default=0,
                         help="prepare this many MiB from the start of the shard, using direct I/O for remaining reads")
     args = parser.parse_args()
@@ -335,12 +354,13 @@ def main():
     ids = request_tokens(assets, corpus, read, sample["request_sha256"])
     command, tokens = planner_input(helper, ids, gguf.data_start + tensor.offset, artifact["identity"]["bytes"])
     build_record = (args.compare_storage or args.compare_mapping or args.compare_record_alignment
-                    or args.compare_staging)
+                    or args.compare_staging or args.compare_coalescing)
     if build_record:
         recipe = verify_build(build_record, helper, helper_sha)
         if (args.measurement_commit != recipe["measurement_commit"]
-                or args.prefix_mib != recipe.get("staging_prefix_mib", 0)):
-            raise ValueError("the measurement or prefix size differs from the frozen recipe")
+                or args.prefix_mib != recipe.get("staging_prefix_mib", 0)
+                or bool(args.compare_coalescing) != (recipe.get("storage_comparison") == "coalesced-first")):
+            raise ValueError("the measurement or comparison differs from the frozen recipe")
     chunks, spans = sampled_spans(command, tokens, (len(ids) - 2) // 8192 + 1, artifact["identity"]["bytes"])
     if identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha:
         raise ValueError("file identity changed during planning")
@@ -367,10 +387,28 @@ def main():
                 order = ALIGNMENT_ORDER
             elif args.compare_staging:
                 order = STAGING_ORDER
+            elif args.compare_coalescing:
+                order = COALESCING_ORDER
             replay_arms = [(16, method) for method in order]
+        coalesced = None
+        if args.compare_coalescing:
+            coalesced, _ = sampled_spans([*command, "-", "coalesced-first"], tokens, len(chunks),
+                                         artifact["identity"]["bytes"], max_span=4 * RECORD_BYTES)
+            if (coalesced[0][0] != 0 or coalesced[0][1] >= chunks[0][1] or
+                    coalesced[0][2] < chunks[0][2] or coalesced[1:] != chunks[1:]):
+                raise ValueError("only first-chunk requests may be merged")
+            result["coalesced_chunks"] = coalesced
         result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe, replay_arms,
-                                            match_direct_cache=bool(args.compare_record_alignment or args.compare_staging),
-                                            prefix_mib=args.prefix_mib)
+                                            match_direct_cache=bool(args.compare_record_alignment or
+                                                                    args.compare_staging or args.compare_coalescing),
+                                            prefix_mib=args.prefix_mib, coalesced_chunks=coalesced)
+        if args.compare_coalescing:
+            first, coalesced_1, coalesced_2, last = result["storage"]["samples"]
+            pairs = ((first, coalesced_1), (last, coalesced_2))
+            result["decision"] = dict(advance=all(
+                control["first_cost_ns"] - trial["first_cost_ns"] >= 350_000_000 and
+                trial["service_cost_ns"] <= control["service_cost_ns"] * 1.02
+                for control, trial in pairs))
     print(json.dumps(result))
 
 

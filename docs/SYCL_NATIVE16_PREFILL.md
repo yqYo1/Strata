@@ -12946,6 +12946,32 @@ The CPU reconstruction at `964b4f47a` matches the measured body hash and
 16,837,029,888 bytes in the native first request. The empty-cache replay
 exports 240 diagnostic spans totaling 12,398,592 bytes.
 
+The first chunk requires 66,614 of these logical record reads. Test one
+change to that chunk on the recovered technical-prose request at
+`f5cff31f24e794285afdf4ff5d5261169861dbdb`: join immediately consecutive
+needed records, up to four, into one DirectFile request. All merged records
+must have their first consumer in chunk zero. The code preserves all later
+read spans and the scatter destinations, and never bridges an unrequested
+logical record. Both arms use 16 blocking workers, 256 slots of 512 KiB,
+the same executable and the same native reader. The normal native
+instantiation still uses 128 KiB slots.
+
+Use the pinned compiler, dependencies, flags and environment of the
+20 GiB replay at `a08f16d6a`, with this committed source and a new owned
+`dflash2-prefill-ple-replay-coalesced-first-v1` build directory. Pin the
+observed request, source inputs, compiler, Python and output executable in
+its recipe. Launch `--compare-coalescing RECIPE` with the original request
+receipt, serially under the measurement lock. Run control, coalesced,
+coalesced, control in fresh processes with the existing 150-second bound
+per process. Verify the empty file-page cache and ZFS direct-byte floor,
+15 ordered completions, exact arm-specific requested and returned bytes,
+and packed digest `691dbab03405eee0` in each arm. Compare time to publish
+chunk zero and full reader service, charging the merge pass to both
+candidate clocks. Advance only if chunk zero saves at least 0.350 s in
+both pairs and full service takes at most 1.02 times each matched control.
+This screen decides whether to test the change on the model. It does not
+measure client TTFT, overlap with GPU work or native speed.
+
 Compare DirectFile workers in the order 16, 32, 32, 16 in separate Linux
 processes. Use the full recovered plan through the native record executor
 with 256 slots and actual scatter, without a row cache or GPU consumer.

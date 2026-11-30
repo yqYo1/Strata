@@ -24,7 +24,7 @@ struct PrefillPleReadStats {
 // Own the file's queue for this window. The caller keeps the file, plan and
 // destination live on this thread until the call returns. A ready callback
 // may publish a chunk because all writes to that chunk have completed.
-template<class Ready, class Stop>
+template<uint32_t ReadCapacity = prefill_ple_record_bytes, class Ready, class Stop>
 bool prefill_ple_execute_record_plan(
         platform::DirectFile& file, const PrefillPleRecordPlan& plan, std::span<uint8_t> packed,
         uint32_t row_bytes, uint32_t chunk_rows, uint32_t max_inflight, Ready ready, Stop stop,
@@ -41,7 +41,7 @@ bool prefill_ple_execute_record_plan(
     using platform::DirectFile;
     const size_t slots = std::min<size_t>(max_inflight, plan.reads.size());
     std::unique_ptr<void, decltype(&DirectFile::free_aligned)> slab(
-        slots == 0 ? nullptr : DirectFile::alloc_aligned(slots * prefill_ple_record_bytes),
+        slots == 0 ? nullptr : DirectFile::alloc_aligned(slots * ReadCapacity),
         &DirectFile::free_aligned);
     if (slots != 0 && !slab) {
         error = "prefill PLE: cannot allocate record read slots";
@@ -58,7 +58,7 @@ bool prefill_ple_execute_record_plan(
     } pending{file};
 
     auto* buffer = static_cast<uint8_t*>(slab.get());
-    auto slot_data = [&](size_t slot) { return buffer + slot * prefill_ple_record_bytes; };
+    auto slot_data = [&](size_t slot) { return buffer + slot * ReadCapacity; };
     constexpr size_t no_read = std::numeric_limits<size_t>::max();
     std::vector<size_t> slot_reads(slots, no_read);
     std::vector<uint32_t> free_slots(slots);
@@ -105,7 +105,7 @@ bool prefill_ple_execute_record_plan(
             const bool resident = read.offset < resident_prefix.size() &&
                                   read.required_bytes <= resident_prefix.size() - read.offset;
             if (!resident && free_slots.empty()) break;
-            if (read.length == 0 || read.length > prefill_ple_record_bytes ||
+            if (read.length == 0 || read.length > ReadCapacity ||
                 read.required_bytes == 0 || read.required_bytes > read.length ||
                 read.offset >= file.size() || read.required_bytes > file.size() - read.offset ||
                 read.copy_count == 0 || read.copy_begin > plan.copies.size() ||
