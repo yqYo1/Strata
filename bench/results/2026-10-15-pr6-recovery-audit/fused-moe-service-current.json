@@ -821319,9 +821319,9 @@
     },
     "selected_arm": "retain",
     "selection_sha256": "e11f8ba2578f2e7d80a25ab117140cdfb0cb35effd759e8a618886655673cf77",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "076c78e9123c6fa0c64bece4115065e187d85b88",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -821396,6 +821396,16 @@
       "admission": "Require matching count, body and native read with zero reuse, mode10 all-GPU residuals, at least 1024 usage-counted outputs, a visible answer and at least 256 draft offers.",
       "decision": "Record all clocks and counts. The 40% bound is a workload screen. Confirm independently before using a weak case for adoption. Agent sessions and sustained 70 tok/s remain separate."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 834,
       "sha256": "37f69ece019b43ee9afdb1837ac805e65f6cf56e83a11dde9f46e82601cb8707"
