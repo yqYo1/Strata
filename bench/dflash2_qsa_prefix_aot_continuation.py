@@ -1,4 +1,4 @@
-"""Compare sustained DFlash2 decode on the primary and prefix AOT images."""
+"""Compare sustained DFlash2 decode on the primary and QSA AOT images."""
 
 import fcntl
 from pathlib import Path
@@ -7,11 +7,13 @@ import sys
 
 import dflash2_primary_continuation as primary
 import dflash2_qsa_prefix_aot_context as context
+import dflash2_seeded_qsa_127k_qualification as ordered
 
 
 bank, basis, require = primary.bank, primary.basis, primary.require
 clock, retained, qualified = primary.clock, primary.retained, context.qualified
 KEY = 'dflash2_qsa_prefix_aot_continuation_v1'
+ORDERED_KEY = 'dflash2_seeded_qsa_127k_continuation_v1'
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ORDER = qualified.timing.ORDER
 ARMS = ('control', 'aot')
@@ -27,6 +29,11 @@ PLAN = dict(primary.PLAN, order=list(ORDER),
              'workload. Track observed draft classes independently. Different generation work may still '
              'describe workload throughput. Agent sessions and any missing draft class need separate evidence.',
     stop='Stop on source, workload, route, ownership, validation or fault failure. Keep all closed samples.')
+ORDERED_PLAN = dict(PLAN,
+    scope='Run three counterbalanced process pairs on the retained primary and the exact 126977-token '
+          'ordered-exp AOT image. Use the same thinking-enabled 96K code and prose bodies. Both processes '
+          'receive the early-PLE switch. It takes effect on the AOT image only. Keep decode settings fixed.',
+    route=PLAN['route'] + ' Require the actual early PLE consumption on the two AOT long prompts.')
 
 
 def baseline(arm):
@@ -64,15 +71,65 @@ def baseline(arm):
                 physical_context_sha256=bank.signature(physical), live_restore_sha256=bank.signature(live))
 
 
-def experiment(arm):
+def ordered_baseline(arm):
+    reference = retained.baseline()
+    physical = basis.validation.committed(bank.RESULT, (ordered.PHYSICAL,))
+    restore = basis.validation.committed(bank.RESULT, (ordered.RESTORE,))
+    require(retained.closed(physical, 'closed') and retained.closed(restore, 'closed'),
+            'complete the physical and live RESTORE checks on the measured ordered-exp build')
+    native, speed = ordered.admitted()
+    candidate = speed['arms']['aot']
+    common = ('configuration', 'environment_template', 'ordinary_control', 'model_assets', 'dflash2_assets',
+              'validated_dflash2_args', 'python_contract', 'python_selected', 'boot', 'driver',
+              'runtime_manifest', 'native_validation_probe', 'selected_arm')
+    require(all(speed[key] == reference[key] for key in common)
+            and physical['native_build_sha256'] == candidate['native_build_sha256']
+            and physical['binary'] == native['binaries']['strata_full_context_diagnostic']
+            and physical['outcomes']['full-copy']['final_slot_consumed']
+            and all(restore[key] == value for key, value in candidate.items())
+            and restore['physical_sha256'] == bank.signature(physical)
+            and tuple(restore['outcomes']) == ordered.restore.ORDER
+            and all(step['passed'] and step['ownership_closed'] and not step['fresh_faults']
+                    for step in restore['outcomes'].values())
+            and restore['outcomes']['stock']['restored_tokens'] == restore['outcomes']['early']['restored_tokens']
+                == ordered.restore.PREFIX
+            and restore['outcomes']['stock']['early_reads'] == 0
+            and restore['outcomes']['early']['early_reads'] == 1,
+            'the retained comparison settings or same-build context/restore evidence differs')
+    paired = dict(reference, comparison_speed_sha256=bank.signature(ordered.basis.compact(speed)))
+    if arm == 'control':
+        return paired
+    return dict(paired, **candidate,
+                physical_context_sha256=bank.signature(physical), live_restore_sha256=bank.signature(restore))
+
+
+def experiment(arm, *, ordered_exp=False):
     ctx = primary.experiment()
-    ctx.KEY = KEY.removesuffix('_v1') + '_' + arm + '_v1'
+    campaign, plan = (ORDERED_KEY, ORDERED_PLAN) if ordered_exp else (KEY, PLAN)
+    ctx.KEY = campaign.removesuffix('_v1') + '_' + arm + '_v1'
     ctx.ROOT = bank.B / ctx.KEY.replace('_', '-')
     ctx.THIS = THIS
-    ctx.protocol = dict(PLAN, order=list(ctx.ORDER), pair_order=list(ORDER), arm=arm)
-    ctx.baseline = lambda: baseline(arm)
-    ctx.pins = context.pin_reader(ctx.pins, (THIS, context.THIS, context.restore.THIS,
-                                           context.physical.THIS, *qualified.CONTROLLERS))
+    ctx.protocol = dict(plan, order=list(ctx.ORDER), pair_order=list(ORDER), arm=arm)
+    ctx.baseline = lambda: ordered_baseline(arm) if ordered_exp else baseline(arm)
+    controllers = (THIS, context.THIS, context.restore.THIS, context.physical.THIS, *qualified.CONTROLLERS)
+    if ordered_exp:
+        controllers += (*ordered.CHECK_INPUTS, ordered.restore.THIS, ordered.capacity.THIS)
+        base_environment, check_routes = ctx.environment, ctx.routes
+        selector = ordered.restore.timing.check.SELECTOR
+        consumed = ordered.restore.timing.check.CONSUMED
+
+        def environment(row, case):
+            return dict(base_environment(row, case), **{selector: '1'})
+
+        def routes(text, samples, drafter):
+            checked = check_routes(text, samples, drafter)
+            count = text.splitlines().count(consumed)
+            require(count == text.count(ordered.restore.timing.MARKER)
+                    == (len(checked) if arm == 'aot' else 0), 'actual early PLE route differs from the plan')
+            return checked
+
+        ctx.environment, ctx.routes = environment, routes
+    ctx.pins = context.pin_reader(ctx.pins, controllers)
     return ctx
 
 
@@ -137,8 +194,9 @@ def decision(rows):
                 candidate_sustained_70=rows['aot']['decision']['sustained_70_all_samples'], adopted=False)
 
 
-def main(action, item=None):
-    contexts = {arm: experiment(arm) for arm in ARMS}
+def main(action, item=None, *, ordered_exp=False):
+    contexts = {arm: experiment(arm, ordered_exp=ordered_exp) for arm in ARMS}
+    campaign, plan = (ORDERED_KEY, ORDERED_PLAN) if ordered_exp else (KEY, PLAN)
     require(sys.executable == basis.reference.model.PYTHON, 'use the pinned interpreter')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -159,13 +217,15 @@ def main(action, item=None):
             require(action == 'summarize' and item is None, 'select a planned continuation stage')
             rows = checked_progress(contexts, len(ORDER))
             results = basis.validation.committed(bank.RESULT)
-            require(KEY not in results and all(retained.closed(r, 'closed') for r in rows.values()),
+            require(campaign not in results and all(retained.closed(r, 'closed') for r in rows.values()),
                     'summarize only after the complete, committed paired comparison')
-            results[KEY] = dict(plan=PLAN, candidate=rows['aot']['binary'],
-                                evidence={arm: dict(key=contexts[arm].KEY, sha256=bank.signature(contexts[arm].compact(row)))
-                                          for arm, row in rows.items()}, decision=decision(rows))
+            results[campaign] = dict(plan=plan, candidate=rows['aot']['binary'],
+                                     evidence={arm: dict(key=contexts[arm].KEY, sha256=bank.signature(contexts[arm].compact(row)))
+                                               for arm, row in rows.items()}, decision=decision(rows))
             bank.stage.write(bank.RESULT, results)
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    arguments = sys.argv[1:]
+    ordered_exp = arguments[:1] == ['ordered-exp']
+    main(*(arguments[1:] if ordered_exp else arguments), ordered_exp=ordered_exp)

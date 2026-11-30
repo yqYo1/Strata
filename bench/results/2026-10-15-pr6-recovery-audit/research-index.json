@@ -43325,5 +43325,30 @@
         }
       ]
     }
+  },
+  "gguf-expert-startup-layout-methods-20261130": {
+    "stage": "native_reviewed",
+    "classification": "knowledge_collection",
+    "schedulable_now": false,
+    "question": "Compare GGUF expert-weight startup read order and resident arena layout on Linux.",
+    "source_revision": "2f9c614538753841269d093ffe8b4a579b76a4ec",
+    "loader_revision": "8f539f82e38e1ec2c3e4285a29928aa1a32f4ea3",
+    "model": "gpt-6-luna",
+    "reasoning": "medium",
+    "dispatch": "ctx_75050e82832f",
+    "ownership_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/gguf-expert-startup-layout-methods-20261130/report.md",
+    "report_sha256": "5d1c154968b96a4e86c8abe6dcff523a1fb5d4c3284fe0a822f7644141d1ca92",
+    "report_bytes": 14075,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/gguf-expert-startup-layout-methods-20261130-control/native-review.md",
+    "review_sha256": "96b3865f649eac4f6d917399ad2dbfa8e36d9db0ae325bcfb58e64bc08a9a3ef",
+    "reviewer": "native Codex gpt-6-luna max",
+    "finding": "Compare coalesced buffered reads, mapped or asynchronous loading and a persistent expert-major layout. The observed combined load and copy does not identify a hardware limit. Verify cache residency and device reads independently, and pin external loader revisions before implementation.",
+    "previous_scopes": [
+      "host-expert-file-backed-cache-evidence-20261123",
+      "prefill-file-page-in-first-use-20261122",
+      "accelerator-pipeline-first-use-practices-20261130"
+    ],
+    "consumer": "Retrieve the relevant section after a matched startup measurement separates device reads from copy and allocation time, or review retention at the next library pruning."
   }
 }

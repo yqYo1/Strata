@@ -11875,6 +11875,58 @@ Advance the exact AOT image to host and device fixtures, the physical
 checks. Keep the validated primary fallback and both measured images
 through the next checks. The candidate stays opt-in pending qualification.
 
+The [same-build qualification controller](../bench/dflash2_seeded_qsa_127k_qualification.py)
+pins the final eligible result at `cfcfd400e` and the exact AOT image.
+First run the bounded host extent, transfer, DFlash2 tap and snapshot
+fixtures. Then use the existing standalone fallback inputs with early
+PLE enabled, and compare stock and early-PLE live RESTORE on that same
+image. The sustained-generation and agent-session comparisons remain
+additional steps before adoption.
+
+The fixture sequence on the tested AOT image passes 1,656 transfer
+checks, 134 host extent cases, 9,459 KV hash cases, 16 Arc DFlash2 tap
+cases and 113 Arc snapshot checks. All owners close normally with no
+fresh Xe fault. The physical fill and live RESTORE checks use these
+same-build receipts.
+
+The standalone checks on the same build pass both the 16,385-token
+handoff and the physical 262,144-token fill. The short case reproduces
+the four reference output IDs. The full case uses mode 2 with 122,880
+GPU-backed and 139,263 host-backed batch rows. Its final width-one commit
+consumes the last slot, waits for completion and drains the refill queue.
+It emits zero tokens, exits normally with no fresh Xe fault and rechecks
+all 15 model asset hashes. See `dflash2_seeded_qsa_127k_physical_v1`.
+
+The live RESTORE comparison on the measured AOT image passes in both
+arms. Each parks 16,385 tokens, runs a separate 33-token request, restores
+the original prefix from RAM and reads 118,785 fresh tokens in mode 16.
+The target KV and running-state snapshots, outputs, active-state digests
+and suffix KV accounting match. The enabled arm consumes one group of
+8,192 early PLE rows. Both native processes exit normally with no fresh
+Xe fault. All 15 final model asset hashes match. See
+`dflash2_seeded_qsa_127k_restore_v1`.
+
+The closed standalone and RESTORE captures were retired under the
+measurement lock. The standalone fixtures are reproducible from their
+committed generator. The next comparison reads the compact Git evidence;
+keep the two sealed `record.json` files for the source-pin audit through
+that comparison. Inventory hashes cover relative paths, sizes and file
+hashes. The records themselves were verified unchanged after cleanup.
+
+| State directory | Retired paths | Files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-seeded-qsa-127k-physical-v1` | `host`, `short-copy`, `full-copy`, `tokens-full.txt`, `tokens-short.txt` | 119 | 26,523,411 | `93fe4ced232801b07a8e1928ded08bdf5f6c82b63171db4155ae17e603ba4ec2` |
+| `dflash2-seeded-qsa-127k-restore-v1` | `host`, `stock`, `early` | 117 | 24,991,292 | `536d5610bd8a463876778ed92874335c46109bab21312e2fa39a29637026530c` |
+
+The [sustained continuation controller](../bench/dflash2_qsa_prefix_aot_continuation.py)
+uses its `ordered-exp` campaign after the paired live RESTORE check.
+It compares the retained primary and measured AOT images in three
+counterbalanced pairs using the fixed 96K thinking-enabled requests.
+The two images receive the same early PLE switch and the route check
+requires that the AOT image actually consumes the early rows. Check output
+and expert-work counts when interpreting decode preservation. Agent-session
+and weak-acceptance workloads remain separate qualification steps.
+
 The raw `dflash2-seeded-qsa-127k-v1/{host,0,1,2,3,4,5}` captures have
 no remaining consumer. Retired them under the measurement lock after
 matching the six closed owners to `cfcfd400e`. The 430 files total
