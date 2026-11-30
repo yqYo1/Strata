@@ -1416,22 +1416,23 @@ size_t native_q8_1_bytes(int n_in, int ncols) {
   validate_shape(n_in, ncols);
   return checked_count(checked_count(ncols, n_in / 32), 36);
 }
-template <bool DecodeSwiGLU>
-static void submit_q81_pack(sycl::queue &queue, const float *input,
-                            const float *up, void *scratch, size_t total) {
+void native_quantize_q8_1(const float *x, void *scratch, int n_in, int ncols,
+                          void *stream) {
+  const auto bytes = native_q8_1_bytes(n_in, ncols);
+  const auto total = checked_count(n_in, ncols);
+  validate_stream(stream);
+  validate_spans({{scratch, bytes}}, {{x, checked_count(total, 4)}});
   // The scratch allocation is an encoded byte span. Write its representation
   // without assuming that a Q81Block array was constructed in device storage.
   auto *out = static_cast<unsigned char *>(scratch);
-  queue.parallel_for(
+  queue_for(stream).parallel_for(
       sycl::nd_range<1>((total + 255) / 256 * 256, 256),
       [=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(32)]] {
         const size_t i = item.get_global_linear_id();
         if (i >= total)
           return; // Only whole subgroups return.
         const auto group = item.get_sub_group();
-        float v = input[i];
-        if constexpr (DecodeSwiGLU)
-          v = (v / (1.f + sycl::exp(-v))) * up[i];
+        const float v = x[i];
         float maximum = sycl::fabs(v), sum = v;
         for (int offset = 16; offset; offset >>= 1) {
           maximum = sycl::fmax(
@@ -1451,13 +1452,39 @@ static void submit_q81_pack(sycl::queue &queue, const float *input,
         }
       });
 }
-void native_quantize_q8_1(const float *x, void *scratch, int n_in, int ncols,
-                          void *stream) {
-  const auto bytes = native_q8_1_bytes(n_in, ncols);
-  const auto total = checked_count(n_in, ncols);
-  validate_stream(stream);
-  validate_spans({{scratch, bytes}}, {{x, checked_count(total, 4)}});
-  submit_q81_pack<false>(queue_for(stream), x, nullptr, scratch, total);
+
+static void submit_decode_swiglu_q81(sycl::queue &queue, const float *gate,
+                                      const float *up, void *scratch, size_t total) {
+  // The scratch allocation is an encoded byte span. Write its representation
+  // without assuming that a Q81Block array was constructed in device storage.
+  auto *out = static_cast<unsigned char *>(scratch);
+  queue.parallel_for(
+      sycl::nd_range<1>((total + 255) / 256 * 256, 256),
+      [=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(32)]] {
+        const size_t i = item.get_global_linear_id();
+        if (i >= total)
+          return; // Only whole subgroups return.
+        const auto group = item.get_sub_group();
+        const float g = gate[i];
+        const float v = (g / (1.f + sycl::exp(-g))) * up[i];
+        float maximum = sycl::fabs(v), sum = v;
+        for (int offset = 16; offset; offset >>= 1) {
+          maximum = sycl::fmax(
+              maximum, sycl::permute_group_by_xor(group, maximum, offset));
+          sum += sycl::permute_group_by_xor(group, sum, offset);
+        }
+        const float d = sycl::ext::intel::math::fdiv_rn(maximum, 127.f);
+        const int q =
+            maximum == 0
+                ? 0
+                : int(sycl::round(sycl::ext::intel::math::fdiv_rn(v, d)));
+        auto *block = out + (i / 32) * sizeof(Q81Block);
+        block[offsetof(Q81Block, qs) + i % 32] = std::bit_cast<unsigned char>(int8_t(q));
+        if (!(i % 32)) {
+          const half2 ds{{f16_from_f32(d)}, {f16_from_f32(sum)}};
+          __builtin_memcpy(block + offsetof(Q81Block, ds), &ds, sizeof(ds));
+        }
+      });
 }
 bool native_mmvq_supported(int type) noexcept {
   return type == 2 || type == 6 || type == 7 || type == 8 || type == 11 || type == 12 ||
@@ -1674,7 +1701,7 @@ static void submit_grouped_experts(
       static_cast<const Q81Block *>(x), gate, up, nullptr, tile, q);
   const size_t elements = checked_count(entries, L.n_ff);
   if (fuse_decode_swiglu) {
-    submit_q81_pack<true>(q, gate, up, hq, elements);
+    submit_decode_swiglu_q81(q, gate, up, hq, elements);
   } else {
     q.parallel_for(sycl::range<1>(elements), [=](sycl::id<1> i) {
       const float v = gate[i];

@@ -20,6 +20,7 @@
 #include <cuda_runtime.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -255,25 +256,51 @@ void check(int gu, int dt, int64_t H, int64_t FF, cudaStream_t s, std::mt19937& 
 }
 
 #ifdef STRATA_ENABLE_SYCL
+void set_decode_guards(const Setup& setup) {
+    ck(cudaMemset(setup.scr + setup.scr_bytes, 0xD3, 256), "protect scratch tail");
+    ck(cudaMemset(setup.out + setup.out_floats, 0xD3, 256), "protect output tail");
+}
+
+bool decode_guards_intact(const Setup& setup) {
+    std::array<uint8_t, 256> scratch_tail{}, output_tail{};
+    ck(cudaMemcpy(scratch_tail.data(), setup.scr + setup.scr_bytes, scratch_tail.size(),
+                  cudaMemcpyDeviceToHost), "read scratch tail");
+    ck(cudaMemcpy(output_tail.data(), setup.out + setup.out_floats, output_tail.size(),
+                  cudaMemcpyDeviceToHost), "read output tail");
+    return scratch_tail == output_tail &&
+           std::all_of(scratch_tail.begin(), scratch_tail.end(), [](uint8_t b) { return b == 0xD3; });
+}
+
 void check_decode_swiglu_q81(int gu, int down, cudaStream_t stream, std::mt19937& rng) {
-    Setup setup(gu, down, 2560, 640, 4, 10, 10, rng, stream);
-    for (const int base : {0, 7}) {
-        for (const int hits : {0, 1, 2, 3, 4, 5, 10}) {
-            setup.plan_sizes(std::vector<int>(hits, 1), base, rng);
-            const auto separate = setup.result(false, 0, 0xA5, stream);
-            const auto separate_packed = setup.packed_activations();
-            const auto fused = setup.result(false, 0, 0x5A, stream, true);
-            const auto written = std::count_if(separate.begin(), separate.end(), [](uint32_t bits) {
-                return bits != 0xFFFFFFFFu;
-            });
-            if (written != hits * setup.L.n_embd || separate != fused ||
-                separate_packed != setup.packed_activations()) {
-                std::fprintf(stderr, "decode SwiGLU/Q8_1 parity failed for %d/%d, base %d, hits %d\n",
-                             gu, down, base, hits);
-                ++g_fail;
-            }
+    Setup setup(gu, down, 2560, 640, 4, 10, 40, rng, stream);
+    const auto compare = [&](const std::vector<int>& sizes, int base) {
+        setup.plan_sizes(sizes, base, rng);
+        set_decode_guards(setup);
+        const auto separate = setup.result(false, 0, 0xA5, stream);
+        const auto separate_packed = setup.packed_activations();
+        const bool separate_guard = decode_guards_intact(setup);
+        set_decode_guards(setup);
+        const auto fused = setup.result(false, 0, 0x5A, stream, true);
+        const auto written = std::count_if(separate.begin(), separate.end(), [](uint32_t bits) {
+            return bits != 0xFFFFFFFFu;
+        });
+        const int rows = std::accumulate(sizes.begin(), sizes.end(), 0);
+        if (written != rows * setup.L.n_embd || separate != fused ||
+            separate_packed != setup.packed_activations() || !separate_guard || !decode_guards_intact(setup)) {
+            std::fprintf(stderr, "decode SwiGLU/Q8_1 parity failed for %d/%d, base %d, rows %d\n",
+                         gu, down, base, rows);
+            ++g_fail;
         }
+    };
+    for (const int base : {0, 7}) {
+        for (const int hits : {0, 1, 2, 3, 4, 5, 10})
+            compare(std::vector<int>(hits, 1), base);
+        compare({4, 3, 2, 1}, base);
     }
+    compare(std::vector<int>(39, 1), 0);
+    compare(std::vector<int>(40, 1), 0);
+    ck(cudaMemset(setup.xq, 0, k::native_q8_1_bytes(2560, 4)), "zero packed input");
+    compare({4, 3, 2, 1}, 7);
 }
 #endif
 
@@ -342,11 +369,14 @@ double completed_batch_ms(cudaStream_t stream, cudaGraphExec_t graph, int repeat
 
 bool decode_swiglu_graph_parity(Setup& setup, cudaStream_t stream, cudaGraphExec_t reference,
                                 cudaGraphExec_t candidate, int hits) {
+    set_decode_guards(setup);
     ck(cudaMemset(setup.out, 0xFF, setup.out_floats * sizeof(float)), "clear separate graph output");
     ck(cudaMemset(setup.scr, 0xA5, setup.scr_bytes), "initialize separate graph scratch");
     completed_batch_ms(stream, reference, 1);
     const auto separate_output = setup.read_output();
     const auto separate_packed = setup.packed_activations();
+    const bool separate_guard = decode_guards_intact(setup);
+    set_decode_guards(setup);
     ck(cudaMemset(setup.out, 0xFF, setup.out_floats * sizeof(float)), "clear fused graph output");
     ck(cudaMemset(setup.scr, 0x5A, setup.scr_bytes), "initialize fused graph scratch");
     completed_batch_ms(stream, candidate, 2);
@@ -354,7 +384,7 @@ bool decode_swiglu_graph_parity(Setup& setup, cudaStream_t stream, cudaGraphExec
         return bits != 0xFFFFFFFFu;
     });
     return written == hits * setup.L.n_embd && separate_output == setup.read_output() &&
-           separate_packed == setup.packed_activations();
+           separate_packed == setup.packed_activations() && separate_guard && decode_guards_intact(setup);
 }
 
 bool time_decode_swiglu_graph(cudaStream_t stream, cudaGraphExec_t reference,
@@ -497,7 +527,7 @@ int main(int argc, char** argv) {
             check_decode_swiglu_q81(gu, 20, s, rng);
             if (gu != 23) check_decode_swiglu_q81(gu, 42, s, rng);
         }
-        std::printf("decode SwiGLU/Q8_1: 98 cases, %d failures\n", g_fail);
+        std::printf("decode SwiGLU/Q8_1: 133 cases, %d failures\n", g_fail);
         ck(cudaStreamDestroy(s), "destroy stream");
         return g_fail ? 1 : 0;
     }

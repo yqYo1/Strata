@@ -1460,7 +1460,7 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
             const NativeExpertLayout L = native_expert_layout(f.gu_type, f.d_type, f.n_embd, f.n_ff);
             const void* activation = nat_xq_ + (size_t) tb * (N / 32) * 36;
 #ifdef STRATA_ENABLE_SYCL
-            if (resident && fuse_resident_decode_swiglu && f.n_ff == 640) {
+            if (resident && fuse_resident_decode_swiglu && f.n_ff == 640 && f.gu_type == 22 && f.d_type == 20) {
                 native_expert_grouped_decode_swiglu_q81(L, gp, gs, gn, p_dst, p_tok, cap, cap,
                                                        activation, hit_scratch_, hit_out, cs);
                 ++fused_resident_decode_groups;
