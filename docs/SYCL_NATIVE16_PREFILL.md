@@ -11834,6 +11834,15 @@ single-allocation limit. Retain both pinned JIT and AOT executables for
 this comparison and the qualified primary fallback. Revisit the two
 experimental generations when it closes.
 
+The closed diagnostic's `dflash2-seeded-qsa-startup-v1/{host,0,1,2,3,4,5}`
+captures were retired under the measurement lock. The next comparison reads the Git
+receipt and the original external donor, with both executable identities
+checked separately. The 436 captured files total 90,152,711 bytes and hash
+to `c2ba09e9acbbf498d5233ee81171b1e32858bd5777d4528f18181155f95b44ab`
+over sorted paths, sizes and SHA-256 values. Verified the sealed
+`record.json` with SHA-256
+`2e604763b0630cf59398bbc4889b5d242ef5785f72f8fd9e38de803a4f4db93c`.
+
 The closed long-input comparison at `49f5c3098` supplies the original
 individual samples and decision. Its buffered loader and short warm-up
 outlier evidence is summarized above. Retired the now-unused
