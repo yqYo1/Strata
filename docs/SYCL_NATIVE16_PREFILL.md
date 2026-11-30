@@ -12969,6 +12969,77 @@ The coalescing executable and raw output were retired after 412 compiler
 and controller inputs and 31 frontend pins matched the archived source
 and recipe. Its experimental command and reader instantiation were removed.
 
+The [resident record census](../bench/sycl/ple_resident_census.py) checks
+the next storage hypothesis with four 118,785-token prompts and the
+original tokenizer, table layout and 8,192-token chunking. It reproduces
+the measured technical-prose body and constructs C++, Python server and
+operations-document bodies from the same pinned source revision. The first
+preparation at `6129a8e7c` refused the C++ body hash before starting the
+planner. Keep the original C++ measurement separate. The V2 preparation
+at `88aea05de` cannot fit the target count with the original short
+operations corpus. The longer operations text at `2ca111d15` still
+fails the bounded exact-body search. Use the first 118,785 rendered
+token IDs for each new corpus, with the full text body identity and
+the selected token digest recorded separately. These three token
+prefixes are planner inputs. Keep the historical exact technical-prose
+HTTP body and its plan as the parity anchor. The
+production planner assigns each 128 KiB record to its first consumer.
+Retain the first and last consumer of each planned record to count shared
+work without counting one record twice. The census starts with an empty
+row cache, reads the shard header, and issues no PLE payload reads.
+
+Hold out each corpus in turn. For each other corpus, give a record four,
+three, two or one point when its first consumer is in the first, second,
+third or fourth chunk. Sum those scores and resolve ties by file offset.
+Compare that ranked resident set with an equally sized contiguous file
+prefix at 0.5, 1, 2 and 4 GiB. Count eliminated records in chunk zero,
+through chunk three and over the whole request, plus the source runs to
+read when preparing the seed. Use the two measured 20 GiB preparation
+rates at `94fe09708` to estimate preparation for a contiguous prefix only.
+Advance the smallest budget with strictly better first-chunk coverage
+than the prefix and at least 1 GiB of removed records through chunk three
+in every held-out input. An advance permits a storage replay with actual
+seeding costs. It establishes no model speed or disk service time.
+
+Build the existing C++ replay helper using the preceding compiler recipe
+and the pinned `/usr/bin/g++` 13 toolchain. Use a new owned
+`dflash2-prefill-ple-resident-census-v4` generation. Run `prepare` through
+the verified Strata Python virtualenv and commit the exact body and
+token hashes and frontend input signatures before `census`. Both steps
+use the original slot-wait receipt and exact build record, run serially
+under the measurement lock, and omit raw record lists from the output.
+
+The four folds close at `19c29b723`. The original technical-prose input
+reproduces all 215,633 planned records, 66,614 first-chunk records and
+16,846,680,064 span bytes. The 2 GiB rank is the first eligible size.
+Each cell below counts full 128 KiB records removed from the cold plan.
+
+| Held-out corpus | First chunk, prefix → rank | Through chunk 3, prefix → rank | Whole request, prefix → rank |
+| --- | ---: | ---: | ---: |
+| C++ | 3,194 → 5,283 | 8,109 → 10,897 | 14,270 → 15,545 |
+| Technical prose | 4,255 → 7,575 | 10,802 → 13,871 | 15,848 → 16,261 |
+| Operations prose | 5,266 → 8,621 | 12,226 → 14,415 | 15,781 → 16,260 |
+| Python server | 5,083 → 7,853 | 10,853 → 13,380 | 15,446 → 16,103 |
+
+The ranked seed removes 1.33–1.76 GiB of record demand through chunk 3.
+The 2 GiB contiguous preparation reference scales to 1.50–1.97 seconds
+from the two earlier 20 GiB runs. Ranked preparation has about 15,000
+discontinuous runs and needs its own measurement. The planner output has
+no measured media bytes, setup latency or model throughput. Keep the
+four exact token paths and retire the census binary and raw output after
+recovering the 413 build and controller inputs and 31 frontend pins.
+
+The storage replay should use the original technical-prose anchor for
+the first timing test. Prepare ranks from the other three token streams
+only and verify the original 2 GiB coverage before staging. Measure no
+seed, contiguous 2 GiB and ranked 2 GiB in forward and reverse order.
+Separately compare contiguous vs direct and ranked vs contiguous. Match
+the 16 workers, production plan, initial file-page state, output parity,
+ordered chunk publication and retained-byte budget. Record the actual
+seed time, first and full gather, the corresponding startup-inclusive
+clocks, returned spans, direct counters and peak RSS. Preserve the
+primary Arc build and keep GPU work outside this storage experiment.
+
 Compare DirectFile workers in the order 16, 32, 32, 16 in separate Linux
 processes. Use the full recovered plan through the native record executor
 with 256 slots and actual scatter, without a row cache or GPU consumer.

@@ -822792,5 +822792,405 @@
       "inventory_sha256": "b69ad8ef4f0f4ed3744ac3aa7ac1a38fafa29723fdcacb91a6b69913a3dac0ab",
       "reason": "Closed host screen with no further executable or raw capture consumer. Exact source, recipe and frontend recoverable from the named revisions."
     }
+  },
+  "dflash2_prefill_ple_resident_census_v1": {
+    "stage": "closed",
+    "prepared": {
+      "source_commit": "d5f9eb9be311dff3fdd0a5620fe90f0b1ff0cabd",
+      "helper_sha256": "652554ee72d8026aa5ada79f547252b36b5a26ff3f0b8247c530e221153297bb",
+      "recipe_sha256": "d5591fadeac309af93ae484cf60fe1bf4169ff1d3cfccc0cb487984997af4db9",
+      "workloads": {
+        "cxx": {
+          "corpus_sha256": "0f722fc22123dc2d17007681de9ff05886f2c467a52d9cd70cf60314849eb618",
+          "body_sha256": "d4a0c9eb24c5f8e1d16595c7cb1d2c86b6210d569e3d2b473ae8a6a05ef58486",
+          "token_prefix": true,
+          "token_ids_sha256": "aff9358133948bc9d493c44141fe474fd39954aeb6883439e9813289fc420d2b"
+        },
+        "technical-prose": {
+          "corpus_sha256": "f58e5b223152a6d566b35cbfdb8cf25568823ab85eb877517de245b756d995d0",
+          "body_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+          "token_prefix": false,
+          "token_ids_sha256": "a57f02bcbadbb47e996de7f24d481d628ea76876d1c30175592c49da0ab6b566"
+        },
+        "operations-prose": {
+          "corpus_sha256": "c0ffaf9821d90951bab2fb7b1d6f70f75b2275d99aa5772222cde7fbd6879695",
+          "body_sha256": "1c039cf780825fa45505e0e3128548b38a9ffd0aa910e39813e1ea605de869c6",
+          "token_prefix": true,
+          "token_ids_sha256": "8f7395f749f6cffe6e6195bbf2a2b9a325ac9c9a53bce693b955d36a6cf93161"
+        },
+        "python-server": {
+          "corpus_sha256": "9322f428fd0ce5aa31e709eacc8e0b8c3eb0ec6795b0136510adc6ee7e9a133d",
+          "body_sha256": "5e7fa478ee1477b823a65bac319055d8adb8e8fcfedb80a8f4a81c9ce897afcb",
+          "token_prefix": true,
+          "token_ids_sha256": "08a0805d715d6c734209bf1452b54743dbb681e7f07e52e6b3bb2cd6d4dded16"
+        }
+      }
+    },
+    "frontend_commit": "2326d68ba",
+    "measurement_commit": "f5cff31f24e794285afdf4ff5d5261169861dbdb",
+    "compiler_argv": [
+      "/usr/bin/g++",
+      "-std=c++20",
+      "-O2",
+      "-pthread",
+      "-Iinclude",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Wl,--gc-sections",
+      "bench/sycl/ple_replay_spans.cpp",
+      "src/kernels/ngram.cpp",
+      "src/platform/direct_file.cpp",
+      "-o",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-resident-census-v4/ple_replay_spans"
+    ],
+    "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+    "compiler_and_controller_input_sha256": "0bcb2bf713e18a1855b927ec67cc8f84093a5114d83334cbcedc8050beb445b9",
+    "compiler_and_controller_inputs": 413,
+    "superseded": {
+      "6129a8e7c": {
+        "files": 3,
+        "bytes": 119514,
+        "source": "6129a8e7cf6242f659746499ba82ed308f18d12d",
+        "recipe_sha256": "b98ba19d25e3be9807ff32a926d02892151d216e311d94f7a9c2492ed8ef09cf",
+        "helper_sha256": "652554ee72d8026aa5ada79f547252b36b5a26ff3f0b8247c530e221153297bb",
+        "inventory_sha256": "f80e860987f45f1df36762f1b3d6811f2fe892ec165d430af6acc9572e311332"
+      },
+      "88aea05de": {
+        "files": 3,
+        "bytes": 119514,
+        "source": "88aea05de5cb59e472775c0a988ca770a22f3aa1",
+        "recipe_sha256": "5128dcdf254957c7421eeff61ec834cf407cd6ffa75661841e8d7abb80247292",
+        "helper_sha256": "652554ee72d8026aa5ada79f547252b36b5a26ff3f0b8247c530e221153297bb",
+        "inventory_sha256": "8d5ca63055c78e0015dad7b210ee7e995bc922ae1ea7ef9842bbaa0925792f97"
+      },
+      "2ca111d15": {
+        "files": 4,
+        "bytes": 120289,
+        "source": "2ca111d1514b9563d5be30bb6636e3b7209e766b",
+        "recipe_sha256": "2b2058235bc4812782844e392b1575b8a7351f7caa377a00879f5c9fe9479e1f",
+        "helper_sha256": "652554ee72d8026aa5ada79f547252b36b5a26ff3f0b8247c530e221153297bb",
+        "inventory_sha256": "4369068e6a97ac4b53f2dc56893614044b5b859ebe1391a14cd1799b5bd5948b"
+      }
+    },
+    "passed": true,
+    "complete": true,
+    "active": false,
+    "ownership_closed": true,
+    "model_executed": false,
+    "sample_scope": "CPU-only empty-row-cache production planner and four leave-one-corpus-out folds.",
+    "launch_plan_commit": "9964bbc5dd171d4fbe6b47244061a7adc2486b0c",
+    "output_sha256": "4c6dd6c617457699fb544fe86f8e683d360b623d7b6549fd19af2f9074d134ad",
+    "totals": {
+      "cxx": {
+        "first": 49839,
+        "first_four": 126467,
+        "all": 201779,
+        "shared_later": 167881,
+        "requested_bytes": 11557355520
+      },
+      "technical-prose": {
+        "first": 66614,
+        "first_four": 161035,
+        "all": 215633,
+        "shared_later": 202347,
+        "requested_bytes": 16846680064
+      },
+      "operations-prose": {
+        "first": 78900,
+        "first_four": 176213,
+        "all": 215656,
+        "shared_later": 202317,
+        "requested_bytes": 17015017472
+      },
+      "python-server": {
+        "first": 77008,
+        "first_four": 161464,
+        "all": 212631,
+        "shared_later": 194263,
+        "requested_bytes": 15346728960
+      }
+    },
+    "held_out_fields": [
+      "capacity_bytes",
+      "ranked_seed_runs",
+      "prefix_first",
+      "prefix_first_four",
+      "prefix_all",
+      "prefix_shared_later",
+      "prefix_requested_bytes",
+      "ranked_first",
+      "ranked_first_four",
+      "ranked_all",
+      "ranked_shared_later",
+      "ranked_requested_bytes"
+    ],
+    "held_out": {
+      "cxx": [
+        [
+          536870912,
+          3864,
+          794,
+          2049,
+          3573,
+          2735,
+          159457280,
+          1446,
+          2736,
+          3825,
+          3260,
+          203763712
+        ],
+        [
+          1073741824,
+          7686,
+          1557,
+          4050,
+          7145,
+          5461,
+          321196032,
+          2852,
+          5533,
+          7747,
+          6747,
+          444907520
+        ],
+        [
+          2147483648,
+          15025,
+          3194,
+          8109,
+          14270,
+          10835,
+          643485696,
+          5283,
+          10897,
+          15545,
+          13567,
+          939712512
+        ],
+        [
+          4294967296,
+          27733,
+          6342,
+          16220,
+          28483,
+          21634,
+          1285431296,
+          9408,
+          21115,
+          30983,
+          27010,
+          1905721344
+        ]
+      ],
+      "technical-prose": [
+        [
+          536870912,
+          3942,
+          1101,
+          2743,
+          3978,
+          3597,
+          267706368,
+          2365,
+          3614,
+          4057,
+          3944,
+          318074880
+        ],
+        [
+          1073741824,
+          7858,
+          2143,
+          5448,
+          7954,
+          7160,
+          531017728,
+          4336,
+          7210,
+          8145,
+          7967,
+          694595584
+        ],
+        [
+          2147483648,
+          15001,
+          4255,
+          10802,
+          15848,
+          14236,
+          1056591872,
+          7575,
+          13871,
+          16261,
+          15799,
+          1357639680
+        ],
+        [
+          4294967296,
+          27512,
+          8575,
+          21603,
+          31658,
+          28384,
+          2122162176,
+          13572,
+          27022,
+          32503,
+          31517,
+          2730917888
+        ]
+      ],
+      "operations-prose": [
+        [
+          536870912,
+          3967,
+          1315,
+          3057,
+          3956,
+          3537,
+          264085504,
+          2655,
+          3696,
+          4060,
+          3918,
+          323235840
+        ],
+        [
+          1073741824,
+          7852,
+          2640,
+          6139,
+          7901,
+          7085,
+          528633856,
+          4807,
+          7339,
+          8137,
+          7914,
+          692469760
+        ],
+        [
+          2147483648,
+          15020,
+          5266,
+          12226,
+          15781,
+          14104,
+          1056808960,
+          8621,
+          14415,
+          16260,
+          15744,
+          1377890304
+        ],
+        [
+          4294967296,
+          27483,
+          10554,
+          24521,
+          31653,
+          28273,
+          2115932160,
+          15605,
+          28341,
+          32491,
+          31408,
+          2761248768
+        ]
+      ],
+      "python-server": [
+        [
+          536870912,
+          3943,
+          1269,
+          2696,
+          3872,
+          3320,
+          225693696,
+          2367,
+          3438,
+          3998,
+          3753,
+          282959872
+        ],
+        [
+          1073741824,
+          7859,
+          2580,
+          5446,
+          7740,
+          6660,
+          456036352,
+          4351,
+          6919,
+          8071,
+          7732,
+          639438848
+        ],
+        [
+          2147483648,
+          14970,
+          5083,
+          10853,
+          15446,
+          13271,
+          912130048,
+          7853,
+          13380,
+          16103,
+          15314,
+          1248874496
+        ],
+        [
+          4294967296,
+          27446,
+          10279,
+          21783,
+          30928,
+          26520,
+          1824120832,
+          14406,
+          26337,
+          32232,
+          30586,
+          2521063424
+        ]
+      ]
+    },
+    "prefix_preparation_reference_s": {
+      "536870912": [
+        0.37447933572500003,
+        0.49250419835000003
+      ],
+      "1073741824": [
+        0.7489586714500001,
+        0.9850083967000001
+      ],
+      "2147483648": [
+        1.4979173429000001,
+        1.9700167934000001
+      ],
+      "4294967296": [
+        2.9958346858000002,
+        3.9400335868000003
+      ]
+    },
+    "decision": {
+      "advance_storage_replay": true,
+      "selected_capacity_bytes": 2147483648,
+      "model_adopted": false,
+      "next": "Replay the technical-prose request with no seed, a 2 GiB contiguous seed, and a distinct 2 GiB ranked seed. Measure preparation and publication separately and together."
+    },
+    "retention": {
+      "stage": "retired",
+      "source_inputs": 16,
+      "external_build_inputs": 397,
+      "frontend_inputs": 31,
+      "files": 5,
+      "bytes": 129916,
+      "inventory_sha256": "3f9d93936f7b410911dce24054412ba955a8cb4f1a16efc48b186cdf2a08da25",
+      "consumer": "The storage replay reconstructs the seed from committed source and the frozen token identities."
+    }
   }
 }
