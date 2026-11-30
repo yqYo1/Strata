@@ -4036,6 +4036,35 @@ TTFT, graph capture times and sustained decode independently. Assess the
 relative decode times with matched input, route, draft and expert work.
 Any repeated gain leaves the broader adoption gates open.
 
+The four-process comparison closes at `f3dc50a9e`. Each process reads
+96,204 fresh tokens and emits 3,195 including thinking, with 2,173 of 2,248
+drafts accepted. Output and reasoning hashes, expert work and the prefill
+route match across both pairs. All four owners close normally with no fresh
+Xe fault. Rates are stock followed by the two-group candidate.
+
+| Process pair | Prefill (tok/s) | Client TTFT (s) | Decode (tok/s) |
+| --- | ---: | ---: | ---: |
+| Stock then candidate | 912.099 / 909.393 | 106.948 / 107.136 | 14.949 / 15.034 |
+| Candidate then stock | 911.959 / 913.567 | 107.079 / 106.647 | 14.861 / 15.013 |
+
+Decode-time ratios are 0.994406 and 0.989929, with a geometric mean of
+0.992165. The diagnostic repeatability gate passes. The prefill and TTFT
+changes have mixed directions. Keep the exact grid executable for the next
+matched serving check with the pinned agent session and a separate sustained
+workload targeting weak draft acceptance. Qualification still needs physical
+context, live RESTORE and the separate prefill preservation check. Review
+this generation at the next failed gate or the adoption decision before
+building the empty-resident variant. The default route remains stock.
+
+Reconciled the four native and client receipts with `f3dc50a9e` and checked
+terminal ownership. The next qualification consumes the exact build and the
+committed result. Retire `0`, `1`, `2`, `3` and `host` under
+`dflash2-resident-gate-grid-continuation-v1`, totaling 292 files and 60,387,275
+bytes with sorted inventory SHA-256
+`75043658e42cef03701e0175a3d1fce4b4fb12d0e4825ebdf510b144f7e43552`.
+Retain `record.json` at SHA-256
+`211941f99adf233c0ec854bb9e87aae636cfc5616a92ae6d202a26f691efa008`.
+
 The mixed-row fixture at `5c1311d72` has ended. Its original source is
 reachable from pushed `feature/sycl` at `5b8233b75`. Recover recipe
 `d89c348ad` and verify the 1,476 compiler inputs, linked files, executable
@@ -4116,7 +4145,8 @@ The exact retained-engine source is `1fbd9f250`, with the build and initial
 fixture recipe at `e6976df47` on `perf/sycl-empty-resident`. Selection,
 publication and real-queue retirement are the first gates. Short real-model
 admission compares outputs and verifies completed width-four graph submissions
-and bypass counts with the audit enabled in both arms. Throughput checks
+and bypass counts with the audit enabled in both arms. The short-admission
+controller is pinned at `aa24f0229`. Throughput checks
 must also verify actual dispatch and bound any observer overhead. Start
 building after retiring the grid comparison generation.
 
