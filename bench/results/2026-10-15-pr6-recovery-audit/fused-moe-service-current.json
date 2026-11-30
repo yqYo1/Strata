@@ -820697,9 +820697,9 @@
     },
     "selected_arm": "retain",
     "selection_sha256": "e11f8ba2578f2e7d80a25ab117140cdfb0cb35effd759e8a618886655673cf77",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "c3fd9b879dd29bc045a4cf61b089879d553e5aa4",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -820775,6 +820775,16 @@
       "admission": "Verify the original request bodies and actual fresh counts, >=1024 output and >=256 draft offers per case. Check the actual mode10 short-side fallback, all-GPU BF16 residuals, checked prefill bank drain, and the native DFlash2 and expert routes. Stop on the first failed gate.",
       "decision": "Record prompt and decode time, client TTFT, counts and observed draft acceptance. One sample screens the <=40% prose band; repeated weak-case qualification and agent coverage are separate."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 833,
       "sha256": "13e17169f1413e1f5a386e049427a1b508cf6e52f4a03472379edfea9d6f0d4c"
