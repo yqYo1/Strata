@@ -11759,9 +11759,28 @@ have different output and expert-job counts. The output extent also varies
 between launches of the same control binary. The compact decision
 `dflash2_qsa_prefix_aot_continuation_v1` keeps the candidate opt-in and its
 combined early-PLE build gated. The code cases confirm strong acceptance.
-Each prose acceptance is 69–71%, above the weak-case band. Screen the
-previously observed 33K weak prose workload on the retained engine and
-keep agent-session coverage pending.
+Each prose acceptance is 69–71%, above the weak-case band. Agent-session
+coverage remains pending.
+
+The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
+two historical v5 request bodies and actual read extents at `e040c3929`.
+The current primary build reaches the mode 10 fallback with 8,192-row
+chunks, 32 expert slots, all BF16 residuals in VRAM and checked bank drain.
+Both requests use DFlash2 with thinking and zero input reuse. The process
+exits normally with verified model assets and zero fresh Xe faults.
+
+| Workload | Read / output tokens | PP (tok/s) | Client TTFT (s) | TG (tok/s) | Accepted / offered |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Code, first long | 33,213 / 3,000 | 643.3 | 52.953 | 15.68 | 2,099 / 2,152 (97.5%) |
+| Prose, subsequent long | 33,283 / 8,208 | 801.1 | 41.716 | 11.15 | 3,334 / 4,459 (74.8%) |
+
+The historical prose acceptance on the older 256/1,536-slot setups was
+31.8–32.5%. The current observation misses the 40% weak-case screen.
+Use the reviewed synthetic methods dossier for the next screen with the
+same drafter pack, width and confidence. The current compact record is
+`dflash2_primary_33k_generation_v1`. Code and prose have different
+order and decode work, including 355.4 and 393.0 CPU expert jobs per
+output. Keep the observed rates scoped to their workloads.
 
 Retired the owned captures at
 `dflash2-qsa-prefix-aot-continuation-{control,aot}-v1/{0,1,2,host}` under the
