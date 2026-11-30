@@ -259,7 +259,7 @@ int main(int argc, char** argv) {
         (argc == 8 && (method != "staged" || !parse_u64(argv[7], prefix_mib) || prefix_mib == 0 ||
                        prefix_mib > UINT64_MAX / mib || prefix_mib * mib >= file_bytes))) {
         std::cerr << "usage: ple_replay_spans TABLE_OFFSET FILE_BYTES BATCHED_TOKENS CHUNK_TOKENS "
-                     "[--record-census | FILE [mapped|whole-record|staged [PREFIX_MIB]]]\n";
+                     "[FILE [mapped|whole-record|staged [PREFIX_MIB]]]\n";
         return 2;
     }
     std::vector<uint32_t> rows(token_count * PLE_N_HEADS);
@@ -289,18 +289,6 @@ int main(int argc, char** argv) {
     if (method == "whole-record" && !expand_to_whole_records(*plan)) {
         std::cerr << "record expansion exceeded the native scatter bounds\n";
         return 2;
-    }
-    if (argc == 6 && std::string_view(argv[5]) == "--record-census") {
-        const uint64_t chunk_bytes = uint64_t{chunk_rows} * PLE_ROW_BYTES;
-        std::cout << plan->chunk_fragments.size() << '\n';
-        for (const auto& read : plan->reads) {
-            auto last_chunk = read.first_chunk;
-            for (const auto& copy : std::span(plan->copies).subspan(read.copy_begin, read.copy_count))
-                last_chunk = std::max(last_chunk, static_cast<uint32_t>(copy.destination / chunk_bytes));
-            std::cout << read.offset / prefill_ple_record_bytes << ' ' << read.first_chunk << ' '
-                      << last_chunk << ' ' << read.length << '\n';
-        }
-        return std::cout ? 0 : 1;
     }
     if (argc >= 6) return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method, prefix_mib * mib);
     constexpr size_t samples_per_chunk = 16;

@@ -823444,5 +823444,342 @@
       "bytes": 133532,
       "inventory_sha256": "0caec52f61b53a2469d6f7178bc86894a899261b3aade191818c67f05d885e34"
     }
+  },
+  "dflash2_prefill_ple_ranked2_replay_v1": {
+    "prepared": {
+      "source_commit": "f82aa09354f6cff9c3bb7e5f333eb3e712b108c1",
+      "helper_sha256": "d7afed564eaedcf8e001ae5dff5312e06af83bec745cabbaf6e9ef7b696890f3",
+      "recipe_sha256": "d95e646dc036eedd1286fb94926009b14d295bec19d6e1d2fa7abec71f4e9b3b",
+      "workloads": {
+        "cxx": {
+          "corpus_sha256": "0f722fc22123dc2d17007681de9ff05886f2c467a52d9cd70cf60314849eb618",
+          "body_sha256": "d4a0c9eb24c5f8e1d16595c7cb1d2c86b6210d569e3d2b473ae8a6a05ef58486",
+          "token_prefix": true,
+          "token_ids_sha256": "aff9358133948bc9d493c44141fe474fd39954aeb6883439e9813289fc420d2b"
+        },
+        "technical-prose": {
+          "corpus_sha256": "f58e5b223152a6d566b35cbfdb8cf25568823ab85eb877517de245b756d995d0",
+          "body_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+          "token_prefix": false,
+          "token_ids_sha256": "a57f02bcbadbb47e996de7f24d481d628ea76876d1c30175592c49da0ab6b566"
+        },
+        "operations-prose": {
+          "corpus_sha256": "c0ffaf9821d90951bab2fb7b1d6f70f75b2275d99aa5772222cde7fbd6879695",
+          "body_sha256": "1c039cf780825fa45505e0e3128548b38a9ffd0aa910e39813e1ea605de869c6",
+          "token_prefix": true,
+          "token_ids_sha256": "8f7395f749f6cffe6e6195bbf2a2b9a325ac9c9a53bce693b955d36a6cf93161"
+        },
+        "python-server": {
+          "corpus_sha256": "9322f428fd0ce5aa31e709eacc8e0b8c3eb0ec6795b0136510adc6ee7e9a133d",
+          "body_sha256": "5e7fa478ee1477b823a65bac319055d8adb8e8fcfedb80a8f4a81c9ce897afcb",
+          "token_prefix": true,
+          "token_ids_sha256": "08a0805d715d6c734209bf1452b54743dbb681e7f07e52e6b3bb2cd6d4dded16"
+        }
+      }
+    },
+    "fixture": {
+      "seed_sha256": "a16aec3ac5f6b10179403eead2c4b6f409ccf08cc74ed72773bd02d16a9c36df",
+      "size_bytes": 2147483648,
+      "runs": 15001,
+      "coverage": {
+        "prefix": {
+          "first": 4255,
+          "first_four": 10802,
+          "all": 15848,
+          "shared_later": 14236,
+          "requested_bytes": 1056591872
+        },
+        "ranked": {
+          "first": 7575,
+          "first_four": 13871,
+          "all": 16261,
+          "shared_later": 15799,
+          "requested_bytes": 1357639680
+        }
+      },
+      "ranked_preparation_reads": 15001
+    },
+    "stage": "closed",
+    "frontend_receipt": "2326d68ba",
+    "compiler_argv": [
+      "/usr/bin/g++",
+      "-std=c++20",
+      "-O2",
+      "-pthread",
+      "-Iinclude",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Wl,--gc-sections",
+      "bench/sycl/ple_replay_spans.cpp",
+      "src/kernels/ngram.cpp",
+      "src/platform/direct_file.cpp",
+      "-o",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-ranked2-replay-v1/ple_replay_spans"
+    ],
+    "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+    "compiler_and_controller_input_sha256": "71c94de3407b30af9b476b83d04f01d4e6d662df508fa7bd8fc2f5c84709fc42",
+    "inputs": 413,
+    "measurement_commit": "f5cff31f24e794285afdf4ff5d5261169861dbdb",
+    "measurement_receipt_sha256": "2b20e19b140579f9219c416a98623f45e405d15d11d58b138b672d555ab08eff",
+    "census_commit": "19c29b72354862694baa1ed8b251cbad201270f7",
+    "ordered_arms": [
+      "staged",
+      "ranked",
+      "ranked",
+      "staged"
+    ],
+    "closed_prefix_reference": "7a66dfd40",
+    "ownership_closed": true,
+    "passed": true,
+    "complete": true,
+    "active": false,
+    "device_work": false,
+    "launch_plan_commit": "9291cdd49a87a88cfc11de0ab0e0dab8df17e823",
+    "output_sha256": "492416ab3b39a979044fb3ec659435906989cd8ea08fc6b221078fed3d96a575",
+    "geometry": {
+      "pool": "rpool",
+      "filesystem_device": "0:40",
+      "file_block_bytes": 131072,
+      "module": "2.4.1-1ubuntu5.1",
+      "partition": "nvme0n1p3",
+      "partition_device": "259:7"
+    },
+    "held_out": "technical-prose",
+    "input_tokens": 118785,
+    "completed_chunks": 15,
+    "packed_fnv64": "691dbab03405eee0",
+    "measured_reads": 215633,
+    "samples": [
+      {
+        "method": "staged",
+        "preparation_ns": 1852044041,
+        "first_ns": 5249859210,
+        "fourth_ns": 14672886514,
+        "gather_ns": 21193305170,
+        "residency": {
+          "page_bytes": 4096,
+          "total_pages": 524288,
+          "before_pages": 524288,
+          "after_pages": 524288,
+          "open_ns": 1852044041,
+          "peak_rss_kib": 2336468
+        },
+        "prefix": {
+          "bytes": 2147483648,
+          "resident_reads": 15848,
+          "resident_span_bytes": 1056591872,
+          "resident_row_bytes": 12703140,
+          "direct_reads": 199785,
+          "direct_requested_bytes": 15790088192,
+          "direct_returned_bytes": 15790088192,
+          "preparation_reads": 2048
+        },
+        "requested_bytes": 16846680064,
+        "returned_bytes": 15802791332,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "gather_cpu_us": 6384513,
+        "counters": {
+          "zfs_direct_records": 216169,
+          "zfs_direct_bytes": 28333703168,
+          "partition_reads": 220205,
+          "partition_read_bytes": 28558098432,
+          "partition_read_wait_ms": 225911,
+          "partition_write_bytes": 38907904
+        },
+        "initial_idle_counters": {
+          "zfs_direct_records": 0,
+          "zfs_direct_bytes": 0,
+          "partition_reads": 129,
+          "partition_read_bytes": 7200768,
+          "partition_read_wait_ms": 76,
+          "partition_write_bytes": 77824
+        }
+      },
+      {
+        "method": "ranked",
+        "preparation_ns": 4775211469,
+        "first_ns": 5677312343,
+        "fourth_ns": 16098250562,
+        "gather_ns": 22967936108,
+        "residency": {
+          "page_bytes": 4096,
+          "total_pages": 524288,
+          "before_pages": 524288,
+          "after_pages": 524288,
+          "open_ns": 4775211469,
+          "peak_rss_kib": 2337408
+        },
+        "prefix": {
+          "bytes": 2147483648,
+          "resident_reads": 16261,
+          "resident_span_bytes": 1357639680,
+          "resident_row_bytes": 26876056,
+          "direct_reads": 199372,
+          "direct_requested_bytes": 15489040384,
+          "direct_returned_bytes": 15489040384,
+          "preparation_reads": 15001
+        },
+        "requested_bytes": 16846680064,
+        "returned_bytes": 15515916440,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "gather_cpu_us": 6324934,
+        "counters": {
+          "zfs_direct_records": 215756,
+          "zfs_direct_bytes": 28279570432,
+          "partition_reads": 219064,
+          "partition_read_bytes": 28407037952,
+          "partition_read_wait_ms": 260346,
+          "partition_write_bytes": 22552576
+        },
+        "initial_idle_counters": {
+          "zfs_direct_records": 0,
+          "zfs_direct_bytes": 0,
+          "partition_reads": 105,
+          "partition_read_bytes": 2433024,
+          "partition_read_wait_ms": 245,
+          "partition_write_bytes": 0
+        }
+      },
+      {
+        "method": "ranked",
+        "preparation_ns": 3573525027,
+        "first_ns": 5876596128,
+        "fourth_ns": 16164466009,
+        "gather_ns": 23100418743,
+        "residency": {
+          "page_bytes": 4096,
+          "total_pages": 524288,
+          "before_pages": 524288,
+          "after_pages": 524288,
+          "open_ns": 3573525027,
+          "peak_rss_kib": 2337476
+        },
+        "prefix": {
+          "bytes": 2147483648,
+          "resident_reads": 16261,
+          "resident_span_bytes": 1357639680,
+          "resident_row_bytes": 26876056,
+          "direct_reads": 199372,
+          "direct_requested_bytes": 15489040384,
+          "direct_returned_bytes": 15489040384,
+          "preparation_reads": 15001
+        },
+        "requested_bytes": 16846680064,
+        "returned_bytes": 15515916440,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "gather_cpu_us": 6339975,
+        "counters": {
+          "zfs_direct_records": 215756,
+          "zfs_direct_bytes": 28279570432,
+          "partition_reads": 219194,
+          "partition_read_bytes": 28430544896,
+          "partition_read_wait_ms": 252192,
+          "partition_write_bytes": 257277952
+        },
+        "initial_idle_counters": {
+          "zfs_direct_records": 0,
+          "zfs_direct_bytes": 0,
+          "partition_reads": 109,
+          "partition_read_bytes": 884736,
+          "partition_read_wait_ms": 105,
+          "partition_write_bytes": 0
+        }
+      },
+      {
+        "method": "staged",
+        "preparation_ns": 1761400462,
+        "first_ns": 5081360636,
+        "fourth_ns": 14531201396,
+        "gather_ns": 21073977862,
+        "residency": {
+          "page_bytes": 4096,
+          "total_pages": 524288,
+          "before_pages": 524288,
+          "after_pages": 524288,
+          "open_ns": 1761400462,
+          "peak_rss_kib": 2336416
+        },
+        "prefix": {
+          "bytes": 2147483648,
+          "resident_reads": 15848,
+          "resident_span_bytes": 1056591872,
+          "resident_row_bytes": 12703140,
+          "direct_reads": 199785,
+          "direct_requested_bytes": 15790088192,
+          "direct_returned_bytes": 15790088192,
+          "preparation_reads": 2048
+        },
+        "requested_bytes": 16846680064,
+        "returned_bytes": 15802791332,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "gather_cpu_us": 6389117,
+        "counters": {
+          "zfs_direct_records": 216169,
+          "zfs_direct_bytes": 28333703168,
+          "partition_reads": 219045,
+          "partition_read_bytes": 28441440256,
+          "partition_read_wait_ms": 224236,
+          "partition_write_bytes": 54075392
+        },
+        "initial_idle_counters": {
+          "zfs_direct_records": 0,
+          "zfs_direct_bytes": 0,
+          "partition_reads": 64,
+          "partition_read_bytes": 520192,
+          "partition_read_wait_ms": 6,
+          "partition_write_bytes": 0
+        }
+      }
+    ],
+    "ranked_minus_contiguous_ns": {
+      "prep": [
+        2923167428,
+        1812124565
+      ],
+      "first_prepared": [
+        427453133,
+        795235492
+      ],
+      "gather_prepared": [
+        1774630938,
+        2026440881
+      ],
+      "first_inclusive": [
+        3350620561,
+        2607360057
+      ],
+      "gather_inclusive": [
+        4697798366,
+        3838565446
+      ]
+    },
+    "decision": {
+      "advance_prepared": false,
+      "advance_inclusive": false,
+      "model_adopted": false,
+      "next": "Retire this ranked fixture. Reassess exposed work in the fastest cold model route before selecting another change."
+    },
+    "retention": {
+      "stage": "retired",
+      "source_inputs": 16,
+      "external_build_inputs": 397,
+      "frontend_inputs": 31,
+      "files": 5,
+      "bytes": 240635,
+      "inventory_sha256": "c6d7d10bc92835dd1461270523d6491631652acddd488b5b6e1f6f9260e827bb",
+      "archive_commit": "f6fb2e7043be1f84cdfb09b69d605e30d907911e"
+    }
   }
 }
