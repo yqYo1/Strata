@@ -11561,6 +11561,18 @@ with exact provider identity and bounded cache ownership. The sustained
 DFlash2 and agent comparisons remain separate. Keep one exact donor while
 that restart policy has a current consumer.
 
+After the ranked PLE replay, return to the exposed first-request work on
+the 978.0 tok/s seeded reference. On its source `8f539f82e`, both direct
+production calls of the ordered-exp BF16 prefix family are in
+`Prefill::run_impl`. One packs the whole prefix and one reuses checked
+resident pages and packs the suffix. The QSA selector has a separate call
+surface. Before choosing another AOT build, use matched first-use clocks
+to determine how much module creation is still exposed on this exact
+seeded route. A native image candidate needs both ordered-exp variants,
+closed device dependencies and separate sustained-decode preservation.
+The previous whole-translation-unit AOT result and its failed sustained
+gate remain the original decisions.
+
 The [bounded module probe](../bench/dflash2_prefill_module_probe.py) validates
 Level Zero host-call and GPU-event attribution on the retained primary build.
 The first control's supervisor required a driver override that the pinned
@@ -12969,7 +12981,7 @@ The coalescing executable and raw output were retired after 412 compiler
 and controller inputs and 31 frontend pins matched the archived source
 and recipe. Its experimental command and reader instantiation were removed.
 
-The [resident record census](../bench/sycl/ple_resident_census.py) checks
+The [resident record census](https://github.com/yqYo1/Strata/blob/19c29b72354862694baa1ed8b251cbad201270f7/bench/sycl/ple_resident_census.py) checks
 the next storage hypothesis with four 118,785-token prompts and the
 original tokenizer, table layout and 8,192-token chunking. It reproduces
 the measured technical-prose body and constructs C++, Python server and
@@ -13061,33 +13073,27 @@ Keep the direct reader for synchronous first use. Retain the prepared
 clock and the charged clock for the separate rank comparison. These are
 host-only observations without model overlap.
 
-Prepare ranks from the other three token streams only and verify the
-original 2 GiB coverage before staging. The ranked helper reads only the
-16,384 selected full records, sorted by file offset, with adjacent reads
-merged up to 1 MiB. Both arms use the same 16-request staging waves and
-the same scatter function, which addresses each resident record by its
-validated compact slot in the ranked arm. The same DirectFile executor
-consumes all remaining spans. Both retain 2 GiB of payload and require
-8 GiB of available host headroom before starting a replay.
+The matched ranked replay closes at `f6fb2e704`. Its source and recipe
+are at `f82aa0935`, with the held-out seed digest and input identities at
+`9291cdd49`. The 16,384 full records are sorted by file offset. Adjacent
+reads merge up to 1 MiB. Both arms use 16-request staging waves and the
+same scatter and DirectFile executor. All four processes start with zero
+resident file pages, retain 2 GiB of anonymous pages, publish 15 ordered
+chunks and deliver the same packed digest.
 
-Build a fresh `dflash2-prefill-ple-ranked2-replay-v1` helper with the
-earlier GCC 13 recipe. Use `ple_resident_census.py prepare-ranked` with
-the original slot-wait receipt and exact build record, then commit the
-record-list SHA-256, frozen workloads and frontend input signatures.
-Run `replay-ranked` with that prepared commit, in contiguous, ranked,
-ranked, contiguous order using independent processes and the same
-150-second deadline per child. Match initial file-page state and require
-all 524,288 anonymous pages to remain resident. Check the real preparation
-submission count and complete ordered coverage against the frozen plan.
-Every arm must produce packed digest `691dbab03405eee0`.
+| Pair order | Preparation, contiguous → ranked (s) | Prepared first chunk (s) | Prepared full gather (s) | Inclusive first chunk (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Contiguous then ranked | 1.852 → 4.775 | 5.250 → 5.677 | 21.193 → 22.968 | 7.102 → 10.453 |
+| Ranked then contiguous | 1.761 → 3.574 | 5.081 → 5.877 | 21.074 → 23.100 | 6.843 → 9.450 |
 
-Compare both paired first-chunk and full-gather clocks, with preparation
-both excluded and charged. Require a gain in both pairs in the claimed
-scope. Preserve the full clocks, usage and ZFS counter deltas, including
-any variation. A repeated prepared gain can select a resident-path follow-up.
-A startup-inclusive gain over the contiguous arm still needs a matched
-uncached DirectFile comparison. The primary Arc build stays reserved for
-model work outside this host experiment.
+The ranked arm serves 16,261 record reads from RAM versus 15,848 with the
+contiguous prefix. Preparation takes 15,001 submissions versus 2,048.
+The ZFS direct-byte counter falls from 28.334 to 28.280 GB. Both prepared
+and inclusive clocks regress in both pairs. Retire the ranked and census
+experiments from the active benchmark source. Their exact fixtures and
+sample records remain in the commits above. The final 413 build and
+controller inputs and 31 frontend pins match the archive. The five
+temporary ranked-replay files are retired.
 
 Compare DirectFile workers in the order 16, 32, 32, 16 in separate Linux
 processes. Use the full recovered plan through the native record executor
