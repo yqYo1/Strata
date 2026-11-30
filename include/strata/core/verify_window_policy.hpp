@@ -121,7 +121,7 @@ public:
     VerifyWindowGraphCache(const VerifyWindowGraphCache&) = delete;
     VerifyWindowGraphCache& operator=(const VerifyWindowGraphCache&) = delete;
     struct Window {
-        std::vector<Handle> layer, resident, pcie;
+        std::vector<Handle> layer, resident, resident_empty, pcie;
         uint64_t kv_scalar_calls = 0, kv_coalesced_calls = 0;
         uint64_t q6_reference_calls = 0, q6_columns_calls = 0, q6_centered_calls = 0,
                  q6_native_half_calls = 0;
@@ -146,6 +146,15 @@ public:
         bool q6_routes_complete = true;
         bool ready = false; // A nonempty partial capture must never be replayed.
 
+        // The caller checks the step against resident.size() and owns the
+        // current layer's published plan through graph submission.
+        Handle resident_for_step(std::size_t step, const int32_t* counts) const noexcept {
+            if (step < resident_empty.size() && resident_empty[step] && counts &&
+                counts[0] == 0 && counts[1] == 0 && counts[2] == 0)
+                return resident_empty[step];
+            return resident[step];
+        }
+
         void record_q6(int n_in, int n_out, int columns, VerifyQ6Route route) {
             const std::size_t arm = static_cast<std::size_t>(route);
             if (arm >= 4) { q6_routes_complete = false; return; }
@@ -161,7 +170,7 @@ public:
 
         template<class Destroy>
         void clear(Destroy&& destroy) {
-            for (auto* family : {&layer, &resident, &pcie}) {
+            for (auto* family : {&layer, &resident, &resident_empty, &pcie}) {
                 for (auto& handle : *family) if (handle) {
                     destroy(handle);
                     handle = {};

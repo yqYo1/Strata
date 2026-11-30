@@ -1,7 +1,9 @@
 #include "strata/core/verify.hpp"
+#include "strata/kernels/elementwise.hpp"
 #include "strata/sycl/checked_cleanup.hpp"
 #include "strata/sycl/runtime.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <chrono>
@@ -184,6 +186,35 @@ struct VerifierRetirementTestAccess {
         v.last_input_ = input;
         v.last_t_ = tokens;
     }
+    static void record_empty_resident_pair(Verifier& v, int32_t* result) {
+        void* plan = nullptr;
+        if (cudaHostGetDevicePointer(&plan, v.h_plan_, 0) != cudaSuccess)
+            throw std::runtime_error("empty resident fixture plan mapping");
+        for (bool omit_projection : {false, true}) {
+            if (cudaStreamBeginCapture(v.cs_, cudaStreamCaptureModeThreadLocal) != cudaSuccess)
+                throw std::runtime_error("empty resident fixture capture start");
+            kernels::copy_i32_from_mapped(result, static_cast<const int32_t*>(plan), 4, v.cs_);
+            v.cs_->single_task([=] { result[4] = 71; });
+            if (!omit_projection) v.cs_->single_task([=] { result[5] = 80 + result[3]; });
+            std::string error;
+            auto kind = omit_projection ? Verifier::SegmentKind::resident_empty : Verifier::SegmentKind::resident;
+            if (!v.end_segment(4, error, VerifyInput::decode, kind))
+                throw std::runtime_error(error);
+        }
+        v.window_graphs_.at(VerifyInput::decode, 4).ready = true;
+    }
+    static void publish_resident_plan(Verifier& v, const std::array<int32_t, 4>& counts) {
+        select_phase(v, VerifyInput::decode, 4);
+        std::memcpy(v.h_plan_, counts.data(), sizeof(int32_t) * counts.size());
+        publish(v);
+        if (v.work_status_ != cudaSuccess || !v.work_launched_)
+            throw std::runtime_error("empty resident fixture dispatch");
+    }
+    static cudaError_t combine_resident_fixture(Verifier& v, int32_t* result) {
+        // Synthetic combine exposes stale projection reads when counts are zero.
+        v.cs_->single_task([=] { result[6] = result[4] + (result[1] ? result[5] : 0); });
+        return cudaStreamSynchronize(v.cs_);
+    }
     static cudaError_t phase_layer(Verifier& v, size_t index) {
         return cudaGraphLaunch(v.window_graphs_.at(v.last_input_, v.last_t_).layer.at(index), v.cs_);
     }
@@ -197,7 +228,7 @@ struct VerifierRetirementTestAccess {
         for (auto input : {VerifyInput::prompt, VerifyInput::decode})
             for (int tokens=1; tokens<=8; ++tokens) {
                 const auto& window = v.window_graphs_.at(input, tokens);
-                if (window.ready || !window.layer.empty() || !window.resident.empty() ||
+                if (window.ready || !window.layer.empty() || !window.resident.empty() || !window.resident_empty.empty() ||
                     !window.pcie.empty() || window.q6_reference_calls || window.q6_columns_calls)
                     throw std::runtime_error("phase graph owner survived retirement");
             }
@@ -493,6 +524,36 @@ void phase_cache_case() {
     std::puts("phase_cache_fixture_status=PASS windows=16 captures=12 phase_roundtrip=2 retire_recapture=1 guards=PASS");
 }
 
+void empty_resident_case() {
+    V verifier;
+    Access::prepare(verifier);
+    Access::prepare_phases(verifier);
+    auto* result = reinterpret_cast<int32_t*>(Access::stage(verifier));
+    const std::array<std::array<int32_t, 4>, 5> plans{{
+        {{0, 0, 0, 1}}, {{1, 1, 0, 2}}, {{0, 0, 0, 3}},
+        {{0, 1, 1, 4}}, {{0, 0, 0, 5}},
+    }};
+    for (int pass = 0; pass < 2; ++pass) {
+        Access::record_empty_resident_pair(verifier, result);
+        check(cudaMemset(result, 0, 7 * sizeof(int32_t)));
+        int32_t last_projection = 0;
+        for (const auto& plan : plans) {
+            Access::publish_resident_plan(verifier, plan);
+            check(Access::combine_resident_fixture(verifier, result));
+            check(Access::resident_done(verifier));
+            std::array<int32_t, 7> observed{};
+            check(cudaMemcpy(observed.data(), result, sizeof(observed), cudaMemcpyDeviceToHost));
+            if (plan[1] != 0) last_projection = 80 + plan[3];
+            need(std::equal(plan.begin(), plan.end(), observed.begin()) &&
+                 observed[4] == 71 && observed[5] == last_projection &&
+                 observed[6] == 71 + (plan[1] ? last_projection : 0),
+                 "empty resident plan copy, projection or combined result differs");
+        }
+        Access::clear_phases(verifier);
+    }
+    std::puts("empty_resident_fixture_status=PASS replays=10 captures=4 retire_recapture=1");
+}
+
 [[noreturn]] void child(const std::string& mode, int fd) {
     marker_fd = fd;
     need(std::atexit([] { (void)write(marker_fd, "X", 1); }) == 0, "atexit hook");
@@ -675,6 +736,10 @@ int main(int argc, char** argv) {
             std::puts("phase_fixture_status=PASS cases=1");
             return 0;
         }
+        if (argc == 2 && std::string(argv[1]) == "--empty-resident") {
+            empty_resident_case();
+            return 0;
+        }
         if (argc == 2 && std::string(argv[1]) == "--query-profile") {
             isolated("profile", "R", 0);
             std::puts("query_profile_fixture_status=PASS cases=1");
@@ -690,7 +755,7 @@ int main(int argc, char** argv) {
             std::puts("early_fixture_status=PASS cases=6");
             return 0;
         }
-        need(argc == 1, "usage: sycl_verifier_retirement_test [--early|--query-profile|--phase-cache]");
+        need(argc == 1, "usage: sycl_verifier_retirement_test [--early|--query-profile|--phase-cache|--empty-resident]");
         // The coordinator initializes no SYCL runtime before fork+exec.
         isolated("success", "S", 0);
         isolated("large", "L", 0);
