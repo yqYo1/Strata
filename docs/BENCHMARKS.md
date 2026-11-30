@@ -128,6 +128,14 @@ the same warmup, prompt, thinking and output budget, records the selected subset
 and leaves the other case unrun. Even three subset runs do not qualify the MTP
 pair. The default still executes both workloads.
 
+For the synthetic methods and evidence synthesis screen, run
+`./bench.sh --long-generation-only --long-generation-input-case methods-v1-33k --think --runs 1`.
+It uses the `varied-prose` slot with its own version and workload identity.
+The count endpoint checks the final body before timing, and the result must
+reconcile at least 32,768 fresh input tokens, a visible answer and the actual
+draft counters. Evaluate draft acceptance from the sample and use the same
+drafter settings for all repetitions.
+
 For split-prefill continuation checks, select the separate input case:
 
 ```sh

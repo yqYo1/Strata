@@ -113,7 +113,7 @@ def prefill_route(frame, read):
                 bank_h2d_requested_bytes=int(drain['requested_H2D_bytes']), direct_pieces=48 * pieces)
 
 
-def routes(text, samples, arm):
+def routes(text, samples, arm, *, workloads=tuple(EXPECTED)):
     require(arm == 'dflash2' and text.count('strata native head DPAS: ready=1 columns=4 layout=canonical') == 1
             and not re.search(r'(?m)^strata mtp: .*loaded|strata loan audit:|strata DFlash2 tap payload:|'
                               r'^strata (?:trace:|decode timing:)', text), 'unexpected DFlash2 route or observer')
@@ -133,7 +133,7 @@ def routes(text, samples, arm):
                     and 0 < counts['cpu_unique_misses'] <= counts['cpu_entries'], 'unexpected decode expert placement')
             frame = text[heads[i - 1].end() if i else 0:head.start()]
             checked[sample['workload']] = dict(prefill_route(frame, sample['read_tokens']), expert_work=counts)
-    require(tuple(checked) == tuple(EXPECTED), 'both long-generation handoffs are required')
+    require(tuple(checked) == workloads, 'the selected long-generation handoffs are required')
     return checked
 
 
