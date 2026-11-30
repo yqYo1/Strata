@@ -4000,6 +4000,27 @@ dispatch, capture cost and exposed caller time. Keep the existing prompt,
 single-token and PCIe projection paths. No model speed is inferred from
 these fixture intervals.
 
+The model selector at `4d70f1229` is a separate diff in `Verifier::record_window`.
+Applying and reversing that diff on exact source `968e71988` preserves its
+other verifier code byte for byte. Use one executable with
+`STRATA_SYCL_DFLASH2_RESIDENT_GATE_GRID=0` or `2` set at process launch.
+Compare captured eligible and bounded call counts. Selection is restricted
+to the unsplit four-token DFlash2 decode resident graph with IQ2_S/IQ4_NL,
+2560 input and 640 intermediate dimensions. The selector remains a model
+comparison candidate until native route, teardown and sustained timing
+checks pass.
+
+The mixed-row fixture at `5c1311d72` has ended. Its original source is
+reachable from pushed `feature/sycl` at `5b8233b75`. Recover recipe
+`d89c348ad` and verify the 1,476 compiler inputs, linked files, executable
+and all 360 eligible pairs against the original receipts. Retire `build`,
+`cache`, `component`, `owned`, `ownership.json`, `source` and `tmp` under
+`dflash2-resident-gate-grid-shapes-native-v2`. The 1,605 files occupy
+289,211,373 bytes with sorted inventory SHA-256
+`3937f00e229ed0cdf9a5b33fe06782857719af301c185c65559e59d650a5507d`.
+Preserve `record.json` at SHA-256
+`5c07ab4a7021384ec410df570d2cfd7425ea7b00d28b8ad1755b35c5f9b0b68f`.
+
 On retained model source `968e71988`, the CPU expert planner writes the
 resident group and entry counts before calling `Verifier::publish_plan`.
 That callback directly enters `Verifier::launch_work` on the publishing
