@@ -11573,6 +11573,26 @@ closed device dependencies and separate sustained-decode preservation.
 The previous whole-translation-unit AOT result and its failed sustained
 gate remain the original decisions.
 
+Rebuild the exact seeded timing engine with
+`bench/dflash2_seeded_prefill_reference_build.py` in its separate owned
+generation. Recover all 1,328 source inputs from `8f539f82e`, keep the
+original toolchain and recipe, and require equality of all 11 executable
+hashes and sizes with the previously measured early-PLE build. The same
+Level Zero providers and the 54-image donor are required before running
+the bracket. The primary direct-I/O Arc engine is the validated fallback.
+The earlier V3 RAM-prefix release and placement comparisons have closed.
+The V3 comparison build is retired after matching `a5af7bf61` and its
+controller commit against 1,333 project inputs, 543 controls, 1,481
+compiler inputs, 139 objects and 11 executables. Recovery verifies the
+archived V2 recipe with only the V3 paths relocated. The live-controller
+check initially refused changed controller preimages. The archival check
+used the original Git blobs and exact configured inputs. The 1,529
+retired paths total 224,300,526 bytes with inventory SHA-256
+`6bf27780a31deadf1c15f202d62a5920706e6ddf25f803dfddc8b3697b4bf214`.
+The sealed V3 receipt SHA-256
+`e34f1e7116293db70b62d27831609b3178c88c0fc4e1f2143720d4cd6b0b0bbb`
+and the validated primary direct-I/O engine both match after retirement.
+
 The [bounded module probe](../bench/dflash2_prefill_module_probe.py) validates
 Level Zero host-call and GPU-event attribution on the retained primary build.
 The first control's supervisor required a driver override that the pinned
