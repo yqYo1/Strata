@@ -11,7 +11,7 @@ THIS = str(Path(__file__).resolve().relative_to(bank.P))
 KEY = 'dflash2_seeded_prefill_reference_native_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 TIMING_COMMIT = 'a68dbc97dcd6efd45b61b0360028723877a4b539'
-ARCHIVE_SHA = '0cc9539f3d02fd08e5e284400bf30be6db7422a2672eaae49f20ee7e6cb70f'
+ARCHIVE_SHA = '0cc9539f3d02fd08e5e284400bf30be6db7422a2672eaae49f20ee7e7e6cb70f'
 
 
 def identity(binaries):

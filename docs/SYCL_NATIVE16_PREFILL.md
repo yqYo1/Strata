@@ -11593,6 +11593,26 @@ The sealed V3 receipt SHA-256
 `e34f1e7116293db70b62d27831609b3178c88c0fc4e1f2143720d4cd6b0b0bbb`
 and the validated primary direct-I/O engine both match after retirement.
 
+The first reference preparation at `659a812b5` stops before creating a
+build root. Its archive digest literal omits two digits. The corrected
+literal comes from the earlier committed retirement record and is checked
+alongside the original build receipt and native projection.
+
+Run `bench/dflash2_seeded_prefill_module.py` on the reproduced engine.
+Give every process the exact private 54-image NEO seed and preserve the
+donor's pre-exec SYCL, Level Zero and model configuration. First use a
+clean process, then the qualified descriptor collector, then a second
+clean process. Match both fresh 118,785-token bodies and native work at
+each position, with thinking on. Check the exact collector fixture
+executable and loaded provider identities before tracing. Require closed
+ownership, quiet validation, unchanged seed contents and no fresh Xe
+fault. Use the existing 10 percent observer bracket on both positions.
+Count all module creates and the ordered-exp QSA subset inside the
+client time-to-first-output bounds. Keep startup and edge calls separate
+and accept zero-call request windows. The union of those host intervals
+is a bound on removable time. A new native-image proposal needs measured
+room in that bound or a separately demonstrated GPU-side mechanism.
+
 The [bounded module probe](../bench/dflash2_prefill_module_probe.py) validates
 Level Zero host-call and GPU-event attribution on the retained primary build.
 The first control's supervisor required a driver override that the pinned
