@@ -42920,6 +42920,16 @@
     "finding": "Exact row permutation with logical-ID-to-slot mapping is an independent locality hypothesis. Compare metadata space and data amplification with a bounded replay.",
     "correction": "Graph, GNN and embedding references establish applicable mechanisms. PLE storage and latency gains require held-out prompts and isolated read evidence.",
     "consumer": "Retrieve when evaluating physical PLE row permutation or row-to-slot mapping after the original-layout read-window comparison.",
+    "supplement": {
+      "dispatch": "ctx_731cbe971d54",
+      "source_revision": "94f9f3b744b0e4379fae7ca3ead8745f1803b965",
+      "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-ple-record-layout-methods-20261201/report.md",
+      "report_sha256": "4cb4293ff1a3bc267d73feb9f486e667568b4870a6d4ee9871161315b0579882",
+      "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/prefill-ple-record-layout-methods-20261201.md",
+      "review_sha256": "5e54b0c4a1ef0c8220099440035db107c7319d9dfb1ed1a4bfa9003fd99b41af",
+      "ownership_closed": true,
+      "finding": "Supplementary cross-domain storage methods and held-out geometry controls. Pin mutable Faiss and HDF5 references before using their details."
+    },
     "schedulable_now": false,
     "retention": "Keep the report and short review for that decision. Review transient inputs and lifecycle receipts after the next serialized measurement boundary."
   },
@@ -43439,5 +43449,23 @@
     "reviewer": "native Codex gpt-6-luna max",
     "finding": "Preserve the stock quantizer, test exact bytes and restrict the first trial to the resident IQ2_S/IQ4_NL T4 FF=640 path exercised by the fixture.",
     "consumer": "The isolated plan at c53555f8c uses the reviewed restrictions. The component at 0c4643811 passes exact parity but misses the timing gate at one and two resident rows. The comparison is closed."
+  },
+  "dflash2-empty-resident-dispatch-20261201": {
+    "stage": "reviewed",
+    "classification": "decision_support",
+    "schedulable_now": false,
+    "question": "Identify the live plan and shared outputs before removing empty resident expert work.",
+    "source_revision": "94f9f3b744b0e4379fae7ca3ead8745f1803b965",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_6fd7e0f5501c",
+    "dispatch": "ctx_c50ec58a013f",
+    "ownership_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-empty-resident-dispatch-20261201/report.md",
+    "report_sha256": "99710b6adec8c005c8480512a9171a4ac0edac2e274aa785863f2ad496977f0c",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/dflash2-empty-resident-dispatch-20261201.md",
+    "review_sha256": "d4363f787efcfc4f1f51cc0189929535b5e4da946478ad4e156035f3a70df6f1",
+    "finding": "Rows outside the published group count already return in the kernel. Preserve plan publication, shared output and the Down implementation. Bounding the SPMD Gate/Up grid is a separate experiment.",
+    "consumer": "Use the reviewed invariants in the resident Gate/Up grid component at 0cf646c97. Validate dense throughput and actual dispatch before any model route selection."
   }
 }
