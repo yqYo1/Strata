@@ -11825,6 +11825,28 @@ loader interval includes buffered reads and copying into the expert arena.
 Repeat in reverse order before attributing a startup difference to the
 native image or to a hardware resource.
 
+The reverse pair closes both owners, matches all warm-up and short-request
+work and records no fresh Xe fault. Here the AOT process publishes readiness
+2.044–2.215 s later and the client's health detection interval is
+2.076–2.247 s shorter. Warm-up lasts 6.747 s with AOT and 6.723 s with JIT.
+Launch through warm-up differs by 0.043 s (49.254 s AOT, 49.210 s JIT).
+The buffered expert loader reports 1.49 and 1.57 GiB/s, respectively.
+The order reversal changes the sign of the readiness difference. Complete
+the final pair before making a startup decision.
+
+The closed long-input comparison at `49f5c3098` supplies the original
+individual samples and decision. Its buffered loader and short warm-up
+outlier evidence is summarized above. Retired the now-unused
+`dflash2-seeded-qsa-ordered-aot-speed-v1/{host,0,1,2,3,4,5}` captures
+after confirming the six native and benchmark closures. The retained
+startup diagnostic uses the Git result, same-build fixtures and the
+original cache donor from separate state directories. The inventory of
+430 files and 75,128,695 bytes hashes to
+`aef05d1b3d85c3d69a5b026cae2a0ae4e0abce31910b09930da9d1fc3771e862`
+over sorted relative paths, sizes and file hashes. Verified the unchanged
+`record.json` with SHA-256
+`683dfe89aef4a444afe73ad85ec5e22a0c935069bc40079f794f39d7608705fe`.
+
 The raw captures below were retired after confirming their closed receipts
 and inventory digests. The two passing `record.json` files remain until the
 model comparison closes. The failed suffix receipt is recoverable from
