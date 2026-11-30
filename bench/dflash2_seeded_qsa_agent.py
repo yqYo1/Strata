@@ -1,6 +1,7 @@
 """Compare the sealed JIT and AOT prefill images on the standard agent suite."""
 
 import fcntl
+import json
 import math
 from pathlib import Path
 import re
@@ -12,7 +13,7 @@ sys.dont_write_bytecode = True
 import dflash2_answer_room_reuse as live_cache
 import dflash2_seeded_qsa_pair_continuation as pair
 from dflash2_v2_generation import model
-import official_suite_evidence as suite
+import qualify_qsa_k_model as official
 
 
 bank, basis, require = pair.bank, pair.basis, pair.require
@@ -61,9 +62,48 @@ def command(case):
 
 
 def read_suite(root, workload_id):
-    evidence = suite.read_complete_suite(root, workload_id, include_long_generation=False)
-    for sample in evidence['samples']:
+    path, = (root / 'bench').glob('*/results.json')
+    result = bank.previous.read(path)
+    params, identity, out = (result[k] for k in ('params', 'comparison_identity', 'results'))
+    client = official.d.client
+    journal = client.verify_request_journal(path.parent)
+    workload = dict(workload_id=workload_id, nonce=workload_id, nonce_policy='fixed-id')
+    require(result['complete'] and not out['failures'] and not out['skipped']
+            and params['runs'] == 1 and params['long'] and params['think'] and params['started_server']
+            and not params['long_generation'] and not params['long_generation_only']
+            and identity['context'] == result['machine']['context'] == 262144
+            and identity['workload'] == params['workload'] == workload
+            and identity['client'] == client.client_fingerprint()
+            and journal['valid'] and journal['complete'] and not journal['pending'],
+            'require the owned standard suite and its exact journal, client and context')
+    events = [json.loads(line) for line in (path.parent / 'requests.jsonl').read_text().splitlines()]
+    starts = {event['index']: event for event in events if event['kind'] == 'start'}
+    samples = []
+    for event in events:
+        if event['kind'] != 'result':
+            continue
+        sample, start = event['sample'], starts[event['request_index']]
+        require(sample['ok'] and sample['stream_complete'] and sample['request_sha256'] == start['request_sha256']
+                and start['thinking'] is (event['phase'] != 'calibration'), 'request or thinking state differs')
+        samples.append(dict(sample, phase=event['phase'], run=event['run'], turn=event['turn']))
+    order = ['warm-up/chat', 'calibration', 'calibration', 'warm-up/prompt', *(['chat'] * len(client.PROMPTS)),
+             'prompt/4K', 'prompt/16K', *(['agent'] * (client.AGENT_TURNS + 1)), 'prompt/32K']
+    require([s['phase'] for s in samples] == order, 'unexpected standard-suite request order')
+    turns = [s for s in samples if s['phase'] == 'agent']
+    report = out['agent']
+    session, = report['sessions']
+    nominal, = out['prompts']['32K']['requests']
+    fields = (*WORK_FIELDS, 'request_sha256', 'prompt_ms', 'decode_ms', 'ttft_s')
+    require(report['complete_sessions'] == 1 and not report['partial_sessions'] and not report['failed_sessions']
+            and client.agent_complete(session) and [s['turn'] for s in turns] == list(range(6))
+            and all(s['reasoning_chars'] > 0 and all(s[k] == a[k] for k in fields)
+                    for s, a in zip(turns, session, strict=True))
+            and out['prompts']['32K']['target_tokens'] == 32768
+            and all(nominal[k] == samples[-1][k] for k in fields),
+            'incomplete or inconsistent agent or nominal 32K evidence')
+    for sample in samples:
         if sample['phase'] in PHASES:
+            basis.comparison.require_valid_client_ttft(sample)
             require(all(type(sample[k]) is int and sample[k] >= 0 for k in WORK_FIELDS)
                     and sample['read_tokens'] + sample['reused_tokens'] == sample['prompt_tokens']
                     and sample['read_tokens'] > 0 and sample['generated_tokens'] > 0
@@ -71,7 +111,8 @@ def read_suite(root, workload_id):
                     and sample['prompt_tps_source'] == sample['decode_tps_source'] == 'engine'
                     and all(math.isfinite(sample[k]) and sample[k] > 0 for k in ('prompt_ms', 'decode_ms')),
                     'actual positive prefill/decode clocks and conserved work are required')
-    return evidence
+    tg = statistics.median(1000 * s['generated_tokens'] / s['decode_ms'] for s in turns[1:])
+    return dict(samples=samples, decode_rates=dict(agent_followup=tg), journal=journal)
 
 
 def route_key(sample):
@@ -178,8 +219,7 @@ def experiment(arm):
     ctx.configuration = configuration
     ctx.evidence_reader.read_complete_suite = read_suite
     ctx.evidence_reader.decide = lambda processes: dict(closed_sessions=len(processes), adopted=False)
-    ctx.pins = pair.prior.context.pin_reader(ctx.pins, (THIS, live_cache.THIS, 'tools/sycl/official_suite_evidence.py',
-                                                       *suite.official.DOCS))
+    ctx.pins = pair.prior.context.pin_reader(ctx.pins, (THIS, live_cache.THIS, *official.DOCS))
     return ctx
 
 
