@@ -3844,6 +3844,17 @@ source projection, five process identities and 105 paired samples in the
 Git record. The separate `dflash2_resident_swiglu_q81_component_v1` result
 provides the individual timings and original decision.
 
+After committing the closed result at `0c4643811`, verify the 1,327 Git
+sources, original recipe, 1,476 compiler inputs, 30 linker inputs and final
+executables. The five closed process records and all 105 paired timings
+match the original captures. Retired `build,cache,component,owned,
+ownership.json,source,tmp` under `dflash2-resident-swiglu-q81-native-v1`
+with the measurement lock held. The 1,566 files total 265,727,078 bytes.
+The sorted file inventory SHA-256 is
+`843400a6d59a542f4d82f36cbf5af029e16f74d8e6d5e3276be91afbcd331fd3`.
+The root receipt remains at SHA-256
+`c9d0625094a802a91ed21b158a682f60fad8954ee8c706f33b485452c1e4136b`.
+
 ### Decode worker instrumentation on the a347 build
 
 The current a347 engine, built from `221e95e9ad890383deb418d0a865ee32c99168b6`,

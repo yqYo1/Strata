@@ -43438,6 +43438,6 @@
     "review_sha256": "4a5f0c83ad7faf193d14e8f5d682301b1cb59af70fb3092c51c4cdfefb6b899c",
     "reviewer": "native Codex gpt-6-luna max",
     "finding": "Preserve the stock quantizer, test exact bytes and restrict the first trial to the resident IQ2_S/IQ4_NL T4 FF=640 path exercised by the fixture.",
-    "consumer": "The isolated component plan at c53555f8c uses the reviewed restrictions. Revisit only if the bounded fixture shows a reproducible completed-graph gain."
+    "consumer": "The isolated plan at c53555f8c uses the reviewed restrictions. The component at 0c4643811 passes exact parity but misses the timing gate at one and two resident rows. The comparison is closed."
   }
 }
