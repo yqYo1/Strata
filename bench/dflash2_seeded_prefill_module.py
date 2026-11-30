@@ -15,14 +15,16 @@ import module_metadata
 model = descriptors.model
 bank, require = model.bank, model.require
 THIS = str(Path(__file__).resolve().relative_to(bank.P))
-KEY = 'dflash2_seeded_prefill_module_v1'
+KEY = 'dflash2_seeded_prefill_module_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 SEED_PROOF = 'ac98a9d1d3a1843fc2c0290fb9f9893df6f959bc'
+FAILED_BRACKET = 'a383919ef01723a64ce44488fa3e1899c4cc8b3f'
 ORDER = model.ORDER
 PLAN = dict(model.PLAN,
     purpose='Measure remaining module creation on the exact closed 978 tok/s early-PLE timing route.',
     capture='Keep the full private NEO seed and safety environment in all three processes. '
-            'Only the middle process collects host calls and module descriptors from exec.',
+            'Only the middle process collects host calls and module descriptors from exec. '
+            'Record its sampled clock pairs before partitioning the trace.',
     acceptance='Match both 118785-token requests with zero reused input, the sealed donor work and the '
                'complete unchanged cache inventory per process. Use the 10% observer bracket on both '
                'positions. Separate ordered-exp QSA module intervals, including zero-call request windows. '
@@ -33,6 +35,12 @@ PLAN = dict(model.PLAN,
 
 def baseline():
     retained = model.baseline()
+    failed = bank.previous.historic(FAILED_BRACKET, 'dflash2_seeded_prefill_module_v1')
+    require(failed['stage'] == 'failed' and failed['ownership_closed'] and not failed['active']
+            and len(failed['processes']) == 2 and failed['processes'][0]['passed']
+            and failed['processes'][1]['error'] == "KeyError('qsa_prefix')"
+            and failed['processes'][1]['native_exit_code'] == 0 and not failed['processes'][1]['fresh_faults'],
+            'preserve the original trace reader failure before running the new bracket')
     collector = aot_fixture.historical_collector({'tools': retained['collector_proof']['tools']})
     probe = model.probe
     fixture = probe.pti.committed_json(probe.pti.RESULT, bank.P)[probe.METADATA_KEY]
@@ -58,6 +66,8 @@ def baseline():
             and native['archive_build_sha256'] == proof['native_build_sha256']
             and native['native_source_commit'] == proof['native_source_commit'],
             'require the exact closed early-PLE cache comparison and reproduced ELF')
+    require(failed['binary'] == native['binaries']['strata'] and failed['request_hashes'] == sealed['request_hashes'],
+            'the retry must preserve the V1 executable and workloads')
     shared = ('boot', 'driver', 'environment_template', 'native_validation_probe', 'configuration',
               'model_assets', 'runtime_manifest', 'template', 'ordinary_control', 'dflash2_assets',
               'validated_dflash2_args', 'selected_arm', 'selection_sha256')
@@ -87,6 +97,7 @@ def baseline():
                 base_physical_context_sha256=sealed['base_physical_context_sha256'],
                 native_context_qualified=sealed['native_context_qualified'], seed=seed,
                 seeded_receipt_sha256=bank.signature(proof),
+                prior_failure_sha256=bank.signature(failed),
                 archive_build_sha256=native['archive_build_sha256'])
 
 
@@ -140,7 +151,7 @@ def decision(processes):
     total = first['intervals']['request_0']['zeModuleCreate']['interval_union_ns']
     gaps = [max(0, processes[i]['samples'][0]['prompt_ms'] - model.READ) for i in (0, 2)]
     require(0 <= qsa <= total, 'QSA module intervals exceed total module creation')
-    return dict(result, first_observer_gate=attributed, first_qsa_ms=qsa / 1e6,
+    return dict(result, first_overhead_qualified=attributed, first_qsa_ms=qsa / 1e6,
                 first_total_module_ms=total / 1e6, clean_gap_ms=gaps,
                 qsa_interval_could_cover_both_gaps=attributed and qsa > 0 and qsa / 1e6 >= max(gaps))
 

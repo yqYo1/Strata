@@ -182,6 +182,7 @@ def experiment(variant=None):
                 root = Path(plan['root'])
                 result, = (root / 'bench').glob('*/results.json')
                 samples = bank.previous.read(result)['results']['prefill_only']['requests']
+                outcome['module_clock_samples'] = clocks.copy()
                 outcome['module_timeline'] = variant.observation(root, outcome['native_identity']['pid'], samples, clocks)
 
         runner.shared.models = SimpleNamespace(model_pins=model_pins)
