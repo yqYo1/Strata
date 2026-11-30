@@ -1,0 +1,2334 @@
+{
+  "stage": "closed",
+  "source_commit": "f924215cd6ec82426d7970bfa73ad8937e79e338",
+  "machine": {
+    "boot_id": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "kernel": "7.0.0-38-generic",
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "topology": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        2,
+        0,
+        2
+      ],
+      [
+        3,
+        0,
+        3
+      ],
+      [
+        4,
+        0,
+        4
+      ],
+      [
+        5,
+        0,
+        5
+      ],
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        7,
+        0,
+        1
+      ],
+      [
+        8,
+        0,
+        2
+      ],
+      [
+        9,
+        0,
+        3
+      ],
+      [
+        10,
+        0,
+        4
+      ],
+      [
+        11,
+        0,
+        5
+      ]
+    ],
+    "physical_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "cpuinfo_sha256": "b76b714d9c601674e41e94536b65107b50ec8428fcf179057a3bb14a8b17cb87"
+  },
+  "tools": {
+    "/opt/intel/oneapi/compiler/2026.2/bin/icx": "59eaaf55744c7290fb870cd12049ec11877b5224e333cba33270b433bdb73213",
+    "/opt/intel/oneapi/compiler/2026.2/bin/icpx": "59eaaf55744c7290fb870cd12049ec11877b5224e333cba33270b433bdb73213",
+    "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
+    "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb",
+    "/usr/bin/ldd": "752803b8baa217b821bd4566c4fbdaec50c01cb32d2796ec056d22d190d4290f",
+    "/usr/bin/python3.12": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+  },
+  "environment": {
+    "PATH": "/usr/bin:/bin",
+    "HOME": "/home/yayoi",
+    "LANG": "C.UTF-8",
+    "LC_ALL": "C.UTF-8",
+    "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib",
+    "OMP_NUM_THREADS": "1",
+    "STRATA_IQ_SINGLE_EXACT": "0",
+    "STRATA_IQ3_PAIR": "1",
+    "STRATA_CPU_SERVICE": "0",
+    "TMPDIR": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-decode-down-tasks-v2/tmp",
+    "XDG_CACHE_HOME": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-decode-down-tasks-v2/cache",
+    "STRATA_IQ2_PAIR": "1"
+  },
+  "fixture": {
+    "capture": {
+      "commit": "b28a9372bc1943812a87d170402435cc1c7425f0",
+      "key": "dflash2_long_routing_holdout_v1",
+      "trace_sha256": "08dce3920dea2de8752b16cbbbaddc07e9486515dfde39264c92fa116b27926f"
+    },
+    "descriptor_sha256": "931fa301815eb3824492e10c571fcd0e63d1f3124ff9d09a3b93df305c080933",
+    "blocks": "[{\"window\":1675,\"width\":2,\"layer\":0,\"fmt\":[18,20,2176000],\"jobs\":[[391,[0]],[146,[0]],[490,[0]],[471,[0]],[42,[0]],[289,[0]],[223,[0]],[40,[0]],[293,[0]],[344,[0]],[325,[1]],[255,[1]],[96,[1]],[186,[1]],[21,[1]],[190,[1]],[486,[1]],[379,[1]],[463,[1]],[307,[1]]]},{\"window\":1675,\"width\":2,\"layer\":17,\"fmt\":[21,20,2329600],\"jobs\":[[170,[0,1]],[289,[0,1]],[416,[0]],[207,[0]],[241,[0]],[121,[0]],[436,[0,1]],[378,[0]],[266,[0]],[432,[0]],[313,[1]],[221,[1]],[487,[1]],[169,[1]],[175,[1]],[180,[1]],[348,[1]]]},{\"window\":2769,\"width\":4,\"layer\":0,\"fmt\":[18,20,2176000],\"jobs\":[[402,[0]],[77,[0,3]],[490,[0,2]],[304,[0]],[171,[0]],[283,[0]],[334,[0]],[325,[0,3]],[3,[0]],[495,[0]],[319,[1]],[475,[1]],[412,[1]],[60,[1]],[168,[1]],[148,[1]],[235,[1]],[439,[1]],[294,[1]],[146,[2]],[51,[2]],[223,[2]],[352,[2]],[40,[2]],[434,[2]],[289,[2]],[471,[2]],[391,[2]],[209,[3]],[96,[3]],[388,[3]],[346,[3]],[297,[3]],[362,[3]],[190,[3]],[267,[3]]]},{\"window\":2769,\"width\":4,\"layer\":17,\"fmt\":[21,20,2329600],\"jobs\":[[184,[0]],[425,[0]],[431,[0]],[267,[0]],[122,[0]],[430,[0]],[73,[0]],[289,[0,2]],[511,[0]],[371,[0]],[287,[1,3]],[488,[1]],[299,[1]],[139,[1]],[72,[1]],[356,[1]],[372,[1]],[162,[1]],[466,[1]],[419,[1]],[427,[2]],[183,[2,3]],[280,[2,3]],[483,[2]],[423,[2]],[9,[2]],[89,[2,3]],[298,[2]],[316,[2]],[396,[3]],[435,[3]],[482,[3]],[340,[3]],[459,[3]],[439,[3]]]},{\"window\":4801,\"width\":2,\"layer\":0,\"fmt\":[18,20,2176000],\"jobs\":[[378,[0]],[34,[0]],[138,[0]],[190,[0]],[427,[0,1]],[44,[0]],[416,[0]],[98,[1]],[99,[1]],[270,[1]],[24,[1]],[426,[1]],[501,[1]]]},{\"window\":4801,\"width\":2,\"layer\":17,\"fmt\":[21,20,2329600],\"jobs\":[[276,[0,1]],[47,[0]],[383,[0,1]],[141,[0]],[172,[0]],[430,[0]],[72,[0]],[306,[1]],[505,[1]],[214,[1]],[145,[1]],[296,[1]],[294,[1]],[156,[1]]]},{\"window\":5799,\"width\":4,\"layer\":0,\"fmt\":[18,20,2176000],\"jobs\":[[135,[0]],[381,[0]],[490,[0,1,2]],[124,[0]],[495,[0]],[77,[0,2]],[486,[0]],[288,[0]],[234,[0]],[402,[1,2]],[374,[1]],[411,[1]],[295,[1]],[146,[1]],[136,[1]],[202,[1]],[410,[1]],[472,[1]],[458,[2]],[325,[2]],[171,[2]],[264,[2]],[219,[2]],[346,[2]],[23,[2]],[228,[3]],[379,[3]],[475,[3]],[200,[3]],[156,[3]],[274,[3]],[162,[3]],[294,[3]],[239,[3]],[60,[3]]]},{\"window\":5799,\"width\":4,\"layer\":17,\"fmt\":[21,20,2329600],\"jobs\":[[375,[0,1]],[307,[0]],[12,[0]],[390,[0]],[262,[0,1,2]],[150,[0]],[52,[0]],[130,[0]],[109,[0]],[293,[0,1]],[423,[1]],[511,[1]],[427,[1]],[183,[1]],[135,[1,2]],[243,[1]],[2,[1]],[206,[2]],[431,[2]],[279,[2,3]],[393,[2,3]],[142,[2]],[298,[2]],[247,[2]],[287,[3]],[317,[3]],[140,[3]],[493,[3]],[341,[3]],[433,[3]],[356,[3]]]}]",
+    "layers": [
+      {
+        "layer": 0,
+        "gu": 18,
+        "down": 20,
+        "blob_bytes": 2176000,
+        "gate": 1386491904,
+        "up": 1711166464,
+        "down_offset": 913711104,
+        "shard": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "experts": 48,
+        "gu_bytes": 627200,
+        "down_bytes": 921600
+      },
+      {
+        "layer": 17,
+        "gu": 21,
+        "down": 20,
+        "blob_bytes": 2329600,
+        "gate": 19192385920,
+        "up": 19556330880,
+        "down_offset": 18719605120,
+        "shard": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "experts": 48,
+        "gu_bytes": 704000,
+        "down_bytes": 921600
+      }
+    ],
+    "unique_blobs": 166,
+    "unique_bytes": 374425600,
+    "jobs": 201,
+    "entries": 226,
+    "logical_bytes": 452275200
+  },
+  "weights": {
+    "shards": {
+      "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf": {
+        "path": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "dev": 40,
+        "ino": 2640848,
+        "bytes": 54817524224,
+        "mtime_ns": 1791009083688077826,
+        "ctime_ns": 1791009083692077878
+      }
+    },
+    "sha256": "a0a06d013f685922f584a501228886286b1452c3c4a586c9fe45c30e9da6d716",
+    "bytes": 374425600
+  },
+  "metadata_sha256": "d9ac2dfa3ee63c55c9c6a6db26f72da0cec0ee41733f007e5cbbbba71617aa5d",
+  "ggml_revision": "3cf03257f219afbe7334045ff7c6a06ac68c627d",
+  "protocol": "Use the same eight routed batches, model slices, seeded activations, CPU affinity and launch selectors as the closed contention replay. Use one current production CPU fixture for both arms. Change only IQ4_NL decode Down task partition from three row-range tasks per compute thread to one task per expert. Preserve gate/up, quantization, row arithmetic, claims and synchronous retirement. Validate bit-identical serial outputs, guards and actual Down phase selection outside the clock. Exercise 80 passes per correctness process so contender coverage is measured over the same fixed work. Compare three independent counterbalanced pairs with the spare core quiet and three with its 128 MiB read loop active. Score five batches of exactly 80 passes in each process with the existing elapsed-time floor and contender coverage. An envelope advances only with Down faster in at least two pairs, paired Down geometric mean below one and whole-pass geometric mean at most one. Both envelopes must advance before a general model trial. Whole-pass and phase timings are component evidence.",
+  "replay_input_sha256": "7f661ec471654976aba9ccf73dc62bdcfbe6336dfb0d20be6d9bfd248282d71d",
+  "order": [
+    [
+      0,
+      4,
+      "quiet-stock"
+    ],
+    [
+      0,
+      4,
+      "quiet-expert"
+    ],
+    [
+      0,
+      4,
+      "stream-stock"
+    ],
+    [
+      0,
+      4,
+      "stream-expert"
+    ],
+    [
+      1,
+      4,
+      "stream-expert"
+    ],
+    [
+      1,
+      4,
+      "stream-stock"
+    ],
+    [
+      1,
+      4,
+      "quiet-expert"
+    ],
+    [
+      1,
+      4,
+      "quiet-stock"
+    ],
+    [
+      2,
+      4,
+      "quiet-stock"
+    ],
+    [
+      2,
+      4,
+      "quiet-expert"
+    ],
+    [
+      2,
+      4,
+      "stream-stock"
+    ],
+    [
+      2,
+      4,
+      "stream-expert"
+    ]
+  ],
+  "check_order": [
+    [
+      0,
+      4,
+      "quiet-stock"
+    ],
+    [
+      0,
+      4,
+      "quiet-expert"
+    ],
+    [
+      0,
+      4,
+      "stream-stock"
+    ],
+    [
+      0,
+      4,
+      "stream-expert"
+    ]
+  ],
+  "external_inputs": {
+    "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-decode-down-tasks-v2/external-inputs.json",
+    "sha256": "8ab91eee7f437d4effa1e5244c5d641298f6012f8ff1f479ca8f0014ac4bf5d9",
+    "files": 12176
+  },
+  "generated_expected": {
+    "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-decode-down-tasks-v2/build/ggml/src/ggml-version.h": "9e45eee8391971371922f51b66925184609125d467c444744599f680b78edc92"
+  },
+  "configure": [
+    "/usr/bin/cmake",
+    "-S",
+    "/home/yayoi/orca/workspaces/Strata/sycl/bench/sycl/cpu_roofline",
+    "-B",
+    "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-decode-down-tasks-v2/build",
+    "-G",
+    "Ninja",
+    "-DCMAKE_BUILD_TYPE=Release",
+    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+    "-DCMAKE_C_COMPILER=/opt/intel/oneapi/compiler/2026.2/bin/icx",
+    "-DCMAKE_CXX_COMPILER=/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+    "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-t",
+    "-DGGML_CCACHE=OFF",
+    "-DSTRATA_GGML_DIR=/home/yayoi/ghq/github.com/ggml-org/llama.cpp/.worktree/dep-ggml-3cf-xe-e32-20261011",
+    "-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=OFF",
+    "-DSTRATA_CPU_DECODE_DOWN_TASKS_TEST=ON"
+  ],
+  "build": [
+    "/usr/bin/cmake",
+    "--build",
+    "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-decode-down-tasks-v2/build",
+    "--target",
+    "cpu_roofline",
+    "--parallel",
+    "4"
+  ],
+  "budgets": {
+    "build_wall": 300,
+    "run_wall": 45,
+    "run_cpu": 180,
+    "build_rss": 8589934592,
+    "run_rss": 2147483648,
+    "text": 4194304,
+    "file": 67108864,
+    "total": 402653184
+  },
+  "processes": [
+    {
+      "round": 0,
+      "mode": "quiet-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 80,
+        "expert_phases": 0
+      },
+      "owner": {
+        "pid": 3764231,
+        "direct_identity": {
+          "pid": 3764231,
+          "state": "R",
+          "ppid": 3764069,
+          "pgid": 3764231,
+          "sid": 3764231,
+          "start_ticks": 439822102,
+          "rss_bytes": 294912
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.556267268024385,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387051520
+      }
+    },
+    {
+      "round": 0,
+      "mode": "quiet-expert",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 80,
+        "expert_phases": 640
+      },
+      "owner": {
+        "pid": 3764382,
+        "direct_identity": {
+          "pid": 3764382,
+          "state": "R",
+          "ppid": 3764069,
+          "pgid": 3764382,
+          "sid": 3764382,
+          "start_ticks": 439822470,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.2882334906607866,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387284992
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 318,
+        "wall_s": 2.149179886,
+        "thread_cpu_s": 2.135943
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 80,
+        "expert_phases": 0
+      },
+      "owner": {
+        "pid": 3764480,
+        "direct_identity": {
+          "pid": 3764480,
+          "state": "R",
+          "ppid": 3764069,
+          "pgid": 3764480,
+          "sid": 3764480,
+          "start_ticks": 439822808,
+          "rss_bytes": 483328
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.305729034356773,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521494528
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-expert",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 327,
+        "wall_s": 2.074262876,
+        "thread_cpu_s": 2.07481
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 80,
+        "expert_phases": 640
+      },
+      "owner": {
+        "pid": 3764586,
+        "direct_identity": {
+          "pid": 3764586,
+          "state": "R",
+          "ppid": 3764069,
+          "pgid": 3764586,
+          "sid": 3764586,
+          "start_ticks": 439823149,
+          "rss_bytes": 475136
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.285421907901764,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521605120
+      }
+    },
+    {
+      "round": 0,
+      "mode": "quiet-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.923980115,
+          "cpu_s": 9.536306,
+          "gu_s": 1.459927181,
+          "q_s": 0.005595728,
+          "down_s": 0.458317493,
+          "host_cpu_s": 1.884126
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.900188827,
+          "cpu_s": 9.463665,
+          "gu_s": 1.44216573,
+          "q_s": 0.002493996,
+          "down_s": 0.45538139,
+          "host_cpu_s": 1.886994
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.784955512,
+          "cpu_s": 8.876974,
+          "gu_s": 1.370608251,
+          "q_s": 0.002744071,
+          "down_s": 0.411477824,
+          "host_cpu_s": 1.774401
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.851938117,
+          "cpu_s": 9.217735,
+          "gu_s": 1.397150685,
+          "q_s": 0.002507029,
+          "down_s": 0.452138017,
+          "host_cpu_s": 1.8351
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.840051605,
+          "cpu_s": 9.167324,
+          "gu_s": 1.391090331,
+          "q_s": 0.002523074,
+          "down_s": 0.446290729,
+          "host_cpu_s": 1.826798
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.22579e-08,
+        "fastest_pass_s": 0.021117703
+      },
+      "median_s_per_pass": 0.0231492264625,
+      "median_gu_s_per_pass": 0.017464383562499998,
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 0
+      },
+      "median_down_s_per_pass": 0.0056517252125,
+      "owner": {
+        "pid": 3765236,
+        "direct_identity": {
+          "pid": 3765236,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3765236,
+          "sid": 3765236,
+          "start_ticks": 439824795,
+          "rss_bytes": 294912
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 10.422065027989447,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387444736
+      }
+    },
+    {
+      "round": 0,
+      "mode": "quiet-expert",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.870177737,
+          "cpu_s": 9.299402,
+          "gu_s": 1.428613085,
+          "q_s": 0.002508163,
+          "down_s": 0.43891209,
+          "host_cpu_s": 1.859504
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.862331652,
+          "cpu_s": 9.259725,
+          "gu_s": 1.419957782,
+          "q_s": 0.002517574,
+          "down_s": 0.439716199,
+          "host_cpu_s": 1.853361
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.873553904,
+          "cpu_s": 9.320702,
+          "gu_s": 1.428324944,
+          "q_s": 0.002484816,
+          "down_s": 0.442599322,
+          "host_cpu_s": 1.860677
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.73077336,
+          "cpu_s": 8.630547,
+          "gu_s": 1.329661906,
+          "q_s": 0.002289792,
+          "down_s": 0.398696811,
+          "host_cpu_s": 1.72203
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.000086166,
+          "cpu_s": 9.903511,
+          "gu_s": 1.529705594,
+          "q_s": 0.00279756,
+          "down_s": 0.467431054,
+          "host_cpu_s": 1.987497
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.11499e-08,
+        "fastest_pass_s": 0.020874963
+      },
+      "median_s_per_pass": 0.0233772217125,
+      "median_gu_s_per_pass": 0.0178540618,
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 3248
+      },
+      "median_down_s_per_pass": 0.005496452487499999,
+      "owner": {
+        "pid": 3765564,
+        "direct_identity": {
+          "pid": 3765564,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3765564,
+          "sid": 3765564,
+          "start_ticks": 439825847,
+          "rss_bytes": 589824
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 10.542560631409287,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387215360
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.230641145,
+          "cpu_s": 13.228637,
+          "gu_s": 1.575009518,
+          "q_s": 0.003869901,
+          "down_s": 0.651551212,
+          "host_cpu_s": 2.224711
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.002086439,
+          "cpu_s": 11.922905,
+          "gu_s": 1.438943096,
+          "q_s": 0.002866149,
+          "down_s": 0.560115334,
+          "host_cpu_s": 2.001343
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.119530853,
+          "cpu_s": 12.597707,
+          "gu_s": 1.514792399,
+          "q_s": 0.003221635,
+          "down_s": 0.601337585,
+          "host_cpu_s": 2.117734
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.142693586,
+          "cpu_s": 12.759594,
+          "gu_s": 1.532627358,
+          "q_s": 0.003272865,
+          "down_s": 0.606616244,
+          "host_cpu_s": 2.141962
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.134104644,
+          "cpu_s": 12.713431,
+          "gu_s": 1.525015361,
+          "q_s": 0.00323074,
+          "down_s": 0.605670979,
+          "host_cpu_s": 2.125114
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.12281e-08,
+        "fastest_pass_s": 0.02257212
+      },
+      "median_s_per_pass": 0.026676308050000003,
+      "median_gu_s_per_pass": 0.0190626920125,
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1565,
+        "wall_s": 10.777481975,
+        "thread_cpu_s": 10.694935
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 0
+      },
+      "median_down_s_per_pass": 0.0075708872375,
+      "owner": {
+        "pid": 3765952,
+        "direct_identity": {
+          "pid": 3765952,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3765952,
+          "sid": 3765952,
+          "start_ticks": 439826913,
+          "rss_bytes": 479232
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 12.015806253999472,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521424896
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-expert",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.148860214,
+          "cpu_s": 12.772985,
+          "gu_s": 1.543742089,
+          "q_s": 0.003164998,
+          "down_s": 0.60177916,
+          "host_cpu_s": 2.148669
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.107007022,
+          "cpu_s": 12.533764,
+          "gu_s": 1.521509529,
+          "q_s": 0.003180918,
+          "down_s": 0.582142328,
+          "host_cpu_s": 2.103543
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.029092225,
+          "cpu_s": 12.094657,
+          "gu_s": 1.46274644,
+          "q_s": 0.003098953,
+          "down_s": 0.56306755,
+          "host_cpu_s": 1.986203
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.093266124,
+          "cpu_s": 12.459963,
+          "gu_s": 1.489860666,
+          "q_s": 0.003444432,
+          "down_s": 0.599758034,
+          "host_cpu_s": 2.01086
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.103845608,
+          "cpu_s": 12.516029,
+          "gu_s": 1.508336667,
+          "q_s": 0.003581087,
+          "down_s": 0.591742935,
+          "host_cpu_s": 2.054368
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.13813e-08,
+        "fastest_pass_s": 0.023001498
+      },
+      "median_s_per_pass": 0.026298070099999998,
+      "median_gu_s_per_pass": 0.0188542083375,
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1586,
+        "wall_s": 10.632111019,
+        "thread_cpu_s": 10.626502
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 3248
+      },
+      "median_down_s_per_pass": 0.0073967866874999995,
+      "owner": {
+        "pid": 3766387,
+        "direct_identity": {
+          "pid": 3766387,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3766387,
+          "sid": 3766387,
+          "start_ticks": 439828190,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 14.393869526684284,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521637888
+      }
+    },
+    {
+      "round": 1,
+      "mode": "stream-expert",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.111386217,
+          "cpu_s": 12.574456,
+          "gu_s": 1.51416237,
+          "q_s": 0.003210657,
+          "down_s": 0.593823089,
+          "host_cpu_s": 2.09126
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.143564541,
+          "cpu_s": 12.730059,
+          "gu_s": 1.542305436,
+          "q_s": 0.003383946,
+          "down_s": 0.597689393,
+          "host_cpu_s": 2.134084
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.181817593,
+          "cpu_s": 12.868656,
+          "gu_s": 1.589833753,
+          "q_s": 0.003235495,
+          "down_s": 0.588571667,
+          "host_cpu_s": 2.17378
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.099802818,
+          "cpu_s": 12.394759,
+          "gu_s": 1.494339578,
+          "q_s": 0.003109068,
+          "down_s": 0.602171838,
+          "host_cpu_s": 1.941964
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.246955219,
+          "cpu_s": 13.225482,
+          "gu_s": 1.624035948,
+          "q_s": 0.003372612,
+          "down_s": 0.61935465,
+          "host_cpu_s": 2.057833
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.11408e-08,
+        "fastest_pass_s": 0.022831655
+      },
+      "median_s_per_pass": 0.026794556762499998,
+      "median_gu_s_per_pass": 0.01927881795,
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1632,
+        "wall_s": 10.939247968,
+        "thread_cpu_s": 10.896729
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 3248
+      },
+      "median_down_s_per_pass": 0.0074711174125000005,
+      "owner": {
+        "pid": 3766846,
+        "direct_identity": {
+          "pid": 3766846,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3766846,
+          "sid": 3766846,
+          "start_ticks": 439829742,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 14.559984564781189,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521662464
+      }
+    },
+    {
+      "round": 1,
+      "mode": "stream-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.132129371,
+          "cpu_s": 12.678882,
+          "gu_s": 1.518914012,
+          "q_s": 0.003343866,
+          "down_s": 0.609669328,
+          "host_cpu_s": 2.043102
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.130775952,
+          "cpu_s": 12.657552,
+          "gu_s": 1.521599084,
+          "q_s": 0.00324588,
+          "down_s": 0.605736132,
+          "host_cpu_s": 2.009029
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.151405106,
+          "cpu_s": 12.752214,
+          "gu_s": 1.530625125,
+          "q_s": 0.003487962,
+          "down_s": 0.617095357,
+          "host_cpu_s": 2.034106
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.09587145,
+          "cpu_s": 12.466128,
+          "gu_s": 1.502298906,
+          "q_s": 0.003188912,
+          "down_s": 0.590190416,
+          "host_cpu_s": 2.010502
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.075577696,
+          "cpu_s": 12.340385,
+          "gu_s": 1.499465566,
+          "q_s": 0.003011889,
+          "down_s": 0.572922666,
+          "host_cpu_s": 2.029149
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.18512e-08,
+        "fastest_pass_s": 0.022576202
+      },
+      "median_s_per_pass": 0.0266346994,
+      "median_gu_s_per_pass": 0.01898642515,
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1575,
+        "wall_s": 10.734281051,
+        "thread_cpu_s": 10.718511
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 0
+      },
+      "median_down_s_per_pass": 0.00757170165,
+      "owner": {
+        "pid": 3767319,
+        "direct_identity": {
+          "pid": 3767319,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3767319,
+          "sid": 3767319,
+          "start_ticks": 439831276,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 14.367454959079623,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521555968
+      }
+    },
+    {
+      "round": 1,
+      "mode": "quiet-expert",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.849578663,
+          "cpu_s": 9.208735,
+          "gu_s": 1.408577778,
+          "q_s": 0.002684814,
+          "down_s": 0.438166824,
+          "host_cpu_s": 1.830714
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.835412884,
+          "cpu_s": 9.136472,
+          "gu_s": 1.395194647,
+          "q_s": 0.002548276,
+          "down_s": 0.437524929,
+          "host_cpu_s": 1.810664
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.771739069,
+          "cpu_s": 8.799284,
+          "gu_s": 1.365523066,
+          "q_s": 0.002299905,
+          "down_s": 0.403769321,
+          "host_cpu_s": 1.758276
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.884631466,
+          "cpu_s": 9.375644,
+          "gu_s": 1.438264163,
+          "q_s": 0.002537318,
+          "down_s": 0.443675163,
+          "host_cpu_s": 1.862186
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.864037432,
+          "cpu_s": 9.275314,
+          "gu_s": 1.422068706,
+          "q_s": 0.002454058,
+          "down_s": 0.439369991,
+          "host_cpu_s": 1.84695
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.12701e-08,
+        "fastest_pass_s": 0.020630082
+      },
+      "median_s_per_pass": 0.0231197332875,
+      "median_gu_s_per_pass": 0.017607222225,
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 3248
+      },
+      "median_down_s_per_pass": 0.0054770853,
+      "owner": {
+        "pid": 3767781,
+        "direct_identity": {
+          "pid": 3767781,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3767781,
+          "sid": 3767781,
+          "start_ticks": 439832793,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 12.819904770702124,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387305472
+      }
+    },
+    {
+      "round": 1,
+      "mode": "quiet-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.768792053,
+          "cpu_s": 8.805788,
+          "gu_s": 1.350912769,
+          "q_s": 0.002334477,
+          "down_s": 0.415409651,
+          "host_cpu_s": 1.755387
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.850906088,
+          "cpu_s": 9.207834,
+          "gu_s": 1.399928037,
+          "q_s": 0.002559184,
+          "down_s": 0.448285273,
+          "host_cpu_s": 1.836438
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.858634152,
+          "cpu_s": 9.230947,
+          "gu_s": 1.412595398,
+          "q_s": 0.002454232,
+          "down_s": 0.443440003,
+          "host_cpu_s": 1.84344
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.818559258,
+          "cpu_s": 9.058783,
+          "gu_s": 1.389693452,
+          "q_s": 0.002352326,
+          "down_s": 0.426374547,
+          "host_cpu_s": 1.812944
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.820387895,
+          "cpu_s": 9.062668,
+          "gu_s": 1.384381428,
+          "q_s": 0.002450083,
+          "down_s": 0.433418961,
+          "host_cpu_s": 1.811719
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.10197e-08,
+        "fastest_pass_s": 0.025276928
+      },
+      "median_s_per_pass": 0.022754848687500003,
+      "median_gu_s_per_pass": 0.017371168149999998,
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 0
+      },
+      "median_down_s_per_pass": 0.0054177370125,
+      "owner": {
+        "pid": 3768195,
+        "direct_identity": {
+          "pid": 3768195,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3768195,
+          "sid": 3768195,
+          "start_ticks": 439834145,
+          "rss_bytes": 483328
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 12.737509206868708,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387055616
+      }
+    },
+    {
+      "round": 2,
+      "mode": "quiet-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.88564287,
+          "cpu_s": 9.384186,
+          "gu_s": 1.442176058,
+          "q_s": 0.002518024,
+          "down_s": 0.440806531,
+          "host_cpu_s": 1.867693
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.826844601,
+          "cpu_s": 9.08749,
+          "gu_s": 1.390716322,
+          "q_s": 0.002398445,
+          "down_s": 0.433593475,
+          "host_cpu_s": 1.813942
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.862627336,
+          "cpu_s": 9.266831,
+          "gu_s": 1.408046457,
+          "q_s": 0.002505817,
+          "down_s": 0.451929918,
+          "host_cpu_s": 1.841609
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.852116458,
+          "cpu_s": 9.212876,
+          "gu_s": 1.400814631,
+          "q_s": 0.002527239,
+          "down_s": 0.448634653,
+          "host_cpu_s": 1.838551
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.814130473,
+          "cpu_s": 9.018119,
+          "gu_s": 1.391703069,
+          "q_s": 0.00231196,
+          "down_s": 0.419980679,
+          "host_cpu_s": 1.799943
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.1226e-08,
+        "fastest_pass_s": 0.021102319
+      },
+      "median_s_per_pass": 0.023151455725,
+      "median_gu_s_per_pass": 0.0175101828875,
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 0
+      },
+      "median_down_s_per_pass": 0.0055100816375,
+      "owner": {
+        "pid": 3768606,
+        "direct_identity": {
+          "pid": 3768606,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3768606,
+          "sid": 3768606,
+          "start_ticks": 439835432,
+          "rss_bytes": 602112
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 10.471487743780017,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387158016
+      }
+    },
+    {
+      "round": 2,
+      "mode": "quiet-expert",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.938389999,
+          "cpu_s": 9.530721,
+          "gu_s": 1.487445301,
+          "q_s": 0.002553436,
+          "down_s": 0.448248183,
+          "host_cpu_s": 1.904102
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.837226445,
+          "cpu_s": 9.12801,
+          "gu_s": 1.411968193,
+          "q_s": 0.002420538,
+          "down_s": 0.422696676,
+          "host_cpu_s": 1.803952
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.881471226,
+          "cpu_s": 9.280856,
+          "gu_s": 1.435238901,
+          "q_s": 0.002459905,
+          "down_s": 0.44363443,
+          "host_cpu_s": 1.837958
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.865290504,
+          "cpu_s": 9.245029,
+          "gu_s": 1.425141268,
+          "q_s": 0.002555281,
+          "down_s": 0.437461385,
+          "host_cpu_s": 1.838206
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 1.849698512,
+          "cpu_s": 9.202056,
+          "gu_s": 1.409167976,
+          "q_s": 0.002568575,
+          "down_s": 0.4378135,
+          "host_cpu_s": 1.838203
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.1227e-08,
+        "fastest_pass_s": 0.020584962
+      },
+      "median_s_per_pass": 0.0233161313,
+      "median_gu_s_per_pass": 0.01781426585,
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 3248
+      },
+      "median_down_s_per_pass": 0.0054726687500000004,
+      "owner": {
+        "pid": 3768946,
+        "direct_identity": {
+          "pid": 3768946,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3768946,
+          "sid": 3768946,
+          "start_ticks": 439836492,
+          "rss_bytes": 479232
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 10.604049309156835,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387125248
+      }
+    },
+    {
+      "round": 2,
+      "mode": "stream-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.167995944,
+          "cpu_s": 12.832987,
+          "gu_s": 1.555971842,
+          "q_s": 0.003597504,
+          "down_s": 0.608221791,
+          "host_cpu_s": 2.059929
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.130535596,
+          "cpu_s": 12.664878,
+          "gu_s": 1.525566945,
+          "q_s": 0.003318276,
+          "down_s": 0.601453298,
+          "host_cpu_s": 2.042217
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.149425218,
+          "cpu_s": 12.731362,
+          "gu_s": 1.540523333,
+          "q_s": 0.004933831,
+          "down_s": 0.603761515,
+          "host_cpu_s": 2.032268
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.152255055,
+          "cpu_s": 12.753767,
+          "gu_s": 1.545131379,
+          "q_s": 0.003472126,
+          "down_s": 0.603433858,
+          "host_cpu_s": 2.019449
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.111625348,
+          "cpu_s": 12.540325,
+          "gu_s": 1.508254358,
+          "q_s": 0.003268381,
+          "down_s": 0.599916599,
+          "host_cpu_s": 2.010205
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.13292e-08,
+        "fastest_pass_s": 0.024021568
+      },
+      "median_s_per_pass": 0.026867815225,
+      "median_gu_s_per_pass": 0.0192565416625,
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1550,
+        "wall_s": 10.885889795,
+        "thread_cpu_s": 10.74693
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 0
+      },
+      "median_down_s_per_pass": 0.007542923225,
+      "owner": {
+        "pid": 3769293,
+        "direct_identity": {
+          "pid": 3769293,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3769293,
+          "sid": 3769293,
+          "start_ticks": 439837563,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 12.058427661657333,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521543680
+      }
+    },
+    {
+      "round": 2,
+      "mode": "stream-expert",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "samples": [
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 0,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.212257918,
+          "cpu_s": 13.027381,
+          "gu_s": 1.588378016,
+          "q_s": 0.003131097,
+          "down_s": 0.620564204,
+          "host_cpu_s": 2.201059
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 1,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.121001511,
+          "cpu_s": 12.623838,
+          "gu_s": 1.526404329,
+          "q_s": 0.003068765,
+          "down_s": 0.591344718,
+          "host_cpu_s": 2.038014
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 2,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.110855798,
+          "cpu_s": 12.538826,
+          "gu_s": 1.510283561,
+          "q_s": 0.003241987,
+          "down_s": 0.597134712,
+          "host_cpu_s": 2.054727
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 3,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.074444594,
+          "cpu_s": 12.354703,
+          "gu_s": 1.478930814,
+          "q_s": 0.003179035,
+          "down_s": 0.592154556,
+          "host_cpu_s": 2.064639
+        },
+        {
+          "kind": "sample",
+          "mode": "replay",
+          "threads": 4,
+          "attempt": 0,
+          "rep": 4,
+          "iterations": 80,
+          "visits": 16080,
+          "requested_bytes": 36182016000,
+          "wall_s": 2.019290753,
+          "cpu_s": 12.024204,
+          "gu_s": 1.452763751,
+          "q_s": 0.00291354,
+          "down_s": 0.563446541,
+          "host_cpu_s": 2.011608
+        }
+      ],
+      "timer": {
+        "kind": "timer_check",
+        "mode": "replay",
+        "threads": 4,
+        "query_s": 2.24463e-08,
+        "fastest_pass_s": 0.023254721
+      },
+      "median_s_per_pass": 0.026385697474999997,
+      "median_gu_s_per_pass": 0.0188785445125,
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1562,
+        "wall_s": 10.703514299,
+        "thread_cpu_s": 10.64555
+      },
+      "down_tasks": {
+        "kind": "decode_down_tasks",
+        "passes": 406,
+        "expert_phases": 3248
+      },
+      "median_down_s_per_pass": 0.00740193195,
+      "owner": {
+        "pid": 3769754,
+        "direct_identity": {
+          "pid": 3769754,
+          "state": "R",
+          "ppid": 3765087,
+          "pgid": 3769754,
+          "sid": 3769754,
+          "start_ticks": 439838779,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 11.88910132739693,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521371648
+      }
+    }
+  ],
+  "active": false,
+  "ownership_closed": true,
+  "gpu_executed": false,
+  "down_task_variants": {
+    "environment": "STRATA_CPU_DECODE_DOWN_BY_EXPERT",
+    "values": {
+      "stock": "0",
+      "expert": "1"
+    },
+    "evidence": "363171cc17519b9782dd7a066a866064ae170bf4"
+  },
+  "build_evidence": {
+    "compiler_inputs": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-decode-down-tasks-v2/compiler-inputs.json",
+      "sha256": "69feddf200db5e81e0fe0a5602f1f5faa8f47fb7f16be08b93c02cfe4f02574c",
+      "files": 634,
+      "uncovered": 0
+    },
+    "compile_database_sha256": "84a52ec1e67db29811d2d9d9ed6ed0c2b4221275dd5f415fca628e6627b1cb91",
+    "external_link_inputs": {
+      "/usr/lib/x86_64-linux-gnu/Scrt1.o": "9438d15c4bac893a0e3aad2c2c86ccbceb59d5872bd07101949f237ee1c92a8b",
+      "/usr/lib/x86_64-linux-gnu/crti.o": "077ccb6c68db1794da3ee262c4a16a3c6f8e902845dd0829110ad4b7065e5aa3",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/crtbeginS.o": "667ff5f1edc931d44d1f2bb44d313907aa274bcc207c0beff71a398335f0d29f",
+      "/opt/intel/oneapi/compiler/2026.2/lib/libimf.a": "30ad5764c3a5158dd6aeeef0bf65071f6a7bdc938fe6211a788c08dcd1c7069d",
+      "/usr/lib/x86_64-linux-gnu/libm.so": "55de4a3e12e17c3e2b18eb95ee21b3f46a8893ea6cab68c0a1c3a5caaf32e6cf",
+      "/usr/lib/x86_64-linux-gnu/libm.so.6": "fce00b6f25f459cf4ae0b7fae4257909a1a8a86f9149e7c029a5d617baf1ccd0",
+      "/usr/lib/x86_64-linux-gnu/libmvec.so.1": "57329ee0018b8fd8f8e51af5f87c723b6ecdf04679f4493134beab0f45d58ec5",
+      "/opt/intel/oneapi/compiler/2026.2/lib/libsvml.a": "37843fd2b9c0208cb32982e6a7d379bba55f3155f63409b6441eba4b17ec2c09",
+      "/opt/intel/oneapi/compiler/2026.2/lib/libirng.a": "12e2b569987ffc7a4e06aa7c78b54e61d8cbdbbfd1a0da4ec27ba15973967302",
+      "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": "1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/libgcc_s.so": "69a56a9993b7729b29b274e65016031c81f2397f176ed5ad44d59bd50425e0bd",
+      "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/libgcc.a": "d9376c55f97863a4e5fbb6c6beca2591b319bf786f3a7ca56da8964c5662171f",
+      "/opt/intel/oneapi/compiler/2026.2/lib/libirc.a": "ae97435c0d22c761e0b88a3fb85c1a1e61c829e43aa13a336cb0fea72fd445cd",
+      "/usr/lib/x86_64-linux-gnu/libdl.a": "f0a17a43c74d2fe5474fa2fd29c8f14799e777d7d75a2cc4d11c20a6e7b161c5",
+      "/usr/lib/x86_64-linux-gnu/libc.so": "fe2a4ce2930fc6b3966aa987fae808375446c8d3823b8c21792e991aad9c75df",
+      "/usr/lib/x86_64-linux-gnu/libc.so.6": "3a15d66867d83762c7f2f1e37359cb8f6c5743edb369c65285cb0b1c4f7498bf",
+      "/usr/lib/x86_64-linux-gnu/libc_nonshared.a": "3341391290ddd596521a61152b4e2612f4625cc85f737d875b918f6cfb2b2786",
+      "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c20a2dc8917c755f02b94049356320fe1f62ac7d9f8994731f807d9df39302da",
+      "/opt/intel/oneapi/compiler/2026.2/lib/libirc_s.a": "83733db4362b8a11d7886d64bf7d5e85be63490afbe00d6911a4a8289345e3e1",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/crtendS.o": "9c8b2caad195193301ef072895dc89bea1d23371d4c19accd821debe27773063",
+      "/usr/lib/x86_64-linux-gnu/crtn.o": "a2266079f95b84ccc2162ebbf279bcd78858a748aa1882e0bdb912316c76a58f"
+    },
+    "owned_link_products": 4
+  },
+  "binary": {
+    "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-decode-down-tasks-v2/build/cpu_roofline",
+    "bytes": 3589640,
+    "sha256": "fe3d01777c6c91f91b8a49e3ce0d8e421417b752b5edc4af642f6c09c25a7bdc"
+  },
+  "runtime_inputs": {
+    "/usr/lib/x86_64-linux-gnu/libm.so.6": "fce00b6f25f459cf4ae0b7fae4257909a1a8a86f9149e7c029a5d617baf1ccd0",
+    "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": "1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11",
+    "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb",
+    "/usr/lib/x86_64-linux-gnu/libc.so.6": "3a15d66867d83762c7f2f1e37359cb8f6c5743edb369c65285cb0b1c4f7498bf",
+    "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c20a2dc8917c755f02b94049356320fe1f62ac7d9f8994731f807d9df39302da"
+  },
+  "down_task_result": {
+    "conditions": {
+      "quiet": {
+        "pairs": [
+          {
+            "down": 0.9725264907330275,
+            "replay": 1.0098489360052414
+          },
+          {
+            "down": 1.010954442299999,
+            "replay": 1.016035465891735
+          },
+          {
+            "down": 0.9932101028693698,
+            "replay": 1.0071129684869957
+          }
+        ],
+        "down_geomean": 0.992105942892308,
+        "replay_geomean": 1.0109922415516681,
+        "advance": false
+      },
+      "stream": {
+        "pairs": [
+          {
+            "down": 0.9770039435883223,
+            "replay": 0.9858212032455516
+          },
+          {
+            "down": 0.9867157685089191,
+            "replay": 1.006001845941614
+          },
+          {
+            "down": 0.9813081386626469,
+            "replay": 0.9820559377097621
+          }
+        ],
+        "down_geomean": 0.9816679120537576,
+        "replay_geomean": 0.9912374902489104,
+        "advance": true
+      }
+    },
+    "general_model_trial": false
+  },
+  "project_inputs": {
+    "files": 212,
+    "aggregate_sha256": "0cac23c604c2a4355c691c61360784add445b5e46f7a88fbbab082a1a1f24cfe"
+  },
+  "ggml_inputs": {
+    "files": 1376,
+    "aggregate_sha256": "42a9bbef65afb765d411387d418035051e24e5379daa12034fa116981b671a43"
+  }
+}

@@ -8194,6 +8194,48 @@ overlap and sustained decode while preserving prefill. This test establishes
 sensitivity to competing memory footprint on fixed CPU work. Physical DRAM
 traffic, RAM saturation, GPU overlap and model-level benefit remain open.
 
+The [Down task comparison](../bench/results/2026-10-15-pr6-recovery-audit/cpu-fixed-decode-down-tasks-current.json)
+closes at `5dd9676b2`. The candidate gives each claimed IQ4_NL decode Down
+task one complete expert when there are enough jobs for all workers. The
+control uses stock row ranges. Gate/up, hidden quantization, row arithmetic
+and the completion barrier match. All four correctness processes and 12
+timed processes close normally. Serial output bits and guards pass.
+Prefill and undersized decode retain the stock dispatch. Timed candidates
+take the intended path on every eligible phase.
+
+| Sixth core | Paired Down time ratio | Paired whole-pass time ratio | Component gate |
+| --- | ---: | ---: | --- |
+| Quiet | 0.9921 | 1.0110 | Fail |
+| 128 MiB contender | 0.9817 | 0.9912 | Pass |
+
+Ratios are geometric means across three independent pairs per condition.
+The quiet candidate increases whole-pass time in all three pairs.
+The 128 MiB candidate reduces Down time in all three pairs. The general
+model trial gate remains closed. Preserve the candidate and its fixture
+at `f924215cd` and keep stock task boundaries in the active pool.
+The next Down locality candidate should isolate bounded cache-line
+prefetching while preserving the stock task boundaries and row arithmetic.
+
+V1 stopped at `ee0864ba3` during a single-pass correctness check. All four
+children exited normally and the last child selected all eight expert
+phases. Its 128 MiB contender ran for 30.866 ms of 45.606 ms, below the
+80% coverage gate. This remains a failed preflight with no scored speed
+data. The V2 correctness runs use 80 passes and preserve the coverage rule.
+Retired the V1 fixture and captures under the measurement lock after
+matching the original source and recipe. The inventory covers 86 files
+and 16,482,016 bytes.
+The sorted relative paths, sizes and file hashes give SHA-256
+`49ef60b5f4eae479259b7403c535e8ef8cb5e4472b821d2a52c756729f282e43`.
+The final fixture, 634 compiler inputs and 22 external linker inputs match
+the original recipe.
+
+Retired the completed V2 fixture and captures under the measurement lock.
+The original recipe, final fixture, 634 compiler inputs and 22 external
+linker inputs match. Its retirement inventory covers 110 files and
+16,570,022 bytes with SHA-256
+`a1e7c3cc9fa14e30ff42b9f4b18438c9fbcfc973fbc8052517d2891cc0fb835d` over
+sorted relative paths, byte counts and file hashes.
+
 Retired the closed `cpu-fixed-expert-contention-v1` fixture and captures under
 the measurement lock. The pushed branch contains the exact source and recipe.
 The recovery check matches the final executable, 634 compiler inputs and
