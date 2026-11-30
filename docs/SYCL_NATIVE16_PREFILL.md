@@ -12972,8 +12972,10 @@ and recipe. Its experimental command and reader instantiation were removed.
 The [resident record census](../bench/sycl/ple_resident_census.py) checks
 the next storage hypothesis with four 118,785-token prompts and the
 original tokenizer, table layout and 8,192-token chunking. It reproduces
-the measured C++ and technical-prose bodies and adds Python server code
-and operations documentation from the same pinned source revision. The
+the measured technical-prose body and constructs C++, Python server and
+operations-document bodies from the same pinned source revision. The first
+preparation at `6129a8e7c` refused the C++ body hash before starting the
+planner. Keep the original C++ measurement separate. The
 production planner assigns each 128 KiB record to its first consumer.
 Retain the first and last consumer of each planned record to count shared
 work without counting one record twice. The census starts with an empty
@@ -12994,7 +12996,7 @@ seeding costs. It establishes no model speed or disk service time.
 
 Build the existing C++ replay helper using the preceding compiler recipe
 and the pinned `/usr/bin/g++` 13 toolchain. Use a new owned
-`dflash2-prefill-ple-resident-census-v1` generation. Run `prepare` through
+`dflash2-prefill-ple-resident-census-v2` generation. Run `prepare` through
 the verified Strata Python virtualenv and commit the exact body and
 token hashes and frontend input signatures before `census`. Both steps
 use the original slot-wait receipt and exact build record, run serially

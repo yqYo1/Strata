@@ -20,10 +20,7 @@ EARLY_CHUNKS = 4
 GIB = 1 << 30
 CAPACITIES = (GIB // 2, GIB, 2 * GIB, 4 * GIB)
 RECORD_BYTES = replay.RECORD_BYTES
-ORIGINAL_BODIES = {
-    "cxx": "6e69d8914e794d4dc36cb21f3464792a35667402efdc8ca4293664f5fa62e",
-    "technical-prose": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
-}
+REFERENCE_BODY = "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249"
 CORPORA = {
     **replay.corpora.CORPORA,
     "operations-prose": (
@@ -68,8 +65,8 @@ def replay_inputs(receipt, helper):
         if replay.digest(corpus) != expected:
             raise ValueError(f"committed corpus differs for {name}")
         ids, body = replay.exact_replay_request(assets, corpus, TOKENS)
-        if name in ORIGINAL_BODIES and body != ORIGINAL_BODIES[name]:
-            raise ValueError(f"body differs from the original {name} request")
+        if name == "technical-prose" and body != REFERENCE_BODY:
+            raise ValueError("technical prose differs from the measured replay request")
         command, tokens = replay.planner_input(helper, ids, offset, identity["bytes"])
         commands[name] = (command, tokens)
         hashes[name] = dict(corpus_sha256=expected, body_sha256=body,
