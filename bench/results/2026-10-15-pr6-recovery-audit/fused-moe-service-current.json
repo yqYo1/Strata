@@ -827016,6 +827016,135 @@
           "warmup_s": 6.771643943,
           "launch_to_warmup_end_s": 49.269548905
         }
+      },
+      {
+        "index": 2,
+        "read": 1286,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "kernel": "aot",
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/strata",
+          "sha256": "0d2360c7ba70533ce4f5f12ac841c285a59685982134d234de9e9e0ea484c79c",
+          "bytes": 26855728
+        },
+        "native_source_commit": "2a41321fa6c0ae4286c8df749870bd043ae3d1de",
+        "benchmark_launch_monotonic_ns": 4371245972222823,
+        "native_identity": {
+          "pid": 2793869,
+          "start_ticks": 437124781,
+          "sid": 2793806
+        },
+        "readiness": {
+          "server_pid": 2793817,
+          "server_start_ticks": 437124639,
+          "owner": 2793806,
+          "native": {
+            "pid": 2793869,
+            "start_ticks": 437124781,
+            "sid": 2793806
+          },
+          "lower_s": 41.45531155075878,
+          "upper_s": 41.5408151242882
+        },
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 2793869,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          [
+            1286,
+            0,
+            1286,
+            24,
+            15,
+            16
+          ],
+          [
+            1286,
+            0,
+            1286,
+            24,
+            15,
+            16
+          ]
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 1286,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 23413.8,
+            "prompt_tps": 54.9,
+            "ttft_s": 23.534,
+            "total_s": 25.068,
+            "generated_tokens": 24,
+            "request_sha256": "6c1ac6c05fb1642dba8ebacb0c01fbbeca13c593b3272c52497c98459e91ab2f",
+            "drafts_offered": 16,
+            "drafts_accepted": 15,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 1286,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 10513.1,
+            "prompt_tps": 122.3,
+            "ttft_s": 10.655,
+            "total_s": 12.159,
+            "generated_tokens": 24,
+            "request_sha256": "609377369d2de8669dd10072a75d49f79fc62b0bd501a5547775dafeb691bf51",
+            "drafts_offered": 16,
+            "drafts_accepted": 15,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 10513.1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "aot",
+        "warmup_work": {
+          "request_sha256": "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+          "read_tokens": 74,
+          "reused_tokens": 0,
+          "generated_tokens": 24,
+          "drafts_offered": 21,
+          "drafts_accepted": 19
+        },
+        "startup": {
+          "launch_to_ready_s": [
+            41.873087885,
+            41.958592743
+          ],
+          "ready_to_health_s": [
+            0.474690907,
+            0.560195765
+          ],
+          "health_to_warmup_s": 0.073703843,
+          "warmup_s": 6.746598311,
+          "launch_to_warmup_end_s": 49.253585804
+        }
       }
     ],
     "budgets": {

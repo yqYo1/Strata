@@ -11775,6 +11775,19 @@ interval between the end of warm-up and the first long request.
 | 2 | -0.101 | +7.035 | -0.708 | -6.348 |
 | 3 | +9.013 | -0.156 | +0.006 | -3.908 |
 
+The closed long-input process logs also identify the intervals behind the
+two large startup differences. In pair 3, both processes load 46.84 GiB of
+expert weights. The buffered reader reports 1.55 GiB/s for JIT and 1.18
+GiB/s for AOT. Their rounded values imply that the read and arena copy
+took 9.20–9.75 s longer in the AOT process, accounting for the +9.013 s
+before warm-up within about 0.74 s. This is elapsed loader work, including
+host copies, and does not identify the storage device as the bottleneck.
+In pair 2 the warm-up's engine prompt clocks are 6.3276 and 13.4631 s for
+JIT and AOT. Client warm-up TTFT rises 7.123 s and its post-first-output
+interval falls 0.088 s. The warm-up has the same 74 fresh input and 24
+output tokens in both arms. It uses the short, decode-oriented prefill
+route, outside the two specialized layer-major entrypoints.
+
 [`wait_ready`](../tools/strata_bench.py) sleeps three seconds between
 unsuccessful health checks. The first column includes that detection delay.
 The saved clocks do not locate server-ready publication. Diagnose startup
