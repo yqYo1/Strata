@@ -48,7 +48,7 @@ def partition(spans, begin, end, windows):
         regions[f'request_{i}'] = (low + uncertainty, high - uncertainty)
         previous = high + uncertainty
     regions['after_last_request'] = (previous, end)
-    partitions = {label: {name: [] for name in MODULE_APIS} for label in (*regions, 'boundary_uncertain')}
+    partitions = {label: {name: [] for name in spans} for label in (*regions, 'boundary_uncertain')}
     for name, intervals in spans.items():
         for start, stop in intervals:
             label = next((label for label, (lo, hi) in regions.items() if lo <= start <= stop <= hi),
