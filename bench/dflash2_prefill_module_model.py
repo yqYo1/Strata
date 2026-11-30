@@ -124,7 +124,10 @@ def experiment(variant=None):
     ctx.native_profile = native_profile
     ctx.extra_sources = tuple(dict.fromkeys((*ctx.extra_sources, THIS, variant.THIS,
                                              'tools/sycl/module_metadata.py')))
-    ctx.environment = wait.curve.environment
+    ctx.environment = getattr(variant, 'environment', wait.curve.environment)
+    request_route = getattr(variant, 'route', wait.curve.route)
+    initialize = getattr(variant, 'initialize', None)
+    close = getattr(variant, 'check_completion', None)
     original_save = ctx.save
 
     def save(row):
@@ -162,25 +165,34 @@ def experiment(variant=None):
             if tracing:
                 clocks.append(profile.clock_pair())
 
+        def observe_lifetime(outcome, stage, _raw):
+            if initialize is not None and stage == 'begin':
+                initialize(outcome, row, test)
+            if tracing:
+                clocks.append(profile.clock_pair())
+
         def after_execution(outcome, data, plan):
             require(outcome['request_routes_checked_before_continue'] == RUNS
                     and [wait.comparable_work(f) for f in outcome['routes']] == data['frozen_prefill_work']
                     and outcome['clean_speed'] == (tracing is None), 'actual prefill work or observer differs')
             outcome['arm'] = plan['arm']
+            if close is not None:
+                close(outcome, data, plan)
             if tracing:
                 root = Path(plan['root'])
                 result, = (root / 'bench').glob('*/results.json')
                 samples = bank.previous.read(result)['results']['prefill_only']['requests']
+                outcome['module_clock_samples'] = clocks.copy()
                 outcome['module_timeline'] = variant.observation(root, outcome['native_identity']['pid'], samples, clocks)
 
         runner.shared.models = SimpleNamespace(model_pins=model_pins)
         native = dict(row, native_profile=tracing) if tracing else row
         policy = SimpleNamespace(ROOT=ctx.ROOT, ORDER=[(READ, wait.speed.HEADS)] * len(ctx.ORDER), RUNS=RUNS,
             current=ctx.current, native_context=lambda _data, _plan: native, environment=ctx.environment, save=save,
-            request_route=wait.curve.route, validate_model_text=validate_text, after_execution=after_execution,
+            request_route=request_route, validate_model_text=validate_text, after_execution=after_execution,
             check_native_environment=lambda actual, expected, _plan: native_environment(actual, expected, tracing),
             native_extra_maps=lambda _plan: {tracing['collector']['path']} if tracing else set(),
-            observe_lifetime=lambda *_: clocks.append(profile.clock_pair()) if tracing else None,
+            observe_lifetime=observe_lifetime,
             observe_gate=gate, decision=variant.decision)
         runner.run(index, policy)
 

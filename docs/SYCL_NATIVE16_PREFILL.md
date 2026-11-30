@@ -11573,6 +11573,82 @@ closed device dependencies and separate sustained-decode preservation.
 The previous whole-translation-unit AOT result and its failed sustained
 gate remain the original decisions.
 
+Rebuild the exact seeded timing engine with
+`bench/dflash2_seeded_prefill_reference_build.py` in its separate owned
+generation. Recover all 1,328 source inputs from `8f539f82e`, keep the
+original toolchain and recipe, and require equality of all 11 executable
+hashes and sizes with the previously measured early-PLE build. The same
+Level Zero providers and the 54-image donor are required before running
+the bracket. The primary direct-I/O Arc engine is the validated fallback.
+The earlier V3 RAM-prefix release and placement comparisons have closed.
+The V3 comparison build is retired after matching `a5af7bf61` and its
+controller commit against 1,333 project inputs, 543 controls, 1,481
+compiler inputs, 139 objects and 11 executables. Recovery verifies the
+archived V2 recipe with only the V3 paths relocated. The live-controller
+check initially refused changed controller preimages. The archival check
+used the original Git blobs and exact configured inputs. The 1,529
+retired paths total 224,300,526 bytes with inventory SHA-256
+`6bf27780a31deadf1c15f202d62a5920706e6ddf25f803dfddc8b3697b4bf214`.
+The sealed V3 receipt SHA-256
+`e34f1e7116293db70b62d27831609b3178c88c0fc4e1f2143720d4cd6b0b0bbb`
+and the validated primary direct-I/O engine both match after retirement.
+
+The first reference preparation at `659a812b5` stops before creating a
+build root. Its archive digest literal omits two digits. The corrected
+literal comes from the earlier committed retirement record and is checked
+alongside the original build receipt and native projection.
+
+Run `bench/dflash2_seeded_prefill_module.py` on the reproduced engine.
+Give every process the exact private 54-image NEO seed and preserve the
+donor's pre-exec SYCL, Level Zero and model configuration. First use a
+clean process, then the qualified descriptor collector, then a second
+clean process. Match both fresh 118,785-token bodies and native work at
+each position, with thinking on. Check the exact collector fixture
+executable and loaded provider identities before tracing. Require closed
+ownership, quiet validation, unchanged seed contents and no fresh Xe
+fault. Use the existing 10 percent observer bracket on both positions.
+Count all module creates and the ordered-exp QSA subset inside the
+client time-to-first-output bounds. Keep startup and edge calls separate
+and accept zero-call request windows. The union of those host intervals
+is a bound on removable time. A new native-image proposal needs measured
+room in that bound or a separately demonstrated GPU-side mechanism.
+
+The V1 bracket closes failed at `a383919ef`. Its first clean process reads
+both exact bodies with zero reuse and reaches 960.5 and 1,023.1 tok/s.
+The observed process matches both routes and exits normally with quiet
+validation and zero fresh Xe faults. Its reader fails after execution
+because the shared partitioner only initializes Level Zero API names and
+receives the custom `qsa_prefix` family. The third process is unrun.
+
+An offline join of the failed process's complete host trace and descriptors
+matches all 74 module and 161 kernel creates for the same PID. The union
+over the full process is 4.225833 s for all module creates and 3.980572 s
+for the two SPIR-V modules containing `prefix_batch_impl`. It covers startup,
+requests and teardown together. The original per-gate clock pairs are not
+retained, so this join does not qualify request exposure or observer cost.
+The QSA lifetime total exceeds the historical 2.671 s gap, while the V1
+clean process needs 4.889 s. Keep the module hypothesis eligible for
+measurement. The trace is 317,432,817 bytes with SHA-256
+`2dea7e954e3325536972738eaa35f546d14c8b31ff6ba751435689930ffaf8f9`.
+The descriptor stream SHA-256 is
+`0cfb312896a2e335f4363841e82393a587d791f793cff175a64f8a6296d0f5c4`.
+The closed external `dflash2-seeded-prefill-module-v1` tree (`0`, `1`, `2`,
+`host`, `record.json`) was retired after verifying the Git receipt and
+offline join. The 150 files total 342,669,989 bytes with sorted path, size
+and SHA-256 inventory digest
+`cef76e129e04f576a9503e04516d49b1406c075e92b537e0c5c491dba694cc96`.
+V2 reads the V1 receipt from Git and makes fresh captures. Both retained
+engine hashes match after retirement. V2 still uses the exact reference
+build and historical cache donor.
+
+The partitioner fix at `6ff899d6a` passes its host regression with custom,
+empty, overlapping and boundary-crossing intervals. Run V2 in a fresh
+generation using the same executable, donor, workload, process order and
+10 percent criterion. Capture the six clock samples before the observed
+trace is parsed. Keep the V1 decision and V2 clocks distinct. The V2
+comparison uses new executions at all three positions and still compares
+the measured request union against both contemporaneous control gaps.
+
 The [bounded module probe](../bench/dflash2_prefill_module_probe.py) validates
 Level Zero host-call and GPU-event attribution on the retained primary build.
 The first control's supervisor required a driver override that the pinned
