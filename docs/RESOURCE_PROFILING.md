@@ -4072,7 +4072,10 @@ RESTORE fixtures. The host transfer and extent checks, 16 Arc DFlash2 tap
 cases and 113 Arc snapshot checks pass at `ea8c5c70b`. The standalone
 16,385-input handoff at `51cc61361` batches 16,384 rows, matches all four
 reference output IDs and closes without a fresh Xe fault. The full test
-must consume the original 262,144 tokens with zero output room. The
+at `da4f4c414` consumes all 262,144 tokens with zero output. It batches
+122,880 rows in VRAM and 139,263 in host RAM in mode 2, then commits the
+last slot with checked wait and drain. Native ownership and final model
+hashes pass with no fresh Xe fault. The
 [same-binary agent comparison](../bench/dflash2_resident_gate_grid_agent.py)
 requires both context and live RESTORE to pass before preparation.
 
