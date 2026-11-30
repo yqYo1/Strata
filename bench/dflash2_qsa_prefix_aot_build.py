@@ -131,7 +131,9 @@ def save(row):
     primary.publish(row)
 
 
-def prepare():
+def prepare(*, scope='The exact primary engine with only QSA BF16 prefix precompiled.',
+            retention='Keep the primary fallback and this candidate through prefix numerical and '
+                      'matched first-prefill checks. Review at the first failed gate or comparison closure.'):
     require(not ROOT.exists() and KEY not in bank.basis.validation.committed(bank.RESULT),
             'fresh QSA prefix AOT build only')
     revision = source.git(bank.P, 'rev-parse', 'HEAD').decode().strip()
@@ -144,9 +146,7 @@ def prepare():
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(raw)
     row = dict(fields, stage='prepared', commands=[], active=False, passed=False, complete=False,
-               ownership_closed=True, scope='The exact primary engine with only QSA BF16 prefix precompiled.',
-               retention='Keep the primary fallback and this candidate through prefix numerical and '
-                         'matched first-prefill checks. Review at the first failed gate or comparison closure.')
+               ownership_closed=True, scope=scope, retention=retention)
     check(row, committed=False)
     save(row)
 

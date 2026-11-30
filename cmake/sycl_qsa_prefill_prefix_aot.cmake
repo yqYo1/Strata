@@ -1,10 +1,13 @@
-# Use the same isolated device registration and host-slice link as the
-# existing Xe2 native16 image. Only this prefill translation unit targets BMG.
+# Build only the ordered-exp prefill entrypoints for BMG. Keep the remaining
+# exports in the original JIT target, using the same kernel source.
 if(STRATA_PORTABLE OR STRATA_SYCL_DEVICE_ARCH)
   message(FATAL_ERROR "QSA BF16 prefix AOT requires a local build with the shared SYCL target unset")
 endif()
 
 add_library(strata_qsa_prefill_prefix_aot OBJECT src/kernels/sycl/qsa_bf16_prefix.cpp)
+set_property(SOURCE src/kernels/sycl/qsa_bf16_prefix.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+  "$<$<STREQUAL:$<TARGET_PROPERTY:NAME>,strata_kernels>:STRATA_QSA_ORDERED_EXP_EXTERNAL>")
+target_compile_definitions(strata_qsa_prefill_prefix_aot PRIVATE STRATA_QSA_ORDERED_EXP_ONLY)
 target_link_libraries(strata_qsa_prefill_prefix_aot PRIVATE strata_core strata_artifact strata_warnings)
 target_compile_features(strata_qsa_prefill_prefix_aot PRIVATE cxx_std_20)
 target_compile_options(strata_qsa_prefill_prefix_aot PRIVATE

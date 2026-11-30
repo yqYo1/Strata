@@ -22,6 +22,7 @@ SUPERVISOR = 'tools/sycl/engine_once.py'
 ORDER = ('control', 'aot', 'aot', 'control', 'control', 'aot')
 HEADS = wait.speed.HEADS
 BUDGET = dict(reference.BUDGET, file_cap=64 << 20, total_cap=160 << 20)
+environment, request_route = wait.curve.environment, wait.curve.route
 PLAN = {
     'order': list(ORDER), 'read': READ, 'requests_per_process': RUNS,
     'work': 'Same fresh 118785-token bench.sh requests, DFlash2 spec4, mode16 and 24 thinking-on outputs. '
@@ -111,7 +112,7 @@ def prepare():
         for name, value in files.items():
             bank.stage.write(root / name, value)
         case.update(command=reference.command(case), generated={n: bank.sha(root / n) for n in files},
-                    environment_sha256=bank.signature(wait.curve.environment(row, case)))
+                    environment_sha256=bank.signature(environment(row, case)))
         row['plans'].append(case)
     save(row)
 
@@ -127,7 +128,7 @@ def current(row):
         require((case['index'], case['arm'], case['kernel'], case['read'], case['heads'], case['kv_arm'], case['root'])
                 == (index, arm, arm, READ, HEADS, 'retain', str(root)), 'unexpected frozen schedule')
         files = inputs(row, case)
-        env = wait.curve.environment(row, case)
+        env = environment(row, case)
         require(case['command'] == reference.command(case)
                 and case['environment_sha256'] == bank.signature(env)
                 and files.keys() == case['generated'].keys()
@@ -227,8 +228,8 @@ def run(index):
 
     runner.shared.models = SimpleNamespace(model_pins=model_pins)
     runner.run(index, SimpleNamespace(ROOT=ROOT, ORDER=[(READ, HEADS)] * len(ORDER), RUNS=RUNS,
-        current=current, native_context=native_context, environment=wait.curve.environment, save=save,
-        request_route=wait.curve.route, validate_model_text=validate, after_execution=after_execution,
+        current=current, native_context=native_context, environment=environment, save=save,
+        request_route=request_route, validate_model_text=validate, after_execution=after_execution,
         observe_lifetime=observe_lifetime, observe_gate=observe_gate, decision=decision))
 
 
@@ -243,6 +244,6 @@ if __name__ == '__main__':
             prepare()
         elif action == 'host':
             basis.comparison.host(SimpleNamespace(ROOT=ROOT, current=current, save=save,
-                                                 environment=wait.curve.environment))
+                                                 environment=environment))
         else:
             run(int(action))

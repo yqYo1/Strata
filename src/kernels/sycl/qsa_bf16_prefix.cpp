@@ -453,6 +453,8 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   sycl_backend::finish(stream, event);
   return true;
 }
+
+#ifndef STRATA_QSA_ORDERED_EXP_ONLY
 bool qsa_bf16_prefix_batch(const uint16_t *query, const QsaAttnPools &pools,
     const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
@@ -488,6 +490,9 @@ bool qsa_bf16_prefix_kvvec4_batch(const uint16_t *query, const QsaAttnPools &poo
   return prefix_batch_impl<Cells + 1, false, false, true, true, true>(query,
       pools, ids, steps, cap, shape, output, queries, bounds, live_cells, scratch, stream);
 }
+#endif
+
+#ifndef STRATA_QSA_ORDERED_EXP_EXTERNAL
 // Parallel exponentials with an order-preserving scalar FP32 gather-sum.
 bool qsa_bf16_prefix_ordered_exp_batch(const uint16_t *query, const QsaAttnPools &pools,
     const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
@@ -503,6 +508,9 @@ bool prefill_qsa_bf16_ordered_exp_suffix(const uint16_t *query, const QsaAttnPoo
   return prefix_batch_impl<Cells + 1, false, false, true, true, true, true>(query,
       pools, ids, steps, cap, shape, output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
 }
+#endif
+
+#ifndef STRATA_QSA_ORDERED_EXP_ONLY
 bool qsa_bf16_prefix_state_probe_batch(const uint16_t *query, const QsaAttnPools &pools,
     const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
@@ -538,4 +546,5 @@ bool qsa_bf16_prefix_tilepack_batch(const uint16_t *query, const QsaAttnPools &p
   return prefix_batch_impl<Cells + 1, true>(query, pools, ids, steps, cap, shape,
       output, queries, bounds, live_cells, scratch, stream);
 }
+#endif
 } // namespace strata::kernels

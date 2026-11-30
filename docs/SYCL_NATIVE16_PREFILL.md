@@ -11697,6 +11697,64 @@ Check 262,144 physical slots, live RESTORE and independently measured
 sustained DFlash2 before adopting. The reproduced reference build remains for
 the imminent isolated-QSA comparison alongside the known-good primary.
 
+Use `bench/dflash2_seeded_qsa_ordered_aot_build.py` with the reproduced
+JIT reference recipe and the three committed QSA source overlays. The
+opt-in compiles the same source twice. The BMG object exports the two
+ordered-exp prefill entrypoints. The original SYCL target compiles the other
+specializations, including the state probe. The build controller requires
+every non-prefix compile command to match the reference after path
+relocation. It checks the original FP flags and both isolated link outputs.
+The primary decode/fallback build and seeded JIT prefill comparator are the
+two independent references for this bounded additional generation. Revisit
+their consumers when the first candidate gate fails or the model comparison
+closes.
+
+Run the existing full-prefix and packed-suffix Arc fixtures as separate
+bounded processes. Their two measured kernel identities must resolve to
+native modules. The ordered-exp state-probe kernels must still use SPIR-V.
+Before model timing, commit both fixture outcomes and the six-process plan
+in `bench/dflash2_seeded_qsa_ordered_aot_speed.py`. Give each process an
+independent private copy of the same qualified NEO seed. Compare first
+prefill, client TTFT and startup-inclusive time to output in three paired
+orders. The warmed gate uses a 1% geometric-mean and 3% individual-time
+limit. Report every control and candidate crossing of 1,000 tok/s. These
+24-output requests measure prefill and TTFT. Sustained DFlash2 generation
+uses a separate qualification.
+
+The first suffix process at `3aedfb65b` completes normally and passes the
+14 transition and four rejected-extent checks. Its identity gate fails.
+`prefix_batch_impl` submits a separate packing lambda in the
+`OrderedExp && !CaptureState` branch when `retained_pages` is nonzero. The
+scope originally listed only the full-prefix pack and attention kernels
+seen in the long model trace. The suffix fixture exercises the third
+kernel. Its runtime kernel-name SHA-256 is
+`08c03341c4322c704eace4cd4b863f527f9f05b131b9a1b73d6fad19bedcde31`.
+The V2 suffix plan requires all three digests on native modules and keeps
+the SPIR-V gate for every other prefix specialization. It reruns the same
+binary and numerical fixture in a fresh process.
+
+The isolated build at `3f06d7962` emits 12 executables with 141 fresh
+objects and zero uncovered compiler or link inputs. All 293 non-prefix
+compile commands match the seeded reference after path relocation. The
+Arc smoke fixture passes the one- and three-query exact output and FP32
+state checks and the extended boundary cases. Its two measured kernel
+identities resolve to native modules, and the state probe uses SPIR-V.
+The fresh V2 suffix fixture passes all 14 transitions and four invalid
+extents, with all three intended kernel identities on native modules.
+Both passing owners exit normally with quiet validation and no fresh Xe
+faults. Advance to the pinned clean model comparison.
+
+The raw captures below were retired after confirming their closed receipts
+and inventory digests. The two passing `record.json` files remain until the
+model comparison closes. The failed suffix receipt is recoverable from
+`3aedfb65b` and is read from Git by the follow-up controller.
+
+| Owned path under the tuning state | Files | Bytes | Sorted path, size and SHA-256 inventory digest |
+| --- | ---: | ---: | --- |
+| `dflash2-seeded-qsa-ordered-aot-smoke-v1/trace` | 5 | 5233662 | `434b196708380c5ce56310bd29193226249280a5616803644e3a7cc1038d1ef7` |
+| `dflash2-seeded-qsa-ordered-aot-suffix-v1` | 8 | 787295 | `063bb1b64cbe3b5f871e0084acb6bfc35a28e7f8a1b3f224de47acf192ac3c41` |
+| `dflash2-seeded-qsa-ordered-aot-suffix-v2/trace` | 7 | 697991 | `025a990d9e3ce12ace920073145fd8486a1c97645811758eb1e28a2cd4093c2c` |
+
 The closed external `dflash2-seeded-prefill-module-v2` tree (`0`, `1`, `2`,
 `host`, `record.json`) was retired after verifying the committed result,
 clock samples, kernel identity digests and trace summary. Its 219 files total
