@@ -11875,6 +11875,15 @@ Advance the exact AOT image to host and device fixtures, the physical
 checks. Keep the validated primary fallback and both measured images
 through the next checks. The candidate stays opt-in pending qualification.
 
+The raw `dflash2-seeded-qsa-127k-v1/{host,0,1,2,3,4,5}` captures have
+no remaining consumer. Retired them under the measurement lock after
+matching the six closed owners to `cfcfd400e`. The 430 files total
+75,129,420 bytes. The digest over sorted paths, sizes and SHA-256
+values is `30678dcffa0fe00e1158eda80afd71e10990decc37f0fbb6bf7111cf09146386`.
+The next checks use the sealed `record.json`, with SHA-256
+`0560e51e74302c7a40a382f4fac568f463e3cdbfa87135b8b394048f68ce7734`,
+and separately verify the same build and runtime.
+
 The closed diagnostic's `dflash2-seeded-qsa-startup-v1/{host,0,1,2,3,4,5}`
 captures were retired under the measurement lock. The next comparison reads the Git
 receipt and the original external donor, with both executable identities
