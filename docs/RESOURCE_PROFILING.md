@@ -3990,6 +3990,23 @@ and caller-wall time after CPU overlap before preferring that approach to
 the fixed grid. Keep the normal graph for nonempty plans and verify every
 graph is retired before changing the published storage generation.
 
+Replay the same sealed prose route and unchanged stock resident masks over
+all 6,485 windows. Count each target layer once per window. Empty/all
+resident plans in the earlier and later halves are shown separately.
+
+| Verifier width | Earlier half | Later half |
+| ---: | ---: | ---: |
+| 1 | 38,570 / 74,976 | 30,840 / 46,608 |
+| 2 | 20,849 / 46,800 | 26,103 / 48,576 |
+| 3 | 5,715 / 18,288 | 12,097 / 28,752 |
+| 4 | 3,681 / 15,552 | 8,427 / 31,728 |
+
+Across formats, 146,282 of 311,280 plans are empty in this request. Width
+four alone contributes 12,108 empty plans, including the 4,429 in the
+IQ2_S/IQ4_NL slice. The count supports evaluating a format-independent
+empty branch separately from the fixed-grid kernel. It measures routing
+incidence. Capture cost, CPU overlap and saved model time remain open.
+
 ### Decode worker instrumentation on the a347 build
 
 The current a347 engine, built from `221e95e9ad890383deb418d0a865ee32c99168b6`,
