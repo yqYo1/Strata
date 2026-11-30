@@ -11906,6 +11906,18 @@ and suffix KV accounting match. The enabled arm consumes one group of
 Xe fault. All 15 final model asset hashes match. See
 `dflash2_seeded_qsa_127k_restore_v1`.
 
+The closed standalone and RESTORE captures were retired under the
+measurement lock. The standalone fixtures are reproducible from their
+committed generator. The next comparison reads the compact Git evidence;
+keep the two sealed `record.json` files for the source-pin audit through
+that comparison. Inventory hashes cover relative paths, sizes and file
+hashes. The records themselves were verified unchanged after cleanup.
+
+| State directory | Retired paths | Files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-seeded-qsa-127k-physical-v1` | `host`, `short-copy`, `full-copy`, `tokens-full.txt`, `tokens-short.txt` | 119 | 26,523,411 | `93fe4ced232801b07a8e1928ded08bdf5f6c82b63171db4155ae17e603ba4ec2` |
+| `dflash2-seeded-qsa-127k-restore-v1` | `host`, `stock`, `early` | 117 | 24,991,292 | `536d5610bd8a463876778ed92874335c46109bab21312e2fa39a29637026530c` |
+
 The [sustained continuation controller](../bench/dflash2_qsa_prefix_aot_continuation.py)
 uses its `ordered-exp` campaign after the paired live RESTORE check.
 It compares the retained primary and measured AOT images in three
