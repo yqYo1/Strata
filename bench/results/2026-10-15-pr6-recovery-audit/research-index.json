@@ -41345,9 +41345,9 @@
     "review_sha256": "d495ec91caebb93688b9780f45cc346416d594097bf8f840c4fcaceb9e11350a",
     "reviewer": "native Codex gpt-6-luna max",
     "owners_closed": true,
-    "schedulable_now": true,
+    "schedulable_now": false,
     "finding": "The conclusions fit the supplied evidence: the 39.3035 GB/s stream reference and CPU/wait times do not prove DFlash2 DRAM saturation. The protocol appropriately treats a matched scaling plateau as suggestive, not proof. Clarify that the streaming control must sweep worker counts alongside expert work; “fixed thread count” conflicts with the proposed worker-count plateau comparison.",
-    "consumer": "A bounded primary-source follow-up can check family 19h/model 21h DF event support and encodings in the applicable AMD PPR. The packet supplies the exact processor model; this would narrow counter feasibility without claiming local exposure or collecting measurements.",
+    "consumer": "The primary-source follow-up is recorded in zen3-vermeer-physical-dram-counter-scope-20261201. Use that entry for the next matched replay.",
     "prerequisite": "Exact 5600X family/model and live PMU inventory in the source view. The current output-token budget and continuous-read reference support a fixed-work worker sweep."
   },
   "dflash2-same-request-prefix-reuse-20261125": {
@@ -43467,5 +43467,44 @@
     "review_sha256": "d4363f787efcfc4f1f51cc0189929535b5e4da946478ad4e156035f3a70df6f1",
     "finding": "Rows outside the published group count already return in the kernel. Preserve plan publication, shared output and the Down implementation. Bounding the SPMD Gate/Up grid is a separate experiment.",
     "consumer": "Use the reviewed invariants in the resident Gate/Up grid component at 0cf646c97. Validate dense throughput and actual dispatch before any model route selection."
+  },
+  "dflash2-empty-resident-graph-lifetime-20261201": {
+    "finding": "The fixed host publication count supports a separate shared-only graph experiment. Residency changes after lending, restoration and adaptation. A shape alone cannot establish persistent emptiness.",
+    "correction": "The native hit-graph teardown is an analogy. The cited cleanup lacks an explicit drain and ignores destructor errors. The event wrapper source was absent.",
+    "consumer": "Pin the actual compatibility event completion, plan aliasing and owner drain/error paths before a fixed-shape experiment. Do not use the report as model validation.",
+    "schedulable_now": false,
+    "stage": "reviewed",
+    "classification": "decision_support",
+    "source_revision": "406de5b55252848ef33c339e1439d36bda64f5f4",
+    "native_source_commit": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "dispatch": "ctx_278d9c433f19",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-empty-resident-graph-lifetime-20261201/report.md",
+    "report_sha256": "c9598a35cf1473b9e37e82a2ead51b9480003ed235587461081ca762be21d25e",
+    "report_bytes": 10632,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-empty-resident-graph-lifetime-20261201-control/review-digest.json",
+    "review_sha256": "776fbca650dd1820169b6f6d3a1d66b6d6e2c5b48e9d0e1f9f9f6a3b4f2662e6"
+  },
+  "zen3-vermeer-physical-dram-counter-scope-20261201": {
+    "finding": "The cited Zen 3 event catalog covers package-scoped 64-byte data-bearing requests. It does not establish physical DRAM bytes for Family 19h Model 21h. The pinned local PMU list contains neither amd_df nor amd_umc.",
+    "correction": "The catalog controller descriptions conflict with their names. AMD uProf exclusion is a tooling limit. Keep Vermeer counter semantics and local runtime exposure open.",
+    "consumer": "Use the matched fixed-work worker sweep and compute/streaming controls already identified by the prior report to measure contention. Keep actual DRAM bytes unknown.",
+    "schedulable_now": true,
+    "prerequisite": "The previous index records fixed real expert work, output-token budgets and a streaming control. Match worker count, affinity and work across conditions.",
+    "stage": "reviewed",
+    "classification": "decision_support",
+    "source_revision": "406de5b55252848ef33c339e1439d36bda64f5f4",
+    "native_source_commit": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "dispatch": "ctx_ec9c0682d1a8",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-vermeer-physical-dram-counter-scope-20261201/report.md",
+    "report_sha256": "747603ffd491aa37474b127c0bac47600bdb5f1662fd9b4c8bb4adda99bd2231",
+    "report_bytes": 8528,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-vermeer-physical-dram-counter-scope-20261201-control/review-digest.json",
+    "review_sha256": "dbe1518e8efebfb48f9f16dac11e4f8b0b9eca66c3503c7aa11a927bd9c52528"
   }
 }
