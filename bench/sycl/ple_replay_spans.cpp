@@ -18,9 +18,6 @@
 #include <vector>
 
 namespace {
-constexpr uint32_t coalesced_read_capacity = 4 * strata::ngram::prefill_ple_record_bytes;
-using Clock = std::chrono::steady_clock;
-
 bool parse_u64(const char* arg, uint64_t& value) {
     const std::string_view text(arg);
     const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
@@ -47,34 +44,6 @@ bool expand_to_whole_records(strata::ngram::PrefillPleRecordPlan& plan) {
         read.length = prefill_ple_record_bytes;
     }
     return true;
-}
-
-void coalesce_first_chunk_records(strata::ngram::PrefillPleRecordPlan& plan) {
-    using strata::ngram::prefill_ple_record_bytes;
-    size_t kept = 0;
-    for (const auto read : plan.reads) {
-        if (read.first_chunk == 0 && kept != 0) {
-            auto& previous = plan.reads[kept - 1];
-            const auto base_record = previous.offset / prefill_ple_record_bytes;
-            const auto record = read.offset / prefill_ple_record_bytes;
-            const auto last_record = (previous.offset + previous.length - 1) / prefill_ple_record_bytes;
-            if (previous.first_chunk == 0 && record == last_record + 1 &&
-                record - base_record < coalesced_read_capacity / prefill_ple_record_bytes &&
-                read.copy_begin == previous.copy_begin + previous.copy_count) {
-                // The intervening bytes belong only to these already requested
-                // records. Preserve the scattered byte ranges and their order.
-                const auto delta = static_cast<uint32_t>(read.offset - previous.offset);
-                for (auto& copy : std::span(plan.copies).subspan(read.copy_begin, read.copy_count))
-                    copy.source += delta;
-                previous.length = delta + read.length;
-                previous.required_bytes = delta + read.required_bytes;
-                previous.copy_count += read.copy_count;
-                continue;
-            }
-        }
-        plan.reads[kept++] = read;
-    }
-    plan.reads.resize(kept);
 }
 
 struct ReadOnlyMapping {
@@ -185,10 +154,10 @@ bool gather_mapped(const ReadOnlyMapping& mapping, strata::ngram::PrefillPleReco
 }
 
 int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleRecordPlan& plan,
-            size_t rows, uint32_t chunk_rows, std::string_view method, uint64_t prefix_bytes,
-            int64_t coalesce_ns) {
+            size_t rows, uint32_t chunk_rows, std::string_view method, uint64_t prefix_bytes) {
     using namespace strata::ngram;
     using strata::kernels::PLE_ROW_BYTES;
+    using Clock = std::chrono::steady_clock;
     std::vector<uint8_t> packed(rows * PLE_ROW_BYTES);
     std::vector<int64_t> ready_ns;
     ready_ns.reserve(plan.chunk_fragments.size());
@@ -240,19 +209,10 @@ int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleReco
         return true;
     };
     PrefillPleReadStats stats, resident;
-    const auto stopped = [] { return false; };
-    bool ok;
-    if (mapped) {
-        ok = gather_mapped(mapping, plan, packed, PLE_ROW_BYTES, chunk_rows,
-                           prefix_bytes ? &file : nullptr, ready, stats, resident, error);
-    } else if (method == "record-control" || method == "coalesced-first") {
-        ok = prefill_ple_execute_record_plan<coalesced_read_capacity>(
-            file, plan, packed, PLE_ROW_BYTES, chunk_rows,
-            prefill_ple_record_max_inflight, ready, stopped, stats, error);
-    } else {
-        ok = prefill_ple_execute_record_plan(file, plan, packed, PLE_ROW_BYTES, chunk_rows,
-                                             prefill_ple_record_max_inflight, ready, stopped, stats, error);
-    }
+    const bool ok = mapped ? gather_mapped(mapping, plan, packed, PLE_ROW_BYTES, chunk_rows,
+                                           prefix_bytes ? &file : nullptr, ready, stats, resident, error)
+        : prefill_ple_execute_record_plan(file, plan, packed, PLE_ROW_BYTES, chunk_rows,
+                                          prefill_ple_record_max_inflight, ready, [] { return false; }, stats, error);
     if (!ok) {
         std::cerr << error << '\n';
         return 1;
@@ -272,8 +232,6 @@ int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleReco
               << digest << '\n';
     for (size_t chunk = 0; chunk < ready_ns.size(); ++chunk)
         std::cout << "ready " << chunk << ' ' << ready_ns[chunk] << '\n';
-    if (method == "record-control" || method == "coalesced-first")
-        std::cout << "coalesce " << coalesce_ns << '\n';
     if (prefix_bytes)
         std::cout << "prefix " << prefix_bytes << ' ' << resident.issued << ' '
                   << resident.requested_bytes << ' ' << resident.returned_bytes << '\n';
@@ -294,15 +252,14 @@ int main(int argc, char** argv) {
     uint64_t table_offset = 0, file_bytes = 0, token_count = 0, chunk_tokens = 0, prefix_mib = 0;
     const std::string_view method = argc >= 7 ? argv[6] : "direct";
     if (argc < 5 || argc > 8 || (method != "direct" && method != "mapped" &&
-        method != "whole-record" && method != "staged" &&
-        method != "record-control" && method != "coalesced-first") ||
+        method != "whole-record" && method != "staged") ||
         !parse_u64(argv[1], table_offset) || !parse_u64(argv[2], file_bytes) ||
         !parse_u64(argv[3], token_count) || !parse_u64(argv[4], chunk_tokens) ||
         token_count < 1 || token_count >= 262144 || chunk_tokens != 8192 ||
         (argc == 8 && (method != "staged" || !parse_u64(argv[7], prefix_mib) || prefix_mib == 0 ||
                        prefix_mib > UINT64_MAX / mib || prefix_mib * mib >= file_bytes))) {
         std::cerr << "usage: ple_replay_spans TABLE_OFFSET FILE_BYTES BATCHED_TOKENS CHUNK_TOKENS "
-                     "[FILE [mapped|whole-record|staged|record-control|coalesced-first [PREFIX_MIB]]]\n";
+                     "[FILE [mapped|whole-record|staged [PREFIX_MIB]]]\n";
         return 2;
     }
     std::vector<uint32_t> rows(token_count * PLE_N_HEADS);
@@ -333,14 +290,7 @@ int main(int argc, char** argv) {
         std::cerr << "record expansion exceeded the native scatter bounds\n";
         return 2;
     }
-    int64_t coalesce_ns = 0;
-    if (method == "coalesced-first") {
-        const auto begin = Clock::now();
-        coalesce_first_chunk_records(*plan);
-        coalesce_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - begin).count();
-    }
-    if (argc >= 6 && std::string_view(argv[5]) != "-")
-        return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method, prefix_mib * mib, coalesce_ns);
+    if (argc >= 6) return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method, prefix_mib * mib);
     constexpr size_t samples_per_chunk = 16;
     for (size_t start = 0; start < plan->reads.size();) {
         const auto chunk = plan->reads[start].first_chunk;

@@ -12946,31 +12946,28 @@ The CPU reconstruction at `964b4f47a` matches the measured body hash and
 16,837,029,888 bytes in the native first request. The empty-cache replay
 exports 240 diagnostic spans totaling 12,398,592 bytes.
 
-The first chunk requires 66,614 of these logical record reads. Test one
-change to that chunk on the recovered technical-prose request at
-`f5cff31f24e794285afdf4ff5d5261169861dbdb`: join immediately consecutive
-needed records, up to four, into one DirectFile request. All merged records
-must have their first consumer in chunk zero. The code preserves all later
-read spans and the scatter destinations, and never bridges an unrequested
-logical record. Both arms use 16 blocking workers, 256 slots of 512 KiB,
-the same executable and the same native reader. The normal native
-instantiation still uses 128 KiB slots.
+The first-chunk coalescing screen at `e88c2453d` joins at most four
+consecutive needed records while keeping 16 DirectFile workers and 256
+slots fixed. All four host replay processes start with zero resident file
+pages, publish all 15 chunks in order and produce the same packed digest.
+First-chunk requests fall from 66,614 to 46,422. First-chunk completion,
+including the merge pass, improves from 6.008 to 5.802 seconds and from
+6.451 to 5.790 seconds. Full service is 23.096 to 23.208 and 24.303 to
+22.518 seconds. Both full-service pairs meet their limit. The first pair
+misses the 0.350-second first-chunk threshold, so retain the existing
+reader. The exact fixture is in `429c845cb` and its compact result is
+`dflash2_prefill_ple_replay_coalesced_first_v1`.
 
-Use the pinned compiler, dependencies, flags and environment of the
-20 GiB replay at `a08f16d6a`, with this committed source and a new owned
-`dflash2-prefill-ple-replay-coalesced-first-v1` build directory. Pin the
-observed request, source inputs, compiler, Python and output executable in
-its recipe. Launch `--compare-coalescing RECIPE` with the original request
-receipt, serially under the measurement lock. Run control, coalesced,
-coalesced, control in fresh processes with the existing 150-second bound
-per process. Verify the empty file-page cache and ZFS direct-byte floor,
-15 ordered completions, exact arm-specific requested and returned bytes,
-and packed digest `691dbab03405eee0` in each arm. Compare time to publish
-chunk zero and full reader service, charging the merge pass to both
-candidate clocks. Advance only if chunk zero saves at least 0.350 s in
-both pairs and full service takes at most 1.02 times each matched control.
-This screen decides whether to test the change on the model. It does not
-measure client TTFT, overlap with GPU work or native speed.
+Each arm records the same 28.263 GB on the ZFS direct-read counter. The
+larger submitted spans raise requested bytes from 16.847 to 17.700 GB.
+The partition-wide counters and replay timings do not measure model
+overlap or client TTFT. Before another request-grouping candidate, compare
+how many of the largest first-use record reads a bounded resident set could
+remove on distinct prompts. Count records eliminated, including those
+also needed by later chunks, and charge both seeding time and retained RAM.
+The coalescing executable and raw output were retired after 412 compiler
+and controller inputs and 31 frontend pins matched the archived source
+and recipe. Its experimental command and reader instantiation were removed.
 
 Compare DirectFile workers in the order 16, 32, 32, 16 in separate Linux
 processes. Use the full recovered plan through the native record executor

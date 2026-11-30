@@ -822782,6 +822782,15 @@
       "model_adopted": false,
       "reason": "Both first chunks finish earlier. The smaller gain misses the frozen 0.350 s floor. ZFS direct bytes are identical."
     },
-    "retention": "Retire the executable and original output after source and recipe recovery. Preserve the original frontend pin in the launch plan commit."
+    "retention": {
+      "stage": "retired",
+      "source_inputs": 15,
+      "external_inputs": 397,
+      "files": 4,
+      "bytes": 138639,
+      "archive": "e88c2453d52e130c6fb55a06d4220be9109d2b00",
+      "inventory_sha256": "b69ad8ef4f0f4ed3744ac3aa7ac1a38fafa29723fdcacb91a6b69913a3dac0ab",
+      "reason": "Closed host screen with no further executable or raw capture consumer. Exact source, recipe and frontend recoverable from the named revisions."
+    }
   }
 }
