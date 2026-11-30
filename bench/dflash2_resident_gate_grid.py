@@ -1,6 +1,7 @@
-"""Compare bounded Gate/Up launch grids on the retained resident decode shape."""
+"""Compare resident decode Gate/Up grids on captured multi-row group shapes."""
 
 import fcntl
+import json
 import math
 from pathlib import Path
 import re
@@ -15,27 +16,36 @@ from official_model_sources import merge_delta
 primary = retained.PRIMARY
 bank, builder, require = primary.bank, primary.builder, primary.require
 HERE = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_resident_gate_grid_native_v1'
-RESULT_KEY = 'dflash2_resident_gate_grid_component_v1'
+KEY = 'dflash2_resident_gate_grid_shapes_native_v1'
+RESULT_KEY = 'dflash2_resident_gate_grid_shapes_component_v1'
 ROOT = bank.B / KEY.replace('_', '-')
-PROJECTION = '0cf646c97ab6407941357e0cf418677b9204cd02'
-BEFORE = PROJECTION + '^'
+SINGLETON_SOURCE = '0cf646c97ab6407941357e0cf418677b9204cd02'
+SINGLETON_RESULT = '52bbe459abb39d7b55219f9e26091ddf3a973fc8'
+SINGLETON_KEY = 'dflash2_resident_gate_grid_component_v1'
+PROJECTION = '7882d70a4e77ed9da898b4a56665f1eb7bf79fc8'
+BEFORE = SINGLETON_SOURCE + '^'
 SYCL_RULES = 'cmake/sycl_backend.cmake'
 COMPILED = ('include/strata/kernels/iq_kernels.hpp', 'src/kernels/sycl/native_mmvq.cpp',
             'src/kernels/native_grouped_parity.cpp')
 REQUIRED_INPUTS = (*COMPILED, 'src/kernels/sycl/native_iq_esimd.cpp')
 TARGET = 'sycl_native_grouped_parity'
-HITS = (0, 1, 2, 3, 4, 5, 10)
+SHAPES = ((2, 1), (2,), (2, 1, 1), (3,), (3, 1), (2, 1, 1, 1),
+          (3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1), (4, 4, 4, 3, 3, 3, 3, 1, 1, 1))
+SHAPE_IDS = tuple(range(len(SHAPES)))
+TAIL_SHAPES = SHAPE_IDS[-2:]
+SHAPE_COUNTS = (856, 776, 453, 272, 227, 217, 1, 1)
 GRIDS = (2, 4, 8)
 ORDER = ((4, 0), (2, 0), (8, 0), (8, 1), (2, 1), (4, 1), (2, 2), (8, 2), (4, 2))
-PARITY = ('--check-decode-resident-gate-grid',)
-TIMING = '--time-decode-resident-gate-grid'
+PARITY = ('--check-decode-resident-gate-grid-shapes',)
+TIMING = '--time-decode-resident-gate-grid-shapes'
 COMMANDS = (PARITY, *((TIMING, str(g), str(p)) for g, p in ORDER))
-PLAN = dict(commands=[list(args) for args in COMMANDS], hits=list(HITS), timing_pairs=5, minimum_ms=10,
-            max_clock_fraction=0.01,
+PLAN = dict(commands=[list(args) for args in COMMANDS], shapes=[list(s) for s in SHAPES],
+            capture_counts=list(SHAPE_COUNTS), window_capture='b28a9372bc1943812a87d170402435cc1c7425f0',
+            prior_component=SINGLETON_RESULT, timing_pairs=5, minimum_ms=10, max_clock_fraction=0.01,
             metric='Host time to complete all graph replays. The empty batch measures clock and idle-wait overhead.',
-            advance='For each grid require exact parity and the bounded median paired ratio below one at 0–5 '
-                    'resident rows, and at most one at 10 rows, in all three independent processes.',
+            advance='For each grid require exact parity and the bounded median paired ratio below one on the six '
+                    'most frequent multi-row shapes, and at most one on the observed 12-group and 27-row tails, '
+                    'in all three independent processes. Qualifying grids remain component candidates.',
             retain='One component generation and the validated fallback. Recover the component source and '
                    'recipe and retire its build at its failed gate or comparison closure.')
 LIMITS = dict(wall=300, cpu=600, rss_cap=4 << 30, text_cap=20 << 20,
@@ -47,12 +57,20 @@ CONTROLLERS = (*sorted(BENCH_MODULES | {HERE}), 'bench/sycl', 'tools/sycl', *ban
 
 
 def project():
+    source = bank.stage.source
+    evidence_path = bank.RESULT.relative_to(bank.P).as_posix()
+    baseline_fixture = json.loads(subprocess.check_output(
+        ['git', 'show', SINGLETON_RESULT + ':' + evidence_path], cwd=bank.P, timeout=30))[SINGLETON_KEY]
+    require(baseline_fixture['eligible_grids'] == list(GRIDS) and baseline_fixture['ownership_closed']
+            and baseline_fixture['complete'] and baseline_fixture['passed'], 'singleton component is a prerequisite')
+    delta = subprocess.check_output(['git', 'diff', '--name-only', SINGLETON_SOURCE, PROJECTION],
+                                    cwd=bank.P, text=True).splitlines()
+    require(delta == ['src/kernels/native_grouped_parity.cpp'], 'follow-up must change only the fixture')
     base = bank.previous.read(primary.ROOT / 'record.json')
     reference = retained.baseline()
     native, foundation = historical_foundation(expected=base['foundation'])
     revision = base['native_source_commit']
     files = base['source_files']
-    source = bank.stage.source
     payload = dict(source.blobs(bank.P, revision, files))
     require(bank.stage.hashed(payload) == files, 'recover exact primary sources')
     before = dict(source.blobs(bank.P, BEFORE, COMPILED))
@@ -117,7 +135,7 @@ def save(row):
 
 def prepare():
     require(not ROOT.exists() and KEY not in bank.basis.validation.committed(bank.RESULT)
-            and not (bank.B / 'dflash2-resident-swiglu-q81-native-v1' / 'build').exists(),
+            and not (bank.B / 'dflash2-resident-gate-grid-native-v1' / 'build').exists(),
             'close the preceding resident component and keep the validated fallback')
     fields, payload, _ = project()
     control = bank.stage.source.pin(bank.P, CONTROLLERS)
@@ -135,7 +153,7 @@ def prepare():
 
 
 def timings(text, expected_grid, expected_process):
-    pattern = (r'resident Gate/Up grid: grid=(\d+) process=(\d+) rows=(\d+) pair=(\d+) repeats=(\d+) '
+    pattern = (r'resident Gate/Up grid: grid=(\d+) process=(\d+) shape=(\d+) pair=(\d+) repeats=(\d+) '
                r'stock_first=([01]) stock_ms=(\d+\.\d+) bounded_ms=(\d+\.\d+) '
                r'overhead_ms=(\d+\.\d+) eligible=1')
     cases = []
@@ -143,7 +161,7 @@ def timings(text, expected_grid, expected_process):
     for line in text.splitlines():
         match = re.fullmatch(pattern, line)
         require(match is not None, 'unexpected or ineligible timing row')
-        grid, process, hits, pair, repeats, first = map(int, match.groups()[:6])
+        grid, process, shape, pair, repeats, first = map(int, match.groups()[:6])
         stock, bounded, overhead = map(float, match.groups()[6:])
         duration = min(stock, bounded)
         require((grid, process) == (expected_grid, expected_process)
@@ -153,13 +171,13 @@ def timings(text, expected_grid, expected_process):
                 and duration >= PLAN['minimum_ms']
                 and overhead <= duration * PLAN['max_clock_fraction'] + 0.000001,
                 'timing order, duration or overhead differs')
-        group = groups.setdefault(str(hits), dict(repeats=repeats, overhead_ms=overhead, stock_ms=[], bounded_ms=[]))
+        group = groups.setdefault(str(shape), dict(repeats=repeats, overhead_ms=overhead, stock_ms=[], bounded_ms=[]))
         require(group['repeats'] == repeats and group['overhead_ms'] == overhead and len(group['stock_ms']) == pair,
                 'inconsistent batch controls')
         group['stock_ms'].append(stock)
         group['bounded_ms'].append(bounded)
-        cases.append((hits, pair))
-    require(cases == [(h, p) for h in HITS for p in range(PLAN['timing_pairs'])],
+        cases.append((shape, pair))
+    require(cases == [(shape, pair) for shape in SHAPE_IDS for pair in range(PLAN['timing_pairs'])],
             'incomplete timing grid')
     return groups
 
@@ -204,9 +222,9 @@ def device_case(row, native, index, args):
         if index == 0:
             require('urEnqueue' in errors and output.splitlines() == [
                 'resident Gate/Up grid: 54 eager exact comparisons passed',
-                'resident Gate/Up grid: 21 replay exact comparisons passed'],
+                'resident Gate/Up grid: 24 replay exact comparisons passed'],
                 'bitwise parity or trace incomplete')
-            result['cases'] = dict(eager=54, replay=21)
+            result['cases'] = dict(eager=54, replay=24)
         else:
             grid, process = (int(v) for v in args[1:])
             result.update(grid=grid, process=process, paired_samples=timings(output, grid, process))
@@ -242,13 +260,14 @@ def component():
             processes = sorted((p for p in outcome['processes'][1:] if p['grid'] == grid), key=lambda p: p['process'])
             require([p['process'] for p in processes] == [0, 1, 2], 'independent grid processes required')
             per_hit = {}
-            for hits in HITS:
-                key = str(hits)
+            for shape in SHAPE_IDS:
+                key = str(shape)
                 samples = [p['paired_samples'][key] for p in processes]
                 per_hit[key] = [statistics.median(b / a for a, b in zip(s['stock_ms'], s['bounded_ms'], strict=True))
                                 for s in samples]
             ratios[str(grid)] = per_hit
-            if all(r <= 1 if hits == '10' else r < 1 for hits, values in per_hit.items() for r in values):
+            if all(r <= 1 if int(shape) in TAIL_SHAPES else r < 1
+                   for shape, values in per_hit.items() for r in values):
                 eligible_grids.append(grid)
         outcome.update(complete=True, passed=True, ratios=ratios, eligible_grids=eligible_grids,
                        advance_to_model=bool(eligible_grids))

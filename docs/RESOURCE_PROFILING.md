@@ -3926,12 +3926,25 @@ At the `52bbe459a` result boundary, the original fixture source is reachable
 from the pushed primary branch through `ed8ccbce8`. The retirement check
 recovers recipe source `d7c750461`, verifies 1,476 compiler inputs, the linked
 files and executables, and reconciles every raw timing and owner receipt with
-the committed comparison. Retire `build,cache,component,owned,ownership.json,
-source,tmp` under `dflash2-resident-gate-grid-native-v1` before creating the
-mixed-row build. The 1,605 files occupy 288,989,706 bytes with sorted inventory
+the committed comparison. Retired `build`, `cache`, `component`, `owned`,
+`ownership.json`, `source` and `tmp` under `dflash2-resident-gate-grid-native-v1`
+with the measurement lock held. The 1,605 files occupied 288,989,706 bytes
+with sorted inventory
 SHA-256 `9a975a8734ac02a99b7b1bdbb993aeb1a396450dfd2dfd9b47ab9929fd95cd17`.
 Retain the compact root receipt at SHA-256
 `2df9e9a6da5a71268b16b3947eb04d13638e7daba95043ee128a42fba9b61dee`.
+
+The mixed-row fixture at `7882d70a4` adds six frequently observed plans
+and two tail plans from the same immutable route. Each expert receives
+distinct token indices within a group. It preserves the tested kernel
+source, 48 independent layer addresses and the active model dispatcher.
+Require 54 eager and 24 capture-replay exact comparisons, then run three
+independent processes per grid with five alternating pairs per shape and
+the same timing floor and idle-overhead cap. Require a strictly lower
+paired median at each of the six frequent shapes and preservation at the
+12-group and 27-row tails in each process. This component runs before any
+model routing change. Confirm decode separately from the dedicated prefill
+path during a subsequent model comparison.
 
 ### Decode worker instrumentation on the a347 build
 
