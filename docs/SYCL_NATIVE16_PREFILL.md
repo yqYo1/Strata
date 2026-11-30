@@ -12170,12 +12170,17 @@ is committed. The bank requests 33.33 GB of H2D on nominal 16K and 35.07 GB
 on nominal 32K per process. Device transfer time, actual link traffic and
 overlap remain unmeasured in this suite.
 
-The reverse-order AOT process closes at `39b08d467` with matching request,
-decode and audited prefill work against the first AOT process. It measures
-566.1 and 811.4 prefill tok/s at nominal 16K and 32K. Follow-up TTFT and
-decode medians are 21.471 s and 12.193 tok/s. Both AOT processes use the
-same 30,749 reused prompt tokens. The matched reverse-order JIT sample is
-required before interpreting the direction of the performance change.
+The reverse-order pair closes at `39b08d467` (AOT) and `def518a6f` (JIT).
+The native audit and work signatures match. In JIT/AOT order, nominal 16K
+prefill is 489.1/566.1 tok/s and nominal 32K is 821.0/811.4 tok/s. Both
+processes reuse 30,749 prompt tokens across their follow-ups. Follow-up
+medians are 21.836/21.471 s TTFT and 12.156/12.193 tok/s decode. The
+predeclared per-turn geometric TTFT ratio is 1.03417 and the ratio of the
+decode medians is 1.00299. Preserve the slower turn's contribution to that
+TTFT ratio. The first pair's corresponding ratios are 1.01058 and 0.92468.
+The nominal 16K gain repeats in the reversed order. Nominal 32K and agent
+decode reverse direction. Complete the committed third pair before the
+preservation decision.
 
 | Build state directory | Paths retired | Files | Bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |

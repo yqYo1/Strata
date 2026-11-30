@@ -3787,6 +3787,26 @@ the CPU expert work and the GPU dependency chain over the resident query
 wrappers. The measured intervals still leave physical memory traffic and
 GPU resource saturation unresolved.
 
+The opt-in resident epilogue candidate at `c15d9f05a` combines the SwiGLU
+and Q8_1 packing submissions only in native width-four decode resident
+segments. The current resident-row census puts 70.36% of one captured
+prose workload's width-four layers at zero to three resident rows. The
+candidate keeps scratch size, allocation ownership, group sizes and the
+stock prompt and PCIe selections. It reuses the existing Q8_1 block
+encoding and rounds in the same expression order. Separate compilation
+and fusion can still affect the numerical result.
+
+The candidate lives in the isolated local worktree while the standard
+agent inputs are frozen. Before any build, pin the complete source and
+recipe, including the changed header's full dependent rebuild and the
+existing known-good fallback. Run the explicit native grouped fixture's
+`--decode-swiglu-q81` case first with parameter validation. It requires
+bitwise match of packed bytes and guarded Down outputs across the seven
+actual model format pairs at zero, one, two, three, four, five and ten
+resident rows. After parity, measure completed graph replay at those
+same shapes. Validate actual resident capture, reuse and teardown before
+a production timing comparison. Build, device and timing results are open.
+
 ### Decode worker instrumentation on the a347 build
 
 The current a347 engine, built from `221e95e9ad890383deb418d0a865ee32c99168b6`,
