@@ -4010,6 +4010,24 @@ to the unsplit four-token DFlash2 decode resident graph with IQ2_S/IQ4_NL,
 comparison candidate until native route, teardown and sustained timing
 checks pass.
 
+The model build at `278e1a27b` verifies 1,476 compiler inputs and the
+engine SHA-256 `80b1737097011722a8c05ce11681cf454b690d6a5b3c8590f7878f37a0e0dfa7`.
+The short comparison uses the same 82 thinking-enabled inputs and 32
+outputs in both processes. The output-ID hashes match, and both accept
+23 of 23 drafts. The finalized width-four decode graph reports 15 eligible
+layers with zero bounded calls in the stock arm and 15 in the candidate.
+Prompt widths one and four and decode widths one and two stay on their
+existing paths. Both owners close normally with quiet parameter validation
+and no fresh Xe fault. See `dflash2_resident_gate_grid_admission_v1`.
+
+The clean model diagnostic uses the pinned 96,204-input regular-code body
+from the split-prefill continuation suite and two independent process
+pairs in the order `0,2,2,0`. Require the same executable and the actual
+finalized dispatch in both arms. Record first long-request prefill, client
+TTFT, graph capture times and sustained decode independently. Assess the
+relative decode times with matched input, route, draft and expert work.
+Any repeated gain leaves the broader adoption gates open.
+
 The mixed-row fixture at `5c1311d72` has ended. Its original source is
 reachable from pushed `feature/sycl` at `5b8233b75`. Recover recipe
 `d89c348ad` and verify the 1,476 compiler inputs, linked files, executable
