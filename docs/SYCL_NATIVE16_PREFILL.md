@@ -15035,8 +15035,8 @@ The [scheduling model screen](../bench/dflash2_scheduling_model.py) at
 `9047ce522` uses the same tokenizer, live request, and API-to-engine
 accounting as the reconciliation screen. Six focused host tests pass,
 including the scheduling packet's count, body, answer oracle and entry
-point. The native screen still needs to verify the live count and body,
-visible answer, output length and per-request draft counters on the model.
+point. The native screen checks the live count, body, visible answer,
+output length and per-request draft counters on the model.
 
 The scheduling screen closes normally on retained source `968e71988`
 at `dflash2_scheduling_model_v1`. It reads 52,055 fresh tokens in mode 10
@@ -15049,6 +15049,15 @@ the answer and weak-agreement gates. Retain the individual interval
 clocks and answer decision. The bounded sampled-prose controller remains
 a separate candidate for screening agreement with a realistic sampler
 and the same retained model.
+
+After the compact result at `be40c9322`, recover the exact workload
+sources and reconcile the original client output using the committed
+reader's projection. Retire `dflash2-scheduling-model-v1/{0,host}` after
+normal owner closure. The 71 files occupy 12,560,171 bytes. The sorted
+file inventory SHA-256 is
+`ba09857e18bedaf46df7ca5aca11b0a86ff1bcd46780e827aef1cddffa22b963`.
+The root receipt remains at SHA-256
+`ebe5acf60eab929bc0a4e5d86fa80d0ef474c18e65f46bb72ac800f74d534b05`.
 
 Retired the six numbered directories and `host` under state
 `dflash2-prefill-kv-stage-speed-v4` covering 430 files and 74709297 bytes.
