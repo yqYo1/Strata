@@ -11744,8 +11744,8 @@ extents, with all three intended kernel identities on native modules.
 Both passing owners exit normally with quiet validation and no fresh Xe
 faults. Advance to the pinned clean model comparison.
 
-Retire the raw captures below after confirming their closed receipts and
-inventory digests. The two passing `record.json` files remain until the
+The raw captures below were retired after confirming their closed receipts
+and inventory digests. The two passing `record.json` files remain until the
 model comparison closes. The failed suffix receipt is recoverable from
 `3aedfb65b` and is read from Git by the follow-up controller.
 
