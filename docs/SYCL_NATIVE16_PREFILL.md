@@ -11632,13 +11632,14 @@ measurement. The trace is 317,432,817 bytes with SHA-256
 `2dea7e954e3325536972738eaa35f546d14c8b31ff6ba751435689930ffaf8f9`.
 The descriptor stream SHA-256 is
 `0cfb312896a2e335f4363841e82393a587d791f793cff175a64f8a6296d0f5c4`.
-Retire the closed external `dflash2-seeded-prefill-module-v1` tree (`0`,
-`1`, `2`, `host`, `record.json`) after the Git receipt and offline join
-are verified. The 150 files total 342,669,989 bytes with sorted path, size
+The closed external `dflash2-seeded-prefill-module-v1` tree (`0`, `1`, `2`,
+`host`, `record.json`) was retired after verifying the Git receipt and
+offline join. The 150 files total 342,669,989 bytes with sorted path, size
 and SHA-256 inventory digest
 `cef76e129e04f576a9503e04516d49b1406c075e92b537e0c5c491dba694cc96`.
-V2 reads the V1 receipt from Git and makes fresh captures. It continues
-to use the separate exact reference build and historical cache donor.
+V2 reads the V1 receipt from Git and makes fresh captures. Both retained
+engine hashes match after retirement. V2 still uses the exact reference
+build and historical cache donor.
 
 The partitioner fix at `6ff899d6a` passes its host regression with custom,
 empty, overlapping and boundary-crossing intervals. Run V2 in a fresh

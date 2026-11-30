@@ -825081,9 +825081,9 @@
     "seeded_receipt_sha256": "f637ad140d1561d133b3a7aa13b3e74ce111df99c2458009bb538419e38d5fcb",
     "prior_failure_sha256": "09b7c558c25786231479d8224d8aa3c39638af2761c4a01c5879401597b09841",
     "archive_build_sha256": "d66362f5f2b581673252430b37e033f8873306421b799e56d31cc70daf74b6ce",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "be84e1a515b9ef2320f51199dcd56f9a013aeaee",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -825233,6 +825233,16 @@
       "stop": "Preserve the first work, ownership, fault, clock, trace-loss or output-budget failure. A complete diagnostic or a module API interval does not qualify a speedup.",
       "limits": "Host module API intervals inside client time-to-first-output are a savings upper bound. They include cached loading and can overlap execution. No adoption or decode decision."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 828,
       "sha256": "dac732faf41b86632da668a3d5b208af98e9b9568d8442387e028a55d8a135ad"
