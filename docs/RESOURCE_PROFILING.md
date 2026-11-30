@@ -3946,6 +3946,19 @@ paired median at each of the six frequent shapes and preservation at the
 model routing change. Confirm decode separately from the dedicated prefill
 path during a subsequent model comparison.
 
+On retained model source `968e71988`, the CPU expert planner writes the
+resident group and entry counts before calling `Verifier::publish_plan`.
+That callback directly enters `Verifier::launch_work` on the publishing
+host thread for the SYCL overlap route. The no-callback path fills both
+counts with zero before its fallback call. This resolves the availability
+of the count for an independent empty-plan experiment without a new device
+readback. A separate capture could omit the expert projection when both
+counts are zero while preserving the shared expert, device plan copy, and
+existing completion event. Compare total capture/setup cost, graph memory,
+and caller-wall time after CPU overlap before preferring that approach to
+the fixed grid. Keep the normal graph for nonempty plans and verify every
+graph is retired before changing the published storage generation.
+
 ### Decode worker instrumentation on the a347 build
 
 The current a347 engine, built from `221e95e9ad890383deb418d0a865ee32c99168b6`,
