@@ -339,11 +339,20 @@ def weights(fixture):
 
 
 def contention_projection(source, revision):
-    changed = git(P, 'diff', '--name-only', source, revision, '--',
+    changed = git(P, 'diff', '--name-status', '--no-renames', source, revision, '--',
                   'src/kernels/cpu', 'include', 'third_party/ggml').decode().splitlines()
-    need(all(name == CONTENTION_POOL or name.startswith('include/') for name in changed),
-         'the replay overlay must cover the actual CPU sources')
-    return {name: git(P, 'show', source + ':' + name) for name in sorted(set(changed) | {CONTENTION_POOL})}
+    recovered = {CONTENTION_POOL}
+    excluded = []
+    for line in changed:
+        status, name = line.split('\t', 1)
+        is_header = name.startswith('include/')
+        need((is_header and status in ('A', 'D', 'M')) or (name == CONTENTION_POOL and status == 'M'),
+             'the replay overlay must cover the actual CPU sources')
+        if status == 'A':
+            excluded.append(name)
+        else:
+            recovered.add(name)
+    return {name: git(P, 'show', source + ':' + name) for name in sorted(recovered)}, sorted(excluded)
 
 
 def prepare():
@@ -383,7 +392,7 @@ def prepare():
                          for name in build['projection']['overlays'])
              and all(recorded['environment_template'][key] == value for key, value in CONTENTION_ENV.items()),
              'the fixed contention replay must use the measured AOT CPU source and selectors')
-        projected = contention_projection(source, revision)
+        projected, excluded = contention_projection(source, revision)
         env.update(CONTENTION_ENV)
     allowed.update(recipe.host_inventory(env)['files'])
     tools = {str(Path(p).resolve()): sha(p) for p in
@@ -429,7 +438,8 @@ def prepare():
         row['configure'].append('-DSTRATA_CPU_REPLAY_SOURCE_OVERLAY=' + str(overlay))
         row['configure'].append('-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=OFF')
         row['contention_reference'] = dict(record=CONTENTION_REFERENCE, pool_source=source,
-                                           native_source=build['native_source_commit'], selectors=CONTENTION_ENV)
+                                           native_source=build['native_source_commit'], selectors=CONTENTION_ENV,
+                                           excluded_live_headers=excluded)
     if SCHEDULE_MODE:
         row['configure'].append('-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=ON')
         row['schedule_shapes'] = [list(shape) for shape in scheduling_shapes(fixture)]
@@ -461,9 +471,10 @@ def load():
              'separate clean and observed worker envelopes required')
     if CONTENTION_MODE:
         overlay = ROOT / 'native-overlay'
-        projected = contention_projection(row['contention_reference']['pool_source'], row['source_commit'])
+        projected, excluded = contention_projection(row['contention_reference']['pool_source'], row['source_commit'])
         need(row['contention_reference']['record'] == CONTENTION_REFERENCE
              and row['contention_reference']['selectors'] == CONTENTION_ENV
+             and row['contention_reference']['excluded_live_headers'] == excluded
              and row['configure'][-2] == '-DSTRATA_CPU_REPLAY_SOURCE_OVERLAY=' + str(overlay)
              and row['configure'][-1] == '-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=OFF'
              and all((overlay / name).read_bytes() == content and
@@ -746,8 +757,9 @@ def execute(stage):
                 dependencies = {str((BUILD / line.strip()).resolve()) for line in
                                 (scope / 'deps.stdout').read_text().splitlines() if line.startswith('    ') and line.strip()}
                 shadowed = {str(P / p.relative_to(overlay)) for p in overlay.rglob('*') if p.is_file()}
+                shadowed.update(str(P / name) for name in row['contention_reference']['excluded_live_headers'])
                 need(not dependencies & shadowed and str(overlay / 'include/strata/kernels/cpu/pool.hpp') in dependencies,
-                     'the compiler used live files in place of the sealed CPU source overlay')
+                     'the compiler used live files outside the sealed CPU source overlay')
             binary = BUILD / 'cpu_roofline'
             row['binary'] = dict(path=str(binary), bytes=binary.stat().st_size, sha256=sha(binary))
             _, out, _ = run('runtime', ['/usr/bin/ldd', str(binary)])

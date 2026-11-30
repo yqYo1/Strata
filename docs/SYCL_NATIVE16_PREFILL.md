@@ -8171,8 +8171,10 @@ topology reports 512 KiB of L2 per core and 32 MiB of shared L3. The replay
 keeps the eight captured batches, exact model slices, seeded activations and
 the measured AOT CPU source and selectors. Recover the pool translation
 unit and differing headers from the measured JIT base, which the ordered-exp
-AOT overlay leaves intact. Check the compiler inputs to confirm the archive
-files are used. Each process scores five batches
+AOT overlay leaves intact. Recover the headers present at that base and
+record paths introduced later separately. Check the compiler inputs to
+confirm the archive files are used and the later headers are absent.
+Each process scores five batches
 of 80 complete passes. Compare five ordered blocks of all three conditions.
 Record whole-pass and gate/up latency separately and check serial outputs,
 guards, affinity, contender activity and timing eligibility. The planned
