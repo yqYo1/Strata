@@ -847811,5 +847811,217 @@
       "partial_archive_reuse": false,
       "uncovered": 0
     }
+  },
+  "dflash2_resident_gate_grid_shapes_component_v1": {
+    "source_commit": "b3d8e9c04e98331c8d46303578ee8b7e7aa4dea7",
+    "native_source_commit": "7882d70a4e77ed9da898b4a56665f1eb7bf79fc8",
+    "build_sha256": "dc57ebdf8d25be81ec3cd8fb915f526c9d5449fc64073c3562c89f7de2bab700",
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-resident-gate-grid-shapes-native-v1/build/sycl_native_grouped_parity",
+      "sha256": "7c6622741b65a41ceb201a5e2c97eb5ab8e6bc7632e8af4861114b544fc9e5e4",
+      "bytes": 11653704
+    },
+    "plan": {
+      "commands": [
+        [
+          "--check-decode-resident-gate-grid-shapes"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "4",
+          "0"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "2",
+          "0"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "8",
+          "0"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "8",
+          "1"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "2",
+          "1"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "4",
+          "1"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "2",
+          "2"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "8",
+          "2"
+        ],
+        [
+          "--time-decode-resident-gate-grid-shapes",
+          "4",
+          "2"
+        ]
+      ],
+      "shapes": [
+        [
+          2,
+          1
+        ],
+        [
+          2
+        ],
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          3
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          4,
+          4,
+          4,
+          3,
+          3,
+          3,
+          3,
+          1,
+          1,
+          1
+        ]
+      ],
+      "capture_counts": [
+        856,
+        776,
+        453,
+        272,
+        227,
+        217,
+        1,
+        1
+      ],
+      "window_capture": "b28a9372bc1943812a87d170402435cc1c7425f0",
+      "prior_component": "52bbe459abb39d7b55219f9e26091ddf3a973fc8",
+      "timing_pairs": 5,
+      "minimum_ms": 10,
+      "max_clock_fraction": 0.01,
+      "metric": "Host time to complete all graph replays. The empty batch measures clock and idle-wait overhead.",
+      "advance": "For each grid require exact parity and the bounded median paired ratio below one on the six most frequent multi-row shapes, and at most one on the observed 12-group and 27-row tails, in all three independent processes. Qualifying grids remain component candidates.",
+      "retain": "One component generation and the validated fallback. Recover the component source and recipe and retire its build at its failed gate or comparison closure."
+    },
+    "processes": [
+      {
+        "index": 0,
+        "args": [
+          "--check-decode-resident-gate-grid-shapes"
+        ],
+        "environment_sha256": "2a4798baee58e0bbd802ceca93f56e1855a6ce6a95525c62c5273bfdc53907e7",
+        "exit_code": 0,
+        "validation": {
+          "pid": 472548,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 472548,
+          "start_ticks": 442088630,
+          "sid": 472548,
+          "pgid": 472548
+        },
+        "cases": {
+          "eager": 54,
+          "replay": 24
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 1,
+        "args": [
+          "--time-decode-resident-gate-grid-shapes",
+          "4",
+          "0"
+        ],
+        "environment_sha256": "a4a9c7c46decf12af299613287ed1d7e304fbced8e945ed6f7c80730eb60e229",
+        "exit_code": 1,
+        "error": "RuntimeError('fixture failed')",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    ],
+    "complete": false,
+    "passed": false,
+    "advance_to_model": false,
+    "error": "RuntimeError('component process 1 did not pass')",
+    "ownership_closed": true
   }
 }

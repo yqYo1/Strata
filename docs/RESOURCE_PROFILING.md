@@ -3946,6 +3946,16 @@ paired median at each of the six frequent shapes and preservation at the
 model routing change. Confirm decode separately from the dedicated prefill
 path during a subsequent model comparison.
 
+The first mixed-row comparison closes `dflash2_resident_gate_grid_shapes_component_v1`
+with 54 eager and 24 replay exact matches. The first timing process stops
+on grid 4, shape `[2,1]`, pair 0 with four replays. Completed batches are
+25.802200 ms stock and 19.370440 ms bounded. The seven empty checks have a
+maximum of 0.251914 ms, or 1.3005% of the shorter batch. The 1% limit
+rejects the pair and no timing result is eligible. Both process sessions
+close and the fault checks report no fresh Xe fault. Retain this outcome.
+For a new comparison, raise the completed-batch floor and leave the
+paired plan, workgroup candidates and 1% overhead limit in place.
+
 On retained model source `968e71988`, the CPU expert planner writes the
 resident group and entry counts before calling `Verifier::publish_plan`.
 That callback directly enters `Verifier::launch_work` on the publishing
