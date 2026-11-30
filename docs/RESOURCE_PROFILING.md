@@ -3956,6 +3956,18 @@ close and the fault checks report no fresh Xe fault. Retain this outcome.
 For a new comparison, raise the completed-batch floor and leave the
 paired plan, workgroup candidates and 1% overhead limit in place.
 
+The first mixed-row source is recoverable from pushed `feature/sycl` at
+`6b826bcf7`. Recover recipe `b3d8e9c04`, verify the 1,476 compiler inputs and
+the linked files and executable, and reconcile both process receipts and
+the failed timing line. The SHA-256 of the failed process's stdout is
+`360b03614440f462f001864f1bc0f1804f407a90b0192a80c9dbc470e5923514`.
+Retire `build`, `cache`, `component`, `owned`, `ownership.json`, `source`
+and `tmp` under `dflash2-resident-gate-grid-shapes-native-v1`. The 1,541 files
+occupy 250,787,878 bytes with sorted inventory SHA-256
+`253f386fa811d76211f7617cdffa3f8c75c76379d1ef8e83619c718b4fd6f133`.
+Retain `record.json` at SHA-256
+`6bdcfeb2ab00a7320fc71dc912cecda94ee5f718465ae9a463e36e3bcb12f41b`.
+
 On retained model source `968e71988`, the CPU expert planner writes the
 resident group and entry counts before calling `Verifier::publish_plan`.
 That callback directly enters `Verifier::launch_work` on the publishing
