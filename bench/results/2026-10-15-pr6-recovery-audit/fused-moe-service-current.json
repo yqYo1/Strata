@@ -822606,59 +822606,182 @@
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
   },
   "dflash2_prefill_ple_replay_coalesced_first_v1": {
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "429c845cb10a2b9307a13129074644333b20cefe",
     "helper_sha256": "14b4f44e337d18da532ca77238e38fd9dbeaba301a048279f3c8ca708235a989",
     "recipe_sha256": "bdaf04c5985bbc465867877b57fab7e306c9ab47bcb21568115b374d48aea8af",
     "checked_compiler_and_controller_inputs": 412,
     "measurement_commit": "f5cff31f24e794285afdf4ff5d5261169861dbdb",
     "measurement_receipt_sha256": "2b20e19b140579f9219c416a98623f45e405d15d11d58b138b672d555ab08eff",
-    "frontend": {
-      "executable": "/home/yayoi/.local/share/strata-sycl/venv/bin/python3",
-      "environment": {
-        "PATH": "/usr/bin:/bin",
-        "LANG": "C.UTF-8",
-        "LC_ALL": "C.UTF-8"
-      },
-      "inputs": {
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/_virtualenv.py": "cfb3db86aaa53bb62b5ff764970bec2d71c9228590a0ebec57f6ec926cc0bf1a",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/certifi/__init__.py": "7a52e5f4205f9b3d12a31898ceaa7e3f6837d19cc230700bcae1a9d91d1486c1",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/certifi/core.py": "5c55f2727746e697f7edac9e17c377d8752e0da7ecca191531b3b80403d61dad",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/__init__.py": "c717a93bd8bb0c7b2a910ae004476e2ed7e8cf6402b93ebf81b2f85d237585b5",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/_identifier.py": "ff361cb4d2b346a964fe6bab4cd973ae3bb514524bed56bf223aaa77b8a2da55",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/async_utils.py": "bcaf8f76cba8ace3275929c4913de25094489139d880ed93e8c9c6c43807239a",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/bccache.py": "821d2ab3daee9675e8d0f857e634c9cb6507cc8f3016743ade8fefc3b9e1cd18",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/compiler.py": "f51a42425e57f3c0479652623ec1cf876f791e1d2e029bf0149350baeb542de3",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/defaults.py": "6e805c4b0efc87e969db461b697489b2a900236b8dfe60ff4ed0b27697aae705",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/environment.py": "f6786b3fb0a1f8d6c65f4d30bf2af8cb2fae84d1ead8e09ceb48201ab9e2fdf9",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/exceptions.py": "8a81de1eb5b009635a5d7d629c798755b96f73885a3bb017b230a9dc67d6bf1d",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/filters.py": "3d0fc481df67f634a0b671906321782b98f69d8c21508ba584f9f28a691dafe9",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/idtracking.py": "fa5979948a7bde930bdc4ad46222098fbb5d996c5c1ff2250efdf203f862658a",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/lexer.py": "2d88988a8e9bafe4dea7d9cf72ea565ec3c4b6396ec37a75994fa534155151f9",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/loaders.py": "c08ae7c63bdc6ea8795705b6f0d4a47e8b620eaf2a342c4839215b1948922c1e",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/nodes.py": "9b50eecdcafaaa1648f0943a57226050d8a78c07f96d0ce28d29839ccb2f531f",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/optimizer.py": "ac99c246543ba59b04126321b100e00bfa4ac831f13f94cf4bacd53c6b2072ef",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/parser.py": "94b385cb7b0498773921a1074621f5b1056721dda6a14433872789653b5d637d",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/runtime.py": "80393e1af76b8895ea82c19b1e0adc2933f4629eb33d7ce1ceb2290851f78c05",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/sandbox.py": "330d9a8ad958d88f256bb15885c5f6606f41b5461c2e70f41a1ddddbd7035ab6",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/tests.py": "54bb018551675a0f8fc52073d4c8519cd5a03f5a2f5e4de778ed452d031e0bd4",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/utils.py": "ad1a77a3d7bb64a4b87f2ad645b10bc8b729b8655315c9e8a1a39ad6ac7f1489",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/jinja2/visitor.py": "11c9cbd4f2307ffe1154238cc6c44db91f005c76d2d6a7c074c384da780a273e",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/markupsafe/__init__.py": "bb57cb70d0b1d0ff04ecb4facf73977fa8a99d29a09ba69e7e77b9cbe77ba38d",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/markupsafe/_speedups.cpython-312-x86_64-linux-gnu.so": "f4a31de071c565959002db29bf36c6f8d35ae7929f64700adeeba46fa4f90daf",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/regex/__init__.py": "039934ae6f0b9fb1cab1f1bef2c11661e85e93ccc22847bab105b94065009925",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/regex/_main.py": "b3ef1c11f7a7721e6e0fe462d8bba85b32fb814ca6210d07bb17da1bb128e436",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/regex/_regex.cpython-312-x86_64-linux-gnu.so": "b625e4e77eae0efae30f930eb83fc5a345b0083b0d110a96041983fdab08a405",
-        "/home/yayoi/.local/share/strata-sycl/venv/lib/python3.12/site-packages/regex/_regex_core.py": "604eb46253402336c66362f32c4a20af095d3bd0b5505501b44e6077e92951a2",
-        "/home/yayoi/.local/share/strata-sycl/venv/pyvenv.cfg": "9b797fbecdbf5e8143ae3ce643cacfc29f82ec2a2d74b550520aa0ad347a4796",
-        "/usr/bin/python3.12": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
-      }
-    },
     "prior_launch": {
       "exit": 1,
       "error": "Isolated system Python could not import regex. No DirectFile replay child started."
     },
     "output": "comparison-v2.json",
-    "clock": "Costs include the in-place merge pass."
+    "clock": "Costs include the in-place merge pass.",
+    "passed": true,
+    "complete": true,
+    "active": false,
+    "ownership_closed": true,
+    "launch_plan_commit": "2326d68bac2fbe21626c93c10d86eeb55914e64b",
+    "output_sha256": "13d27e7b10e4556588e3aab95c0aa2fe426f762e3487c84c2d86f4de597ad7a9",
+    "device_work": false,
+    "body_sha256": "8aca834dae0db1f6731a2c817c463c61f9fbff320b39b253b900e91e2b03d249",
+    "token_ids_sha256": "a57f02bcbadbb47e996de7f24d481d628ea76876d1c30175592c49da0ab6b566",
+    "batched_tokens": 118784,
+    "packed_fnv64": "691dbab03405eee0",
+    "completed_chunks": 15,
+    "geometry": {
+      "pool": "rpool",
+      "filesystem_device": "0:40",
+      "file_block_bytes": 131072,
+      "module": "2.4.1-1ubuntu5.1",
+      "partition": "nvme0n1p3",
+      "partition_device": "259:7"
+    },
+    "first_chunk_fields": [
+      "chunk",
+      "requests",
+      "requested_bytes"
+    ],
+    "first_chunk_stock": [
+      0,
+      66614,
+      5851332608
+    ],
+    "first_chunk_coalesced": [
+      0,
+      46422,
+      6704476160
+    ],
+    "compiler_argv": [
+      "/usr/bin/g++",
+      "-std=c++20",
+      "-O2",
+      "-pthread",
+      "-Iinclude",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Wl,--gc-sections",
+      "bench/sycl/ple_replay_spans.cpp",
+      "src/kernels/ngram.cpp",
+      "src/platform/direct_file.cpp",
+      "-o",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-replay-coalesced-first-v1/ple_replay_spans"
+    ],
+    "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+    "compiler_and_controller_input_sha256": "a7251aecc10d86f70b1efe9f3b613328834d350ee03f9bfaa8ccbcf8fb2cf89a",
+    "first_request_savings_ns_floor": 350000000,
+    "service_time_ratio_limit": 1.02,
+    "samples": [
+      {
+        "method": "record-control",
+        "issued": 215633,
+        "coalesce_ns": 0,
+        "first_cost_ns": 6008253671,
+        "service_cost_ns": 23096315289,
+        "file_cache": {
+          "resident_before": 1,
+          "resident_after": 0
+        },
+        "requested_bytes": 16846680064,
+        "returned_bytes": 16846680064,
+        "user_us": 774865,
+        "system_us": 6144272,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218922,
+          "partition_read_bytes": 28415315968,
+          "partition_read_wait_ms": 228305,
+          "partition_write_bytes": 39579648
+        }
+      },
+      {
+        "method": "coalesced-first",
+        "issued": 195441,
+        "coalesce_ns": 1178730,
+        "first_cost_ns": 5801665375,
+        "service_cost_ns": 23208075671,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "requested_bytes": 17699823616,
+        "returned_bytes": 17699823616,
+        "user_us": 742399,
+        "system_us": 5888691,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218722,
+          "partition_read_bytes": 28385615872,
+          "partition_read_wait_ms": 229239,
+          "partition_write_bytes": 20705280
+        }
+      },
+      {
+        "method": "coalesced-first",
+        "issued": 195441,
+        "coalesce_ns": 1196413,
+        "first_cost_ns": 5790290491,
+        "service_cost_ns": 22518105475,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "requested_bytes": 17699823616,
+        "returned_bytes": 17699823616,
+        "user_us": 766743,
+        "system_us": 5845546,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218474,
+          "partition_read_bytes": 28384399360,
+          "partition_read_wait_ms": 222367,
+          "partition_write_bytes": 143454208
+        }
+      },
+      {
+        "method": "record-control",
+        "issued": 215633,
+        "coalesce_ns": 0,
+        "first_cost_ns": 6451152872,
+        "service_cost_ns": 24302877184,
+        "file_cache": {
+          "resident_before": 0,
+          "resident_after": 0
+        },
+        "requested_bytes": 16846680064,
+        "returned_bytes": 16846680064,
+        "user_us": 804466,
+        "system_us": 6091499,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218048,
+          "partition_read_bytes": 28323749888,
+          "partition_read_wait_ms": 240356,
+          "partition_write_bytes": 121339904
+        }
+      }
+    ],
+    "pairs": [
+      {
+        "first_savings_ns": 206588296,
+        "service_time_ratio": 1.004838883631504
+      },
+      {
+        "first_savings_ns": 660862381,
+        "service_time_ratio": 0.9265612999034115
+      }
+    ],
+    "decision": {
+      "advance": false,
+      "model_adopted": false,
+      "reason": "Both first chunks finish earlier. The smaller gain misses the frozen 0.350 s floor. ZFS direct bytes are identical."
+    },
+    "retention": "Retire the executable and original output after source and recipe recovery. Preserve the original frontend pin in the launch plan commit."
   }
 }
