@@ -1508,6 +1508,32 @@ only with an execution design and measurements that can price the Down
 handoff, synchronization and GPU work. Physical DRAM and PCIe traffic and
 model latency are unmeasured in this replay.
 
+For a CPU-service sensitivity against ranked full residence, let `G` be the
+Gate/Up jobs avoided and `D` the new CPU Down jobs. At positive marginal CPU
+costs `C_GU` and `C_D`, a split only saves CPU service when
+`C_GU / C_D > D / G`, before charging the handoff. These are the thresholds
+for the same held-out prose requests and expert byte budgets.
+
+| Full-expert quota | Gate/Up jobs avoided | Down jobs added | Break-even ratio |
+| --- | ---: | ---: | ---: |
+| Three quarters | 60,656 | 117,525 | 1.938 |
+| Half | 110,676 | 240,566 | 2.174 |
+| One quarter | 164,150 | 463,762 | 2.825 |
+| Gate/Up only | 212,051 | 808,096 | 3.811 |
+
+The separate code capture at `6bbd3e3e1` averages 298.6 μs of Gate/Up and
+143.4 μs of Down CPU service per job, a ratio of 2.082. Applying those means
+as a sensitivity gives a 1.26 CPU-second saving for the three-quarter
+quota and an increase for the other splits. The three-quarter quota also
+requests 0.552 GiB (about 0.094 s at the independent bulk-copy rate) of
+intermediate readback. The CPU sums and the isolated copy do not predict
+elapsed time. Prose-specific marginal cost, dependent transfer latency and
+GPU service could change the result. Gate/Up-only residence removes 33.50%
+of the stock CPU Gate/Up jobs on this replay. Counts alone cannot establish
+the 66.9% CPU time saving needed in the separate code budget. Keep full
+experts as the measured baseline and isolate per-miss work and verifier
+critical-path costs before adding a split-residency trial.
+
 The earlier `f6e3af5fa` replay offers the smaller runtime comparison. After
 256 windows it projects a 3.27% suffix CPU-job reduction with 96 in-layer
 swaps and 197,913,600 requested bytes in each direction. Use the same
