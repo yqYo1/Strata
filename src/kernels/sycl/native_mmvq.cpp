@@ -1167,71 +1167,81 @@ void q6_columns_entry(const void *w, const void *x, float *y, int n_in,
     dispatch<Q6KTraits>(w, x, y, n_in, n_out, ncols, stream);
   }
 }
-template <typename F, bool Down>
+template <typename F, bool Down, bool GateGridStride = false>
 void grouped_projection(const NativeExpertLayout &L,
                         const unsigned long long *pointers,
                         const int32_t *starts, const int32_t *ng,
                         const int32_t *dest, const int32_t *tokens, int groups,
                         int entries, const Q81Block *x, float *gate, float *up,
-                        float *out, int tile, sycl::queue &q) {
+                        float *out, int tile, sycl::queue &q, int gate_grid = 0) {
+  static_assert(!GateGridStride || !Down);
+  const int launch_groups = GateGridStride ? gate_grid : groups;
   const int rows = Down ? int(L.n_embd) : int(L.n_ff * 2);
   const int ni = Down ? int(L.n_ff) : int(L.n_embd);
   q.submit([&](sycl::handler &h) {
     sycl::local_accessor<float, 1> partial(3 * 8 * 32, h);
     h.parallel_for(
-        sycl::nd_range<2>({size_t(groups), size_t(rows) * 128}, {1, 128}),
+        sycl::nd_range<2>({size_t(launch_groups), size_t(rows) * 128}, {1, 128}),
         [=](sycl::nd_item<2> it) [[sycl::reqd_sub_group_size(32)]] {
-          const int g = int(it.get_group(0)), row = int(it.get_group(1));
+          const int group_slot = int(it.get_group(0)), row = int(it.get_group(1));
           const int count = *ng;
-          if (count < 0 || count > groups || g >= count)
+          if (count < 0 || count > groups || group_slot >= count)
             return;
-          const int begin = starts[g], end = starts[g + 1];
-          if (begin < 0 || end < begin || end > entries || !pointers[g])
-            return;
-          const auto blob = reinterpret_cast<const uint8_t *>(pointers[g]);
-          const auto *weights = blob + (Down ? L.down_off : 0);
-          const int tid = int(it.get_local_linear_id()), lane = tid % 32,
-                    warp = tid / 32;
-          const int blocks = ni / F::DIV;
-          for (int first = begin; first < end; first += tile) {
-            const int used = sycl::min(tile, end - first);
-            float sum[8] = {};
-            for (int b = tid / F::T; b < blocks; b += F::BPI) {
-              const int kqs = F::kqs(tid);
-              const auto weight =
-                  F::load(weight_block_at<F>(weights, size_t(row) * blocks + b), kqs);
-              for (int j = 0; j < used; ++j) {
-                const int input = Down ? first + j : tokens[first + j];
-                if (input >= 0 && input < entries)
-                  sum[j] += F::apply(
-                      weight, activation_block_at<F>(x,
-                          size_t(input) * (ni / 32) + b * F::KBY), kqs);
-              }
-            }
-            if (warp)
-              for (int j = 0; j < used; ++j)
-                partial[((warp - 1) * 8 + j) * 32 + lane] = sum[j];
-            it.barrier(sycl::access::fence_space::local_space);
-            if (!warp)
-              for (int j = 0; j < used; ++j) {
-                for (int w = 0; w < 3; ++w)
-                  sum[j] += partial[(w * 8 + j) * 32 + lane];
-                for (int offset = 16; offset; offset >>= 1)
-                  sum[j] += sycl::permute_group_by_xor(it.get_sub_group(),
-                                                       sum[j], offset);
-                if (!lane) {
-                  if constexpr (Down) {
-                    const int dst = dest[first + j];
-                    if (dst >= 0 && dst < entries)
-                      out[size_t(dst) * L.n_embd + row] = sum[j];
-                  } else {
-                    float *dst = row < L.n_ff ? gate : up;
-                    dst[size_t(first + j) * L.n_ff + row % L.n_ff] = sum[j];
-                  }
+          const auto project_group = [&](int g) {
+            const int begin = starts[g], end = starts[g + 1];
+            if (begin < 0 || end < begin || end > entries || !pointers[g])
+              return;
+            const auto blob = reinterpret_cast<const uint8_t *>(pointers[g]);
+            const auto *weights = blob + (Down ? L.down_off : 0);
+            const int tid = int(it.get_local_linear_id()), lane = tid % 32,
+                      warp = tid / 32;
+            const int blocks = ni / F::DIV;
+            for (int first = begin; first < end; first += tile) {
+              const int used = sycl::min(tile, end - first);
+              float sum[8] = {};
+              for (int b = tid / F::T; b < blocks; b += F::BPI) {
+                const int kqs = F::kqs(tid);
+                const auto weight =
+                    F::load(weight_block_at<F>(weights, size_t(row) * blocks + b), kqs);
+                for (int j = 0; j < used; ++j) {
+                  const int input = Down ? first + j : tokens[first + j];
+                  if (input >= 0 && input < entries)
+                    sum[j] += F::apply(
+                        weight, activation_block_at<F>(x,
+                            size_t(input) * (ni / 32) + b * F::KBY), kqs);
                 }
               }
-            // A later entry tile reuses the cross-subgroup partials.
-            it.barrier(sycl::access::fence_space::local_space);
+              if (warp)
+                for (int j = 0; j < used; ++j)
+                  partial[((warp - 1) * 8 + j) * 32 + lane] = sum[j];
+              it.barrier(sycl::access::fence_space::local_space);
+              if (!warp)
+                for (int j = 0; j < used; ++j) {
+                  for (int w = 0; w < 3; ++w)
+                    sum[j] += partial[(w * 8 + j) * 32 + lane];
+                  for (int offset = 16; offset; offset >>= 1)
+                    sum[j] += sycl::permute_group_by_xor(it.get_sub_group(),
+                                                         sum[j], offset);
+                  if (!lane) {
+                    if constexpr (Down) {
+                      const int dst = dest[first + j];
+                      if (dst >= 0 && dst < entries)
+                        out[size_t(dst) * L.n_embd + row] = sum[j];
+                    } else {
+                      float *dst = row < L.n_ff ? gate : up;
+                      dst[size_t(first + j) * L.n_ff + row % L.n_ff] = sum[j];
+                    }
+                  }
+                }
+              // The next entry tile or expert reuses the cross-subgroup partials.
+              it.barrier(sycl::access::fence_space::local_space);
+            }
+          };
+          if constexpr (GateGridStride) {
+            for (int g = group_slot; g < count; g += launch_groups)
+              project_group(g);
+          } else {
+            project_group(group_slot);
           }
         });
   });
@@ -1622,13 +1632,12 @@ void native_grouped_set_v1(bool) {
   // SYCL uses separate SwiGLU and quantization launches in both modes.
   // CUDA's launch-geometry/fusion switch does not change this implementation.
 }
-void native_expert_grouped(const NativeExpertLayout &L,
-                           const unsigned long long *ptr, const int32_t *start,
-                           const int32_t *count, const int32_t *dst,
-                           const int32_t *tok, int64_t groups, int64_t entries,
-                           const void *x, void *scratch, float *out,
-                           void *stream, int64_t /*grid_groups*/) {
-  // CUDA's group-grid hint is optional; SYCL keeps its validated entry tiling.
+static void submit_grouped_experts(const NativeExpertLayout &L,
+                                   const unsigned long long *ptr, const int32_t *start,
+                                   const int32_t *count, const int32_t *dst,
+                                   const int32_t *tok, int64_t groups, int64_t entries,
+                                   const void *x, void *scratch, float *out,
+                                   void *stream, int gate_grid) {
   if (groups <= 0 || groups > INT_MAX || entries <= 0 || entries > INT_MAX ||
       groups > entries)
     throw std::invalid_argument("invalid native expert group capacities");
@@ -1663,9 +1672,15 @@ void native_expert_grouped(const NativeExpertLayout &L,
       reinterpret_cast<Q81Block *>(static_cast<uint8_t *>(scratch) + 3 * plane);
   q.memset(scratch, 0, 3 * plane);
   const int tile = iq_old_kernels() ? 1 : 8;
-  grouped_dispatch<false>(
-      L.gu_type, L, ptr, start, count, dst, tok, int(groups), int(entries),
-      static_cast<const Q81Block *>(x), gate, up, nullptr, tile, q);
+  if (gate_grid > 0) {
+    grouped_projection<IQ2STraits, false, true>(
+        L, ptr, start, count, dst, tok, int(groups), int(entries),
+        static_cast<const Q81Block *>(x), gate, up, nullptr, tile, q, gate_grid);
+  } else {
+    grouped_dispatch<false>(
+        L.gu_type, L, ptr, start, count, dst, tok, int(groups), int(entries),
+        static_cast<const Q81Block *>(x), gate, up, nullptr, tile, q);
+  }
   q.parallel_for(sycl::range<1>(size_t(entries) * L.n_ff), [=](sycl::id<1> i) {
     const float v = gate[i];
     h[i] = (v / (1.f + sycl::exp(-v))) * up[i];
@@ -1676,5 +1691,26 @@ void native_expert_grouped(const NativeExpertLayout &L,
   if (!stream)
     strata::sycl_backend::cpu_wait_profile::blocking(
         strata::sycl_backend::cpu_wait_profile::direct_queue, [&] { q.wait_and_throw(); });
+}
+
+void native_expert_grouped(const NativeExpertLayout &L,
+                           const unsigned long long *ptr, const int32_t *start,
+                           const int32_t *count, const int32_t *dst,
+                           const int32_t *tok, int64_t groups, int64_t entries,
+                           const void *x, void *scratch, float *out,
+                           void *stream, int64_t /*grid_groups*/) {
+  submit_grouped_experts(L, ptr, start, count, dst, tok, groups, entries,
+                         x, scratch, out, stream, 0);
+}
+
+void native_expert_grouped_decode_resident_gate_grid(
+    const NativeExpertLayout &L, const unsigned long long *ptr, const int32_t *start,
+    const int32_t *count, const int32_t *dst, const int32_t *tok, int64_t groups,
+    int64_t entries, const void *x, void *scratch, float *out, void *stream, int gate_grid) {
+  if (L.gu_type != 22 || L.d_type != 20 || L.n_embd != 2560 || L.n_ff != 640 ||
+      groups != 40 || entries != 40 || (gate_grid != 2 && gate_grid != 4 && gate_grid != 8))
+    throw std::invalid_argument("unsupported resident decode Gate/Up grid");
+  submit_grouped_experts(L, ptr, start, count, dst, tok, groups, entries,
+                         x, scratch, out, stream, gate_grid);
 }
 } // namespace strata::kernels
