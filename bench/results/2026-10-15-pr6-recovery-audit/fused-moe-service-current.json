@@ -824426,10 +824426,10 @@
         ]
       ]
     },
-    "stage": "configured",
+    "stage": "built",
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "ownership_closed": true,
     "scope": "Precompile the ordered-exp full-prefix and retained-page suffix only.",
     "retention": "The seeded JIT build is the matched first-prefill reference. The primary build remains the validated decode/fallback reference. Review the candidate and comparison build at the first failed gate or model comparison closure.",
@@ -824439,6 +824439,68 @@
       "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/compile_commands.json": "92c4093e9d7660ef3851b677a886539698fc012bf8b4eb6a68ef8486904c803c",
       "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/CMakeFiles/rules.ninja": "d91e68491f4de800687c12c6e5c3a3a23ab2a04ddd51128e3fa2d952f0577e90"
     },
+    "binaries": {
+      "strata": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/strata",
+        "sha256": "0d2360c7ba70533ce4f5f12ac841c285a59685982134d234de9e9e0ea484c79c",
+        "bytes": 26855728
+      },
+      "prefill_moe_routes_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/prefill_moe_routes_test",
+        "sha256": "cdbb62855a8aaeaff881fa7853f544996f5b99bab5708d500ee9e85e89768616",
+        "bytes": 111336
+      },
+      "prefill_moe_workspace_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/prefill_moe_workspace_test",
+        "sha256": "b7c6244dad5135c3f869f69449fd80368084e3c7fd4d4099be706a2d77c4f3f2",
+        "bytes": 67448
+      },
+      "sycl_expert_bank_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_expert_bank_test",
+        "sha256": "dd69762b225b612ba88ae1cf3542b0e9e0dcefcb6ab4f4b9db1c165c270b1326",
+        "bytes": 542560
+      },
+      "sycl_moe_down_scatter_bench": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_moe_down_scatter_bench",
+        "sha256": "59e4c9b095776ac60fb3527afc138c872f9ac119116dde3d3a42d3bc7b755e10",
+        "bytes": 14485704
+      },
+      "sycl_native16_paired_gemm_bench": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_native16_paired_gemm_bench",
+        "sha256": "a2773d49c7c8853f885ae16101e514d87e9d04fff3643b8b3957cdfa6e1b769e",
+        "bytes": 14426360
+      },
+      "strata_full_context_diagnostic": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/strata_full_context_diagnostic",
+        "sha256": "9cc6c6fc9bc8468f8556943d434a6b9746300c82bd84a11c9cda069831324616",
+        "bytes": 26859752
+      },
+      "full_context_diagnostic_host_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/full_context_diagnostic_host_test",
+        "sha256": "fb0986707b74ece3dbbb5f9e4f602e2bda08d324cab310a835f2c30a14953e0e",
+        "bytes": 91448
+      },
+      "sycl_conversation_transfer_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_conversation_transfer_test",
+        "sha256": "caefc90ecbd4318dbbbc994de3616cc0a603f38d5d223484ce67e427d268c7ce",
+        "bytes": 209336
+      },
+      "sycl_conversation_snapshot_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_conversation_snapshot_test",
+        "sha256": "e9887a2f5c6dec10a51e36d6782cac25ac617c25057e496607665bd80c065912",
+        "bytes": 14405984
+      },
+      "sycl_dflash2_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_dflash2_test",
+        "sha256": "757580ef1b5efa23ee3998f358db50f4e430eba67d40926e28e55ac84cf65730",
+        "bytes": 16264168
+      },
+      "sycl_qsa_bf16_prefix_ordered_exp_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+        "sha256": "09e3bce03f2fc778bdabb5f797b59a2d72cfb507e885b185218a91a3b23bcaea",
+        "bytes": 1765104
+      }
+    },
     "controller_sources": {
       "files": 536,
       "sha256": "456db6278383accf7993f41ad1c4fe55ee9e47b028ca286b2a57ca6b348c7594"
@@ -824447,6 +824509,48 @@
       "files": 1329,
       "sha256": "8b4fe48368b29eacdbaaca0e7a105b13c00be593bb1fac3d4732f61d767b737a"
     },
-    "foundation_sha256": "18ad20d96078ec3748509af556a90c78bf3fa05666d662179ace9db27dd5b736"
+    "foundation_sha256": "18ad20d96078ec3748509af556a90c78bf3fa05666d662179ace9db27dd5b736",
+    "actual_inputs": {
+      "compiled": {
+        "files": 1480,
+        "sha256": "f33611bf280039aec644f79242c6fc44d0adc056135083b3862c1b235b72b9f1"
+      },
+      "generated": {
+        "files": 1,
+        "sha256": "b124729b048ce42edf5cc4de1f10306fe64172816881141a1ef4b3ac44283182"
+      },
+      "links": {
+        "files": 30,
+        "sha256": "aa037df9a9963d78817d68cec3c5e6921ddd9d32a5121362c1706acb194a9346"
+      },
+      "objects": {
+        "files": 141,
+        "sha256": "48419d8a723c21495316c2c23fa805ae1d6f3ba2ad16b311dfd7e666e645d693"
+      },
+      "produced": {
+        "files": 154,
+        "sha256": "c3be68964677e61bfa0da4aba654ed29cefe24e0aad0631134fdfd552df9a6dc"
+      },
+      "Gemm_includers": {
+        "files": 6,
+        "sha256": "e3edbb051d20b41921937ca3b0c8d8b0e8d4edd6b4f7247a899de8425d266672"
+      },
+      "class_definition_includers": {
+        "files": 3,
+        "sha256": "fef47a639c5b06563566e3e075f28ca0b35c5b8ece96e572e5c3d57212f8f1b7"
+      },
+      "AOT_finalization_recipe_sha256": "9f75284f9e56cf86c6a9bb5259e27e5d8fb9f66ccc71d6d6ad21b8b91df55a98",
+      "temporary_generated_link_objects": 68,
+      "temporary_generated_link_paths_sha256": "7d18ec687b8487baa3034e24195cc83a314e6daef03508d31c2535ab687e4ce2",
+      "temporary_link_scope": "Missing ld-trace objects must be .o outputs inside this owned compiler TMPDIR;no missing external file is accepted. Temporary object bytes are not retained.",
+      "translation_units": 135,
+      "fresh_objects": 141,
+      "partial_archive_reuse": false,
+      "uncovered": 0,
+      "additional_AOT_finalizations": {
+        "files": 1,
+        "sha256": "9c8565abf34f356d9549ee1c778503e13d6694fe93cf766dc2b81d9a53130350"
+      }
+    }
   }
 }
