@@ -843454,5 +843454,244 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_seeded_qsa_agent_v1": {
+    "plan": {
+      "order": [
+        "control",
+        "aot",
+        "aot",
+        "control",
+        "control",
+        "aot"
+      ],
+      "scope": "Three independent counterbalanced pairs on the verified seeded JIT and B570 AOT images. Use the production server and standard bench.sh --long --think --runs 1. Enable live prefix reuse in both arms and keep all periodic, root, turn and parked checkpoints off.",
+      "work": "Pin the benchmark files, cache seed, placement, actual native executable, and all launch inputs. Match wire bodies, fresh/reused tokens, generated and drafted tokens, prefill route and experts when qualifying a timing pair. Keep each session and every measured turn even if trajectories differ.",
+      "decision": "Report all per-turn paired PP, TTFT and TG ratios with separate matched-prefill and matched-decode flags. Record descriptive follow-up ratios for all pairs. Apply the preservation gate only to matched work. Require three matched pairs, prefix reuse on each follow-up, geometric-mean TTFT ratio <=1 and TG ratio >=1. Report nominal 32K independently and require >=32768 actual fresh tokens for a long-prefill claim.",
+      "stop": "Stop on the first input, runtime, ownership, validation, fault or incomplete suite failure. No speed-based exclusions or default adoption. The existing long-generation decision stays separate."
+    },
+    "evidence": {
+      "control": "dflash2_seeded_qsa_agent_control_v1",
+      "aot": "dflash2_seeded_qsa_agent_aot_v1"
+    },
+    "decision": {
+      "pairs": [
+        {
+          "turns": {
+            "agent-0": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.0180548783503989,
+              "ttft_ratio": 1.0181144215974263,
+              "tg_ratio": 0.9519411022870582,
+              "both_reused": false,
+              "both_32k_fresh": false
+            },
+            "agent-1": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.0133022388059703,
+              "ttft_ratio": 1.0113851992409868,
+              "tg_ratio": 0.8360638014170084,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-2": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.0088486121744087,
+              "ttft_ratio": 0.9962338300311117,
+              "tg_ratio": 1.0506161601480928,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-3": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.04652508094243,
+              "ttft_ratio": 1.0435246521139911,
+              "tg_ratio": 1.0127200345340304,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-4": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.0018338443019166,
+              "ttft_ratio": 0.9943893145752208,
+              "tg_ratio": 1.0417284389887131,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-5": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.0080764320966558,
+              "ttft_ratio": 1.008123598305507,
+              "tg_ratio": 1.011328535618986,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "32K": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 0.9854695803277362,
+              "ttft_ratio": 0.9878963261197785,
+              "tg_ratio": 1.0672630311371065,
+              "both_reused": false,
+              "both_32k_fresh": false
+            }
+          },
+          "followup_exact": true,
+          "followup_ttft_ratio": 1.0105787560295942,
+          "followup_tg_ratio": 0.9246825450166444
+        },
+        {
+          "turns": {
+            "agent-0": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.0044915881537058,
+              "ttft_ratio": 1.0096852300242132,
+              "tg_ratio": 0.9759207308300963,
+              "both_reused": false,
+              "both_32k_fresh": false
+            },
+            "agent-1": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 0.9832985482407036,
+              "ttft_ratio": 0.9832844843377909,
+              "tg_ratio": 0.9989805872169152,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-2": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.0245385000604397,
+              "ttft_ratio": 1.0212171671053338,
+              "tg_ratio": 0.9915854972240427,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-3": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.1716506602116523,
+              "ttft_ratio": 1.1701832074324912,
+              "tg_ratio": 1.00298768626502,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-4": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.0011357918194235,
+              "ttft_ratio": 1.001449090056685,
+              "tg_ratio": 0.9953780753392739,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-5": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.0052985815567452,
+              "ttft_ratio": 1.005243890373009,
+              "tg_ratio": 1.018570147952596,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "32K": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.011869246396242,
+              "ttft_ratio": 1.0097403423107245,
+              "tg_ratio": 1.105819753907549,
+              "both_reused": false,
+              "both_32k_fresh": false
+            }
+          },
+          "followup_exact": true,
+          "followup_ttft_ratio": 1.0341660932465249,
+          "followup_tg_ratio": 1.00298768626502
+        },
+        {
+          "turns": {
+            "agent-0": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 0.9982134016402264,
+              "ttft_ratio": 0.9984346093638822,
+              "tg_ratio": 0.9891308299102112,
+              "both_reused": false,
+              "both_32k_fresh": false
+            },
+            "agent-1": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 0.9773796914575178,
+              "ttft_ratio": 0.9777045277663325,
+              "tg_ratio": 1.0211600697037588,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-2": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.029595470200222,
+              "ttft_ratio": 1.0192660550458714,
+              "tg_ratio": 1.0517388661007687,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-3": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 0.9789702333769811,
+              "ttft_ratio": 0.9791476209133255,
+              "tg_ratio": 0.927590289585429,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-4": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.0073110633450735,
+              "ttft_ratio": 1.001562170149884,
+              "tg_ratio": 1.031428128271744,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "agent-5": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 1.0215394537292226,
+              "ttft_ratio": 1.0215848905765965,
+              "tg_ratio": 0.9958672913848288,
+              "both_reused": true,
+              "both_32k_fresh": false
+            },
+            "32K": {
+              "matched_prefill": true,
+              "matched_decode": true,
+              "prefill_time_ratio": 0.9951541144239501,
+              "ttft_ratio": 0.9970604632304494,
+              "tg_ratio": 0.9815181902985075,
+              "both_reused": false,
+              "both_32k_fresh": false
+            }
+          },
+          "followup_exact": true,
+          "followup_ttft_ratio": 0.9996757260886503,
+          "followup_tg_ratio": 0.9275902895854291
+        }
+      ],
+      "followup_ttft_ratio": 1.0147051594423324,
+      "followup_tg_ratio": 0.951075114335627,
+      "followup_preserved": false,
+      "matched_long_32k": false,
+      "adopted": false
+    }
   }
 }
