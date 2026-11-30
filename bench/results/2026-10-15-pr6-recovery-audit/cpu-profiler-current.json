@@ -33270,5 +33270,89 @@
       "files": 741,
       "sha256": "403af557552c1520772a06f864be40be82c90cfbc6bf27d747e5c2d5f3f59018"
     }
+  },
+  "dflash2_seeded_qsa_ordered_aot_smoke_v1": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "2a41321fa6c0ae4286c8df749870bd043ae3d1de",
+    "build_sha256": "ffb869cafd5fe66d14dc5d64e9835101162990ffa01b6a37566c7b441513c96c",
+    "level_zero_driver": "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+    "fixture": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+      "sha256": "09e3bce03f2fc778bdabb5f797b59a2d72cfb507e885b185218a91a3b23bcaea",
+      "bytes": 1765104
+    },
+    "tools": {
+      "unitrace": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-metadata-collector-v1/unitrace",
+        "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244",
+        "bytes": 513168
+      },
+      "libunitrace_tool.so": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-metadata-collector-v1/libunitrace_tool.so",
+        "sha256": "7de8845b2607d677dd0af0d2e57d49d58b417b5458d14171e84fad0a87b55e6a",
+        "bytes": 2346752
+      }
+    },
+    "metadata_build_sha256": "e945093e65cd794050f41853e1e6df6d85182aec96891be5504517a1b7d2df35",
+    "reference_build_sha256": "17ae6577da13b9c3651a66c57f1706df86fc29a769cac39932c4addad8562028",
+    "expected_prefix_kernels": [
+      "9f538f5fd47cdeac9ceb6d79925aaebaa0615b60107bed23e249b8d9eb9a7ac7",
+      "ad878cf15cc511fc4c0b080e61006217c61cf7c2edb5880160c07cc44d5d9f86"
+    ],
+    "smoke_evidence_sha256": null,
+    "stage": "prepared",
+    "source_commit": "3f06d7962248ab81b5ca469ec29ca03bfc26b3d2",
+    "outcomes": [],
+    "budgets": {
+      "wall": 120,
+      "cpu": 120,
+      "rss_cap": 4294967296,
+      "text_cap": 16777216,
+      "file_cap": 67108864,
+      "total_cap": 134217728
+    },
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "scope": "Isolated ordered-exp prefill image, exact FP32 and output bits with native kernel proof.",
+    "launch": {
+      "argv": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-metadata-collector-v1/unitrace",
+        "--chrome-call-logging",
+        "--chrome-event-buffer-size",
+        "128",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-qsa-ordered-aot-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+        "--smoke"
+      ],
+      "environment_sha256": "8cc6da80ad62e9cda7dcd1f4bdcc1621bb2f83c51bd8fb3e64f0edb55fd6afbd"
+    },
+    "source_inputs": {
+      "files": 755,
+      "sha256": "6af16eb71e03a101f1227d2d7a008b5fbe847ecc30807ab1f78d2c90c01652f0"
+    }
   }
 }
