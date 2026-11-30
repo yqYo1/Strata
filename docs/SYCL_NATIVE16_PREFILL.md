@@ -2447,12 +2447,19 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   sweeps, and live RESTORE on the same build. Verify loan ownership at
   each cut and final refill. Stop on a state validation failure, incomplete drain,
   unexpected dispatch or a new Xe fault.
-  The [physical trace reader](../bench/sycl/dflash2_prefill_sweep_trace.py)
-  checks the three ordered passes and 48 complete layers per pass, accounts
-  for actual resident and spilled BF16 rows, and records all five tail
-  digests after the last pass. It requires checked final-slot consumption
-  with no output. Compare the compact digests and state using the qualification
-  controller. The reader does not establish native success, ownership or speed.
+  The [standalone controller](../bench/dflash2_prefill_sweep_context.py)
+  uses the existing bounded fixture runner and physical diagnostic on the
+  same build. After `fixtures prepare`, run `fixtures host`, `fixtures taps`
+  and `fixtures restore`. Then run `context prepare`, `context host`,
+  `context short-copy`, `context full-copy` and `context full-split`, committing
+  each outcome before advancing. The two full arms share the original input,
+  copy writer and tap observer. The split flag is their only experimental
+  setting. The [trace reader](../bench/sycl/dflash2_prefill_sweep_trace.py)
+  verifies all ordered layer passes, actual BF16 row placement and absolute tap
+  coverage. The controller also checks per-pass KV publication and checked
+  final-slot consumption with zero output. It records any differing tap
+  digests for the state-parity check. STOP, live RESTORE and clean timing need
+  their own validation before selection.
   Use matched standalone and serving checks with the same binary, then
   compare clean prefill at the existing 253,919-token workload in both
   orders. Record residual placement, repeated weight uploads and exposed

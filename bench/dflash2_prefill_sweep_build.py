@@ -19,10 +19,10 @@ PATCH = '43db01c93face2fe8d50bf92e8d02970a52bfaa4'
 LAYER = 'src/prefill/layer_major.inc'
 BEFORE = 'c6883c85b2ff46c7e1f6b6cc2c7872ffb4a89f44bc7e97ebf7c17726dbec7aa7'
 AFTER = '0f84381416f825af637e356413f9c4348f08cbc97bf6fddcb39132f510d2bdd4'
-BENCH_HELPERS = {Path(module.__file__).resolve().relative_to(bank.P).as_posix()
-                 for module in tuple(sys.modules.values()) if getattr(module, '__file__', None)
-                 and Path(module.__file__).resolve().parent == bank.P / 'bench'}
-CONTROLLERS = (*build.CONTROLLERS, *sorted(BENCH_HELPERS | {THIS}))
+CONTROLLERS = (*build.CONTROLLERS, THIS, retained_inputs.THIS,
+               'bench/dflash2_prefill_sweep_context.py', 'bench/dflash2_primary_checks.py',
+               'bench/dflash2_primary_context.py', 'bench/dflash2_primary_prefill_speed.py',
+               'bench/dflash2_qsa_prefix_aot_context.py')
 GRID_ROOT = bank.B / 'dflash2-resident-gate-grid-model-native-v1'
 
 
@@ -48,7 +48,7 @@ def inputs(revision):
                   source_files=hashes, controller_sources=controls, base_binary=reference['binary'],
                   base_build_sha256=reference['native_build_sha256'], foundation=base['foundation'],
                   external_inputs=base['external_inputs'], build_tools=base['build_tools'],
-                  driver=reference['driver'],
+                  driver=reference['driver'], native_validation_probe=reference['native_validation_probe'],
                   recipe=dict(configure=configure, targets=recipe['targets'],
                               environment={k: v.replace(old, new) for k, v in recipe['environment'].items()}))
     return fields, payload, original, base
