@@ -63,6 +63,7 @@ LOCALITY_MODE = False
 CONTENTION_MODE = False
 CONTENTION_PASSES = 80
 CONTENTION_REFERENCE = 'cfcfd400e5b774f63fb354e9e691be28c9e62aa6'
+CONTENTION_LAUNCH = B / 'dflash2-seeded-qsa-127k-v1' / 'record.json'
 CONTENTION_ENV = {'STRATA_IQ3_PAIR': '1', 'STRATA_IQ2_PAIR': '1',
                   'STRATA_IQ_SINGLE_EXACT': '0', 'STRATA_CPU_SERVICE': '0'}
 CONTENTION_POOL = 'src/kernels/cpu/pool.cpp'
@@ -384,13 +385,18 @@ def prepare():
         results = json.loads(git(P, 'show', CONTENTION_REFERENCE + ':' + result_path))
         recorded = results['dflash2_seeded_qsa_127k_v1']
         build = results['dflash2_seeded_qsa_ordered_aot_native_v1']
+        launch = json.loads(CONTENTION_LAUNCH.read_text())
+        template = launch['environment_template']
+        template_sha = hashlib.sha256(json.dumps(template, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         source = recorded['arms']['control']['native_source_commit']
         need(recorded['decision']['request_advance'] and recorded['ownership_closed']
+             and launch['arms'] == recorded['arms'] and launch['decision'] == recorded['decision']
+             and template_sha == recorded['environment_template_sha256']
              and build['native_base_commit'] == source
              and build['binaries']['strata'] == recorded['arms']['aot']['binary']
              and not any(name.startswith(('src/kernels/cpu/', 'include/', 'third_party/ggml/'))
                          for name in build['projection']['overlays'])
-             and all(recorded['environment_template'][key] == value for key, value in CONTENTION_ENV.items()),
+             and all(template.get(key) == value for key, value in CONTENTION_ENV.items()),
              'the fixed contention replay must use the measured AOT CPU source and selectors')
         projected, excluded = contention_projection(source, revision)
         env.update(CONTENTION_ENV)
@@ -439,6 +445,7 @@ def prepare():
         row['configure'].append('-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=OFF')
         row['contention_reference'] = dict(record=CONTENTION_REFERENCE, pool_source=source,
                                            native_source=build['native_source_commit'], selectors=CONTENTION_ENV,
+                                           environment_template_sha256=template_sha,
                                            excluded_live_headers=excluded)
     if SCHEDULE_MODE:
         row['configure'].append('-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=ON')

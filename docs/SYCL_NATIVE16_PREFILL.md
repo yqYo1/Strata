@@ -8174,6 +8174,9 @@ unit and differing headers from the measured JIT base, which the ordered-exp
 AOT overlay leaves intact. Recover the headers present at that base and
 record paths introduced later separately. Check the compiler inputs to
 confirm the archive files are used and the later headers are absent.
+The compact timing record stores the launch environment by digest. Read the
+selectors from the sealed timing receipt and verify the environment digest,
+both arm identities and the timing decision against Git before preparing.
 Each process scores five batches
 of 80 complete passes. Compare five ordered blocks of all three conditions.
 Record whole-pass and gate/up latency separately and check serial outputs,
