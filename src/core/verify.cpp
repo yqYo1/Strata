@@ -851,9 +851,8 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
     const char* overlap = std::getenv("STRATA_SYCL_VERIFY_OVERLAP");
     overlap_gpu_ = overlap == nullptr || std::strcmp(overlap, "0") != 0;
     if (const char* text = std::getenv("STRATA_SYCL_DFLASH2_EMPTY_RESIDENT")) {
-        const std::string_view mode(text);
-        if (mode == "1") decode_empty_resident_ = true;
-        else if (mode != "0") {
+        decode_empty_resident_ = std::strcmp(text, "1") == 0;
+        if (!decode_empty_resident_ && std::strcmp(text, "0") != 0) {
             err = "verify: STRATA_SYCL_DFLASH2_EMPTY_RESIDENT must be 0 or 1";
             return false;
         }
