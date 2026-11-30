@@ -11875,6 +11875,14 @@ Advance the exact AOT image to host and device fixtures, the physical
 checks. Keep the validated primary fallback and both measured images
 through the next checks. The candidate stays opt-in pending qualification.
 
+The [same-build qualification controller](../bench/dflash2_seeded_qsa_127k_qualification.py)
+pins the final eligible result at `cfcfd400e` and the exact AOT image.
+First run the bounded host extent, transfer, DFlash2 tap and snapshot
+fixtures. Then use the existing standalone fallback inputs with early
+PLE enabled, and compare stock and early-PLE live RESTORE on that same
+image. The sustained-generation and agent-session comparisons remain
+additional steps before adoption.
+
 The raw `dflash2-seeded-qsa-127k-v1/{host,0,1,2,3,4,5}` captures have
 no remaining consumer. Retired them under the measurement lock after
 matching the six closed owners to `cfcfd400e`. The 430 files total
