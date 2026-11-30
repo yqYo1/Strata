@@ -330,6 +330,8 @@ private:
     cudaEvent_t work_done_ = nullptr;
     bool overlap_gpu_ = true, work_launched_ = false;
     bool decode_empty_resident_ = false;
+    bool decode_empty_resident_audit_ = false;
+    uint64_t decode_resident_audit_launches_ = 0, decode_empty_resident_audit_launches_ = 0;
     bool decode_empty_resident_window(VerifyInput input, int width) const noexcept;
     cudaError_t work_status_ = cudaSuccess;
     cudaError_t copy_submit_status_ = cudaSuccess;

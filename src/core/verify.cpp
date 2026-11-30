@@ -508,6 +508,10 @@ Verifier::~Verifier() {
         // not authorize releasing those owners or returning from destruction.
         if(cs_ && cudaStreamSynchronize(cs_)!=cudaSuccess)strata::sycl_backend::cleanup_fail_stop("verify teardown compute drain");
         if(copy_ && cudaStreamSynchronize(copy_)!=cudaSuccess)strata::sycl_backend::cleanup_fail_stop("verify teardown copy drain");
+        if (decode_empty_resident_audit_)
+            std::fprintf(stderr, "strata verify DFLASH2_EMPTY_RESIDENT: width=4 launches=%llu bypassed=%llu\n",
+                         static_cast<unsigned long long>(decode_resident_audit_launches_),
+                         static_cast<unsigned long long>(decode_empty_resident_audit_launches_));
         auto checked=[](cudaError_t status){if(status!=cudaSuccess)strata::sycl_backend::cleanup_fail_stop("verify checked owner teardown");};
         for(auto e:exec_)if(e)checked(cudaGraphExecDestroy(e));
         window_graphs_.clear([&](cudaGraphExec_t e){checked(cudaGraphExecDestroy(e));});
@@ -857,6 +861,8 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
             return false;
         }
     }
+    const char* empty_audit = std::getenv("STRATA_SYCL_DFLASH2_EMPTY_RESIDENT_AUDIT");
+    decode_empty_resident_audit_ = empty_audit && std::strcmp(empty_audit, "1") == 0;
     if (const char* text = std::getenv("STRATA_SYCL_DECODE_T4_SCHEDULE")) {
         const std::string_view mode(text);
         if (mode == "after-cpu") decode_t4_schedule_ = DecodeT4Schedule::after_cpu;
@@ -2668,10 +2674,14 @@ void Verifier::launch_work() {
     // pre() completed before the CPU read its payload. The published plan is
     // now stable until the next completed layer; CPU workers write y_miss only.
     const auto& window = window_graphs_.at(last_input_, last_t_);
-    work_status_ = strata::sycl_backend::compat::graph_launch_with_completion(
-        window.resident_for_step(index, sink_.counts), cs_, work_done_);
+    const auto graph = window.resident_for_step(index, sink_.counts);
+    work_status_ = strata::sycl_backend::compat::graph_launch_with_completion(graph, cs_, work_done_);
     if (work_status_ == cudaSuccess) {
         work_launched_ = true;
+        if (decode_empty_resident_audit_ && last_input_ == VerifyInput::decode && last_t_ == 4 && groups_[4] == 1) {
+            ++decode_resident_audit_launches_;
+            if (graph != window.resident[index]) ++decode_empty_resident_audit_launches_;
+        }
         const auto status = query_event(work_done_, QueryPoint::resident_launch);
         if (status != cudaSuccess && status != cudaErrorNotReady) work_status_ = status;
     }
