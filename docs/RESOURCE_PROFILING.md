@@ -3802,7 +3802,7 @@ Gate/Up, IQ4_NL Down and FF=640, the graph fixture's actual shape. The research
 report's FF=768 proposal remains outside this comparison. The implementation
 and fixture use this fork's own kernel and scratch contract.
 
-The [component controller](../bench/dflash2_resident_swiglu_q81.py) recovers
+The [component controller](https://github.com/yqYo1/Strata/blob/c53555f8c/bench/dflash2_resident_swiglu_q81.py) recovers
 the exact retained primary sources and recipe. It overlays the matching
 header, kernel and fixture preimages and adds only the explicit SYCL test
 target from `d7830d745`. The model dispatcher stays at the original primary
@@ -3820,7 +3820,29 @@ Each batch must reach 10 ms and the empty host clock plus idle wait must
 cost at most 1% of the measured batch. For advancement require a lower
 median fused/separate ratio at each positive row count and preservation
 at zero in every process. Actual dispatch and model clocks have separate
-gates. Build, device and timing results are open.
+gates.
+
+The component at source `c9f371f71` passes all 133 eager bitwise cases and
+all seven graph parity cases. Three independent timing processes provide all
+105 eligible pairs, and all five fixture processes close normally with
+quiet validation and no fresh Xe fault. These are completed graph replay
+times for the isolated epilogue fixture on Arc B570.
+
+| Resident rows | Fused/separate median-time ratio range across processes |
+| ---: | ---: |
+| 0 | 0.98945–0.99704 |
+| 1 | 0.99166–1.00296 |
+| 2 | 0.99358–1.00374 |
+| 3 | 0.99386–0.99464 |
+| 4 | 0.99521–0.99675 |
+| 5 | 0.99587–0.99598 |
+| 10 | 0.99741–0.99832 |
+
+One process is slower at one and two resident rows. The declared performance
+gate fails and this version closes at the component stage. Keep the exact
+source projection, five process identities and 105 paired samples in the
+Git record. The separate `dflash2_resident_swiglu_q81_component_v1` result
+provides the individual timings and original decision.
 
 ### Decode worker instrumentation on the a347 build
 

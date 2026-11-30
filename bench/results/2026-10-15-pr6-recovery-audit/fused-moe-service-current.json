@@ -844175,5 +844175,709 @@
       "partial_archive_reuse": false,
       "uncovered": 0
     }
+  },
+  "dflash2_resident_swiglu_q81_component_v1": {
+    "source_commit": "4f1cae312ec138a7b6394fd250f32b3dc4ab609c",
+    "native_source_commit": "c9f371f71d7bdcd614b3988ca0e5f3ed70c03687",
+    "build_sha256": "825dcefc35d67da90af967eb93db77563945166cd25599bccbae74f916abe8ae",
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-resident-swiglu-q81-native-v1/build/sycl_native_grouped_parity",
+      "sha256": "0ad44221ba6601558f36258ec34fd038bfaac03b252d53229410f916a4d37ab5",
+      "bytes": 11633440
+    },
+    "plan": {
+      "commands": [
+        [
+          "--decode-swiglu-q81"
+        ],
+        [
+          "--decode-swiglu-q81-graph"
+        ],
+        [
+          "--decode-swiglu-q81-graph",
+          "0"
+        ],
+        [
+          "--decode-swiglu-q81-graph",
+          "1"
+        ],
+        [
+          "--decode-swiglu-q81-graph",
+          "2"
+        ]
+      ],
+      "hits": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        10
+      ],
+      "timing_pairs": 5,
+      "minimum_ms": 10,
+      "max_clock_fraction": 0.01,
+      "metric": "Host time until all graph replays finish. The empty measurement covers the host clock and idle wait.",
+      "advance": "All parity and safety checks pass. In each of three processes, the fused median must beat the separate median at 1, 2, 3, 4, 5 and 10 hits and preserve the zero-hit median.",
+      "retain": "One candidate generation for this comparison. Preserve the validated fallback. Reconstruct and retire the component generation at its first failed gate or closure."
+    },
+    "processes": [
+      {
+        "index": 0,
+        "args": [
+          "--decode-swiglu-q81"
+        ],
+        "environment_sha256": "2ea5e12265c4bc6c99c9b9beaa0ed033e6ef3cd003c7b727b514932717651b9a",
+        "exit_code": 0,
+        "validation": {
+          "pid": 313917,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 313917,
+          "start_ticks": 441721269,
+          "sid": 313917,
+          "pgid": 313917
+        },
+        "cases": 133,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 1,
+        "args": [
+          "--decode-swiglu-q81-graph"
+        ],
+        "environment_sha256": "7bc83e5723faeb129969de0dbd37ed5ec8afab275d0fa463b04412d550e6156f",
+        "exit_code": 0,
+        "validation": {
+          "pid": 314506,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 314506,
+          "start_ticks": 441723138,
+          "sid": 314506,
+          "pgid": 314506
+        },
+        "cases": 7,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "index": 2,
+        "args": [
+          "--decode-swiglu-q81-graph",
+          "0"
+        ],
+        "environment_sha256": "e4d31e454d177f6592ee8d921ab44526917ede883b713119354350ff7971b587",
+        "exit_code": 0,
+        "validation": {
+          "pid": 315345,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 315345,
+          "start_ticks": 441724646,
+          "sid": 315345,
+          "pgid": 315345
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "paired_samples_by_hits": {
+          "0": {
+            "repeats": 4,
+            "overhead_ms": 0.000351,
+            "separate_ms": [
+              12.058015,
+              12.05,
+              12.049479,
+              12.059959,
+              12.057373
+            ],
+            "fused_ms": [
+              11.963697,
+              11.970049,
+              11.977663,
+              11.980449,
+              11.97003
+            ]
+          },
+          "1": {
+            "repeats": 4,
+            "overhead_ms": 0.000321,
+            "separate_ms": [
+              18.464638,
+              18.440684,
+              18.446044,
+              18.448888,
+              18.452245
+            ],
+            "fused_ms": [
+              18.296722,
+              18.297123,
+              18.289879,
+              18.295019,
+              18.302303
+            ]
+          },
+          "2": {
+            "repeats": 4,
+            "overhead_ms": 0.000471,
+            "separate_ms": [
+              23.317396,
+              24.609239,
+              23.589549,
+              23.681963,
+              24.28085
+            ],
+            "fused_ms": [
+              24.140095,
+              23.742266,
+              23.554462,
+              24.480958,
+              23.969984
+            ]
+          },
+          "3": {
+            "repeats": 4,
+            "overhead_ms": 0.000641,
+            "separate_ms": [
+              28.713526,
+              28.870482,
+              28.856707,
+              28.176636,
+              28.179531
+            ],
+            "fused_ms": [
+              28.12086,
+              29.037106,
+              28.610583,
+              28.033747,
+              28.017657
+            ]
+          },
+          "4": {
+            "repeats": 4,
+            "overhead_ms": 0.000661,
+            "separate_ms": [
+              32.968699,
+              32.950745,
+              32.950555,
+              32.954122,
+              32.960434
+            ],
+            "fused_ms": [
+              32.845969,
+              32.868882,
+              32.843484,
+              32.851639,
+              32.850076
+            ]
+          },
+          "5": {
+            "repeats": 4,
+            "overhead_ms": 0.000371,
+            "separate_ms": [
+              37.923008,
+              37.9138,
+              37.922718,
+              37.917637,
+              37.89746
+            ],
+            "fused_ms": [
+              37.766774,
+              37.761123,
+              37.772314,
+              37.745534,
+              37.747818
+            ]
+          },
+          "10": {
+            "repeats": 4,
+            "overhead_ms": 0.000922,
+            "separate_ms": [
+              62.459379,
+              63.110706,
+              62.452537,
+              62.468466,
+              62.477925
+            ],
+            "fused_ms": [
+              62.326169,
+              62.313636,
+              62.307644,
+              62.299198,
+              62.346307
+            ]
+          }
+        }
+      },
+      {
+        "index": 3,
+        "args": [
+          "--decode-swiglu-q81-graph",
+          "1"
+        ],
+        "environment_sha256": "bd02bc37d18881ea2cab6f953730a2d1a124ab424a72379373f90322aeebd3c7",
+        "exit_code": 0,
+        "validation": {
+          "pid": 316099,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 316099,
+          "start_ticks": 441726418,
+          "sid": 316099,
+          "pgid": 316099
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "paired_samples_by_hits": {
+          "0": {
+            "repeats": 4,
+            "overhead_ms": 0.000641,
+            "separate_ms": [
+              12.09776,
+              12.081309,
+              12.073475,
+              12.079005,
+              12.083233
+            ],
+            "fused_ms": [
+              11.951394,
+              11.961814,
+              11.953097,
+              11.950703,
+              11.955743
+            ]
+          },
+          "1": {
+            "repeats": 4,
+            "overhead_ms": 0.000651,
+            "separate_ms": [
+              18.987053,
+              19.140672,
+              19.416551,
+              19.104324,
+              19.454052
+            ],
+            "fused_ms": [
+              19.377979,
+              19.286406,
+              19.47405,
+              18.636273,
+              19.382828
+            ]
+          },
+          "2": {
+            "repeats": 4,
+            "overhead_ms": 0.001202,
+            "separate_ms": [
+              24.466992,
+              23.700598,
+              23.643902,
+              23.954637,
+              23.322135
+            ],
+            "fused_ms": [
+              24.558493,
+              23.788644,
+              24.464016,
+              24.492831,
+              23.184326
+            ]
+          },
+          "3": {
+            "repeats": 4,
+            "overhead_ms": 0.000671,
+            "separate_ms": [
+              28.164093,
+              28.162801,
+              28.1676,
+              28.16248,
+              28.169824
+            ],
+            "fused_ms": [
+              28.016245,
+              28.011786,
+              28.01358,
+              28.004683,
+              28.021976
+            ]
+          },
+          "4": {
+            "repeats": 4,
+            "overhead_ms": 0.000912,
+            "separate_ms": [
+              32.999058,
+              32.98984,
+              32.98986,
+              32.989409,
+              33.022592
+            ],
+            "fused_ms": [
+              32.847542,
+              32.852292,
+              32.843946,
+              32.850218,
+              32.870937
+            ]
+          },
+          "5": {
+            "repeats": 4,
+            "overhead_ms": 0.000901,
+            "separate_ms": [
+              37.942456,
+              37.906549,
+              37.99801,
+              37.923741,
+              37.930885
+            ],
+            "fused_ms": [
+              37.74246,
+              37.776334,
+              37.805087,
+              37.789057,
+              37.778237
+            ]
+          },
+          "10": {
+            "repeats": 4,
+            "overhead_ms": 0.001533,
+            "separate_ms": [
+              62.490861,
+              62.490481,
+              62.59671,
+              63.997288,
+              65.184022
+            ],
+            "fused_ms": [
+              62.335548,
+              62.328635,
+              62.338956,
+              64.973947,
+              64.908222
+            ]
+          }
+        }
+      },
+      {
+        "index": 4,
+        "args": [
+          "--decode-swiglu-q81-graph",
+          "2"
+        ],
+        "environment_sha256": "9e922359ad62643212b1e202657aa0f08301335f636a3bd23fe830759fcf62af",
+        "exit_code": 0,
+        "validation": {
+          "pid": 317625,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "identity": {
+          "pid": 317625,
+          "start_ticks": 441728196,
+          "sid": 317625,
+          "pgid": 317625
+        },
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "paired_samples_by_hits": {
+          "0": {
+            "repeats": 4,
+            "overhead_ms": 0.000641,
+            "separate_ms": [
+              12.928866,
+              12.673043,
+              13.352824,
+              12.607681,
+              13.113063
+            ],
+            "fused_ms": [
+              13.27593,
+              12.801045,
+              12.908688,
+              12.570361,
+              12.873611
+            ]
+          },
+          "1": {
+            "repeats": 4,
+            "overhead_ms": 0.000571,
+            "separate_ms": [
+              19.41539,
+              19.024183,
+              19.27772,
+              18.470291,
+              18.440745
+            ],
+            "fused_ms": [
+              18.896704,
+              18.975672,
+              19.544323,
+              18.977345,
+              18.27896
+            ]
+          },
+          "2": {
+            "repeats": 4,
+            "overhead_ms": 0.000621,
+            "separate_ms": [
+              23.339379,
+              23.345982,
+              23.339981,
+              23.36604,
+              23.341974
+            ],
+            "fused_ms": [
+              23.189497,
+              23.189016,
+              23.202191,
+              23.197662,
+              23.196871
+            ]
+          },
+          "3": {
+            "repeats": 4,
+            "overhead_ms": 0.000511,
+            "separate_ms": [
+              28.146541,
+              28.453179,
+              28.158725,
+              28.164566,
+              28.16185
+            ],
+            "fused_ms": [
+              27.981711,
+              27.992121,
+              28.006327,
+              27.989195,
+              27.988884
+            ]
+          },
+          "4": {
+            "repeats": 4,
+            "overhead_ms": 0.001182,
+            "separate_ms": [
+              33.008627,
+              33.009148,
+              32.993879,
+              32.998558,
+              33.001804
+            ],
+            "fused_ms": [
+              32.845399,
+              32.846862,
+              32.836582,
+              32.850709,
+              32.843847
+            ]
+          },
+          "5": {
+            "repeats": 4,
+            "overhead_ms": 0.000471,
+            "separate_ms": [
+              37.886191,
+              37.909305,
+              37.90695,
+              37.897573,
+              37.883376
+            ],
+            "fused_ms": [
+              37.729757,
+              37.745096,
+              38.029001,
+              37.752279,
+              37.717204
+            ]
+          },
+          "10": {
+            "repeats": 4,
+            "overhead_ms": 0.002826,
+            "separate_ms": [
+              62.58987,
+              65.034885,
+              65.027741,
+              62.517253,
+              62.921485
+            ],
+            "fused_ms": [
+              62.809354,
+              64.748335,
+              65.076863,
+              62.412466,
+              62.326575
+            ]
+          }
+        }
+      }
+    ],
+    "complete": true,
+    "passed": true,
+    "advance_to_model": false,
+    "ratios": {
+      "0": [
+        0.9933650622406638,
+        0.9894490158387246,
+        0.9970398997246203
+      ],
+      "1": [
+        0.9916597141247754,
+        1.002961339529353,
+        0.9974500350422406
+      ],
+      "2": [
+        0.9985126040349478,
+        1.0037397731605093,
+        0.9935781496157202
+      ],
+      "3": [
+        0.9942556176680158,
+        0.9946377847856823,
+        0.9938581449727201
+      ],
+      "4": [
+        0.996750555491402,
+        0.9955770045704954,
+        0.995213685894262
+      ],
+      "5": [
+        0.9959730493909869,
+        0.9959756277766784,
+        0.9958709493915607
+      ],
+      "10": [
+        0.9976799501355726,
+        0.9974100695432316,
+        0.9983238706921432
+      ]
+    },
+    "ownership_closed": true
   }
 }
