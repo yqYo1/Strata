@@ -824658,6 +824658,400 @@
         },
         "passed": true,
         "arm": "clean-before"
+      },
+      {
+        "index": 1,
+        "read": 118785,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": false,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-seeded-prefill-reference-native-v1/build/strata",
+          "sha256": "72a5af6c13f963ce78271a31d6b527df0259fda51d9e63ee9b3b88f2dcf150a4",
+          "bytes": 26723208
+        },
+        "native_source_commit": "8f539f82e38e1ec2c3e4285a29928aa1a32f4ea3",
+        "seed_copy_ns": 159928607,
+        "native_identity": {
+          "pid": 2495342,
+          "start_ticks": 436359482,
+          "sid": 2495281
+        },
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 2495342,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18974",
+              "jobs": "23978",
+              "source_H2D_bytes": "228065280",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "118784"
+            },
+            "uploads": {
+              "uploads": "18974",
+              "requested_H2D_bytes": "38726553600",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 645120,
+              "reused": 1935360
+            },
+            "fixed_bytes": 3902964736,
+            "free_bytes": 4320698368,
+            "direct_pieces": 720,
+            "native_request": [
+              118785,
+              0,
+              118785,
+              24,
+              13,
+              15
+            ],
+            "ple_early_reads": 1
+          },
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18902",
+              "jobs": "23912",
+              "source_H2D_bytes": "228065280",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "118784"
+            },
+            "uploads": {
+              "uploads": "18902",
+              "requested_H2D_bytes": "38591923200",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 645120,
+              "reused": 1935360
+            },
+            "fixed_bytes": 3902964736,
+            "free_bytes": 4237033472,
+            "direct_pieces": 720,
+            "native_request": [
+              118785,
+              0,
+              118785,
+              24,
+              13,
+              15
+            ],
+            "ple_early_reads": 1
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 130856.5,
+            "prompt_tps": 907.8,
+            "ttft_s": 131.156,
+            "total_s": 133.09,
+            "generated_tokens": 24,
+            "request_sha256": "530c9df28b18df72f0dd065d091eaa05f55e4f5740854b65fc7d2d51561a4ec8",
+            "drafts_offered": 15,
+            "drafts_accepted": 13,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 118785,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 115557.9,
+            "prompt_tps": 1027.9,
+            "ttft_s": 115.771,
+            "total_s": 117.628,
+            "generated_tokens": 24,
+            "request_sha256": "3a1ea5754336c6950af1ee93e9e713f0c175700536b0f331f55f1b2001d6b71d",
+            "drafts_offered": 15,
+            "drafts_accepted": 13,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 115557.9,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "host-trace",
+        "module_clock_samples": [
+          {
+            "raw_before_ns": 4363558867607819,
+            "monotonic_ns": 4363593152186693,
+            "raw_after_ns": 4363558867608611
+          },
+          {
+            "raw_before_ns": 4363609530095486,
+            "monotonic_ns": 4363643815247643,
+            "raw_after_ns": 4363609530096218
+          },
+          {
+            "raw_before_ns": 4363742658892159,
+            "monotonic_ns": 4363776945503455,
+            "raw_after_ns": 4363742658892509
+          },
+          {
+            "raw_before_ns": 4363742915258702,
+            "monotonic_ns": 4363777201873052,
+            "raw_after_ns": 4363742915259344
+          },
+          {
+            "raw_before_ns": 4363860589318230,
+            "monotonic_ns": 4363894877175811,
+            "raw_after_ns": 4363860589318831
+          },
+          {
+            "raw_before_ns": 4363865189334493,
+            "monotonic_ns": 4363899477239835,
+            "raw_after_ns": 4363865189334964
+          }
+        ],
+        "module_timeline": {
+          "trace_bytes": 317422749,
+          "trace_sha256": "a1f01fcd50d3915efa21ba928e014b0ac73897ad8f252a46db9de36dd75e2cd0",
+          "host_calls": 2017886,
+          "windows": [
+            {
+              "begin_raw_ns": 4363609566700221,
+              "end_raw_ns": 4363740722321810,
+              "sampled_offset_range_ns": [
+                -34287905342,
+                -34284578082
+              ],
+              "sampled_offset_span_ns": 3327260,
+              "client_interval": {
+                "request_begin_monotonic_ns": 4363643852941933,
+                "first_output_monotonic_ns": 4363775008563522,
+                "request_end_monotonic_ns": 4363776943728127
+              },
+              "limits": "Observed clock envelope,not an unsampled bound;request-to-first-output includes handoff/first-token work."
+            },
+            {
+              "begin_raw_ns": 4363742953352162,
+              "end_raw_ns": 4363858724060534,
+              "sampled_offset_range_ns": [
+                -34287905342,
+                -34284578082
+              ],
+              "sampled_offset_span_ns": 3327260,
+              "client_interval": {
+                "request_begin_monotonic_ns": 4363777239593874,
+                "first_output_monotonic_ns": 4363893010302246,
+                "request_end_monotonic_ns": 4363894867946647
+              },
+              "limits": "Observed clock envelope,not an unsampled bound;request-to-first-output includes handoff/first-token work."
+            }
+          ],
+          "module_apis": {
+            "zeModuleCreate": {
+              "calls": 74,
+              "service_ns": 4421622337,
+              "interval_union_ns": 4421622337
+            },
+            "zeModuleDynamicLink": {
+              "calls": 0,
+              "service_ns": 0,
+              "interval_union_ns": 0
+            },
+            "zeKernelCreate": {
+              "calls": 161,
+              "service_ns": 835783,
+              "interval_union_ns": 835783
+            }
+          },
+          "intervals": {
+            "startup": {
+              "zeModuleCreate": {
+                "calls": 41,
+                "service_ns": 104390104,
+                "interval_union_ns": 104390104
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 92,
+                "service_ns": 332763,
+                "interval_union_ns": 332763
+              }
+            },
+            "request_0": {
+              "zeModuleCreate": {
+                "calls": 33,
+                "service_ns": 4317232233,
+                "interval_union_ns": 4317232233
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 64,
+                "service_ns": 465289,
+                "interval_union_ns": 465289
+              }
+            },
+            "after_request_0": {
+              "zeModuleCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 5,
+                "service_ns": 37731,
+                "interval_union_ns": 37731
+              }
+            },
+            "request_1": {
+              "zeModuleCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              }
+            },
+            "after_last_request": {
+              "zeModuleCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              }
+            },
+            "boundary_uncertain": {
+              "zeModuleCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeModuleDynamicLink": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              },
+              "zeKernelCreate": {
+                "calls": 0,
+                "service_ns": 0,
+                "interval_union_ns": 0
+              }
+            }
+          },
+          "metadata": {
+            "total": {
+              "modules": 74,
+              "calls_by_format": {
+                "spirv": 56,
+                "native": 18
+              },
+              "kernels": 161,
+              "unnamed": 0
+            },
+            "qsa_prefix": {
+              "startup": {
+                "qsa_prefix": {
+                  "calls": 0,
+                  "service_ns": 0,
+                  "interval_union_ns": 0
+                }
+              },
+              "request_0": {
+                "qsa_prefix": {
+                  "calls": 2,
+                  "service_ns": 4031296715,
+                  "interval_union_ns": 4031296715
+                }
+              },
+              "after_request_0": {
+                "qsa_prefix": {
+                  "calls": 0,
+                  "service_ns": 0,
+                  "interval_union_ns": 0
+                }
+              },
+              "request_1": {
+                "qsa_prefix": {
+                  "calls": 0,
+                  "service_ns": 0,
+                  "interval_union_ns": 0
+                }
+              },
+              "after_last_request": {
+                "qsa_prefix": {
+                  "calls": 0,
+                  "service_ns": 0,
+                  "interval_union_ns": 0
+                }
+              },
+              "boundary_uncertain": {
+                "qsa_prefix": {
+                  "calls": 0,
+                  "service_ns": 0,
+                  "interval_union_ns": 0
+                }
+              }
+            }
+          }
+        }
       }
     ],
     "budgets": {
