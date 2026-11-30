@@ -3898,6 +3898,30 @@ and `[2,1,1]` with 856, 776 and 453 calls. If a bounded grid advances,
 time those shapes before using singleton replay measurements to price
 the model path. These counts describe one captured route.
 
+The closed `dflash2_resident_gate_grid_component_v1` comparison uses
+`0cf646c97` on the coherent primary fixture build. All 54 eager and 21
+capture-replay comparisons match exactly. All nine timing processes
+close with 315 eligible pairs and no fresh Xe fault. All three grids
+pass the predeclared gate. Each range below covers the three independent
+process medians for that grid and shape, as bounded/stock wall time.
+
+| Grid | Empty | 1 row | 5 rows | 10 rows |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 0.439–0.440 | 0.655–0.663 | 0.805–0.805 | 0.842–0.857 |
+| 4 | 0.467–0.484 | 0.657–0.672 | 0.833–0.833 | 0.861–0.867 |
+| 8 | 0.527–0.538 | 0.677–0.703 | 0.848–0.848 | 0.896–0.901 |
+
+The trace has 4,429/2,582/1,201/494/190/68/0 calls at the seven measured
+row counts (0/1/2/3/4/5/10), with at most one row per expert.
+For each process, divide the median paired saved batch time by replay count
+and 48 layer calls, then weight by those counts. The sums are 307–309 ms
+for grid 2, 297–303 ms for grid 4 and 265–278 ms for grid 8 over the 985
+captured width-four windows. This is a fixture-work estimate before
+whole-model scheduling, CPU overlap and bank contention. Multi-row calls
+are unpriced. The next comparison should include the common multi-row
+shapes and the observed tail at 12 groups or 27 rows. Keep the production
+dispatch unchanged through that comparison.
+
 ### Decode worker instrumentation on the a347 build
 
 The current a347 engine, built from `221e95e9ad890383deb418d0a865ee32c99168b6`,
