@@ -13,7 +13,7 @@ import dflash2_seeded_qsa_127k_qualification as ordered
 bank, basis, require = primary.bank, primary.basis, primary.require
 clock, retained, qualified = primary.clock, primary.retained, context.qualified
 KEY = 'dflash2_qsa_prefix_aot_continuation_v1'
-ORDERED_KEY = 'dflash2_seeded_qsa_127k_continuation_v1'
+ORDERED_KEY = 'dflash2_seeded_qsa_127k_continuation_v2'
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ORDER = qualified.timing.ORDER
 ARMS = ('control', 'aot')
@@ -33,7 +33,10 @@ ORDERED_PLAN = dict(PLAN,
     scope='Run three counterbalanced process pairs on the retained primary and the exact 126977-token '
           'ordered-exp AOT image. Use the same thinking-enabled 96K code and prose bodies. Both processes '
           'receive the early-PLE switch. It takes effect on the AOT image only. Keep decode settings fixed.',
-    route=PLAN['route'] + ' Require the actual early PLE consumption on the two AOT long prompts.')
+    route=PLAN['route'] + ' Require the actual early PLE consumption on the two AOT long prompts.',
+    prior_attempt='f37169c1c',
+    admission='Recover historical build controllers from their pinned Git revisions. Check live measured '
+              'build inputs and executable identities and the separately pinned current measurement sources.')
 
 
 def baseline(arm):
@@ -71,13 +74,60 @@ def baseline(arm):
                 physical_context_sha256=bank.signature(physical), live_restore_sha256=bank.signature(live))
 
 
+def retained_ordered_build():
+    build = ordered.build
+    speed = bank.previous.historic(ordered.SPEED_COMMIT, ordered.timing.KEY)
+    row = bank.previous.read(ordered.timing.ROOT / 'record.json')
+    require(retained.closed(row, 'closed') and ordered.basis.compact(row) == speed
+            == basis.validation.committed(bank.RESULT, (ordered.timing.KEY,))
+            and row['decision'] == ordered.timing.decision(row['processes'])
+            and row['decision']['request_advance'] and not row['decision']['adopted'],
+            'require the exact closed 127K performance decision')
+
+    provenance = {}
+    for arm, recipe in (('control', build.reference), ('aot', build)):
+        record = bank.previous.read(recipe.ROOT / 'record.json')
+        compact = build.builder.compact(record)
+        image = speed['arms'][arm]
+        require(retained.closed(record, 'built') and compact == basis.validation.committed(bank.RESULT, (recipe.KEY,))
+                and image['native_build_sha256'] == bank.signature(compact)
+                and image['native_source_commit'] == record['native_source_commit']
+                and image['binary'] == record['binaries']['strata']
+                and all(p['binary'] == image['binary'] and p['native_source_commit'] == image['native_source_commit']
+                        for p in row['processes'] if p['arm'] == arm), 'the measured build provenance differs')
+        for revision, fields in ((record['source_commit'], 'controller_sources'),
+                                 (record['native_source_commit'], 'source_files')):
+            files = record[fields]
+            recovered = dict(build.source.blobs(bank.P, revision, files))
+            require(bank.stage.hashed(recovered) == files, 'unrecoverable historical build input: ' + fields)
+        provenance[arm] = record
+
+    native, jit = provenance['aot'], provenance['control']
+    primary_build = bank.previous.read(retained.PRIMARY.ROOT / 'record.json')
+    actual = native['actual_inputs']
+    require(native['base_build_sha256'] == speed['arms']['control']['native_build_sha256']
+            and native['base_binary'] == jit['binaries']['strata']
+            and all(native[key] == jit[key] == primary_build[key]
+                    for key in ('foundation', 'external_inputs', 'build_tools', 'driver'))
+            and not actual['partial_archive_reuse'] and actual['uncovered'] == 0
+            and {p.relative_to(build.TREE).as_posix() for p in build.TREE.rglob('*') if p.is_file()}
+                == native['source_files'].keys()
+            and all(bank.sha(build.TREE / path) == digest for path, digest in native['source_files'].items())
+            and all(bank.sha(path) == digest for path, digest in native['configured_files'].items())
+            and all(bank.sha(path) == digest for group in bank.previous.ACTUAL for path, digest in actual[group].items())
+            and all(Path(x['path']).stat().st_size == x['bytes'] and bank.sha(x['path']) == x['sha256']
+                    for x in native['binaries'].values()), 'the live ordered-exp build differs from its sealed provenance')
+    build.check_compiles()
+    return native, speed
+
+
 def ordered_baseline(arm):
     reference = retained.baseline()
     physical = basis.validation.committed(bank.RESULT, (ordered.PHYSICAL,))
     restore = basis.validation.committed(bank.RESULT, (ordered.RESTORE,))
     require(retained.closed(physical, 'closed') and retained.closed(restore, 'closed'),
             'complete the physical and live RESTORE checks on the measured ordered-exp build')
-    native, speed = ordered.admitted()
+    native, speed = retained_ordered_build()
     candidate = speed['arms']['aot']
     common = ('configuration', 'environment_template', 'ordinary_control', 'model_assets', 'dflash2_assets',
               'validated_dflash2_args', 'python_contract', 'python_selected', 'boot', 'driver',
@@ -106,7 +156,8 @@ def ordered_baseline(arm):
 def experiment(arm, *, ordered_exp=False):
     ctx = primary.experiment()
     campaign, plan = (ORDERED_KEY, ORDERED_PLAN) if ordered_exp else (KEY, PLAN)
-    ctx.KEY = campaign.removesuffix('_v1') + '_' + arm + '_v1'
+    prefix, version = campaign.rsplit('_', 1)
+    ctx.KEY = f'{prefix}_{arm}_{version}'
     ctx.ROOT = bank.B / ctx.KEY.replace('_', '-')
     ctx.THIS = THIS
     ctx.protocol = dict(plan, order=list(ctx.ORDER), pair_order=list(ORDER), arm=arm)
