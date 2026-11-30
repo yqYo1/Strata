@@ -861,6 +861,55 @@ class SplitGenerationTest(unittest.TestCase):
             bench.Suite("", "", 131072, 1, True, generation_input_case=lg.SPLIT_INPUT_CASE)
 
 
+class MethodsDossierTest(unittest.TestCase):
+    def suite(self, journal=None):
+        return bench.Suite("http://localhost", "", 262144, 1, True, log=lambda _: None,
+            want_long_generation=True, long_generation_only=True, journal=journal,
+            generation_input_case=lg.DOSSIER_INPUT_CASE, workload_id="methods-screen")
+
+    def test_methods_dossier_counts_and_sends_one_identical_thinking_body(self):
+        bodies = []
+
+        def open_request(request, timeout):
+            bodies.append(request.data)
+            body = json.loads(request.data)
+            self.assertEqual(body["reasoning_effort"], "xhigh")
+            self.assertEqual(body["chat_template_kwargs"], {"enable_thinking": True})
+            self.assertEqual(body["messages"], lg.methods_dossier_messages(0, "methods-screen"))
+            if request.full_url.endswith("/count_tokens"):
+                return io.BytesIO(b'{"input_tokens":33800}')
+            raw = response()
+            raw["usage"]["prompt_tokens"] = raw["timings"]["prompt_n"] = 33800
+            result = dict(choices=[dict(delta=dict(content=raw["text"], reasoning_content=raw["reasoning_text"]),
+                                       finish_reason="stop")], usage=raw["usage"], timings=raw["timings"])
+            return io.BytesIO(("data: " + json.dumps(result) + "\n\ndata: [DONE]\n").encode())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            journal = bench.RequestJournal(Path(tmp), lambda s: s)
+            suite = self.suite(journal)
+            with patch.object(bench.urllib.request, "urlopen", side_effect=open_request):
+                suite.run_long_generation()
+            journal.state(complete=True, terminal="complete")
+            self.assertTrue(bench.verify_request_journal(tmp)["complete"])
+        counted, timed = bodies
+        self.assertEqual(counted, timed)
+        self.assertNotEqual(lg.methods_dossier_messages(0, "other-run"), json.loads(timed)["messages"])
+        result = suite.out["long_generation"]
+        self.assertEqual(result["workload_version"], "methods-v1")
+        self.assertTrue(result["diagnostic_subset"])
+        self.assertEqual(result["selected_workloads"], ["varied-prose"])
+        sample, = result["workloads"]["varied-prose"]["requests"]
+        self.assertEqual(sample["input_case"], lg.DOSSIER_INPUT_CASE)
+        self.assertTrue(sample["eligible"])
+
+    def test_methods_dossier_outside_its_bounds_does_not_generate(self):
+        for count in (32767, 40961):
+            with patch.object(bench, "count_chat_body_tokens", return_value=count), patch.object(bench, "chat") as chat:
+                with self.assertRaises(bench.EngineRequestError):
+                    self.suite().run_long_generation()
+                chat.assert_not_called()
+
+
 @unittest.skipUnless(os.environ.get('STRATA_BENCH_REAL_PACK'), 'optional pinned real tokenizer fixture')
 class RealPackExactCounts(unittest.TestCase):
     def test_boundary_bodies_with_real_tokenizer_without_inference(self):

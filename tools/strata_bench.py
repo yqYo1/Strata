@@ -562,12 +562,16 @@ class Suite:
         if generation_input_case not in long_generation.INPUT_CASES:
             raise ValueError("unsupported long-generation input case")
         if generation_input_case != long_generation.STANDARD_INPUT_CASE and not (want_long_generation and long_generation_only):
-            raise ValueError("split long-generation input requires --long-generation-only")
+            raise ValueError("counted long-generation inputs require --long-generation-only")
+        if generation_input_case == long_generation.DOSSIER_INPUT_CASE:
+            if generation_workload not in (None, "varied-prose"):
+                raise ValueError("the methods dossier uses the varied-prose workload")
+            self.generation_workload = "varied-prose"
         self.generation_input_case = generation_input_case
         self.frozen_generation_inputs = {}
         self.journal = journal
         self.fail_fast_engine_error = (fail_fast_engine_error or prefill_only or
-                                       generation_input_case == long_generation.SPLIT_INPUT_CASE)
+                                       generation_input_case in long_generation.COUNTED_INPUTS)
         self.workload_id = validate_workload_id(workload_id) if workload_id is not None else None
         self.nonce = self.workload_id if self.workload_id is not None else str(int(time.time()))
         self.tokens_per_word, self.overhead = 1.1, 40
@@ -588,8 +592,8 @@ class Suite:
                 request_sha256=hashlib.sha256(payload).hexdigest(), max_tokens=max_tokens, thinking=think,
                 **({"gate_required": True} if gated else {}),
                 **({"input_case": self.generation_input_case,
-                    "target_input_tokens": long_generation.SPLIT_TARGET_INPUT_TOKENS}
-                   if phase.startswith("long-generation/") and self.generation_case_metadata() else {}))
+                    "target_input_tokens": long_generation.COUNTED_INPUTS[self.generation_input_case][1]}
+                   if phase.startswith("long-generation/") and self.generation_input_case in long_generation.COUNTED_INPUTS else {}))
         def gate_result(status, error=None):
             if self.journal:
                 self.journal.append("gate", phase, run, turn, request_index=request_index,
@@ -765,41 +769,45 @@ class Suite:
         lg = long_generation
         if self.generation_input_case == lg.STANDARD_INPUT_CASE:
             return {}
+        version, target, minimum, upper = lg.COUNTED_INPUTS[self.generation_input_case]
+        dossier = self.generation_input_case == lg.DOSSIER_INPUT_CASE
         selected = [self.generation_workload] if self.generation_workload else list(lg.WORKLOADS)
-        return {"long_generation_input": dict(case=lg.SPLIT_INPUT_CASE, version="split-v1",
-            target_input_tokens=lg.SPLIT_TARGET_INPUT_TOKENS,
-            minimum_input_tokens=lg.SPLIT_MIN_INPUT_TOKENS,
-            maximum_selector_input_tokens=lg.SPLIT_MAX_INPUT_TOKENS,
+        return {"long_generation_input": dict(case=self.generation_input_case, version=version,
+            target_input_tokens=target, minimum_input_tokens=minimum, maximum_selector_input_tokens=upper,
             context_reserve=lg.CONTEXT_RESERVE, max_tokens=self.generation_max_tokens,
             workload=self.workload_identity(), selected_workloads=selected,
-            instructions_sha256={name: hashlib.sha256(lg.WORKLOADS[name]["instruction"].encode()).hexdigest()
+            instructions_sha256={name: hashlib.sha256((lg.DOSSIER_TASK if dossier else lg.WORKLOADS[name]["instruction"]).encode()).hexdigest()
                                  for name in selected},
             count_preflight="One bounded count-only request of the final nonce-tagged wire body per generation;outside TTFT.",
-            construction="Approximate target from the standard word-list calibration;no body repair after counting or timing.",
-            native_evidence="Actual per-arm route/placement and same-request continued decode require the owned native log;client counts alone do not qualify split admission.")}
+            construction=("Generated synthetic technical dossier with fixed records and a source reconciliation task."
+                          if dossier else "Approximate target from the standard word-list calibration;no body repair after counting or timing."),
+            native_evidence=("Verify the engine route and same-request continued decode from the owned native log."
+                             if dossier else "Actual per-arm route/placement and same-request continued decode require the owned native log;client counts alone do not qualify split admission."))}
 
     def generation_version(self):
-        return "split-v1" if self.generation_case_metadata() else long_generation.WORKLOAD_VERSION
+        geometry = long_generation.COUNTED_INPUTS.get(self.generation_input_case)
+        return geometry[0] if geometry else long_generation.WORKLOAD_VERSION
 
     def generation_sampling_metadata(self):
         return {"long_generation_sampling": self.generation_sampling} if self.want_long_generation else {}
 
     def generation_eligibility(self, raw, sample, maximum, phase, run):
         lg = long_generation
-        if self.generation_case_metadata():
-            return lg.split_sample_eligibility(raw, sample,
-                self.frozen_generation_inputs.get((phase, run)), maximum, self.ctx)
+        if self.generation_input_case in lg.COUNTED_INPUTS:
+            return lg.counted_sample_eligibility(raw, sample,
+                self.frozen_generation_inputs.get((phase, run)), self.generation_input_case, maximum, self.ctx)
         return lg.sample_eligibility(raw, sample, maximum=maximum, context=self.ctx)
 
     def run_long_generation(self):
         lg = long_generation
-        split = bool(self.generation_case_metadata())
-        target = lg.SPLIT_TARGET_INPUT_TOKENS if split else lg.TARGET_INPUT_TOKENS
-        minimum = lg.SPLIT_MIN_INPUT_TOKENS if split else lg.MIN_INPUT_TOKENS
+        counted = self.generation_input_case in lg.COUNTED_INPUTS
+        dossier = self.generation_input_case == lg.DOSSIER_INPUT_CASE
+        _, target, minimum, upper = lg.COUNTED_INPUTS.get(
+            self.generation_input_case, (None, lg.TARGET_INPUT_TOKENS, lg.MIN_INPUT_TOKENS, None))
         maximum = self.generation_max_tokens
         required = target + maximum + 512
         known_context = type(self.ctx) is int and self.ctx > 0
-        if (known_context and self.ctx < required) or ((split or maximum != lg.MAX_OUTPUT_TOKENS) and not known_context):
+        if (known_context and self.ctx < required) or ((counted or maximum != lg.MAX_OUTPUT_TOKENS) and not known_context):
             self.out["skipped"]["long-generation"] = f"context {self.ctx} is below {required}"
             return
         selected = [self.generation_workload] if self.generation_workload else list(lg.WORKLOADS)
@@ -820,33 +828,31 @@ class Suite:
         for run in range(self.runs):
             names = selected if run % 2 == 0 else list(reversed(selected))
             for name in names:
-                words = max(50, int((target - self.overhead) / self.tokens_per_word))
-                filler = long_prompt(words)
-                # Remove the unrelated five-sentence instruction, retaining the upstream word-list generator.
-                filler = filler.split("\n", 1)[1].rsplit("\n\n", 1)[0]
-                messages = [{"role": "system", "content": "Follow the final task. The background word list is "
-                             "irrelevant reference data. Do not summarize it. Complete the task in detail."},
-                            {"role": "user", "content": f"[long-generation-v{lg.WORKLOAD_VERSION} {name} run {run}]\n"
-                             f"<background>\n{filler}\n</background>\n\nTask:\n{lg.WORKLOADS[name]['instruction']}"}]
+                if dossier:
+                    messages = lg.methods_dossier_messages(run, self.nonce)
+                else:
+                    words = max(50, int((target - self.overhead) / self.tokens_per_word))
+                    filler = long_prompt(words).split("\n", 1)[1].rsplit("\n\n", 1)[0]
+                    tag = (f"long-generation-split-v1 {name} run {run} {self.nonce}" if counted
+                           else f"long-generation-v{lg.WORKLOAD_VERSION} {name} run {run}")
+                    messages = [{"role": "system", "content": "Follow the final task. The background word list is "
+                                 "irrelevant reference data. Do not summarize it. Complete the task in detail."},
+                                {"role": "user", "content": f"[{tag}]\n<background>\n{filler}\n</background>"
+                                 f"\n\nTask:\n{lg.WORKLOADS[name]['instruction']}"}]
                 overrides = {"chat_template_kwargs": {"enable_thinking": lg.THINKING}, "reasoning_budget_tokens": 0}
                 overrides.update(lg.sampling_request(self.generation_sampling, run))
                 phase = "long-generation/" + name
-                if split:
-                    old = f"[long-generation-v{lg.WORKLOAD_VERSION} {name} run {run}]"
-                    tag = f"[long-generation-split-v1 {name} run {run} {self.nonce}]"
-                    assert messages[-1]["content"].startswith(old)
-                    messages[-1]["content"] = tag + messages[-1]["content"][len(old):]
+                if counted:
                     body = chat_body(messages, maximum, lg.THINKING, request_overrides=overrides)
                     proof = dict(input_case=self.generation_input_case,
                         body_sha256=hashlib.sha256(json.dumps(body).encode()).hexdigest())
                     try:
                         proof["counted_input_tokens"] = count_chat_body_tokens(self.base, self.key, body, 30)
-                        counted = proof["counted_input_tokens"]
-                        if not (minimum <= counted <= lg.SPLIT_MAX_INPUT_TOKENS and
-                                counted + maximum + lg.CONTEXT_RESERVE <= self.ctx):
-                            raise ValueError("counted split input is outside selector/context bounds;no timed request or repair")
+                        tokens = proof["counted_input_tokens"]
+                        if not (minimum <= tokens <= upper and tokens + maximum + lg.CONTEXT_RESERVE <= self.ctx):
+                            raise ValueError("counted input is outside selector or context bounds")
                     except Exception as error:
-                        reason = "split count-only preflight failed: " + str(error)
+                        reason = "count-only preflight failed: " + str(error)
                         if self.journal:
                             self.journal.append("count-preflight-failed", phase, run, proof=proof, error=reason)
                         self.out["terminal_failure"] = dict(phase=phase, run=run, error=reason)
@@ -872,7 +878,7 @@ class Suite:
                     if self.generation_speed_only and not reason:
                         reason = "MTP counters are missing or invalid"
                     self.out["failures"].append({"where": f"long-generation/{name}/{run}", "error": reason})
-                    if split:
+                    if counted:
                         self.out["terminal_failure"] = dict(phase=phase, run=run, error=reason)
                         raise EngineRequestError(reason)
         for case in cases.values():
@@ -1689,7 +1695,7 @@ def parse_arguments(argv=None):
                     help="select one diagnostic workload with --long-generation-only; does not qualify the MTP pair")
     ap.add_argument("--long-generation-input-case", choices=long_generation.INPUT_CASES,
                     default=long_generation.STANDARD_INPUT_CASE,
-                    help=f"input geometry: {long_generation.STANDARD_INPUT_CASE} (default), or split-v1-96k with --long-generation-only")
+                    help="standard-v5-33k (default), split-v1-96k or methods-v1-33k. Counted inputs require --long-generation-only.")
     ap.add_argument("--long-generation-max-tokens", type=int, choices=long_generation.OUTPUT_TOKEN_CHOICES,
                     help="finite output budget including thinking (default 16384); use the same budget in both arms")
     ap.add_argument("--long-generation-sampling", choices=long_generation.SAMPLING_PROFILES,
@@ -1747,7 +1753,9 @@ def parse_arguments(argv=None):
     if a.long_generation_speed_only and not a.long_generation_only:
         ap.error("--long-generation-speed-only requires --long-generation-only")
     if a.long_generation_input_case != long_generation.STANDARD_INPUT_CASE and not a.long_generation_only:
-        ap.error("--long-generation-input-case split-v1-96k requires --long-generation-only")
+        ap.error("counted --long-generation-input-case requires --long-generation-only")
+    if a.long_generation_input_case == long_generation.DOSSIER_INPUT_CASE and a.long_generation_workload not in (None, "varied-prose"):
+        ap.error("the methods dossier uses the varied-prose workload")
     if a.long_generation_max_tokens is not None and not (a.long_generation or a.long_generation_only):
         ap.error("--long-generation-max-tokens requires --long-generation or --long-generation-only")
     a.long_generation_max_tokens = a.long_generation_max_tokens or long_generation.MAX_OUTPUT_TOKENS
