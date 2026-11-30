@@ -12130,23 +12130,34 @@ decision is `dflash2_seeded_qsa_pair_continuation_v1`.
 
 The [standard agent comparison](../bench/dflash2_seeded_qsa_agent.py) uses
 live prompt reuse, with the parking and checkpoint options off in both arms.
-The first JIT process closes at `69c79eb8d` with six complete turns, normal
-owner closure and no fresh Xe fault. Its five follow-ups reuse 30,749 of
-43,889 prompt tokens and have median client TTFT of 21.607 s and decode of
-12.409 tok/s. The standard nominal 32K request reads 32,089 actual tokens,
-records 810.5 prefill tok/s and has client TTFT of 39.740 s. The 32,768 fresh
-token requirement remains separate from this standard workload result.
+The first JIT and AOT processes close at `69c79eb8d` and `7e235d136`
+with six complete turns each, normal owner closure and no fresh Xe fault.
+Both reuse 30,749 of 43,889 prompt tokens over their five follow-ups. All
+agent turns match body, token, draft and expert work. The numbers below are
+from one process per arm, with JIT followed by AOT.
 
-The first native log confirms layer-major BF16 prefill with 32,088 GPU rows
-and effective mode 10 on that request. In the frozen controller, the
-`layer_major` field counts the long-workspace completion marker. It omits
-this mode 10 route. Keep the original sample and use the native mode, row,
-work and checked-drain lines from each closed process to verify matching
-dispatch separately before an adoption decision. Keep the raw native logs
-through that audit. The matching nominal 16K request reads 16,098 tokens
-using mode 10. The bank requests 33.33 GB of H2D on nominal 16K and 35.07 GB
-on nominal 32K. Those values are requested payloads. Device transfer time,
-actual link traffic and overlap remain unmeasured in this suite.
+| Request | Actual input | Prefill (tok/s) | Client TTFT (s) | Decode (tok/s) |
+| --- | ---: | ---: | ---: | ---: |
+| Nominal 16K | 16,098 | 490.4 / 564.7 | 33.121 / 28.798 | |
+| Nominal 32K | 32,089 | 810.5 / 822.4 | 39.740 / 39.259 | |
+| Agent follow-up medians | Varies by turn | | 21.607 / 21.853 | 12.409 / 11.474 |
+
+The first pair passes work matching. It leaves the follow-up preservation
+decision open. Individual decode is faster for turns 2–5 and slower for
+turn 1 in AOT, with turns numbered from zero. The nominal 32K result retains
+its actual count below 32,768. Use an exact fresh extent for a separate
+32,768-or-larger claim.
+
+The frozen controller's `layer_major` field counts only the long-workspace
+completion marker. The [separate native audit](../bench/dflash2_seeded_qsa_agent_audit.py)
+binds the same requests to actual prefill mode, GPU rows, bank drain and
+DFlash2 tail markers. It verifies the first pair's matching chunked agent
+paths and layer-major BF16 mode 10 paths on nominal 16K and 32K. Both arms
+report a cold DFlash2 prefix on turn 2 after reusing 3,817 target tokens.
+Keep the raw native logs until the remaining runs close and the full audit
+is committed. The bank requests 33.33 GB of H2D on nominal 16K and 35.07 GB
+on nominal 32K per process. Device transfer time, actual link traffic and
+overlap remain unmeasured in this suite.
 
 | Build state directory | Paths retired | Files | Bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |
