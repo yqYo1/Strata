@@ -12179,8 +12179,25 @@ predeclared per-turn geometric TTFT ratio is 1.03417 and the ratio of the
 decode medians is 1.00299. Preserve the slower turn's contribution to that
 TTFT ratio. The first pair's corresponding ratios are 1.01058 and 0.92468.
 The nominal 16K gain repeats in the reversed order. Nominal 32K and agent
-decode reverse direction. Complete the committed third pair before the
-preservation decision.
+decode reverse direction.
+
+The last JIT and AOT processes close at `b8132b9ba` and `979b363ce` with
+matching work and no fresh Xe fault. In JIT/AOT order, actual 16,098-token
+prefill is 498.4/547.1 tok/s and actual 32,089-token prefill is 816.3/820.2
+tok/s. Follow-up decode medians are 12.600/11.700 tok/s. The full three-pair
+decision at `9dafe94fa` has an AOT/JIT follow-up TTFT ratio of 1.014705 and
+decode ratio of 0.951075. Both miss the declared preservation limits.
+Keep AOT opt-in. The repeated 16K and 126,977-token gains remain evidence
+for first-use prefill. The standard suite's nominal 32K stays below 32,768
+actual fresh tokens in both arms.
+
+The independent route audit confirms identical observations across all six
+processes for the two long prompts and the six agent turns, including the
+already observed cold DFlash2 prefix at agent turn 2. Retain one copy of
+the identical request signatures and the six original log identities.
+The preserved 126,977-token, physical context and RESTORE evidence remain
+separate. Recover the two sealed agent binaries' original inputs before
+retiring them and their closed captures. Keep the validated primary image.
 
 | Build state directory | Paths retired | Files | Bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |

@@ -843693,5 +843693,204 @@
       "matched_long_32k": false,
       "adopted": false
     }
+  },
+  "dflash2_seeded_qsa_agent_routes_v1": {
+    "source_commit": "9dafe94faf263fbdeaee32e65f7267fba60f7c1f",
+    "original_decision_sha256": "c05b9f16942abbed39f1e3f7f2349f4f11595831e64b52a9b6ef23e8cf779106",
+    "original_gate_unchanged": true,
+    "observations": [
+      {
+        "native_pid": 118347,
+        "start_ticks": 441262809,
+        "log_sha256": "fd838283661ca4cca88704cceb789da11f382da4c54a0f40acb8366bbe016574"
+      },
+      {
+        "native_pid": 144649,
+        "start_ticks": 441321232,
+        "log_sha256": "e310ff534c43a7fa6056a9fae2f55b1bb99cd6b25ad935d50da2396698e3bf9b"
+      },
+      {
+        "native_pid": 171378,
+        "start_ticks": 441382280,
+        "log_sha256": "73f43239b96b0997357396e073d0cd00f9fa72f8a6c3cdbf9b45c522bab3e5a8"
+      },
+      {
+        "native_pid": 196293,
+        "start_ticks": 441444047,
+        "log_sha256": "02418d2d979af58ae5bb1b101e362f36ac6a077e8efde6755ce71fc9814a2f07"
+      },
+      {
+        "native_pid": 223236,
+        "start_ticks": 441510218,
+        "log_sha256": "535e5525d79049f49007b088b9910ff5091547422facb0b65d5d2b8f6b176349"
+      },
+      {
+        "native_pid": 253677,
+        "start_ticks": 441575586,
+        "log_sha256": "fc7427fb220989688a03097706e869eedcd926a0e17204640bb64aa475933a1c"
+      }
+    ],
+    "matched_routes": [
+      true,
+      true,
+      true
+    ],
+    "adopted": false,
+    "requests_matched_in_all_six_processes": {
+      "16K": {
+        "prefill": {
+          "route": "layer-major",
+          "effective_mode": 10,
+          "rows": 16097,
+          "chunk": 8192,
+          "bank": {
+            "uploads": "16307",
+            "requested_H2D_bytes": "33329843200",
+            "permanent_hits": "0",
+            "permanent_slots": "31",
+            "total_slots": "32",
+            "final_drain": "checked"
+          },
+          "accumulator": {
+            "windows": "48",
+            "dequants": "16307",
+            "jobs": "16569",
+            "source_H2D_bytes": "30906240",
+            "GPU_resident_windows_only": "1",
+            "operator_max": "8192",
+            "maximum_rows": "16097"
+          },
+          "attention": {
+            "requested": "1",
+            "pieces": "96",
+            "direct": "96",
+            "requested_D2D_bytes": "0"
+          }
+        },
+        "drafter": {
+          "tap_rows": 2046,
+          "cold_prefix": false
+        }
+      },
+      "agent-0": {
+        "prefill": {
+          "route": "chunked",
+          "compact": [
+            1,
+            768,
+            768
+          ]
+        },
+        "drafter": {
+          "tap_rows": 643,
+          "cold_prefix": false
+        }
+      },
+      "agent-1": {
+        "prefill": {
+          "route": "chunked",
+          "compact": [
+            1,
+            3072,
+            3072
+          ]
+        },
+        "drafter": {
+          "tap_rows": 2046,
+          "cold_prefix": false
+        }
+      },
+      "agent-2": {
+        "prefill": {
+          "route": "chunked",
+          "compact": [
+            1,
+            1536,
+            1536
+          ]
+        },
+        "drafter": {
+          "tap_rows": 1466,
+          "cold_prefix": true
+        }
+      },
+      "agent-3": {
+        "prefill": {
+          "route": "chunked",
+          "compact": [
+            1,
+            3584,
+            3584
+          ]
+        },
+        "drafter": {
+          "tap_rows": 2046,
+          "cold_prefix": false
+        }
+      },
+      "agent-4": {
+        "prefill": {
+          "route": "chunked",
+          "compact": [
+            1,
+            2816,
+            2816
+          ]
+        },
+        "drafter": {
+          "tap_rows": 2046,
+          "cold_prefix": false
+        }
+      },
+      "agent-5": {
+        "prefill": {
+          "route": "chunked",
+          "compact": [
+            1,
+            2560,
+            2560
+          ]
+        },
+        "drafter": {
+          "tap_rows": 2046,
+          "cold_prefix": false
+        }
+      },
+      "32K": {
+        "prefill": {
+          "route": "layer-major",
+          "effective_mode": 10,
+          "rows": 32088,
+          "chunk": 8192,
+          "bank": {
+            "uploads": "17165",
+            "requested_H2D_bytes": "35071769600",
+            "permanent_hits": "0",
+            "permanent_slots": "31",
+            "total_slots": "32",
+            "final_drain": "checked"
+          },
+          "accumulator": {
+            "windows": "48",
+            "dequants": "17165",
+            "jobs": "18060",
+            "source_H2D_bytes": "61608960",
+            "GPU_resident_windows_only": "1",
+            "operator_max": "8192",
+            "maximum_rows": "32088"
+          },
+          "attention": {
+            "requested": "1",
+            "pieces": "192",
+            "direct": "192",
+            "requested_D2D_bytes": "0"
+          }
+        },
+        "drafter": {
+          "tap_rows": 2046,
+          "cold_prefix": false
+        }
+      }
+    }
   }
 }
