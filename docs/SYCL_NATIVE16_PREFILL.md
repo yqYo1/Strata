@@ -11649,6 +11649,61 @@ trace is parsed. Keep the V1 decision and V2 clocks distinct. The V2
 comparison uses new executions at all three positions and still compares
 the measured request union against both contemporaneous control gaps.
 
+V2 closes all three processes and six fresh 118,785-token requests with
+matched work, unchanged cache seed, quiet validation and zero fresh Xe
+faults. The final asset hashes match. Each request generates 24 tokens.
+
+| Process | First PP (tok/s) | First TTFT (s) | Subsequent PP (tok/s) | Subsequent TTFT (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Clean before | 909.6 | 130.801 | 1029.9 | 115.536 |
+| Level Zero host trace | 907.8 | 131.156 | 1027.9 | 115.771 |
+| Clean after | 959.9 | 123.946 | 1030.2 | 115.493 |
+
+The first client TTFT and prompt ratios against the clean processes are
+within 5.82%. Subsequent ratios are within 0.25%. Both positions pass the
+prospective 10% observer criterion. A read-only Orca research worker with no
+DRM access and a 0.3 CPU quota overlaps the latter part of the first
+control and the observed process. Use the timing bracket for attribution.
+
+The trace joins 74 module creates and 161 kernel creates. The first request
+contains 33 module creations covering 4.317232 s and two ordered-exp QSA
+SPIR-V modules covering 4.031297 s. The QSA calls start 17.320 and 17.868 s
+after the client request and take 0.546641 and 3.484656 s. Both carry the
+same ordered-exp `prefix_batch_impl` specialization with distinct kernel
+names (SHA-256 `9f538f5fd47cdeac9ceb6d79925aaebaa0615b60107bed23e249b8d9eb9a7ac7`
+and `ad878cf15cc511fc4c0b080e61006217c61cf7c2edb5880160c07cc44d5d9f86`).
+The six clock samples span 3.327 ms of conversion uncertainty. The
+subsequent request and boundary-uncertain regions contain zero module creates.
+Startup contains 41 module creates covering 0.104390 s, all outside this
+QSA family. The compact result is `dflash2_seeded_prefill_module_v2`.
+
+The clean processes need 11.808 and 4.963 seconds less prefill time to
+reach 1,000 tok/s. Crediting every observed QSA module interval leaves
+7.777 and 0.931 seconds, respectively. The traced API time is a bound that
+includes module loading, cache and compilation work and can overlap other
+activity. Pursue the independently measured QSA opportunity as one part of
+the first-use gap. Attribute the remaining cold cost separately.
+
+The next candidate precompiles only the ordered-exp full-prefix and retained-
+page suffix entrypoints on BMG. Both production callers on the measured
+`8f539f82e` projection are inside `Prefill::run_impl`. Keep other prefix
+specializations, selector, numerical flags and decode kernels on their
+original paths. Use the existing local BMG device and host link recipe for
+the isolated entrypoints. Preserve the failed whole-unit sustained-decode
+decision and its combined-build gate. The new candidate needs its own
+bounded ordered-exp and suffix fixture with module identity and exact state
+checks, then matched first-use, subsequent and launch-to-output clocks.
+Check 262,144 physical slots, live RESTORE and independently measured
+sustained DFlash2 before adopting. The reproduced reference build remains for
+the imminent isolated-QSA comparison alongside the known-good primary.
+
+Retire the closed external `dflash2-seeded-prefill-module-v2` tree (`0`, `1`,
+`2`, `host`, `record.json`) after verifying the committed result, clock
+samples, kernel identity digests and trace summary. Its 219 files total
+355,193,357 bytes with sorted path, size and SHA-256 inventory digest
+`a9255697e9aace1e53b0e4e37dd480f42af9782acbd1beb3f267711fc215b370`.
+The next candidate consumes the Git result and preserved build identities.
+
 The [bounded module probe](../bench/dflash2_prefill_module_probe.py) validates
 Level Zero host-call and GPU-event attribution on the retained primary build.
 The first control's supervisor required a driver override that the pinned
