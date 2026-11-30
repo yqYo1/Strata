@@ -8222,6 +8222,10 @@ address bounds and the first hint for every target line before timing.
 Any winning variant still needs a comparison against the production decode
 route before model adoption. See `zen3-iq4nl-down-prefetch-20261130` in the
 research index for the provenance and reviewed address calculation.
+V1 stopped in the first CPU correctness process at `0fa7f9760` because the
+controller passed the wrong CMake option name and left the dispatch audit
+disabled. V2 checks the generated compiler commands for the audit define
+before compiling. The V1 benchmark has no speed samples.
 
 V1 stopped at `ee0864ba3` during a single-pass correctness check. All four
 children exited normally and the last child selected all eight expert

@@ -10,6 +10,7 @@ import os
 from contextlib import ExitStack
 from pathlib import Path
 import re
+import shlex
 import statistics
 import struct
 import sys
@@ -89,10 +90,12 @@ CONTENTION_PROTOCOL = (
 )
 DOWN_PREFETCH_MODE = False
 DOWN_PREFETCH_EVIDENCE = '363171cc17519b9782dd7a066a866064ae170bf4'
+DOWN_PREFETCH_FAILED_PREFLIGHT = '0fa7f9760f882dfd09739b78687a09bb3ec5cb9d'
 DOWN_PREFETCH_FLAG = 'STRATA_CPU_IQ4NL_DECODE_PREFETCH'
 DOWN_PREFETCH_CONDITIONS = ('quiet', 'stream')
 DOWN_PREFETCH_VARIANTS = {'blocks': 'bounded-blocks', 'lines': 'bounded-lines', 'off': 'off'}
-DOWN_PREFETCH_OPTIONS = ('-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=OFF', '-DSTRATA_CPU_DECODE_DOWN_PREFETCH_TEST=ON')
+DOWN_PREFETCH_DEFINE = 'STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST'
+DOWN_PREFETCH_OPTIONS = ('-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=OFF', f'-D{DOWN_PREFETCH_DEFINE}:BOOL=ON')
 DOWN_PREFETCH_ORDERS = (('blocks', 'lines', 'off'), ('lines', 'off', 'blocks'), ('off', 'blocks', 'lines'))
 DOWN_PREFETCH_ENV = dict(CONTENTION_ENV, STRATA_IQ_PREFETCH='2048', STRATA_IQ_MT_MIN='2')
 DOWN_PREFETCH_CALLS = 30
@@ -160,7 +163,7 @@ def select_contention():
 def select_down_prefetch():
     global ROOT, BUILD, RESULT, PROTOCOL, CHECK_ORDER, ORDER, DOWN_PREFETCH_MODE
     DOWN_PREFETCH_MODE = True
-    ROOT = B / 'cpu-fixed-iq4nl-down-prefetch-v1'
+    ROOT = B / 'cpu-fixed-iq4nl-down-prefetch-v2'
     BUILD = ROOT / 'build'
     RESULT = recipe.RESULT.with_name('cpu-fixed-iq4nl-down-prefetch-current.json')
     PROTOCOL = DOWN_PREFETCH_PROTOCOL
@@ -394,7 +397,12 @@ def contention_projection(source, revision):
 
 
 def prepare():
-    need(not ROOT.exists() and not RESULT.exists(), 'one fresh replay plan')
+    need(not ROOT.exists(), 'one fresh replay plan')
+    if DOWN_PREFETCH_MODE:
+        prior = git(P, 'show', f'{DOWN_PREFETCH_FAILED_PREFLIGHT}:{RESULT.relative_to(P)}')
+        need(RESULT.read_bytes() == prior, 'preserve the closed V1 preflight before preparing V2')
+    else:
+        need(not RESULT.exists(), 'one fresh replay plan')
     revision = git(P, 'rev-parse', 'HEAD').decode().strip()
     need(git(recipe.GGML, 'rev-parse', 'HEAD').decode().strip() == recipe.GGML_REV, 'pinned GGML source')
     project = recipe.pins(P, revision, PROJECT)
@@ -499,7 +507,8 @@ def prepare():
     if DOWN_PREFETCH_MODE:
         row['configure'].extend(DOWN_PREFETCH_OPTIONS)
         row['down_prefetch_variants'] = dict(environment=DOWN_PREFETCH_FLAG, values=DOWN_PREFETCH_VARIANTS,
-                                         evidence=DOWN_PREFETCH_EVIDENCE)
+                                             evidence=DOWN_PREFETCH_EVIDENCE,
+                                             failed_preflight=DOWN_PREFETCH_FAILED_PREFLIGHT)
     save(row)
     print('Prepared fixed CPU replay; commit the plan before compiling.', flush=True)
 
@@ -550,7 +559,8 @@ def load():
     if DOWN_PREFETCH_MODE:
         need(tuple(row['configure'][-len(DOWN_PREFETCH_OPTIONS):]) == DOWN_PREFETCH_OPTIONS
              and row['down_prefetch_variants'] == dict(environment=DOWN_PREFETCH_FLAG, values=DOWN_PREFETCH_VARIANTS,
-                                                   evidence=DOWN_PREFETCH_EVIDENCE)
+                                                     evidence=DOWN_PREFETCH_EVIDENCE,
+                                                     failed_preflight=DOWN_PREFETCH_FAILED_PREFLIGHT)
              and DOWN_PREFETCH_FLAG not in row['environment']
              and all(row['environment'][key] == value for key, value in DOWN_PREFETCH_ENV.items()),
              'fixed IQ4_NL Down prefetch inputs')
@@ -859,6 +869,12 @@ def execute(stage):
         if stage == 'build':
             allowed = recipe.input_map(row)
             run('configure', row['configure'], build=True)
+            if DOWN_PREFETCH_MODE:
+                commands = json.loads((BUILD / 'compile_commands.json').read_text())
+                audit_units = {str(P / 'bench/sycl/cpu_roofline/main.cpp'), str(P / 'src/kernels/cpu/iq_avx2.cpp')}
+                audited = {item['file'] for item in commands
+                           if f'-D{DOWN_PREFETCH_DEFINE}=1' in shlex.split(item['command'])}
+                need(audit_units <= audited, 'Down prefetch audit missing from generated compiler commands')
             run('compile', row['build'], build=True)
             run('deps', ['/usr/bin/ninja', '-C', str(BUILD), '-t', 'deps'])
             required = REQUIRED
