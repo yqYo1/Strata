@@ -4051,6 +4051,24 @@ IQ2_S/IQ4_NL slice. The count supports evaluating a format-independent
 empty branch separately from the fixed-grid kernel. It measures routing
 incidence. Capture cost, CPU overlap and saved model time remain open.
 
+The retained-source audit resolves the event-wrapper gap for a separate
+empty-plan trial. `Verifier::launch_work` binds `work_done_` to the chosen
+graph's submission event. The compatibility submitter tracks prior work per
+executable, while both graph variants and the following layer use the same
+explicit in-order queue. An unsuccessful launch is checked before the next
+layer. `cudaGraphExecDestroy` waits for the handle's last event, and verifier
+head detach drains its owner queues before clearing graph families. A new
+family would need to participate in both normal and partial-capture cleanup.
+
+The planner publishes the resident group count in `counts[0]`, total GPU
+entries in `counts[1]`, and staged groups in `counts[2]`. Require all three
+zero for the first trial. With a zero GPU-entry count, the mapped combine
+reads only CPU parts and shared output, and the ordinary add exits before
+reading the resident output. Keep the plan copy and shared expert execution.
+Use an empty–nonempty–empty replay sequence on the same allocation to test
+stale-row exclusion and checked retirement before timing. Direct wall-clock
+evidence and graph-memory charges remain required.
+
 ### Decode worker instrumentation on the a347 build
 
 The current a347 engine, built from `221e95e9ad890383deb418d0a865ee32c99168b6`,
