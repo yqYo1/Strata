@@ -16,7 +16,7 @@ CHECKS_KEY = 'dflash2_empty_resident_checks_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 HERE = Path(__file__).resolve().relative_to(bank.P).as_posix()
 BASE = '968e71988953dca3d98037d3b3fec9f903bdfd6f'
-SOURCE = '7d5739fd538c0cf6e2eb026d1b56a53d01d9b15e'
+SOURCE = '1fbd9f25082491508f4e487f81b2c16dcc5027fd'
 COMPILED = (
     'include/strata/core/verify.hpp',
     'include/strata/core/verify_window_policy.hpp',
@@ -44,8 +44,9 @@ PLAN = dict(
     scope='The only inference change is the alternate graph for a published empty plan, on the '
           'unsplit width-four DFlash2 decode path at IQ2_S/IQ4_NL and 2560 by 640.',
     control='Selector 0 on the same candidate executable. Stock groups outside empty plans in both arms.',
-    next_gate='After host and traced real-queue ordering checks, require a separately pinned arithmetic '
-              'and capture-allocation comparison before model timing. A synthetic marker is not model parity.',
+    next_gate='After host and traced real-queue ordering checks, require a separately pinned short real-model '
+              'parity and capture-allocation check. Use STRATA_SYCL_DFLASH2_EMPTY_RESIDENT_AUDIT=1 in both '
+              'admission arms to verify the executed graph bypass count. Disable the audit for clean timing.',
     retention='One validated fallback and this build after the completed grid generation is retired.',
 )
 
