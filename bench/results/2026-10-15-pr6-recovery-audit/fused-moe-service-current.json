@@ -835548,9 +835548,9 @@
     },
     "comparison_speed_sha256": "e2db0fcd72390bd5da2360f44d6c67d7ba4cd4d78a32e32e385dd907c68a5653",
     "live_restore_sha256": "f1b7e1b62b37a98e2aded2a240e118d15c71b8aa2dd21411997ea2dfef2b62af",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "127ae79849c48faac55676cda2a9c1a62846f618",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -835707,6 +835707,16 @@
         "aot"
       ]
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 847,
       "sha256": "2d816875cecb536432d58fbecd63bc350338e16ae801f97bc8eef093f32033b3"
