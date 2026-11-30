@@ -8213,15 +8213,25 @@ The quiet candidate increases whole-pass time in all three pairs.
 The 128 MiB candidate reduces Down time in all three pairs. The general
 model trial gate remains closed. Preserve the candidate and its fixture
 at `f924215cd` and keep stock task boundaries in the active pool.
-The next Down comparison keeps stock row ranges and arithmetic. It compares
-bounded software hints at each quantized block, one hint per cache line, and
-hardware prefetching alone, with quiet and 128 MiB contention measured
-separately. The fixed replay has 23 multi-token jobs out of 201. Their 30
-native calls per pass receive the candidate hints. Check exact output bits,
-address bounds and the first hint for every target line before timing.
-Any winning variant still needs a comparison against the production decode
-route before model adoption. See `zen3-iq4nl-down-prefetch-20261130` in the
-research index for the provenance and reviewed address calculation.
+The [Down prefetch comparison](../bench/results/2026-10-15-pr6-recovery-audit/cpu-fixed-iq4nl-down-prefetch-current.json)
+kept stock row ranges and arithmetic. It compared bounded software hints
+per quantized block, one per cache line, and hardware prefetching alone.
+All six correctness processes and 18 timing processes passed. Outputs and
+guards matched. The bounds check preserved the first hint for each cache
+line at every tested alignment. The fixture observed 30 selected native
+calls across the 23 multi-token jobs in each fixed replay pass.
+
+| Sixth core | Line vs. block Down time | Line vs. block whole time | Hardware only vs. block whole time |
+| --- | ---: | ---: | ---: |
+| Quiet | 1.0189 | 1.0220 | 1.0081 |
+| 128 MiB contender | 1.0127 | 1.0063 | 1.0030 |
+
+Ratios are paired geometric means over three rounds per condition. Both
+alternatives miss the preregistered component gate. Keep the stock model
+route and recover the comparison from `d87e697fc` and its closed result.
+The comparison isolates the bounded hints and measures no model throughput
+or physical memory traffic. The report provenance is indexed under
+`zen3-iq4nl-down-prefetch-20261130`.
 V1 stopped in the first CPU correctness process at `0fa7f9760` because the
 controller passed the wrong CMake option name and left the dispatch audit
 disabled. V2 checks the generated compiler commands for the audit define
@@ -12046,9 +12056,15 @@ code pair drops from 11.62 to 9.82 tok/s. The last prose pair generates
 throughput belongs in the workload record, but it does not qualify
 matched decode latency. The candidate has no default adoption.
 Preserve the separate 126,977-token AOT prefill result and the qualified
-primary reference. For new phase-specific evidence, hold the verifier
-and decode placement fixed and check the prefill handoff and sustained
-decode under a new committed comparison plan. Weak-draft and
+primary reference. The sealed source manifests show that the timed 96K
+control uses the primary build at `968e71988`. The AOT image's paired JIT
+source is `8f539f82e`, which differs from that primary build in four
+prefill source/header inputs, including early PLE. On that JIT base the
+AOT projection changes two build-rule paths and only the ordered-exp
+entrypoint split in `qsa_bf16_prefix.cpp`. Recover those two exact recipes
+for the next isolated sustained comparison. Match the early PLE route,
+cache seed policy, verifier work, and decode placement. Keep the original
+96K failure and tie any adoption decision to a new committed plan. Weak-draft and
 agent-session evidence remains open. Run the prepared CPU contention
 replay independently to assess shared-memory sensitivity.
 

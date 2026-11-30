@@ -1,727 +1,1415 @@
 {
-  "stage": "checked",
+  "stage": "closed",
   "source_commit": "d87e697fcc7cc37086f96d95398450c2d32e3459",
-  "machine": {
-    "boot_id": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
-    "kernel": "7.0.0-38-generic",
-    "affinity": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9,
-      10,
-      11
-    ],
-    "topology": [
-      [
-        0,
-        0,
-        0
-      ],
-      [
-        1,
-        0,
-        1
-      ],
-      [
-        2,
-        0,
-        2
-      ],
-      [
-        3,
-        0,
-        3
-      ],
-      [
-        4,
-        0,
-        4
-      ],
-      [
-        5,
-        0,
-        5
-      ],
-      [
-        6,
-        0,
-        0
-      ],
-      [
-        7,
-        0,
-        1
-      ],
-      [
-        8,
-        0,
-        2
-      ],
-      [
-        9,
-        0,
-        3
-      ],
-      [
-        10,
-        0,
-        4
-      ],
-      [
-        11,
-        0,
-        5
-      ]
-    ],
-    "physical_cpus": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5
-    ],
-    "cpuinfo_sha256": "b76b714d9c601674e41e94536b65107b50ec8428fcf179057a3bb14a8b17cb87"
+  "binary": {
+    "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-iq4nl-down-prefetch-v2/build/cpu_roofline",
+    "bytes": 3603176,
+    "sha256": "abb7dd8364997a6de093c18d24b3d662a50fedba3bae3d432b192e2feee08c71"
   },
-  "tools": {
-    "/opt/intel/oneapi/compiler/2026.2/bin/icx": "59eaaf55744c7290fb870cd12049ec11877b5224e333cba33270b433bdb73213",
-    "/opt/intel/oneapi/compiler/2026.2/bin/icpx": "59eaaf55744c7290fb870cd12049ec11877b5224e333cba33270b433bdb73213",
-    "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
-    "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb",
-    "/usr/bin/ldd": "752803b8baa217b821bd4566c4fbdaec50c01cb32d2796ec056d22d190d4290f",
-    "/usr/bin/python3.12": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
-  },
-  "environment": {
-    "PATH": "/usr/bin:/bin",
-    "HOME": "/home/yayoi",
-    "LANG": "C.UTF-8",
-    "LC_ALL": "C.UTF-8",
-    "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib",
-    "OMP_NUM_THREADS": "1",
-    "STRATA_IQ_SINGLE_EXACT": "0",
-    "STRATA_IQ3_PAIR": "1",
-    "STRATA_CPU_SERVICE": "0",
-    "TMPDIR": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-iq4nl-down-prefetch-v2/tmp",
-    "XDG_CACHE_HOME": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-iq4nl-down-prefetch-v2/cache",
-    "STRATA_IQ2_PAIR": "1",
-    "STRATA_IQ_PREFETCH": "2048",
-    "STRATA_IQ_MT_MIN": "2"
-  },
-  "fixture": {
-    "capture": {
-      "commit": "b28a9372bc1943812a87d170402435cc1c7425f0",
-      "key": "dflash2_long_routing_holdout_v1",
-      "trace_sha256": "08dce3920dea2de8752b16cbbbaddc07e9486515dfde39264c92fa116b27926f"
-    },
-    "descriptor_sha256": "931fa301815eb3824492e10c571fcd0e63d1f3124ff9d09a3b93df305c080933",
-    "blocks": "[{\"window\":1675,\"width\":2,\"layer\":0,\"fmt\":[18,20,2176000],\"jobs\":[[391,[0]],[146,[0]],[490,[0]],[471,[0]],[42,[0]],[289,[0]],[223,[0]],[40,[0]],[293,[0]],[344,[0]],[325,[1]],[255,[1]],[96,[1]],[186,[1]],[21,[1]],[190,[1]],[486,[1]],[379,[1]],[463,[1]],[307,[1]]]},{\"window\":1675,\"width\":2,\"layer\":17,\"fmt\":[21,20,2329600],\"jobs\":[[170,[0,1]],[289,[0,1]],[416,[0]],[207,[0]],[241,[0]],[121,[0]],[436,[0,1]],[378,[0]],[266,[0]],[432,[0]],[313,[1]],[221,[1]],[487,[1]],[169,[1]],[175,[1]],[180,[1]],[348,[1]]]},{\"window\":2769,\"width\":4,\"layer\":0,\"fmt\":[18,20,2176000],\"jobs\":[[402,[0]],[77,[0,3]],[490,[0,2]],[304,[0]],[171,[0]],[283,[0]],[334,[0]],[325,[0,3]],[3,[0]],[495,[0]],[319,[1]],[475,[1]],[412,[1]],[60,[1]],[168,[1]],[148,[1]],[235,[1]],[439,[1]],[294,[1]],[146,[2]],[51,[2]],[223,[2]],[352,[2]],[40,[2]],[434,[2]],[289,[2]],[471,[2]],[391,[2]],[209,[3]],[96,[3]],[388,[3]],[346,[3]],[297,[3]],[362,[3]],[190,[3]],[267,[3]]]},{\"window\":2769,\"width\":4,\"layer\":17,\"fmt\":[21,20,2329600],\"jobs\":[[184,[0]],[425,[0]],[431,[0]],[267,[0]],[122,[0]],[430,[0]],[73,[0]],[289,[0,2]],[511,[0]],[371,[0]],[287,[1,3]],[488,[1]],[299,[1]],[139,[1]],[72,[1]],[356,[1]],[372,[1]],[162,[1]],[466,[1]],[419,[1]],[427,[2]],[183,[2,3]],[280,[2,3]],[483,[2]],[423,[2]],[9,[2]],[89,[2,3]],[298,[2]],[316,[2]],[396,[3]],[435,[3]],[482,[3]],[340,[3]],[459,[3]],[439,[3]]]},{\"window\":4801,\"width\":2,\"layer\":0,\"fmt\":[18,20,2176000],\"jobs\":[[378,[0]],[34,[0]],[138,[0]],[190,[0]],[427,[0,1]],[44,[0]],[416,[0]],[98,[1]],[99,[1]],[270,[1]],[24,[1]],[426,[1]],[501,[1]]]},{\"window\":4801,\"width\":2,\"layer\":17,\"fmt\":[21,20,2329600],\"jobs\":[[276,[0,1]],[47,[0]],[383,[0,1]],[141,[0]],[172,[0]],[430,[0]],[72,[0]],[306,[1]],[505,[1]],[214,[1]],[145,[1]],[296,[1]],[294,[1]],[156,[1]]]},{\"window\":5799,\"width\":4,\"layer\":0,\"fmt\":[18,20,2176000],\"jobs\":[[135,[0]],[381,[0]],[490,[0,1,2]],[124,[0]],[495,[0]],[77,[0,2]],[486,[0]],[288,[0]],[234,[0]],[402,[1,2]],[374,[1]],[411,[1]],[295,[1]],[146,[1]],[136,[1]],[202,[1]],[410,[1]],[472,[1]],[458,[2]],[325,[2]],[171,[2]],[264,[2]],[219,[2]],[346,[2]],[23,[2]],[228,[3]],[379,[3]],[475,[3]],[200,[3]],[156,[3]],[274,[3]],[162,[3]],[294,[3]],[239,[3]],[60,[3]]]},{\"window\":5799,\"width\":4,\"layer\":17,\"fmt\":[21,20,2329600],\"jobs\":[[375,[0,1]],[307,[0]],[12,[0]],[390,[0]],[262,[0,1,2]],[150,[0]],[52,[0]],[130,[0]],[109,[0]],[293,[0,1]],[423,[1]],[511,[1]],[427,[1]],[183,[1]],[135,[1,2]],[243,[1]],[2,[1]],[206,[2]],[431,[2]],[279,[2,3]],[393,[2,3]],[142,[2]],[298,[2]],[247,[2]],[287,[3]],[317,[3]],[140,[3]],[493,[3]],[341,[3]],[433,[3]],[356,[3]]]}]",
-    "layers": [
-      {
-        "layer": 0,
-        "gu": 18,
-        "down": 20,
-        "blob_bytes": 2176000,
-        "gate": 1386491904,
-        "up": 1711166464,
-        "down_offset": 913711104,
-        "shard": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
-        "experts": 48,
-        "gu_bytes": 627200,
-        "down_bytes": 921600
+  "gpu_executed": false,
+  "active": false,
+  "ownership_closed": true,
+  "down_prefetch_result": {
+    "conditions": {
+      "quiet": {
+        "lines_over_blocks": {
+          "pairs": [
+            {
+              "down": 1.0373019763381974,
+              "replay": 1.0507481019791982
+            },
+            {
+              "down": 1.008464323975615,
+              "replay": 1.0145190072516632
+            },
+            {
+              "down": 1.0113029462982235,
+              "replay": 1.0013548010635898
+            }
+          ],
+          "down_geomean": 1.0189409247645205,
+          "replay_geomean": 1.0219953713898207,
+          "advance": false
+        },
+        "lines_over_off": {
+          "pairs": [
+            {
+              "down": 1.0340836846832528,
+              "replay": 1.0565717589816568
+            },
+            {
+              "down": 1.0018808338220357,
+              "replay": 1.004535037230358
+            },
+            {
+              "down": 1.0038110035383194,
+              "replay": 0.9815814018711121
+            }
+          ],
+          "down_geomean": 1.0131519132061892,
+          "replay_geomean": 1.0137482936121591,
+          "advance": false
+        },
+        "off_over_blocks": {
+          "pairs": [
+            {
+              "down": 1.0031122158705468,
+              "replay": 0.9944881576164107
+            },
+            {
+              "down": 1.0065711309482428,
+              "replay": 1.0099388967544947
+            },
+            {
+              "down": 1.0074634993375207,
+              "replay": 1.0201444313785746
+            }
+          ],
+          "down_geomean": 1.0057138633238243,
+          "replay_geomean": 1.0081352322165453,
+          "advance": false
+        }
       },
-      {
-        "layer": 17,
-        "gu": 21,
-        "down": 20,
-        "blob_bytes": 2329600,
-        "gate": 19192385920,
-        "up": 19556330880,
-        "down_offset": 18719605120,
-        "shard": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
-        "experts": 48,
-        "gu_bytes": 704000,
-        "down_bytes": 921600
-      }
-    ],
-    "unique_blobs": 166,
-    "unique_bytes": 374425600,
-    "jobs": 201,
-    "entries": 226,
-    "logical_bytes": 452275200
-  },
-  "weights": {
-    "shards": {
-      "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf": {
-        "path": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
-        "dev": 40,
-        "ino": 2640848,
-        "bytes": 54817524224,
-        "mtime_ns": 1791009083688077826,
-        "ctime_ns": 1791009083692077878
+      "stream": {
+        "lines_over_blocks": {
+          "pairs": [
+            {
+              "down": 1.0124423495157244,
+              "replay": 1.0032506920791489
+            },
+            {
+              "down": 1.023662371585872,
+              "replay": 1.0081272634979879
+            },
+            {
+              "down": 1.002105586295569,
+              "replay": 1.007467927152358
+            }
+          ],
+          "down_geomean": 1.0126985198441416,
+          "replay_geomean": 1.0062796399126699,
+          "advance": false
+        },
+        "lines_over_off": {
+          "pairs": [
+            {
+              "down": 0.9966300002650903,
+              "replay": 0.9878715028169611
+            },
+            {
+              "down": 1.0335109453561317,
+              "replay": 1.0113383856760711
+            },
+            {
+              "down": 0.9997384365100545,
+              "replay": 1.0107894599992004
+            }
+          ],
+          "down_geomean": 1.0098227300627973,
+          "replay_geomean": 1.0032732151385118,
+          "advance": false
+        },
+        "off_over_blocks": {
+          "pairs": [
+            {
+              "down": 1.0158658170498864,
+              "replay": 1.0155680057763923
+            },
+            {
+              "down": 0.9904707600683743,
+              "replay": 0.9968248785732219
+            },
+            {
+              "down": 1.0023677691074657,
+              "replay": 0.9967139221585816
+            }
+          ],
+          "down_geomean": 1.0028478164490966,
+          "replay_geomean": 1.0029966162046329,
+          "advance": false
+        }
       }
     },
-    "sha256": "a0a06d013f685922f584a501228886286b1452c3c4a586c9fe45c30e9da6d716",
-    "bytes": 374425600
+    "lines_eligible": false,
+    "off_eligible": false,
+    "model_speed_qualified": false
   },
-  "metadata_sha256": "d9ac2dfa3ee63c55c9c6a6db26f72da0cec0ee41733f007e5cbbbba71617aa5d",
-  "ggml_revision": "3cf03257f219afbe7334045ff7c6a06ac68c627d",
-  "protocol": "Use the exact eight captured batches, quantized weights, seeded activations and four-worker stock pool. Hold IQ4_NL arithmetic, task boundaries and other prefetch settings fixed. Compare bounded T0 hints per block and once per target cache line, with the same first in-bounds hint and 2048-byte lead. Use a separate hardware-prefetch-only arm for the benefit of issuing software hints. Verify exact serial output bits, aligned and unaligned hint offsets, boundaries, and 30 calls across the 23 multi-token jobs per full pass. Use 80 passes for correctness and five batches of 80 passes in each timed process. Keep quiet and 128 MiB contention results separate, with three independent ordered blocks per condition. For each contrast require Down faster in at least two pairs, paired Down geometric mean below one and whole-pass geometric mean at most one. Require both conditions before any general model follow-up. This measures only CPU fixed work against bounded and hardware-only controls.",
-  "replay_input_sha256": "7f661ec471654976aba9ccf73dc62bdcfbe6336dfb0d20be6d9bfd248282d71d",
-  "order": [
-    [
-      0,
-      4,
-      "quiet-blocks"
-    ],
-    [
-      0,
-      4,
-      "quiet-lines"
-    ],
-    [
-      0,
-      4,
-      "quiet-off"
-    ],
-    [
-      0,
-      4,
-      "stream-blocks"
-    ],
-    [
-      0,
-      4,
-      "stream-lines"
-    ],
-    [
-      0,
-      4,
-      "stream-off"
-    ],
-    [
-      1,
-      4,
-      "stream-lines"
-    ],
-    [
-      1,
-      4,
-      "stream-off"
-    ],
-    [
-      1,
-      4,
-      "stream-blocks"
-    ],
-    [
-      1,
-      4,
-      "quiet-lines"
-    ],
-    [
-      1,
-      4,
-      "quiet-off"
-    ],
-    [
-      1,
-      4,
-      "quiet-blocks"
-    ],
-    [
-      2,
-      4,
-      "quiet-off"
-    ],
-    [
-      2,
-      4,
-      "quiet-blocks"
-    ],
-    [
-      2,
-      4,
-      "quiet-lines"
-    ],
-    [
-      2,
-      4,
-      "stream-off"
-    ],
-    [
-      2,
-      4,
-      "stream-blocks"
-    ],
-    [
-      2,
-      4,
-      "stream-lines"
-    ]
+  "plan_commit": "9a57cdfb6",
+  "build_commit": "3262dce4b",
+  "correctness_commit": "a6c88df88",
+  "original_receipt_sha256": "989cad43404bc10873c341c607f936c9c5228fc7c26004e88371d3be9f90b00a",
+  "check_count": 6,
+  "timed_count": 18,
+  "independent_rounds": 3,
+  "passes_per_sample": 80,
+  "sample_fields": [
+    "wall_s",
+    "down_s",
+    "gu_s",
+    "q_s",
+    "cpu_s",
+    "host_cpu_s"
   ],
-  "check_order": [
-    [
-      0,
-      4,
-      "quiet-blocks"
-    ],
-    [
-      0,
-      4,
-      "quiet-lines"
-    ],
-    [
-      0,
-      4,
-      "quiet-off"
-    ],
-    [
-      0,
-      4,
-      "stream-blocks"
-    ],
-    [
-      0,
-      4,
-      "stream-lines"
-    ],
-    [
-      0,
-      4,
-      "stream-off"
-    ]
-  ],
-  "external_inputs": {
-    "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-iq4nl-down-prefetch-v2/external-inputs.json",
-    "sha256": "8ab91eee7f437d4effa1e5244c5d641298f6012f8ff1f479ca8f0014ac4bf5d9",
-    "files": 12176
-  },
-  "generated_expected": {
-    "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-iq4nl-down-prefetch-v2/build/ggml/src/ggml-version.h": "9e45eee8391971371922f51b66925184609125d467c444744599f680b78edc92"
-  },
-  "configure": [
-    "/usr/bin/cmake",
-    "-S",
-    "/home/yayoi/orca/workspaces/Strata/sycl/bench/sycl/cpu_roofline",
-    "-B",
-    "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-iq4nl-down-prefetch-v2/build",
-    "-G",
-    "Ninja",
-    "-DCMAKE_BUILD_TYPE=Release",
-    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-    "-DCMAKE_C_COMPILER=/opt/intel/oneapi/compiler/2026.2/bin/icx",
-    "-DCMAKE_CXX_COMPILER=/opt/intel/oneapi/compiler/2026.2/bin/icpx",
-    "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-t",
-    "-DGGML_CCACHE=OFF",
-    "-DSTRATA_GGML_DIR=/home/yayoi/ghq/github.com/ggml-org/llama.cpp/.worktree/dep-ggml-3cf-xe-e32-20261011",
-    "-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=OFF",
-    "-DSTRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST:BOOL=ON"
-  ],
-  "build": [
-    "/usr/bin/cmake",
-    "--build",
-    "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-iq4nl-down-prefetch-v2/build",
-    "--target",
-    "cpu_roofline",
-    "--parallel",
-    "4"
-  ],
-  "budgets": {
-    "build_wall": 300,
-    "run_wall": 45,
-    "run_cpu": 180,
-    "build_rss": 8589934592,
-    "run_rss": 2147483648,
-    "text": 4194304,
-    "file": 67108864,
-    "total": 402653184
-  },
   "processes": [
     {
       "round": 0,
       "mode": "quiet-blocks",
-      "cores": 4,
-      "placement": {
-        "kind": "replay_placement",
-        "host_cpu": 0,
-        "workers": [
-          1,
-          2,
-          3,
-          4
-        ],
-        "caller_computes": false
-      },
-      "contender": {
-        "kind": "contender",
-        "arm": "quiet",
-        "cpu": -1,
-        "span_bytes": 0,
-        "passes": 0,
-        "wall_s": 0,
-        "thread_cpu_s": 0
-      },
       "down_prefetch": {
         "kind": "decode_down_prefetch",
         "off": 0,
         "blocks": 2400,
         "lines": 0
       },
-      "owner": {
-        "pid": 3849961,
-        "direct_identity": {
-          "pid": 3849961,
-          "state": "R",
-          "ppid": 3849831,
-          "pgid": 3849961,
-          "sid": 3849961,
-          "start_ticks": 440030479,
-          "rss_bytes": 425984
-        },
-        "exit_code": 0,
-        "elapsed_seconds": 2.8533845646306872,
-        "observation_complete": true,
-        "direct_child_reaped": true,
-        "session_empty": true,
-        "session_anchored": true,
-        "errors": [],
-        "cleanup": [],
-        "peak_session_rss_bytes": 387014656
-      }
-    },
-    {
-      "round": 0,
-      "mode": "quiet-lines",
-      "cores": 4,
-      "placement": {
-        "kind": "replay_placement",
-        "host_cpu": 0,
-        "workers": [
-          1,
-          2,
-          3,
-          4
-        ],
-        "caller_computes": false
-      },
       "contender": {
-        "kind": "contender",
         "arm": "quiet",
         "cpu": -1,
         "span_bytes": 0,
         "passes": 0,
         "wall_s": 0,
         "thread_cpu_s": 0
-      },
+      }
+    },
+    {
+      "round": 0,
+      "mode": "quiet-lines",
       "down_prefetch": {
         "kind": "decode_down_prefetch",
         "off": 0,
         "blocks": 0,
         "lines": 2400
       },
-      "owner": {
-        "pid": 3850052,
-        "direct_identity": {
-          "pid": 3850052,
-          "state": "R",
-          "ppid": 3849831,
-          "pgid": 3850052,
-          "sid": 3850052,
-          "start_ticks": 440030772,
-          "rss_bytes": 446464
-        },
-        "exit_code": 0,
-        "elapsed_seconds": 2.9715566532686353,
-        "observation_complete": true,
-        "direct_child_reaped": true,
-        "session_empty": true,
-        "session_anchored": true,
-        "errors": [],
-        "cleanup": [],
-        "peak_session_rss_bytes": 387170304
-      }
-    },
-    {
-      "round": 0,
-      "mode": "quiet-off",
-      "cores": 4,
-      "placement": {
-        "kind": "replay_placement",
-        "host_cpu": 0,
-        "workers": [
-          1,
-          2,
-          3,
-          4
-        ],
-        "caller_computes": false
-      },
       "contender": {
-        "kind": "contender",
         "arm": "quiet",
         "cpu": -1,
         "span_bytes": 0,
         "passes": 0,
         "wall_s": 0,
         "thread_cpu_s": 0
-      },
+      }
+    },
+    {
+      "round": 0,
+      "mode": "quiet-off",
       "down_prefetch": {
         "kind": "decode_down_prefetch",
         "off": 2400,
         "blocks": 0,
         "lines": 0
       },
-      "owner": {
-        "pid": 3850159,
-        "direct_identity": {
-          "pid": 3850159,
-          "state": "R",
-          "ppid": 3849831,
-          "pgid": 3850159,
-          "sid": 3850159,
-          "start_ticks": 440031078,
-          "rss_bytes": 315392
-        },
-        "exit_code": 0,
-        "elapsed_seconds": 2.9123110212385654,
-        "observation_complete": true,
-        "direct_child_reaped": true,
-        "session_empty": true,
-        "session_anchored": true,
-        "errors": [],
-        "cleanup": [],
-        "peak_session_rss_bytes": 387420160
+      "contender": {
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
       }
     },
     {
       "round": 0,
       "mode": "stream-blocks",
-      "cores": 4,
-      "placement": {
-        "kind": "replay_placement",
-        "host_cpu": 0,
-        "workers": [
-          1,
-          2,
-          3,
-          4
-        ],
-        "caller_computes": false
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 2400,
+        "lines": 0
       },
       "contender": {
-        "kind": "contender",
         "arm": "stream",
         "cpu": 5,
         "span_bytes": 134217728,
         "passes": 311,
         "wall_s": 2.050129074,
         "thread_cpu_s": 2.047077
-      },
-      "down_prefetch": {
-        "kind": "decode_down_prefetch",
-        "off": 0,
-        "blocks": 2400,
-        "lines": 0
-      },
-      "owner": {
-        "pid": 3850258,
-        "direct_identity": {
-          "pid": 3850258,
-          "state": "R",
-          "ppid": 3849831,
-          "pgid": 3850258,
-          "sid": 3850258,
-          "start_ticks": 440031381,
-          "rss_bytes": 315392
-        },
-        "exit_code": 0,
-        "elapsed_seconds": 3.2478338656947017,
-        "observation_complete": true,
-        "direct_child_reaped": true,
-        "session_empty": true,
-        "session_anchored": true,
-        "errors": [],
-        "cleanup": [],
-        "peak_session_rss_bytes": 521551872
       }
     },
     {
       "round": 0,
       "mode": "stream-lines",
-      "cores": 4,
-      "placement": {
-        "kind": "replay_placement",
-        "host_cpu": 0,
-        "workers": [
-          1,
-          2,
-          3,
-          4
-        ],
-        "caller_computes": false
-      },
-      "contender": {
-        "kind": "contender",
-        "arm": "stream",
-        "cpu": 5,
-        "span_bytes": 134217728,
-        "passes": 309,
-        "wall_s": 2.130907793,
-        "thread_cpu_s": 2.126581
-      },
       "down_prefetch": {
         "kind": "decode_down_prefetch",
         "off": 0,
         "blocks": 0,
         "lines": 2400
       },
-      "owner": {
-        "pid": 3850537,
-        "direct_identity": {
-          "pid": 3850537,
-          "state": "R",
-          "ppid": 3849831,
-          "pgid": 3850537,
-          "sid": 3850537,
-          "start_ticks": 440031718,
-          "rss_bytes": 471040
-        },
-        "exit_code": 0,
-        "elapsed_seconds": 3.3121137311682105,
-        "observation_complete": true,
-        "direct_child_reaped": true,
-        "session_empty": true,
-        "session_anchored": true,
-        "errors": [],
-        "cleanup": [],
-        "peak_session_rss_bytes": 521539584
+      "contender": {
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 309,
+        "wall_s": 2.130907793,
+        "thread_cpu_s": 2.126581
       }
     },
     {
       "round": 0,
       "mode": "stream-off",
-      "cores": 4,
-      "placement": {
-        "kind": "replay_placement",
-        "host_cpu": 0,
-        "workers": [
-          1,
-          2,
-          3,
-          4
-        ],
-        "caller_computes": false
-      },
-      "contender": {
-        "kind": "contender",
-        "arm": "stream",
-        "cpu": 5,
-        "span_bytes": 134217728,
-        "passes": 299,
-        "wall_s": 2.095750196,
-        "thread_cpu_s": 2.09316
-      },
       "down_prefetch": {
         "kind": "decode_down_prefetch",
         "off": 2400,
         "blocks": 0,
         "lines": 0
       },
-      "owner": {
-        "pid": 3850653,
-        "direct_identity": {
-          "pid": 3850653,
-          "state": "R",
-          "ppid": 3849831,
-          "pgid": 3850653,
-          "sid": 3850653,
-          "start_ticks": 440032058,
-          "rss_bytes": 479232
-        },
-        "exit_code": 0,
-        "elapsed_seconds": 3.244821809232235,
-        "observation_complete": true,
-        "direct_child_reaped": true,
-        "session_empty": true,
-        "session_anchored": true,
-        "errors": [],
-        "cleanup": [],
-        "peak_session_rss_bytes": 521523200
+      "contender": {
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 299,
+        "wall_s": 2.095750196,
+        "thread_cpu_s": 2.09316
+      }
+    },
+    {
+      "round": 0,
+      "mode": "quiet-blocks",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 12180,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "sample_seconds": [
+        [
+          1.890957366,
+          0.458116004,
+          1.430166976,
+          0.002536663,
+          9.41987,
+          1.885907
+        ],
+        [
+          1.831262517,
+          0.444590304,
+          1.384045109,
+          0.002499313,
+          9.127057,
+          1.825968
+        ],
+        [
+          1.827436898,
+          0.437054433,
+          1.38784524,
+          0.002414446,
+          9.097562,
+          1.8179
+        ],
+        [
+          1.851851938,
+          0.430897819,
+          1.41841871,
+          0.002400581,
+          9.231192,
+          1.843488
+        ],
+        [
+          2.116940591,
+          0.486485148,
+          1.627584798,
+          0.002719491,
+          10.550733,
+          2.096996
+        ]
+      ],
+      "timer": {
+        "query_s": 2.36518e-08,
+        "fastest_pass_s": 0.020658696
+      }
+    },
+    {
+      "round": 0,
+      "mode": "quiet-lines",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 0,
+        "lines": 12180
+      },
+      "contender": {
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "sample_seconds": [
+        [
+          1.945829909,
+          0.44845248,
+          1.494485493,
+          0.002751937,
+          9.704741,
+          1.936078
+        ],
+        [
+          2.153280848,
+          0.517176611,
+          1.632730609,
+          0.003221726,
+          10.644904,
+          2.124246
+        ],
+        [
+          1.951822493,
+          0.472577515,
+          1.476542781,
+          0.002566773,
+          9.705381,
+          1.920003
+        ],
+        [
+          1.872078721,
+          0.454440535,
+          1.415056185,
+          0.002452508,
+          9.324927,
+          1.866261
+        ],
+        [
+          1.890851361,
+          0.461174401,
+          1.427148027,
+          0.002398184,
+          9.414573,
+          1.884244
+        ]
+      ],
+      "timer": {
+        "query_s": 2.31217e-08,
+        "fastest_pass_s": 0.021411466
+      }
+    },
+    {
+      "round": 0,
+      "mode": "quiet-off",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 12180,
+        "blocks": 0,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "sample_seconds": [
+        [
+          1.969911804,
+          0.471341371,
+          1.495811512,
+          0.002627046,
+          9.753267,
+          1.934402
+        ],
+        [
+          1.925083307,
+          0.461590303,
+          1.459036353,
+          0.004314164,
+          9.562885,
+          1.886395
+        ],
+        [
+          1.834707818,
+          0.424503829,
+          1.407671566,
+          0.002403664,
+          9.147877,
+          1.819205
+        ],
+        [
+          1.837948319,
+          0.44462244,
+          1.390749884,
+          0.002443322,
+          9.165736,
+          1.825176
+        ],
+        [
+          1.841644822,
+          0.445973965,
+          1.393048552,
+          0.002490764,
+          9.177077,
+          1.821543
+        ]
+      ],
+      "timer": {
+        "query_s": 2.29935e-08,
+        "fastest_pass_s": 0.020767377
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-blocks",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 12180,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1568,
+        "wall_s": 11.199891201,
+        "thread_cpu_s": 11.128728
+      },
+      "sample_seconds": [
+        [
+          2.085217676,
+          0.588389942,
+          1.49357343,
+          0.003091267,
+          12.43556,
+          2.076262
+        ],
+        [
+          2.574438024,
+          0.751247047,
+          1.817971833,
+          0.004985957,
+          14.928467,
+          2.510553
+        ],
+        [
+          2.106119035,
+          0.598448789,
+          1.504286641,
+          0.003212107,
+          12.539763,
+          2.085872
+        ],
+        [
+          2.106715688,
+          0.597747065,
+          1.505532363,
+          0.003266717,
+          12.539024,
+          2.100704
+        ],
+        [
+          2.12897836,
+          0.628309657,
+          1.497334239,
+          0.003156949,
+          12.662033,
+          2.119584
+        ]
+      ],
+      "timer": {
+        "query_s": 2.07342e-08,
+        "fastest_pass_s": 0.029980328
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-lines",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 0,
+        "lines": 12180
+      },
+      "contender": {
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1569,
+        "wall_s": 10.937078607,
+        "thread_cpu_s": 10.910704
+      },
+      "sample_seconds": [
+        [
+          2.079833542,
+          0.584129218,
+          1.492501343,
+          0.003039121,
+          12.408226,
+          2.074312
+        ],
+        [
+          2.302217613,
+          0.640740191,
+          1.655484975,
+          0.005804265,
+          13.678933,
+          2.282299
+        ],
+        [
+          2.113563972,
+          0.605894898,
+          1.504310414,
+          0.003194047,
+          12.596821,
+          2.105858
+        ],
+        [
+          2.110836593,
+          0.60571981,
+          1.501802266,
+          0.003141863,
+          12.592189,
+          2.105495
+        ],
+        [
+          2.138864802,
+          0.607629071,
+          1.52760915,
+          0.003445413,
+          12.758302,
+          2.133155
+        ]
+      ],
+      "timer": {
+        "query_s": 2.12852e-08,
+        "fastest_pass_s": 0.028535864
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-off",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 12180,
+        "blocks": 0,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1549,
+        "wall_s": 10.950147522,
+        "thread_cpu_s": 10.925527
+      },
+      "sample_seconds": [
+        [
+          2.124957746,
+          0.602131727,
+          1.519330267,
+          0.003320912,
+          12.678332,
+          2.121892
+        ],
+        [
+          2.13951305,
+          0.607943668,
+          1.527926964,
+          0.003456246,
+          12.76614,
+          2.132501
+        ],
+        [
+          2.24267642,
+          0.631383278,
+          1.607356898,
+          0.003750535,
+          13.284315,
+          2.231096
+        ],
+        [
+          2.132708321,
+          0.612628146,
+          1.516652582,
+          0.003255885,
+          12.725354,
+          2.126655
+        ],
+        [
+          2.141187783,
+          0.602104868,
+          1.535661422,
+          0.003247148,
+          12.778309,
+          2.134132
+        ]
+      ],
+      "timer": {
+        "query_s": 2.12121e-08,
+        "fastest_pass_s": 0.026142777
+      }
+    },
+    {
+      "round": 1,
+      "mode": "stream-lines",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 0,
+        "lines": 12180
+      },
+      "contender": {
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1531,
+        "wall_s": 10.723801397,
+        "thread_cpu_s": 10.636114
+      },
+      "sample_seconds": [
+        [
+          2.12280461,
+          0.614548057,
+          1.504677556,
+          0.003397742,
+          12.652338,
+          2.081145
+        ],
+        [
+          2.125390194,
+          0.620064199,
+          1.501907359,
+          0.003249645,
+          12.642591,
+          2.111764
+        ],
+        [
+          2.085373051,
+          0.593362523,
+          1.488633488,
+          0.003206943,
+          12.445189,
+          2.075819
+        ],
+        [
+          2.119834974,
+          0.597484638,
+          1.51864487,
+          0.003510401,
+          12.630379,
+          2.079305
+        ],
+        [
+          2.10905963,
+          0.626976383,
+          1.478508427,
+          0.003383822,
+          12.44722,
+          1.96072
+        ]
+      ],
+      "timer": {
+        "query_s": 2.13313e-08,
+        "fastest_pass_s": 0.02273293
+      }
+    },
+    {
+      "round": 1,
+      "mode": "stream-off",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 12180,
+        "blocks": 0,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1515,
+        "wall_s": 10.838571678,
+        "thread_cpu_s": 10.635321
+      },
+      "sample_seconds": [
+        [
+          2.380659772,
+          0.652639399,
+          1.719761587,
+          0.008054278,
+          13.952483,
+          2.313649
+        ],
+        [
+          2.097467779,
+          0.596966489,
+          1.497150783,
+          0.00317838,
+          12.487368,
+          2.088054
+        ],
+        [
+          2.096068936,
+          0.594621721,
+          1.498065305,
+          0.003204462,
+          12.515192,
+          2.086006
+        ],
+        [
+          2.062803668,
+          0.582153354,
+          1.477320867,
+          0.003160894,
+          12.310778,
+          2.049752
+        ],
+        [
+          2.009479379,
+          0.567924275,
+          1.438497712,
+          0.002885584,
+          11.999533,
+          1.985068
+        ]
+      ],
+      "timer": {
+        "query_s": 2.10959e-08,
+        "fastest_pass_s": 0.032072286
+      }
+    },
+    {
+      "round": 1,
+      "mode": "stream-blocks",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 12180,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1546,
+        "wall_s": 10.610823079,
+        "thread_cpu_s": 10.572174
+      },
+      "sample_seconds": [
+        [
+          2.102745408,
+          0.600342529,
+          1.498800078,
+          0.00341561,
+          12.533503,
+          2.063102
+        ],
+        [
+          2.05893135,
+          0.589143428,
+          1.466183427,
+          0.003411654,
+          12.282368,
+          1.997809
+        ],
+        [
+          1.986487679,
+          0.555558757,
+          1.427875449,
+          0.002894262,
+          11.860628,
+          1.927539
+        ],
+        [
+          2.163429645,
+          0.623690133,
+          1.536106475,
+          0.003445704,
+          12.890386,
+          2.084872
+        ],
+        [
+          2.155023882,
+          0.607484939,
+          1.540090502,
+          0.007259853,
+          12.84258,
+          2.070311
+        ]
+      ],
+      "timer": {
+        "query_s": 2.17652e-08,
+        "fastest_pass_s": 0.022777931
+      }
+    },
+    {
+      "round": 1,
+      "mode": "quiet-lines",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 0,
+        "lines": 12180
+      },
+      "contender": {
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "sample_seconds": [
+        [
+          1.776633643,
+          0.416159678,
+          1.357993406,
+          0.002351778,
+          8.861059,
+          1.768878
+        ],
+        [
+          1.866978938,
+          0.451214872,
+          1.413165786,
+          0.002467948,
+          9.312815,
+          1.860203
+        ],
+        [
+          1.954024885,
+          0.468047983,
+          1.483159505,
+          0.002671503,
+          9.737706,
+          1.945523
+        ],
+        [
+          1.898690202,
+          0.461824122,
+          1.434183454,
+          0.002537872,
+          9.456563,
+          1.882563
+        ],
+        [
+          1.822809153,
+          0.42001659,
+          1.400412751,
+          0.00225693,
+          9.072607,
+          1.807039
+        ]
+      ],
+      "timer": {
+        "query_s": 2.12111e-08,
+        "fastest_pass_s": 0.020975472
+      }
+    },
+    {
+      "round": 1,
+      "mode": "quiet-off",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 12180,
+        "blocks": 0,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "sample_seconds": [
+        [
+          1.835958156,
+          0.441060694,
+          1.392340626,
+          0.002416435,
+          9.147507,
+          1.824746
+        ],
+        [
+          1.925506095,
+          0.457537664,
+          1.46524392,
+          0.002582152,
+          9.581504,
+          1.912215
+        ],
+        [
+          1.795100063,
+          0.414835279,
+          1.37779192,
+          0.002337722,
+          8.941172,
+          1.783736
+        ],
+        [
+          1.858550343,
+          0.450367805,
+          1.405458208,
+          0.002582544,
+          9.259233,
+          1.843459
+        ],
+        [
+          1.858682785,
+          0.454142411,
+          1.401682131,
+          0.002705578,
+          9.271167,
+          1.844422
+        ]
+      ],
+      "timer": {
+        "query_s": 2.14506e-08,
+        "fastest_pass_s": 0.021115424
+      }
+    },
+    {
+      "round": 1,
+      "mode": "quiet-blocks",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 12180,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "sample_seconds": [
+        [
+          1.835607469,
+          0.445172425,
+          1.38782009,
+          0.00247945,
+          9.139359,
+          1.828351
+        ],
+        [
+          1.859589619,
+          0.452604637,
+          1.404146682,
+          0.002695478,
+          9.262372,
+          1.847957
+        ],
+        [
+          1.86420465,
+          0.452248146,
+          1.409304838,
+          0.002512857,
+          9.282946,
+          1.849266
+        ],
+        [
+          1.816540142,
+          0.426230297,
+          1.387884089,
+          0.002296308,
+          9.039345,
+          1.801669
+        ],
+        [
+          1.840260187,
+          0.447427699,
+          1.390191526,
+          0.002503788,
+          9.177946,
+          1.830538
+        ]
+      ],
+      "timer": {
+        "query_s": 2.10337e-08,
+        "fastest_pass_s": 0.020878595
+      }
+    },
+    {
+      "round": 2,
+      "mode": "quiet-off",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 12180,
+        "blocks": 0,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "sample_seconds": [
+        [
+          1.77094588,
+          0.40592738,
+          1.36262861,
+          0.002270457,
+          8.800991,
+          1.734132
+        ],
+        [
+          1.901447614,
+          0.472550743,
+          1.426279308,
+          0.002487368,
+          9.420113,
+          1.851454
+        ],
+        [
+          1.88994258,
+          0.456736381,
+          1.429449779,
+          0.003624394,
+          9.367621,
+          1.857056
+        ],
+        [
+          1.872110394,
+          0.449398953,
+          1.420008136,
+          0.002563579,
+          9.327109,
+          1.855261
+        ],
+        [
+          1.747045471,
+          0.403605592,
+          1.340918444,
+          0.002406565,
+          8.702704,
+          1.741862
+        ]
+      ],
+      "timer": {
+        "query_s": 2.12521e-08,
+        "fastest_pass_s": 0.020614645
+      }
+    },
+    {
+      "round": 2,
+      "mode": "quiet-blocks",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 12180,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "sample_seconds": [
+        [
+          1.835142492,
+          0.447338117,
+          1.385184328,
+          0.002491769,
+          9.153602,
+          1.831347
+        ],
+        [
+          1.85071355,
+          0.44175148,
+          1.406326391,
+          0.002506479,
+          9.225281,
+          1.843394
+        ],
+        [
+          1.86865202,
+          0.451837202,
+          1.414165832,
+          0.002512705,
+          9.284281,
+          1.845675
+        ],
+        [
+          1.828134793,
+          0.446069712,
+          1.379347277,
+          0.002586997,
+          9.103056,
+          1.821185
+        ],
+        [
+          1.83361022,
+          0.441360237,
+          1.389654357,
+          0.002465938,
+          9.135414,
+          1.826716
+        ]
+      ],
+      "timer": {
+        "query_s": 2.1151e-08,
+        "fastest_pass_s": 0.021869885
+      }
+    },
+    {
+      "round": 2,
+      "mode": "quiet-lines",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 0,
+        "lines": 12180
+      },
+      "contender": {
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "sample_seconds": [
+        [
+          1.837628745,
+          0.451267117,
+          1.383777521,
+          0.002454613,
+          9.166925,
+          1.833339
+        ],
+        [
+          1.79123922,
+          0.43595411,
+          1.352755402,
+          0.002402934,
+          8.921218,
+          1.777322
+        ],
+        [
+          1.816037999,
+          0.428907734,
+          1.384698113,
+          0.002309692,
+          9.057976,
+          1.809668
+        ],
+        [
+          1.858494691,
+          0.451111614,
+          1.404808104,
+          0.002452793,
+          9.265152,
+          1.854544
+        ],
+        [
+          1.856943214,
+          0.458649192,
+          1.395731888,
+          0.002436406,
+          9.254633,
+          1.849473
+        ]
+      ],
+      "timer": {
+        "query_s": 2.11309e-08,
+        "fastest_pass_s": 0.021071485
+      }
+    },
+    {
+      "round": 2,
+      "mode": "stream-off",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 12180,
+        "blocks": 0,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1566,
+        "wall_s": 11.054697971,
+        "thread_cpu_s": 11.015636
+      },
+      "sample_seconds": [
+        [
+          2.305069054,
+          0.63365912,
+          1.66757794,
+          0.003655281,
+          13.570878,
+          2.282767
+        ],
+        [
+          2.152071374,
+          0.607038714,
+          1.541534672,
+          0.003335004,
+          12.840897,
+          2.147083
+        ],
+        [
+          2.158508489,
+          0.616439244,
+          1.538394164,
+          0.003494165,
+          12.878965,
+          2.153375
+        ],
+        [
+          2.108648093,
+          0.603725457,
+          1.501196451,
+          0.003557675,
+          12.58261,
+          2.101695
+        ],
+        [
+          2.172175614,
+          0.62346421,
+          1.545057604,
+          0.003480425,
+          12.921697,
+          2.167389
+        ]
+      ],
+      "timer": {
+        "query_s": 2.14876e-08,
+        "fastest_pass_s": 0.02283281
+      }
+    },
+    {
+      "round": 2,
+      "mode": "stream-blocks",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 12180,
+        "lines": 0
+      },
+      "contender": {
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1582,
+        "wall_s": 11.004895487,
+        "thread_cpu_s": 10.914525
+      },
+      "sample_seconds": [
+        [
+          2.249594046,
+          0.639524239,
+          1.606377557,
+          0.003515937,
+          13.266004,
+          2.232167
+        ],
+        [
+          2.194251837,
+          0.616065451,
+          1.574749922,
+          0.003257433,
+          13.075261,
+          2.182267
+        ],
+        [
+          2.109878134,
+          0.601184905,
+          1.505329244,
+          0.003201185,
+          12.528912,
+          2.105386
+        ],
+        [
+          2.1394572,
+          0.604402923,
+          1.531393874,
+          0.003476349,
+          12.756588,
+          2.134538
+        ],
+        [
+          2.165624901,
+          0.614983106,
+          1.547045936,
+          0.003418505,
+          12.852864,
+          2.148503
+        ]
+      ],
+      "timer": {
+        "query_s": 2.18954e-08,
+        "fastest_pass_s": 0.023276966
+      }
+    },
+    {
+      "round": 2,
+      "mode": "stream-lines",
+      "down_prefetch": {
+        "kind": "decode_down_prefetch",
+        "off": 0,
+        "blocks": 0,
+        "lines": 12180
+      },
+      "contender": {
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 1643,
+        "wall_s": 11.202001637,
+        "thread_cpu_s": 11.188367
+      },
+      "sample_seconds": [
+        [
+          2.090131393,
+          0.585727583,
+          1.501058802,
+          0.003144163,
+          12.480653,
+          2.055608
+        ],
+        [
+          2.319902354,
+          0.645004744,
+          1.671200663,
+          0.003512923,
+          13.730028,
+          2.240347
+        ],
+        [
+          2.226230276,
+          0.606030468,
+          1.616658447,
+          0.003368722,
+          13.152726,
+          2.215577
+        ],
+        [
+          2.18179763,
+          0.616278006,
+          1.562037621,
+          0.003312972,
+          12.960382,
+          2.136122
+        ],
+        [
+          2.17815145,
+          0.623579773,
+          1.551175209,
+          0.00320998,
+          12.979855,
+          2.168462
+        ]
+      ],
+      "timer": {
+        "query_s": 2.25716e-08,
+        "fastest_pass_s": 0.031048744
       }
     }
-  ],
-  "active": false,
-  "ownership_closed": true,
-  "gpu_executed": false,
-  "down_prefetch_variants": {
-    "environment": "STRATA_CPU_IQ4NL_DECODE_PREFETCH",
-    "values": {
-      "blocks": "bounded-blocks",
-      "lines": "bounded-lines",
-      "off": "off"
-    },
-    "evidence": "363171cc17519b9782dd7a066a866064ae170bf4",
-    "failed_preflight": "0fa7f9760f882dfd09739b78687a09bb3ec5cb9d"
-  },
-  "build_evidence": {
-    "compiler_inputs": {
-      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-iq4nl-down-prefetch-v2/compiler-inputs.json",
-      "sha256": "039505d41a0832b6b9e11ffb10cb3398ea1e66acae1e1e52cf4cdd6b96dd3033",
-      "files": 635,
-      "uncovered": 0
-    },
-    "compile_database_sha256": "a0544c28175c408cb167b054410e2f9017a3e480ce680d2a42c2654d305b644a",
-    "external_link_inputs": {
-      "/usr/lib/x86_64-linux-gnu/Scrt1.o": "9438d15c4bac893a0e3aad2c2c86ccbceb59d5872bd07101949f237ee1c92a8b",
-      "/usr/lib/x86_64-linux-gnu/crti.o": "077ccb6c68db1794da3ee262c4a16a3c6f8e902845dd0829110ad4b7065e5aa3",
-      "/usr/lib/gcc/x86_64-linux-gnu/13/crtbeginS.o": "667ff5f1edc931d44d1f2bb44d313907aa274bcc207c0beff71a398335f0d29f",
-      "/opt/intel/oneapi/compiler/2026.2/lib/libimf.a": "30ad5764c3a5158dd6aeeef0bf65071f6a7bdc938fe6211a788c08dcd1c7069d",
-      "/usr/lib/x86_64-linux-gnu/libm.so": "55de4a3e12e17c3e2b18eb95ee21b3f46a8893ea6cab68c0a1c3a5caaf32e6cf",
-      "/usr/lib/x86_64-linux-gnu/libm.so.6": "fce00b6f25f459cf4ae0b7fae4257909a1a8a86f9149e7c029a5d617baf1ccd0",
-      "/usr/lib/x86_64-linux-gnu/libmvec.so.1": "57329ee0018b8fd8f8e51af5f87c723b6ecdf04679f4493134beab0f45d58ec5",
-      "/opt/intel/oneapi/compiler/2026.2/lib/libsvml.a": "37843fd2b9c0208cb32982e6a7d379bba55f3155f63409b6441eba4b17ec2c09",
-      "/opt/intel/oneapi/compiler/2026.2/lib/libirng.a": "12e2b569987ffc7a4e06aa7c78b54e61d8cbdbbfd1a0da4ec27ba15973967302",
-      "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": "1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11",
-      "/usr/lib/gcc/x86_64-linux-gnu/13/libgcc_s.so": "69a56a9993b7729b29b274e65016031c81f2397f176ed5ad44d59bd50425e0bd",
-      "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb",
-      "/usr/lib/gcc/x86_64-linux-gnu/13/libgcc.a": "d9376c55f97863a4e5fbb6c6beca2591b319bf786f3a7ca56da8964c5662171f",
-      "/opt/intel/oneapi/compiler/2026.2/lib/libirc.a": "ae97435c0d22c761e0b88a3fb85c1a1e61c829e43aa13a336cb0fea72fd445cd",
-      "/usr/lib/x86_64-linux-gnu/libdl.a": "f0a17a43c74d2fe5474fa2fd29c8f14799e777d7d75a2cc4d11c20a6e7b161c5",
-      "/usr/lib/x86_64-linux-gnu/libc.so": "fe2a4ce2930fc6b3966aa987fae808375446c8d3823b8c21792e991aad9c75df",
-      "/usr/lib/x86_64-linux-gnu/libc.so.6": "3a15d66867d83762c7f2f1e37359cb8f6c5743edb369c65285cb0b1c4f7498bf",
-      "/usr/lib/x86_64-linux-gnu/libc_nonshared.a": "3341391290ddd596521a61152b4e2612f4625cc85f737d875b918f6cfb2b2786",
-      "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c20a2dc8917c755f02b94049356320fe1f62ac7d9f8994731f807d9df39302da",
-      "/opt/intel/oneapi/compiler/2026.2/lib/libirc_s.a": "83733db4362b8a11d7886d64bf7d5e85be63490afbe00d6911a4a8289345e3e1",
-      "/usr/lib/gcc/x86_64-linux-gnu/13/crtendS.o": "9c8b2caad195193301ef072895dc89bea1d23371d4c19accd821debe27773063",
-      "/usr/lib/x86_64-linux-gnu/crtn.o": "a2266079f95b84ccc2162ebbf279bcd78858a748aa1882e0bdb912316c76a58f"
-    },
-    "owned_link_products": 4
-  },
-  "binary": {
-    "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-iq4nl-down-prefetch-v2/build/cpu_roofline",
-    "bytes": 3603176,
-    "sha256": "abb7dd8364997a6de093c18d24b3d662a50fedba3bae3d432b192e2feee08c71"
-  },
-  "runtime_inputs": {
-    "/usr/lib/x86_64-linux-gnu/libm.so.6": "fce00b6f25f459cf4ae0b7fae4257909a1a8a86f9149e7c029a5d617baf1ccd0",
-    "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": "1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11",
-    "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb",
-    "/usr/lib/x86_64-linux-gnu/libc.so.6": "3a15d66867d83762c7f2f1e37359cb8f6c5743edb369c65285cb0b1c4f7498bf",
-    "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c20a2dc8917c755f02b94049356320fe1f62ac7d9f8994731f807d9df39302da"
-  },
-  "project_inputs": {
-    "files": 213,
-    "aggregate_sha256": "2dcc145019e0afc583ea07b3436c693af50d4d8dd7c4a8d0bf216bd6f2bc264d"
-  },
-  "ggml_inputs": {
-    "files": 1376,
-    "aggregate_sha256": "42a9bbef65afb765d411387d418035051e24e5379daa12034fa116981b671a43"
-  }
+  ]
 }
