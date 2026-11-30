@@ -11955,6 +11955,14 @@ campaign recovers those historical controller bytes and the exact native
 projection from Git. It separately verifies the live compiled inputs,
 runtime, measured executable and pinned current measurement sources.
 The new campaign retains the same workloads and performance decision rules.
+The stopped `dflash2-seeded-qsa-127k-continuation-{control,aot}-v1`
+directories have no remaining consumers. Retired both under the measurement
+lock after matching the closed control and unlaunched AOT records to Git.
+The control inventory covers 81 files and 15,282,006 bytes and hashes to
+`91c764a744ed98d07ab0e0f168bc0f59559074309744574ae822aba17a4ea070`.
+The AOT inventory covers 11 files and 146,012 bytes and hashes to
+`a01ac77187c1554b7f8e6ae671e16422d55dace7442c8f775eb8d19c1c582314`.
+Both digests cover relative paths, sizes and file hashes.
 
 The raw `dflash2-seeded-qsa-127k-v1/{host,0,1,2,3,4,5}` captures have
 no remaining consumer. Retired them under the measurement lock after
