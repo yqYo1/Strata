@@ -972,6 +972,14 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     using namespace strata::kernels;
 #ifdef STRATA_ENABLE_SYCL
     auto& graph_window = window_graphs_.at(input, T);
+    // This trial targets the resident graph of DFlash2's unsplit T=4 decode.
+    // The setting is read at capture; replay uses the selected graph unchanged.
+    const char* resident_gate_mode = std::getenv("STRATA_SYCL_DFLASH2_RESIDENT_GATE_GRID");
+    const bool bounded_resident_gate = resident_gate_mode && std::strcmp(resident_gate_mode, "2") == 0;
+    const bool audit_resident_gate = input == VerifyInput::decode && T == 4 && groups_[T] == 1 &&
+        !tap_req_.empty() && resident_gate_mode &&
+        (bounded_resident_gate || std::strcmp(resident_gate_mode, "0") == 0);
+    int resident_gate_eligible = 0, resident_gate_bounded = 0;
     graph_window.kv_scalar_calls = graph_window.kv_coalesced_calls = 0;
     graph_window.qsa_reference_calls = graph_window.qsa_grid_calls = 0;
     const bool qsa_score_grid = decode_verify_qsa_score_grid(decode_qsa_score_grid_, input, T, max_blocks_);
@@ -1439,7 +1447,8 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     };
 
     auto project_group = [&](int64_t l, int grp, const unsigned long long* gp,
-                             const int32_t* gs, const int32_t* gn, int64_t gy = 0) {
+                             const int32_t* gs, const int32_t* gn, int64_t gy = 0,
+                             [[maybe_unused]] bool resident_graph = false) {
         const int tb = tb_[grp], n = te_[grp] - tb;
         const int64_t cap = (int64_t) n * K, capx = (int64_t) max_t_ * K;
         const int32_t* pl = plan_ + (size_t) grp * (size_t) (plan_i32_ + 16);
@@ -1450,6 +1459,18 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
         if (lay.native) {
             const auto& f = lay.fmt[(size_t) l];
             const NativeExpertLayout L = native_expert_layout(f.gu_type, f.d_type, f.n_embd, f.n_ff);
+#ifdef STRATA_ENABLE_SYCL
+            if (resident_graph && audit_resident_gate && n == 4 && cap == 40 &&
+                L.gu_type == 22 && L.d_type == 20 && L.n_embd == 2560 && L.n_ff == 640) {
+                ++resident_gate_eligible;
+                if (bounded_resident_gate) {
+                    native_expert_grouped_decode_resident_gate_grid(L, gp, gs, gn, p_dst, p_tok, cap, cap,
+                        nat_xq_ + (size_t) tb * (N / 32) * 36, hit_scratch_, hit_out, cs, 2);
+                    ++resident_gate_bounded;
+                    return;
+                }
+            }
+#endif
             native_expert_grouped(L, gp, gs, gn, p_dst, p_tok, cap, cap,
                                   nat_xq_ + (size_t) tb * (N / 32) * 36, hit_scratch_, hit_out, cs, gy);
         } else {
@@ -1584,7 +1605,7 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
                 copy_i32_from_mapped(pl, m_plan_ + (size_t) grp * (size_t) plan_i32_, plan_i32_, cs);
                 const int64_t capx = (int64_t) max_t_ * K;
                 const int64_t ptr_off = ((4 + (capx + 1) + 2 * capx) + 1) & ~1ll;
-                project_group(l, grp, (const unsigned long long*) (pl + ptr_off), pl + 4, pl);
+                project_group(l, grp, (const unsigned long long*) (pl + ptr_off), pl + 4, pl, 0, true);
                 if (!end_segment(T, err, input, SegmentKind::resident)) return false;
                 if (early_pcie_) {
                     if (begin_verify_capture(cs, T) != cudaSuccess) {
@@ -1695,6 +1716,9 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     }
     stamp(g.n_layers, 1, 0);
 #ifdef STRATA_ENABLE_SYCL
+    if (audit_resident_gate)
+        std::fprintf(stderr, "strata verify DFLASH2_RESIDENT_GATE_GRID: width=4 eligible=%d bounded=%d\n",
+                     resident_gate_eligible, resident_gate_bounded);
     if (input == VerifyInput::decode && T == 4 && std::getenv("STRATA_TRACE"))
         std::fprintf(stderr, "strata verify decode MoE combine: T=4 fused=%lld layers=%lld\n",
                      static_cast<long long>(decode_combine ? le_ - lb_ : 0),
