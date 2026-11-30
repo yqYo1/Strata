@@ -11874,6 +11874,14 @@ process closes normally with no fresh Xe faults. Keep this independent
 sample and finish the remaining comparisons before deciding repeatability
 or qualifying the candidate.
 
+The reverse JIT arm closes cleanly at 965.2 tok/s first and 1,030.4 tok/s
+subsequently, with matching route and generation work. The corresponding
+AOT arm saves 4.890 s of first prefill and 4.882 s of first client TTFT.
+Warm-up end to first output saves 4.927 s and total launch to first output
+saves 5.258 s in this pair. Subsequent prefill saves 0.543 s, reversing
+the small loss in pair one. All four owners to date close with zero fresh
+Xe faults. Complete the last pair to apply the prospective gates.
+
 The closed diagnostic's `dflash2-seeded-qsa-startup-v1/{host,0,1,2,3,4,5}`
 captures were retired under the measurement lock. The next comparison reads the Git
 receipt and the original external donor, with both executable identities
