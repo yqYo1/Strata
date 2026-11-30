@@ -237,17 +237,26 @@ def census(row,native,stdout):
         and (p.suffix=='.a' or '.so' in p.name or str(p.resolve()) in objects)}
     # The pinned CMake rule finalizes the AOT device registration separately
     # and unbundles its host slice. Neither is a compile_commands entry.
-    aot_input=build/'CMakeFiles/strata_vllm_xe2_native16.dir/src/prefill/sycl/vllm_xe2/native16.cpp.o'
-    image,host=build/'strata_vllm_xe2_image.o',build/'strata_vllm_xe2_host.o'
-    require(str(aot_input.resolve()) in objects and image.is_file() and host.is_file(),
-        'fresh AOT producer and both CMake finalization products required')
-    commands=subprocess.check_output(['/usr/bin/ninja','-t','commands','strata_vllm_xe2_image'],
-        cwd=build,text=True,timeout=30).splitlines()
-    finalizers=[line for line in commands if '-fsycl-link' in line and '-unbundle' in line]
-    # TARGET_OBJECTS may spell /dir/./src;preserve the raw recipe hash below.
-    require(len(finalizers)==1 and all(str(p) in finalizers[0].replace('/./','/') for p in (aot_input,image,host)),
-        'actual AOT finalization/unbundle recipe differs')
-    produced.update({str(p.resolve()):sha(p) for p in (image,host)})
+    first_target = 'strata_vllm_xe2_image'
+    finalizations = [(first_target,
+        'CMakeFiles/strata_vllm_xe2_native16.dir/src/prefill/sycl/vllm_xe2/native16.cpp.o',
+        'strata_vllm_xe2_image.o', 'strata_vllm_xe2_host.o')]
+    finalizations.extend(row.get('projection', {}).get('extra_aot_finalizations', ()))
+    aot_recipes = {}
+    for target, producer, image_name, host_name in finalizations:
+        aot_input, image, host = (build / p for p in (producer, image_name, host_name))
+        require(target not in aot_recipes and all(p.resolve().is_relative_to(build) for p in (aot_input, image, host))
+                and str(aot_input.resolve()) in objects and image.is_file() and host.is_file(),
+                'fresh AOT producer and both CMake finalization products required')
+        commands = subprocess.check_output(['/usr/bin/ninja', '-t', 'commands', target],
+                                           cwd=build, text=True, timeout=30).splitlines()
+        finalizers = [line for line in commands if '-fsycl-link' in line and '-unbundle' in line]
+        # TARGET_OBJECTS can spell /dir/./src. Preserve the raw recipe hash.
+        require(len(finalizers) == 1 and all(str(p) in finalizers[0].replace('/./', '/')
+                                             for p in (aot_input, image, host)),
+                'actual AOT finalization/unbundle recipe differs')
+        aot_recipes[target] = original.fingerprint(finalizers[0])
+        produced.update({str(p.resolve()): sha(p) for p in (image, host)})
     links={};temporary=set()
     for line in stdout.read_text().splitlines():
         value=line.strip()
@@ -266,14 +275,17 @@ def census(row,native,stdout):
         elif str(p) in allowed:require(allowed[str(p)]==h,'external link input changed');links[str(p)]=h
         else:raise RuntimeError('unfrozen link input: '+str(p))
     require(len(links)>8,'actual external link closure missing')
-    return dict(compiled=compiled,generated=generated,links=links,objects=objects,produced=produced,
+    result = dict(compiled=compiled,generated=generated,links=links,objects=objects,produced=produced,
         Gemm_includers=classes,class_definition_includers=class_headers,
-        AOT_finalization_recipe_sha256=original.fingerprint(finalizers[0]),
+        AOT_finalization_recipe_sha256=aot_recipes.pop(first_target),
         temporary_generated_link_objects=len(temporary),
         temporary_generated_link_paths_sha256=original.fingerprint(sorted(temporary)),
         temporary_link_scope='Missing ld-trace objects must be .o outputs inside this owned compiler TMPDIR;no missing external file is accepted. Temporary object bytes are not retained.',
         translation_units=len({x['file'] for x in selected}),fresh_objects=len(selected),
         partial_archive_reuse=False,uncovered=0)
+    if aot_recipes:
+        result['additional_AOT_finalizations'] = aot_recipes
+    return result
 
 
 def execute(stage):

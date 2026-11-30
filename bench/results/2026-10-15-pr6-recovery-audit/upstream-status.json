@@ -1,26 +1,27 @@
 {
   "schema": "strata-upstream-status-v3",
-  "queried_utc": "2026-11-28T01:07:37+00:00",
+  "queried_utc": "2026-11-30T00:57:46+00:00",
   "sole_upstream": "Niko1221/Strata",
   "skill": ".claude/skills/strata-upstream-sync/SKILL.md",
   "previous_observation": {
-    "queried_utc": "2026-11-26T01:07:19+00:00",
-    "observed_sha": "c234774038d1c9249cb33637d27b895d47b39786",
-    "status_commit": "47acf501c401a4836d369a37a68fc4c6efb9f826"
+    "queried_utc": "2026-11-28T01:07:37+00:00",
+    "observed_sha": "4560d03793482ef367294cfbd86a4df8d5679e72",
+    "status_commit": "9d0416dd9b6f2bb055721c8cbc80d3d807629b7b"
   },
-  "observed_sha": "4560d03793482ef367294cfbd86a4df8d5679e72",
+  "observed_sha": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
   "changed_since_previous_observation": true,
   "source_fetched": true,
-  "fetch_command": "git -c maintenance.auto=false fetch --no-tags origin refs/heads/main:refs/remotes/origin/main refs/tags/v0.2.23:refs/tags/v0.2.23",
+  "fetch_command": "git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main",
   "remote_check": {
-    "command": "git ls-remote --symref origin HEAD refs/heads/main refs/tags/v0.2.22 refs/tags/v0.2.22^{} refs/tags/v0.2.23 refs/tags/v0.2.23^{}",
-    "observed_sha": "4560d03793482ef367294cfbd86a4df8d5679e72",
+    "command": "git ls-remote --symref origin HEAD refs/heads/main 'refs/tags/v*'",
+    "observed_sha": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
     "matches_fetched_origin_main": true,
-    "checked_utc": "2026-11-28T01:07:37+00:00",
+    "checked_utc": "2026-11-30T00:57:46+00:00",
     "tag": "v0.2.23",
     "tag_object": "3cc9d598dcf98b7e7efd3cc706d818c97fceb292",
     "peeled_tag_commit": "4560d03793482ef367294cfbd86a4df8d5679e72",
-    "commits_after_release_tag": 0,
+    "commits_after_release_tag": 10,
+    "latest_published_release_confirmed_by": "gh api repos/Niko1221/Strata/releases/latest",
     "previous_release": {
       "tag": "v0.2.22",
       "tag_object": "a6f14f067fc4a2be660284039b33234937cbf555",
@@ -29,32 +30,43 @@
   },
   "new_interval": {
     "start": "146df3c468739147f520ac3816de806f71232571",
-    "target": "4560d03793482ef367294cfbd86a4df8d5679e72",
-    "commits": 3123,
-    "changed_paths": 14186,
+    "target": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
+    "commits": 3133,
+    "changed_paths": 14187,
     "path_count_convention": "git diff --no-renames --name-only; a renamed file contributes both paths.",
-    "describe": "v0.2.23",
+    "describe": "v0.2.23-10-g8db8753d5",
     "source_access": "Fetched origin/main in the independent ghq clone and verified the advertised main and annotated release tag.",
     "integration_state": "fetched_not_imported",
     "whole_function_ledger_complete": false,
     "unmodified_hardware_tuned_performance_complete": false,
     "since_previous_check": {
-      "start": "c234774038d1c9249cb33637d27b895d47b39786",
-      "target": "4560d03793482ef367294cfbd86a4df8d5679e72",
-      "commits": 255,
-      "changed_paths": 329,
+      "start": "4560d03793482ef367294cfbd86a4df8d5679e72",
+      "target": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
+      "commits": 10,
+      "changed_paths": 23,
       "by_top_level_area": {
-        ".github": 3,
-        "AGENTS.md": 1,
-        "README.md": 1,
-        "app": 63,
-        "docs": 26,
-        "engine": 133,
-        "notices": 2,
-        "terminal": 82,
-        "tools": 18
+        "docs": 1,
+        "engine": 21,
+        "terminal": 1
       },
-      "status": "fetched_not_imported"
+      "status": "scoped_review_complete",
+      "decisions": {
+        "inkling_native_scheduling": {
+          "commit": "e473dc980a87f72dc8e1b7b5df69616bebc8a25f",
+          "scope": "Inkling2 multi-slot prefill minimum and timing counters. The backend default is zero and the CUDA backend requests 128. The fork's Qwen server has a separate prefill and admission implementation.",
+          "decision": "Keep the scheduling change outside this fork. Its settings and measurements apply to the Inkling2 serve loop."
+        },
+        "inkling_cuda_inference": {
+          "commits": ["d6d0e90f1", "6cbe48e05", "ca536f2bb", "93e5e3932", "90577e65a"],
+          "scope": "Inkling2 draft policy, KV placement, grouped weight decode and ordered experts on CUDA",
+          "decision": "Outside the supported inference scope."
+        },
+        "inkling_settings_and_version": {
+          "commits": ["8170ffb02", "5e8fc53db", "5c1c59057", "8db8753d5"],
+          "scope": "Generated Inkling settings and the Inkling2 0.1.71 version strings",
+          "decision": "Keep the Qwen settings and version selection."
+        }
+      }
     },
     "first_review": {
       "release_notes": "https://github.com/Niko1221/Strata/releases/tag/v0.2.23",
@@ -133,8 +145,8 @@
   "current_engine_source_commit": "59411e1de2edcf76739205b54ca2cfd7a6681339",
   "current_engine_sha256": "1b56f94c7434cc332ada4092bf6bb69b677bde1df10c049867e7c0884462c5d2",
   "current_engine_changed_by_check": false,
-  "next_check_utc": "2026-11-30T01:07:37+00:00",
-  "pending": "Continue the cumulative non-inference ledger through 4560d0379 and reconcile the named shared feature and Arc component scopes. The partial functional import remains scoped to 146df3c4 and incremental host-verified ports. Measure the unmodified upstream at default and hardware-tuned settings before considering inference adoption.",
+  "next_check_utc": "2026-12-02T00:57:46+00:00",
+  "pending": "Continue the cumulative non-inference ledger through 8db8753d5 and reconcile the named shared feature and Arc component scopes. The partial functional import remains scoped to 146df3c4 and incremental host-verified ports. Measure the unmodified upstream at default and hardware-tuned settings before considering inference adoption.",
   "legacy_upstream_clone_root": "Preserved the existing main checkout at 99f3dbd0b. Only remote-tracking refs were advanced.",
   "function_review": {
     "fork_revision": "21ad950a4cde54f57ab5f78d9318cca57631df91",
@@ -940,10 +952,7 @@
     "origin",
     "HEAD",
     "refs/heads/main",
-    "refs/tags/v0.2.22",
-    "refs/tags/v0.2.22^{}",
-    "refs/tags/v0.2.23",
-    "refs/tags/v0.2.23^{}"
+    "refs/tags/v*"
   ],
   "earlier_pending_intervals": [
     {

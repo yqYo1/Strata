@@ -17,10 +17,119 @@ SAMPLING_PROFILES = ("greedy", "qwen-thinking")
 DEFAULT_SAMPLING_SEED = 1
 STANDARD_INPUT_CASE = "standard-v5-33k"
 SPLIT_INPUT_CASE = "split-v1-96k"
-INPUT_CASES = (STANDARD_INPUT_CASE, SPLIT_INPUT_CASE)
+DOSSIER_INPUT_CASE = "methods-v1-33k"
+INPUT_CASES = (STANDARD_INPUT_CASE, SPLIT_INPUT_CASE, DOSSIER_INPUT_CASE)
 SPLIT_TARGET_INPUT_TOKENS = 98304
 SPLIT_MIN_INPUT_TOKENS = 90114
 SPLIT_MAX_INPUT_TOKENS = 117489
+COUNTED_INPUTS = {
+    SPLIT_INPUT_CASE: ("split-v1", SPLIT_TARGET_INPUT_TOKENS, SPLIT_MIN_INPUT_TOKENS, SPLIT_MAX_INPUT_TOKENS),
+    DOSSIER_INPUT_CASE: ("methods-v1", TARGET_INPUT_TOKENS, MIN_INPUT_TOKENS, 40960),
+}
+DOSSIER_TASK = (
+    "Write an evidence synthesis for the fictional instrument commissioning board. Cover every field "
+    "site in the dossier. For each site, identify the two reports that can be compared directly, compute "
+    "the change in out-of-tolerance events per 100 inspections, and explain why the other reports are "
+    "excluded from that comparison. Keep all counts, units, cohorts and observation windows traceable "
+    "to report IDs. Use the maintenance notes and the audit extracts to discuss alternative explanations "
+    "and missingness. Treat the extracts as selected examples, not denominators. Then rank the sites "
+    "by strength of evidence, give two concrete counterexamples to a pooled improvement claim, and "
+    "propose a follow-up study with a decision threshold and a check for missing inspections. Include "
+    "an evidence table and a substantial technical narrative, not just an outline."
+)
+
+
+def methods_dossier_messages(run, nonce):
+    """Generate the deterministic methods packet without calibration or external data."""
+    sites = (
+        "Alder quay", "Brick freight shed", "Cairn tunnel", "Dune service yard", "Elm archive",
+        "Flint warehouse", "Gable washroom", "Haven workshop", "Iris depot", "Juniper control room",
+        "Kestrel loading bay", "Linden ferry terminal", "Maple pumping station", "Nacre cold room",
+        "Orchard substation", "Pine dispatch office", "Quartz hangar", "Reed repair shop",
+        "Slate transfer dock", "Tern sorting hall", "Umbra test chamber", "Vale equipment shed",
+        "Willow assembly room", "Yarrow inspection booth",
+    )
+    notes = (
+        "The rain shield was reinstalled between inspections. Compare only supervised visits before "
+        "closing the ticket; nighttime observations use a shortened checklist.",
+        "The logger continued collecting during a power interruption. The operator wrote times on the "
+        "paper backup in local time. The summary export uses UTC.",
+        "Labels declared as replacements were transcribed from the rack roster. Two positions were "
+        "moved to an adjoining bench, which kept its original station code.",
+        "The contractor delivered a spreadsheet with a second total that counts inspections in progress. "
+        "The signed inspection register counts only completed records.",
+        "One test rig was relocated to a quieter room. The median dashboard score is based on one "
+        "result per instrument after retries, while the quality ledger includes the retry flags.",
+        "The stockroom issued a different batch of reference strips. Its stated resolution is unchanged, "
+        "and the qualification log retains the lot number and rounding convention.",
+    )
+    sections = []
+    for i, site in enumerate(sites):
+        site_id = f"S{i + 1:02d}"
+        window = (7, 14, 28)[i % 3]
+        limit = (2, 3, 5, 8)[i % 4]
+        revision = ("R17", "K4", "V31", "J12", "L90")[i % 5]
+        base_count = 96 + (i * 37) % 174
+        follow_count = 88 + (i * 53) % 190
+        base_bad = 5 + (i * 7) % 37
+        follow_bad = 3 + (i * 11) % 40
+        note = notes[i % len(notes)]
+        heading = (
+            f"## {site} ({site_id})\n"
+            f"Protocol {revision}-{site_id} applies to fixed instruments. The threshold is an absolute "
+            f"deviation greater than {limit} engineering units from the inspected reference. Count only "
+            "completed inspections with both an instrument reading and a reference reading. Count one "
+            "event per inspection even if several readings cross the threshold. Pair a baseline with a "
+            "follow-up only when cohort, threshold, denominator and window agree."
+        )
+        report_ids = [f"{site_id}-{(31 * i + 23 * j) % 97:02d}" for j in range(5)]
+        reports = [
+            f"Report {report_ids[0]}. The signed baseline ledger for the {window}-day fixed-instrument "
+            f"window contains {base_count} completed inspections and {base_bad} out-of-tolerance events. "
+            f"The reference revision was {revision}. Visit identifiers are unique within the period, "
+            "but the same instrument can be inspected more than once. Incomplete checks are kept on a "
+            "separate exceptions sheet and carry no gate outcome. The supervising technician verified "
+            "reference readings against the daily sign-off file before releasing the ledger.",
+            f"Bulletin {report_ids[1]}. An unsigned dashboard snapshot reports {base_bad + 3} events "
+            f"among {base_count + 19} open and completed tickets. Its time filter covers "
+            f"{window + 2} days, and the portable-instrument rack is included. A carryover flag means "
+            "a finding was still open at midnight, not that another inspection occurred. The export "
+            "contains explanatory comments but lacks the per-record field indicating a completed check.",
+            f"Report {report_ids[2]}. The follow-up register uses the same {window}-day window length, "
+            f"fixed-instrument cohort, {limit}-unit limit and {revision} reference. It records "
+            f"{follow_count} completed inspections, with {follow_bad} out-of-tolerance events. "
+            "The new fixture was installed after the baseline window. The technician tracked the "
+            "number of failed sign-offs separately because missing references might concentrate in "
+            "the busiest shift. The reported denominator is completed inspections, not scheduled visits.",
+            f"Appendix {report_ids[3]}. The regional contractor quotes {follow_bad + 5} exceedances from "
+            f"{follow_count + 11} measurements. A measurement is an individual probe reading, even "
+            "when several were taken in one visit. This reconstruction uses a percent-relative "
+            "limit and the portable as well as fixed racks. It is included as a cross-check of the "
+            "reporting system. It cannot yield a visit-level rate without the original visit identifiers.",
+            f"Maintenance note {report_ids[4]}. {note} This note documents field conditions and "
+            "may explain a difference in measured rates. It supplies neither a new denominator "
+            "nor a corrected event count. If an effect depends on the unsigned dashboard, mark "
+            "that claim as tentative in the synthesis."
+        ]
+        offset = i % len(reports)
+        rows = [f"Audit extract {site_id}-A. Selected paperwork rows from both periods.",
+                "Ticket | period | shift | rack | instrument reading | reference reading | closure"]
+        for j in range(32):
+            ticket = f"{site_id}/{(149 * i + 73 * j) % 997:03d}"
+            period = ("before", "after")[(i + j) % 2]
+            shift = ("morning", "evening", "overnight")[(i + j * 2) % 3]
+            rack = "portable" if (i * 3 + j) % 7 == 0 else "fixed"
+            reference = 110 + (i * 19 + j * 29) % 213
+            reading = reference + (j * 13 + i * 7) % 17 - 8
+            status = ("unverified", "duplicate", "open", "signed", "signed", "signed")[(i + j * 5) % 6]
+            reference_field = str(reference) if status != "unverified" else "missing"
+            rows.append(f"{ticket} | {period} | {shift} | {rack} | {reading} | {reference_field} | {status}")
+        sections.append("\n\n".join([heading, *reports[offset:], *reports[:offset], "\n".join(rows)]))
+    return [
+        {"role": "system", "content": "Use the provided fictional source documents. Cite their IDs and show calculations."},
+        {"role": "user", "content": f"[methods-v1 run {run} {nonce}]\n"
+         + "\n\n".join(sections) + "\n\nTask:\n" + DOSSIER_TASK},
+    ]
 
 WORKLOADS = {
     "regular-code": {
@@ -151,19 +260,25 @@ def run_eligible(sample, speed_only=False):
 
 def split_sample_eligibility(raw, sample, proof, maximum=MAX_OUTPUT_TOKENS, context=None):
     """Qualify client counts/body only; native split admission remains a separate gate."""
+    return counted_sample_eligibility(raw, sample, proof, SPLIT_INPUT_CASE, maximum, context)
+
+
+def counted_sample_eligibility(raw, sample, proof, input_case, maximum=MAX_OUTPUT_TOKENS, context=None):
+    """Qualify the counted wire request without assuming a native prefill route."""
+    _, target, lower, upper = COUNTED_INPUTS[input_case]
     result = sample_eligibility(raw, sample, maximum=maximum, context=context)
     errors = []
     prompt = (raw.get("usage") or {}).get("prompt_tokens")
     read = (raw.get("timings") or {}).get("prompt_n")
     if (type(prompt) is not int or type(read) is not int or prompt != read or
-            not SPLIT_MIN_INPUT_TOKENS <= prompt <= SPLIT_MAX_INPUT_TOKENS):
-        errors.append("split input needs matching actual prompt/read counts in 90114..117489")
+            not lower <= prompt <= upper):
+        errors.append(f"{input_case} needs matching actual prompt/read counts in {lower}..{upper}")
     if type(context) is not int or context <= 0:
-        errors.append("split input needs known context and output room")
+        errors.append(f"{input_case} needs known context and output room")
     for field in ("prompt_ms", "prompt_tps", "decode_ms", "decode_tps"):
         value = sample.get(field)
         if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
-            errors.append(f"{field} is absent or invalid for split continuation")
+            errors.append(f"{field} is absent or invalid for {input_case}")
     if sample.get("prompt_tps_source") != "engine":
         errors.append("engine prefill clock is missing")
     proof = proof if isinstance(proof, dict) else {}
@@ -171,16 +286,16 @@ def split_sample_eligibility(raw, sample, proof, maximum=MAX_OUTPUT_TOKENS, cont
     if (not isinstance(sha, str) or len(sha) != 64 or
             any(c not in "0123456789abcdef" for c in sha) or
             raw.get("request_sha256") != sha or sample.get("request_sha256") != sha or
-            proof.get("input_case") != SPLIT_INPUT_CASE or
+            proof.get("input_case") != input_case or
             type(proof.get("counted_input_tokens")) is not int or
             proof.get("counted_input_tokens") != prompt):
-        errors.append("timed body/count differs from the split count-only preflight")
+        errors.append("timed body/count differs from the count-only preflight")
     result["speed_ineligible_reasons"].extend(errors)
     result["ineligible_reasons"].extend(errors)
     result.update(eligible=not result["ineligible_reasons"],
         agreement_eligible=not result["ineligible_reasons"],
         speed_eligible=not result["speed_ineligible_reasons"],
-        input_case=SPLIT_INPUT_CASE, target_input_tokens=SPLIT_TARGET_INPUT_TOKENS,
+        input_case=input_case, target_input_tokens=target,
         counted_input_tokens=proof.get("counted_input_tokens"), count_preflight_body_sha256=sha,
         native_route_qualified=False, timing_frontend_state="post-count-preflight")
     return result

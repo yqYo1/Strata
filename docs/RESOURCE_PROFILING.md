@@ -1118,15 +1118,230 @@ tokens, emitted the same 32 output IDs and accepted all 23 offered drafts.
 | 20,480 | 1,781 | 20,184 | 98.28% | 1.4 |
 | 12,288 | 1,881 | 20,184 | 98.28% | 1.4 |
 
-The smaller layout makes 100 MiB available at readiness. The long trial
-still needs actual mode-16 prefill admission, physical final-slot and
-live RESTORE checks, and independent request repetitions for PP, TTFT,
-TG and KV misses. Hold the reference's expert placement and the
-12,288-cell CLI request fixed in both arms. Keep first-use and warmed
-requests separate. Record the KV footer as requested bytes. Time the
-dependent miss service in a separate observer run if the clean paired
-clocks diverge. This short input fits in both pools and measures no
-full-context speed or benefit from extra expert placement.
+The smaller layout makes 100 MiB available at readiness. It also passes
+the [standalone context check](../bench/dflash2_decode_small_kv_context.py)
+on the same build. The 16,385-token mode-10 case matches all four output
+IDs. The 262,144-token mode-2 case processes 262,143 batch rows with
+122,880 GPU and 139,263 host rows, consumes the final input slot and
+emits zero tokens. Its 1,632 KV mirror calls and 3,321,876,096 requested
+D2H bytes match the full V3 control. All 15 final model asset hashes
+match, the processes close normally and no new Xe fault is recorded.
+
+Retired the closed standalone captures `host`, `short-copy`,
+`full-copy`, `tokens-short.txt` and `tokens-full.txt` under
+`dflash2-decode-small-kv-physical-v1`. The committed controller recreates
+the two token fixtures. The inventory covers 119 files and 26,523,722 bytes.
+Its SHA-256 over sorted paths relative to that root, sizes and file hashes is
+`1cafae902bff347703fc97d5d2e9ea29eb59ea05c4cee158f48e640ccc526209`.
+The RESTORE reader uses the committed result and retains the sealed
+`record.json` with SHA-256
+`b1c5f7cd7a56d196b52afe4250f9276fe12c11992627510e220334853cb09ea2`.
+
+The [matched RESTORE](../bench/dflash2_decode_small_kv_restore.py) passes
+at both capacities. Both processes restore 16,385 tokens from RAM after
+a 33-token conversation, then process 118,785 fresh tokens along the
+15-chunk mode-16 Direct I/O route. Snapshot, output IDs, active state
+and every suffix KV check agree with each other and with the original V3
+reference. All 15 asset hashes match at closure and there is no new Xe fault.
+
+The [96K code comparison](../bench/dflash2_decode_small_kv_speed.py) closes at
+`27aec6c47`. All six processes finish normally with quiet validation, matching
+final model assets and no fresh Xe fault. Each timed request reads 96,204
+fresh tokens after the original short warmups, emits 3,195 tokens including
+thinking, and accepts 2,173 of 2,248 drafts. The output and reasoning hashes,
+prefill work and expert dispatch counts agree within all three pairs. The
+same executable uses 1,256 expert slots in both arms.
+
+| Pair order | PP tok/s, standard → smaller | Client TTFT s, standard → smaller | TG tok/s, standard → smaller |
+| --- | ---: | ---: | ---: |
+| Standard then smaller | 951.538 → 958.333 | 102.489 → 101.743 | 15.5667 → 15.3225 |
+| Smaller then standard | 955.007 → 956.119 | 102.136 → 102.012 | 15.4870 → 15.4930 |
+| Standard then smaller | 954.505 → 955.789 | 102.192 → 101.989 | 15.5165 → 15.4539 |
+
+The median paired prompt-time and TTFT ratios are 0.998657 and 0.998014.
+The paired TG geometric-mean ratio is 0.993532; the capacity-only screen
+fails its TG preservation gate. Keep 20,480 cells as the selected layout.
+Both arms record 20,162,064 KV lookups in every run. The hit rate drops
+from 98.33% to 97.19% and requested miss payload grows from 1,356.5 to
+2,278.5 MiB. At the separate 6.29–6.49 GB/s bulk reference, the additional
+922.0 MiB takes 0.149–0.154 seconds. The measured decode time differences
+range from −0.079 to +3.272 seconds. The footer counts requested bytes.
+Use separately observed replacement, dependent fetch and queue intervals
+to attribute any reproducible penalty.
+
+The allocation plan including the 512 MiB reserve is 3,162,851,936 bytes
+in all six mode-16 requests. Device-reported room beyond that plan is
+500.92–500.97 MiB at 20,480 cells and 372.33–372.40 MiB at 12,288 cells.
+Startup free VRAM increases by 100 MiB in the smaller layout. The
+prefill admission reading moves in the opposite direction and still
+admits every 96K request. Record both boundaries in placement checks.
+
+The [expert-capacity comparison](../bench/dflash2_decode_small_kv_experts.py)
+closes at `1d672ca24`. The 1,304-slot arm adds one expert in each of the 48
+layers, for 98,227,200 more aligned bytes (93.68 MiB). Both arms keep the
+12,288-cell scalar KV pool. All six processes read 96,204 fresh tokens on
+the same mode-16 Direct I/O prefill route. Each requests 41,499,571,200
+expert upload bytes in prefill, closes normally with quiet validation and
+records no fresh Xe fault. All 15 final model asset hashes match.
+
+| Pair order | PP tok/s, 1,256 → 1,304 | Client TTFT s, 1,256 → 1,304 | TG tok/s, 1,256 → 1,304 |
+| --- | ---: | ---: | ---: |
+| Base then extra | 892.530 → 866.050 | 109.479 → 112.725 | 12.6197 → 12.0757 |
+| Extra then base | 734.964 → 887.414 | 132.741 → 110.227 | 9.7718 → 12.6239 |
+| Base then extra | 892.797 → 899.805 | 109.316 → 108.614 | 12.7764 → 12.6417 |
+
+The median paired prompt-time and TTFT ratios are 0.992212 and 0.993578.
+The paired TG geometric mean is 1.069443, driven by the slow second base
+sample. The extra slots win only one TG pair. Within each arm the three
+output and reasoning hashes, generated counts, drafts and expert work agree.
+The 1,256-slot route emits 3,195 tokens and accepts 2,173 of 2,248 drafts.
+The extra route emits 3,176 and accepts 2,127 of 2,220. GPU expert hits rise
+from 159,452 of 1,570,560 lookups to 165,840 of 1,570,080. CPU routed entries
+fall from 1,411,108 to 1,404,240, while distinct CPU jobs rise from 1,133,707
+to 1,137,521. CPU jobs per routed lookup rise by 0.367% in each pair.
+The prespecified TG repeatability and CPU work gates fail. Keep the
+20,480-cell and 1,256-expert production selection.
+
+Startup reports 1,881 MiB free at 1,256 slots and 1,787 MiB at 1,304. At
+the later mode-16 prefill admission, device-reported room above the
+3,162,851,936-byte plan is 372.39 and 482.16 MiB respectively, with all
+residual rows on GPU. The test covers the measured 96K request. The two
+readings describe different allocation boundaries.
+After the long-prefill handoff, verifier width-one capture reports
+235.2–235.3 MiB free at 1,256 slots and 141.5 MiB at 1,304. Widths two,
+three and four report 0.0 MiB in all six processes. These are the SYCL
+device free-memory readings at graph capture. Any larger allocation
+needs its own post-activation and executed-path admission.
+
+The [fixed-budget replay](../bench/dflash2_decode_extra_capacity_replay.py)
+at `7b67231a4` holds the original 1,256 stock placements, captured routing,
+verifier windows and packed formats fixed. Both arms use up to 98,227,200
+added bytes. The uniform arm adds one stock-profile expert per layer.
+The ranked arm uses CPU jobs per aligned byte from one half of the recovered
+33,287-token prose capture, then scores the other half. The stock replay
+conserves all 4,668,262 CPU jobs across the two halves.
+
+| Evaluation half | Stock CPU jobs | Uniform CPU jobs | Ranked CPU jobs | Ranked extra slots and bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Second, 3,243 windows | 2,581,636 | 2,576,473 | 2,515,299 | 52 / 97,740,800 |
+| First, 3,242 windows | 2,086,626 | 2,077,503 | 2,030,962 | 47 / 96,230,400 |
+
+The ranked arm removes 2.37% and 2.24% more CPU jobs than uniform placement.
+Requested logical weight bytes fall by 2.17% and 2.22%. This passes the
+two-direction replay gate within one prose request. The new profile
+must preserve the original residents, fit the exact loader byte cap and
+retain checked prefill scratch loans. An engine trial needs measured
+allocation and separate code and prose requests before a throughput decision.
+For the loader geometry check, insert the ranked additions after the 132
+protected stock slots and before the original borrowed tail. Preserve
+all 1,124 tail slots in order and their 2,321,664,000 bytes. Use the
+existing global loader's cap and stop-pair calculation. The check at
+`a1e1090cf` recovers the original 1,256-slot global control with
+`--expert-cache 968` and an identical profile digest. The first-half-trained
+candidate gives 1,308 effective slots and 2,672,947,200 bytes with
+`--expert-cache 1004`. Its forecast loan begins at slot 184 and preserves
+the original tail's exact slot order and size. The
+[native check](../bench/dflash2_decode_ranked_capacity_restore.py) at `9eb31f093` uses the
+retained small-KV build and global loader in both arms. Check stock output
+and restored state against the existing per-layer result. In the ranked
+arm check the actual 1,308 initialized slots, two borrow/refill sequences,
+all resident expert bytes and the restored suffix's absolute KV work.
+Both arms pass the same live RAM restore and mode-16 Direct I/O route.
+Startup free VRAM is 1,881 MiB at 1,256 slots and 1,788 MiB at 1,308.
+Each arm lends 1,124 slots twice and verifies all occupied expert bytes
+on both refills. The measured scratch requirement is 2,319,958,528 bytes,
+and the actual borrowed region is 2,321,664,000 bytes in both arms.
+The RAM snapshot covers 16,385 tokens and 232,840,704 KV bytes, and the
+restored suffix processes 118,785 fresh tokens over 15 mode-16 chunks.
+All 12 layers match the absolute suffix KV ledger across the two arms.
+Both processes close normally with quiet validation, no new Xe fault
+and matching final model assets.
+
+The [standalone physical check](../bench/dflash2_decode_ranked_capacity_context.py)
+closes at `96dd6545d` on the same profile and small-KV build. Both native
+cases initialize 1,308 experts and 12,288 resident KV cells. The short
+fixture reads 16,385 inputs and emits four tokens. The full fixture
+processes 262,143 batched rows in mode 2, with 122,880 GPU rows and 139,263
+host rows, then commits input position 262,144 with zero outputs.
+The 12-layer KV ledger verifies all 384 mirrors, 1,632 D2H calls and
+3,321,876,096 requested D2H bytes. Both processes exit normally with
+no fresh Xe fault and all 15 model asset hashes matching. This closes
+the physical and live-restore gates needed for a clean comparison.
+
+The [six-process speed comparison](https://github.com/yqYo1/Strata/commit/6635bcb210875976260f7249c13800b4a2c77cc0) holds the executable, global loader and 12,288 resident KV cells fixed.
+All six owners exit normally without fresh Xe faults, and the final 15
+asset hashes match. Both 96K thinking-on workloads preserve input hashes,
+zero reuse, the mode-16 prefill route and the requested transfer bytes in
+every pair. The two layouts produce different generation work. Code emits
+3,195 versus 3,355 tokens in every pair. Prose emits 8,618 on stock and
+6,770, 6,770 and 5,998 on the ranked runs.
+
+| Workload | Ranked TG change across the three pairs | Geometric mean change | Ranked wins | Median paired PP time / stock | Median paired TTFT / stock |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Code, first long request | +4.08%, −4.22%, −4.06% | −1.47% | 1/3 | 1.00156 | 1.00191 |
+| Prose, second long request | −5.85%, −0.96%, −1.49% | −2.79% | 0/3 | 0.99540 | 0.99555 |
+
+CPU expert jobs per routed lookup fall 0.76% in every code pair and
+2.40–3.62% in prose. Jobs per emitted token rise 0.60% in code and fall
+2.08–3.29% in prose. These counts and the differing draft yields are recorded
+with the sample clocks. The ranked layout fails the TG repeatability gate in
+both workloads and prefill preservation in code. Keep the production
+20,480-cell, 1,256-slot configuration. Per-lookup work alone is insufficient
+as a predictor for selecting the next verifier optimization.
+
+The closed capacity and sustained-generation comparisons end the live
+consumer for the 12,288-cell executable. The retirement audit recovers
+`2fb2f3efa` and its build controller `e257c2bb7` from the pushed primary,
+reconstructs the exact V3-based recipe, and verifies 1,482 compiler inputs
+and all 12 executable identities. The recipe SHA-256 is
+`6c088e7a634a25391b691af42a2b69b947d494cba82bd8df9d3ffc91a71b478d`.
+The retirement scope is
+`dflash2-decode-small-kv-build-v1/{build,cache,device,owned,ownership.json,source,tmp}`.
+Removed 1,536 files totaling 225,183,493 bytes under the measurement lock.
+The clean detached source worktree was also removed after confirming the
+original commits remain reachable from the pushed primary. The sorted root-relative path,
+size and SHA-256 inventory is
+`3ff257f1f68b9b83edcfb4625f67bb354b9366e11e8c9e3ff53f988db119f732`.
+Keep the sealed `record.json` with SHA-256
+`e60dc48496639cd9fc747847144d9391098429d4d5d71397d21719d490769c07`.
+Keep the original V3 executable through the outstanding matched sustained
+decode comparison. Its hash and the primary fallback's hash match the
+original receipts at this review.
+
+Retired the routine ranked-capacity captures after the raw outcomes and
+closed owners matched the sealed receipts and the original pushed results
+at `9eb31f093`, `96dd6545d` and `6635bcb21`. The speed record retains SHA-256
+`40ceed59167629108b639d8c418fd4dba5d7edfa8c673de6c2a2d76eb050d0e7`.
+The sealed RESTORE and physical records and two exact profile files are
+retained for reproducing the global-loader placement check. The standalone
+controller can recreate its token inputs. Inventory hashes cover sorted
+paths relative to each root, file sizes and file hashes.
+
+| Root and retired paths | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-ranked-capacity-restore-v1/{host,stock,ranked}` | 119 | 25,005,917 | `f312f30714442dae50ab73cff1167fe073eca5990f088e1a3a4216e7109e08a5` |
+| `dflash2-decode-ranked-capacity-physical-v1/{host,short-copy,full-copy,tokens-short.txt,tokens-full.txt}` | 119 | 26,523,923 | `88dce242244f71195894eeecbc0793e2db1e5b3a63f0d27ce47ebbeee962c754` |
+| `dflash2-decode-ranked-capacity-speed-v1/{host,0,1,2,3,4,5}` | 436 | 90,796,105 | `ab7d0c65675c186c48f609255515dcf9b13371dc295c308a19f112566285498b` |
+
+Retired the closed expert-capacity run directories
+`dflash2-decode-small-kv-experts-v1/{host,0,1,2,3,4,5}` after matching
+all six owner receipts to `1d672ca24`. They contained 436 files and
+90,365,591 bytes. The sorted root-relative path, size and file-hash
+inventory has SHA-256
+`00c07b709b7e1b556ac14420db0c1dff1a3e2e894407f29ccb2aba51b2df7b1c`.
+The sealed `record.json` retains SHA-256
+`4cccf6aae91a400119562f6786c8ba228dae241775e6331ee5a6d743d1b6b7ff`.
+
+Retired the closed 96K timing and matched RESTORE captures after replaying
+the new expert-capacity verifier against all three original smaller-KV logs.
+The compact results at `27aec6c47` and `c02c2d9b6` match the sealed receipts.
+Each root retains its unchanged `record.json`. The inventories hash sorted
+root-relative paths, sizes and file hashes.
+
+| Root and retired subdirectories | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-small-kv-speed-v1/{host,0,1,2,3,4,5}` | 436 | 90,342,661 | `047a624ba013345119720d14605c3c3975913b2e096e31462a92d989b133a5b4` |
+| `dflash2-decode-small-kv-restore-v1/{host,standard,smaller}` | 117 | 24,992,164 | `ad6a9e2be4ae4d9c5f5f404434a6bf648ee1532ce8712109a388b91dab98d1e3` |
 
 Retired both short-run output streams of
 `dflash2-decode-small-kv-build-v1/device/owned/resident-kv` and of the
@@ -1140,7 +1355,7 @@ The fixture failed because `qsa_block_topk` had no visible declaration.
 The correction in `4fd969361` includes the declaring header. The retry at
 `56e6d5f53` passes all four units with no diagnostic: the two generator
 units verify 809 and 810 inputs, the layer unit 726 and the fixture 695.
-The full build and device check remain pending. The same controller freezes
+The V3-based result above supersedes that source-only stage. The controller freezes
 the `sycl_kv_test --dflash2-kv-resident` invocation in its build record.
 Its `validate` stage runs the checked executable with the retained Level Zero
 providers and parameter validation. It requires the cold fill, all-hit replay,
@@ -1529,6 +1744,36 @@ intervening growth to particular allocations. Keep gathered selection and
 close this capacity candidate. The 256 MiB expert allocation remains below
 its admission gate. Use a separate decode experiment for the CPU result copy
 and any further residency changes.
+
+The shared contiguous-head review closes the source-level queue question for
+`968e71988`. The target head and the DFlash2 drafter allocate through the
+compatibility adapter. `cudaMalloc` registers a device USM allocation in the
+selected runtime, and `cudaStreamCreateWithFlags` creates the drafter queue
+from that runtime's context and device. `Dflash2Drafter::bind` already checks
+the full target span on this queue. A contiguous borrowed prefix can use the
+same registered span check for its exact byte extent.
+[SYCL USM context rules](https://github.khronos.org/SYCL_Reference/iface/usm_basic_concept.html#usm-accesses-must-be-within-the-sycl-context-used-for-allocation).
+
+`NativeHead` owns the allocation. At an eligible long-prefill boundary the
+request destroys and drains the old drafter before detaching the target head.
+Restore allocates target storage again, and the new drafter binds only after
+it is ready. Any borrowed prefix
+must follow that existing lifetime and keep the release refusal on routes
+with a live drafter. `cudaFree` checks registered queues and releases only the
+original allocation base. The explicit verifier graph retirement covers
+future submissions across detach and restore.
+
+Keep the gathered layout selected. A reordered target would first need
+matched C1 and C4 tests that emit logits in canonical token order while
+retaining the existing gathered draft. Preserve the configured draft row
+order and tie behavior when testing a borrowed prefix separately. Before a
+model trial, account for application-owned device bytes and Xe resident bytes
+at owner destruction, refill, draft binding and decode completion. The prior
+indexed trial saved the startup allocation and finished with a gap of
+88,388,608 bytes. Advance the extra-expert experiment only after a separate
+completed allocation and device touch/readback admits its requested bytes
+at the decode boundary. This capacity check has separate TTFT, sustained
+decode and full-context qualification.
 
 The Xe comparison reads the closed head-memory result at `6cae88023`,
 its exact executable and frozen request hashes. That result preserves the

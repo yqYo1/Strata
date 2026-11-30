@@ -11561,6 +11561,410 @@ with exact provider identity and bounded cache ownership. The sustained
 DFlash2 and agent comparisons remain separate. Keep one exact donor while
 that restart policy has a current consumer.
 
+The [bounded module probe](../bench/dflash2_prefill_module_probe.py) validates
+Level Zero host-call and GPU-event attribution on the retained primary build.
+The first control's supervisor required a driver override that the pinned
+fixture does not use. The provider-resolved retry verifies the loaded driver
+against the pinned runtime manifest. Both retry processes pass the same 16
+numerical cases, exit normally and record no fresh Xe fault. The trace joins
+38 GPU kernels and 98 copies and records four `zeModuleCreate` calls covering
+7.768 seconds. This is the fixture's API interval, which can include loading
+and compilation. Measure the same intervals inside matched first and subsequent
+long requests with a bounded capture and separate observer-cost controls before
+choosing a prefill compilation or scheduling change.
+
+The host-only retry passes the same 16 numerical cases at `0ca587a62`.
+It records 767 host calls, including four `zeModuleCreate` intervals
+covering 7.772 seconds, with no device events or fresh Xe fault. The trace
+is 118,033 bytes, compared with 222,412 on the earlier combined fixture.
+The [model controller](../bench/dflash2_prefill_module_model.py) uses three
+independent processes on the same retained primary build. The middle
+process collects host calls from exec, and the two controls measure the
+same first and subsequent 118,785-token requests with the collector off.
+The report places calls wholly inside client request-to-first-output windows
+and counts calls near the clock or request boundaries separately. Use the
+paired warmed observer-cost gate before using the attribution to choose an
+optimization. The model check has a finite 768 MiB trace-file cap.
+
+All three processes completed two matched fresh 118,785-token requests with
+quiet validation, verified final model assets and no fresh Xe fault.
+
+| Process | First / subsequent PP (tok/s) | First / subsequent prompt time (s) | First / subsequent client TTFT (s) |
+| --- | ---: | ---: | ---: |
+| Clean before | 901.8 / 985.4 | 131.718 / 120.551 | 131.981 / 120.807 |
+| Host trace | 900.7 / 980.8 | 131.876 / 121.113 | 132.263 / 121.413 |
+| Clean after | 901.1 / 980.6 | 131.822 / 121.131 | 132.150 / 121.378 |
+
+The subsequent prompt-time ratios versus the two clean controls are
+1.004661 and 0.999849, and the TTFT ratios are 1.005016 and 1.000288.
+These pass the prospective observer-cost gate for warmed requests.
+Both clean warmed requests are below 1,000 tok/s in this bracket.
+
+Of the 74 observed `zeModuleCreate` calls, 41 precede the first long request
+and cover 35.318 s. The other 33 are wholly inside its first-output window
+and cover 5.672 s, all on the native main thread. The longest starts 13.889 s
+after the client request and lasts 3.616 s. The three longest cover 4.664 s.
+The second request and the boundary-uncertain region contain zero module
+creates. These are API wall intervals. The timeline does not identify module
+input format, cache outcomes or driver compilation time. Crediting the entire
+5.672 s as savings at unchanged remaining work would give about 941 tok/s on
+this sample, with roughly 7.42 s still to recover for 1,000 tok/s. The
+[metadata collector build](../tools/sycl/build_module_metadata_collector.py)
+adds a bounded record for module format, input size and related kernel names.
+It reads the public Level Zero callback arguments and does not query the
+driver from inside the callbacks. Run the same small Arc fixture before
+using it to localize the longest call on the model.
+
+The metadata collector's dependency checks and host build pass. The launcher
+has the original hash. The same-build Arc fixture passes all 16 cases with
+quiet validation and no fresh Xe fault. Four SPIR-V module intervals match
+the host timeline, and all 13 kernel creations have a module ID, including
+the DFlash2 tile and tap kernels. The
+[model diagnostic](../bench/dflash2_prefill_module_identity.py) repeats the
+same first and subsequent 118,785-token requests and combines descriptor
+identity with client clocks. It uses the two completed clean controls to
+screen observer cost and carries the four largest module calls per request.
+The first model plan stops at the host admission check because its source
+list omits the variant controller. No process launches. The corrected plan
+pins both controllers and checks for the campaign entrypoint at preparation.
+
+The corrected model diagnosis completes two fresh 118,785-token requests
+on the retained `968e71988` engine, with quiet validation and no fresh Xe
+fault. The first and subsequent PP are 863.1 and 1023.7 tok/s, with client
+TTFT of 137.937 and 116.273 seconds. Both subsequent timing ratios are
+within the prospective observer-cost bounds against the two earlier clean
+controls. These observed timings establish descriptor attribution.
+
+The first request contains 33 Level Zero module creations covering
+6.827 seconds. The second contains none. The two longest calls use SPIR-V
+and both register the same `prefix_batch_impl` BF16 specialization. Their
+4.282 and 0.674 seconds account for 4.956 seconds of the first-request
+intervals. These are elapsed API times. The trace does not split compiler,
+driver and cache costs. Even crediting the full 4.956 seconds against the
+observed first prefill would yield about 895 tok/s at unchanged other work.
+The exact symbols, timings and scope checks are in
+`dflash2_prefill_module_identity_model_v2` in the compact result.
+
+The next candidate projects only the BF16 prefix translation unit's build
+rule onto that retained engine. The opt-in rule targets Arc B570 and keeps
+its existing floating-point contract. First check the same-build ordered-exp
+fixture and verify the prefix identity and format through a small Level Zero
+trace. Then compare independent processes with first-use and subsequent
+118,785-token timings, including launch-to-output to detect a shift into
+startup. Check phase handoff, sustained decode, the full 262,144-token
+extent, and live RESTORE on the candidate before adoption.
+The first host preparation at `741fcfcee` stops before creating a build
+tree. Its historical reader still requires the coherent executable already
+retired after source recovery. The retry uses the previously checked
+historical foundation reader from `15ac8515f` to verify the original
+source, recipe and live SDK. The current primary executable remains
+independently checked as the comparison reference.
+
+The recovered candidate uses measured base `968e71988` with just the two
+QSA build-rule files overlaid. The CMake record at `6266b7175` shows the
+single `bmg-g21-a0` prefix compile and the same original FP flags.
+After normalizing the build root, all 293 other compile commands match the
+primary reference. The candidate builds 140 fresh objects from 135
+translation units and closes with zero uncovered compiler inputs and 12
+executable identities. Its source, recipe and artifact identities are
+under `dflash2_qsa_prefix_aot_native_v2` in the compact result.
+The bounded [Arc fixture](../bench/dflash2_qsa_prefix_aot_fixture.py) tests
+the built prefix with the existing one- and three-query comparisons.
+Use its native module format and exact-state checks before running a model.
+The first fixture preparation stops before launching a process. The metadata
+collector reader tries to match the historical all-tools inventory against
+the live worktree's changed prefill build controller. Recover the exact
+recorded collector sources from Git and verify its sealed recipe, generated
+inputs, existing executable hashes and prior use. The current fixture
+controller and its live dependencies retain their independent source checks.
+The corrected bounded Arc check passes on the candidate. Both query shapes
+match the original prefix33 output bits and FP32 state, and the extended
+duplicate-ID, physical-alias, logical-page and state-admission checks pass.
+The live runtime check verifies 35 providers. The descriptor join sees
+2 native modules and 8 kernel creations. The exact longest-call kernel
+from the original model trace belongs to a native module. The fixture
+exits normally with quiet validation and no fresh Xe fault. The compact
+outcome is `dflash2_qsa_prefix_aot_fixture_v2`. Advance only to the matched
+model speed comparison on this executable. Physical context, RESTORE and
+sustained decode remain separate candidate qualification stages.
+
+The [clean AOT comparison](../bench/dflash2_qsa_prefix_aot_speed.py) fixes
+the two original 118,785-token requests and uses three counterbalanced
+pairs with independent caches. Only the verified executable and its
+configuration path change. Both host probes pass. Compare first-use prompt
+time, TTFT and launch-to-output across pairs, with separate warmed prompt
+and TTFT screens. Keep each clock and report the 1,000 tok/s crossings
+separately. Route checks establish the original prefill and output extent
+and preserve observed draft accounting for each request.
+
+The corrected comparison closes all six owned processes and 12 fresh
+118,785-token requests with matched prefill work, quiet validation, verified
+model assets and zero fresh Xe faults. Every request generates 24 tokens and
+accepts 13 of 15 drafts. The independent-process medians are:
+
+| Clock or rate | Control | B570 prefix AOT |
+| --- | ---: | ---: |
+| First prefill (tok/s) | 933.2 | 965.1 |
+| First client TTFT (s) | 127.485 | 123.300 |
+| Launch to first output (s) | 213.143 | 210.803 |
+| Subsequent prefill (tok/s) | 1027.0 | 1029.7 |
+| Subsequent client TTFT (s) | 115.858 | 115.551 |
+
+AOT saves 3.699, 3.768 and 4.230 seconds of first prefill and 3.255,
+2.340 and 4.104 seconds from launch to output in pair order. The paired
+geometric-mean time ratios are 0.969317 for first prefill, 0.969154
+for first TTFT, 0.984768 for launch to output, 0.995771 for subsequent
+prefill and 0.995810 for subsequent TTFT. Both prespecified speed
+criteria pass. Every subsequent request exceeds 1,000 tok/s. The fastest
+AOT first request still needs 4.092 seconds less to reach 1,000 tok/s.
+The compact result is `dflash2_qsa_prefix_aot_speed_v2`. Advance to
+same-build handoff and capacity checks, live RESTORE and matched sustained
+decode. The AOT option remains opt-in through candidate qualification.
+The [same-build handoff checks](../bench/dflash2_qsa_prefix_aot_qualification.py)
+pin that speed decision, the candidate build and the existing transfer,
+extent, tap and snapshot fixtures before the standalone context test.
+All three fixture stages pass on this executable. They exercise 1,656
+host transfer checks, 134 extent cases, 9,459 KV hash cases, 16 Arc tap
+cases and 113 Arc snapshot smoke checks. Both device jobs finish normally
+with quiet validation and zero fresh Xe faults. On the same AOT build, the
+standalone 16,385-input case matches all four fixture output IDs. The
+262,144-input case uses mode 2 with 122,880 batched BF16 rows in VRAM and
+139,263 in RAM. It consumes the final slot with zero outputs and passes
+commit wait, refill drain and all 15 asset hashes. Both model processes
+close normally with zero fresh Xe faults. The compact result is
+`dflash2_qsa_prefix_aot_physical_v1`.
+
+Live RESTORE passes on the same serving build. Each case parks a prefix,
+runs a separate 33-token conversation, restores the prefix from RAM and
+appends 8,209 fresh tokens. The 32,769- and 253,919-token prefixes reach
+40,978 and 262,128 tokens and match the reference state and output checks.
+The near-capacity case verifies 3,607,695,360 bytes of target KV across 12
+layers and 118,069,304 bytes of running state. Both owners exit normally
+with zero fresh Xe faults, and all 15 final asset hashes match. The compact
+result is `dflash2_qsa_prefix_aot_live_restore_v1`.
+
+The [sustained generation comparison](../bench/dflash2_qsa_prefix_aot_continuation.py)
+completed all six independent processes in the locked pair order with quiet
+validation, verified assets and zero fresh Xe faults. The 96,204-token code
+requests match all work counts. AOT increases first prefill from
+914.2/878.1/909.5 to 939.9/948.5/936.4 tok/s, with TTFT falling in each pair.
+Decode rate ratios are 1.00225, 0.98811 and 1.00039. Their geometric mean
+is 0.99689 and misses the prespecified preservation threshold. The sign
+varies across the three pairs.
+
+The 96,274-token subsequent prose requests match prefill work. Only the
+first pair matches decode work, with 8,618 outputs and 3,442/4,864 accepted
+drafts in each arm. Its decode is 10.753 → 10.599 tok/s. Pairs two and three
+have different output and expert-job counts. The output extent also varies
+between launches of the same control binary. The compact decision
+`dflash2_qsa_prefix_aot_continuation_v1` keeps the candidate opt-in and its
+combined early-PLE build gated. The code cases confirm strong acceptance.
+Each prose acceptance is 69–71%, above the weak-case band. Agent-session
+coverage remains pending.
+
+The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
+two historical v5 request bodies and actual read extents at `e040c3929`.
+The current primary build reaches the mode 10 fallback with 8,192-row
+chunks, 32 expert slots, all BF16 residuals in VRAM and checked bank drain.
+Both requests use DFlash2 with thinking and zero input reuse. The process
+exits normally with verified model assets and zero fresh Xe faults.
+
+| Workload | Read / output tokens | PP (tok/s) | Client TTFT (s) | TG (tok/s) | Accepted / offered |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Code, first long | 33,213 / 3,000 | 643.3 | 52.953 | 15.68 | 2,099 / 2,152 (97.5%) |
+| Prose, subsequent long | 33,283 / 8,208 | 801.1 | 41.716 | 11.15 | 3,334 / 4,459 (74.8%) |
+
+The historical prose acceptance on the older 256/1,536-slot setups was
+31.8–32.5%. The current observation misses the 40% weak-case screen.
+The compact record is `dflash2_primary_33k_generation_v1`. Code and prose
+have different order and decode work, including 355.4 and 393.0 CPU
+expert jobs per output. Keep the observed rates scoped to their workloads.
+
+The [methods dossier screen](../bench/dflash2_primary_methods_dossier.py)
+uses the same drafter pack, width and confidence. It matches the
+host and live count-only proof and reads 33,390 tokens. The API returns
+16,384 tokens including thinking, with 10,766 of 11,952 drafts accepted
+(90.1%). The client TTFT is 54.579 s. The process exits normally with
+no new Xe fault. The benchmark controller records a failed route check
+at `dflash2_primary_methods_dossier_v1` because the one API request
+contains two native generations.
+
+The server's `answer_room` sets a 12,288-token thinking budget for the
+16,384-token request. It stops and drains the first generation, appends
+17 wrap-up tokens and starts the answer. The native footers show 12,289
+and 4,078 generated tokens. Both native prompts have zero reuse. The
+first reads 33,390 tokens in 53.244 s (627.1 tok/s). The answer reads
+45,696 tokens in 54.948 s and requests 49,432,089,600 expert upload bytes.
+The API combines both prefill clocks and both draft counts. Its PP of
+308.6 tok/s describes the whole request, including answer replay.
+
+The retained native source publishes the live prefix after a completed
+prefill, and `--prompt-cache 0` disables live reuse. Test one live slot on
+the same binary and body, keeping conversation caching, checkpoint
+interval and turn markers disabled. Require a fresh first prompt, bind
+both native generations to the single API request, and measure answer
+replay and decode separately.
+
+The [two-segment comparison](../bench/dflash2_answer_room_replay.py)
+reconciles the archived native footers, wrap tokens and API work.
+Offline checks reject changed clocks, generated counts and draft counts.
+The two resolved configurations differ only in `--prompt-cache 0/1`.
+The failed screen remains at `3d46dfcb4`. Retired the verified raw paths
+`dflash2-primary-methods-dossier-v1/{0,host}` under the measurement lock.
+The 76 files occupied 15,143,048 bytes. The sorted path, size and SHA-256 inventory is
+`24c97a9ecc95ae3bbd10a873705c4b6b50b4f28bbfc5904ce6fb6ed27eb37e57`.
+Retain its sealed receipt SHA-256
+`799833310e6d996cf5800d8d35d2c0be66d0f9a6aee06231a52eb8e556780731`
+with the failed outcome and the matched reconstruction above.
+
+The paired `dflash2_answer_room_replay_v1` comparison closes two
+independent processes with the same initial route, checked asset hashes
+and no fresh Xe fault. The first 33,390 input tokens use zero reuse in
+both arms. The native first-generation output count, drafts and expert
+work agree. Both API requests return 16,384 tokens with 17 server-supplied
+wrap-up tokens.
+
+| Measured scope | Cache disabled | One live cache slot |
+| --- | ---: | ---: |
+| First prefill (s) | 53.061 | 53.274 |
+| Client TTFT including thinking (s) | 54.419 | 54.609 |
+| Fresh tokens at the answer transition | 45,696 | 18 |
+| Native answer prefill (s) | 54.333 | 1.444 |
+| Client request to completion (s) | 1212.781 | 1164.692 |
+| API decode (tok/s) | 14.822 | 14.761 |
+
+The live arm reuses 45,678 tokens and skips the second layer-major bank.
+The answer-prefill clock falls by 52.889 s. The complete request saves
+48.089 s, including both decode intervals. The answer generates 4,078
+tokens in each arm, with different draft and CPU expert counts. Keep
+decode preservation and adoption pending. Model and agent tests must
+check unrelated and repeated requests, the live prefix's exact admission
+and the measured effects on both phases.
+
+Retired the verified raw paths `dflash2-answer-room-replay-v1/{0,1,host}`
+under the measurement lock. The 148 files occupied 30,262,950 bytes.
+The sorted path, size and SHA-256 inventory is
+`a570fb7a05062270b19196ac79ec386bc3fcfc9865f5a4a0c4bfacf4c730481a`.
+Keep the sealed receipt SHA-256
+`b36e2cbf7dfce90bed6646bcc1f765f2e5361824e2278fd3303478248f15849b`
+and the pushed samples at `fd31eba84`.
+
+Retired the owned captures at
+`dflash2-qsa-prefix-aot-continuation-{control,aot}-v1/{0,1,2,host}` under the
+measurement lock after matching the closed sessions and sealed summaries
+to the pushed decision at `895070325`. Inventory hashes cover sorted
+root-relative paths, byte counts and SHA-256 values. Each arm retains its
+sealed `record.json` alongside the individual samples in Git.
+
+| Arm | Files | Bytes | Capture inventory SHA-256 | Retained receipt SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| Control | 220 | 45,391,635 | `d10a2e9b5e0705e853416006f9004612cad1cde9262f53c4bc565415593a5294` | `e557418be027bc3178dcc51ff2b008dab5d2a70cdfbaf50e7113619f57f2ce4e` |
+| AOT | 220 | 45,402,953 | `bcaaf4cce103fa47dfdb01c6399888bc6ad1076c7f51d2356fc661e880f2e65f` | `2ab744eed893beb25afd92dab440e6bf6695967b8e1dc119e984743dc971abab` |
+
+Keep the primary executable for the next DFlash2 workload. The AOT
+retirement audit recovered 1,328 sources and the exact recipe from
+`f54a7cffa` and its pinned base. The 1,476 actual compiler paths,
+configured files and all 12 build-product identities match the final
+receipt. The measured `strata` SHA-256 is
+`348003e45fb8fea58eda1364117f88f49ab0605105a9fb6971f9b55ec96ccf10`.
+The 33K screen's retained receipt matches `d808419b4` and its only owner
+is closed. Retired the following paths under the measurement lock after
+matching both inventories. Both sealed receipts remain with the original
+build and sample evidence in Git.
+
+| Root-relative selected paths | Files | Bytes | Inventory SHA-256 | Retained receipt SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| `dflash2-qsa-prefix-aot-native-v2/{build,source,owned,cache,tmp,ownership.json}` | 1,528 | 236,519,925 | `1cdd51a919c49b2c2ab2c63d03d8694aea0136ad7c139a004daaca7174b1e187` | `bf1828993f385212c07c2a9565f59e93447a15ad93b3c43af155d8a82a606ffa` |
+| `dflash2-primary-33k-generation-v1/{0,host}` | 76 | 15,131,993 | `6ab259ec5aca9d702cd8cd255a9013697e78a7228cb8cd4fe2297993336bbc98` | `12b1f848bb6726c5fabd0f6fb4d42868b7fdbcb7ae5d1e89418b6c5f0dcad126` |
+
+The source audit at `968e71988` finds ten production calls to the BF16
+prefix unit, all in the typed prefill dispatch. The decode verifier uses
+`qsa_block_scores`, `qsa_block_topk`, KV resolution and
+`qsa_decode_attn_batch`. The checked build recipe keeps the other translation
+commands identical. The source audit establishes which kernels changed. The
+paired runs measure the serving effect across both phases. If a repeated decode
+loss remains, bracket the existing request-scoped decode clocks with clean
+controls at matched work before choosing a service or handoff change.
+[Prefill dispatch](https://github.com/yqYo1/Strata/blob/968e71988953dca3d98037d3b3fec9f903bdfd6f/src/prefill/prefill.cpp#L3410)
+· [Verifier dispatch](https://github.com/yqYo1/Strata/blob/968e71988953dca3d98037d3b3fec9f903bdfd6f/src/core/verify.cpp#L1261).
+
+The closed timing campaign's `dflash2-qsa-prefix-aot-speed-v2/{host,0,1,2,3,4,5}`
+was retired after matching each child result and exit to the pushed evidence.
+Removed 430 files and 75,124,590 bytes under the measurement lock.
+The inventory SHA-256 for sorted root-relative paths, byte counts and
+file hashes is `7940f8eb7781b4a41d92b4295658e0cbdde84f1989637d815763264c62b492a6`.
+The sealed `record.json` remains with SHA-256
+`3cfdc80c2f355c20e081c86b42c95501f75a5147440f52c4af3148e8723fe8bd` and
+the original timing samples in Git.
+
+The faster early-PLE source projection at `8f539f82e` changes only
+`include/strata/prefill/prefill.hpp` and the prefill caller, layer scheduler
+and cold host observer. The original SYCL CMake rule, BF16 prefix
+translation unit and header, generator and ordered-exp caller branch match
+`968e71988` byte for byte. The ordered-exp branch comparison hashes to
+`f0f75bbea6c3b7e870b33fbf02de858afd2b310f4820f039d34edc3104fe8f49`.
+This makes the measured early-PLE projection a candidate for a combined
+test after the isolated AOT decision. Rebuild its full caller closure,
+keep early PLE fixed between the clean arms and compare whole startup and
+request latency. The separate measured gains give no combined timing.
+Recovering the three sealed build manifests from reachable Git verifies
+the four-file early-PLE delta and the two-file AOT delta are disjoint.
+Their normalized base recipes, compiler tools and SDK inputs agree. The AOT
+projection uses the exact `968e71988` base and the two recorded CMake
+files, as in its build receipt. Combining those files with the recovered
+early-PLE inputs gives 1,329 sources and manifest SHA-256
+`039f1c87daf6c4a80fd8c00107950fe5a060a0ea0d33f7774c20a6dfd58f335b`.
+The [paired build controller](../bench/dflash2_early_ple_prefix_aot_build.py)
+recovers the sealed early-PLE recipe for the reference and the verified
+combined manifest for the other arm. It checks the isolated sustained
+decode decision before materializing either build, and requires all
+early-PLE caller and header inputs in the combined compiler census. Select
+the retained fallback and retire closed comparison generations before
+building the two imminent prefill arms.
+
+The first comparison stops at request zero's begin gate. Its generated
+configuration substitutes the native image for `engine_once.py`, so the
+existing benchmark starts the model directly and cannot read the supervisor's
+`engine-start.json`. The short warm-up runs and the 118,785-token request
+remains gated. The owner records the file-not-found error, signals the
+owned processes, and observes an empty session. The process IDs are gone
+and the interval has zero fresh Xe faults. Preserve the failed v1 record.
+The corrected comparison keeps the common supervisor in the frontend
+configuration and selects each pinned native image in `plan.json`.
+The generated control and AOT cases both pass the supervisor-path and
+native-identity check. The corrected plan and two host probes are pinned at
+`77c986c45`.
+
+The failed campaign's `dflash2-qsa-prefix-aot-speed-v1/{host,0,1,2,3,4,5}`
+ended after the owned child session was empty and its process IDs were gone.
+Removed these 66 files and 11,543,465 bytes under the measurement lock.
+The SHA-256 of sorted root-relative paths, byte counts
+and file hashes is
+`88989a053390aa92d196697dcb3153e2f4878e620290c91824d93b3c13c8b6ee`.
+The sealed record remains with SHA-256
+`4e2318974b5a863bd2f43e8fd6ab01596724099002a196428953b2f138cd84ee`.
+
+The clean comparison reads the sealed receipts and committed data. Its
+inputs no longer require the descriptor model and first Arc fixture raw
+captures. Their trace hashes and closed owners match pushed results
+`b71994775` and `159e5434b`. Removed the 81 files under the measurement
+lock. The inventory hashes sorted root-relative paths, byte counts and file
+SHA-256 values. Both original `record.json` files remain byte-identical
+and the live comparison builds remain available.
+
+| Capture paths | Files | Bytes | Inventory SHA-256 | Sealed record SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| `dflash2-prefill-module-identity-model-v2/{host,0}` | 76 | 330,057,566 | `f8b07778061c1cea9fe4a88470f637e6387195486be0b39897e4e92e0d486b24` | `1cf1b03eaacfbf189706c80a4d8d3461952b1649fae98e66525a31e5b747bc32` |
+| `dflash2-qsa-prefix-aot-fixture-v2/trace` | 5 | 5,223,642 | `ceddf94fd103fe8f91c13ef61eed127831ee7624a5fa1bb6460e959d76ae5448` | `8356df29ef91e9df15fac110af6d4f809e4b77818d37a90aa4c46296a21107ca` |
+
+Retired the original bracket's `dflash2-prefill-module-model-v1/{host,0,1,2}`
+after matching the three closed owners, captured trace hash and compact Git
+result at `8d477a43e`. The 218 files totaled 355,080,465 bytes. The SHA-256
+of sorted relative paths, sizes and file hashes is
+`2eff4b1a0f9f24b2d57d5f1848dfb7b1e7b60745618479183b747e9c60f287cc`.
+The sealed `record.json` retains SHA-256
+`a51fc997b3d36977dade5d18ffba62b31325d491da1086d685ae9eb5bed6eb08`.
+
 The measured environment selects `libze_intel_gpu.so.1.17.39758` from
 `libze-intel-gpu1` package `26.35.39758.17-1~24.04~ppa1` via
 `ZE_ENABLE_ALT_DRIVERS`. Its provider manifest also pins the local IGC

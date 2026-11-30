@@ -16,14 +16,23 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-11-28 01:07:37 UTC / November 28 10:07:37 JST. Verified the advertised refs and fetched main and v0.2.23. |
-| Observed upstream | `4560d03793482ef367294cfbd86a4df8d5679e72`, matching v0.2.23 |
+| Last actual check | 2026-11-30 00:57:46 UTC / November 30 09:57:46 JST. Fetched main and matched the advertised revision and release tag. |
+| Observed upstream | `8db8753d55850a1e36cf61db19faf8f08fa90f30`, ten commits after v0.2.23 |
 | Published release at that check | v0.2.23 |
-| Next check at the approximate 48-hour cadence | 2026-11-30 01:07 UTC / November 30 10:07 JST |
+| Next check at the approximate 48-hour cadence | 2026-12-02 00:57 UTC / December 2 09:57 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
+
+The ten commits after v0.2.23 affect Inkling2 native scheduling, CUDA
+inference, generated settings and the Inkling2 version strings. The oldest-
+first prefill gate in `e473dc980` lives in the Inkling2 multi-slot serve loop
+and keeps a zero backend default. Its CUDA implementation requests 128
+tokens per slot. The 23 changed paths leave the Qwen serving and Arc
+engine sources untouched. The settings changes describe Inkling options.
+Keep the existing Qwen implementation and continue the earlier outstanding
+host ports and vanilla SYCL evaluation.
 
 The import record covers 630 changed paths in its named scope, including the
 current setup/model catalog, Python control and server/API/Web code, CLI

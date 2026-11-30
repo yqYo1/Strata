@@ -156,17 +156,23 @@ CLOCK_COMPARISON = (
 
 
 def inputs(ctx, row, plan):
-    return {'config.json': ctx.configuration(row, plan), 'plan.json': {
-        'binary': row['binary'], 'native_validation_probe': row['native_validation_probe']}}
+    native = {'binary': row['binary'], 'native_validation_probe': row['native_validation_probe']}
+    if hasattr(ctx, 'native_profile'):
+        profiling = ctx.native_profile(row, plan)
+        if profiling is not None:
+            native['native_profile'] = profiling
+    return {'config.json': ctx.configuration(row, plan), 'plan.json': native}
 
 
 def prepare(ctx):
     require(not ctx.ROOT.exists() and ctx.KEY not in model.basis.validation.committed(model.RESULT),
             'fresh comparison required')
     revision = suite.validation.git('rev-parse', 'HEAD').decode().strip()
-    row = dict(ctx.baseline(), stage='prepared', source_commit=revision, sources=ctx.pins(revision),
+    sources = ctx.pins(revision)
+    require(ctx.THIS in sources, 'include the exact campaign controller in the source plan')
+    row = dict(ctx.baseline(), stage='prepared', source_commit=revision, sources=sources,
                host_passed=False, ownership_closed=True, active=False, passed=False, complete=False,
-               plans=[], processes=[], budgets=suite.LIMITS, plan=ctx.protocol)
+               plans=[], processes=[], budgets=ctx.budgets, plan=ctx.protocol)
     ctx.ROOT.mkdir(mode=0o700)
     for index, arm in enumerate(ctx.ORDER):
         root = ctx.ROOT / str(index)
@@ -188,6 +194,7 @@ def prepare(ctx):
 def experiment():
     ctx = model.basis.core.source.device.load_module('ordinary_decode_cost_suite', suite.__file__)
     ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
+    ctx.budgets = suite.LIMITS
     ctx.environment, ctx.routes, ctx.baseline = environment, routes, baseline
     ctx.protocol = dict(order=list(ORDER), compare=CLOCK_COMPARISON)
     ctx.evidence_reader = SimpleNamespace(read_complete_suite=suite.evidence_reader.read_complete_suite, decide=decision)
@@ -198,7 +205,7 @@ def experiment():
                 and ctx.pins(row['source_commit']) == row['sources'] and ctx.THIS in row['sources']
                 and all(row[k] == v for k, v in base.items())
                 and build.sha(row['template']['path']) == row['template']['sha256']
-                and row['plan'] == ctx.protocol and row['budgets'] == suite.LIMITS,
+                and row['plan'] == ctx.protocol and row['budgets'] == ctx.budgets,
                 'frozen suite inputs or campaign state changed')
         for i, (p, arm) in enumerate(zip(row['plans'], ctx.ORDER, strict=True)):
             root = ctx.ROOT / str(i)

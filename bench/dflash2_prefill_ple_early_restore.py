@@ -100,7 +100,7 @@ def inspect(peer, log, pid, name, requests, row):
 
 def experiment(*, key=KEY, root=ROOT, order=ORDER, plan=PLAN, physical_key=capacity.KEY,
                selector=capacity.SELECTOR, prerequisites=None, launch_environment=environment,
-               inspect_result=inspect, extra_sources=(), launch_command=None):
+               inspect_result=inspect, extra_sources=(), launch_command=None, native_info=None):
     require(len(order) == 3 and order[0] == 'host', 'require one host check and two restore arms')
     peer = basis.core.source.device.load_module('early_ple_live_peer', original.restore.__file__)
     peer.workloads = workloads
@@ -139,6 +139,8 @@ def experiment(*, key=KEY, root=ROOT, order=ORDER, plan=PLAN, physical_key=capac
         require(normalized[0] == normalized[1], 'another runtime setting changed between restore arms')
         for case, env in zip(cases, launch, strict=True):
             case['environment_sha256'] = bank.signature(env)
+            if native_info is not None:
+                case['expected_info'] = native_info(case['name'])
         return dict(row, source_commit=revision, sources=pins, plans=cases, plan=plan,
                     vocab_size=physical['vocab_size'], physical_sha256=bank.signature(physical), timing_sha256=measured_sha)
 
@@ -187,7 +189,7 @@ def experiment(*, key=KEY, root=ROOT, order=ORDER, plan=PLAN, physical_key=capac
                 cmd, env = case['command'], launch_environment(row, case)
                 require(bank.signature(env) == case['environment_sha256'], 'the pre-exec runtime changed')
                 floor = cmd[cmd.index('--conversation-cache-min-free-mib') + 1]
-                peer.INFO = dict(peer.INFO, conversation_cache_min_free_mib=floor)
+                peer.INFO = dict(peer.INFO, conversation_cache_min_free_mib=floor) | case.get('expected_info', {})
                 limits = dict(wall=1800, cpu=18000, rss_cap=104 << 30, text_cap=16 << 20,
                               file_cap=32 << 20, total_cap=256 << 20)
 
