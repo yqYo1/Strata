@@ -50,7 +50,7 @@ def identity(path):
                 bytes=stat.st_size, mtime_ns=stat.st_mtime_ns, ctime_ns=stat.st_ctime_ns)
 
 
-def request_tokens(assets, corpus, read, body_sha):
+def exact_replay_request(assets, corpus, read):
     files = {Path(path): record["sha256"] for path, record in assets.items() if "/tokenizer/" in path}
     if {path.name for path in files} != TOKENIZER_NAMES or len(files) != len(TOKENIZER_NAMES):
         raise ValueError("require the measured tokenizer file set")
@@ -77,11 +77,17 @@ def request_tokens(assets, corpus, read, body_sha):
         return service.encode_prompt(normalized, tools, kwargs, store=False)
 
     messages, _ = bench.prefill_scaling.exact_prompt(suite, 0, lambda messages, _: len(encode(messages)))
-    if digest(json.dumps(bench.chat_body(messages, 24, True)).encode()) != body_sha:
-        raise ValueError("reconstructed body does not match the measured request")
+    body_sha = digest(json.dumps(bench.chat_body(messages, 24, True)).encode())
     ids = encode(messages)
     if len(ids) != read or any(digest(path.read_bytes()) != sha for path, sha in files.items()):
         raise ValueError("exact token count or tokenizer changed during reconstruction")
+    return ids, body_sha
+
+
+def request_tokens(assets, corpus, read, body_sha):
+    ids, actual_sha = exact_replay_request(assets, corpus, read)
+    if actual_sha != body_sha:
+        raise ValueError("reconstructed body does not match the measured request")
     return ids
 
 
