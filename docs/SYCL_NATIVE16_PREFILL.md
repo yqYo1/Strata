@@ -11889,6 +11889,23 @@ cases and 113 Arc snapshot checks. All owners close normally with no
 fresh Xe fault. The physical fill and live RESTORE checks use these
 same-build receipts.
 
+The standalone checks on the same build pass both the 16,385-token
+handoff and the physical 262,144-token fill. The short case reproduces
+the four reference output IDs. The full case uses mode 2 with 122,880
+GPU-backed and 139,263 host-backed batch rows. Its final width-one commit
+consumes the last slot, waits for completion and drains the refill queue.
+It emits zero tokens, exits normally with no fresh Xe fault and rechecks
+all 15 model asset hashes. See `dflash2_seeded_qsa_127k_physical_v1`.
+
+The [sustained continuation controller](../bench/dflash2_qsa_prefix_aot_continuation.py)
+uses its `ordered-exp` campaign after the paired live RESTORE check.
+It compares the retained primary and measured AOT images in three
+counterbalanced pairs using the fixed 96K thinking-enabled requests.
+The two images receive the same early PLE switch and the route check
+requires that the AOT image actually consumes the early rows. Check output
+and expert-work counts when interpreting decode preservation. Agent-session
+and weak-acceptance workloads remain separate qualification steps.
+
 The raw `dflash2-seeded-qsa-127k-v1/{host,0,1,2,3,4,5}` captures have
 no remaining consumer. Retired them under the measurement lock after
 matching the six closed owners to `cfcfd400e`. The 430 files total
