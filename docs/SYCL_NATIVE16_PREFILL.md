@@ -2410,6 +2410,43 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   The branch tree at `fde0cdd11` already contains the sweep selector. Use a
   fresh coherent projection of `0e7cf8107` for the sweep comparison and
   verify those actual compiler inputs before launch.
+
+  The DFlash2 capacity result at `da4f4c414` admits 139,263 host-backed
+  BF16 rows, or 2,852,106,240 bytes. Its verified trace completes all
+  32 chunks in each of 48 layers and uses the nonstaged expert bank. The
+  saved residual writer and next-layer input reader request 134,048,993,280
+  bytes in each direction across 47 boundaries. The same trace loads all
+  512 experts per layer, or 50,292,326,400 packed bytes from the measured
+  format manifest. If three sweeps eliminate host residual transfers and
+  each reloads the full pack, the two extra uploads would cost
+  100,584,652,800 bytes. This leaves 33,464,340,480 fewer requested H2D
+  bytes before changed QSA, loan and other transfers. The original
+  residual H2D payload alone would take 21.31 s at the independently
+  measured 6.29 GB/s bulk rate. These calculations use requested bytes
+  and leave exposed service time and actual sweep placement unmeasured.
+
+  Both DFlash2 entrypoints install the same typed layer tap. Its owner
+  begins once per prompt, intersects each chunk with the absolute retained
+  tail and stores per-layer means at fixed positions. The opt-in split
+  candidate accepts this tap with all other existing admission conditions
+  in place. It passes the same callback through each sweep and keeps
+  checked per-sweep drain and final tap consumption. Generic layer hooks
+  and stage callbacks keep the ordinary route. The default keeps the
+  original single sweep.
+
+  Project the one guard change onto the retained `968e71988` prefill
+  source and build its full caller closure before executing it. Verify
+  actual 98,304/98,304/65,535-row dispatch for the physical fill, absolute
+  tap positions and all five payloads, final state and slot, STOP between
+  sweeps, and live RESTORE on the same build. Verify loan ownership at
+  each cut and final refill. Stop on a state validation failure, incomplete drain,
+  unexpected dispatch or a new Xe fault.
+  Use matched standalone and serving checks with the same binary, then
+  compare clean prefill at the existing 253,919-token workload in both
+  orders. Record residual placement, repeated weight uploads and exposed
+  transfer timing separately. Validate the independent decode path before
+  considering selection.
+
   The clean comparison at `9c03b44d0` completed three independent
   processes with the same ordinary copy route, decoder placement, 262144
   context and four historical thinking-on requests. The last three prompt

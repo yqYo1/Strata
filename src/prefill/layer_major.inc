@@ -419,9 +419,12 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     }();
     const char* profile_switch = std::getenv("STRATA_PREFILL_LAYER_MAJOR_PROFILE");
     const bool profile_requested = profile_switch && std::strcmp(profile_switch, "1") == 0;
+    // The DFlash2 tap stores each layer's contribution by absolute token
+    // position. Its owner and tail range span all recursive sweeps.
     if (sweep_host_residual && bank_plan.residual.host_bytes && n > detail::prefill_sweep_limit &&
         requested_gpu_rows == -1 && native16_on && window_on && m.T == detail::prefill_sweep_chunk &&
-        !on_stage_chunk && !on_layer && !command_profile_on && !profile_requested) {
+        !on_stage_chunk && (!on_layer || on_layer.target<Dflash2PrefillTaps::LayerTap>()) &&
+        !command_profile_on && !profile_requested) {
         // Whole-input bounds and tokens are checked above. No workspace,
         // callback or GPU lease has been acquired for the outer plan.
         // Each call retires its own 48-layer pass. Its rows are <= the
