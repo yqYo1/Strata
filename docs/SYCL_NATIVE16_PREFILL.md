@@ -11776,11 +11776,35 @@ exits normally with verified model assets and zero fresh Xe faults.
 
 The historical prose acceptance on the older 256/1,536-slot setups was
 31.8–32.5%. The current observation misses the 40% weak-case screen.
-Use the reviewed synthetic methods dossier for the next screen with the
-same drafter pack, width and confidence. The current compact record is
-`dflash2_primary_33k_generation_v1`. Code and prose have different
-order and decode work, including 355.4 and 393.0 CPU expert jobs per
-output. Keep the observed rates scoped to their workloads.
+The compact record is `dflash2_primary_33k_generation_v1`. Code and prose
+have different order and decode work, including 355.4 and 393.0 CPU
+expert jobs per output. Keep the observed rates scoped to their workloads.
+
+The [methods dossier screen](../bench/dflash2_primary_methods_dossier.py)
+uses the same drafter pack, width and confidence. It matches the
+host and live count-only proof and reads 33,390 tokens. The API returns
+16,384 tokens including thinking, with 10,766 of 11,952 drafts accepted
+(90.1%). The client TTFT is 54.579 s. The process exits normally with
+no new Xe fault. The benchmark controller records a failed route check
+at `dflash2_primary_methods_dossier_v1` because the one API request
+contains two native generations.
+
+The server's `answer_room` sets a 12,288-token thinking budget for the
+16,384-token request. It stops and drains the first generation, appends
+17 wrap-up tokens and starts the answer. The native footers show 12,289
+and 4,078 generated tokens. Both native prompts have zero reuse. The
+first reads 33,390 tokens in 53.244 s (627.1 tok/s). The answer reads
+45,696 tokens in 54.948 s and requests 49,432,089,600 expert upload bytes.
+The API combines both prefill clocks and both draft counts. Its PP of
+308.6 tok/s describes the whole request, including answer replay.
+
+The retained native source publishes the live prefix after a completed
+prefill, and `--prompt-cache 0` disables live reuse. Test one live slot on
+the same binary and body, keeping conversation caching, checkpoint
+interval and turn markers disabled. Require a fresh first prompt, bind
+both native generations to the single API request, and measure answer
+replay and decode separately. Keep the failed screen and its owned raw
+capture until the two-segment reader is checked.
 
 Retired the owned captures at
 `dflash2-qsa-prefix-aot-continuation-{control,aot}-v1/{0,1,2,host}` under the
