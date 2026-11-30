@@ -36,13 +36,6 @@ option(STRATA_CPU_EXPERT_SCHEDULE_TEST "Build the by-expert decode scheduling re
 if(STRATA_CPU_EXPERT_SCHEDULE_TEST)
   target_compile_definitions(expert_cpu PUBLIC STRATA_DECODE_EXPERT_SCHEDULE=1)
 endif()
-option(STRATA_CPU_DECODE_DOWN_TASKS_TEST "Check decode Down task selection in the replay" OFF)
-if(STRATA_CPU_DECODE_DOWN_TASKS_TEST)
-  if(STRATA_CPU_REPLAY_SOURCE_OVERLAY)
-    message(FATAL_ERROR "Down task selection requires the current production pool source")
-  endif()
-  target_compile_definitions(expert_cpu PUBLIC STRATA_CPU_DECODE_DOWN_TASKS_TEST=1)
-endif()
 target_compile_options(expert_cpu PRIVATE -march=znver3 -mtune=znver3)
 set_source_files_properties(${CPU}/expert.cpp ${CPU}/iq_avx512.cpp PROPERTIES
   COMPILE_OPTIONS "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx512vbmi;-mf16c;-mfma")

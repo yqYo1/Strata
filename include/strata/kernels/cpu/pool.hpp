@@ -185,10 +185,6 @@ public:
     /// run_split_multi's phases, accumulated ms: gate/up rows, the intermediate quantization, down rows.
     double ms_multi_gu = 0, ms_multi_q = 0, ms_multi_down = 0;
     int64_t multi_bytes = 0;
-#ifdef STRATA_CPU_DECODE_DOWN_TASKS_TEST
-    // Updated by the generation thread after each completed decode Down phase.
-    uint64_t decode_down_expert_phases = 0;
-#endif
 
     /// Total `_mm_pause` iterations spent waiting, over all workers, is no longer counted - see the note on the
     /// atomics below.  It was a LOCKED read-modify-write in the park loop, so measuring the contention added to
