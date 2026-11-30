@@ -11832,7 +11832,57 @@ arms both have at least 4,237,033,472 bytes free on subsequent requests.
 Confirm admission for every native sample with the loaded cache and
 single-allocation limit. Retain both pinned JIT and AOT executables for
 this comparison and the qualified primary fallback. Revisit the two
-experimental generations when it closes.
+experimental generations when it closes. The
+[127K comparison](../bench/dflash2_seeded_qsa_127k.py) pins the original
+curve bodies and both executable identities. It compares first native
+prefill, client TTFT, and elapsed time from completed warm-up to the
+first new request's output. Require two of three paired improvements and
+a lower geometric mean on each clock, with the original subsequent
+preservation thresholds. Report full launch-to-output and its original
+gate separately, with no sample selection by readiness. Advancing the
+request screen permits separate context, RESTORE, agent-session and
+sustained DFlash2 qualification.
+
+The six-process 126,977-token comparison closes all 12 requests with
+zero reused tokens, matching model assets, all 126,976 batch rows in
+VRAM, checked drains and zero fresh Xe faults. Each request generates
+24 tokens with thinking enabled. Within each row the rates and times
+are JIT followed by AOT.
+
+| Execution order | First prefill (tok/s) | Subsequent prefill (tok/s) | First client TTFT (s) | Launch to first output (s) |
+| --- | ---: | ---: | ---: | ---: |
+| JIT, AOT | 971.6 / 996.1 | 1033.8 / 1030.5 | 130.895 / 127.676 | 183.326 / 182.099 |
+| AOT, JIT | 965.2 / 1002.5 | 1030.4 / 1035.0 | 131.750 / 126.868 | 183.231 / 177.973 |
+| JIT, AOT | 970.8 / 1002.8 | 1036.3 / 1032.1 | 130.993 / 126.820 | 185.384 / 178.260 |
+
+AOT's independent first-use median is 1,002.5 tok/s (996.1–1,002.8),
+with two of three first requests crossing 1,000 tok/s. JIT's median is
+970.8 tok/s (965.2–971.6). First prefill saves 3.214, 4.890 and 4.175 s.
+AOT/JIT paired time ratios have geometric means of 0.968759 for first
+prefill, 0.968819 for first client TTFT, 0.969140 from warm-up completion
+to first output and 0.975306 from launch through first output. The
+subsequent prompt and TTFT ratios are 1.000912 and 1.000903 and pass
+preservation. Both the ready-server request gate and the launch-inclusive
+gate pass for this workload. Keep the separate 118,785-token result.
+
+In the first JIT process, first and subsequent prefill differ by 7.858 s.
+The two distinct request bodies differ by 40.576 MB of requested
+expert-bank H2D traffic, about 6.3–6.4 ms at the independent bulk-copy
+rate. This estimate does not measure in-model transfer service or
+overlap. The 126,977-token benchmark measures first use and prefill.
+Advance the exact AOT image to host and device fixtures, the physical
+262,144-token fill, live RESTORE, sustained DFlash2 and agent-session
+checks. Keep the validated primary fallback and both measured images
+through the next checks. The candidate stays opt-in pending qualification.
+
+The raw `dflash2-seeded-qsa-127k-v1/{host,0,1,2,3,4,5}` captures have
+no remaining consumer. Retired them under the measurement lock after
+matching the six closed owners to `cfcfd400e`. The 430 files total
+75,129,420 bytes. The digest over sorted paths, sizes and SHA-256
+values is `30678dcffa0fe00e1158eda80afd71e10990decc37f0fbb6bf7111cf09146386`.
+The next checks use the sealed `record.json`, with SHA-256
+`0560e51e74302c7a40a382f4fac568f463e3cdbfa87135b8b394048f68ce7734`,
+and separately verify the same build and runtime.
 
 The closed diagnostic's `dflash2-seeded-qsa-startup-v1/{host,0,1,2,3,4,5}`
 captures were retired under the measurement lock. The next comparison reads the Git
