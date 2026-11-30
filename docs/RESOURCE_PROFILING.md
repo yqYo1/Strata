@@ -4112,11 +4112,13 @@ separately. Any trial combining the empty graph with the bounded grid
 depends on the two isolated results.
 
 The candidate's first checks use stock projections on nonempty plans.
-The exact retained-engine source is `7d5739fd5`, with the build and initial
-fixture recipe at `f4c6783df` on `perf/sycl-empty-resident`. Selection,
-publication and real-queue retirement are the first gates. Arithmetic and
-throughput comparisons follow separately. Start building after retiring the
-grid comparison generation.
+The exact retained-engine source is `1fbd9f250`, with the build and initial
+fixture recipe at `e6976df47` on `perf/sycl-empty-resident`. Selection,
+publication and real-queue retirement are the first gates. Short real-model
+admission compares outputs and verifies completed width-four graph submissions
+and bypass counts with the audit enabled in both arms. Throughput checks
+must also verify actual dispatch and bound any observer overhead. Start
+building after retiring the grid comparison generation.
 
 ### Decode worker instrumentation on the a347 build
 
