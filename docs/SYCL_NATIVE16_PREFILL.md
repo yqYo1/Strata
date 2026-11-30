@@ -11861,9 +11861,18 @@ fresh Xe faults. Its first and subsequent rates are 996.1 and 1,030.5 tok/s.
 First prefill saves 3.214 s and first client TTFT saves 3.219 s. Warm-up-end
 to first output falls from 132.990 to 129.797 s, and launch to first output
 falls from 183.326 to 182.099 s. Subsequent prefill takes 0.385 s longer
-(+0.31%). The new first-use peak needs 0.499 s more to reach 1,000 tok/s.
+(+0.31%). That first-use sample needs another 0.499 s to reach 1,000 tok/s.
 The first pair passes native execution and route checks. Finish both
 remaining pairs for the request-time and subsequent preservation decision.
+
+The AOT arm run first in the reverse pair reaches 1,002.5 tok/s on its
+first fresh 126,977-token request, with 126.6605 s native prefill and
+126.868 s client TTFT. It is the first 1,000 tok/s first-use sample in this
+comparison, 0.317 s under the target time. The subsequent request gives
+1,035.0 tok/s. Both requests preserve the expected GPU route, and the
+process closes normally with no fresh Xe faults. Keep this independent
+sample and finish the remaining comparisons before deciding repeatability
+or qualifying the candidate.
 
 The closed diagnostic's `dflash2-seeded-qsa-startup-v1/{host,0,1,2,3,4,5}`
 captures were retired under the measurement lock. The next comparison reads the Git
