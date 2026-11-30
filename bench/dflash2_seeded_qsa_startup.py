@@ -119,7 +119,7 @@ def experiment(index=None):
     ctx.KEY, ctx.ROOT, ctx.THIS, ctx.PLAN = KEY, ROOT, THIS, PLAN
     ctx.READ, ctx.RUNS, ctx.MIN_PROMPT_MS = READ, RUNS, 0
     ctx.BUDGET = dict(ctx.BUDGET, wall=420, cpu=1500, file_cap=24 << 20, total_cap=48 << 20)
-    ctx.reference = SimpleNamespace(command=command)
+    ctx.benchmark_command = command
     ctx.baseline, ctx.request_route, ctx.decision = baseline, route, decision
     if index is None:
         return ctx

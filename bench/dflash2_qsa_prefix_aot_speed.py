@@ -24,6 +24,7 @@ ORDER = ('control', 'aot', 'aot', 'control', 'control', 'aot')
 HEADS = wait.speed.HEADS
 BUDGET = dict(reference.BUDGET, file_cap=64 << 20, total_cap=160 << 20)
 environment, request_route = wait.curve.environment, wait.curve.route
+benchmark_command = reference.command
 PLAN = {
     'order': list(ORDER), 'read': READ, 'requests_per_process': RUNS,
     'work': 'Same fresh 118785-token bench.sh requests, DFlash2 spec4, mode16 and 24 thinking-on outputs. '
@@ -112,7 +113,7 @@ def prepare():
         files = inputs(row, case)
         for name, value in files.items():
             bank.stage.write(root / name, value)
-        case.update(command=reference.command(case), generated={n: bank.sha(root / n) for n in files},
+        case.update(command=benchmark_command(case), generated={n: bank.sha(root / n) for n in files},
                     environment_sha256=bank.signature(environment(row, case)))
         row['plans'].append(case)
     save(row)
@@ -130,7 +131,7 @@ def current(row):
                 == (index, arm, arm, READ, HEADS, 'retain', str(root)), 'unexpected frozen schedule')
         files = inputs(row, case)
         env = environment(row, case)
-        require(case['command'] == reference.command(case)
+        require(case['command'] == benchmark_command(case)
                 and case['environment_sha256'] == bank.signature(env)
                 and files.keys() == case['generated'].keys()
                 and all(bank.previous.read(root / n) == value and bank.sha(root / n) == case['generated'][n]
