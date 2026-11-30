@@ -11795,8 +11795,7 @@ with the existing owned, passive `read_ready` marker observer and the
 same short warm-up on both binaries. Bound readiness separately from
 client admission and warm-up. The follow-up diagnoses this failed gate and
 keeps the original clean model comparison decision. Keep the two comparison
-builds and primary fallback through that named startup check. Review which
-generation to retain when the startup check closes.
+builds and primary fallback for the named comparisons below.
 
 The [startup diagnostic](../bench/dflash2_seeded_qsa_startup.py) uses the
 same six-process order, both retained executables and independent copies
@@ -11807,32 +11806,33 @@ ready marker, marker to the first successful loaded health response, health
 response to warm-up start, and the warm-up itself. Keep the existing
 three-second polling and the original long-input speed decision.
 
-The first JIT-then-AOT pair closes both owners with the original warm-up
-work and matching short requests. Neither process records a fresh Xe fault.
+All six startup processes match the warm-up and short-request work, close
+their owned sessions and record no fresh Xe faults. The last process
+rechecks all model assets. Durations below are AOT minus JIT in seconds.
+Expert-load deltas use the rounded rates printed for the same 46.84 GiB.
 
-| Startup interval (s) | JIT | AOT |
-| --- | ---: | ---: |
-| Launch to ready publication | 46.280–46.365 | 40.956–41.042 |
-| Publication to successful health return | 2.093–2.178 | 1.436–1.522 |
-| Health return to warm-up start | 0.047 | 0.020 |
-| Warm-up | 6.793 | 6.772 |
-| Launch to warm-up end | 55.297 | 49.270 |
+| Order | Launch to ready | Ready to health return | Warm-up | Launch to warm-up end | Expert load, approximate |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JIT, AOT | -5.409 to -5.238 | -0.742 to -0.571 | -0.021 | -6.028 | -5.416 |
+| AOT, JIT | +2.044 to +2.215 | -2.247 to -2.076 | +0.024 | +0.043 | +1.602 |
+| JIT, AOT | +6.420 to +6.591 | -0.624 to -0.453 | -0.183 | +5.758 | +6.284 |
 
-The buffered expert loader reports 46.84 GiB at 1.30 and 1.53 GiB/s,
-respectively. The rounded totals imply about 5.4 s less elapsed loader
-time, close to the measured readiness difference of 5.24–5.41 s. The
-loader interval includes buffered reads and copying into the expert arena.
-Repeat in reverse order before attributing a startup difference to the
-native image or to a hardware resource.
+Even the two same-order pairs have opposite launch differences. In all
+three pairs, the elapsed load and host copy vary in the same direction as
+readiness and by a similar amount. The warm-up varies by at most 0.184 s
+within a pair, so this diagnostic does not reproduce the prior warm-up
+outlier. Keep the failed 118,785-token launch-to-output decision. The next
+comparison can measure the request on a ready server directly while also
+reporting total first-use latency.
 
-The reverse pair closes both owners, matches all warm-up and short-request
-work and records no fresh Xe fault. Here the AOT process publishes readiness
-2.044–2.215 s later and the client's health detection interval is
-2.076–2.247 s shorter. Warm-up lasts 6.747 s with AOT and 6.723 s with JIT.
-Launch through warm-up differs by 0.043 s (49.254 s AOT, 49.210 s JIT).
-The buffered expert loader reports 1.49 and 1.57 GiB/s, respectively.
-The order reversal changes the sign of the readiness difference. Complete
-the final pair before making a startup decision.
+Use the actual 126,977-token point from the validated mode-16 curve
+(`71ddd9046`) for the next paired benchmark. The fixed allocation,
+including reserve, is 4,171,465,728 bytes. The recently measured 118,785
+arms both have at least 4,237,033,472 bytes free on subsequent requests.
+Confirm admission for every native sample with the loaded cache and
+single-allocation limit. Retain both pinned JIT and AOT executables for
+this comparison and the qualified primary fallback. Revisit the two
+experimental generations when it closes.
 
 The closed long-input comparison at `49f5c3098` supplies the original
 individual samples and decision. Its buffered loader and short warm-up
