@@ -2436,10 +2436,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
 
   The [build controller](../bench/dflash2_prefill_sweep_build.py) verifies
   the reversible one-file projection onto retained `968e71988`, pins
-  source and toolchain inputs, and rebuilds all retained targets. First
-  close the ongoing Gate/Up comparison and review the retained generation.
-  Verify
-  actual 98,304/98,304/65,535-row dispatch for the physical fill, absolute
+  source and toolchain inputs, and rebuilds all retained targets. A
+  source-only invocation at `6300c3ccb` recovered 1,327 engine files,
+  verified 533 controller inputs and preserved all 11 recipe targets
+  without creating a build tree. Close the ongoing Gate/Up comparison
+  and review the retained generation before building.
+
+  Verify actual 98,304/98,304/65,535-row dispatch for the physical fill, absolute
   tap positions and all five payloads, final state and slot, STOP between
   sweeps, and live RESTORE on the same build. Verify loan ownership at
   each cut and final refill. Stop on a state validation failure, incomplete drain,
