@@ -8163,24 +8163,45 @@ workload and check its overlap with GPU work in the model before choosing a
 worker setting. The scan bounds this read pattern only. Physical DRAM traffic,
 model-level overlap and the effect on sustained decode remain unmeasured.
 
-The next CPU attribution screen uses the existing fixed expert replay with
-`--contention`. Four pool workers and the caller stay on the same five
-physical cores. The sixth core is quiet, scans a 256 KiB cache-resident
-buffer, or scans a 128 MiB buffer using the same AVX2 code. The live CPU
-topology reports 512 KiB of L2 per core and 32 MiB of shared L3. The replay
-keeps the eight captured batches, exact model slices, seeded activations and
-the measured AOT CPU source and selectors. Recover the pool translation
-unit and differing headers from the measured JIT base, which the ordered-exp
-AOT overlay leaves intact. Check the compiler inputs to confirm the archive
-files are used. Each process scores five batches
-of 80 complete passes. Compare five ordered blocks of all three conditions.
-Record whole-pass and gate/up latency separately and check serial outputs,
-guards, affinity, contender activity and timing eligibility. The planned
-screen tests sensitivity to a larger competing memory footprint. Fixed work
-with seeded activations supports this component comparison, and live
-activations, observed GPU overlap and physical RAM traffic remain separate
-questions. Build and run it at a serialized boundary after the active 96K
-comparison. [Replay controller](../bench/sycl/cpu_roofline/fixed_replay.py).
+The [fixed CPU contention replay](../bench/results/2026-10-15-pr6-recovery-audit/cpu-fixed-expert-contention-current.json)
+closes at `363171cc1`. Four pool workers and the caller occupy the same
+five physical cores. The sixth core is quiet or reads a 256 KiB or 128 MiB
+buffer using the same AVX2 loop. This CPU has 512 KiB private L2 per core and
+32 MiB shared L3. The fixed eight captured batches perform 201 expert jobs
+per pass with the original packed weights and seeded activations. The
+[controller](../bench/sycl/cpu_roofline/fixed_replay.py) recovers the measured
+AOT pool source from its JIT base and verifies the launch environment digest
+against the sealed timing receipt. All 634 compiler inputs are covered, and
+the dependency check excludes the two headers introduced later.
+
+All three correctness processes and 15 timed processes close normally.
+The test checks serial outputs, guards, affinity and contender activity.
+Each process scores five batches of 80 passes. The shortest batch is 1.822 s.
+The table gives the median of five independent process medians per condition.
+
+| Sixth core | Whole pass (ms) | Gate/up (ms) | Down (ms) |
+| --- | ---: | ---: | ---: |
+| Quiet | 23.275 | 17.648 | 5.598 |
+| 256 KiB | 24.592 | 18.659 | 5.788 |
+| 128 MiB | 26.959 | 19.293 | 7.586 |
+
+The 128 MiB condition is slower than both controls in all five blocks.
+Paired whole-pass increases are 13.79% versus quiet and 9.29% versus 256 KiB
+by geometric mean. The paired gate/up increase versus 256 KiB is 2.19%.
+The medians point to Down as the larger part of the additional cost.
+Prioritize a Down-only locality change on the fixed replay, then check live
+overlap and sustained decode while preserving prefill. This test establishes
+sensitivity to competing memory footprint on fixed CPU work. Physical DRAM
+traffic, RAM saturation, GPU overlap and model-level benefit remain open.
+
+Retired the closed `cpu-fixed-expert-contention-v1` fixture and captures under
+the measurement lock. The pushed branch contains the exact source and recipe.
+The recovery check matches the final executable, 634 compiler inputs and
+22 external linker inputs. The retirement inventory covers 125 files and
+16,783,629 bytes with SHA-256
+`7107c02eea9db81c59503e487e8d7d55b6ba481a0517c444864d417f280a3a6b` over the sorted
+relative paths, byte counts and file hashes. Use the committed comparison
+for the next Down study.
 
 The fixed-work comparison planned at `d8fd00bf4` exercises the production
 IQ3_S single-token gate/up entry with five workers and a reserved caller.
@@ -11983,6 +12004,12 @@ measurement lock. The sealed records match the compact Git evidence and
 confirm the six owners are closed. The inventories below hash the sorted
 relative paths, byte counts and file hashes. Keep each sealed `record.json`
 through recovery and retirement of the measured builds.
+
+The retained primary image is `dflash2-primary-prefill-native-v1`.
+The seeded JIT and ordered-exp AOT build directories are still present.
+Recheck their exact source projections, compiler/link inputs, recipes and
+remaining fixture consumers at the next serialized retirement check. Use
+the sealed 127K, physical-context and RESTORE receipts for that audit.
 
 | State directory | Files retired | Bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
