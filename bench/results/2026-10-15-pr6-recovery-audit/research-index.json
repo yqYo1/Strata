@@ -43272,5 +43272,58 @@
     "finding": "Keep the gathered head selected. The earlier DFlash2 indexed route saved startup allocation bytes and left essentially the same room after decode. The source audit establishes the common registered USM domain on one device. Preserve reader retirement across target storage recreation.",
     "previous_scopes": "MTP decode-mtp-head-mass-contract-20261120 and decode-mtp-indexed-route-contract-20261120 describe constraints. Prior DFlash2 indexed result is 9866bec75 with pinned docs/RESOURCE_PROFILING.md:1637-1746.",
     "consumer": "Use the review digest and RESOURCE_PROFILING.md allocator audit if revisiting a contiguous target shard. Account for application and actual resident VRAM before the live extra-expert allocation test."
+  },
+  "accelerator-pipeline-first-use-practices-20261130": {
+    "stage": "native_reviewed",
+    "classification": "knowledge_collection",
+    "schedulable_now": false,
+    "question": "Comparative first-use compilation policies from graphics and other GPU applications.",
+    "source_revision": "513d178dbe266c87fe0e073ca227625f57f239fd",
+    "model": "gpt-6-luna",
+    "reasoning": "medium",
+    "dispatch": "ctx_8f9fd046c4c9",
+    "ownership_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/accelerator-pipeline-first-use-practices-20261130/report.md",
+    "report_sha256": "7b13e286629cb18c59aec3b1f62196d5a3fb3829a1a1643c22c9f5388bf11c06",
+    "report_bytes": 12949,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/accelerator-pipeline-first-use-practices-20261130-control/native-review.md",
+    "review_sha256": "777e2fd322f9edba874efa244d613bdcdad8691be32910f9b62491f55daa8dbd",
+    "reviewer": "native Codex gpt-6-luna max",
+    "finding": "Useful cross-runtime policy comparisons for first-use startup and pipeline creation. Local SYCL, NEO and Strata applicability requires separate validation.",
+    "previous_scopes": [
+      "long_prefill_first_use_attribution_20261030",
+      "b570_oneapi_2026_2_aot_jit_20261114j",
+      "neo-restart-cache-lifecycle-20261128",
+      "prefill-only-aot-module-boundary-20261129"
+    ],
+    "consumer": "Retrieve relevant sections when deciding whether to split, prewarm or asynchronously create GPU pipeline stages. Review at that design decision or the next ordinary library pruning.",
+    "scope_proof_sha256": "f051265e336297db855dff30319481e918bbf7b74ee042957ce4567a4bf91897",
+    "worker_ipc_proof_sha256": "ef72b5c47c17a7cde85b98dea197c67de91001b0b83ca5f0e0bd39ba1e6e2e20",
+    "retirement": {
+      "reason": "The committed source, accepted report and native review cover the retained scope. Retire the closed task transports and immutable source view.",
+      "state": "verified_removed",
+      "inventories": [
+        {
+          "path": "research-inputs/accelerator-pipeline-first-use-practices-20261130",
+          "files": 8,
+          "bytes": 4332263,
+          "sha256": "9177584fdb8e7625bf76a403f3c3b9c1e63563fe6a0e6f52cbbbf7448a3e23ee"
+        },
+        {
+          "path": "research/accelerator-pipeline-first-use-practices-20261130",
+          "keep": "report.md",
+          "files": 2,
+          "bytes": 7306,
+          "sha256": "f7385dbbdafa2363cd8e19914fefd67c5d79dc6f6b60a7385d76e752efa8cb62"
+        },
+        {
+          "path": "research/accelerator-pipeline-first-use-practices-20261130-control",
+          "keep": "native-review.md",
+          "files": 14,
+          "bytes": 17561,
+          "sha256": "5c958bdb86520f858d4bc4eb640e1cffb3c3765367b5a18c1a61515c52193cfc"
+        }
+      ]
+    }
   }
 }
