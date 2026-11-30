@@ -11897,6 +11897,15 @@ consumes the last slot, waits for completion and drains the refill queue.
 It emits zero tokens, exits normally with no fresh Xe fault and rechecks
 all 15 model asset hashes. See `dflash2_seeded_qsa_127k_physical_v1`.
 
+The live RESTORE comparison on the measured AOT image passes in both
+arms. Each parks 16,385 tokens, runs a separate 33-token request, restores
+the original prefix from RAM and reads 118,785 fresh tokens in mode 16.
+The target KV and running-state snapshots, outputs, active-state digests
+and suffix KV accounting match. The enabled arm consumes one group of
+8,192 early PLE rows. Both native processes exit normally with no fresh
+Xe fault. All 15 final model asset hashes match. See
+`dflash2_seeded_qsa_127k_restore_v1`.
+
 The [sustained continuation controller](../bench/dflash2_qsa_prefix_aot_continuation.py)
 uses its `ordered-exp` campaign after the paired live RESTORE check.
 It compares the retained primary and measured AOT images in three
