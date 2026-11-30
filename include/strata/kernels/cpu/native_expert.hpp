@@ -71,6 +71,6 @@ Iq3GuAudit iq3_gu_audit_snapshot() noexcept;
 
 /// out[t][r] = down_r . hq[t] for rows r in [r0, r1).
 void native_down_rows(const NativeFmt& f, const uint8_t* blob, const void* const* hq, int nt, float* const* out,
-                      int r0, int r1);
+                      int r0, int r1, NativeGuPhase phase = NativeGuPhase::Prefill);
 
 }  // namespace strata::kernels::cpu

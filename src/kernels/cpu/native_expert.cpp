@@ -15,6 +15,7 @@
 #include <cmath>
 #include <atomic>
 #include <cstdlib>
+#include <cstring>
 #include <mutex>
 #if defined(__linux__)
 #include <sched.h>
@@ -252,7 +253,7 @@ void native_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* const* 
 }
 
 void native_down_rows(const NativeFmt& f, const uint8_t* blob, const void* const* hq, int nt, float* const* out,
-                      int r0, int r1) {
+                      int r0, int r1, NativeGuPhase phase) {
     // IQ4_NL down rows: the AVX-2 multi-token kernel decodes the nibbles and absolutises the weights once per
     // block instead of once per token; ggml-cpu's dot is single-token.  STRATA_NO_IQ4NL falls back to it.
     static const bool iq4nl_mt = std::getenv("STRATA_NO_IQ4NL") == nullptr;
@@ -263,7 +264,15 @@ void native_down_rows(const NativeFmt& f, const uint8_t* blob, const void* const
         return;
     }
     if (nt >= mt_min && f.d_type == 20 && iq4nl_mt) {   // #152: the same rule as the gate/up rows
-        iq4nl256_down_rows(blob + f.down_off, f.d_row, (int) f.n_ff, hq, nt, out, r0, r1);
+        static const Iq4nlDownPrefetch decode_prefetch = [] {
+            const char* value = std::getenv("STRATA_CPU_IQ4NL_DECODE_PREFETCH");
+            if (value && std::strcmp(value, "off") == 0) return Iq4nlDownPrefetch::Disabled;
+            if (value && std::strcmp(value, "bounded-blocks") == 0) return Iq4nlDownPrefetch::BoundedBlocks;
+            if (value && std::strcmp(value, "bounded-lines") == 0) return Iq4nlDownPrefetch::BoundedCacheLines;
+            return Iq4nlDownPrefetch::Legacy;
+        }();
+        const auto prefetch = phase == NativeGuPhase::Decode ? decode_prefetch : Iq4nlDownPrefetch::Legacy;
+        iq4nl256_down_rows(blob + f.down_off, f.d_row, (int) f.n_ff, hq, nt, out, r0, r1, prefetch);
         return;
     }
     const ggml_vec_dot_t dot = traits(f.d_type)->vec_dot;

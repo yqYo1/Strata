@@ -8213,8 +8213,15 @@ The quiet candidate increases whole-pass time in all three pairs.
 The 128 MiB candidate reduces Down time in all three pairs. The general
 model trial gate remains closed. Preserve the candidate and its fixture
 at `f924215cd` and keep stock task boundaries in the active pool.
-The next Down locality candidate should isolate bounded cache-line
-prefetching while preserving the stock task boundaries and row arithmetic.
+The next Down comparison keeps stock row ranges and arithmetic. It compares
+bounded software hints at each quantized block, one hint per cache line, and
+hardware prefetching alone, with quiet and 128 MiB contention measured
+separately. The fixed replay has 23 multi-token jobs out of 201. Their 30
+native calls per pass receive the candidate hints. Check exact output bits,
+address bounds and the first hint for every target line before timing.
+Any winning variant still needs a comparison against the production decode
+route before model adoption. See `zen3-iq4nl-down-prefetch-20261130` in the
+research index for the provenance and reviewed address calculation.
 
 V1 stopped at `ee0864ba3` during a single-pass correctness check. All four
 children exited normally and the last child selected all eight expert

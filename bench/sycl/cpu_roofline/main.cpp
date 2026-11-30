@@ -1,6 +1,10 @@
 // Main-authored CPU calibration. Production math is linked, never copied.
 #include "strata/kernels/cpu/pool.hpp"
 #include "strata/kernels/cpu/expert_layout.hpp"
+#ifdef STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST
+#include "strata/kernels/cpu/iq_avx2.hpp"
+#include "strata/kernels/cpu/iq4nl_down_prefetch.hpp"
+#endif
 #include "ggml.h"
 #include "ggml-cpu.h"
 
@@ -696,9 +700,49 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
     validate();
 }
 
+#ifdef STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST
+void check_iq4nl_down_prefetch_offsets() {
+    constexpr size_t block_bytes = 18;
+    constexpr size_t payload_rows = 7;
+    constexpr size_t blocks = 20;
+    constexpr auto line_bytes = cpu::iq4nl_down_cache_line;
+    for (const size_t stride : {360u, 384u}) {
+        const size_t end = (payload_rows - 1) * stride + blocks * block_bytes;
+        const std::array leads{size_t(0), size_t(1), size_t(2048), end, std::numeric_limits<size_t>::max()};
+        for (size_t alignment = 0; alignment < line_bytes; ++alignment) {
+            for (const size_t lead : leads) {
+                std::vector<size_t> blocks_hinted, lines_hinted, expected, expected_lines;
+                std::vector<bool> seen((end + alignment + line_bytes - 1) / line_bytes);
+                size_t ignored = 0, next_line = 0;
+                for (size_t row = 1; row < payload_rows; ++row) {
+                    for (size_t block = row * stride; block < row * stride + blocks * block_bytes; block += block_bytes) {
+                        cpu::iq4nl_down_prefetch_offsets<false>(block, end, lead, alignment, ignored,
+                            [&](size_t offset) { blocks_hinted.push_back(offset); });
+                        cpu::iq4nl_down_prefetch_offsets<true>(block, end, lead, alignment, next_line,
+                            [&](size_t offset) { lines_hinted.push_back(offset); });
+                        if (lead == 0 || lead >= end || block + lead >= end) continue;
+                        for (size_t offset : {block + lead, block + lead + line_bytes}) {
+                            if (offset >= end) continue;
+                            expected.push_back(offset);
+                            const size_t line = (alignment + offset) / line_bytes;
+                            if (!seen[line]) {
+                                seen[line] = true;
+                                expected_lines.push_back(offset);
+                            }
+                        }
+                    }
+                }
+                require(blocks_hinted == expected && lines_hinted == expected_lines,
+                        "bounded Down prefetch offset or first-hint sequence differs");
+            }
+        }
+    }
+}
+#endif
+
 void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int threads, bool timing,
                   int locality_batch = -1, bool rotating = false, std::string_view schedule = {},
-                  std::string_view contention = {}) {
+                  std::string_view contention = {}, bool audit_down_prefetch = false) {
     const bool host_works = threads == 6;
     const int workers = threads - static_cast<int>(host_works);
     cpu::ExpertPool pool(workers, true, host_works);
@@ -780,15 +824,35 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
               << ",\"serial_output_equal\":true,\"verified_affinity\":true" << schedule_field << '}' << std::endl;
     if (!contention.empty()) {
         require(threads == 4 && topo.worker_cores.size() >= 5, "contention requires a spare physical core");
+#ifdef STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST
+        const auto before_off = cpu::iq4nl_decode_down_prefetch_calls(cpu::Iq4nlDownPrefetch::Disabled);
+        const auto before_blocks = cpu::iq4nl_decode_down_prefetch_calls(cpu::Iq4nlDownPrefetch::BoundedBlocks);
+        const auto before_lines = cpu::iq4nl_decode_down_prefetch_calls(cpu::Iq4nlDownPrefetch::BoundedCacheLines);
+#else
+        require(!audit_down_prefetch, "iq4nl Down prefetch audit is absent");
+#endif
         const auto pass = [&] { for (auto& batch : batches) batch.run(pool, false); };
         const int contender_core = topo.worker_cores[4];
         with_replay_contention(contention, contender_core, [&] {
             if (timing)
                 measure(pass, visits, jobs, "\"mode\":\"replay\",\"threads\":4", &pool, true,
                         nullptr, contention_passes);
-            else
-                pass();
+            else {
+                const uint64_t passes = audit_down_prefetch ? contention_passes : 1;
+                for (uint64_t i = 0; i < passes; ++i) pass();
+            }
         });
+#ifdef STRATA_CPU_IQ4NL_DOWN_PREFETCH_TEST
+        if (audit_down_prefetch) {
+            const auto off = cpu::iq4nl_decode_down_prefetch_calls(cpu::Iq4nlDownPrefetch::Disabled);
+            const auto blocks = cpu::iq4nl_decode_down_prefetch_calls(cpu::Iq4nlDownPrefetch::BoundedBlocks);
+            const auto lines = cpu::iq4nl_decode_down_prefetch_calls(cpu::Iq4nlDownPrefetch::BoundedCacheLines);
+            if (!timing) check_iq4nl_down_prefetch_offsets();
+            std::cout << "{\"kind\":\"decode_down_prefetch\",\"off\":" << off - before_off
+                      << ",\"blocks\":" << blocks - before_blocks
+                      << ",\"lines\":" << lines - before_lines << "}" << std::endl;
+        }
+#endif
         validate();
         return;
     }
@@ -859,11 +923,13 @@ int main(int argc,char** argv) try {
         const std::string_view mode(argv[4]);
         require(threads >= 1 && threads <= 6 && (mode == "measure" || mode == "check"), "replay arm");
         route_replay(argv[2], topo, threads, mode == "measure");
-    } else if (argc == 5 && std::string_view(argv[1]) == "replay-contention") {
+    } else if (argc == 5 && (std::string_view(argv[1]) == "replay-contention" ||
+                            std::string_view(argv[1]) == "replay-down-prefetch")) {
         const std::string_view arm(argv[3]), mode(argv[4]);
         require((arm == "quiet" || arm == "cached" || arm == "stream") &&
                 (mode == "measure" || mode == "check"), "expert replay contention arm");
-        route_replay(argv[2], topo, 4, mode == "measure", -1, false, {}, arm);
+        route_replay(argv[2], topo, 4, mode == "measure", -1, false, {}, arm,
+                     std::string_view(argv[1]) == "replay-down-prefetch");
     } else if (argc == 6 && std::string_view(argv[1]) == "replay-locality") {
         const int batch = std::stoi(argv[3]);
         const std::string_view layout(argv[4]), mode(argv[5]);
