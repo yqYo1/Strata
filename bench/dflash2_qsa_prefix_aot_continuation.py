@@ -120,7 +120,7 @@ def retained_ordered_build():
             and all(Path(x['path']).stat().st_size == x['bytes'] and bank.sha(x['path']) == x['sha256']
                     for x in native['binaries'].values()), 'the live ordered-exp build differs from its sealed provenance')
     build.check_compiles()
-    return native, speed
+    return native, row
 
 
 def ordered_baseline(arm):
