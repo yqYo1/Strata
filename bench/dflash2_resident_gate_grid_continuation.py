@@ -46,6 +46,7 @@ def baseline():
             and tuple(short['outcomes']) == admission.ORDER
             and all(v['ownership_closed'] and v['passed'] and not v['fresh_faults']
                     for v in short['outcomes'].values()), 'require closed short admission on this exact build')
+    reference['fallback_physical_context_sha256'] = reference.pop('physical_context_sha256')
     return dict(reference, binary=binary, native_source_commit=row['native_source_commit'], native_build_sha256=identity,
                 admission_sha256=bank.signature(short))
 
