@@ -4085,8 +4085,17 @@ checks, generate one output token, close normally without a fresh Xe
 fault, and match the final model asset hashes. These are correctness
 checks with validation enabled.
 
-The [same-binary agent comparison](../bench/dflash2_resident_gate_grid_agent.py)
-requires both context and live RESTORE to pass before preparation.
+The [same-binary agent comparison](https://github.com/yqYo1/Strata/commit/4034b06d6)
+closes all six independent processes with matched work, normal exits and zero
+fresh Xe faults. Stock and two-group follow-up medians are 12.656 / 12.052,
+12.483 / 12.262 and 12.517 / 12.358 tok/s in the three planned pairs. The
+paired geometric candidate-to-stock ratios are 0.973841 for follow-up decode,
+1.001504 for agent prefill time and 1.001065 for follow-up TTFT. The candidate
+fails the agent preservation gate. Keep the stock route. The nominal 32K
+prompt reads 32,089 tokens in each process and remains a shorter diagnostic.
+The 96K diagnostic improvement, the full physical fill and both live RESTORE
+checks remain valid at their original scopes. Recover the exact comparison
+build for retirement before starting another native generation.
 
 Reconciled the four native and client receipts with `f3dc50a9e` and checked
 terminal ownership. The next qualification consumes the exact build and the
