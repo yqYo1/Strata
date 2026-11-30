@@ -8004,6 +8004,18 @@ width-five median from 14.235 to 14.734 tok/s at identical work. The build
 remains local to the verification branch while the independent projection
 and broader model checks are open. Keep width four as the model reference.
 
+The three C5-head processes at `b71522878` each emit 3,039 tokens across
+760 verifier windows. Decode takes 270.26–272.42 ms per window. At that
+output yield, 70 tok/s permits 57.12 ms per window. As a sensitivity
+calculation, remove the full 5.067 ms canonical-head fixture time from
+every model window at unchanged work. This credits 3.851 s per request
+and yields 14.96–15.08 tok/s, with a median of 15.015. The model head's
+exposed wall time has not been measured by that fixture. Keep the packed
+C5 trial scoped to head layout and five-row ownership. Prioritize
+reductions across larger verifier and CPU expert intervals for model
+decode. The current checkout still matches all 31 kernel/runtime source
+hashes selected by the packed-fixture builder's historical reference.
+
 The measured 122,881-input throughput route uses the sole-packed head and
 the checked cache loan. The loan-off 82-input width comparison reports
 64.0/69.9 MiB verifier arenas at widths four/five. This is about 5.9 MiB of
