@@ -114,16 +114,9 @@ def decision(processes):
     return dict(aot_minus_jit_s=pairs, adopted=False, long_gate_unchanged=True)
 
 
-def experiment(index=None):
-    ctx = speed.experiment()
-    ctx.KEY, ctx.ROOT, ctx.THIS, ctx.PLAN = KEY, ROOT, THIS, PLAN
-    ctx.READ, ctx.RUNS, ctx.MIN_PROMPT_MS = READ, RUNS, 0
-    ctx.BUDGET = dict(ctx.BUDGET, wall=420, cpu=1500, file_cap=24 << 20, total_cap=48 << 20)
-    ctx.benchmark_command = command
-    ctx.baseline, ctx.request_route, ctx.decision = baseline, route, decision
-    if index is None:
-        return ctx
-    row = bank.previous.read(ROOT / 'record.json')
+def with_startup_clocks(ctx, index, validate_requests):
+    """Observe readiness and the common warm-up around an unchanged request runner."""
+    row = bank.previous.read(ctx.ROOT / 'record.json')
     case = row['plans'][index]
     root = Path(case['root'])
     stopped = threading.Event()
@@ -147,23 +140,18 @@ def experiment(index=None):
             require(ready['native'] == outcome['native_identity'], 'ready line belongs to a different owner')
             outcome['readiness'] = ready
 
-    def after(outcome, _, plan):
+    def after(outcome, data, plan):
         result, = (root / 'bench').glob('*/results.json')
         events = (json.loads(line) for line in (result.parent / 'requests.jsonl').read_text().splitlines())
         warmup, = (e['sample'] for e in events if e['kind'] == 'result' and e['phase'] == 'warm-up/chat')
         require(warmup['ok'] and warmup['stream_complete'] and all(warmup[k] == v for k, v in WARMUP.items()),
                 'the original short warm-up changed')
-        require(outcome['request_routes_checked_before_continue'] == RUNS
-                and all(work[3:] == [s['generated_tokens'], s['drafts_accepted'], s['drafts_offered']]
-                        for work, s in zip(outcome['routes'], outcome['samples'], strict=True)),
-                'native and client short request work differ')
-        if index:
-            require(outcome['routes'] == row['processes'][0]['routes'], 'short work differs across processes')
         outcome.update(arm=plan['arm'], warmup_work=WARMUP,
                        startup=clocks(outcome['readiness'], (offset_before, boottime_offset()),
                                       outcome['benchmark_launch_monotonic_ns'],
                                       bank.previous.read(result)['startup_health_monotonic_ns'],
                                       warmup['client_interval']))
+        validate_requests(outcome, data, plan)
 
     def run(process_index):
         nonlocal pool
@@ -176,6 +164,25 @@ def experiment(index=None):
     pool = None
     ctx.run, ctx.observe_lifetime, ctx.observe_gate, ctx.after_execution = run, lifetime, gate, after
     return ctx
+
+
+def validate_short(outcome, row, case):
+    require(outcome['request_routes_checked_before_continue'] == RUNS
+            and all(work[3:] == [s['generated_tokens'], s['drafts_accepted'], s['drafts_offered']]
+                    for work, s in zip(outcome['routes'], outcome['samples'], strict=True)),
+            'native and client short request work differ')
+    if case['index']:
+        require(outcome['routes'] == row['processes'][0]['routes'], 'short work differs across processes')
+
+
+def experiment(index=None):
+    ctx = speed.experiment()
+    ctx.KEY, ctx.ROOT, ctx.THIS, ctx.PLAN = KEY, ROOT, THIS, PLAN
+    ctx.READ, ctx.RUNS, ctx.MIN_PROMPT_MS = READ, RUNS, 0
+    ctx.BUDGET = dict(ctx.BUDGET, wall=420, cpu=1500, file_cap=24 << 20, total_cap=48 << 20)
+    ctx.benchmark_command = command
+    ctx.baseline, ctx.request_route, ctx.decision = baseline, route, decision
+    return with_startup_clocks(ctx, index, validate_short) if index is not None else ctx
 
 
 if __name__ == '__main__':

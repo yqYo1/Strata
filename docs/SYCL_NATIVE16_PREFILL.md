@@ -11832,7 +11832,16 @@ arms both have at least 4,237,033,472 bytes free on subsequent requests.
 Confirm admission for every native sample with the loaded cache and
 single-allocation limit. Retain both pinned JIT and AOT executables for
 this comparison and the qualified primary fallback. Revisit the two
-experimental generations when it closes.
+experimental generations when it closes. The
+[127K comparison](../bench/dflash2_seeded_qsa_127k.py) pins the original
+curve bodies and both executable identities. It compares first native
+prefill, client TTFT, and elapsed time from completed warm-up to the
+first new request's output. Require two of three paired improvements and
+a lower geometric mean on each clock, with the original subsequent
+preservation thresholds. Report full launch-to-output and its original
+gate separately, with no sample selection by readiness. Advancing the
+request screen permits separate context, RESTORE, agent-session and
+sustained DFlash2 qualification.
 
 The closed diagnostic's `dflash2-seeded-qsa-startup-v1/{host,0,1,2,3,4,5}`
 captures were retired under the measurement lock. The next comparison reads the Git
