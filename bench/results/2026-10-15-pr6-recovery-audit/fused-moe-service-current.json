@@ -824872,9 +824872,9 @@
       "dflash2_seeded_qsa_ordered_aot_smoke_v1": "a91e8dcf2363d235d10823b20db32d6ce4d5e8695b97a1aceaf25f68a56a1b8b",
       "dflash2_seeded_qsa_ordered_aot_suffix_v2": "e44c38e89a68d985f3deb8f01989bb551253a5de111638463c9f01f3a5fa23a0"
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "12ca7bafb0c8ffe725d3ff4a0672f12c15a150db",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -825151,6 +825151,16 @@
       "scope": "Change the two ordered-exp prefix entrypoints to the isolated BMG image. Verify the pre-exec cache input exactly and record any AOT cache changes. Require the JIT seed to remain unchanged. Close on the first source, work, ownership, validation or fault failure. Physical context, RESTORE and sustained decode use separate checks.",
       "decision": "Require two of three gains and geometric mean below one for first PP time, TTFT and launch-to-output. For each subsequent clock require geometric mean <=1.01 and every ratio <=1.03. Record first-use and subsequent 1000 tok/s crossings independently. No adoption from this screen."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 833,
       "sha256": "8bbb02d04e3b23235d5eb0563acc5d76ae371a012270a615557d666ad9347540"
