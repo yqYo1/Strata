@@ -43398,6 +43398,28 @@
       "zen3_expert_prefetch_collection_20261105",
       "speculative-moe-host-prefetch-methods-20261125"
     ],
-    "consumer": "Use the bounds and controls in the fixed replay. Review retention when the replay decision closes."
+    "consumer": "The fixed replay decision at dda6d86a9 used these bounds and controls. Retrieve the reviewed address rules only if a new IQ4_NL locality mechanism needs them."
+  },
+  "sycl-qsa-prefill-selector-evidence-20261201": {
+    "stage": "draft_reviewed",
+    "classification": "decision_support",
+    "schedulable_now": false,
+    "question": "Qualify JIT and B570 AOT coexistence for the ordered-exp QSA prefill entrypoints.",
+    "source_revision": "a6c88df884f4ef4a33d088b2db85c12ae4ee9531",
+    "worker": "Orca gpt-6-luna medium",
+    "dispatch": "ctx_6563109e013a",
+    "ownership_closed": true,
+    "outcome": "Scope deadline after file write. No worker_done received. Main fenced the dispatch and closed the exact terminal.",
+    "prior_preflight_failures": ["ctx_5510f89854b1: unsupervised dispatch", "ctx_ab600fcd35c0: incorrect check-input path"],
+    "draft": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/sycl-qsa-prefill-selector-evidence-20261201/report.md",
+    "draft_sha256": "e15aee4528755210252afd785a57b77db99b09a79e332c5817232809b10eecce",
+    "draft_bytes": 11435,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/sycl-qsa-prefill-selector-evidence-20261201-review/digest.md",
+    "review_sha256": "9b66e7e78b7681917340ad6b30e497a7a068691da223fce52cb717707ec86522",
+    "reviewer": "native Codex gpt-6-luna max",
+    "finding": "Run the separate-image comparison with matched early PLE, cache seed and decode work first. The draft has no same-image runtime evidence and its ProgramManager citation is not pinned to the installed compiler.",
+    "previous_scopes": ["prefill-only-aot-module-boundary-20261129", "accelerator-pipeline-first-use-practices-20261130"],
+    "prerequisite": "Before another coexistence scope, recover installed-toolchain kernel IDs and device-image registration and define a JIT to AOT to JIT dispatch control for both prefill entrypoints.",
+    "consumer": "Review the two-image 96K decision before selecting a coexistence experiment or retaining the draft."
   }
 }
