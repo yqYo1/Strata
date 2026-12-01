@@ -884438,9 +884438,9 @@
     "warmup_result_sha256": "9f22d4a5003254590b835775895abbbf052a018475ac037eb0c010a770c16c8c",
     "fixture_result_sha256": "03785d47a367ce74ccc0343144a0760f38963dfa11f1b8893fa35f22ccb93b54",
     "lifetime_evidence_sha256": "6e2c6530760548b91f306ee90d3cdaf7d271eb3645bc767bf96832b67362bd8f",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "93f1c99f7a36741b4cdce91a152111f5b6f8a535",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -884577,6 +884577,16 @@
       "comparison": "Require the original prompt, generated and draft work. Across the three relayouts after chat, require no growth in the registered byte or allocation count at activation and end of decode. Verify exactly the original drafter reset and activation bytes. Compare each client residency series with its own startup-adjusted original observed sample before evaluating actual long admission.",
       "limits": "No clean speed claim, long-prompt admission or allocation-owner change in this campaign."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 853,
       "sha256": "778e622d7196c0fccb1a37ef8c30b6b8499059a807d3b2c8640796c071f28582"
