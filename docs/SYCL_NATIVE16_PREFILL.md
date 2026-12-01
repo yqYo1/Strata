@@ -12689,8 +12689,10 @@ recovers the measured Runtime source and flags from the repaired JIT build.
 It pins the current runtime inventory, compiles the Runtime and fixture into
 fresh objects, and records the actual compiler/link inputs and final executable
 hash. Commit its prepared recipe before the build. Keep the repaired JIT build
-through this decision. The first native plan will run only `metadata` under
-the current validation envelope.
+through this decision. The [metadata controller](../bench/dflash2_prefill_rolling_slot_metadata.py)
+binds the completed build to the measured runtime, checks actual initialized
+libraries and pre-main validation, and verifies the native-handle queue call
+and zero application enqueues in the UR trace. It runs only `metadata`.
 
 The existing command tracer disables split placement. An unchanged-route
 model trace needs its own bounded collector check. First qualify copy and
