@@ -2563,7 +2563,7 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   to the original short conversation before extending the RAM-restored
   prefix. The target requests are identical. Require the same absolute
   reuse and final input anchor. The existing SYCL verifier observer
-  emits exactly one width-one vocabulary row per request. Compare the
+  emits one width-one vocabulary row at each request anchor. Compare the
   actual greedy output with that row and record distribution distance
   and state and tap hashes. Attribute a within-schedule suffix difference
   to the parking sequence only when the two prefixes reproduce the
@@ -2571,10 +2571,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   active comparison identifies a separate source of schedule-dependent
   drift. This test uses the original synthetic tokens with one output
   per request. Evaluate task usefulness and sustained decoding separately.
-  A host replay matches both closed serving logs and checks the active-path
-  reader using a synthetic two-request transcript. The binary reader accepts
-  a complete synthetic width-one row and rejects the wrong absolute position
-  and nonfinite scores. Actual active and restored logit content is pending.
+  The [V1 observer failure](https://github.com/yqYo1/Strata/commit/9642c55bd)
+  preserves the successful ordinary active arm and the ordinary parked
+  process's SIGXFSZ exit. The process was reaped with an empty session and
+  no new Xe fault. The capture filled the 32 MiB file limit after eight
+  width-four prompt windows from the 33-token switch. V2 keeps the same
+  native binary and requests, requires those windows at the exact tokens
+  and positions, and checks the three anchor distributions separately.
+  Each parked capture has 34,765,116 expected bytes under a 40 MiB cap.
+  Run the parked ordinary arm first to validate the corrected diagnostic.
 
   The [first-verifier logit comparison](../bench/dflash2_prefill_sweep_logits.py)
   uses three fresh standalone processes on that same diagnostic build and

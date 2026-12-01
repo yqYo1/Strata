@@ -6,6 +6,7 @@ import hashlib
 import math
 from pathlib import Path
 import re
+import signal
 import struct
 import subprocess
 import sys
@@ -19,20 +20,22 @@ bank, basis, require, trace = restored.bank, restored.basis, restored.require, r
 restore = restored.primary.restore
 validation = basis.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_prefill_sweep_resume_logits_v1'
+KEY = 'dflash2_prefill_sweep_resume_logits_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 DUMP = 'STRATA_SYCL_VERIFY_LOGITS'
-HEADER = struct.Struct('<qiii')
-ARMS = {'copy-active': ('near-copy', False), 'copy-restored': ('near-copy', True),
-        'split-restored': ('near-split', True), 'split-active': ('near-split', False)}
+HEADER = struct.Struct('<qii')
+PREVIOUS = 'dflash2_prefill_sweep_resume_logits_v1'
+ARMS = {'copy-restored': ('near-copy', True), 'split-restored': ('near-split', True),
+        'split-active': ('near-split', False), 'copy-active': ('near-copy', False)}
 LIMITS = dict(wall=2400, cpu=18000, rss_cap=104 << 30, text_cap=16 << 20,
-              file_cap=32 << 20, total_cap=256 << 20)
+              file_cap=40 << 20, total_cap=256 << 20)
 PLAN = dict(order=list(ARMS),
             scope='Four independent serving processes with paired active and RAM-restored continuation on each schedule.',
             compare='Send the original prefix and suffix wires in all cases. RESTORE inserts the original unrelated '
                     'request. Hold pre-exec settings fixed within each schedule except private paths.',
             gates='Require matched native reuse, absolute verifier position and anchor, one finite FP32 distribution '
-                  'per request, verified KV/snapshot and actual output. Record prefix repeatability before attributing '
+                  'at each request anchor, all eight width-four switch prompt windows in parked arms, '
+                  'verified KV/snapshot and actual output. Record prefix repeatability before attributing '
                   'a same-schedule suffix difference to parking. Record the separate cross-schedule differences.',
             limits='Greedy target-verifier diagnostic with one output per request and zero offered drafts. '
                    'State and distribution comparison does not qualify general task quality or throughput.',
@@ -49,6 +52,11 @@ def inputs(revision):
     require(live['stage'] == 'closed' and live['complete'] and live['passed'] and not live['active']
             and live['ownership_closed'], 'finish the paired serving RESTORE gate')
     ctx.current(live)
+    previous = validation.committed(bank.RESULT, (PREVIOUS,))
+    require(previous['stage'] == 'failed' and not previous['active']
+            and previous['outcomes']['copy-restored']['native_exit_code'] == -signal.SIGXFSZ
+            and all(previous['plan'][key] == live[key] for key in ('native_source_commit', 'native_build_sha256', 'binary')),
+            'require the preserved same-build V1 file-limit failure')
     readers = (THIS, logits.THIS, 'tools/sycl/native_request_protocol.py')
     sources = restored.sweep.adapters.pin_reader(ctx.sources, readers)(revision)
     cases, envs = {}, {}
@@ -64,7 +72,8 @@ def inputs(revision):
         envs[name] = env
         cases[name] = dict(root=str(root), reference=reference, parked=parked, indices=list(indices),
                            direct=original['direct'], command=original['command'], environment_sha256=bank.signature(env),
-                           requests=[original['requests'][i] for i in indices])
+                           requests=[original['requests'][i] for i in indices],
+                           capture_bytes=capture_size(len(indices), live['vocab_size']))
     normal = {name: {k: v.replace(cases[name]['root'], '<case>') for k, v in env.items()}
               for name, env in envs.items()}
     for left, right in (('copy-active', 'copy-restored'), ('split-restored', 'split-active')):
@@ -77,7 +86,9 @@ def inputs(revision):
             and cases['copy-active']['command'] == cases['split-active']['command'], 'another setting changes across schedules')
     plan = dict(PLAN, native_source_commit=live['native_source_commit'], native_build_sha256=live['native_build_sha256'],
                 binary=live['binary'], sources_sha256=bank.signature(sources), source_commit=revision,
-                restore_sha256=bank.signature(ctx.compact(live)), vocabulary=live['vocab_size'], limits=LIMITS, cases=cases)
+                restore_sha256=bank.signature(ctx.compact(live)), prior_failure_sha256=bank.signature(previous),
+                vocabulary=live['vocab_size'], limits=LIMITS, cases=cases)
+    require(all(c['capture_bytes'] < LIMITS['file_cap'] for c in cases.values()), 'capture exceeds its file budget')
     return plan, live, envs, ctx
 
 
@@ -121,23 +132,41 @@ def interact(io, case, vocab):
     return results
 
 
+def capture_size(count, vocab):
+    require(count in (2, 3), 'unexpected request count')
+    width4 = 8 if count == 3 else 0
+    return (count + width4) * HEADER.size + (count + 4 * width4) * 4 * (1 + vocab)
+
+
+def read_window(stream, pos, tokens, vocab):
+    width = len(tokens)
+    header = stream.read(HEADER.size)
+    require(header == HEADER.pack(pos, width, vocab), 'unexpected verifier position, width or vocabulary')
+    anchors = stream.read(4 * width)
+    require(anchors == struct.pack(f'<{width}i', *tokens), 'unexpected verifier input tokens')
+    raw = stream.read(vocab * width * 4)
+    values = array('f')
+    values.frombytes(raw)
+    require(len(values) == vocab * width and all(map(math.isfinite, values)), 'incomplete or nonfinite verifier window')
+    return values, hashlib.sha256(header + anchors + raw).hexdigest()
+
+
 def read_windows(path, requests, vocab):
     require(array('f').itemsize == 4 and sys.byteorder == 'little' and vocab > 1, 'expected little-endian FP32')
-    row_size = vocab * 4
-    require(path.stat().st_size == len(requests) * (HEADER.size + row_size), 'unexpected verifier capture extent')
+    require(path.stat().st_size == capture_size(len(requests), vocab), 'unexpected verifier capture extent')
     windows = []
     with path.open('rb') as stream:
-        for req in requests:
-            header = stream.read(HEADER.size)
-            require(len(header) == HEADER.size and HEADER.unpack(header) == (req['prompt']-1, 1, vocab, req['anchor']),
-                    'unexpected verifier position, input anchor, width or vocabulary')
-            raw = stream.read(row_size)
-            values = array('f')
-            values.frombytes(raw)
-            require(len(values) == vocab and all(map(math.isfinite, values)), 'incomplete or nonfinite verifier row')
+        for index, req in enumerate(requests):
+            if len(requests) == 3 and index == 1:
+                switch, reused = restore.workloads(True)[1]
+                require(len(switch) == req['prompt'] == 33 and reused == req['reused'] == 0
+                        and switch[-1] == req['anchor'], 'unexpected switch request')
+                for pos in range(0, 32, 4):
+                    read_window(stream, pos, switch[pos:pos + 4], vocab)
+            values, digest = read_window(stream, req['prompt'] - 1, [req['anchor']], vocab)
             best = max(range(vocab), key=values.__getitem__)
             require(best == req['output_id'], 'logged target argmax and native output differ')
-            windows.append((values, hashlib.sha256(header + raw).hexdigest()))
+            windows.append((values, digest))
         require(not stream.read(1), 'unexpected extra verifier row')
     return windows
 
