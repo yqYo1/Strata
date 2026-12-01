@@ -12899,9 +12899,13 @@ The ordinary server case passes admission and all three short requests.
 The fresh diagnostic consumes all 262,144 slots. Its passes cover 131,072
 and 131,071 rows, followed by the one-row terminal commit. It emits zero
 tokens at capacity, verifies the commit wait and refill drain, then emits
-16 matching tokens for the next fresh 82-token request. Both processes
-exit normally with no fresh Xe fault. Parked-context RESTORE and STOP
-remain separate cases on the same build.
+16 matching tokens for the next fresh 82-token request. The parked case
+also fills all 262,144 slots and passes its snapshot verification. After a
+separate short request it restores 253,918 tokens from RAM, accepts three
+fresh input tokens and emits one matching token. Its final 82-token request
+also produces the expected 16 output tokens. All three processes exit
+normally with no fresh Xe fault. STOP remains a separate case on the same
+build.
 
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
