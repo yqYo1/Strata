@@ -12775,6 +12775,23 @@ queue before a split-placement model trial. Keep the stock reader and admission 
 predeclare a separate stock-relative gate, and charge the same startup and
 retirement boundaries in each arm.
 
+The stock comparison consumes the committed V3 result at `fec60498c` and
+the retained native parent archives. The three closed fixture generations
+have no remaining consumer. The recovery audit reconstructs 1,327 native
+source inputs and the exact parent recipe from Git. Each original fixture
+source revision, command, executable, 695 compiler inputs and 38 traced
+link inputs match its recorded hashes. The ten explicit link inputs include
+two Xe2 objects passed through the compiler driver. The audit matches both
+objects to the original driver argument list and source build hashes.
+Retired these three paths under the tuning state after checking their
+closed owners and current inventory.
+
+| Path | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `prefill-rolling-moe-v1` | 16 | 14,607,705 | `3bb1134c25c0002b4ec03b0c7aeb40dc70407ad0163ee6b8e76c4e5b8b9ff38a` |
+| `prefill-rolling-moe-v2` | 19 | 16,423,991 | `806d87ee2461f7173bbdea236c4a4b63a0d318aa36aa3c057f2fe6ae8c9fe664` |
+| `prefill-rolling-moe-v3` | 105 | 38,855,218 | `9cc86808683f0a1cd0800dfd916e85c4183af7e2560be57b0cc24578d676e6c1` |
+
 The existing command tracer disables split placement. An unchanged-route
 model trace needs its own bounded collector check. Treat the earlier
 native-event UnitTrace reader-gate failure as pending for that observer
