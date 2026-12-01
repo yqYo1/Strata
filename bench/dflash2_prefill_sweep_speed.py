@@ -98,7 +98,11 @@ def command(plan):
 
 
 def configuration(row, plan):
-    cfg = generation.configuration(row, plan)
+    source_args = list(row['configuration']['args'])
+    profile = source_args.index('--expert-profile') + 1
+    source_args[profile] = str(bank.P / 'data/expert-profile.bin')
+    source = dict(row['configuration'], args=source_args)
+    cfg = generation.configuration(dict(row, configuration=source), plan)
     args = cfg['args']
     for flag, value in (('--prompt-cache', '0'), ('--conversation-cache-mib', '0'), ('--max-context', '262144'),
                         ('--prefill', '8192'), ('--kv-resident', '20480'), ('--expert-cache', '1256'),
@@ -149,11 +153,12 @@ def request_route(text, plan):
         store = stop.restore.require_store(frame, {'direct': False}, {'read': rows + 1})
         requested, slots, staged, slab, device, gpu_rows, limit = map(int,
             capacity.one(frame, logits.BANK, 'private prefill expert bank'))
-        require(admitted_rows == rows and active == int(split) and store['window_mode'] == 10
-                and store['gpu_rows'] == gpu_rows and slots == prefill_slots and requested == 384
-                and slab == 512 * 2662400 and device == slots * 2662400 <= limit
-                and (gpu_rows == rows and slots in (128, 384) and staged == 1 if split
-                     else 0 < gpu_rows < rows and slots == 512 and staged == 0),
+        accumulator = split and start < restored.CASES[-1][0]
+        expected_slots = (128 if accumulator else 384) if split else 512
+        require(admitted_rows == rows and active == int(accumulator) and store['window_mode'] == 10
+                and store['gpu_rows'] == gpu_rows and slots == prefill_slots == expected_slots
+                and requested == 384 and staged == int(split) and slab == 512 * 2662400
+                and device == slots * 2662400 <= limit and (gpu_rows == rows if split else 0 < gpu_rows < rows),
                 'unexpected residual, bank or accumulator route')
         drains = re.findall(r'^strata MoE expert bank complete: uploads=(\d+) requested_H2D_bytes=(\d+) '
                             r'permanent_hits=\d+ permanent_slots=\d+ total_slots=(\d+) final_drain=checked$', frame, re.M)

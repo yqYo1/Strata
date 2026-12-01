@@ -2511,6 +2511,29 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   any cross-arm state and tap differences for the numerical check before
   clean timing.
 
+  The [closed live comparison](https://github.com/yqYo1/Strata/commit/1176d7509)
+  restores 253,919 tokens and appends 8,209 in both arms. Each snapshot checks
+  3,607,695,360 bytes across 12 target KV layers and 118,069,304 bytes of
+  running state. Both native owners close normally with no fresh Xe fault.
+  The split keeps 1,124 lent expert slots through its three passes and
+  refills them before decode. Both schedules use effective MoE mode 10.
+  The split's two 98,304-row passes use the split accumulator and 128 slots.
+  The last 57,310 rows use the ordinary accumulator and 384 slots. All
+  three split passes keep their residual rows in VRAM. Their staged expert
+  uploads request 143,397,171,200 H2D bytes in total. Allocation and upload
+  strategies change with the schedule. The first traced serving prefill
+  takes 433.195 s ordinary and 313.073 s split. Keep this pair separate
+  from the clean timing decision.
+
+  The two arms generate the same first output on the long prompt. The
+  unrelated short conversation has identical checked state and output.
+  The split differs in the GDN, tail, pooled and KV state digests and all
+  five tap digests both before parking and after restoring and extending.
+  The split emits a different first token on the suffix and stops, while
+  the ordinary arm reaches its one-token limit. Each arm passes its own
+  snapshot readback. Pending numerical work must determine how the split
+  state changes affect suffix generation before qualification.
+
   The [first-verifier logit comparison](../bench/dflash2_prefill_sweep_logits.py)
   uses three fresh standalone processes on that same diagnostic build and
   the original full 262,144-token fixture. A uses the ordinary schedule
@@ -2554,7 +2577,7 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   time of requests two and three. The four process pairs follow AB, BA,
   BA, AB. The split flag is the only experimental environment change.
   The first two split passes hold 98,304 BF16 residual rows each and use
-  128 expert slots. The 57,310-row tail may use 384 slots. The clean
+  128 expert slots. The 57,310-row tail uses 384 slots. The clean
   reader requires three completed stores, effective mode 10 and KV
   prefix counters at their inferred absolute starts. The ordinary run
   must complete one store with host spill at effective mode 10. The
@@ -2563,6 +2586,10 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   first-use, warmed and TTFT results. Require both a lower median paired
   warmed time and a gain in at least three of four process pairs to
   advance prefill. Agent and sustained decode results govern qualification.
+  A host replay reads both closed serving receipts using only the
+  available quiet counters. It accepts the observed one- and three-pass
+  layouts, rejects six missing or wrong receipts, and reconstructs the
+  DFlash2 serving configuration with the pinned ranking path.
 
   Record residual placement, repeated weight uploads and exposed
   transfer timing separately. The reviewed transfer plan uses the actual
