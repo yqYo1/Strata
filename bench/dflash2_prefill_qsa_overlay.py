@@ -28,6 +28,8 @@ PATCH = 'b3aa3c2c1bf64e89e0f4560a6ea3cf9ac1c2ad45'
 BASE_SHA = 'c6883c85b2ff46c7e1f6b6cc2c7872ffb4a89f44bc7e97ebf7c17726dbec7aa7'
 PROJECTED_SHA = '5fd0b3ddc175c372db314dc2a10b45d6558cf04f291f742cb93d61027fac534f'
 TERMINAL_PATCH = '55fdf6ffc32c03f52a18090ef76a5b7f154707b6'
+THREE_PASS_PATCH = '43db01c93face2fe8d50bf92e8d02970a52bfaa4'
+THREE_PASS_SHA = '78c9d1573928c721db82ba7636d4ec817a63bb3e09d30003439e9b26983277de'
 TERMINAL_SOURCES = {
     'include/strata/program/full_context_diagnostic.hpp': '6ee175be79cb002ffbcb9fb479024e9f2946f8ee8456f0e5068041f9a8b1fa94',
     'src/program/generate.cpp': 'bd5dd93859b7e6dca986d1824893324f70c7f5c62e6dd5555dc63d7abac30bbe',
@@ -53,11 +55,31 @@ PLAN = dict(order=list(ORDER), read=READ, requests_per_process=RUNS,
            'two-pass physical context, live RESTORE and sustained decode are separate.')
 
 
+def with_three_pass_tap(layer):
+    # The measured child used a boolean selector. Transplant its callback
+    # test at the same branch in the projected enum-based dispatcher.
+    old = b'        !on_stage_chunk && !on_layer && !command_profile_on && !profile_requested) {\n'
+    typed = (b'        !on_stage_chunk && (!on_layer || on_layer.target<Dflash2PrefillTaps::LayerTap>()) &&\n'
+             b'        !command_profile_on && !profile_requested) {\n')
+    note = (b"    // The DFlash2 tap stores each layer's contribution by absolute token\n"
+            b'    // position. Its owner and tail range span all recursive sweeps.\n')
+    before, after = (basis.validation.git('show', rev + ':' + LAYER)
+                     for rev in (THREE_PASS_PATCH + '^', THREE_PASS_PATCH))
+    require(before.count(old) == layer.count(old) == 1 and after.count(note) == 1
+            and before.replace(old, typed) == after.replace(note, b''), 'the original three-pass callback changed')
+    result = layer.replace(old, typed)
+    require(result.count(typed) == 1 and result.replace(typed, old) == layer
+            and bank.stage.hashed({LAYER: result})[LAYER] == THREE_PASS_SHA,
+            'the three-pass callback delta differs or does not reverse')
+    return result
+
+
 def two_pass_sources(payload):
     from prefill_sweep_check import MODE16_BASE, MODE16_CHANGES, MODE16_EXPECTED, project_mode16_source
 
     require(MODE16_BASE == BASE and MODE16_CHANGES[0] == PATCH, 'the two-pass parent changed')
     changed = {name: project_mode16_source(name, payload[name]) for name in MODE16_EXPECTED}
+    changed[LAYER] = with_three_pass_tap(changed[LAYER])
     for name, digest in TERMINAL_SOURCES.items():
         before = payload[name]
         after = merge_delta(before, name, TERMINAL_PATCH + '^', TERMINAL_PATCH)
@@ -65,7 +87,7 @@ def two_pass_sources(payload):
                 and merge_delta(after, name, TERMINAL_PATCH, TERMINAL_PATCH + '^') == before,
                 'the terminal diagnostic delta differs: ' + name)
         changed[name] = after
-    return changed, (*MODE16_CHANGES, TERMINAL_PATCH)
+    return changed, (*MODE16_CHANGES, THREE_PASS_PATCH, TERMINAL_PATCH)
 
 
 def overlay_evidence():

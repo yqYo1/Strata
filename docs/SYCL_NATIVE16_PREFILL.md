@@ -11510,9 +11510,10 @@ would remove about 7.42 GB in the existing schedule, equivalent to about
 bus traffic, launch cost and exposed wait remain unknown. The tested
 122,881-token mode-16 route requests 38.95 GB of expert uploads per request.
 Expert routing and upload work need fresh measurement at both larger cuts.
-Check the direct attention writer independently before combining it with
-two-pass scheduling. Measure whether fewer expert jobs and exposed KV and
-attention-store waits explain any larger gain in the matched near-limit run.
+Hold copied attention output fixed for the scheduler comparison. Then
+compare the direct writer separately within mode 16. Record expert
+upload jobs, requested PCIe bytes, KV pages and output-copy bytes for
+each pass so that savings can be attributed to the selected change.
 
 The optional `STRATA_SYCL_PREFILL_KEEP_KV_STAGE=dflash2-taps` candidate
 extends the existing aligned K8V8 retention to captured layers 15 and 35
@@ -11614,8 +11615,20 @@ The overlay controller's `build-two-prepare`, `build-two-configure` and
 `build-two-compile` stages recover the retained mode-16 recipe and require
 the closed single-window overlay result. The second build applies the
 reversible scheduler and terminal diagnostic deltas and rebuilds the
-affected callers together. Retire the single-window comparison build
+affected callers together. It also carries the measured three-pass
+`43db01c93` typed tap check into the enum-based dispatcher for a
+same-executable timing control. Retire the single-window comparison build
 after preserving its exact inputs and result, before preparing this one.
+
+After the physical, RESTORE and STOP checks pass on that exact build,
+the [near-capacity speed controller](../bench/dflash2_prefill_mode16_speed.py)
+uses three-pass/copy, two-pass/copy and two-pass/direct in forward and
+reverse process order. It reuses the three pinned 253919-token bodies and
+the quiet three-pass reader after the original comparison is integrated.
+The scheduler comparison holds the writer fixed. The writer comparison
+holds the schedule and the 32-slot bank fixed. Report first-use prefill,
+subsequent prefill and client TTFT separately. Sustained decode, agent
+session and task checks are separate before adoption.
 
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched

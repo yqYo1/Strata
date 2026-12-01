@@ -84,7 +84,7 @@ def environment(row, case):
         STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY='1'))
 
 
-def checked_pass(text, start, rows, generation):
+def resident_pass(text, start, rows, *, direct):
     residual = one(text, 'strata prefill: layer-major candidate, ')
     mode = one(text, 'strata MoE window configuration: ')
     bank_owner = one(text, 'strata MoE expert bank: ')
@@ -116,20 +116,28 @@ def checked_pass(text, start, rows, generation):
             and layout['guards'] == '3_checked' and completion['guard'] == 'checked'
             and layout['final_drain'] == completion['final_drain'] == 'checked'
             and split['decode_changed'] == layout['decode_changed'] == completion['decode_changed'] == '0'
-            and store == dict(requested='1', pieces=str(48 * chunks), direct=str(48 * chunks), requested_D2D_bytes='0'),
-            'a pass did not use the checked alias, guard, or direct store')
+            and store == dict(requested=str(int(direct)), pieces=str(48 * chunks),
+                              direct=str(48 * chunks if direct else 0),
+                              requested_D2D_bytes=str(0 if direct else 48 * rows * 20480)),
+            'a pass did not use the checked alias, guard, or selected store')
+    return dict(start=start, rows=rows, alias_bytes=alias_bytes, admitted_bytes=fixed_bytes,
+                available_bytes=free_bytes, store_D2D_bytes=int(store['requested_D2D_bytes']))
+
+
+def checked_pass(text, start, rows, generation):
+    result = resident_pass(text, start, rows, direct=True)
     binding = one(text, 'strata prefill cache binding: ')
     require(binding == dict(generation=str(generation), parent_match='1', execution_distinct='1'),
             'a pass used a different cache loan')
     edges = [line for line in text.splitlines() if line.startswith('strata trace: layer-major layer ')]
+    chunks = (rows + speed.CHUNK - 1) // speed.CHUNK
     require(len(edges) == 96 and all(
         (a := KV.LAYER_START.fullmatch(edges[2 * layer])) and int(a[1]) == layer
         and (b := KV.LAYER_END.fullmatch(edges[2 * layer + 1])) and tuple(map(int, b.groups())) == (layer, chunks)
         for layer in range(48)), 'a pass skipped or reordered layer work')
     kv = primary.suffix_kv(text, dict(reused=start, read=rows + 1))
     require(kv['mirror_D2H_bytes'] == rows * 12 * KV.CELL_BYTES, 'a pass lost KV mirror bytes')
-    return dict(start=start, rows=rows, alias_bytes=alias_bytes, admitted_bytes=fixed_bytes,
-                available_bytes=free_bytes, kv=kv)
+    return dict(result, kv=kv)
 
 
 def checked_loan(frame):
