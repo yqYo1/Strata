@@ -43582,5 +43582,25 @@
     "owners_closed": true,
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-residual-exact-checkpoint-cut-20261201/report.md",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-residual-exact-checkpoint-cut-20261201-control/review-digest.json"
+  },
+  "prefill-two-pass-vram-owners-20261201": {
+    "finding": "The checked long-transition target-head retirement has released 521,472,000 bytes in an earlier diagnostic. It adds headroom only when the capacity snapshot precedes that release. A decode-cache loan still lacks a measured eligible extent and proof that the intended allocation would use it.",
+    "correction": "The exact first-pass admission gap is 68,678,656 bytes. At the observed 2,662,400-byte stride, a 26-slot reduction would save 69,222,400 logical bytes and change the transfer schedule. Physical allocation savings and both cut admissions still need observation.",
+    "consumer": "Retrieve if the mode-16 allocation remains limited. Join free memory to the actual target-head detach, first admission and second admission before charging any new saving. Keep decode-cache loan and target-head changes out of the first same-build QSA overlay comparison.",
+    "classification": "decision_support",
+    "dispatch": "ctx_bd2fcdc3c89c",
+    "report_bytes": 12199,
+    "report_sha256": "59c390b01ce9da476ae0761b70c17eeba9cc5c395c754fb663fe58e7b05a6218",
+    "review_sha256": "abfdf67df0760675c6414ed12eb3ffa6911eca2b20d8499e09399c19c85c356a",
+    "schedulable_now": false,
+    "stage": "reviewed",
+    "source_revision": "264bebfda8bb8e9e6349e19170bc0ab7651063e0",
+    "native_source_commit": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "terminal_disposition": "Worker exited after delivery and acknowledgement. Orca retains only the external terminal reference.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-two-pass-vram-owners-20261201/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-two-pass-vram-owners-20261201-control/native-review-digest.md"
   }
 }
