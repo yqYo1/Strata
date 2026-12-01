@@ -862430,9 +862430,9 @@
     "stop_sha256": "3772c528f49460ac49bb65d98ee73c695917b5f00891d0a5f1dbbe47dda5a648",
     "logits_sha256": "e4454e4d3cae79e57f5c8394669f6a32f82478a61aa0afb45c0a79ec991dd825",
     "resume_sha256": "d30b4d1e561ab95dee2fff8dc213454c463aff55f1b76fc7e968b95fb6864c2b",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "b9d0870abe7cc565a94e6bc466d07ea757b3bf8b",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -862511,6 +862511,16 @@
       "limits": "One workload and one fresh server per arm. Keep draft acceptance and generated length as observations. This is a task screen. Sustained generation, clean timing and agent sessions have separate plans.",
       "stop": "Stop after source, build, route, ownership, runtime or fresh Xe fault failure."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 843,
       "sha256": "56a7cf64a6808be0cf5557a248f4a20c104e5526ceeadc87fe93b5b74ca90a55"
