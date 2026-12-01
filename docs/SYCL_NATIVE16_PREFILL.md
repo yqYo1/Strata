@@ -15402,6 +15402,13 @@ The source-only check at `6871e1dd7` recovers 1,327 native inputs and
 targets. The reversible delta changes only `src/prefill/layer_major.inc`.
 The primary and sweep generations remain the two retained builds. The
 check creates no candidate build directory.
+The [physical correctness controller](../bench/dflash2_prefill_full_bank_source_context.py)
+reconstructs the prior exact token fixture, then runs the slab and immutable
+source on the same diagnostic executable. Require observed 512-slot bank and
+copy-source receipts, the same residual placement, KV and DFlash2 handoff,
+and the same finite FP32 vocabulary row at the checked 262,144th slot.
+The final check emits no output tokens. This tests the unchanged full-bank
+payload contract before serving and speed qualification.
 After the active sweep diagnostics, compare `1` and `full` on one coherent
 binary with the ordinary scheduler and three independent AB, BA, AB process
 pairs at 253,919 actual fresh tokens. First confirm successful and cancelled

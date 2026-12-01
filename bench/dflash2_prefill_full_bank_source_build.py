@@ -22,7 +22,9 @@ LIVE_COMPARISON = '1176d7509'
 LIVE_KEY = 'dflash2_prefill_sweep_live_restore_v1'
 SWEEP_ROOT = bank.B / 'dflash2-prefill-sweep-native-v1'
 CONTROLLERS = (*build.CONTROLLERS, retained.THIS, THIS, 'bench.sh',
-               'tools/strata_bench.py', 'bench/dflash2_primary_prefill_speed.py')
+               'tools/strata_bench.py', 'bench/dflash2_primary_prefill_speed.py',
+               'bench/dflash2_prefill_full_bank_source_context.py',
+               'bench/dflash2_primary_context.py', 'bench/dflash2_qsa_prefix_aot_context.py')
 
 
 def inputs(revision):
