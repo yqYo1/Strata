@@ -12570,6 +12570,17 @@ the pass extents, expert and KV work, and decode handoff. Compare both
 paired subsequent-request medians and report the first-use PP and TTFT
 separately.
 
+For a separate first-use comparison, the repaired QSA prefix source and
+header match the inputs of the isolated ordered-exp B570 compile at
+`2a41321fa`. Projecting its two CMake changes and the kernel entrypoint
+guards reproduces the historical specialization with identical kernel
+bodies. The repair's current build uses the JIT recipe. The 126,977-input
+comparison saved 3.214–4.890 seconds in first prefill. Reuse that candidate
+only after measuring module creation under the current ordinary warmups
+and checking the actual two-pass route. The in-engine layer-major and
+command profiling flags bypass this route. Use the existing host-only
+module timeline and separate clean clocks to establish exposure.
+
 Retired 1,778 files and 281,466,980 bytes of closed observer inputs and
 captures under the tuning state.
 The 1,327 source inputs and the original recipe recover from
