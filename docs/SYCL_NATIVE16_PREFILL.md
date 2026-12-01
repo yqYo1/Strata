@@ -15960,6 +15960,26 @@ rows in the clock sample. Even at that yield, 70 tok/s requires 45.65 and
 changes that preserve the offered widths. Wider or fewer verification calls
 need new measurements of both yield and per-window cost.
 
+The measured fresh-input caller in `be65a4811` uses the verifier and
+serving inputs recovered from `968e71988`. Those input hashes match the
+original build record. The serving loop prefills positions before `n-1`,
+then submits position `n-1` in a one-row window. A width-`T` window at `p`
+evaluates `p` through `p+T-1`. Accepting `a` drafts commits positions `p`
+through `p+a` and starts the next window at `p+a+1` with the verifier's
+correction. The same commit-and-advance invariant holds on the repaired
+JIT and AOT builds, whose serving and verifier source inputs match.
+
+On this route, adjacent windows can overlap only in rejected provisional
+positions. The first rejected token differs from the correction, which
+changes the causal prefix of that suffix. The observed code and prose runs
+discard 75 of 3,272 and 1,422 of 10,041 target rows respectively. These are
+row counts, and any work in the rejected suffix needs separate timing and
+state accounting. The source check closes the proposed census of
+previously committed rows in consecutive fresh-input verifier calls.
+Shared-prefix drafting with a different proposal path remains a separate
+architecture question. Keep request-boundary replay and the work performed
+inside a verifier call separate from this position invariant.
+
 For prose, granting the entire CPU expert run as wall-time savings leaves
 97.61 ms per window, or 17.05 tok/s at the observed yield. Granting both that
 interval and the preceding GPU-reach waits leaves 30.15 ms. Even accepting

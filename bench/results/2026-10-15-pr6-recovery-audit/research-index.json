@@ -43989,7 +43989,7 @@
     "review_sha256": "6448b66531c8febc565b0619a2985adab885f3129a479903079870a211db1b20",
     "correction": "Keep transfer overlap distinct from shared target compute. Early exit supplies proposals; exact reuse requires matching tokens, state, weights and numerics, and exact generation still requires target verification and correction. No measured verifier gain was found for the current engine.",
     "schedulable_now": false,
-    "prerequisite": "Measure whether a verifier window recomputes committed positions and pin the matching KV/GDN and accepted-prefix state. Charge synchronization and copies against measured removable work.",
-    "consumer": "If repeated committed rows are measured, retrieve the same-request prefix and deferred-verifier ownership evidence and scope one fixed-yield exact-reuse trial. Close this avenue if the work is absent."
+    "prerequisite": "The serving and verifier source inputs for the measured fresh route and current JIT/AOT builds close consecutive committed-row resubmission by their commit-and-advance invariant. Reopen only for measured reuse inside a verifier call, at a request boundary, or with a different proposal path.",
+    "consumer": "Retrieve for a separately measured replay seam or a proposed shared-prefix architecture. Pin matching KV/GDN and token state and charge synchronization and copies against removable work. See the position and discard counts in the maintained prefill decisions."
   }
 }
