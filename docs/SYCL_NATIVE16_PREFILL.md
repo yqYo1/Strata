@@ -2480,6 +2480,25 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   The DFlash2 tap receipt covers the same 2,046 rows and all five layers.
   The native process exits normally with no new Xe fault. The 474.943 s
   prefill time includes diagnostics and does not enter the speed comparison.
+  The split arm at `f2d86479d` processes all 262,144 physical slots and
+  generates zero tokens, with a checked wait and drain and no new Xe fault.
+  All three passes keep their 98,304, 98,304 and 65,535 BF16 rows in VRAM.
+  Diagnostic prefill falls from 474.943 s to 338.298 s, a 28.77% reduction at
+  identical input length. Effective MoE mode changes from 2 to 10 in all three
+  passes. The elapsed difference includes that route change, allocations,
+  compute, copies and diagnostics.
+
+  The recorded placement removes 134,048,993,280 bytes of residual copy
+  requests in each direction across 47 layer boundaries. The trace and
+  pinned format manifest account for 24,576 versus 73,728 full-bank expert
+  uploads, adding 100,584,652,800 requested H2D bytes. QSA reloads add
+  2,802,843,648 H2D bytes. Both arms request 3,321,876,096 D2H bytes for KV
+  publication. Together these tracked categories request 30,661,496,832
+  fewer H2D bytes and 134,048,993,280 fewer D2H bytes in the split arm.
+  Physical bus traffic, transfer overlap and their exposed latency remain
+  unmeasured. All five DFlash2 tap digests differ. The first major validation
+  after physical fill is live RESTORE on this exact build. Check active state,
+  numerical differences and task quality separately before clean timing.
   The [live RESTORE plan](../bench/dflash2_prefill_sweep_restore.py) compares
   ordinary and split 253,919-token prefixes on the same executable after
   the physical checks. Each native server parks its first conversation,
