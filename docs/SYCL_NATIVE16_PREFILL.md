@@ -12335,13 +12335,19 @@ accepted drafts of 2,146. The owner closes, assets match and no new Xe fault
 appears. This is one strong-acceptance continuation. Repeated measurements,
 the weak-acceptance workload and qualification after ordinary warmups remain
 open. During decode, the expert cache hits 9.7% of lookups and the verifier
-records 1,098,012 CPU expert jobs. Using the smallest packed blob in the
-checked manifest (1,510,400 bytes), their logical payload is at least
-1,658,437,324,800 bytes. At the observed jobs per emitted token, 70 tok/s
-would require 37.84 GB/s if each payload came from DDR. The same-host
-sequential calibration median is 33.72 GB/s. Measure cache reuse and CPU
-miss reduction in the placement comparison before assigning physical
-traffic. [Continuation result](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+records 1,098,012 CPU expert jobs. The spec4 footer bounds the number of
+verifier windows at 968–971 after allowing up to three committed positions
+past the last emitted token. The 2,146 offered drafts give at most 3,117
+verifier rows. With ten routed entries per layer per row, apply the existing
+packed-weight bound to the checked 48-layer manifest. Charging one full blob
+per CPU job gives 2,137,121,280,000–2,375,858,534,400 logical bytes, equivalent
+to 48.76–54.21 GB/s at 70 tok/s. Even the lower bound would need 13.3% fewer
+RAM-served bytes if every job fetched its full blob and the model sustained
+the same-host three-core continuous-read median of 42.27 GB/s. The native
+decode clock takes 209.7–210.3 ms per window against a 45.1–45.3 ms target at
+this observed yield. Compare placement and weight reuse with CPU and verifier
+clocks from the same run. Measure physical traffic separately from the
+logical work. [Continuation result](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
 
 The [workspace byte census](../bench/dflash2_prefill_qsa_overlay.py) projects
 the largest pass budget for 249,856 batched rows with 32 expert slots and the
