@@ -872764,9 +872764,9 @@
     },
     "context_evidence_sha256": "fd8423fef15ab6e2b737580411c5572811cbdd809c92d214fd6d5ee918402bef",
     "three_pass_evidence_sha256": "d65fa85997a52fcff1b665c40a194bff3b85cdd496dd1a65c0f8a64d2bfd05a5",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "a310634bfb5f5ac06ee092a8f66f6a9701da5a6d",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -873033,6 +873033,16 @@
       "limits": "Speed screen only. Sustained decode, agent and task evidence govern adoption.",
       "stop": "Stop after a changed source, executable, workload, route, owner, validation error or fresh Xe fault."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 843,
       "sha256": "d6f5eec82b45a4b53bb627a6f519e60957adacaaca90200a8adbdc93ad25b803"
