@@ -34368,5 +34368,95 @@
         "bytes": 1230144
       }
     }
+  },
+  "dflash2_prefill_module_only_fixture_v1": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "build_sha256": "ec2f426ba461e764c548585a749dae6e554ecf352c9fac8b980b73f0b58b700a",
+    "fixture": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/build/sycl_dflash2_test",
+      "sha256": "62f8f8a601447e4703606da58410c833e0d0979d8e091d09866968602e10a022",
+      "bytes": 16098896
+    },
+    "level_zero_driver": "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+    "tools": {
+      "unitrace": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244",
+        "bytes": 513168
+      },
+      "libunitrace_tool.so": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/libunitrace_tool.so",
+        "sha256": "07d9c2ed812573fd4594f9fcfe67923b1c90bc8894a0ac951f3d76868f16464a",
+        "bytes": 1230144
+      }
+    },
+    "metadata_build_sha256": "7b09050598fe5fafa94c0d32b16677244a677689764e3076d4d9596a586b58eb",
+    "historical_descriptor_fixture_sha256": "b59f4cf01bd87d8961cd4173252015ae27201577bc1f4cb222c6b18ecfc8b85e",
+    "stage": "prepared",
+    "source_commit": "3e8945137d1e9a208175b8fc7c6538fdbb2cfff9",
+    "plan": {
+      "scope": "Repeat the same repaired fixture with the filtered module API collector.",
+      "gate": "Match every descriptor create interval and kernel count to the host timeline, and resolve the DFlash2 tile and tap kernel names against their live module IDs.",
+      "limits": "This fixture qualifies collection on the repaired build. The long-model bracket must measure its own work, clocks and observer overhead.",
+      "gates": "Match all 16 cases and historical module-create and kernel-create counts. Only the four selected Level Zero APIs may appear in the host trace. Keep actual provider, RAW clock, teardown and Xe-fault checks."
+    },
+    "budgets": {
+      "wall": 120,
+      "cpu": 120,
+      "rss_cap": 4294967296,
+      "text_cap": 16777216,
+      "file_cap": 67108864,
+      "total_cap": 134217728
+    },
+    "outcomes": [],
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "reference_sha256": "744428f18bdf4575a4c6fce62bbceef3c2fe0eb5c5211e931d02a252f65f6f35",
+    "reference_coverage": {
+      "cases": 16
+    },
+    "launches": {
+      "trace": {
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+          "--chrome-call-logging",
+          "--chrome-event-buffer-size",
+          "128",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/build/sycl_dflash2_test",
+          "--supervised"
+        ],
+        "environment_sha256": "11072656814b51bec2116e1e15b65e7e8ab90fdbaa34717a994f50dd14aa68da"
+      }
+    },
+    "source_inputs": {
+      "files": 798,
+      "sha256": "dd96fb1664f9cc8c164eb142ae769e2fcc2a489cd0290443d3249b8dd93006db"
+    }
   }
 }
