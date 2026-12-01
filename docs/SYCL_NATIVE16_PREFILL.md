@@ -12656,8 +12656,16 @@ except for the two prefix images. Before serving a long request, run the
 [exact-state and retained-page suffix fixtures](../bench/dflash2_prefill_two_pass_aot_fixture.py)
 on that build with the same module collector. Check that the expected
 prefix kernels come from native modules and that the other prefix variants
-still use SPIR-V. The subsequent speed comparison must check first-use TTFT,
-warmed prefill and decode handoff separately.
+still use SPIR-V. The [paired speed comparison](../bench/dflash2_prefill_two_pass_aot_speed.py)
+uses three independent JIT/AOT pairs with alternating order. Each process
+runs the four ordinary warmups and then the same two 253,919-token bodies
+with borrowed Attention input. Log first prompt time, client TTFT and
+launch-to-first-output separately. For each first-use clock require at least
+two faster pairs and a geometric mean time ratio below one. For warmed
+prompt time and TTFT, require a geometric mean at most 1.0025 and no pair
+above 1.005 for advancement. Check native input, prefill and short decode
+work in every request. Sustained decode, physical-context qualification
+and adoption remain separate decisions.
 
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
