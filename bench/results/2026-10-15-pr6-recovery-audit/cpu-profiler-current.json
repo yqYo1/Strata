@@ -34998,5 +34998,95 @@
       "bytes": 234952,
       "sha256": "2a17853b755206f55c97eafa9a3addc6758f3193769575e130844ee8c7d5426c"
     }
+  },
+  "prefill_rolling_slot_metadata_v1": {
+    "source_commit": "f0abf2bf3f317378f6a1f1a51473ffb251607d15",
+    "sources": {
+      "bench/dflash2_prefill_rolling_slot_metadata.py": "7f834f91293b87e410268238d4da0871a4afdc0d52a3a009a78a52eb35ab5f45",
+      "tools/sycl/engine_once.py": "41da1391111bd7bf00d0ef6fe7b1c1ea742653ace05b53512a193b26ec235690",
+      "tools/sycl/ur_validation.py": "e128633812c8189b5d76a8a5366a4b610c2cabd223844c232e1046e0f400f26c"
+    },
+    "native_source_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "fixture_build_sha256": "ffdccb7c523b263899949e343e13ed1fd0709609492abfb503b71ac362590f14",
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v1/prefill_rolling_slot",
+      "bytes": 234952,
+      "sha256": "2a17853b755206f55c97eafa9a3addc6758f3193769575e130844ee8c7d5426c"
+    },
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "environment": {
+      "PATH": "/home/yayoi/.local/share/strata-sycl/venv/bin:/usr/bin:/bin",
+      "HOME": "/home/yayoi",
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib:/opt/intel/oneapi/umf/1.2/lib:/opt/intel/oneapi/mkl/2026.1/lib",
+      "ONEAPI_DEVICE_SELECTOR": "level_zero:gpu",
+      "UR_ADAPTERS_FORCE_LOAD": "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+      "SYCL_CACHE_PERSISTENT": "0",
+      "NEOReadDebugKeys": "1",
+      "EnableDirectSubmission": "0",
+      "UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD": "1",
+      "ZES_ENABLE_SYSMAN": "0",
+      "STRATA_SYCL_PREFILL_SAME_QUEUE": "1",
+      "STRATA_SYCL_VERIFY_NATIVE_CAPTURE": "0",
+      "TMPDIR": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-metadata-v1/tmp",
+      "XDG_CACHE_HOME": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-metadata-v1/cache",
+      "CUDA_MODULE_LOADING": "EAGER",
+      "LD_DEBUG": "libs",
+      "UR_ENABLE_LAYERS": "UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION",
+      "UR_LOG_TRACING": "level:info;flush:info;output:file,/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-metadata-v1/ur.trace",
+      "UR_LOG_VALIDATION": "level:warning;flush:warning;output:file,/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-metadata-v1/validation.log",
+      "LD_PRELOAD": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+      "STRATA_UR_PROBE_EXPECTED_LOADER": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0"
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "command": [
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v1/prefill_rolling_slot",
+      "metadata"
+    ],
+    "expected_providers": [
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+      "/opt/intel/oneapi/compiler/2026.2/lib/libsycl.so.9.0.0",
+      "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+      "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+      "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+      "/usr/lib/x86_64-linux-gnu/libze_loader.so.1.32.0"
+    ],
+    "budgets": {
+      "wall": 45,
+      "cpu": 45,
+      "rss_cap": 2147483648,
+      "text_cap": 2097152,
+      "file_cap": 2097152,
+      "total_cap": 16777216
+    },
+    "scope": "One owned process with the wrapped immediate copy-only list and zero application enqueues.",
+    "stage": "prepared",
+    "active": false,
+    "passed": false,
+    "complete": false,
+    "ownership_closed": true
   }
 }
