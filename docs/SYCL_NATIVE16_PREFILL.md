@@ -12806,14 +12806,18 @@ source revision, command, executable, 695 compiler inputs and 38 traced
 link inputs match its recorded hashes. The ten explicit link inputs include
 two Xe2 objects passed through the compiler driver. The audit matches both
 objects to the original driver argument list and source build hashes.
-Retired these three paths under the tuning state after checking their
-closed owners and current inventory.
+The completed stock fixture also matches its original source and recipe,
+701 compiler inputs and 38 traced link inputs. The next model census
+consumes the committed measurements, so the stock fixture has no remaining
+consumer. Retired the paths below after verifying their closed owners and
+exact inventories.
 
 | Path | Files | Bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
 | `prefill-rolling-moe-v1` | 16 | 14,607,705 | `3bb1134c25c0002b4ec03b0c7aeb40dc70407ad0163ee6b8e76c4e5b8b9ff38a` |
 | `prefill-rolling-moe-v2` | 19 | 16,423,991 | `806d87ee2461f7173bbdea236c4a4b63a0d318aa36aa3c057f2fe6ae8c9fe664` |
 | `prefill-rolling-moe-v3` | 105 | 38,855,218 | `9cc86808683f0a1cd0800dfd916e85c4183af7e2560be57b0cc24578d676e6c1` |
+| `prefill-rolling-moe-stock-v1` | 105 | 38,805,889 | `8b397aaf3c1afa2adcb0c7b7e95dde0ec88ea4e22d6ee2a1c65130d11f9d9f14` |
 
 The existing command tracer disables split placement. An unchanged-route
 model trace needs its own bounded collector check. Treat the earlier
