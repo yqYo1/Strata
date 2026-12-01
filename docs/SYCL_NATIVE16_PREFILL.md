@@ -11798,10 +11798,35 @@ admissions are 4,192,849,920 and 4,798,341,120 bytes. These mode-10
 snapshots already include head retirement. Recheck both positions on the
 mode-16 build, where the workspaces and their lifetimes differ.
 
-The first two closed three-pass processes use 267.062 and 267.158 seconds
-for the subsequent requests' median prefill time. At 253,919 tokens,
-1,000 tok/s needs 253.919 seconds, so the remaining gap at this length is
-about 13.2 seconds. Across the six requests, expert H2D requests range
+The [closed four-pair comparison](https://github.com/yqYo1/Strata/commit/9aa4bab9e)
+passes the prefill screen in all four pairs. The three-pass route reaches
+950.49 tok/s across the four warmed process medians, compared with
+687.66 tok/s for ordinary placement. The median paired time reduction
+is 27.63%. All eight native processes exit normally with no fresh Xe
+faults and matched final model assets. The warmed three-pass median is
+267.145 seconds with client TTFT of 267.423 seconds. At 253,919 tokens,
+the gap to 1,000 tok/s is 13.226 seconds. The 24-token output cap makes
+this a prefill screen. Sustained decode and agent qualification remain open.
+
+The closing recovery check matched the exact sweep recipe, 1,327 Git
+source files, 1,475 compiler inputs, 30 link inputs and 11 executables.
+Select the existing validated mode-16 fallback for the next build. The
+completed sweep has no remaining executable consumer. The upcoming
+same-build comparison reconstructs its typed tap from `43db01c93` and
+reads the committed four-pair result. Keep both external `record.json`
+receipts for reproducibility and retire the listed artifacts under the
+shared tuning state directory.
+
+| Root and selected descendants | Inventory entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-prefill-sweep-native-v1/{build,cache,owned,source,tmp,ownership.json}` | 2093 | 223643190 | `ae0989295ae2c01319f1c207d05ca9deec2e728a7c36f35337cc5c702a6695aa` |
+| `dflash2-prefill-sweep-speed-v1/{0,1,2,3,4,5,6,7,host}` | 1117 | 100442499 | `4b5e7d5b3ef50bdbd3705ddb227705f3d795151e664b94c5b711273dbc30a20b` |
+
+The hashes cover sorted paths relative to each root, file types, lengths and
+file digests or symlink targets. The original measurement and its
+controller commits remain reachable from the merged primary branch.
+
+Across the first six three-pass requests, expert H2D requests range
 from 99,561,548,800 to 100,318,796,800 bytes with identical counts for each
 matched input. Each request also asks for 249,611,550,720 bytes of
 device-to-device attention stores and 3,520,512 K8V8 page reloads.
