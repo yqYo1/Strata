@@ -12792,6 +12792,25 @@ above 1.005 for advancement. Check native input, prefill and short decode
 work in every request. Sustained decode, physical-context qualification
 and adoption remain separate decisions.
 
+The six-process comparison closes at `6e4d713a0`. All twelve requests match
+the frozen work and handoff. All processes exit normally with no fresh Xe
+fault. AOT reduces initial prefill by 3.724–4.173 seconds and initial client
+TTFT by 3.716–4.155 seconds. Median first PP rises from 959.935 to 975.001
+tok/s. Warm PP spans 994.861–995.360 tok/s across both arms. The geometric
+mean AOT/JIT time ratios are 0.985116 for initial prefill, 0.985164 for
+initial TTFT, and 0.997379 from launch to initial output. Two of three
+launch-to-output pairs improve. Warm prefill and TTFT ratios are 1.000003
+and 1.000021. The candidate advances to qualification.
+
+The reversed pair takes 5.718 seconds longer before the initial request on
+AOT, with 5.993 seconds of that difference before the successful health
+poll. That pair's total launch-to-output clock increases by 1.564 seconds.
+The third pair also reaches the health poll later on AOT, by 2.992 seconds.
+It still saves 1.563 seconds overall. The frontend polls in three-second
+steps. Keep these readiness observations in the launch clock and qualify
+the AOT candidate on physical 262,144, STOP, RESTORE, sustained thinking-on
+decode and agent session before adoption.
+
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
 `31df4fe806808d5d8edfc1a4531946a2951f320a1a7cbbbc4f75a627170d3540`.
