@@ -860206,6 +860206,109 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "split-mode2": {
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "final_slot_consumed": true,
+        "windows": [
+          {
+            "mode": 2,
+            "maximum_rows": 16384,
+            "mixed_fp16_bytes": 0,
+            "copy_pieces": 576,
+            "copy_D2D_bytes": 96636764160
+          },
+          {
+            "mode": 2,
+            "maximum_rows": 16384,
+            "mixed_fp16_bytes": 0,
+            "copy_pieces": 576,
+            "copy_D2D_bytes": 96636764160
+          },
+          {
+            "mode": 2,
+            "maximum_rows": 16384,
+            "mixed_fp16_bytes": 0,
+            "copy_pieces": 384,
+            "copy_D2D_bytes": 64423526400
+          }
+        ],
+        "geometry": [
+          {
+            "start": 0,
+            "rows": 98304,
+            "gpu_rows": 98304,
+            "host_bytes": 0,
+            "chunks": 12
+          },
+          {
+            "start": 98304,
+            "rows": 98304,
+            "gpu_rows": 98304,
+            "host_bytes": 0,
+            "chunks": 12
+          },
+          {
+            "start": 196608,
+            "rows": 65535,
+            "gpu_rows": 65535,
+            "host_bytes": 0,
+            "chunks": 8
+          }
+        ],
+        "kv": [
+          {
+            "reloaded_pages": 405504,
+            "reused_pages": 1216512,
+            "mirror_D2H_calls": 576,
+            "mirror_D2H_bytes": 1245708288
+          },
+          {
+            "reloaded_pages": 1511424,
+            "reused_pages": 3649536,
+            "mirror_D2H_calls": 576,
+            "mirror_D2H_bytes": 1245708288
+          },
+          {
+            "reloaded_pages": 1794048,
+            "reused_pages": 3612672,
+            "mirror_D2H_calls": 480,
+            "mirror_D2H_bytes": 830459520
+          }
+        ],
+        "tap": {
+          "first": 260097,
+          "rows": 2046,
+          "width": 2560,
+          "vram_bytes": 845776220,
+          "layer_digests": {
+            "5": "e0b8fe3dc0f7764d",
+            "15": "39ff5163e46d5ce6",
+            "25": "dac191bb8deba443",
+            "35": "9097d8a21e69755b",
+            "45": "2b6afa84ad9b684b"
+          }
+        },
+        "bridge": {
+          "geometry": true,
+          "kv": true,
+          "tap": false
+        },
+        "logits_sha256": "80703fcb212c6bc4555181b3bf24e6b54817b99fdf89bf1fee6a4edff5abda70",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "complete": false,
