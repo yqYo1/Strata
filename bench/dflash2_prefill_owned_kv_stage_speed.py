@@ -101,17 +101,20 @@ def decision(processes):
     return dict(result, warmup_history=processes[0]['warmup_history'])
 
 
-def experiment():
+def experiment(variant=None):
+    variant = variant or sys.modules[__name__]
     module = basis.core.source.device.load_module('repaired_mode16_attention_timing', control.__file__)
-    module.ROOT, module.KEY, module.THIS, module.ORDER = ROOT, KEY, THIS, original.ORDER
-    module.PLAN, module.VARIED, module.baseline, module.decision = PLAN, (original.SELECTOR,), baseline, decision
-    module.environment, module.route = environment, request_route
+    module.ROOT, module.KEY, module.THIS = variant.ROOT, variant.KEY, variant.THIS
+    module.ORDER = getattr(variant, 'ORDER', original.ORDER)
+    module.PLAN, module.VARIED = variant.PLAN, getattr(variant, 'VARIED', (original.SELECTOR,))
+    module.baseline, module.decision = variant.baseline, variant.decision
+    module.environment, module.route = variant.environment, variant.request_route
     ctx = module.experiment()
     ctx.command = lambda plan: [*sweep.command(plan), '--standard-warmup']
     ctx.before_timing = before_timing
     ctx.pins = sweep.sweep.adapters.pin_reader(ctx.pins, (
         control.THIS, original.THIS, original.context.THIS, original.kv.THIS, warmup.THIS,
-        admission.THIS, physical.THIS, admission.repaired.THIS, admission.repaired.build.THIS))
+        admission.THIS, physical.THIS, admission.repaired.THIS, admission.repaired.build.THIS, THIS))
     return ctx
 
 

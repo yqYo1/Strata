@@ -142,9 +142,11 @@ def experiment():
     # three-pass branch and its compact result are integrated.
     import dflash2_prefill_sweep_speed as legacy
 
-    require((legacy.READ, legacy.RUNS) == (PLAN['read'], PLAN['requests_per_process']), 'original workload changed')
+    require(legacy.READ == PLAN['read'] and 2 <= PLAN['requests_per_process'] <= legacy.RUNS,
+            'original workload or planned request count changed')
     ctx = clock.experiment()
     ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
+    ctx.runs = PLAN['requests_per_process']
     ctx.protocol, ctx.configuration, ctx.command = PLAN, legacy.configuration, legacy.command
     ctx.baseline = lambda: baseline(legacy)
     ctx.environment = lambda row, plan: environment(legacy, row, plan)
@@ -186,7 +188,7 @@ def experiment():
                 path = config['args'][config['args'].index(flag) + 1]
                 require(bank.sha(path) == row['dflash2_assets'][path], 'actual DFlash2 asset changed')
 
-        def observe(outcome, request, stage, _timestamp):
+        def observe(outcome, request, stage, timestamp):
             nonlocal request_start
             if stage == 'begin':
                 legacy.check_pending_wire(root, request, legacy.WIRES[request])
@@ -198,6 +200,8 @@ def experiment():
                 require(request_start is not None, 'missing native request log boundary')
                 legacy.wait_copy_footer(native_log, request_start)
                 request_start = None
+            if hasattr(ctx, 'observe_gate'):
+                ctx.observe_gate(outcome, row, plan, request, stage, timestamp)
 
         def validate(text, _plan):
             require(text.count('strata native head DPAS: ready=1 columns=4 layout=canonical') == 1
@@ -205,10 +209,20 @@ def experiment():
                     'unexpected head, MTP layer or observer')
 
         runner.shared.models = SimpleNamespace(model_pins=model_pins)
-        policy = SimpleNamespace(ROOT=ROOT, ORDER=[(legacy.READ, speed.HEADS)] * len(ORDER), RUNS=legacy.RUNS,
-            current=current, native_context=lambda data, _: data, environment=ctx.environment, save=save,
+        profiling = ctx.native_profile(row, plan) if hasattr(ctx, 'native_profile') else None
+        native = dict(row, native_profile=profiling) if profiling else row
+        policy = SimpleNamespace(ROOT=ROOT, ORDER=[(legacy.READ, speed.HEADS)] * len(ORDER), RUNS=ctx.runs,
+            current=current, native_context=lambda _data, _plan: native, environment=ctx.environment, save=save,
             request_route=lambda text, plan: route(legacy, text, plan), observe_gate=observe,
-            after_execution=legacy.after_execution, validate_model_text=validate, decision=decision)
+            after_execution=getattr(ctx, 'after_execution', legacy.after_execution),
+            validate_model_text=validate, decision=decision)
+        if hasattr(ctx, 'observe_lifetime'):
+            policy.observe_lifetime = ctx.observe_lifetime
+        if hasattr(ctx, 'check_native_environment'):
+            policy.check_native_environment = lambda actual, expected, _: ctx.check_native_environment(
+                actual, expected, profiling)
+        if profiling:
+            policy.native_extra_maps = lambda _: {profiling['collector']['path']}
         runner.run(index, policy)
 
     ctx.current, ctx.save, ctx.run = current, save, run

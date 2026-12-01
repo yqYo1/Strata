@@ -82,9 +82,10 @@ def native_environment(observed, expected, profiling):
     profile.same_environment({k.decode(): v.decode() for k, v in observed.items()}, expected)
 
 
-def observation(root, pid, samples, clocks, *, detail=None):
+def observation(root, pid, samples, clocks, *, detail=None, runs=RUNS):
     trace, = (root / 'trace').glob('*.json')
-    require(0 < trace.stat().st_size <= BUDGET['file_cap'] and len(clocks) == 2 + 2 * RUNS,
+    require(0 < trace.stat().st_size <= BUDGET['file_cap'] and len(samples) == runs
+            and len(clocks) == 2 + 2 * runs,
             'complete bounded host trace and client clock brackets required')
     errors = (root / 'engine.stderr').read_text()
     require(not re.search(r'(?i)\[error\]|\[warning\]|lost events|dropped events|trace.{0,16}overflow', errors),

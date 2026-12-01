@@ -59,7 +59,7 @@ def baseline():
                 previous_host_refusal_sha256=bank.signature(refused))
 
 
-def describe(text, pid, begin, end, spans, bounds):
+def describe(text, pid, begin, end, spans, bounds, *, require_first=True, report_qsa_prefix=False):
     modules = module_metadata.read(text, pid, begin, end)
     module_metadata.match(modules, spans['zeModuleCreate'])
     stats = module_metadata.summarize(modules)
@@ -75,8 +75,13 @@ def describe(text, pid, begin, end, spans, bounds):
                 kernel_names=[dict(name=name, truncated=names[name]) for name in list(names)[:8]],
                 distinct_kernel_names=len(names)))
         requests.append(dict(summary=module_metadata.summarize(inside), largest_modules=largest))
-    require(requests[0]['largest_modules'], 'missing module creation in the first long request')
-    return dict(total=stats, requests=requests)
+    require(not require_first or requests[0]['largest_modules'], 'missing module creation in the first long request')
+    result = dict(total=stats, requests=requests)
+    if report_qsa_prefix:
+        qsa = [(m['start'], m['stop']) for m in modules
+               if any('prefix_batch_impl' in kernel['name'] for kernel in m['kernels'])]
+        result['qsa_prefix'] = model.module_timeline.partition({'qsa_prefix': qsa}, begin, end, bounds)
+    return result
 
 
 def observation(root, pid, samples, clocks):

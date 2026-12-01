@@ -12609,6 +12609,17 @@ verify the actual two-pass route, warmup work and client/native clock
 identities. Compare the observed request against clean controls and
 carry the measured first-use spread into the attribution result.
 
+The [two-pass model bracket](../bench/dflash2_prefill_owned_kv_stage_module_model.py)
+uses the first two exact borrowed-input bodies from the closed comparison
+and verifies the same four standard warmups before timing. In the middle
+of three fresh processes, collect only the Level Zero host timeline and
+module descriptors. Match PP time and client TTFT within 10% of both clean
+controls at each request position. Split the API interval union before
+the first long request, inside each request-to-first-output window,
+between requests and at uncertain edges. Compare the QSA subset and
+the total union to both clean first-use gaps. An API interval is an
+upper bound on wall time that a replacement could save.
+
 Retired 1,778 files and 281,466,980 bytes of closed observer inputs and
 captures under the tuning state.
 The 1,327 source inputs and the original recipe recover from
