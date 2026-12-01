@@ -12249,13 +12249,14 @@ checks stay in the primary runner. Prepare, run the host checks and execute
 the model under the existing measurement lock after the timing cohort
 closes. Commit each stage before advancing.
 
-Before the first model trial, run the optional real-pack tokenizer test
-at frontend revision `44c5628c3`. It uses the same `Suite` request builder,
-workload ID, thinking and 11,520-token cap. Its loopback server counts
-both code and prose with the pinned tokenizer and template, and the test
-checks the exact serialized body that would be sent. It records the
-request hash and count without starting inference. Compare the code hash
-with the first model trial's journal.
+The first trial's host stage runs the frontend and evidence regressions
+at revision `ebc73e23a`, including the real-pack test from `44c5628c3`.
+That test uses the same `Suite` request builder, workload ID, thinking
+and 11,520-token cap. Its loopback server counts both code and prose with
+the pinned tokenizer and template. The host receipt retains the hashes
+and counts of the exact bodies without starting inference. The runner
+requires the timed code request's journal to match the sealed host
+receipt before it accepts the route and performance evidence.
 
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched

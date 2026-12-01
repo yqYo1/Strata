@@ -22,6 +22,7 @@ KEY = 'dflash2_prefill_mode16_continuation_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 WORKLOAD = 'regular-code'
+TOKENIZER_FILES = ('vocab.json', 'merges.txt', 'token_type.json', 'tokenizer.json', 'chat_template.jinja')
 CLIENT_CHECK = 'bench/dflash2_prefill_mode16_continuation.py'
 LIVE_CHECK = 'tools/sycl/qualify_qsa_k_model.py'
 HOST_CHECK = 'tools/sycl/compare_official_prefill.py'
@@ -82,6 +83,33 @@ def environment(row, plan):
     return env
 
 
+def host_regressions(frontend, owner, row, env, interpreter):
+    tokenizer = Path(row['configuration']['tokenizer'])
+    require(tokenizer.name == 'tokenizer', 'the real-pack fixture expects a tokenizer directory')
+    pins = {name: row['model_assets'][str(tokenizer / name)]['sha256'] for name in TOKENIZER_FILES}
+    token_sha = hashlib.sha256(json.dumps(pins, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    probe_env = dict(env, STRATA_BENCH_REAL_PACK=str(tokenizer.parent), STRATA_BENCH_REAL_PACK_SHA256=token_sha)
+    results = []
+    suites = (('requests', 'test_strata_bench.py', probe_env), ('evidence', 'test_benchmark_evidence.py', env))
+    for role, script, child_env in suites:
+        entry, out, _ = owner.run(role, [interpreter, '-B', str(frontend / 'tools' / script)], child_env, frontend,
+            wall=300, cpu=240, rss_cap=2 << 30, text_cap=512 << 10, file_cap=2 << 20, total_cap=4 << 20)
+        require(clock.suite.OWNER.closed(entry) and entry['exit_code'] == 0, 'frontend regression failed: ' + script)
+        result = dict(role=role, passed=True)
+        if role == 'requests':
+            reports = [json.loads(line.removeprefix('EXACT_REAL_PACK ')) for line in out.read_text().splitlines()
+                       if line.startswith('EXACT_REAL_PACK ')]
+            counted = [report for report in reports if 'workload' in report]
+            require([report['workload'] for report in counted] == ['regular-code', 'varied-prose']
+                    and all(report['rendered_input_tokens'] == PLAN['read'] and 0 < report['count_requests'] <= 32
+                            and report['native_engine_executed'] is False
+                            and re.fullmatch(r'[0-9a-f]{64}', report['body_sha256']) for report in counted),
+                    'expected both exact continuation bodies from the real tokenizer fixture')
+            result.update(tokenizer_sha256=token_sha, counted_bodies=counted)
+        results.append(result)
+    return results
+
+
 def decision(processes):
     process, = processes
     require(process['passed'] and process['complete'] and process['ownership_closed']
@@ -129,7 +157,13 @@ def experiment(frontend, revision):
         plan, = row['plans']
         raw = subprocess.check_output([row['python_selected']['path'], '-B', str(frontend / CLIENT_CHECK),
             str(root), workload_id, WORKLOAD], cwd=frontend, env=environment(row, plan), timeout=60)
-        return json.loads(raw)
+        evidence = json.loads(raw)
+        requests, = [report for report in row['host_results'] if report['role'] == 'requests' and report['passed']]
+        counted, = [body for body in requests['counted_bodies'] if body['workload'] == WORKLOAD]
+        sample, = [s for s in evidence['samples'] if s.get('workload') == WORKLOAD]
+        require(sample['request_sha256'] == counted['body_sha256'] and sample['read_tokens'] == counted['rendered_input_tokens'],
+                'the timed body differs from the pinned real-tokenizer preflight')
+        return evidence
 
     def routes(text, samples, _arm):
         proof = bank.previous.read(ROOT / 'record.json')
@@ -158,7 +192,8 @@ if __name__ == '__main__':
             bank.builder.guards.no_model_owners([])
             frontend_pins(frontend, pin)
             helper = basis.core.source.device.load_module('near_capacity_continuation_host', frontend / HOST_CHECK)
-            helper.host(ctx, frontend=frontend)
+            helper.host(ctx, frontend=frontend,
+                additional_checks=lambda owner, row, env, python: host_regressions(frontend, owner, row, env, python))
     else:
         sys.argv[1:] = [action]
         clock.main(ctx)
