@@ -857402,13 +857402,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Rebuild all targets with only the DFlash2 layer tap admitted to the opt-in residual sweep.",
     "retention": "Keep the validated fallback and this candidate through physical fill, RESTORE and matched prefill timing. Review at the first failed gate or comparison closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-sweep-native-v1/build/CMakeCache.txt": "e719ea4918bea74b2e9349eac044c7a4e5f400205dcdc2101a68ede80212187b",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-sweep-native-v1/build/build.ninja": "6ff0b30c7fe9a9a1b1e4273dce6c0abbea47d04ed6d3d67df4345c7a7a12a9ff",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-sweep-native-v1/build/compile_commands.json": "66046042588c3d482e1bde99de423c4fd51e594334ca0b9c031c5518c66923db",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-sweep-native-v1/build/CMakeFiles/rules.ninja": "5049ca797cdb3961f1d82ac126df7142a76cf0adff6c667ef3bd9397f43a8926"
+    },
     "controller_sources": {
       "files": 536,
       "sha256": "7c3724b34bb1cb7bd6fce73357d99f0f1af631f15d4d53769d470fd2ec3aed25"
