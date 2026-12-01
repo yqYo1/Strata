@@ -12360,6 +12360,19 @@ A persistent gap localizes the divergence to the warmup interval. Convergence
 prioritizes the draft reset, head detach and admission boundaries for the
 next instrumented comparison. The snapshots describe device-wide free memory.
 
+Reuse `Suite.warm_up()` for both histories and stop the probe before request
+construction for long generation. A host replay with the original workload
+ID and calibration replies reproduced all warmup body hashes in both journals.
+The chat-only history reads 74 tokens and generates 24. The standard history
+adds 261/1, 907/1 and 1,068/8 input/output pairs. Require those counts and
+zero reuse when running the actual probe. The Xe driver on this host exported the
+total, shared and resident VRAM counters for the owned parked-copy process
+at PCI `0000:05:00.0`. At each settled point, pair device-wide free bytes
+with that process's `drm-resident-vram0`, and deduplicate render descriptors
+by `(drm-pdev, drm-client-id)`. A matching shift identifies the client's
+reported residency change. Use a separate trace to attribute an allocation
+inside the client. [Linux DRM usage statistics](https://docs.kernel.org/gpu/drm-usage-stats.html#memory)
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
