@@ -43871,5 +43871,27 @@
     "terminal_disposition": "Main verified worker-side IPC and filesystem isolation, exact completion hash, dedicated terminal closure and delivery acknowledgement. The reviewer exited normally.",
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-live-sibe-worker-affinity-20261202/report.md",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-live-sibe-worker-affinity-20261202-control/native-review/review-digest.json"
+  },
+  "prefill-typed-tap-served-verifier-observer-20261202": {
+    "finding": "The first target token, candidate width and emission decision are already host-visible in the actual serving loop. A bounded host record can reconcile the first engine T event with the SSE token and finish reason without extra device readback.",
+    "correction": "Record whether outv[0] is EOS separately from the final EOS result of the emission loop. Sample stop_req at the branch after draft handling. The first emission depends on the output budget, while the accepted-prefix count gives context.",
+    "consumer": "Use for the exact three-request replay when reopening the typed-tap KV reuse candidate. Preserve the previous failed third request and the repaired aligned-borrowed reference.",
+    "next_scope": "Pin the repaired executable and actual API/SSE mapping, then qualify only the host record at the first serving emission. Use a separate observer if a logits readback is needed.",
+    "classification": "decision_support",
+    "dispatch": "ctx_9bed992f0f93",
+    "task": "task_8328d5392ca4",
+    "report_bytes": 5370,
+    "report_sha256": "eb0cba154294e0f6bbd72ed7a4ed7af29707c37073cc0522249abf34342084d1",
+    "review_sha256": "34190ef5997a1a3ce63ce9d593c1e8275089af3f91f34e8fd685345dc0adaf4e",
+    "schedulable_now": false,
+    "stage": "reviewed_with_correction",
+    "source_revision": "c227c2552c30ebe618674e9c1b74f50aa1346490",
+    "native_source_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "terminal_disposition": "Main verified worker-side IPC and filesystem isolation, exact completion hash, dedicated terminal closure and delivery acknowledgement. The reviewer exited normally.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-typed-tap-served-verifier-observer-20261202/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-typed-tap-served-verifier-observer-20261202-control/native-review/review-digest.json"
   }
 }
