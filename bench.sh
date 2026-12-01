@@ -7,7 +7,7 @@
 # --long includes the standard agent session; --long-generation adds two ~1K-output MTP workloads.
 cd "$(dirname "$0")" || exit 1
 if [ -x .venv/bin/python ]; then
-  exec .venv/bin/python tools/strata_bench.py "$@"
+  exec .venv/bin/python "$PWD/tools/strata_bench.py" "$@"
 fi
 # The HTTP benchmark itself needs only Python's standard library.
-exec python3 tools/strata_bench.py "$@"
+exec python3 "$PWD/tools/strata_bench.py" "$@"

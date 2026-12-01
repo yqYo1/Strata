@@ -293,9 +293,21 @@ class EvidenceTests(unittest.TestCase):
         proof = generation.warmup_reconciliation(entries)
         self.assertEqual(proof['successful_warmups'],4)
         self.assertEqual(proof['successful_long_requests'],1)
-        larger=copy.deepcopy(entries);larger[-2]['max_tokens']=32768
-        with self.assertRaises(RuntimeError):generation.warmup_reconciliation(larger)
-        self.assertEqual(generation.warmup_reconciliation(larger,maximum_output=32768)['successful_long_requests'],1)
+        chat_only = entries[:3] + entries[-2:]
+        proof = generation.warmup_reconciliation(chat_only, chat_only=True)
+        self.assertEqual(proof['phase_order'], ['warm-up/chat', 'long-generation/regular-code'])
+        self.assertEqual(proof['successful_warmups'], 1)
+        with self.assertRaises(RuntimeError):
+            generation.warmup_reconciliation(entries, chat_only=True)
+        with self.assertRaises(RuntimeError):
+            generation.warmup_reconciliation(chat_only)
+        for budget in (32768, lg.NEAR_CAPACITY_OUTPUT_TOKENS):
+            changed = copy.deepcopy(entries)
+            changed[-2]['max_tokens'] = budget
+            with self.assertRaises(RuntimeError):
+                generation.warmup_reconciliation(changed)
+            proof = generation.warmup_reconciliation(changed, maximum_output=budget)
+            self.assertEqual(proof['successful_long_requests'], 1)
         for variant in ('missing','extra','reordered','failed','thinking','hash','request_index'):
             with self.subTest(variant=variant):
                 rows = copy.deepcopy(entries)
