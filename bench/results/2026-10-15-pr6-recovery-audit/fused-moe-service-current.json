@@ -881202,7 +881202,7 @@
     "aligned_control_sha256": "02e03933f5dbf6e665039745cfade744ae9c27577dc9e604c92233e85ff9a51f",
     "warmup_speed_reference": "d78092481a55bc204c4700a384fa468bb74a00ac063e58e39ce293c9325465b7",
     "rejected_observer": "c3530ba5bf605bf3890172417acfd2c469bbc4c827f1ab6fd4a35e435c8d9759",
-    "stage": "ready",
+    "stage": "failed",
     "source_commit": "c671c5e05a5bba5ca4337a80c324587ba8ccee87",
     "host_passed": true,
     "ownership_closed": true,
@@ -881367,7 +881367,63 @@
         "environment_sha256": "71980c9ced293a9289066da5308838ca6b741b29537068abe5510b428c20b322"
       }
     ],
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "arm": "chat",
+        "complete": false,
+        "snapshots": [
+          {
+            "client_id": 68967,
+            "memory_bytes": {
+              "drm-total-vram0": 8238829568,
+              "drm-resident-vram0": 8238829568,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4482749785614303
+          },
+          {
+            "client_id": 68967,
+            "memory_bytes": {
+              "drm-total-vram0": 9690595328,
+              "drm-resident-vram0": 9690595328,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4482776158601698
+          }
+        ],
+        "native_requests": [
+          {
+            "read_tokens": 74,
+            "generated_tokens": 24,
+            "drafts_accepted": 19,
+            "drafts_offered": 21,
+            "capture_free_mib": 397.5,
+            "drafter_bytes": 845776220
+          }
+        ],
+        "native_identity": {
+          "pid": 2938852,
+          "start_ticks": 448269697,
+          "sid": 2938792
+        },
+        "ready_free_mib": 1781,
+        "error": "ValueError(\"'--mtp' is not in list\")",
+        "host_probe_accepted": false,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    ],
     "budgets": {
       "wall": 900,
       "cpu": 1200,
