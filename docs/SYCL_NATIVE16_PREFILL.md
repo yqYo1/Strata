@@ -2509,7 +2509,33 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Both arms verify the absolute DFlash2 tap tail and their own saved/restored
   target state. The unrelated conversation must agree across arms. Record
   any cross-arm state and tap differences for the numerical check before
-  clean timing. The [cancellation plan](../bench/dflash2_prefill_sweep_stop.py)
+  clean timing.
+
+  The [first-verifier logit comparison](../bench/dflash2_prefill_sweep_logits.py)
+  uses three fresh standalone processes on that same diagnostic build and
+  the original full 262,144-token fixture. A uses the ordinary schedule
+  with requested mode 2. B changes only the split selector. C changes only
+  the requested MoE mode to 10. Require effective mode 2 in A and B, mode
+  10 throughout C, and checked placement, KV coverage and final-slot
+  completion in all arms. Compare A's placement, KV counts and tap digests
+  with the prior ordinary run, whose requested mode 10 fell back to 2.
+  Check the same evidence against the prior split run in C. A failed
+  bridge limits conclusions about the original observed change. The
+  standalone environment disables the serving scratch loan and mixed
+  scratch, so this experiment isolates the standalone dependency.
+
+  The existing first-window observer reads the target verifier's complete
+  FP32 vocabulary row after it processes the last input token and before
+  it commits the final slot. The diagnostic publishes zero output tokens.
+  Require one finite row of the recorded vocabulary size. Keep row hashes,
+  centered RMSE, maximum absolute error, top-token ranks, top-16 overlap
+  and softmax total variation for A/B, B/C and A/C. The two single-change
+  contrasts separate scheduling from the MoE selector at the observed
+  routes. Review raw vectors after the third arm or a terminal failure.
+  Use this evidence to choose the next numerical check. Task quality,
+  serving continuity and throughput have separate gates.
+
+  The [cancellation plan](../bench/dflash2_prefill_sweep_stop.py)
   uses the closed live checks and same binary. Send native STOP when all
   98,304 rows of the first pass are published. Require the checked store,
   absolute KV coverage, decode expert refill, zero output and zero published
