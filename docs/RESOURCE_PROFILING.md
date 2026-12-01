@@ -4200,9 +4200,16 @@ fixture recipe at `e6976df47` on `perf/sycl-empty-resident`. Selection,
 publication and real-queue retirement are the first gates. Short real-model
 admission compares outputs and verifies completed width-four graph submissions
 and bypass counts with the audit enabled in both arms. The short-admission
-controller is pinned at `aa24f0229`. Throughput checks
-must also verify actual dispatch and bound any observer overhead. Start
-building after retiring the grid comparison generation.
+controller is pinned at `aa24f0229`. Start building after the sweep's last
+named executable consumer closes and the extra build slot is available.
+The sustained controller on the same branch compares two clean and two
+audited pairs on the pinned 96,204-token thinking-on code workload. Bound
+the audit's warmup contribution by the completed warmup outputs and the
+15 eligible layers before crediting bypasses to sustained decode. Compare
+audit-on and audit-off for each selector, check matched work, and retain
+prefill, TTFT, graph setup and decode clocks separately. Confirm a repeated
+clean decode gain before broader model qualification.
+[Sustained comparison controller](https://github.com/yqYo1/Strata/commit/c8f8fed7e).
 
 ### Decode worker instrumentation on the a347 build
 
