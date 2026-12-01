@@ -2019,9 +2019,13 @@ The repaired near-capacity executable at `1efd0750d` uses the
 configuration uses five workers and the default physical-core affinity.
 Its decode IQ2/IQ3 pair selectors match the SMT fixture. The current
 fixture selects `PoolAffinity::WorkerSmt` from `74d296414` directly.
-The serving CLI needs explicit wiring for this affinity before a live
-sibling comparison. A passing component result can motivate that wiring
-and a coherent rebuild with one executable for all worker counts.
+The [closed SMT replay](../bench/results/2026-10-15-pr6-recovery-audit/cpu-fixed-expert-smt-current.json)
+passes the output, placement, work and timer checks. The three whole-pass
+time ratios against five workers are 1.058, 1.026 and 0.853 for seven
+workers, and 1.131, 1.129 and 0.953 for ten. Each mapping is slower in two
+blocks and fails the repeated improvement gate. Keep five workers with
+the computing caller. GPU overlap, physical RAM traffic and model speed
+need separate live measurements.
 
 The [fixed replay](../bench/sycl/cpu_roofline/fixed_replay.py) also compares
 `STRATA_IQ_SINGLE_EXACT=0` and `iq3s` through `--iq3s-single`. The latter
