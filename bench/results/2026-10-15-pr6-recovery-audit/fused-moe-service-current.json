@@ -882873,13 +882873,13 @@
     "native_build_sha256": "bd2bfc173e3b6c3e32d391478d0531b342d5a630c0a125d7cd3064b29b69b099",
     "warmup_result_sha256": "9f22d4a5003254590b835775895abbbf052a018475ac037eb0c010a770c16c8c",
     "fixture_result_sha256": "028166ce7e0f87e9120a5e3db4b83e9ac6b7a3ccd415f3015e7d599e562c4f84",
-    "stage": "running",
+    "stage": "closed",
     "source_commit": "9df1965ffd1e17c3928ff53b4a4319aeba933726",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -883548,6 +883548,128 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "index": 3,
+        "arm": "plain",
+        "complete": true,
+        "snapshots": [
+          {
+            "client_id": 69003,
+            "memory_bytes": {
+              "drm-total-vram0": 8238841856,
+              "drm-resident-vram0": 8238841856,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4486309091170336
+          },
+          {
+            "client_id": 69003,
+            "memory_bytes": {
+              "drm-total-vram0": 9690603520,
+              "drm-resident-vram0": 9690603520,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4486335296999340
+          },
+          {
+            "client_id": 69003,
+            "memory_bytes": {
+              "drm-total-vram0": 10028285952,
+              "drm-resident-vram0": 10028285952,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4486353851442086
+          },
+          {
+            "client_id": 69003,
+            "memory_bytes": {
+              "drm-total-vram0": 10305392640,
+              "drm-resident-vram0": 10305392640,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4486362562492449
+          },
+          {
+            "client_id": 69003,
+            "memory_bytes": {
+              "drm-total-vram0": 10502881280,
+              "drm-resident-vram0": 10502881280,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4486372445530464
+          }
+        ],
+        "native_requests": [
+          {
+            "read_tokens": 74,
+            "generated_tokens": 24,
+            "drafts_accepted": 19,
+            "drafts_offered": 21,
+            "capture_free_mib": 397.5,
+            "drafter_bytes": 845776220
+          },
+          {
+            "read_tokens": 261,
+            "generated_tokens": 1,
+            "drafts_accepted": 0,
+            "drafts_offered": 0,
+            "capture_free_mib": 75.4,
+            "drafter_bytes": 845776220
+          },
+          {
+            "read_tokens": 907,
+            "generated_tokens": 1,
+            "drafts_accepted": 0,
+            "drafts_offered": 0,
+            "capture_free_mib": 0.0,
+            "drafter_bytes": 845776220
+          },
+          {
+            "read_tokens": 1068,
+            "generated_tokens": 8,
+            "drafts_accepted": 5,
+            "drafts_offered": 6,
+            "capture_free_mib": 0.0,
+            "drafter_bytes": 845776220
+          }
+        ],
+        "native_identity": {
+          "pid": 3085609,
+          "start_ticks": 448625321,
+          "sid": 3085429
+        },
+        "ready_free_mib": 1781,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "evidence": {
+          "successful_warmups": 4,
+          "successful_long_requests": 0,
+          "phase_order": [
+            "warm-up/chat",
+            "calibration",
+            "calibration",
+            "warm-up/prompt"
+          ],
+          "request_sha256": [
+            "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+            "77ffa70f0e2dfa558e0c0c30c54b547ba623c6c59bfffc30f031eb818ea0e6bf",
+            "9878d4c74c538497155c0c641f0f8fe2547e5ad684fe6d9087c7b8203ddea0fd",
+            "5b84cc3b4b6865e9c09a231e6cbe55437847a2c1b684934ece0cf0a3c66c70c7"
+          ]
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
     "budgets": {
@@ -883613,6 +883735,138 @@
         "passed": true
       }
     ],
+    "decision": {
+      "resident_growth_bytes": [
+        [
+          1451761664,
+          1789440000,
+          2066546688,
+          2264035328
+        ],
+        [
+          1451765760,
+          1789444096,
+          2066554880,
+          2264043520
+        ],
+        [
+          1451761664,
+          1789444096,
+          2066550784,
+          2264039424
+        ],
+        [
+          1451761664,
+          1789444096,
+          2066550784,
+          2264039424
+        ]
+      ],
+      "pairs": [
+        {
+          "residency_reproduced": true,
+          "gaps": {
+            "plain_vs_original": [
+              -4096,
+              -4096,
+              -4096,
+              -4096
+            ],
+            "observed_vs_original": [
+              0,
+              0,
+              4096,
+              4096
+            ],
+            "observed_vs_plain": [
+              4096,
+              4096,
+              8192,
+              8192
+            ]
+          },
+          "registered_changes": [
+            {
+              "reset_delta_bytes": 0,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 276825088
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 553650176
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 830475264
+            }
+          ]
+        },
+        {
+          "residency_reproduced": true,
+          "gaps": {
+            "plain_vs_original": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "observed_vs_original": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "observed_vs_plain": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "registered_changes": [
+            {
+              "reset_delta_bytes": 0,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 276825088
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 553650176
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 830475264
+            }
+          ]
+        }
+      ],
+      "matched_work": true,
+      "residency_reproduced": true,
+      "attribution_eligible": true,
+      "clean_speed_qualified": false
+    },
     "source_inputs": {
       "files": 851,
       "sha256": "fa3b3d1de76f71538848640cd74d82b4dd7e51fdc7f117312b0647a96ae3f5e4"
