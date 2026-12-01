@@ -12620,6 +12620,18 @@ between requests and at uncertain edges. Compare the QSA subset and
 the total union to both clean first-use gaps. An API interval is an
 upper bound on wall time that a replacement could save.
 
+The all-API trace stops during the second long request. Its first request
+matches the frozen route and work at 960.0 tok/s and 264.784 seconds TTFT.
+The file reaches 777,025,814 bytes against the 805,306,368-byte ceiling.
+An interrupt to the owned benchmark client triggers native STOP. The
+second request cancels with zero output after 131,072 input rows. The
+controller's completion gate times out waiting for the ordinary request
+footer and starts termination. All four captured processes are gone,
+with no fresh Xe fault. This failed bracket has no module attribution or
+observer-overhead verdict. Keep the original budget and first observation.
+Qualify the module-only collector on the same 16-case fixture before
+repeating the two-request bracket.
+
 Retired 1,778 files and 281,466,980 bytes of closed observer inputs and
 captures under the tuning state.
 The 1,327 source inputs and the original recipe recover from

@@ -888808,10 +888808,10 @@
       "revision": "3bf06bd3b81a0183ed2c72c5a928454b835d5eb3",
       "sha256": "ba23a40ccaa063bbec44f3809bace08aef5453e789e7b84774bbae7e87977838"
     },
-    "stage": "running",
+    "stage": "failed",
     "source_commit": "cb17ef34ad365ecf7b4bd2b40e39e8bdd5c396cb",
     "host_passed": true,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "active": false,
     "passed": false,
     "complete": false,
@@ -889256,6 +889256,127 @@
             "limits": "Observed clock envelope,not an unsampled bound;request-to-first-output includes handoff/first-token work."
           }
         ]
+      },
+      {
+        "index": 1,
+        "read": 253919,
+        "heads": 1,
+        "complete": false,
+        "host_probe_accepted": false,
+        "model_executed": true,
+        "clean_speed": false,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/build/strata",
+          "sha256": "75c7c52ab5793dce71ff3d199b9bf8307425bb418b8ec4cd6ddf13ec7714e13d",
+          "bytes": 26700864
+        },
+        "native_source_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+        "native_identity": {
+          "pid": 3543250,
+          "start_ticks": 449754589,
+          "sid": 3543186
+        },
+        "warmup_history": {
+          "successful_warmups": 4,
+          "successful_long_requests": 0,
+          "phase_order": [
+            "warm-up/chat",
+            "calibration",
+            "calibration",
+            "warm-up/prompt"
+          ],
+          "request_sha256": [
+            "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+            "7fedc9603cd7d37d72365c455ecd5138a140fe3c39a2925c689e0c5faa6b899d",
+            "2ae0807529de929cc0d5d8079c9a1248be1a46e6e06f4fe662ebd39254f97f7c",
+            "ea7d8d22045bcec1290006e7e8bbaea6ed34796979490cc8dc5d8e9a4e6168e9"
+          ],
+          "native_counts": [
+            [
+              74,
+              0,
+              74,
+              24,
+              19,
+              21
+            ],
+            [
+              265,
+              0,
+              265,
+              1,
+              0,
+              0
+            ],
+            [
+              911,
+              0,
+              911,
+              1,
+              0,
+              0
+            ],
+            [
+              1068,
+              0,
+              1068,
+              8,
+              5,
+              6
+            ]
+          ]
+        },
+        "request_bodies_checked_before_submit": 2,
+        "request_routes_checked_before_continue": 1,
+        "error": "RuntimeError('model process failed')",
+        "ownership_closed": false,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false,
+        "budget_stop": {
+          "reason": "soft stop to preserve the owned GPU shutdown before full API trace file cap",
+          "trace_bytes": 777025814,
+          "file_cap": 805306368,
+          "controller_pid": 3543186,
+          "start_ticks": 449754429,
+          "signal": "SIGINT to official benchmark client",
+          "utc_time": "2026-12-01T18:22:58Z",
+          "trace_bytes_at_close": 777988850,
+          "trace_has_closing_json_brace": true,
+          "native_stop_cancelled_second_request": true,
+          "cleanup_signals": [
+            "SIGTERM",
+            "SIGTERM",
+            "SIGTERM",
+            "SIGTERM",
+            "SIGKILL"
+          ],
+          "captured_identities": 4,
+          "physical_executors_gone": true,
+          "original_ownership_closed": false,
+          "original_observation_complete": false,
+          "limits": "Physical absence permits named-session cleanup only;original validation/outcome stays unchanged."
+        },
+        "first_work_before_stop": {
+          "eligibility": "Incomplete diagnostic. PP and TTFT are first-request observations.",
+          "actual_read_tokens": 253919,
+          "actual_reused_tokens": 0,
+          "request_sha256": "6514f40404e35f92ada9c2a6ba10780c716a81117ed927b3ffe5b047127104a2",
+          "prompt_ms": 264506.7,
+          "prompt_tps": 960.0,
+          "ttft_s": 264.784,
+          "generated_tokens": 24,
+          "drafts_accepted": 14,
+          "drafts_offered": 16
+        }
       }
     ],
     "budgets": {
@@ -889296,6 +889417,7 @@
       "sha256": "15a7eaad7388ed1bebf958993e800aa343db7e65467b1f675a9778ac6b59b810"
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
-    "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+    "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff",
+    "remaining_action": "Qualify a module-only collector on the same fixture and repeat the full bracket with a new plan."
   }
 }
