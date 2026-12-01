@@ -886796,9 +886796,9 @@
     "context_result_sha256": "449716fb1f73f184a2a016651129ff4ccf56cb6d01337536f7f143199632a319",
     "standard_admission_sha256": "1a45326fe67bdd05b04707a7d5febd691312e3640a1e7769b328a4cb1eacf703",
     "earlier_input_timing_sha256": "d78092481a55bc204c4700a384fa468bb74a00ac063e58e39ce293c9325465b7",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "55c319d317a1de64b9c47c7acc758d0663635645",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -886990,6 +886990,16 @@
       "stop": "Stop after a changed source, executable, workload, route, owner, validation error or fresh Xe fault.",
       "warmup": "standard"
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 852,
       "sha256": "dc30d6f9e24f4bdfd4424b2441a4d71436ec310240149694d330aabadac15e38"
