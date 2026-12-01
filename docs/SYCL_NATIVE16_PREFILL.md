@@ -12058,14 +12058,13 @@ ordinary short request's active state, tap and output at zero prefix reuse.
 All four native processes exit normally, with no fresh Xe fault and matching
 final model assets. The timing controller reads this committed evidence.
 
-Both diagnostic capture trees can retire their four case directories.
-The V1 forced cleanup left an empty session and a reaped child. Preserve
-its failed result and the V2 qualification in Git and retain both
-`record.json` receipts. The snapshot-paging research input uses a pinned
-excerpt in its separate source view. Future timing needs the validated
-fallback and same-build candidate executables and consumes the committed
-model result. Recheck ownership and the inventories under the measurement
-lock before removing the listed case directories.
+Both diagnostic capture trees' four case directories were retired after
+matching the inventories and rechecking ownership under the measurement
+lock. This removes 61,483,766 bytes. The V1 failed result and V2
+qualification remain in Git and both `record.json` receipts remain.
+The snapshot-paging research input uses a pinned excerpt in its separate
+source view. The validated fallback and candidate executables match their
+recorded hashes after cleanup.
 
 | Root and selected descendants | Inventory entries | Regular bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
@@ -12077,8 +12076,10 @@ the [near-capacity speed controller](../bench/dflash2_prefill_mode16_speed.py)
 uses three-pass/copy, two-pass/copy and two-pass/direct in forward and
 reverse process order. It reuses the three pinned 253919-token bodies and
 the quiet three-pass reader after the original comparison is integrated.
-The scheduler comparison holds the writer fixed. The writer comparison
-holds the schedule and the 32-slot bank fixed. Report first-use prefill,
+The schedule comparison keeps copied attention output in both arms and
+measures their complete placement policies, including mode 10 or 16 and
+their corresponding expert-bank budgets. The writer comparison holds the
+schedule and the 32-slot bank fixed. Report first-use prefill,
 subsequent prefill and client TTFT separately. Sustained decode, agent
 session and task checks are separate before adoption.
 
