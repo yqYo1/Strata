@@ -12523,11 +12523,24 @@ required KV pages. Borrowed arenas keep their existing layout rules.
 
 The [pinned build controller](../bench/dflash2_prefill_owned_kv_stage_build.py)
 rebuilds the measured two-pass engine with this single lifetime change.
-Verify that the 512/1,024/1,280 warmup relayouts add zero live staging
-allocations with the same request work. Then check the actual near-capacity
-admission after standard warmups and compare against the earlier chat-only
-control. Keep the full physical context, STOP and RESTORE checks on the
-repaired build and verify decode separately before accepting a speed result.
+The coherent build closes at `1efd0750d` and its allocation fixture passes
+at `5033dea15`. The [repaired warmup comparison](../bench/dflash2_prefill_owned_kv_stage_warmup.py)
+closes at `f4d43d8aa`. Across both processes and all four standard warmups,
+the request-end registry has 335 allocations and 8,805,195,980 requested
+bytes. The 512/1,024/1,280 relayouts add zero live staging allocations.
+The six drafter reset and reactivation pairs preserve their exact byte
+changes. Relative to the original observed histories, the startup-adjusted
+Xe client residency falls by 702,341,120 and 702,271,488 bytes. All
+request and draft work matches. Both processes exit normally with
+unchanged model assets and no fresh Xe faults.
+
+The [same-body admission check](../bench/dflash2_prefill_owned_kv_stage_admission.py)
+uses the four standard warmups and the original 249,857-token body. Its
+setup changes the warmup selection in the official bench client. Compare
+the actual near-capacity reserve against the former standard refusal and
+successful chat-only history. Keep the full physical context, STOP and
+RESTORE checks on the repaired build and verify decode separately before
+accepting a speed result.
 
 Retired 1,778 files and 281,466,980 bytes of closed observer inputs and
 captures under the tuning state.
