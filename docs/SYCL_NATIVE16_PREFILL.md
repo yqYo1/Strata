@@ -11555,7 +11555,13 @@ pass aborts through the prefill owner instead of restarting at the original
 position. STOP is checked before each pass; the existing pass drain and
 absolute-position DFlash2 tap callback retire before the next pass.
 The scheduler change is separate from the single-window overlay proof.
-Its first fixture must check both allocator receipts, STOP between cuts
+The CPU-only `prefill_layer_major_plan_test` now uses the production
+placement and pass-order helpers. Its cases cover the exact VRAM budget,
+one-byte shortfalls in total and single-allocation capacity, absolute
+RESTORE positions, a prefix that cannot alias and STOP on either side
+of the first cut. It also simulates a lower memory reading after the
+first pass and checks that the attempted second pass ends the request.
+The native check must exercise both allocator receipts, STOP between cuts
 and fresh restart, typed taps across the absolute boundary, and the
 unmodified decode refill. Coherently rebuild callers of `Prefill` because
 the private declaration changes.
