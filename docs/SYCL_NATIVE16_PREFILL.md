@@ -12345,8 +12345,11 @@ bytes. Balancing to 122,880 / 126,976 on an 8,192-row boundary still needs
 3,910,403,072 bytes, leaving a 222,237,696-byte deficit in the failed trial's
 envelope. Even a hypothetical equal split with a partial chunk in each pass
 leaves a 159,323,136-byte deficit. Both projected splits fit their QSA
-aliases. Keep the current split and reserve while attributing the persistent
-allocations after the standard warmups. The warmup layout uses a bounded
+aliases. The 32-slot bank accounts for 85,196,800 bytes. Subtracting its full
+charge as an optimistic bound still leaves 137,040,896 bytes missing at the
+balanced 8,192-row cut. Keep the current split, bank and reserve while
+attributing the persistent allocations after the standard warmups. The
+warmup layout uses a bounded
 bump allocation inside the same expert cache. Its accounted bytes measure
 layout occupancy within that allocation. The pinned binary already includes
 `STRATA_SYCL_DECODE_HANDOFF_MEMORY`. It samples after the drafter reset,
