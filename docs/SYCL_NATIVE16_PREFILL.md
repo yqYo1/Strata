@@ -2467,6 +2467,17 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   corrupt traces are refused for invalid slice, layer coverage, tap position,
   omission of ingestion or a failed final wait. The absolute KV extent
   check also passes for each generated sweep. Native qualification is next.
+  The [live RESTORE plan](../bench/dflash2_prefill_sweep_restore.py) compares
+  ordinary and split 253,919-token prefixes on the same executable after
+  the physical checks. Each native server parks its first conversation,
+  switches to 33 unrelated tokens and restores 253,919 tokens before
+  reading an 8,209-token suffix. The split arm must admit three passes of
+  98,304, 98,304 and 57,310 batched rows, retain the scratch loan generation
+  through all three, and refill and audit the decode experts before output.
+  Both arms verify the absolute DFlash2 tap tail and their own saved/restored
+  target state. The unrelated conversation must agree across arms. Record
+  any cross-arm state and tap differences for the numerical check before
+  clean timing. The separate cancellation and retry check remains pending.
   Use matched standalone and serving checks with the same binary, then
   compare clean prefill at the existing 253,919-token workload in both
   orders. Record residual placement, repeated weight uploads and exposed
