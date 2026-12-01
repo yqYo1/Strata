@@ -858677,7 +858677,7 @@
       "gates": "Check three actual passes, unchanged loan generation, absolute KV positions, tap coverage, exact in-arm parked snapshot readback and unrelated short-request state. Record cross-arm active-state and tap hash differences for numerical follow-up.",
       "stop": "Stop on lost or reordered state, a missing receipt, runtime or ownership failure, or new Xe fault."
     },
-    "stage": "running",
+    "stage": "closed",
     "outcomes": {
       "host": {
         "complete": true,
@@ -859108,6 +859108,315 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "near-split": {
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "GPU_executed": true,
+        "requests": [
+          {
+            "prompt": 253919,
+            "read": 253919,
+            "reused": 0,
+            "output_hash": "6d4bbfb66910386a154ce3ec0b3d4ce7909406eab7e56213f980fae1600e72ca",
+            "finish": "length",
+            "publications": [
+              8192,
+              16384,
+              24576,
+              32768,
+              40960,
+              49152,
+              57344,
+              65536,
+              73728,
+              81920,
+              90112,
+              98304,
+              106496,
+              114688,
+              122880,
+              131072,
+              139264,
+              147456,
+              155648,
+              163840,
+              172032,
+              180224,
+              188416,
+              196608,
+              204800,
+              212992,
+              221184,
+              229376,
+              237568,
+              245760,
+              253918
+            ],
+            "active_state": {
+              "L": "253919",
+              "gdn": "7b38aa0647d2ce5b",
+              "ple": "57f5e744994111a5",
+              "tail": "49da3edd943cd54a",
+              "pooled": "de47a1bbec707cc3",
+              "kv": "ebc9082f1c418f1a",
+              "mtp": "14650fb0739d0383",
+              "ple_prev": "4061,4062"
+            },
+            "draft_tail": {
+              "rows": 2046,
+              "cold_prefix": 0,
+              "vram_bytes": 845776220
+            },
+            "prefill_passes": {
+              "passes": [
+                {
+                  "start": 0,
+                  "rows": 98304,
+                  "store": {
+                    "pieces": 576,
+                    "direct": 0,
+                    "copy_bytes": 96636764160,
+                    "gpu_rows": 98304,
+                    "host_rows": 0,
+                    "window_mode": 10,
+                    "maximum_rows": 98304
+                  },
+                  "kv": {
+                    "reloaded_pages": 405504,
+                    "reused_pages": 1216512,
+                    "mirror_D2H_calls": 576,
+                    "mirror_D2H_bytes": 1245708288
+                  }
+                },
+                {
+                  "start": 98304,
+                  "rows": 98304,
+                  "store": {
+                    "pieces": 576,
+                    "direct": 0,
+                    "copy_bytes": 96636764160,
+                    "gpu_rows": 98304,
+                    "host_rows": 0,
+                    "window_mode": 10,
+                    "maximum_rows": 98304
+                  },
+                  "kv": {
+                    "reloaded_pages": 1511424,
+                    "reused_pages": 3649536,
+                    "mirror_D2H_calls": 576,
+                    "mirror_D2H_bytes": 1245708288
+                  }
+                },
+                {
+                  "start": 196608,
+                  "rows": 57310,
+                  "store": {
+                    "pieces": 336,
+                    "direct": 0,
+                    "copy_bytes": 56338022400,
+                    "gpu_rows": 57310,
+                    "host_rows": 0,
+                    "window_mode": 10,
+                    "maximum_rows": 57310
+                  },
+                  "kv": {
+                    "reloaded_pages": 1603584,
+                    "reused_pages": 3041280,
+                    "mirror_D2H_calls": 432,
+                    "mirror_D2H_bytes": 726232320
+                  }
+                }
+              ],
+              "original_host_rows": 131038
+            },
+            "tap_digests": [
+              "be51dbc9fdebb914",
+              "e600b7b5ead1d6c0",
+              "525fc7f76b236626",
+              "f06e022aa9d4afd7",
+              "93d7bc6a0d28d829"
+            ],
+            "loan": {
+              "generation": 1,
+              "passes": 3,
+              "lent": 1124
+            }
+          },
+          {
+            "prompt": 33,
+            "read": 33,
+            "reused": 0,
+            "output_hash": "614fcb0d009bbde79e77f822d20745611e7bdc8e9226a0c5591fbe0c292f9b51",
+            "finish": "length",
+            "publications": [
+              32
+            ],
+            "active_state": {
+              "L": "33",
+              "gdn": "d9e9a3ad75f9a003",
+              "ple": "9f417bc11288f313",
+              "tail": "dca122c73a9b6f43",
+              "pooled": "3cfd6a9da9e65a29",
+              "kv": "06640dd3c43a1316",
+              "mtp": "14650fb0739d0383",
+              "ple_prev": "159,160"
+            },
+            "draft_tail": {
+              "rows": 32,
+              "cold_prefix": 0,
+              "vram_bytes": 845776220
+            },
+            "attention_store": {
+              "pieces": 0,
+              "direct": 0,
+              "copy_bytes": 0
+            },
+            "tap_digests": [
+              "80c738c4a2908803",
+              "903941a69994de92",
+              "bb924d3ff94c41a5",
+              "d9f7ac6da5bb57a9",
+              "81a5d50adebaac4a"
+            ]
+          },
+          {
+            "prompt": 262128,
+            "read": 8209,
+            "reused": 253919,
+            "output_hash": "f66a8a966619a7aae703ba69f26c7d0b93f5a86b91d51608f9e8b51bb4acc4c5",
+            "finish": "stop",
+            "publications": [
+              262111,
+              262127
+            ],
+            "active_state": {
+              "L": "262128",
+              "gdn": "cf058c884fed2828",
+              "ple": "823f082ceb1feff0",
+              "tail": "7ebae0914a8016d7",
+              "pooled": "2528fd2878ae926c",
+              "kv": "b2b149aaf84a6357",
+              "mtp": "14650fb0739d0383",
+              "ple_prev": "271,256"
+            },
+            "draft_tail": {
+              "rows": 2046,
+              "cold_prefix": 0,
+              "vram_bytes": 845776220
+            },
+            "attention_store": {
+              "pieces": 96,
+              "direct": 0,
+              "copy_bytes": 8068792320,
+              "gpu_rows": 8208,
+              "host_rows": 0,
+              "window_mode": 10,
+              "maximum_rows": 8208
+            },
+            "kv_stage": {
+              "reloaded_pages": 1548096,
+              "reused_pages": 0,
+              "mirror_D2H_calls": 480,
+              "mirror_D2H_bytes": 104011776
+            },
+            "tap_digests": [
+              "a395807c9db5489f",
+              "7f0976452e7c3df2",
+              "0aaca176bd9867d2",
+              "8e63e2f20458d236",
+              "aa7b5166596e22d8"
+            ],
+            "loan": {
+              "generation": 2,
+              "passes": 1,
+              "lent": 1124
+            }
+          }
+        ],
+        "validation": {
+          "pid": 1108066,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "restored_tokens": 253919,
+        "restore_payload": {
+          "draft": "0000000000000000",
+          "cells": "0",
+          "mode": "0",
+          "source": "ram",
+          "resident": "0",
+          "main": "32d3e0c15c4bcb03",
+          "main_layers": "12",
+          "main_bytes": "3607695360",
+          "draft_bytes": "0",
+          "running": "285114bfd0a2ef4b",
+          "running_bytes": "118069304",
+          "upto": "253919",
+          "result": "PASS"
+        },
+        "comparison": [
+          {
+            "state_domains": [
+              "gdn",
+              "tail",
+              "pooled",
+              "kv"
+            ],
+            "tap_layers": [
+              5,
+              15,
+              25,
+              35,
+              45
+            ],
+            "output_match": true,
+            "finish_match": true
+          },
+          {
+            "state_domains": [],
+            "tap_layers": [],
+            "output_match": true,
+            "finish_match": true
+          },
+          {
+            "state_domains": [
+              "gdn",
+              "tail",
+              "pooled",
+              "kv"
+            ],
+            "tap_layers": [
+              5,
+              15,
+              25,
+              35,
+              45
+            ],
+            "output_match": false,
+            "finish_match": false
+          }
+        ],
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "plans": [
@@ -859391,8 +859700,8 @@
         "environment_sha256": "30799fd9a23dfe4caf26a667ae89c03f8e0487b179b9bcf0d8286be3600fb9dd"
       }
     ],
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "active": false,
     "ownership_closed": true,
     "speed_eligible": false,
