@@ -1995,11 +1995,15 @@ the caller. The fixed CPU replay compares five workers against seven
 and ten using the same worker cores. The seven-worker case adds siblings
 on the first two worker cores, and the ten-worker case adds all five.
 Keep the caller's expert participation and reserve its sibling from other
-workers. Retain the eight original captured batches and decode IQ2/IQ3
-pair settings. Verify actual affinity
-and exact outputs. In three independently ordered blocks compare whole
-pass, Gate/Up and Down clocks. Only a repeated whole-pass gain warrants
-a separate serving comparison with the GPU and prefill active.
+workers. Use the same four captured verifier windows, with IQ3_XXS, IQ3_S
+and IQ2_S Gate/Up and IQ4_NL Down. The first two formats' eight batches
+have the original selection hash. The four added IQ2_S batches bring the
+total to 300 expert jobs, including 266 for one token. This covers the
+three largest measured single-token Gate/Up bins. Keep the decode pair
+settings and verify affinity and exact outputs. Compare whole-pass,
+Gate/Up and Down clocks in three independently ordered blocks. A repeated
+whole-pass gain warrants a separate serving comparison with the GPU and
+prefill active.
 [Replay controller](../bench/sycl/cpu_roofline/fixed_replay.py).
 
 The [fixed replay](../bench/sycl/cpu_roofline/fixed_replay.py) also compares

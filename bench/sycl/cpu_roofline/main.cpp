@@ -24,6 +24,7 @@
 #include <numeric>
 #include <random>
 #include <sched.h>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <sys/resource.h>
@@ -390,12 +391,13 @@ struct ReplayLayer {
 
     ~ReplayLayer() { if (fd >= 0) close(fd); }
 
-    void open_source(std::istream& in) {
+    void open_source(std::istream& in, bool allow_iq2) {
         int gu = 0, down = 0;
         uint64_t bytes = 0;
         std::string path, error;
         in >> gu >> down >> bytes >> offsets[0] >> offsets[1] >> offsets[2] >> std::quoted(path);
-        require(in.good() && (gu == 18 || gu == 21) && down == 20 && path.starts_with('/'),
+        require(in.good() && (gu == 18 || gu == 21 || (allow_iq2 && gu == 22)) &&
+                down == 20 && path.starts_with('/'),
                 "replay layer schema");
         require(cpu::native_fmt(gu, down, cpu::H, cpu::FF, format, error), error.c_str());
         require(format.bytes == bytes &&
@@ -431,7 +433,7 @@ struct ReplayBatch {
     const cpu::NativeFmt* format = nullptr;
     int width = 0;
 
-    void read(std::istream& in, std::array<ReplayLayer, 2>& layers) {
+    void read(std::istream& in, std::span<ReplayLayer> layers) {
         int window = 0, layer_index = 0, count = 0;
         in >> window >> width >> layer_index >> count;
         require(in.good() && window >= 0 && window < 262144 && width >= 1 && width <= replay_rows &&
@@ -699,7 +701,8 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
 void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int threads, bool timing,
                   int locality_batch = -1, bool rotating = false, std::string_view schedule = {},
                   std::string_view contention = {}, cpu::PoolAffinity affinity = cpu::PoolAffinity::All) {
-    const bool host_works = threads == 6 || affinity == cpu::PoolAffinity::WorkerSmt;
+    const bool smt = affinity == cpu::PoolAffinity::WorkerSmt;
+    const bool host_works = threads == 6 || smt;
     const int workers = threads - static_cast<int>(host_works);
     require(workers <= static_cast<int>(topo.worker_cores.size()), "insufficient pinned replay workers");
     cpu::ExpertPool pool(workers, true, host_works, affinity);
@@ -708,10 +711,17 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
     std::ifstream in(descriptor);
     std::string version;
     in >> version;
-    require(in.good() && version == "strata-expert-replay-v1", "replay descriptor version");
-    std::array<ReplayLayer, 2> layers;
-    for (auto& layer : layers) layer.open_source(in);
-    std::array<ReplayBatch, 8> batches;
+    require(in.good() && version == (smt ? "strata-expert-replay-v2" : "strata-expert-replay-v1"),
+            "replay descriptor version");
+    std::array<ReplayLayer, 3> layer_storage;
+    auto layers = std::span(layer_storage).first(smt ? 3 : 2);
+    for (auto& layer : layers) layer.open_source(in, smt);
+    if (smt) {
+        require(layers[0].format.gu_type == 18 && layers[1].format.gu_type == 21 && layers[2].format.gu_type == 22,
+                "expected all three Gate/Up formats in the replay");
+    }
+    std::array<ReplayBatch, 12> batch_storage;
+    auto batches = std::span(batch_storage).first(4 * layers.size());
     for (auto& batch : batches) batch.read(in, layers);
     in >> std::ws;
     require(in.eof(), "trailing replay instructions");

@@ -90,10 +90,13 @@ CONTENTION_PROTOCOL = (
 SMT_MODE = False
 SMT_COUNTS = (5, 7, 10)
 SMT_BLOCKS = (SMT_COUNTS, (7, 10, 5), (10, 5, 7))
+SMT_FORMATS = ((18, 20), (21, 20), (22, 20))
+SMT_SELECTED = '85c063ab6c1fdb2c10f9c18592aed9de6908cee053fd419d03d003ac3ba5dfc7'
 SMT_PROTOCOL = (
     'Compare five physical-core workers with seven or ten workers pinned to those same five cores. '
-    'Keep caller participation on its own core and reserve its sibling from the pool. Use the identical eight captured '
-    'batches, seeded activations, packed weights and decode IQ2/IQ3 pair selectors in every arm. '
+    'Keep caller participation on its own core and reserve its sibling from the pool. Use the same four windows '
+    'and the three measured Gate/Up formats with IQ4_NL Down, seeded activations, packed weights and decode '
+    'IQ2/IQ3 pair selectors in every arm. '
     'Require exact outputs, guards, all CPU affinity masks and fixed work. Score five batches '
     'per process and three balanced-order process blocks. Compare whole-pass and Gate/Up times '
     'and retain Down time as context. Advance a worker count only when whole-pass time improves '
@@ -270,9 +273,10 @@ def fixture_from_capture():
     need(hashlib.sha256(b''.join(x.to_bytes(64, 'little') for x in membership)).hexdigest()
          == observed['membership_sha256'], 'captured resident-expert membership')
     format_rows = census.manifest_formats(assets['manifest'])
-    layers = [r for r in calibration.formats() if (r['gu'], r['down']) in ((18, 20), (21, 20))]
+    formats = SMT_FORMATS if SMT_MODE else SMT_FORMATS[:2]
+    layers = [r for r in calibration.formats() if (r['gu'], r['down']) in formats]
     layer_ids = [r['layer'] for r in layers]
-    need(layer_ids == [0, 17], 'first matching native layer for each format')
+    need(layer_ids == ([0, 17, 2] if SMT_MODE else [0, 17]), 'first matching native layer for each format')
     log_path = case / 'engine.stderr'
     need(log_path.stat().st_size <= 1 << 20, 'unbounded original routing log')
     log = log_path.read_text()
@@ -315,10 +319,14 @@ def fixture_from_capture():
                 blocks.append(dict(window=window, width=width, layer=layer, fmt=format_rows[layer],
                                    jobs=list(jobs.items())))
     encoded = json.dumps(blocks, separators=(',', ':'))
-    need(hashlib.sha256(encoded.encode()).hexdigest() == SELECTED, 'original ordered replay selection changed')
+    digest = hashlib.sha256(encoded.encode()).hexdigest()
+    need(digest == (SMT_SELECTED if SMT_MODE else SELECTED), 'ordered replay selection changed')
+    if SMT_MODE:
+        original = json.dumps([b for b in blocks if b['layer'] in (0, 17)], separators=(',', ':'))
+        need(hashlib.sha256(original.encode()).hexdigest() == SELECTED, 'original eight replay batches changed')
     unique = {(b['layer'], e) for b in blocks for e, _ in b['jobs']}
     return dict(capture=dict(commit=CAPTURE_COMMIT, key=CAPTURE_KEY, trace_sha256=observed['routing_sha256']),
-                descriptor_sha256=SELECTED, blocks=encoded, layers=layers,
+                descriptor_sha256=digest, blocks=encoded, layers=layers,
                 unique_blobs=len(unique), unique_bytes=sum(format_rows[l][2] for l, _ in unique),
                 jobs=sum(len(b['jobs']) for b in blocks),
                 entries=sum(len(rows) for b in blocks for _, rows in b['jobs']),
@@ -326,8 +334,8 @@ def fixture_from_capture():
 
 
 def native_descriptor(fixture):
-    text = ['strata-expert-replay-v1']
     layers = fixture['layers']
+    text = ['strata-expert-replay-v2' if len(layers) == 3 else 'strata-expert-replay-v1']
     for layer in layers:
         values = [layer[k] for k in ('gu', 'down', 'blob_bytes', 'gate', 'up', 'down_offset')]
         text.append(' '.join(map(str, values)) + ' ' + json.dumps(layer['shard'], ensure_ascii=False))
@@ -624,7 +632,7 @@ def summaries(row, text, mode, cores, timed):
     if mode == 'pool' or schedule:
         actual, = by_kind['replay_input']
         expected = {k: fixture[k] for k in ('jobs', 'entries', 'logical_bytes', 'unique_blobs', 'unique_bytes')}
-        batch_count = 8
+        batch_count = 4 * len(fixture['layers'])
         if HANDOFF_MODE:
             batches = [batch for batch in json.loads(fixture['blocks']) if batch['width'] == 4]
             batch_count = len(batches)
