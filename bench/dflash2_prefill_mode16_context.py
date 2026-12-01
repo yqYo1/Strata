@@ -17,8 +17,9 @@ KV, one = primary.physical.kv, speed.workspace.one
 CAPACITY, CUT, CHECKPOINT, TURN = taps.CAPACITY, 131072, 253918, 4095
 KEY = 'dflash2_prefill_mode16_server_context_v1'
 ROOT = bank.B / KEY.replace('_', '-')
-ORDER = ('ordinary', 'fresh', 'parked')
+ORDER = ('ordinary', 'fresh', 'parked', 'stop')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
+PASS_BEGIN = re.compile(r'^strata prefill two-pass begin: start=(\d+) rows=(\d+)$', re.M)
 
 
 def requests(arm):
@@ -28,6 +29,7 @@ def requests(arm):
     full = [i % TURN for i in range(CAPACITY)]
     full[CHECKPOINT] = full[-1] = TURN
     wire = b'CONSUME_FULL ' + ','.join(map(str, full)).encode() + b'\n'
+    retry = gen('retry', full[:33], 16)
     reset_a = gen('a', list(range(512, 545)), 16)
     reset_b = gen('b', list(range(768, 801)), 16)
     if arm == 'ordinary':
@@ -38,6 +40,12 @@ def requests(arm):
             'ERR prompt (262144 tokens) + max_new (1) exceeds the context (262144)')
         yield reset_a
         yield reset_b
+        yield retry
+        return
+    if arm == 'stop':
+        ids = full[:CHECKPOINT + 1]
+        yield 'cancel', restore.protocol.wire(ids, 1), (len(ids), 0, 0)
+        yield retry
         return
     yield 'short-terminal', b'CONSUME_FULL 2,17\n', (
         'ERR CONSUME_FULL requires exactly 262144 input tokens and physical context')
@@ -51,7 +59,7 @@ def requests(arm):
 
 def command(row, arm):
     args = restore.argv(dict(row, configuration=dict(row['configuration'], args=row['validated_dflash2_args'])))
-    if arm != 'ordinary':
+    if arm in ('fresh', 'parked'):
         args[0] = row['diagnostic']['path']
     checkpoint_options = (('--turn-token', TURN if arm == 'parked' else -1),
                           ('--prompt-cache-root', speed.CHUNK if arm == 'parked' else 0),
@@ -118,6 +126,17 @@ def checked_pass(text, start, rows, generation):
     return dict(start=start, rows=rows, alias_bytes=alias_bytes, available_bytes=int(admission['free_gpu_bytes']), kv=kv)
 
 
+def checked_loan(frame):
+    loan = re.findall(r'^strata cache loan: phase=(masked|ready) generation=(\d+) chunk=8192 '
+                      r'first=(\d+) lent=(\d+) decode_ready=(\d)$', frame, re.M)
+    require(len(loan) == 2 and [m[0] for m in loan] == ['masked', 'ready']
+            and loan[0][1:4] == loan[1][1:4] and [m[-1] for m in loan] == ['0', '1']
+            and int(loan[0][1]) > 0 and int(loan[0][3]) > 0
+            and sum(map(int, loan[0][2:4])) == int(restore.INFO['expert_slots']),
+            'the cache loan did not return to decode')
+    return int(loan[0][1])
+
+
 def full_request(frame, arm, response):
     batched = CHECKPOINT if arm == 'parked' else CAPACITY - 1
     read = list(re.finditer(r'^strata trace: read (\d+) tokens \(batched\) in [\d.]+ ms$', frame, re.M))
@@ -127,21 +146,60 @@ def full_request(frame, arm, response):
     lead = one(batched_frame, 'strata prefill two-pass: ')
     require(lead == dict(active='1', start='0', first=str(CUT), second=str(batched - CUT)),
             'request did not select the two-pass route')
-    starts = list(re.finditer(r'^strata prefill two-pass begin: start=(\d+) rows=(\d+)$', batched_frame, re.M))
+    starts = list(PASS_BEGIN.finditer(batched_frame))
     spans = [(0, CUT), (CUT, batched - CUT)]
     require([tuple(map(int, m.groups())) for m in starts] == spans, 'absolute pass ranges differ')
-    generation = response['generation']
-    loan = re.findall(r'^strata cache loan: phase=(masked|ready) generation=(\d+) chunk=8192 '
-                      r'first=(\d+) lent=(\d+) decode_ready=(\d)$', frame, re.M)
-    require(len(loan) == 2 and [m[0] for m in loan] == ['masked', 'ready']
-            and loan[0][1:4] == loan[1][1:4] and [m[-1] for m in loan] == ['0', '1']
-            and int(loan[0][1]) == generation > 0 and int(loan[0][3]) > 0
-            and sum(map(int, loan[0][2:4])) == int(restore.INFO['expert_slots']),
-            'terminal commit did not follow the checked decode refill')
+    generation = checked_loan(frame)
+    require(response['generation'] == generation, 'terminal commit observed another loan')
     end = [starts[1].start(), len(batched_frame)]
     passes = [checked_pass(batched_frame[begin.end():finish], start, rows, generation)
               for begin, finish, (start, rows) in zip(starts, end, spans, strict=True)]
-    return dict(passes=passes, tap=taps.read_fresh_tap_payloads(frame, (CAPACITY,))[0])
+    result = dict(passes=passes, tap=taps.read_fresh_tap_payloads(frame, (CAPACITY,))[0])
+    if arm == 'parked':
+        suffix = primary.suffix_kv(frame[read[0].end():read[1].start()],
+                                   dict(reused=batched, read=CAPACITY - batched))
+        require(suffix['mirror_D2H_bytes'] == (CAPACITY - batched - 1) * 12 * KV.CELL_BYTES,
+                'the last batched suffix lost KV mirror bytes')
+        result['suffix_kv'] = suffix
+    return result
+
+
+def exchange(native_exchange, io, arm, frozen, vocab):
+    if arm != 'stop':
+        return native_exchange(io, arm, frozen, vocab)
+    cancel, retry = requests(arm)
+    terminal.ready(io)
+    terminal.send_checked(io, cancel, frozen[0])
+    prompt = cancel[2][0]
+    require(io.line(600) == 'RESUME 0', 'STOP check requires a fresh long prompt')
+    for pos in range(speed.CHUNK, CUT + 1, speed.CHUNK):
+        pp = io.line(900).split()
+        require(len(pp) == 5 and pp[:3] == ['PP', str(pos), str(prompt)], 'wrong extent before STOP')
+    io.send(b'STOP\n')
+    require(io.line(180) == 'REUSED 0', 'publication continued after STOP')
+    done = io.line(180).split()
+    require(len(done) == 15 and done[:3] == ['DONE', '0', str(prompt)]
+            and done[5:9] == ['cancel', '0', '0', '0'] and done[14] == str(CUT),
+            'cancelled request changed output, reuse or the reported position')
+    return native_exchange(io, arm, frozen[1:], vocab, selected=(retry,))
+
+
+def stop_receipt(log):
+    first, retry = list(taps.REQUEST.finditer(log))
+    require(tuple(map(int, first.groups())) == (CHECKPOINT + 1, 0)
+            and tuple(map(int, retry.groups())) == (33, 0), 'STOP or retry request extent differs')
+    aborted = log[first.start():retry.start()]
+    lead = one(aborted, 'strata prefill two-pass: ')
+    require(lead == dict(active='1', start='0', first=str(CUT), second=str(CHECKPOINT - CUT)),
+            'cancelled request missed the planned two-pass route')
+    span, = PASS_BEGIN.finditer(aborted)
+    require(tuple(map(int, span.groups())) == (0, CUT)
+            and ' (cancelled)' in aborted and 'strata serve: STATE_HASH L=' not in aborted
+            and 'strata DFlash2: eager,' not in aborted and taps.AUDIT_PREFIX not in aborted,
+            'STOP was not between passes or published cancelled state')
+    receipt = dict(checked_pass(aborted[span.end():], 0, CUT, checked_loan(aborted)),
+                   output_tokens=0, retry_from_zero=True)
+    return receipt, retry.start()
 
 
 def inspect(log, arm, responses, previous, pid, probe):
@@ -149,6 +207,10 @@ def inspect(log, arm, responses, previous, pid, probe):
     require(proof['loader'] == probe['loader']['path'] and not re.search(
         r'UR_RESULT_ERROR_|ZE_RESULT_ERROR_|cleanup failed|teardown uncertain|strata mtp: .*loaded|'
         r'conversation cache: (?:skip parking|discard invalid)', log), 'runtime, backend or parking changed')
+    outcome = dict(validation=proof, requests=responses)
+    if arm == 'stop':
+        outcome['cancelled'], retry_start = stop_receipt(log)
+        log = log[retry_start:]
     states = list(re.finditer(r'^strata serve: STATE_HASH L=.*$', log, re.M))
     start = 0
     for (label, res), state in zip(responses.items(), states, strict=True):
@@ -179,9 +241,13 @@ def inspect(log, arm, responses, previous, pid, probe):
             require('strata cache loan: phase=masked' not in frame
                     and 'strata prefill policy: requested=throughput route=cache-window tokens=32 chunk=8192' in frame,
                     'short reset did not use the decode layout')
+            if label == 'retry':
+                tap = taps.read_fresh_tap_payloads(frame, (33,))[0]
+                tap['layer_digests'] = {str(layer): digest for layer, digest in tap['layer_digests'].items()}
+                res['tap'] = tap
             if arm != 'ordinary':
-                require(res == previous['ordinary']['requests'][label], 'post-fill short request changed: ' + label)
-    return dict(validation=proof, requests=responses)
+                require(res == previous['ordinary']['requests'][label], 'short recovery request changed: ' + label)
+    return outcome
 
 
 def runtime():
@@ -199,6 +265,8 @@ def experiment():
     ctx.SCRIPTS = [THIS, overlay.THIS, primary.THIS, speed.THIS, *terminal.SCRIPTS, 'bench/sycl', 'data/expert-profile.bin']
     ctx.requests, ctx.command, ctx.environment = requests, command, environment
     ctx.inspect, ctx.runtime = inspect, runtime
+    native_exchange = ctx.exchange
+    ctx.exchange = lambda io, arm, frozen, vocab: exchange(native_exchange, io, arm, frozen, vocab)
     return ctx
 
 

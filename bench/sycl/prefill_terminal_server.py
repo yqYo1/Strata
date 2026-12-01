@@ -78,7 +78,7 @@ def command(row, arm):
     return args
 
 
-def exchange(io, arm, expected_plan, vocab):
+def ready(io):
     info = {}
     while True:
         line = io.line(600)
@@ -88,14 +88,26 @@ def exchange(io, arm, expected_plan, vocab):
             require(line == 'READY 262144 stop', 'unexpected native startup: ' + line[:150])
             break
     require(all(info.get(k) == v for k, v in restore.INFO.items()), 'server layout differs')
+
+
+def send_checked(io, request, frozen):
+    label, payload, expected = request
+    require(frozen['label'] == label and len(payload) == frozen['wire_bytes']
+            and restore.signature_bytes(payload) == frozen['sha256']
+            and frozen['expected'] == (list(expected) if isinstance(expected, tuple) else expected),
+            'request wire or expected protocol changed: ' + label)
+    for offset in range(0, len(payload), 256 << 10):
+        io.send(payload[offset:offset + (256 << 10)])
+
+
+def exchange(io, arm, expected_plan, vocab, *, selected=None):
+    if selected is None:
+        ready(io)
+        selected = requests(arm)
     results = {}
-    for (label, payload, expected), frozen in zip(requests(arm), expected_plan, strict=True):
-        require(frozen['label'] == label and len(payload) == frozen['wire_bytes']
-                and restore.signature_bytes(payload) == frozen['sha256']
-                and frozen['expected'] == (list(expected) if isinstance(expected, tuple) else expected),
-                'request wire or expected protocol changed: ' + label)
-        for offset in range(0, len(payload), 256 << 10):
-            io.send(payload[offset:offset + (256 << 10)])
+    for request, frozen in zip(selected, expected_plan, strict=True):
+        label, _, expected = request
+        send_checked(io, request, frozen)
         if isinstance(expected, str):
             require(io.line(60) == expected, 'request was not rejected before execution: ' + label)
             continue

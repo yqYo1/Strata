@@ -11597,15 +11597,18 @@ short post-reset request with a fresh diagnostic server. Exercise STOP and
 retry with ordinary GEN, then collect throughput without diagnostic traces.
 
 The [server controller](../bench/dflash2_prefill_mode16_context.py) uses
-`prepare`, `ordinary`, `fresh` and `parked` in sequence. The ordinary
+`prepare`, `ordinary`, `fresh`, `parked` and `stop` in sequence. The ordinary
 process checks admission and supplies the short decode-layout controls.
 The fresh process consumes the full body without checkpoint segmentation.
 The parked process uses marker positions 253918 and 262143 in the same body.
 It requires a two-pass first segment, a batched suffix, and a rejection
 before taking the ineligible 262143-token checkpoint. It then verifies the
 full image while recovering the earlier checkpoint and running the short
-decode again. The preserved evidence is the observed extents, owner and
-guard results, digest summaries and reset comparisons.
+decode again. The STOP process uses ordinary GEN, requests cancellation at
+the publication of row 131072, and requires exactly one drained pass and
+the original decode cache loan returned. It resubmits the first 33 input
+tokens from zero and compares the result, state and tap digests with the
+same short request in the independent ordinary process.
 
 The overlay controller's `build-two-prepare`, `build-two-configure` and
 `build-two-compile` stages recover the retained mode-16 recipe and require
