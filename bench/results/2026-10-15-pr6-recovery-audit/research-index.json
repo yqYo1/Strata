@@ -43623,6 +43623,26 @@
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-tapped-kv-stage-lifetime-20261201-v2/report.md",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-tapped-kv-stage-lifetime-20261201-v2-control/native-review-digest.md"
   },
+  "typed-tap-third-request-verifier-20261201": {
+    "finding": "The reviewed replay isolates the third request's first verifier token and stop handling while preserving the counted body and preceding request history.",
+    "correction": "The verifier appends the token to the local produced sequence. API and SSE publication and finish-reason mapping need separate evidence.",
+    "consumer": "On reopening typed taps, use three interleaved matched pairs with the original history, hashes and read/reuse counts. Select the next diagnostic from the first divergence. Collect readbacks or full logits in a separate observer run.",
+    "classification": "decision_support",
+    "dispatch": "ctx_2f238a8fcd36",
+    "report_bytes": 10283,
+    "report_sha256": "98203204348dc2769a20acd41864e4e51e292503c0af6041d5497bc3aa52f4cc",
+    "review_sha256": "59364420809641414caf273b75f2f64e174fa38f04d52428bfb13c1641f56f3d",
+    "schedulable_now": false,
+    "stage": "reviewed",
+    "source_revision": "881929bbe74c50f20491d7c10cefc1addc82361b",
+    "native_source_commit": "c6630acac34028c4ad3456a58881f055c157794f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "terminal_disposition": "The report delivery was acknowledged and the owned terminal closed. The first native review timed out and the bounded retry completed.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/typed-tap-third-request-verifier-20261201/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/typed-tap-third-request-verifier-20261201-control/native-review-retry/review-digest.json"
+  },
   "conversation-snapshot-paging-methods-20261201": {
     "finding": "Compare eager range coalescing, immutable copy-on-write pages and lazy restore when a measured attention-page subset is stable.",
     "correction": "Target snapshot pages and draft KV have different owners. DFlash2 prompt-tail state is rebuilt.",
