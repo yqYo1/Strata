@@ -35083,10 +35083,40 @@
       "total_cap": 16777216
     },
     "scope": "One owned process with the wrapped immediate copy-only list and zero application enqueues.",
-    "stage": "prepared",
+    "stage": "closed",
     "active": false,
-    "passed": false,
-    "complete": false,
-    "ownership_closed": true
+    "passed": true,
+    "complete": true,
+    "ownership_closed": true,
+    "host_probe_accepted": true,
+    "native_exit_code": 0,
+    "stock_group": 0,
+    "stock_index": 0,
+    "compute_group": 0,
+    "explicit_copy_group": 1,
+    "application_enqueues": 0,
+    "initialized_providers": 33,
+    "preload": {
+      "pid": 4072626,
+      "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+      "threads_before": 1,
+      "preinit": 37,
+      "config_enabled": true,
+      "first_init": true,
+      "dispatch_result": 46,
+      "output_untouched": true,
+      "retained_reference_until_exit": true,
+      "runtime_teardown_qualified": false
+    },
+    "fresh_faults": [],
+    "boot_unchanged": true,
+    "driver_after": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    }
   }
 }
