@@ -882873,9 +882873,9 @@
     "native_build_sha256": "bd2bfc173e3b6c3e32d391478d0531b342d5a630c0a125d7cd3064b29b69b099",
     "warmup_result_sha256": "9f22d4a5003254590b835775895abbbf052a018475ac037eb0c010a770c16c8c",
     "fixture_result_sha256": "028166ce7e0f87e9120a5e3db4b83e9ac6b7a3ccd415f3015e7d599e562c4f84",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "9df1965ffd1e17c3928ff53b4a4319aeba933726",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -883092,6 +883092,16 @@
       "comparison": "Require exact previous warmup work and opposite process order. Use 32 MiB as the maximum permitted divergence from the original resident growth on each request and between matched arms. Preserve all samples if that reproduction screen fails. Logical requested bytes and Xe resident bytes have different accounting scopes.",
       "limits": "No clean speed claim, long-prompt admission or allocation-owner change in this campaign."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 851,
       "sha256": "fa3b3d1de76f71538848640cd74d82b4dd7e51fdc7f117312b0647a96ae3f5e4"
