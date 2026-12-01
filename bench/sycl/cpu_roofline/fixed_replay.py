@@ -87,6 +87,18 @@ CONTENTION_PROTOCOL = (
     'The result is a fixed-work shared-memory sensitivity screen. Cache and TLB effects '
     'remain possible. Physical RAM or PCIe bytes and model throughput require separate evidence.'
 )
+SMT_MODE = False
+SMT_COUNTS = (5, 7, 10)
+SMT_BLOCKS = (SMT_COUNTS, (7, 10, 5), (10, 5, 7))
+SMT_PROTOCOL = (
+    'Compare five physical-core workers with seven or ten workers pinned to those same five cores. '
+    'Keep caller participation on its own core and reserve its sibling from the pool. Use the identical eight captured '
+    'batches, seeded activations, packed weights and decode IQ2/IQ3 pair selectors in every arm. '
+    'Require exact outputs, guards, all CPU affinity masks and fixed work. Score five batches '
+    'per process and three balanced-order process blocks. Compare whole-pass and Gate/Up times '
+    'and retain Down time as context. Advance a worker count only when whole-pass time improves '
+    'in all three blocks. This is a CPU replay without concurrent GPU work.'
+)
 SCHEDULE_ARMS = ('split', 'by-expert')
 SCHEDULE_SHAPES = ((0, 0), (18, 2), (18, 4), (21, 2), (21, 4))
 SCHEDULE_MODE = False
@@ -133,6 +145,17 @@ def select_contention():
     PROTOCOL = CONTENTION_PROTOCOL
     CHECK_ORDER = [(0, 4, arm) for arm in CONTENTION_SPANS]
     ORDER = [(block, 4, arm) for block, arms in enumerate(CONTENTION_BLOCKS) for arm in arms]
+
+
+def select_smt():
+    global ROOT, BUILD, RESULT, PROTOCOL, CHECK_ORDER, ORDER, SMT_MODE
+    SMT_MODE = True
+    ROOT = B / 'cpu-fixed-expert-smt-v1'
+    BUILD = ROOT / 'build'
+    RESULT = recipe.RESULT.with_name('cpu-fixed-expert-smt-current.json')
+    PROTOCOL = SMT_PROTOCOL
+    CHECK_ORDER = [(0, count, 'pool') for count in SMT_COUNTS]
+    ORDER = [(block, count, 'pool') for block, counts in enumerate(SMT_BLOCKS) for count in counts]
 
 
 def select_schedule():
@@ -380,6 +403,8 @@ def prepare():
                TMPDIR=str(ROOT / 'tmp'), XDG_CACHE_HOME=str(ROOT / 'cache'))
     if SCHEDULE_MODE:
         env['STRATA_IQ3_PAIR'] = '1'
+    if SMT_MODE:
+        env.update(STRATA_IQ2_PAIR='1', STRATA_IQ3_PAIR='1')
     if CONTENTION_MODE:
         result_path = recipe.RESULT.relative_to(P).as_posix()
         results = json.loads(git(P, 'show', CONTENTION_REFERENCE + ':' + result_path))
@@ -476,6 +501,9 @@ def load():
         need(row['environment']['STRATA_CPU_SERVICE'] == '0'
              and row['observer_environment'] == dict(row['environment'], STRATA_CPU_SERVICE='1'),
              'separate clean and observed worker envelopes required')
+    if SMT_MODE:
+        need(all(row['environment'][key] == value for key, value in CONTENTION_ENV.items()),
+             'fixed decode arithmetic and clean clocks required for the SMT comparison')
     if CONTENTION_MODE:
         overlay = ROOT / 'native-overlay'
         projected, excluded = contention_projection(row['contention_reference']['pool_source'], row['source_commit'])
@@ -565,10 +593,21 @@ def summaries(row, text, mode, cores, timed):
          'complete CPU replay output required')
     fixture = row['fixture']
     host, *available = row['machine']['physical_cpus']
-    workers = available[:min(cores, 5)]
+    host_works = cores == 6 or SMT_MODE
+    threads = cores + int(SMT_MODE)
+    if SMT_MODE:
+        topology = {cpu: (package, core) for cpu, package, core in row['machine']['topology']}
+        siblings = [cpu for cpu in sorted(topology) if cpu not in (host, *available)
+                    and topology[cpu] != topology[host]]
+        need(len(available) == len(siblings) == 5
+             and {topology[cpu] for cpu in siblings} == {topology[cpu] for cpu in available},
+             'one pinned sibling per worker core required')
+        workers = [*available, *siblings][:cores]
+    else:
+        workers = available[:min(cores, 5)]
     placement, = by_kind['replay_placement']
     need(placement['host_cpu'] == host and placement['workers'] == workers
-         and placement['caller_computes'] == (cores == 6), 'replay caller and worker placement')
+         and placement['caller_computes'] == host_works, 'replay caller and worker placement')
     result = dict(mode=mode, cores=cores, placement=placement)
     schedule = mode in SCHEDULE_ARMS or HANDOFF_MODE
     early = mode in ('handoff-early', 'handoff-prefix-help')
@@ -593,7 +632,7 @@ def summaries(row, text, mode, cores, timed):
                             entries=sum(len(rows) for batch in batches for _, rows in batch['jobs']),
                             logical_bytes=sum(len(batch['jobs']) * batch['fmt'][2] for batch in batches))
         need(all(actual[k] == n for k, n in expected.items())
-             and actual['batches'] == batch_count and actual['threads'] == cores and actual['host_works'] == (cores == 6)
+             and actual['batches'] == batch_count and actual['threads'] == threads and actual['host_works'] == host_works
              and actual['serial_output_equal'] and actual['verified_affinity'], 'pool replay conservation or numerics')
     else:
         need(not by_kind['replay_input'], 'unexpected expert work in the read control')
@@ -624,7 +663,7 @@ def summaries(row, text, mode, cores, timed):
                  for v in (timer, *cell_samples)), 'wrong locality timing arm')
         for rep, sample in enumerate(cell_samples):
             repeats = sample['iterations']
-            need(sample['mode'] == label and sample['threads'] == cores
+            need(sample['mode'] == label and sample['threads'] == threads
                  and sample['rep'] == rep and sample['attempt'] == 0 and 0 < repeats < 1000000
                  and sample['requested_bytes'] == repeats * byte_count and sample['visits'] == repeats * visits
                  and math.isfinite(sample['wall_s']) and sample['wall_s'] >= 1
@@ -787,6 +826,8 @@ def execute(stage):
                     args = ['replay-publication-check', str(ROOT / 'replay.txt')]
                 elif CONTENTION_MODE:
                     args = ['replay-contention', str(ROOT / 'replay.txt'), mode, stage]
+                elif SMT_MODE:
+                    args = ['replay-smt', str(ROOT / 'replay.txt'), str(cores), stage]
                 elif mode in LOCALITY_ARMS:
                     layout, batch = LOCALITY_ARMS[mode]
                     args = ['replay-locality', str(ROOT / 'replay.txt'), str(batch), layout, stage]
@@ -822,6 +863,8 @@ def execute(stage):
                     row['locality_pairs'] = locality_pairs(measured)
                 elif CONTENTION_MODE:
                     row['contention_result'] = contention_result(measured)
+                elif SMT_MODE:
+                    row['smt_result'] = smt_result(measured)
                 elif PREFIX_HELP_MODE:
                     row['prefix_help_result'] = prefix_help_result(measured)
                 elif HANDOFF_MODE:
@@ -840,7 +883,7 @@ def execute(stage):
     finally:
         row.update(active=bool(owner.active), ownership_closed=not owner.active and all(owned.closed(e) for e in owner.commands))
         save(row)
-    result = next((row[k] for k in ('locality_pairs', 'contention_result', 'schedule_result', 'handoff_result', 'prefix_help_result',
+    result = next((row[k] for k in ('locality_pairs', 'contention_result', 'smt_result', 'schedule_result', 'handoff_result', 'prefix_help_result',
                                     'medians_s_per_pass')
                    if k in row), {})
     print(row['stage'], result, flush=True)
@@ -862,6 +905,27 @@ def locality_pairs(measured):
         result.append(dict(round=hot['round'], batch=hot['locality']['batch'],
                            full_rotate_over_hot=full_rotate/full_hot, gu_rotate_over_hot=gu_rotate/gu_hot))
     return result
+
+
+def smt_result(measured):
+    need([(p['round'], p['cores'], p['mode']) for p in measured] == ORDER,
+         'incorrect independent SMT block order')
+    ratios = {count: [] for count in SMT_COUNTS[1:]}
+    for offset in range(0, len(measured), len(SMT_COUNTS)):
+        block = {p['cores']: p for p in measured[offset:offset + len(SMT_COUNTS)]}
+        control = block[SMT_COUNTS[0]]
+        for count, pairs in ratios.items():
+            candidate = block[count]
+            ratio = dict(whole_pass=candidate['median_s_per_pass'] / control['median_s_per_pass'])
+            for clock in ('gu_s', 'down_s'):
+                ref, trial = (statistics.median(s[clock] / s['iterations'] for s in p['samples'])
+                              for p in (control, candidate))
+                need(ref > 0 and trial > 0, 'missing SMT phase timing')
+                ratio[clock] = trial / ref
+            pairs.append(ratio)
+    return {str(count): dict(block_ratios=pairs,
+                             eligible_for_model_replay=all(r['whole_pass'] < 1 for r in pairs))
+            for count, pairs in ratios.items()}
 
 
 def schedule_result(measured):
@@ -933,6 +997,9 @@ if __name__ == '__main__':
     elif sys.argv[1:2] == ['--contention']:
         sys.argv.pop(1)
         select_contention()
+    elif sys.argv[1:2] == ['--smt']:
+        sys.argv.pop(1)
+        select_smt()
     elif sys.argv[1:2] == ['--schedule']:
         sys.argv.pop(1)
         select_schedule()

@@ -1989,6 +1989,19 @@ separate observed runs. Keep reducing routed CPU work and measuring verifier
 service before choosing a larger locality rewrite. Physical DRAM traffic, the
 last worker's completion latency and model speed need separate evidence.
 
+The Ryzen 5 5600X exposes six sibling pairs. The serving pool uses one
+logical CPU on each of five worker cores and reserves the sixth core for
+the caller. The fixed CPU replay compares five workers against seven
+and ten using the same worker cores. The seven-worker case adds siblings
+on the first two worker cores, and the ten-worker case adds all five.
+Keep the caller's expert participation and reserve its sibling from other
+workers. Retain the eight original captured batches and decode IQ2/IQ3
+pair settings. Verify actual affinity
+and exact outputs. In three independently ordered blocks compare whole
+pass, Gate/Up and Down clocks. Only a repeated whole-pass gain warrants
+a separate serving comparison with the GPU and prefill active.
+[Replay controller](../bench/sycl/cpu_roofline/fixed_replay.py).
+
 The [fixed replay](../bench/sycl/cpu_roofline/fixed_replay.py) also compares
 `STRATA_IQ_SINGLE_EXACT=0` and `iq3s` through `--iq3s-single`. The latter
 selects the already parity-tested native single-token IQ3_S Gate/Up entry

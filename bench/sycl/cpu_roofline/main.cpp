@@ -698,10 +698,11 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
 
 void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int threads, bool timing,
                   int locality_batch = -1, bool rotating = false, std::string_view schedule = {},
-                  std::string_view contention = {}) {
-    const bool host_works = threads == 6;
+                  std::string_view contention = {}, cpu::PoolAffinity affinity = cpu::PoolAffinity::All) {
+    const bool host_works = threads == 6 || affinity == cpu::PoolAffinity::WorkerSmt;
     const int workers = threads - static_cast<int>(host_works);
-    cpu::ExpertPool pool(workers, true, host_works);
+    require(workers <= static_cast<int>(topo.worker_cores.size()), "insufficient pinned replay workers");
+    cpu::ExpertPool pool(workers, true, host_works, affinity);
     require(pool.workers() == workers && pool.host_works() == host_works, "replay pool topology");
     pin(topo.host_core);
     std::ifstream in(descriptor);
@@ -859,6 +860,17 @@ int main(int argc,char** argv) try {
         const std::string_view mode(argv[4]);
         require(threads >= 1 && threads <= 6 && (mode == "measure" || mode == "check"), "replay arm");
         route_replay(argv[2], topo, threads, mode == "measure");
+    } else if (argc == 5 && std::string_view(argv[1]) == "replay-smt") {
+        const int workers = std::stoi(argv[3]);
+        const std::string_view mode(argv[4]);
+        require((workers == 5 || workers == 7 || workers == 10) && (mode == "measure" || mode == "check"),
+                "SMT replay arm");
+        const auto smt = cpu::detect_cpu_topology(true, cpu::PoolAffinity::WorkerSmt);
+        require(!smt.is_hybrid && smt.p_cores == 6 && smt.p_threads == 12 &&
+                smt.host_core == topo.host_core && topo.worker_cores.size() == 5 && smt.worker_cores.size() == 10 &&
+                std::equal(topo.worker_cores.begin(), topo.worker_cores.end(), smt.worker_cores.begin()),
+                "expected five primary and five sibling workers");
+        route_replay(argv[2], smt, workers + 1, mode == "measure", -1, false, {}, {}, cpu::PoolAffinity::WorkerSmt);
     } else if (argc == 5 && std::string_view(argv[1]) == "replay-contention") {
         const std::string_view arm(argv[3]), mode(argv[4]);
         require((arm == "quiet" || arm == "cached" || arm == "stream") &&
