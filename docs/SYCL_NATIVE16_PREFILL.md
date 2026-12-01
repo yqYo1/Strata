@@ -12653,8 +12653,9 @@ only promises immutable host storage, which the [SYCL queue copy API](https://gi
 accepts. Start with ordinary host memory through that API. Verify actual engine
 selection separately from the queue configuration.
 
-The first [rolling-slot safety fixture](../tests/sycl/prefill_rolling_slot.cpp)
-uses the production Runtime and its ordinary host-pointer copy. Run serialized,
+The [rolling-slot safety fixture](../tests/sycl/prefill_rolling_slot.cpp)
+uses the production Runtime and an explicit copy-only queue in the same
+context for its ordinary host-pointer copies. Run serialized,
 lookahead and cancel cases in separate owned processes at the smallest and
 largest measured pack strides, 1,510,400 and 2,662,400 bytes. Verify every
 source, packed and scratch byte, the two readers, a second consumer with a
@@ -12689,18 +12690,19 @@ recovers the measured Runtime source and flags from the repaired JIT build.
 It pins the current runtime inventory, compiles the Runtime and fixture into
 fresh objects, and records the actual compiler/link inputs and final executable
 hash. Commit its prepared recipe before the build. Keep the repaired JIT build
-through this decision. The [metadata controller](../bench/dflash2_prefill_rolling_slot_metadata.py)
-binds the completed build to the measured runtime, checks actual initialized
+through this decision. The [fixture controller](../bench/dflash2_prefill_rolling_slot_check.py)
+binds the completed build to the measured runtime, checks the initialized
 libraries and pre-main validation, and verifies the native-handle queue call
-and zero application enqueues in the UR trace. It runs only `metadata`.
+and each packed upload's queue identity in the UR trace. It repeats the
+zero-enqueue metadata check before the data cases.
 
 The zero-enqueue check closes at `3fa6918cb`. The installed B570 stack places
 both production Runtime queues on group 0/index 0. The explicitly wrapped
 immediate copy-only queue stays on group 1/index 0. The provider, validation,
 handle identity and process closure checks pass with zero application
-enqueues and no fresh Xe fault. Use the wrapped copy-only list in both arms
-of the next dependency and timing fixture. The current data cases still use
-the stock transfer queue. Keep the repaired JIT and AOT builds for their
+enqueues and no fresh Xe fault. The updated data fixture uses the wrapped
+copy-only list in both arms and changes only the readiness wait position.
+Keep the repaired JIT and AOT builds for their
 remaining fixture and same-build model qualification checks.
 
 The existing command tracer disables split placement. An unchanged-route

@@ -1,4 +1,4 @@
-"""Admit a B570 copy-only queue without enqueueing any application work."""
+"""Check the B570 copy-only queue, dependencies and bounded cancellation."""
 
 import fcntl
 from pathlib import Path
@@ -16,7 +16,7 @@ P, B, RESULT, supervision = build.P, build.B, build.RESULT, build.supervision
 validation = basis.validation
 guards = bank.builder.guards
 THIS = Path(__file__).resolve().relative_to(P).as_posix()
-KEY = 'prefill_rolling_slot_metadata_v1'
+KEY = 'prefill_rolling_slot_data_v1'
 ROOT = B / KEY.replace('_', '-')
 BUDGET = dict(wall=45, cpu=45, rss_cap=2 << 30, text_cap=2 << 20,
               file_cap=2 << 20, total_cap=16 << 20)
@@ -31,6 +31,9 @@ RUNTIME_KEYS = ('PATH', 'HOME', 'LANG', 'LC_ALL', 'LD_LIBRARY_PATH', 'ONEAPI_DEV
 SUMMARY = re.compile(r'rolling slot metadata PASS compute_group=0 compute_index=0 '
                      r'stock_group=(\d+) stock_index=(\d+) explicit_copy_group=1 explicit_copy_index=0 '
                      r'application_enqueues=0')
+PAYLOADS = {'small': 1510400, 'large': 2662400}
+CASES = [('metadata', ['metadata']), *((f'{schedule}-{shape}', [schedule, shape])
+         for shape in PAYLOADS for schedule in ('serial', 'overlap', 'cancel'))]
 
 
 def plan(revision):
@@ -72,16 +75,16 @@ def plan(revision):
             'current provider bytes differ')
 
     parent = {name: template[name] for name in RUNTIME_KEYS}
-    parent.update(TMPDIR=str(ROOT / 'tmp'), XDG_CACHE_HOME=str(ROOT / 'cache'), CUDA_MODULE_LOADING='EAGER',
-                  LD_DEBUG='libs', UR_ENABLE_LAYERS='UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION',
-                  UR_LOG_TRACING='level:info;flush:info;output:file,' + str(ROOT / 'ur.trace'),
-                  UR_LOG_VALIDATION='level:warning;flush:warning;output:file,' + str(ROOT / 'validation.log'))
+    parent.update(CUDA_MODULE_LOADING='EAGER', LD_DEBUG='libs',
+                  UR_ENABLE_LAYERS='UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION')
     env = engine_once.native_environment({'native_validation_probe': probe}, parent)
     row = dict(source_commit=revision, sources=sources, native_source_commit=receipt['native_source_commit'],
                fixture_build_sha256=bank.signature(receipt), binary=binary, runtime_manifest=manifest,
                environment=env, boot=speed['boot'], driver=speed['driver'], probe=probe,
-               command=[binary['path'], 'metadata'], expected_providers=sorted(required), budgets=BUDGET,
-               scope='One owned process with the wrapped immediate copy-only list and zero application enqueues.')
+               cases=[dict(label=label, command=[binary['path'], *args]) for label, args in CASES],
+               expected_providers=sorted(required), budgets=BUDGET,
+               scope='Metadata, then six owned data cases on the verified compute and copy-only groups. '
+                     'Verify exact bytes, two readers and guards, plus an accepted-copy cancellation.')
     return row, providers
 
 
@@ -93,65 +96,100 @@ def save(row):
 
 
 def prepare():
-    require(not ROOT.exists() and KEY not in validation.committed(RESULT), 'fresh metadata gate required')
+    require(not ROOT.exists() and KEY not in validation.committed(RESULT), 'fresh copy-only fixture gate required')
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
     row, _ = plan(revision)
     ROOT.mkdir(mode=0o700)
-    for name in ('tmp', 'cache'):
-        (ROOT / name).mkdir(mode=0o700)
-    save(dict(row, stage='prepared', active=False, passed=False, complete=False, ownership_closed=True))
+    for label, _ in CASES:
+        for name in ('tmp', 'cache'):
+            (ROOT / label / name).mkdir(parents=True, mode=0o700)
+    save(dict(row, stage='prepared', results=[], active=False, passed=False, complete=False, ownership_closed=True))
+
+
+def check_case(result, out, err, row, allowed, case):
+    root = ROOT / case['label']
+    require(supervision.closed(result) and result['exit_code'] == 0, 'copy-only fixture process failed')
+    stderr = err.read_text()
+    proof = validation.preload_evidence(stderr, result['pid'])
+    require(Path(proof['loader']).resolve() == Path(row['probe']['loader']['path']).resolve(),
+            'actual pre-main loader differs')
+    initialized = {str(Path(name.strip()).resolve()) for name in
+                   re.findall(r'^\s*\d+:\s+calling init:\s*(/[^\n]+)$', stderr, re.M)}
+    require(set(row['expected_providers']) <= initialized and
+            all(bank.sha(p) == allowed.get(p) for p in initialized), 'actual initialized provider differs')
+    trace = (root / 'ur.trace').read_text()
+    warnings = root / 'validation.log'
+    created = re.findall(r'^\s*<--- urQueueCreateWithNativeHandle\(.*?\.phQueue = 0x[0-9a-f]+ '
+                         r'\((0x[0-9a-f]+)\)\) -> UR_RESULT_SUCCESS;', trace, re.M)
+    require(len(created) == 1 and (not warnings.exists() or not warnings.read_bytes().strip()),
+            'native queue trace or validation differs')
+    observed = dict(label=case['label'], native_exit_code=0, initialized_providers=len(initialized),
+                    preload=proof, copy_group=1, copy_index=0)
+    text = out.read_text().strip()
+    if case['label'] == 'metadata':
+        line = SUMMARY.fullmatch(text)
+        require(line and 'urEnqueue' not in trace and line.group(1, 2) == ('0', '0'), 'metadata coverage differs')
+        return dict(observed, application_enqueues=0, stock_group=0, compute_group=0)
+    _, schedule, shape = case['command']
+    payload = PAYLOADS[shape]
+    copies, completed = (2, 0) if schedule == 'cancel' else (3, 3)
+    require(text == (f'rolling slot safety PASS schedule={schedule} bytes={payload} copies={copies} '
+                     f'completed={completed} copy_group=1 copy_index=0'), 'packed data or guard coverage differs')
+    copy_events = re.findall(r'^\s*<--- urEnqueueUSMMemcpy\(\.hQueue = (0x[0-9a-f]+),.*?\.size = (\d+),'
+                             r'.*?\) -> UR_RESULT_SUCCESS;', trace, re.M)
+    packed = [queue for queue, size in copy_events if int(size) == payload]
+    require(packed == created * copies, 'expected packed upload calls on the explicit queue absent')
+    return dict(observed, schedule=schedule, payload_bytes=payload, packed_uploads=copies,
+                completed_experts=completed, source_packed_scratch_tail_and_guards_checked=True)
 
 
 def run():
     row = bank.previous.read(ROOT / 'record.json')
     planned, allowed = plan(row['source_commit'])
     require(row['stage'] == 'prepared' and row == validation.committed(RESULT, (KEY,)) and
-            all(row[key] == value for key, value in planned.items()), 'commit the exact metadata gate before execution')
-    require(not (ROOT / 'ownership.json').exists(), 'one metadata attempt per plan')
-    text = subprocess.check_output(['journalctl', '-k', '-b', '-n', '0', '--show-cursor', '--no-pager'],
-                                   timeout=15, text=True)
-    cursor, = re.findall(r'^-- cursor: (.+)$', text, re.M)
+            all(row[key] == value for key, value in planned.items()), 'commit the exact fixture gate before execution')
+    require(not (ROOT / 'ownership.json').exists(), 'one fixture attempt per plan')
     owner = supervision.Owner(ROOT / 'owned', lambda: bank.stage.write(ROOT / 'ownership.json', owner.commands))
     row['active'] = True
     save(row)
     try:
-        result, out, err = owner.run('metadata', row['command'], row['environment'], P, **BUDGET)
-        require(supervision.closed(result) and result['exit_code'] == 0, 'copy-only metadata process failed')
-        line = SUMMARY.fullmatch(out.read_text().strip())
-        require(line, 'missing exact stock and explicit queue receipt')
-        stderr = err.read_text()
-        proof = validation.preload_evidence(stderr, result['pid'])
-        require(Path(proof['loader']).resolve() == Path(row['probe']['loader']['path']).resolve(),
-                'actual pre-main loader differs')
-        initialized = {str(Path(name.strip()).resolve()) for name in
-                       re.findall(r'^\s*\d+:\s+calling init:\s*(/[^\n]+)$', stderr, re.M)}
-        require(set(row['expected_providers']) <= initialized and
-                all(bank.sha(p) == allowed.get(p) for p in initialized), 'actual initialized provider differs')
-        trace = (ROOT / 'ur.trace').read_text()
-        warnings = ROOT / 'validation.log'
-        require('urQueueCreateWithNativeHandle' in trace and 'urEnqueue' not in trace and
-                (not warnings.exists() or not warnings.read_bytes().strip()), 'metadata trace or validation differs')
-        require(bank.sha(row['binary']['path']) == row['binary']['sha256'], 'fixture executable changed during run')
-        row.update(host_probe_accepted=True, native_exit_code=result['exit_code'], stock_group=int(line[1]),
-                   stock_index=int(line[2]), compute_group=0, explicit_copy_group=1, application_enqueues=0,
-                   initialized_providers=len(initialized), preload=proof)
+        for case in row['cases']:
+            label = case['label']
+            root = ROOT / label
+            text = subprocess.check_output(['journalctl', '-k', '-b', '-n', '0', '--show-cursor', '--no-pager'],
+                                           timeout=15, text=True)
+            cursor, = re.findall(r'^-- cursor: (.+)$', text, re.M)
+            env = dict(row['environment'], TMPDIR=str(root / 'tmp'), XDG_CACHE_HOME=str(root / 'cache'),
+                       UR_LOG_TRACING='level:info;flush:info;output:file,' + str(root / 'ur.trace'),
+                       UR_LOG_VALIDATION='level:warning;flush:warning;output:file,' + str(root / 'validation.log'))
+            observed = dict(label=label)
+            try:
+                result, out, err = owner.run(label, case['command'], env, P, **BUDGET)
+                require(bank.sha(row['binary']['path']) == row['binary']['sha256'], 'fixture executable changed')
+                observed.update(check_case(result, out, err, row, allowed, case), host_probe_accepted=True)
+            finally:
+                validation.finish(observed, owner, cursor, row['boot'])
+                row['results'].append(observed)
+            require(observed['passed'] and observed['driver_after'] == row['driver'], 'case or Xe closure failed: ' + label)
+            save(row)
+            print('rolling-slot', label, 'closed', flush=True)
     except BaseException as error:
         row['error'] = str(error)
     finally:
-        validation.finish(row, owner, cursor, row['boot'])
         row['active'] = False
-        row['passed'] = bool(row['passed'] and row.get('driver_after') == row['driver'])
+        row['ownership_closed'] = owner.active is None and all(supervision.closed(entry) for entry in owner.commands)
+        row['passed'] = row['ownership_closed'] and 'error' not in row and len(row['results']) == len(CASES)
         row['complete'] = row['passed']
         row['stage'] = 'closed' if row['passed'] else 'failed'
         save(row)
-    print(f"rolling-slot metadata {row['stage']}", flush=True)
+    print(f"rolling-slot data fixture {row['stage']}", flush=True)
     return int(not row['passed'])
 
 
 if __name__ == '__main__':
     action, = sys.argv[1:]
     require(sys.executable == basis.reference.model.PYTHON and action in ('prepare', 'run'),
-            'use the pinned Python and a declared metadata stage')
+            'use the pinned Python and a declared fixture stage')
     with (B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         guards.no_model_owners([])

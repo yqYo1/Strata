@@ -6,8 +6,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <iostream>
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
@@ -34,40 +37,78 @@ void require(bool ok, const char* message) {
     if (!ok) throw std::runtime_error(message);
 }
 
+struct CopyListOwner {
+    ze_command_list_handle_t list{};
+    ~CopyListOwner() noexcept {
+        if (list) backend::checked_cleanup([] {}, [this] {
+            native::check_ze(zeCommandListDestroy(list), "destroy copy list");
+        }, "copy list retirement");
+    }
+};
+
+class CopyQueue {
+public:
+    explicit CopyQueue(backend::Runtime& runtime) {
+        auto config = native::copy_config(runtime.compute(), 1);
+        config.flags |= ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY;
+        const auto context = sycl::get_native<native::backend>(runtime.context());
+        const auto device = sycl::get_native<native::backend>(runtime.device());
+        native::check_ze(zeCommandListCreateImmediate(context, device, &config, &owner_.list),
+                         "create copy-only list");
+        require(owner_.list != nullptr, "missing copy-only list");
+        const sycl::backend_input_t<native::backend, sycl::queue> input{
+            owner_.list, runtime.device(), sycl::ext::oneapi::level_zero::ownership::keep,
+            {sycl::property::queue::in_order{}, sycl::property::queue::enable_profiling{}}};
+        queue_.emplace(sycl::make_queue<native::backend>(input, runtime.context(), [this](sycl::exception_list errors) {
+            std::lock_guard lock(mutex_);
+            if (!error_ && !errors.empty()) error_ = *errors.begin();
+        }));
+        require(queue_->get_context() == runtime.context() && queue_->get_device() == runtime.device() &&
+                native::immediate_list(*queue_) == owner_.list &&
+                queue_->has_property<sycl::property::queue::enable_profiling>(), "wrapped copy queue identity differs");
+        actual_ = native::list_config(owner_.list, context, device, config.ordinal);
+        require(actual_.flags & ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY, "wrapped list needs explicit copy-only selection");
+    }
+
+    CopyQueue(const CopyQueue&) = delete;
+    CopyQueue& operator=(const CopyQueue&) = delete;
+
+    sycl::event upload(void* destination, const void* source, std::size_t bytes, const sycl::event& ready) {
+        return queue_->memcpy(destination, source, bytes, ready);
+    }
+
+    void wait() {
+        queue_->wait_and_throw();
+        std::lock_guard lock(mutex_);
+        if (error_) std::rethrow_exception(error_);
+    }
+
+    const ze_command_queue_desc_t& config() const { return actual_; }
+
+private:
+    CopyListOwner owner_; // The borrowed SYCL queue is destroyed before the list.
+    std::mutex mutex_;
+    std::exception_ptr error_;
+    ze_command_queue_desc_t actual_{};
+    std::optional<sycl::queue> queue_;
+};
+
+void drain(backend::Runtime& runtime, CopyQueue& copy) {
+    std::exception_ptr error;
+    try { runtime.wait(); } catch (...) { error = std::current_exception(); }
+    copy.wait();
+    if (error) std::rethrow_exception(error);
+}
+
 void queue_metadata() {
     backend::Runtime runtime;
-    const auto& compute = runtime.compute();
-    const auto compute_config = native::copy_config(compute, 0);
-    auto copy_config = native::copy_config(compute, 1);
-    copy_config.flags |= ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY;
-    const auto context = sycl::get_native<native::backend>(runtime.context());
-    const auto device = sycl::get_native<native::backend>(runtime.device());
-
+    const auto compute_config = native::copy_config(runtime.compute(), 0);
     const auto stock_list = native::immediate_list(runtime.transfer());
     std::uint32_t stock_ordinal{}, stock_index{};
     native::check_ze(zeCommandListGetOrdinal(stock_list, &stock_ordinal), "stock transfer group");
     native::check_ze(zeCommandListImmediateGetIndex(stock_list, &stock_index), "stock transfer index");
-
-    struct CopyListLease {
-        ze_command_list_handle_t list{};
-        ~CopyListLease() noexcept {
-            if (list) backend::checked_cleanup([] {}, [this] {
-                native::check_ze(zeCommandListDestroy(list), "destroy empty copy list");
-            }, "empty copy list retirement");
-        }
-    } owner;
-    native::check_ze(zeCommandListCreateImmediate(context, device, &copy_config, &owner.list),
-                     "create empty copy-only list");
-    require(owner.list != nullptr, "missing copy-only list");
-    const sycl::backend_input_t<native::backend, sycl::queue> input{
-        owner.list, runtime.device(), sycl::ext::oneapi::level_zero::ownership::keep,
-        {sycl::property::queue::in_order{}, sycl::property::queue::enable_profiling{}}};
-    const auto copy = sycl::make_queue<native::backend>(input, runtime.context());
-    require(copy.get_context() == runtime.context() && copy.get_device() == runtime.device() &&
-            native::immediate_list(copy) == owner.list &&
-            copy.has_property<sycl::property::queue::enable_profiling>(), "wrapped copy queue identity differs");
-    const auto actual = native::list_config(owner.list, context, device, copy_config.ordinal);
-    require(actual.flags & ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY, "wrapped list needs explicit copy-only selection");
+    const CopyQueue copy(runtime);
+    const auto& actual = copy.config();
     std::cout << "rolling slot metadata PASS compute_group=" << compute_config.ordinal
               << " compute_index=" << compute_config.index << " stock_group=" << stock_ordinal
               << " stock_index=" << stock_index << " explicit_copy_group=" << actual.ordinal
@@ -81,6 +122,7 @@ std::uint32_t source_word(std::size_t expert, std::size_t word) {
 std::size_t run(Schedule schedule, std::size_t words) {
     const auto runtime = std::make_shared<backend::Runtime>();
     auto& compute = runtime->compute();
+    CopyQueue copy(*runtime);
     constexpr auto storage = backend::MemoryKind::Device;
     const auto payload_bytes = words * sizeof(std::uint32_t);
     const auto guarded_bytes = payload_bytes + 2 * guard_words * sizeof(std::uint32_t);
@@ -108,10 +150,11 @@ std::size_t run(Schedule schedule, std::size_t words) {
     // On unwind, drain before releasing DMA endpoints and dependency events.
     struct QueueLease {
         backend::Runtime& runtime;
+        CopyQueue& copy;
         ~QueueLease() noexcept {
-            backend::checked_cleanup([this] { runtime.wait(); }, [] {}, "rolling-slot fixture retirement");
+            backend::checked_cleanup([this] { drain(runtime, copy); }, [] {}, "rolling-slot fixture retirement");
         }
-    } lease{*runtime};
+    } lease{*runtime, copy};
 
     auto* packed = bank.as<std::uint32_t>() + guard_words;
     auto* scratch = dequant.as<std::uint32_t>() + guard_words;
@@ -120,7 +163,7 @@ std::size_t run(Schedule schedule, std::size_t words) {
     compute.memset(dequant.data(), 0xa5, guarded_bytes);
     compute.memset(output.data(), 0xa5, output_bytes);
     bank_initialized = compute.ext_oneapi_submit_barrier();
-    uploads[0] = runtime->copy(packed, sources.front().data(), payload_bytes, {bank_initialized});
+    uploads[0] = copy.upload(packed, sources.front().data(), payload_bytes, bank_initialized);
     compute.ext_oneapi_submit_barrier({uploads[0]});
 
     const auto half = words / 2;
@@ -136,8 +179,7 @@ std::size_t run(Schedule schedule, std::size_t words) {
 
         const bool has_next = expert + 1 < experts;
         if (has_next) {
-            uploads[expert + 1] = runtime->copy(packed, sources[expert + 1].data(), payload_bytes,
-                                                  {final_readers[expert]});
+            uploads[expert + 1] = copy.upload(packed, sources[expert + 1].data(), payload_bytes, final_readers[expert]);
             if (schedule == Schedule::cancel) break;
             if (schedule == Schedule::serial) compute.ext_oneapi_submit_barrier({uploads[expert + 1]});
         }
@@ -155,7 +197,7 @@ std::size_t run(Schedule schedule, std::size_t words) {
         ++completed;
     }
 
-    runtime->wait();
+    drain(*runtime, copy);
     compute.memcpy(bank_host.data(), bank.data(), guarded_bytes);
     compute.memcpy(dequant_host.data(), dequant.data(), guarded_bytes);
     compute.memcpy(output_host.data(), output.data(), output_bytes);
@@ -205,7 +247,7 @@ int main(int argc, char** argv) try {
     const auto completed = run(schedule, bytes / sizeof(std::uint32_t));
     std::cout << "rolling slot safety PASS schedule=" << argv[1] << " bytes=" << bytes
               << " copies=" << (schedule == Schedule::cancel ? 2 : experts)
-              << " completed=" << completed << '\n';
+              << " completed=" << completed << " copy_group=1 copy_index=0\n";
     return 0;
 } catch (const std::exception& e) {
     std::cerr << "rolling slot safety FAIL: " << e.what() << '\n';
