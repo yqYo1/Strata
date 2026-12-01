@@ -12178,14 +12178,21 @@ The original 96K continuation remains a separate shorter-route control.
 The current `bench.sh` long-generation minimum output cap is 16,384.
 With the readiness allowance it admits at most 245,248 counted input
 tokens, below the minimum two-pass extent. Local `bench/exact-continuation`
-at `344eb212d` adds the smaller cap and exact count through the existing
-entrypoint. It retains the final serialized payload with its thinking and
-sampler settings for streaming, and checks matching native fresh-read
-extent, at least 1,024 actual output tokens and a visible answer. Run the
-new and existing frontend regressions after the active timing cohort
-closes. Merge the verified change into `feature/sycl`, then retire its
-sparse worktree and local branch. Pin the new frontend separately from
-the original native build and its fixtures for continuation timing.
+adds the smaller cap and exact count at `344eb212d`, with independent
+evidence checks at `cefdfdb82`. It retains the final serialized payload
+with its thinking and sampler settings for streaming, and checks matching
+fresh-read counts, at least 1,024 actual output tokens and a visible answer.
+Run the new and existing regressions after the active timing cohort closes.
+
+The retained native build's controller manifest pins the benchmark client,
+benchmark guide and generation evidence reader. Its compile-input inventory
+supports evaluating the frontend independently. For the first continuation trial, verify
+the native build and its fixtures from the original controller worktree.
+Launch the separate pinned frontend's `bench.sh` with the same absolute
+native executable and configuration. Verify the frontend and serving
+sources and the client fingerprint against the frontend revision before
+launch. After the trial, integrate verified frontend changes into
+`feature/sycl` and retire the temporary worktree and branch.
 
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
