@@ -11907,6 +11907,19 @@ fallback, cancellation and a nonzero absolute prefix before enabling any
 two-pass schedule. Run the full 262,144-slot and RESTORE checks on that
 schedule, then compare its prefill speed and sustained decode separately.
 
+The [first capture](https://github.com/yqYo1/Strata/commit/181d4a674) stops
+in the second control request. The file reaches its exact 128 MiB limit
+with a partial width-four frame at position 122883. The short warmup
+also writes verifier windows. The owned session empties with no fresh
+Xe fault. Preserve that failed result. The
+[second capture controller](../bench/dflash2_prefill_qsa_overlay_v2.py)
+keeps the same executable and prompt bodies. It derives a finite
+403,279,800-byte file limit from the 128-token short-window bound, the
+24-output cap, the verifier width of four, and the 248320-entry vocabulary.
+It validates the warmup separately and compares every frame of both
+long requests, delimited by the two width-one anchors at position 122880.
+The raw files are only needed through the numerical comparison.
+
 The prospective `STRATA_SYCL_PREFILL_SPLIT_HOST_RESIDUAL=2` route uses
 the full 131,072-row mode-16 first pass and the exact remaining batched
 rows. It uses the same pure placement calculation that admits a single
