@@ -12536,11 +12536,26 @@ unchanged model assets and no fresh Xe faults.
 
 The [same-body admission check](../bench/dflash2_prefill_owned_kv_stage_admission.py)
 uses the four standard warmups and the original 249,857-token body. Its
-setup changes the warmup selection in the official bench client. Compare
-the actual near-capacity reserve against the former standard refusal and
-successful chat-only history. Keep the full physical context, STOP and
-RESTORE checks on the repaired build and verify decode separately before
-accepting a speed result.
+setup changes the warmup selection in the official bench client. Both
+mode16 passes keep all 131,072 and 118,784 residual rows on the GPU and
+complete their guards and drains. The first admission has 4,211,367,936
+free bytes against 4,036,232,192 required including reserve. It gains
+523,202,560 free bytes over the former standard refusal and is 109,330,432
+bytes below the successful chat-only history. The second pass has
+4,931,850,240 free bytes against 3,658,744,832 required.
+
+The clean owner and matched assets close the reading and handoff check.
+The single same-body request reads all 249,857 tokens, takes 264.9386
+seconds in prefill at 943.1 tok/s and has 265.209 seconds of client TTFT.
+DFlash2 emits 3,068 tokens with thinking and a visible answer at 15.108
+tok/s, accepting 2,100 of 2,146 drafts. No new Xe fault appears. The
+older chat-only sample has the same generation work and holds its
+separate warmup scope. This evidence establishes standard-history
+admission. Repeated speed, the low-acceptance workload and agent
+session remain open. The
+[physical context check](../bench/dflash2_prefill_owned_kv_stage_context.py)
+replays the original borrowed-input cases on the repaired build to
+check physical capacity, STOP and RESTORE.
 
 Retired 1,778 files and 281,466,980 bytes of closed observer inputs and
 captures under the tuning state.
