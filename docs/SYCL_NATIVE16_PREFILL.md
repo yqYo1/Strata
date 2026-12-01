@@ -2546,9 +2546,25 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   distinguishes a later second header. It refuses progress after STOP, a
   wrong cancelled extent, stale active state and a missing store receipt.
   All receipts in this host check are synthetic. Native STOP is pending.
-  Use matched standalone and serving checks with the same binary, then
-  compare clean prefill at the existing 253,919-token workload in both
-  orders. Record residual placement, repeated weight uploads and exposed
+  The [clean speed controller](../bench/dflash2_prefill_sweep_speed.py)
+  binds the exact build and the closed live RESTORE, STOP/retry and logit
+  diagnostics. The native server retains the qualified decode configuration
+  and caps generation at 24 thinking-on output tokens. Use three exact
+  253,919-token requests per independent process and compare the median
+  time of requests two and three. The four process pairs follow AB, BA,
+  BA, AB. The split flag is the only experimental environment change.
+  The first two split passes hold 98,304 BF16 residual rows each and use
+  128 expert slots. The 57,310-row tail may use 384 slots. The clean
+  reader requires three completed stores, effective mode 10 and KV
+  prefix counters at their inferred absolute starts. The ordinary run
+  must complete one store with host spill at effective mode 10. The
+  route checks run at the client handshake after each request clock.
+  Leave full tracing, profiling and state audits off. Preserve separate
+  first-use, warmed and TTFT results. Require both a lower median paired
+  warmed time and a gain in at least three of four process pairs to
+  advance prefill. Agent and sustained decode results govern qualification.
+
+  Record residual placement, repeated weight uploads and exposed
   transfer timing separately. The reviewed transfer plan uses the actual
   `STRATA_TRACE` range markers for route admission. Command profiling and
   layer-major profiling set to 1 disable the split and change the comparison.
