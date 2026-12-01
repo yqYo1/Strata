@@ -11973,6 +11973,10 @@ It projects the overlay and two-pass commits onto the retained mode-16
 source, verifies the four changed inputs in both directions, and uses
 the recorded compiler and host link recipe. This stage requires the
 shared measurement lock and makes no GPU allocation.
+At `59a4afa26`, the production syntax and host admission, order and
+interruption tests pass with 800 production and 272 host-test compiler
+inputs hash-checked. The planner executable SHA-256 is
+`c125b88d4bbf8a947af0605d3ece78b45a7b3421d0a12018cb0fba49c38ca618`.
 The native check must exercise both allocator receipts, STOP between cuts
 and fresh restart, the typed tap tail at its absolute positions, and the
 unmodified decode refill. The five DFlash2 layers capture only the final
