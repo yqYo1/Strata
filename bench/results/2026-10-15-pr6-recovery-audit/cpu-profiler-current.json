@@ -33751,7 +33751,7 @@
     },
     "metadata_build_sha256": "e945093e65cd794050f41853e1e6df6d85182aec96891be5504517a1b7d2df35",
     "historical_descriptor_fixture_sha256": "b59f4cf01bd87d8961cd4173252015ae27201577bc1f4cb222c6b18ecfc8b85e",
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "ce7765055a9cd23b2cbf2d308ed0cd64078ffc2b",
     "plan": {
       "scope": "Replay the 16-case numerical fixture on the repaired B570 image, using the previously built host-only module descriptor collector.",
@@ -33766,11 +33766,86 @@
       "file_cap": 67108864,
       "total_cap": 134217728
     },
-    "outcomes": [],
+    "outcomes": [
+      {
+        "arm": "trace",
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 39,
+          "sha256": "6c45f5f4dbc0647fa097358535c2e4f0ca6ce5c3965b56a6a37b1d9e7d00a5d1"
+        },
+        "trace": {
+          "module_apis": {
+            "zeModuleCreate": {
+              "calls": 4,
+              "service_ns": 7235461091,
+              "interval_union_ns": 7235461091
+            },
+            "zeModuleDynamicLink": {
+              "calls": 0,
+              "service_ns": 0,
+              "interval_union_ns": 0
+            },
+            "zeKernelCreate": {
+              "calls": 13,
+              "service_ns": 57337,
+              "interval_union_ns": 57337
+            }
+          },
+          "host_calls": 767,
+          "metadata": {
+            "modules": 4,
+            "calls_by_format": {
+              "spirv": 4
+            },
+            "kernels": 13,
+            "unnamed": 0,
+            "matched_kernel_families": [
+              "df2_q4_tile",
+              "df2_tap_rows"
+            ]
+          },
+          "sha256": "f518e93e617da0274c589b7193940be29069b1604f3aee9d8d91d4c44f526d95",
+          "bytes": 118022
+        },
+        "coverage": {
+          "cases": 16
+        },
+        "validation": {
+          "pid": 3456243,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_exit_code": 0,
+        "capture_raw_ns": [
+          4495446369826699,
+          4495458362013078
+        ],
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "reference_sha256": "34eb402daeacf73036f408f2cd4ca9dc82723f76a8844ca9a22fc7250a59994a",
     "reference_coverage": {
       "cases": 16
