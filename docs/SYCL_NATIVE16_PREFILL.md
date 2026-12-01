@@ -12570,6 +12570,26 @@ the pass extents, expert and KV work, and decode handoff. Compare both
 paired subsequent-request medians and report the first-use PP and TTFT
 separately.
 
+The four-process comparison closes at `3bf06bd3b`. All twelve requests
+match their prescribed routes, input bodies, warmup history and other work.
+All owners close normally with no fresh Xe fault. Every copy control
+requests 239,211,069,440 bytes of GPU input copies. The borrowed arms
+reuse all 1,426 input spans in each request.
+
+| Process order | Warm copy PP | Warm borrow PP | Prefill saved (s) | TTFT saved (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Copy then borrow | 990.105 | 995.087 | 1.284 | 1.294 |
+| Borrow then copy | 989.496 | 995.110 | 1.448 | 1.450 |
+
+Both warmed pairs pass with matching work. The borrowed warmed medians need
+1.254 and 1.248 seconds of further improvement to reach
+1,000 tok/s at 253,919 tokens. The observed first-use savings are
+1.046 and 10.873 seconds. The independent copy controls
+differ by 9.799 seconds on first use, with the same expert upload
+requests and both admission memory readings. Keep these first-use clocks
+separate from the repeatable copy savings. Sustained decode and the agent
+session govern model adoption.
+
 For a separate first-use comparison, the repaired QSA prefix source and
 header match the inputs of the isolated ordered-exp B570 compile at
 `2a41321fa`. Projecting its two CMake changes and the kernel entrypoint
