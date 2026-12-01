@@ -12770,10 +12770,14 @@ guards and dispatch after the drains. The 6,640-row cases use fused GU and
 Down for all 512 jobs. The per-pair reductions at 211 rows are 49–107 µs per
 upload and its consumers. They are whole-fixture deltas under the fixed
 schedule, with physical PCIe traffic and model critical-path savings still
-unknown. Compare the same work against the stock upload on the compute
-queue before a split-placement model trial. Keep the stock reader and admission checks,
-predeclare a separate stock-relative gate, and charge the same startup and
-retirement boundaries in each arm.
+unknown. The next comparison uses the ordinary compatibility H2D call on the
+ordered compute queue as control, the explicit copy queue as candidate, and
+the same model tensors, pre-gathered activations, guarded slot, rotating
+ticket and GU/Down dispatch for both. Both warm up with the stock operation.
+Trace both upload destinations and the final readback. Require matching
+output and three wins per geometry both in the batch and after adding queue
+setup and retirement. This fixture isolates the rotating slot and upload
+call before a split-placement whole-model comparison.
 
 The stock comparison consumes the committed V3 result at `fec60498c` and
 the retained native parent archives. The three closed fixture generations

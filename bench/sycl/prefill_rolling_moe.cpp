@@ -1,9 +1,12 @@
 // Owned fixture using the production math from prefill_sycl_copy_math.cpp at e5cd35836.
 #include "rolling_copy_queue.hpp"
 #include "strata/kernels/iq_kernels.hpp"
+#include "strata/prefill/expert_bank_plan.hpp"
 #include "strata/prefill/gemm.hpp"
 #include "strata/prefill/moe_window_routes.hpp"
 #include "strata/prefill/native16.hpp"
+#include "strata/sycl/compat/cuda_runtime.h"
+#include "strata/sycl/launch.hpp"
 
 #include <algorithm>
 #include <array>
@@ -14,12 +17,14 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <vector>
 
 namespace {
 namespace sb = strata::sycl_backend;
 namespace ops = strata::prefill::native16;
+using strata::prefill::detail::ExpertBankSlots;
 using Routes = strata::prefill::detail::MoeWindowRoutes;
 using strata::bench::rolling_copy::CopyQueue;
 using strata::bench::rolling_copy::drain;
@@ -71,9 +76,14 @@ struct Dispatch {
 
 void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
     const LayerWeights weights(path);
-    const auto runtime = std::make_shared<sb::Runtime>();
+    // The production compatibility upload checks the shared runtime context.
+    const auto runtime = sb::runtime_for();
     auto& queue = runtime->compute();
-    CopyQueue copy(*runtime);
+    const auto setup_begin = Clock::now();
+    std::optional<CopyQueue> copy;
+    if (ahead) copy.emplace(*runtime);
+    else sb::native_copy::copy_config(queue, 0);
+    const double setup_s = std::chrono::duration<double>(Clock::now() - setup_begin).count();
     require(sycl::get_pointer_type(weights.expert(0), runtime->context()) == sycl::usm::alloc::unknown,
             "expected an ordinary host source");
 
@@ -95,14 +105,17 @@ void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
     const auto routes = Routes::build_split_accum(rows, ids.data(), ids.size());
     require(routes->jobs().size() == 10 && routes->jobs()[0].rows == int64_t(rows) &&
             routes->jobs()[1].rows == int64_t(rows), "unexpected split fixture route");
-    // Retire both queues before releasing buffers or borrowed dependency events.
+    const auto wait = [&] {
+        if (copy) drain(*runtime, *copy);
+        else runtime->wait();
+    };
+    // Retire submitted work before releasing buffers or borrowed dependency events.
     struct Lease {
-        sb::Runtime& runtime;
-        CopyQueue& copy;
+        const decltype(wait)& finish;
         ~Lease() noexcept {
-            sb::checked_cleanup([this] { drain(runtime, copy); }, [] {}, "rolling MoE fixture lifetime");
+            sb::checked_cleanup(finish, [] {}, "rolling MoE fixture lifetime");
         }
-    } lease{*runtime, copy};
+    } lease{wait};
     std::string error;
     if (!gemm.init_external(&queue, gu_weights.data(), 2 * ff * width, nullptr, 0, error))
         throw std::runtime_error(error);
@@ -130,18 +143,35 @@ void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
     };
     const auto batch = [&](bool overlap) {
         Dispatch issued;
-        uploads[0] = copy.upload(bank.data(), weights.expert(0), payload, initialized);
-        ++issued.uploads;
-        queue.ext_oneapi_submit_barrier({uploads[0]});
+        ExpertBankSlots slots(1);
+        const auto upload = [&](std::size_t expert, const sycl::event* after_reader) {
+            require(expert < experts, "expert source offset");
+            sb::validate_device_span(bank.data(), payload, queue);
+            sb::validate_spans({{bank.data(), payload}}, {{weights.expert(0), experts * payload}}, 1);
+            const auto ticket = slots.begin(static_cast<std::int32_t>(expert));
+            require(ticket.upload && !ticket.permanent && ticket.slot == 0, "unexpected rolling ticket");
+            if (after_reader) {
+                runtime->check();
+                uploads[expert] = copy->upload(bank.data(), weights.expert(expert), payload, *after_reader);
+            } else {
+                require(cudaMemcpyAsync(bank.data(), weights.expert(expert), payload,
+                                        cudaMemcpyHostToDevice, &queue) == cudaSuccess, "stock expert upload");
+            }
+            slots.queued(ticket);
+            ++issued.uploads;
+        };
+        if (overlap) {
+            upload(0, &initialized);
+            queue.ext_oneapi_submit_barrier({uploads[0]});
+        }
         for (std::size_t e = 0; e < count; ++e) {
+            if (!overlap) upload(e, nullptr);
             strata::kernels::iq_dequant_gu_f16(22, bank.data(), bank.data() + tensor_bytes[0], ff, width, gu_weights.data(), &queue);
             strata::kernels::iq_dequant_f16(20, bank.data() + 2 * tensor_bytes[0], width * ff, down_weights.data(), &queue);
-            const bool next = e + 1 < count;
-            if (next) {
+            const bool prefetch = overlap && e + 1 < count;
+            if (prefetch) {
                 last_readers[e] = queue.ext_oneapi_submit_barrier();
-                uploads[e + 1] = copy.upload(bank.data(), weights.expert(e + 1), payload, last_readers[e]);
-                ++issued.uploads;
-                if (!overlap) queue.ext_oneapi_submit_barrier({uploads[e + 1]});
+                upload(e + 1, &last_readers[e]);
             }
             if (gemm.try_gu_swiglu16(x.data(), gu_weights.data(), hidden.data(), rows)) ++issued.fused_gu;
             else {
@@ -156,9 +186,9 @@ void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
                 ops::moe_accumulate_split(*routes, index, down.data(), source.data(), original.data(),
                     job_weights.data(), primary.data(), tail.data(), primary_rows, status.data(), &queue);
             }
-            if (next && overlap) queue.ext_oneapi_submit_barrier({uploads[e + 1]});
+            if (prefetch) queue.ext_oneapi_submit_barrier({uploads[e + 1]});
         }
-        drain(*runtime, copy);
+        wait();
         return issued;
     };
     const auto read_accumulator = [&](float* dst) {
@@ -191,18 +221,22 @@ void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
     guards(primary); guards(tail); guards(job_weights); guards(source); guards(original); guards(status);
     runtime->wait(queue.memcpy(host.data(), bank.data(), payload));
     require(std::memcmp(host.data(), weights.expert(count - 1), payload) == 0, "final packed slot differs");
+    const auto group = copy ? copy->config().ordinal : 0;
+    const auto retire_begin = Clock::now();
+    copy.reset(); // Both checked drains completed and the slot has been verified.
+    const double retire_s = std::chrono::duration<double>(Clock::now() - retire_begin).count();
     std::cout.precision(17);
     std::cout << "rolling MoE PASS rows=" << rows << " lookahead=" << ahead << " uploads=" << measured.uploads
               << " bytes=" << payload * measured.uploads << " fused_gu=" << measured.fused_gu
-              << " fused_down=" << measured.fused_down << " copy_group=" << copy.config().ordinal
-              << " wall_s=" << wall << '\n';
+              << " fused_down=" << measured.fused_down << " copy_group=" << group
+              << " wall_s=" << wall << " setup_s=" << setup_s << " retire_s=" << retire_s << '\n';
 }
 } // namespace
 
 int main(int argc, char** argv) try {
-    require(argc == 5, "usage: prefill_rolling_moe serial|overlap 211|6640 GGUF_SHARD traced|clean");
+    require(argc == 5, "usage: prefill_rolling_moe stock|overlap 211|6640 GGUF_SHARD traced|clean");
     const std::string_view arm(argv[1]), rows(argv[2]);
-    require(arm == "serial" || arm == "overlap", "unexpected comparison arm");
+    require(arm == "stock" || arm == "overlap", "unexpected comparison arm");
     require(rows == "211" || rows == "6640", "expected a measured representative row count");
     const std::string_view mode(argv[4]);
     require(mode == "traced" || mode == "clean", "unexpected measurement mode");
