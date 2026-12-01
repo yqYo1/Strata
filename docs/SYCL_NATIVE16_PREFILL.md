@@ -12649,6 +12649,16 @@ two real samples at each gate and applies the same 5 ms limit to the four
 pairs bracketing each request. The outer lifetime and ordering checks
 still cover the entire trace. Compare fresh processes under this plan.
 
+The [repaired B570 build projection](../bench/dflash2_prefill_two_pass_aot_build.py)
+requires a closed bracket that joins the measured SPIR-V prefix to the
+exact JIT build. It keeps the repaired engine's compiler inputs and recipe
+except for the two prefix images. Before serving a long request, run the
+[exact-state and retained-page suffix fixtures](../bench/dflash2_prefill_two_pass_aot_fixture.py)
+on that build with the same module collector. Check that the expected
+prefix kernels come from native modules and that the other prefix variants
+still use SPIR-V. The subsequent speed comparison must check first-use TTFT,
+warmed prefill and decode handoff separately.
+
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
 `31df4fe806808d5d8edfc1a4531946a2951f320a1a7cbbbc4f75a627170d3540`.

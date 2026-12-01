@@ -100,6 +100,14 @@ def inputs(revision):
                                 extra_aot_finalizations=[list(legacy.FINALIZATION)])), projected, native, base
 
 
+def context():
+    ctx = bank.basis.core.source.device.load_module('repaired_two_pass_aot', ordered.__file__)
+    ctx.KEY, ctx.ROOT, ctx.TREE = KEY, ROOT, TREE
+    ctx.reference = SimpleNamespace(ROOT=repaired.ROOT)
+    ctx.inputs = inputs
+    return ctx
+
+
 def main(action):
     require(sys.executable == bank.basis.reference.model.PYTHON
             and action in ('prepare', 'configure', 'compile'), 'use the pinned interpreter and a declared build stage')
@@ -107,14 +115,11 @@ def main(action):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         builder = legacy.builder
         builder.guards.no_model_owners([])
-        # Retain the established unchanged-compile and final-link checks.
-        ordered.KEY, ordered.ROOT, ordered.TREE = KEY, ROOT, TREE
-        ordered.reference = SimpleNamespace(ROOT=repaired.ROOT)
-        ordered.inputs = inputs
+        ctx = context()
         legacy.KEY, legacy.ROOT, legacy.TREE = KEY, ROOT, TREE
-        legacy.inputs, legacy.check = inputs, ordered.check
+        legacy.inputs, legacy.check = inputs, ctx.check
         builder.KEY, builder.ROOT, builder.TARGETS = KEY, ROOT, legacy.TARGETS
-        builder.check, builder.save = ordered.check, legacy.save
+        builder.check, builder.save = ctx.check, legacy.save
         if action == 'prepare':
             legacy.prepare(scope='Replace the two ordered-exp JIT entrypoints in the repaired two-pass build.',
                            retention='Keep the repaired JIT reference and this candidate through the Arc fixture '
