@@ -12204,6 +12204,36 @@ Run the continuation and input-reader trials serially after the earlier
 KV comparison. These controllers need the current native build and
 its compact context receipt, so retain that generation and receipt
 through both trials. No new native build is required.
+
+The aligned input-reader comparison closes at `718e72dd2`. All four
+independent processes finish with 12 matched requests, verified model
+assets and no fresh Xe fault. Each control request copies 239,211,069,440
+input bytes. Each candidate request borrows all 736 and 690 spans in its
+two passes and requests zero input copies. KV, expert and decode work match.
+
+| Process order | Subsequent copy PP (tok/s) | Subsequent borrow PP (tok/s) | Prefill saved (s) | Client TTFT saved (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Copy then borrow | 988.398 | 995.331 | 1.790 | 1.793 |
+| Borrow then copy | 989.938 | 994.327 | 1.132 | 1.127 |
+
+The component timing gate passes in both orders. The subsequent candidate
+medians need 1.191 and 1.449 seconds more improvement to reach 1,000 tok/s.
+First-use prefill saves 1.631 and 0.682 seconds. Keep the input reader as
+an opt-in candidate. Adoption still requires sustained decode, the agent
+session and usable placement after ordinary warmups. Pair the pinned
+near-capacity request with the exact aligned copy configuration
+when measuring the sustained handoff. Keep the two acceptance regimes
+and the ordinary-warmup memory observation separate from this speed screen.
+
+Retirement scope for the closed timing campaign is
+`dflash2-prefill-mode16-aligned-input-speed-v1/{0,1,2,3,host}` under the
+tuning state. Its four process captures and host output have no remaining
+consumer after the compact timing and route evidence at `718e72dd2`.
+Keep the local `record.json` and the exact native build for the imminent
+sustained handoff comparison. The retirement scope contains 288 regular
+files and 50,238,089 bytes. The ordered `[path, size, SHA-256]` inventory
+digest is `c223fc462e886b25c0eef55c410180b2d826899a93c7543670b016cb0c4c95fb`.
+
 The typed-tap input-reader variant remains on hold with the failed KV
 comparison. Keep that original scope in Git at `3a7c6785b`.
 
