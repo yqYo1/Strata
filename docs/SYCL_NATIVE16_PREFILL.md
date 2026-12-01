@@ -12046,6 +12046,32 @@ terminal host fixture passes 140 request and terminal cases and 9,459
 KV range checks. The server controller carries the selected Python
 runtime through the frozen launch environment when preparing its cases.
 
+The [V2 model result](https://github.com/yqYo1/Strata/commit/73e3ea57a)
+closes all four cases on that build. The fresh request consumes position
+262143 after fully resident passes of 131072 and 131071 rows. Their
+recorded admission budgets are 4,036,232,192 and 4,036,201,472 bytes.
+The parked case verifies the 262144-token RAM image across 12 KV layers
+and the running state, restores its 253918-token checkpoint, and generates
+after reading three new tokens. The STOP case drains exactly its first
+131072 rows and returns the decode lease. Its 82-token retry matches the
+ordinary short request's active state, tap and output at zero prefix reuse.
+All four native processes exit normally, with no fresh Xe fault and matching
+final model assets. The timing controller reads this committed evidence.
+
+Both diagnostic capture trees can retire their four case directories.
+The V1 forced cleanup left an empty session and a reaped child. Preserve
+its failed result and the V2 qualification in Git and retain both
+`record.json` receipts. The snapshot-paging research input uses a pinned
+excerpt in its separate source view. Future timing needs the validated
+fallback and same-build candidate executables and consumes the committed
+model result. Recheck ownership and the inventories under the measurement
+lock before removing the listed case directories.
+
+| Root and selected descendants | Inventory entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-prefill-mode16-server-context-v1/{ordinary,fresh,parked,stop}` | 109 | 11363843 | `505225787bf358c4d1e4542f53ca3d37eefa8bf0bd148f3356e60d8e6b18d630` |
+| `dflash2-prefill-mode16-server-context-v2/{ordinary,fresh,parked,stop}` | 474 | 50119923 | `a22afbb8dbb484d37a760243a9f935cf799d2dff6bdd9cd5cb5a1c88eebbdfab` |
+
 After the physical, RESTORE and STOP checks pass on that exact build,
 the [near-capacity speed controller](../bench/dflash2_prefill_mode16_speed.py)
 uses three-pass/copy, two-pass/copy and two-pass/direct in forward and
