@@ -885334,9 +885334,9 @@
     "standard_warmup_sha256": "4d42087103195c7ba685d49c00ffcd9a15c16dd874da6a1442f247ff17f01e20",
     "chat_history_sha256": "0531d46bb8f6c2cee11b6cc564833571c1099da826fabc284b0d01be95d385b9",
     "refused_history_sha256": "97b1e005987b246f08daf14af3044b6a5ba8edb6c7ed10aa77c68196c4b0bd02",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "913dd00d9a03494293d56c30445f1eb4585f8699",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -885410,6 +885410,43 @@
       "stop": "Stop on the first failed input, workload, runtime, route, ownership, validation or Xe fault gate.",
       "comparisons": "Compare the actual admission reserve with the old failed standard history and the old successful chat-only history. Record PP, TTFT and decode individually. This single diagnostic history does not qualify repeatable model speed."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      },
+      {
+        "role": "requests",
+        "passed": true,
+        "tokenizer_sha256": "d58a004711ec8a9b9d1c73e598dff22a45de4d7561b56e41d6f291573dea5af6",
+        "counted_bodies": [
+          {
+            "workload": "regular-code",
+            "rendered_input_tokens": 249857,
+            "count_requests": 18,
+            "body_sha256": "4eec1df5e712097adc9d12867a0c8f74b1a53f8b03f2a5153095f4525323fcba",
+            "native_engine_executed": false,
+            "physical_engine_rows_qualified": false
+          },
+          {
+            "workload": "varied-prose",
+            "rendered_input_tokens": 249857,
+            "count_requests": 21,
+            "body_sha256": "67eb1a0404c24949910c014c109ea5d983cf2495f53d8fb46029b3b5fe831aa9",
+            "native_engine_executed": false,
+            "physical_engine_rows_qualified": false
+          }
+        ]
+      },
+      {
+        "role": "evidence",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 857,
       "sha256": "30884750a0ef4aaccc50462cfb617f8bf5b5ae6eb297fdacbeec1783537b7d3e"
