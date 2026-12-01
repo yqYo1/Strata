@@ -35258,10 +35258,21 @@
     },
     "scope": "Two fresh compilations and one link. The modified fixture uses the explicit copy-only queue in its data cases.",
     "retention": "Keep through the data correctness, cancellation and device-timing decisions.",
-    "stage": "prepared",
+    "stage": "built",
     "active": false,
-    "complete": false,
+    "complete": true,
     "ownership_closed": true,
-    "passed": false
+    "passed": true,
+    "objects": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v2/runtime.o": "83720d01ec49181a605e8ab4b19262f89d6695631790e2e2ba34457410850166",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v2/fixture.o": "8c7a61e4dfacbfe9695979f756dd79a73d7b6b5e3c1932446d0f753ece50557b"
+    },
+    "actual_inputs_sha256": "fdbd690dcbf377856723752dc8796eb4522ac766912bff683b708440ed73a050",
+    "actual_inputs_count": 732,
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v2/prefill_rolling_slot",
+      "bytes": 236232,
+      "sha256": "5d9d27983f0c115f28d5ddcaed8a03f04f0efe7bf51d4af45a4c07d8cba9d08c"
+    }
   }
 }
