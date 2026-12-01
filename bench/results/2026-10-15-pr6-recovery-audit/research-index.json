@@ -43602,5 +43602,25 @@
     "terminal_disposition": "Worker exited after delivery and acknowledgement. Orca retains only the external terminal reference.",
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-two-pass-vram-owners-20261201/report.md",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-two-pass-vram-owners-20261201-control/native-review-digest.md"
+  },
+  "prefill-tapped-kv-stage-lifetime-20261201": {
+    "finding": "The typed DFlash2 callback reads the residual on the existing queue and writes its own tap buffer without a K8V8 stage view. Layers 15 and 35 are a distinct route from aligned reuse on the nine untapped layers.",
+    "correction": "The observed page counters represent requested reloads. The projected 7.42 GB reduction and bulk-copy conversion do not measure physical traffic or exposed latency.",
+    "consumer": "Keep the existing schedule and BF16 packing policy fixed. Compare 1 with dflash2-taps on one executable after the source and owner gates. Verify page counters, tap and KV mirrors, cancellation and refill, an unaligned or opaque-callback control, and live RESTORE at the physical context boundary before adoption.",
+    "classification": "decision_support",
+    "dispatch": "ctx_1d4bfd202138",
+    "report_bytes": 12020,
+    "report_sha256": "9ebd15bcb626e1b287082c9a5ae832058483db705ae31130302223d4b5a40790",
+    "review_sha256": "fddecca55fa4167459203d995542ea9def5ebbfcdf91f4af1254a0112ca2c61d",
+    "schedulable_now": false,
+    "stage": "reviewed",
+    "source_revision": "6ae96e6f3",
+    "native_source_commit": "43db01c93face2fe8d50bf92e8d02970a52bfaa4",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "terminal_disposition": "The unsupervised IPC preflight failed before research. The supervised replacement completed, both external processes exited and both deliveries were acknowledged. The bounded native review succeeded on its second attempt.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-tapped-kv-stage-lifetime-20261201-v2/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-tapped-kv-stage-lifetime-20261201-v2-control/native-review-digest.md"
   }
 }

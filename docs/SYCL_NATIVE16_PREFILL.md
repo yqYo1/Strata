@@ -11509,6 +11509,17 @@ Check the direct attention writer independently before combining it with
 two-pass scheduling. Measure whether fewer expert jobs and exposed KV and
 attention-store waits explain any larger gain in the matched near-limit run.
 
+The optional `STRATA_SYCL_PREFILL_KEEP_KV_STAGE=dflash2-taps` candidate
+extends the existing aligned K8V8 retention to captured layers 15 and 35
+in one fully resident window. The typed callback consumes the residual on
+the same queue after attention and writes its own tap buffer. It receives
+no KV-stage view. The existing owner, alignment, fresh-start and final
+layer checks also apply to this selector. Compare it against `1` on the
+same build with the sweep geometry and packed BF16 policy fixed. Require
+the expected page delta, equal tap and KV mirror contents, normal owner
+retirement, and a live RESTORE near capacity. Include the full-context
+fixture and an opaque-callback or unaligned control before adoption.
+
 The opt-in `STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY=1` uses the FP32
 accumulator tail as BF16 QSA prefix scratch in the all-GPU mode-16
 ordered-exp path. The last attention piece drains before the single MoE

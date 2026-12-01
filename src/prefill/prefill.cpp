@@ -2520,13 +2520,14 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
     const auto t_start = Clock::now();
     const int64_t LB = stage_lb_, LE = stage_le_;
 #if defined(STRATA_ENABLE_SYCL)
-    enum class PrefillKvReuse { reload, aligned, partial_page };
+    enum class PrefillKvReuse { reload, aligned, partial_page, dflash2_taps };
     static const PrefillKvReuse prefill_kv_reuse = [] {
         const char* value = std::getenv("STRATA_SYCL_PREFILL_KEEP_KV_STAGE");
         if (!value || std::strcmp(value, "0") == 0) return PrefillKvReuse::reload;
         if (std::strcmp(value, "1") == 0) return PrefillKvReuse::aligned;
         if (std::strcmp(value, "partial-page") == 0) return PrefillKvReuse::partial_page;
-        throw std::invalid_argument("STRATA_SYCL_PREFILL_KEEP_KV_STAGE requires 0, 1 or partial-page");
+        if (std::strcmp(value, "dflash2-taps") == 0) return PrefillKvReuse::dflash2_taps;
+        throw std::invalid_argument("STRATA_SYCL_PREFILL_KEEP_KV_STAGE requires 0, 1, partial-page or dflash2-taps");
     }();
     static const bool prefill_pack_suffix = [] {
         const char* value = std::getenv("STRATA_SYCL_PREFILL_PACK_KV_SUFFIX");
@@ -2539,12 +2540,17 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
         m.layer_major_active && m.native16_active &&
         LE == LB + 1 && LE < g.n_layers && !m.pp && !next_ &&
         same_queue && m.copy == m.cs && stage_own();
-    // Aligned KV retention can also cross a DFlash2 observer call on layers
-    // outside its capture set. General callbacks require a fresh prefix.
-    const bool untapped_dflash2_layer = prefill_kv_reuse == PrefillKvReuse::aligned &&
-        on_layer.target<Dflash2PrefillTaps::LayerTap>() && !Dflash2PrefillTaps::captures_layer(LB);
+    // The typed tap reads the BF16 residual on m.cs and writes its own tap
+    // buffer. For captured layers require one full resident window, whose
+    // attention pieces drain before FFN and the tap callback.
+    const bool tapped_window = prefill_kv_reuse == PrefillKvReuse::dflash2_taps &&
+        m.moe_window && m.moe_window->maximum_rows == n && m.layer_major_residual.gpu_rows == n;
+    const bool aligned_dflash2 = prefill_kv_reuse == PrefillKvReuse::aligned ||
+        prefill_kv_reuse == PrefillKvReuse::dflash2_taps;
+    const bool dflash2_stage_safe = aligned_dflash2 && on_layer.target<Dflash2PrefillTaps::LayerTap>() &&
+        (!Dflash2PrefillTaps::captures_layer(LB) || tapped_window);
     const bool keep_kv_stage = prefill_kv_reuse != PrefillKvReuse::reload && owns_layer_stage &&
-        (!on_layer || untapped_dflash2_layer);
+        (!on_layer || dflash2_stage_safe);
     const bool keep_packed_kv = prefill_pack_suffix && owns_layer_stage && !on_layer;
     // No prefix is trusted on entry, including a resumed or cancelled request.
     int64_t kv_stage_end = -1;
