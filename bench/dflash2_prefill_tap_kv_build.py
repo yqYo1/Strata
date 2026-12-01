@@ -46,7 +46,7 @@ def inputs(revision):
             and fields['native_deltas'] == parent['native_deltas']
             and fields['recipe'] == parent['recipe'],
             'cannot recover the measured two-pass source and recipe')
-    for name in (THIS, speed.THIS):
+    for name in (THIS, speed.THIS, speed.physical.THIS):
         path = bank.P / name
         require(path.read_bytes() == basis.validation.git('show', revision + ':' + name),
                 'commit the exact build controller and parent timing evaluator: ' + name)

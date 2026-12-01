@@ -11902,7 +11902,7 @@ fixed across the retention arms. Check published tap and KV state before
 collecting clean timing.
 
 Replay the existing ordinary, full, parked and STOP server cases on the
-candidate using `dflash2-taps`. Compare active state, tap fingerprints,
+candidate using `--tap-kv` in the mode-16 server controller. Compare active state, tap fingerprints,
 the complete RAM snapshot digest and post-RESTORE generation against the
 closed mode-16 controls. Require the same unaligned suffix reloads in the
 parked case, and require the cancelled request to leave the same short
@@ -12142,6 +12142,9 @@ comparison uses `1` on the new executable as the reference arm.
 | --- | ---: | ---: | --- |
 | `dflash2-prefill-mode16-two-pass-native-v1/{build,cache,owned,source,tmp,ownership.json}` | 2093 | 223762512 | `751e3cd644864aee9958fecaee037fd4fad3951b13fef0b2ecac835abb4256e8` |
 | `dflash2-prefill-mode16-speed-v1/{0,1,2,3,4,5,host}` | 839 | 75363539 | `43f8a2cc0e5d9a0883f4c1fcad8a6499090fb0022cfb33c356565d26c9e2db1e` |
+
+Both inventories matched under the measurement lock. Retirement freed
+299,126,051 regular bytes and preserved the fallback executable hash.
 
 Exercise the two-pass handoff with a sustained-generation input that
 actually reaches both mode-16 passes. At a fresh start, with one final

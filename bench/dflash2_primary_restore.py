@@ -42,11 +42,11 @@ def reference():
     return committed, receipt
 
 
-def suffix_kv(frame, request, expected=None):
+def suffix_kv(frame, request, expected=None, *, reuse_tapped=False):
     start, rows, chunk = request['reused'], request['read'] - 1, restore.capacity.CHUNK
     positions = range(start, start + rows, chunk)
     kv = physical.kv
-    planned = [(l, *kv.expected_prefix(positions, l, reuse=l not in physical.TAPPED_QSA_LAYERS)[:2])
+    planned = [(l, *kv.expected_prefix(positions, l, reuse=reuse_tapped or l not in physical.TAPPED_QSA_LAYERS)[:2])
                for l in range(3, 48, 4)]
     stages, mirrors = [], []
     for line in frame.splitlines():

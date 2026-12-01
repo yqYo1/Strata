@@ -1,6 +1,7 @@
 """Check physical context and a parked full image through the mode-16 server."""
 
 import fcntl
+import json
 from pathlib import Path
 import re
 import sys
@@ -18,6 +19,9 @@ KV, one = primary.physical.kv, speed.workspace.one
 CAPACITY, CUT, CHECKPOINT, TURN = taps.CAPACITY, 131072, 253918, 4095
 PREVIOUS_KEY = 'dflash2_prefill_mode16_server_context_v1'
 KEY = 'dflash2_prefill_mode16_server_context_v2'
+TAP_KV_KEY = 'dflash2_prefill_tap_kv_server_context_v1'
+CONTEXT_REFERENCE = '73e3ea57a457eb7816648b0ea83630100c914b8b'
+KV_REUSE = 'STRATA_SYCL_PREFILL_KEEP_KV_STAGE'
 SHORT_REFERENCE = '63c0c6353737c2fb4dc5ade7b1d6aa68da59531d'
 RESET_READ, RESET_OUTPUT = 82, 16
 ROOT = bank.B / KEY.replace('_', '-')
@@ -148,7 +152,7 @@ def resident_pass(text, start, rows, *, direct):
                 available_bytes=free_bytes, store_D2D_bytes=int(store['requested_D2D_bytes']))
 
 
-def checked_pass(text, start, rows, generation):
+def checked_pass(text, start, rows, generation, *, reuse_tapped=False):
     result = resident_pass(text, start, rows, direct=True)
     binding = one(text, 'strata prefill cache binding: ')
     require(binding == dict(generation=str(generation), parent_match='1', execution_distinct='1'),
@@ -159,7 +163,7 @@ def checked_pass(text, start, rows, generation):
         (a := KV.LAYER_START.fullmatch(edges[2 * layer])) and int(a[1]) == layer
         and (b := KV.LAYER_END.fullmatch(edges[2 * layer + 1])) and tuple(map(int, b.groups())) == (layer, chunks)
         for layer in range(48)), 'a pass skipped or reordered layer work')
-    kv = primary.suffix_kv(text, dict(reused=start, read=rows + 1))
+    kv = primary.suffix_kv(text, dict(reused=start, read=rows + 1), reuse_tapped=reuse_tapped)
     require(kv['mirror_D2H_bytes'] == rows * 12 * KV.CELL_BYTES, 'a pass lost KV mirror bytes')
     return dict(result, kv=kv)
 
@@ -175,7 +179,7 @@ def checked_loan(frame):
     return int(loan[0][1])
 
 
-def full_request(frame, arm, response):
+def full_request(frame, arm, response, *, reuse_tapped=False):
     batched = CHECKPOINT if arm == 'parked' else CAPACITY - 1
     read = list(re.finditer(r'^strata trace: read (\d+) tokens \(batched\) in [\d.]+ ms$', frame, re.M))
     require([int(m[1]) for m in read] == ([batched, CAPACITY - 1 - batched] if arm == 'parked' else [batched]),
@@ -190,7 +194,7 @@ def full_request(frame, arm, response):
     generation = checked_loan(frame)
     require(response['generation'] == generation, 'terminal commit observed another loan')
     end = [starts[1].start(), len(batched_frame)]
-    passes = [checked_pass(batched_frame[begin.end():finish], start, rows, generation)
+    passes = [checked_pass(batched_frame[begin.end():finish], start, rows, generation, reuse_tapped=reuse_tapped)
               for begin, finish, (start, rows) in zip(starts, end, spans, strict=True)]
     result = dict(passes=passes, tap=taps.read_fresh_tap_payloads(frame, (CAPACITY,))[0])
     if arm == 'parked':
@@ -222,7 +226,7 @@ def exchange(native_exchange, io, arm, frozen, vocab, short):
     return native_exchange(io, arm, frozen[1:], vocab, selected=(retry,))
 
 
-def stop_receipt(log):
+def stop_receipt(log, *, reuse_tapped=False):
     first, retry = list(taps.REQUEST.finditer(log))
     require(tuple(map(int, first.groups())) == (CHECKPOINT + 1, 0)
             and tuple(map(int, retry.groups())) == (RESET_READ, 0), 'STOP or retry request extent differs')
@@ -235,19 +239,19 @@ def stop_receipt(log):
             and ' (cancelled)' in aborted and 'strata serve: STATE_HASH L=' not in aborted
             and 'strata DFlash2: eager,' not in aborted and taps.AUDIT_PREFIX not in aborted,
             'STOP was not between passes or published cancelled state')
-    receipt = dict(checked_pass(aborted[span.end():], 0, CUT, checked_loan(aborted)),
+    receipt = dict(checked_pass(aborted[span.end():], 0, CUT, checked_loan(aborted), reuse_tapped=reuse_tapped),
                    output_tokens=0, retry_from_zero=True)
     return receipt, retry.start()
 
 
-def inspect(log, arm, responses, previous, pid, probe):
+def inspect(log, arm, responses, previous, pid, probe, *, reuse_tapped=False):
     proof = restore.validation.preload_evidence(log, pid)
     require(proof['loader'] == probe['loader']['path'] and not re.search(
         r'UR_RESULT_ERROR_|ZE_RESULT_ERROR_|cleanup failed|teardown uncertain|strata mtp: .*loaded|'
         r'conversation cache: (?:skip parking|discard invalid)', log), 'runtime, backend or parking changed')
     outcome = dict(validation=proof, requests=responses)
     if arm == 'stop':
-        outcome['cancelled'], retry_start = stop_receipt(log)
+        outcome['cancelled'], retry_start = stop_receipt(log, reuse_tapped=reuse_tapped)
         log = log[retry_start:]
     states = list(re.finditer(r'^strata serve: STATE_HASH L=.*$', log, re.M))
     start = 0
@@ -261,7 +265,7 @@ def inspect(log, arm, responses, previous, pid, probe):
                 and fields['mtp'] == '14650fb0739d0383', 'incomplete target-only state publication')
         res['state'] = {k: fields[k] for k in restore.ACTIVE_STATE}
         if label == 'fill':
-            res.update(full_request(frame, arm, res))
+            res.update(full_request(frame, arm, res, reuse_tapped=reuse_tapped))
         elif label == 'restore-full':
             require(res['reused'] == CHECKPOINT and
                     restore.capacity.one(frame, rf'^strata serve: conversation cache: restored ({CHECKPOINT}) tokens '
@@ -297,7 +301,47 @@ def runtime():
     return native, row, bank.signature(bank.builder.compact(native))
 
 
-def experiment():
+def parity_fields(outcome):
+    # Normalize tap layer keys to match the serialized reference. Check each
+    # pass's exact reload and reuse counts separately in checked_pass.
+    fields = json.loads(json.dumps({name: outcome[name] for name in ('requests', 'cancelled') if name in outcome}))
+    passes = [p for request in fields['requests'].values() for p in request.get('passes', ())]
+    if 'cancelled' in fields:
+        passes.append(fields['cancelled'])
+    for p in passes:
+        del p['available_bytes'], p['kv']['reloaded_pages'], p['kv']['reused_pages']
+    return fields
+
+
+def configure_tap_kv(ctx):
+    import dflash2_prefill_tap_kv_build as build
+
+    reference = bank.previous.historic(CONTEXT_REFERENCE, KEY)
+    require(overlay.reference.closed(reference, 'closed') and reference['order'] == list(ORDER)
+            and reference == basis.validation.committed(bank.RESULT, (KEY,)),
+            'recover the exact closed mode-16 controls')
+    ctx.KEY, ctx.ROOT = TAP_KV_KEY, bank.B / TAP_KV_KEY.replace('_', '-')
+    ctx.SCRIPTS.append(build.THIS)
+
+    def tap_runtime():
+        native = bank.previous.read(build.ROOT / 'record.json')
+        require(overlay.reference.closed(native, 'built')
+                and native['two_pass_build_sha256'] == reference['build_sha256'],
+                'complete the candidate build projected from the measured context controls')
+        build.context().check(native)
+        return native, overlay.reference.baseline(), bank.signature(bank.builder.compact(native))
+
+    def tap_inspect(log, arm, responses, previous, pid, probe):
+        outcome = inspect(log, arm, responses, previous, pid, probe, reuse_tapped=True)
+        require(parity_fields(outcome) == parity_fields(reference['outcomes'][arm]),
+                'KV reuse changed the state, tap, snapshot, or completed work: ' + arm)
+        return dict(outcome, mode16_reference=CONTEXT_REFERENCE)
+
+    ctx.environment = lambda row, case: dict(environment(row, case), **{KV_REUSE: 'dflash2-taps'})
+    ctx.inspect, ctx.runtime = tap_inspect, tap_runtime
+
+
+def experiment(*, reuse_tapped=False):
     short = reset_prompt()
     ctx = basis.core.source.device.load_module('mode16_terminal_server', terminal.__file__)
     ctx.KEY, ctx.ROOT, ctx.ORDER = KEY, ROOT, ORDER
@@ -309,15 +353,18 @@ def experiment():
     ctx.inspect, ctx.runtime = inspect, runtime
     native_exchange = ctx.exchange
     ctx.exchange = lambda io, arm, frozen, vocab: exchange(native_exchange, io, arm, frozen, vocab, short)
+    if reuse_tapped:
+        configure_tap_kv(ctx)
     return ctx
 
 
 if __name__ == '__main__':
-    action, = sys.argv[1:]
-    require(sys.executable == basis.reference.model.PYTHON and action in ('prepare', *ORDER),
+    action, *options = sys.argv[1:]
+    require(sys.executable == basis.reference.model.PYTHON and action in ('prepare', *ORDER)
+            and options in ([], ['--tap-kv']),
             'use the pinned interpreter and select one physical-context stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         bank.builder.guards.no_model_owners([])
-        ctx = experiment()
+        ctx = experiment(reuse_tapped=bool(options))
         ctx.prepare() if action == 'prepare' else ctx.run(action)
