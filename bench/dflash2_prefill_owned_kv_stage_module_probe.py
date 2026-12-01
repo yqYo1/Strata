@@ -49,30 +49,33 @@ def baseline(*, metadata):
                 historical_descriptor_fixture_sha256=bank.signature(prior))
 
 
-def experiment():
+def experiment(variant=None):
+    variant = variant or sys.modules[__name__]
     probe = repaired.basis.core.source.device.load_module('repaired_module_probe', original.__file__)
-    probe.THIS, probe.basis = THIS, baseline
-    probe.METADATA_ROOT, probe.METADATA_KEY, probe.METADATA_PLAN = ROOT, KEY, PLAN
+    probe.THIS, probe.basis = variant.THIS, variant.baseline
+    probe.METADATA_ROOT, probe.METADATA_KEY, probe.METADATA_PLAN = variant.ROOT, variant.KEY, variant.PLAN
+    probe.HOST_KEY = getattr(variant, 'REFERENCE_KEY', original.HOST_KEY)
     return probe
 
 
 def prepare(probe):
     dossier = pti.committed_json(pti.RESULT, bank.P)
-    require(KEY not in dossier and not ROOT.exists(), 'fresh repaired module probe required')
-    reference = dossier[original.HOST_KEY]
+    key, root = probe.METADATA_KEY, probe.METADATA_ROOT
+    require(key not in dossier and not root.exists(), 'fresh repaired module probe required')
+    reference = dossier[probe.HOST_KEY]
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
-    row = dict(baseline(metadata=True), stage='prepared', source_commit=revision,
-               sources=probe.source_pins(revision), plan=PLAN, budgets=probe.LIMITS,
+    row = dict(probe.basis(metadata=True), stage='prepared', source_commit=revision,
+               sources=probe.source_pins(revision), plan=probe.METADATA_PLAN, budgets=probe.LIMITS,
                outcomes=[], active=False, ownership_closed=True, complete=False, passed=False,
                reference_sha256=bank.signature(reference),
                reference_coverage=reference['outcomes'][0]['coverage'])
     require(all(bank.sha(bank.P / name) == h for name, h in row['sources'].items()),
             'commit the repaired probe sources before preparing')
-    argv, env = probe.launch(row, 'trace', host_only=True, campaign=ROOT)
+    argv, env = probe.launch(row, 'trace', host_only=True, campaign=root)
     row['launches'] = {'trace': dict(argv=argv, environment_sha256=bank.signature(env))}
     for name in ('tmp', 'cache', 'trace'):
-        (ROOT / 'trace' / name).mkdir(mode=0o700, parents=True)
-    probe.save(row, ROOT, KEY)
+        (root / 'trace' / name).mkdir(mode=0o700, parents=True)
+    probe.save(row, root, key)
 
 
 if __name__ == '__main__':
