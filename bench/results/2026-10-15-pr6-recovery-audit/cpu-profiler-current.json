@@ -38571,7 +38571,7 @@
       "total_cap": 167772160
     },
     "plan": "Verify four traced cases, then three independent ordered pairs per shape. Each process warms and checks against the ordered production-compatibility upload. The clean clock includes 512 actual uploads, paired slot checks, both dequantizations, GU and Down dispatch and checked completion. Record queue setup and retirement separately. Require >=0.100 s per sample, bitwise stock oracle and matched work. A shape advances if all three pairs win in the batch and with queue setup and retirement charged. Model throughput needs its own trial.",
-    "stage": "built",
+    "stage": "trace-passed",
     "active": false,
     "ownership_closed": true,
     "binary": {
@@ -38580,6 +38580,112 @@
     },
     "build_receipt_sha256": "eb0c2142f2ba3fcc5f4630e3182da9eff24fe38a254b61da79293c2d4bd9a606",
     "compile_inputs": 701,
-    "link_inputs": 38
+    "link_inputs": 38,
+    "traced_results": [
+      {
+        "label": "traced-211-0",
+        "rows": 211,
+        "arm": "stock",
+        "host_probe_accepted": true,
+        "copies": 8,
+        "bytes": 15769600,
+        "fused_gu": 0,
+        "fused_down": 0,
+        "wall_s": 0.006831801,
+        "setup_s": 6.884e-05,
+        "retire_s": 1.21e-07,
+        "copy_group": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "traced-211-1",
+        "rows": 211,
+        "arm": "overlap",
+        "host_probe_accepted": true,
+        "copies": 8,
+        "bytes": 15769600,
+        "fused_gu": 0,
+        "fused_down": 0,
+        "wall_s": 0.010350977,
+        "setup_s": 0.000265872,
+        "retire_s": 2.5207e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "traced-6640-0",
+        "rows": 6640,
+        "arm": "stock",
+        "host_probe_accepted": true,
+        "copies": 8,
+        "bytes": 15769600,
+        "fused_gu": 8,
+        "fused_down": 8,
+        "wall_s": 0.015441585,
+        "setup_s": 5.5845e-05,
+        "retire_s": 1.2e-07,
+        "copy_group": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "traced-6640-1",
+        "rows": 6640,
+        "arm": "overlap",
+        "host_probe_accepted": true,
+        "copies": 8,
+        "bytes": 15769600,
+        "fused_gu": 8,
+        "fused_down": 8,
+        "wall_s": 0.01571457,
+        "setup_s": 0.000215406,
+        "retire_s": 2.6961e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ]
   }
 }
