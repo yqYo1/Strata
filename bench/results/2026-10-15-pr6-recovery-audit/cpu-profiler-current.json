@@ -38571,7 +38571,7 @@
       "total_cap": 167772160
     },
     "plan": "Verify four traced cases, then three independent ordered pairs per shape. Each process warms and checks against the ordered production-compatibility upload. The clean clock includes 512 actual uploads, paired slot checks, both dequantizations, GU and Down dispatch and checked completion. Record queue setup and retirement separately. Require >=0.100 s per sample, bitwise stock oracle and matched work. A shape advances if all three pairs win in the batch and with queue setup and retirement charged. Model throughput needs its own trial.",
-    "stage": "trace-passed",
+    "stage": "closed",
     "active": false,
     "ownership_closed": true,
     "binary": {
@@ -38686,6 +38686,427 @@
         },
         "passed": true
       }
-    ]
+    ],
+    "decision": {
+      "211": {
+        "ratios": [
+          1.2766249766029718,
+          1.2223110192771125,
+          1.1841489543258068
+        ],
+        "geometric_mean": 1.2271108607477708,
+        "including_queue_ratios": [
+          1.2769433202080518,
+          1.222657202944385,
+          1.1844425282412978
+        ],
+        "including_queue_geomean": 1.2274301154833827,
+        "faster_each_pair": false
+      },
+      "6640": {
+        "ratios": [
+          0.9495213351006218,
+          0.9561060326676959,
+          0.9517007778561987
+        ],
+        "geometric_mean": 0.9524387800201107,
+        "including_queue_ratios": [
+          0.9496219202595159,
+          0.956205606926393,
+          0.9518018808921659
+        ],
+        "including_queue_geomean": 0.9525392026791776,
+        "faster_each_pair": true
+      }
+    },
+    "clean_results": [
+      {
+        "label": "clean-211-0",
+        "rows": 211,
+        "arm": "stock",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 0,
+        "fused_down": 0,
+        "wall_s": 0.281638332,
+        "setup_s": 1.542e-05,
+        "retire_s": 1.4e-07,
+        "copy_group": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-211-1",
+        "rows": 211,
+        "arm": "overlap",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 0,
+        "fused_down": 0,
+        "wall_s": 0.359546529,
+        "setup_s": 9.7774e-05,
+        "retire_s": 1.1753e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-211-2",
+        "rows": 211,
+        "arm": "overlap",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 0,
+        "fused_down": 0,
+        "wall_s": 0.344281924,
+        "setup_s": 0.000107041,
+        "retire_s": 9.638e-06,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-211-3",
+        "rows": 211,
+        "arm": "stock",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 0,
+        "fused_down": 0,
+        "wall_s": 0.281664747,
+        "setup_s": 1.5489e-05,
+        "retire_s": 1.91e-07,
+        "copy_group": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-211-4",
+        "rows": 211,
+        "arm": "stock",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 0,
+        "fused_down": 0,
+        "wall_s": 0.291639788,
+        "setup_s": 2.131e-05,
+        "retire_s": 1.61e-07,
+        "copy_group": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-211-5",
+        "rows": 211,
+        "arm": "overlap",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 0,
+        "fused_down": 0,
+        "wall_s": 0.34534495,
+        "setup_s": 0.00010105,
+        "retire_s": 9.999e-06,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-6640-0",
+        "rows": 6640,
+        "arm": "stock",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 0.97351404,
+        "setup_s": 1.592e-05,
+        "retire_s": 1.2e-07,
+        "copy_group": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-6640-1",
+        "rows": 6640,
+        "arm": "overlap",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 0.924372351,
+        "setup_s": 9.6632e-05,
+        "retire_s": 1.6521e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-6640-2",
+        "rows": 6640,
+        "arm": "overlap",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 0.932414535,
+        "setup_s": 9.9948e-05,
+        "retire_s": 1.2353e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-6640-3",
+        "rows": 6640,
+        "arm": "stock",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 0.975220847,
+        "setup_s": 1.576e-05,
+        "retire_s": 1.3e-07,
+        "copy_group": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-6640-4",
+        "rows": 6640,
+        "arm": "stock",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 0.973345075,
+        "setup_s": 1.9677e-05,
+        "retire_s": 1.4e-07,
+        "copy_group": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-6640-5",
+        "rows": 6640,
+        "arm": "overlap",
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 0.926333265,
+        "setup_s": 0.000103695,
+        "retire_s": 1.3575e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
+    "model_opportunity": {
+      "speed_evidence_commit": "6e4d713a05fa3c352a76378cff7820abcb372481",
+      "speed_key": "dflash2_prefill_two_pass_aot_speed_v1",
+      "warm_read": 253919,
+      "fused_work_columns": [
+        "fused_jobs",
+        "fused_rows",
+        "separate_jobs"
+      ],
+      "max_joint_fused_predecessors": 16112,
+      "target_gap_ms": 1236.5,
+      "fixture_6640_savings_per_operation_us": [
+        95.97986132812487,
+        83.60607812499991,
+        91.81994140624998
+      ],
+      "illustrative_operations_for_gap": [
+        12883,
+        14790
+      ],
+      "scope": "The smaller fused count per pass bounds the joint count. Actual preceding fused GU/Down and following rolling-slot misses, their shapes and exposed model time are unknown.",
+      "fused_work": {
+        "gu": [
+          [
+            8282,
+            58673454,
+            16087
+          ],
+          [
+            7830,
+            54608947,
+            13906
+          ]
+        ],
+        "down": [
+          [
+            8282,
+            58673454,
+            16087
+          ],
+          [
+            7830,
+            54608947,
+            13906
+          ]
+        ]
+      },
+      "pass_uploads_and_bytes": [
+        [
+          18739,
+          38232396800
+        ],
+        [
+          16615,
+          33854028800
+        ]
+      ],
+      "observations": [
+        {
+          "process": 1,
+          "prefill_ms": 255155.5,
+          "log_sha256": "bca36813b3a4372dd8c9bae5ea12dc0e15a18e4bf5c13ca0634096182587260c"
+        },
+        {
+          "process": 2,
+          "prefill_ms": 255210.7,
+          "log_sha256": "1263ba4cd2fe324b2cb4c9c40bd0046a1b131ae4336a3f5268217d1694e0e653"
+        },
+        {
+          "process": 5,
+          "prefill_ms": 255144.5,
+          "log_sha256": "05ceefe3c8ddb8c243154aff0a3aff67e1ec8434d190199d0b55f152e232b41f"
+        }
+      ]
+    }
   }
 }

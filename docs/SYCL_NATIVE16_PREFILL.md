@@ -12779,6 +12779,25 @@ output and three wins per geometry both in the batch and after adding queue
 setup and retirement. This fixture isolates the rotating slot and upload
 call before a split-placement whole-model comparison.
 
+The stock comparison closes four traces and twelve clean processes with
+bitwise matching outputs, unchanged fusion, checked guards and no fresh Xe
+fault. At 211 rows, stock and lookahead medians are 281.665 and 345.345 ms.
+At 6,640 rows they are 973.514 and 926.333 ms. The paired geometric-mean
+time ratios including queue setup and retirement are 1.227430 and 0.952539.
+All 211-row pairs favor stock. All 6,640-row pairs favor lookahead.
+
+Three warmed 253,919-token AOT requests have 8,282 and 7,830 fused GU jobs
+in their two passes. Down records the same counts. At most 16,112 jobs per
+request can therefore have both fused operations. The median prompt gap
+to 1,000 tok/s is 1.2365 seconds. Applying the 6,640-row fixture's
+83.6–96.0 µs per-operation saving would need 12,883–14,790 eligible
+operations, about 80–92% of that upper bound. This is a conditional
+estimate. Count the actual consecutive pairs in which a large job has
+retired the packed reader and the next expert needs a rotating-slot
+upload. Join that count to predecessor size and successor payload before
+choosing the scheduling scope. A fused-job count alone cannot establish
+the available overlap or the expected model speed.
+
 The stock comparison consumes the committed V3 result at `fec60498c` and
 the retained native parent archives. The three closed fixture generations
 have no remaining consumer. The recovery audit reconstructs 1,327 native
