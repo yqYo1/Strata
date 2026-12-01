@@ -36888,7 +36888,7 @@
       "total_cap": 167772160
     },
     "plan": "Verify four traced cases, then three independent ordered pairs per shape. The clean clock includes 512 actual uploads, both dequantizations, GU and Down dispatch, and both drains. Require >=0.100 s per sample, bitwise serialized oracle and matched work. A shape advances with all three pair time ratios below one. Model throughput needs its own trial.",
-    "stage": "built",
+    "stage": "failed",
     "active": false,
     "ownership_closed": true,
     "binary": {
@@ -36897,6 +36897,27 @@
     },
     "build_receipt_sha256": "dee1c7ffb1ef8ae3e33e88f39b8285f8b79a3bc72ecde22f75d810aa8d02e8aa",
     "compile_inputs": 695,
-    "link_inputs": 38
+    "link_inputs": 38,
+    "error": "fixture case failed: traced-211-0",
+    "traced_results": [
+      {
+        "label": "traced-211-0",
+        "rows": 211,
+        "arm": "serial",
+        "error": "native fixture exit differs",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    ]
   }
 }

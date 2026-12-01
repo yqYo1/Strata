@@ -12745,6 +12745,13 @@ the upload queue and actual math dispatch, followed by three clean paired
 processes per shape. Each clean sample contains 512 uploads and both drains.
 Require the same bitwise split output, guards and dispatch in both arms.
 
+V1 stopped on the first 211-row trace. The fixture launcher omitted
+`STRATA_SYCL_PREFILL_NATIVE16=bf16` while requesting the fused GU and Down
+configurations. The native configuration check rejected the request before
+the comparison. The process closed with no fresh Xe fault, and there are
+no timing samples. V2 pins the BF16 mode and verifies the tile selection
+against the measured environment before launching the same fixture plan.
+
 The existing command tracer disables split placement. An unchanged-route
 model trace needs its own bounded collector check. First qualify copy and
 compute interval overlap on the fixture and collect repeated clean timings
