@@ -247,6 +247,9 @@ inference; count mismatch, changed body or nonzero reuse fails the sample.
 Preflight does not generate tokens, but warms tokenizer piece caches: report
 TTFT as **post-count-preflight** and retain the count-call total, construction
 time and final body hash. Keep first long GPU use separate from later requests.
+Exact prefill uses one short chat warmup by default. Add
+`--standard-warmup` to run the four ordinary warmups before count-only
+preflight. Record the warmup history when comparing timing or VRAM admission.
 Exact prompt/read counts do not establish physical engine rows, route or
 context admission. Verify those from the engine under exclusive ownership;
 use separate fresh processes when comparing allocation/window boundaries.

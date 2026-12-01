@@ -12554,8 +12554,21 @@ separate warmup scope. This evidence establishes standard-history
 admission. Repeated speed, the low-acceptance workload and agent
 session remain open. The
 [physical context check](../bench/dflash2_prefill_owned_kv_stage_context.py)
-replays the original borrowed-input cases on the repaired build to
-check physical capacity, STOP and RESTORE.
+replays the original borrowed-input cases on the repaired build. All
+four close at `ba1336dd1` with matching checked state and no fresh Xe
+fault. The fresh and parked fills process all 262,144 tokens and emit
+zero output. The parked snapshot matches through that last slot, then
+RESTORE reuses 253,918 tokens and generates one. STOP completes the
+131,072-row first pass, emits nothing and passes the retry from zero.
+
+The [ordinary-warmup speed comparison](../bench/dflash2_prefill_owned_kv_stage_speed.py)
+uses the same repaired build and the three existing 253,919-token bodies
+in each of four independent processes, ordered copy, borrow, borrow, copy.
+Only Attention input materialization changes. Verify the four warmup
+bodies and their native work before the first timed request, then match
+the pass extents, expert and KV work, and decode handoff. Compare both
+paired subsequent-request medians and report the first-use PP and TTFT
+separately.
 
 Retired 1,778 files and 281,466,980 bytes of closed observer inputs and
 captures under the tuning state.
