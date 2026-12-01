@@ -884146,5 +884146,75 @@
       "partial_archive_reuse": false,
       "uncovered": 0
     }
+  },
+  "dflash2_prefill_owned_kv_stage_device_v1": {
+    "plan": {
+      "build_sha256": "ec2f426ba461e764c548585a749dae6e554ecf352c9fac8b980b73f0b58b700a",
+      "runtime_manifest": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+        "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+        "files": 84
+      },
+      "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+      "driver": {
+        "pci": "/sys/bus/pci/devices/0000:05:00.0",
+        "driver": "xe",
+        "vendor": "0x8086",
+        "device": "0xe20c",
+        "kernel": "7.0.0-38-generic",
+        "devcoredump": false
+      },
+      "fixture": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/build/sycl_dflash2_test",
+        "sha256": "62f8f8a601447e4703606da58410c833e0d0979d8e091d09866968602e10a022",
+        "bytes": 16098896
+      },
+      "probe": {
+        "library": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+          "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+        },
+        "loader": {
+          "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+        }
+      },
+      "argv": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/build/sycl_dflash2_test",
+        "--allocation-footprint"
+      ],
+      "environment_sha256": "46e426f5d8c3ba0aaf0eb0669067e23106be44e25a52319b31df47b7b7742d5e",
+      "budgets": {
+        "wall": 90,
+        "cpu": 120,
+        "rss_cap": 4294967296,
+        "text_cap": 4194304,
+        "file_cap": 4194304,
+        "total_cap": 16777216
+      }
+    },
+    "source": {
+      "root": "/home/yayoi/orca/workspaces/Strata/sycl",
+      "revision": "1efd0750dfd010cc9aff08289a13f686ab263a5a",
+      "count": 10,
+      "source_sha256": {
+        "bench/dflash2_prefill_mode16_warmup_memory.py": "488f3b7a8d8e636a015a5b8b243674a41d39698df3f9fa5ed4579fc46c0ff4b9",
+        "bench/dflash2_prefill_owned_kv_stage_build.py": "3975da8795083ed6b3d40391a838338c4e6ccf4d32a43ea8f7731cc42741658c",
+        "bench/dflash2_prefill_owned_kv_stage_warmup.py": "f7c2232b5f77de48a3bc25f375c05077b9b6b4348c6c0ef6567e207d4261289c",
+        "bench/dflash2_prefill_warmup_footprint_build.py": "744fb807b002b80cd514433577322071ed8d0e1189cebaecf22e85d04de729ba",
+        "bench/dflash2_prefill_warmup_footprint_check.py": "8af21c34b7e3dceb5b313df7912e30c97d6a341a3ac3d0938b20497090c04656",
+        "tools/sycl/engine_once.py": "41da1391111bd7bf00d0ef6fe7b1c1ea742653ace05b53512a193b26ec235690",
+        "tools/sycl/measurement_guards.py": "794e332c70aca0acadad4f26d0414548e023a02fd27b72ed78fc773674423ec8",
+        "tools/sycl/measurement_owner.py": "bddd0c5e5020e882ca3404679420faec11e820dabce2ed4c72ef82b4c9c0874a",
+        "tools/sycl/qsa_cached_subgroup.py": "5b28abf76505d1ff9c95b0b90323d82c997d03604379689af778b834c455080f",
+        "tools/sycl/ur_validation.py": "e128633812c8189b5d76a8a5366a4b610c2cabd223844c232e1046e0f400f26c"
+      },
+      "aggregate_sha256": "a1cf3af78a489402e85cc6bee4d7944837768ea6697641c35e97c519b7015310"
+    },
+    "stage": "prepared",
+    "active": false,
+    "ownership_closed": true,
+    "passed": false,
+    "scope": "Verify device byte count before, during and after ownership of a moved 3,072-byte allocation. The concurrent host allocation must be excluded. Require traced alloc/free, quiet validation, normal ownership closure and a clean driver window before warming a model."
   }
 }
