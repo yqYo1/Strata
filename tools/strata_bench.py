@@ -578,8 +578,9 @@ class Suite:
             self.generation_workload = "varied-prose"
         self.generation_input_case = generation_input_case
         near_capacity = generation_input_case == long_generation.NEAR_CAPACITY_INPUT_CASE
-        if standard_warmup and not near_capacity:
-            raise ValueError('standard-warmup selection requires near-capacity long generation')
+        if standard_warmup and not (near_capacity or prefill_exact_tokens is not None):
+            raise ValueError('standard-warmup selection requires exact prefill or near-capacity long generation')
+        self.standard_warmup = standard_warmup
         self.chat_only_warmup = near_capacity and not standard_warmup
         self.frozen_generation_inputs = {}
         self.journal = journal
@@ -699,6 +700,8 @@ class Suite:
                 calibration='Count-only preflight,at most32calls/120seconds perbody;all bodies frozen before timed inference,no inference calibration or post-timing repair.',
                 timing_frontend_state='post-count-preflight',
                 limits='Exact rendered/read prompt counts do not prove physical engine rows,route or context capacity.')
+            if self.standard_warmup:
+                plan['warmup'] = 'standard'
             if self.prefill_repeat_body:
                 plan['freshness'] = 'One fixed body repeated; actual reuse must be zero on every request.'
             if self.prefill_corpus_hashes:
@@ -736,8 +739,10 @@ class Suite:
             self.out["terminal_failure"]={"phase":"prefill-only/setup","error":reason}
             self.fail("prefill-only/setup",{"err":reason})
             raise EngineRequestError(reason)
-        # Only the existing bounded short chat warmup; no calibration requests.
-        self.request("warm-up/chat",None,None,[{"role":"user","content":PROMPTS[0]}],24,True)
+        if self.standard_warmup:
+            self.warm_up()
+        else:
+            self.request("warm-up/chat",None,None,[{"role":"user","content":PROMPTS[0]}],24,True)
         label=f"{self.prefill_tokens}-"+("exact" if self.prefill_exact_tokens is not None else "minimum")
         self.out["prompts"][label]=cohort
         frozen = []
@@ -1738,7 +1743,7 @@ def parse_arguments(argv=None):
     ap.add_argument('--warmup-only', action='store_true',
                     help='run only the selected long-generation warmup history (requires --long-generation-only)')
     ap.add_argument('--standard-warmup', action='store_true',
-                    help='use the four regular warmups for a near-capacity long-generation input')
+                    help='use the four regular warmups for exact prefill or near-capacity long generation')
     ap.add_argument("--long-generation-speed-only", action="store_true", help="allow valid zero-draft throughput baselines; keep agreement eligibility separate (requires --long-generation-only)")
     ap.add_argument("--long-generation-workload", choices=tuple(long_generation.WORKLOADS),
                     help="select one diagnostic workload with --long-generation-only; does not qualify the MTP pair")
@@ -1807,8 +1812,9 @@ def parse_arguments(argv=None):
         ap.error("--long-generation-speed-only requires --long-generation-only")
     if a.long_generation_input_case != long_generation.STANDARD_INPUT_CASE and not a.long_generation_only:
         ap.error("counted --long-generation-input-case requires --long-generation-only")
-    if a.standard_warmup and a.long_generation_input_case != long_generation.NEAR_CAPACITY_INPUT_CASE:
-        ap.error('--standard-warmup requires the near-capacity long-generation input')
+    if a.standard_warmup and not (a.prefill_exact_tokens is not None or
+                                  a.long_generation_input_case == long_generation.NEAR_CAPACITY_INPUT_CASE):
+        ap.error('--standard-warmup requires exact prefill or near-capacity long generation')
     if a.long_generation_input_case == long_generation.DOSSIER_INPUT_CASE and a.long_generation_workload not in (None, "varied-prose"):
         ap.error("the methods dossier uses the varied-prose workload")
     if a.long_generation_max_tokens is not None and not (a.long_generation or a.long_generation_only):

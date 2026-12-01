@@ -142,9 +142,10 @@ class BenchmarkTest(unittest.TestCase):
             bench.Suite('http://localhost', '', 131072, 2, True,
                 prefill_only=True, prefill_exact_tokens=1286)
 
-    def exact_suite(self, target=32768, runs=2):
+    def exact_suite(self, target=32768, runs=2, *, standard_warmup=False):
         return bench.Suite('http://localhost','',65536,runs,True,log=lambda _:None,
-            prefill_only=True,prefill_exact_tokens=target,workload_id='exact-fixture')
+            prefill_only=True,prefill_exact_tokens=target,workload_id='exact-fixture',
+            standard_warmup=standard_warmup)
 
     @staticmethod
     def counted_chars(messages, timeout):
@@ -222,6 +223,33 @@ class BenchmarkTest(unittest.TestCase):
             self.assertEqual(row['timing_frontend_state'],'post-count-preflight')
         for proof in result['count_preflight']:
             self.assertEqual(proof['counted_input_tokens'],32768)
+
+    def test_standard_warmup_preserves_exact_prefill_bodies(self):
+        args = bench.parse_arguments(['--prefill-exact-tokens', '32768', '--standard-warmup'])
+        self.assertTrue(args.standard_warmup)
+        hashes = []
+        for standard in (False, True):
+            suite = self.exact_suite(standard_warmup=standard)
+            exact_reply = self.exact_reply(suite)
+
+            def reply(*args):
+                cap = args[3]
+                return exact_reply(*args) if cap == bench.LONG_MAX_TOKENS else response(generated=cap)
+
+            with patch.object(bench, 'count_chat_tokens', side_effect=self.count_endpoint), \
+                    patch.object(bench, 'chat', side_effect=reply), \
+                    patch.object(suite, 'request', wraps=suite.request) as request:
+                suite.run()
+            plan = suite.out['prefill_only']
+            self.assertTrue(plan['complete'])
+            expected = ['warm-up/chat']
+            if standard:
+                expected += ['calibration', 'calibration', 'warm-up/prompt']
+            self.assertEqual([call.args[0] for call in request.call_args_list],
+                             expected + ['prefill-only'] * 2)
+            self.assertEqual(plan.get('warmup'), 'standard' if standard else None)
+            hashes.append(suite.frozen_prefill_hashes)
+        self.assertEqual(*hashes)
 
     def test_repeated_exact_prefill_requires_the_same_body_and_zero_kv_reuse(self):
         args = bench.parse_arguments(['--prefill-exact-tokens', '32768', '--prefill-repeat-body', '--runs', '2'])
