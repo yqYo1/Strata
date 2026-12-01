@@ -12760,12 +12760,26 @@ together and closed the run before the other cases. No fresh Xe fault or
 clean timing sample was recorded. The follow-up gate identifies the
 guarded device buffer and checks both transfer directions separately.
 
+V3 passes all four traces and twelve clean processes without a fresh Xe
+fault. Across three pairs per shape, the median serialized and lookahead
+times are 392.973 and 348.611 ms at 211 rows, and 1081.790 and 926.700 ms at
+6,640 rows. The respective paired geometric-mean time ratios are 0.895390
+and 0.853890. Both shapes pass the predeclared all-pair screen. Each timed
+sample submits 512 actual 1,971,200-byte uploads and checks output parity,
+guards and dispatch after the drains. The 6,640-row cases use fused GU and
+Down for all 512 jobs. The per-pair reductions at 211 rows are 49–107 µs per
+upload and its consumers. They are whole-fixture deltas under the fixed
+schedule, with physical PCIe traffic and model critical-path savings still
+unknown. Compare the same work against the stock transfer queue before a
+split-placement model trial. Keep the stock reader and admission checks,
+predeclare a separate stock-relative gate, and charge the same startup and
+retirement boundaries in each arm.
+
 The existing command tracer disables split placement. An unchanged-route
-model trace needs its own bounded collector check. First qualify copy and
-compute interval overlap on the fixture and collect repeated clean timings
-separately. Treat the earlier native-event UnitTrace reader-gate failure as
-pending for that observer combination. Any model comparison must keep both
-pass extents, transfer bytes, prefill-to-decode handoff and placement fixed.
+model trace needs its own bounded collector check. Treat the earlier
+native-event UnitTrace reader-gate failure as pending for that observer
+combination. Any model comparison must keep both pass extents, transfer
+bytes, prefill-to-decode handoff and placement fixed.
 
 The warmed clean control at `b42351582` reloads 737,280 and 2,414,592
 K8V8 pages across its two passes. The production chunk geometry reproduces
