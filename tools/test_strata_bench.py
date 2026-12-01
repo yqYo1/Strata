@@ -1019,6 +1019,38 @@ class MethodsDossierTest(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('STRATA_BENCH_REAL_PACK'), 'optional pinned real tokenizer fixture')
 class RealPackExactCounts(unittest.TestCase):
+    def check_continuation_body(self, base, service, openai_to_messages):
+        class CountedBodyReady(Exception):
+            pass
+
+        for workload in lg.WORKLOADS:
+            with self.subTest(workload=workload):
+                suite = bench.Suite(base, '', 262144, 1, True, log=lambda _: None,
+                    want_long_generation=True, long_generation_only=True,
+                    generation_input_case=lg.NEAR_CAPACITY_INPUT_CASE,
+                    generation_max_tokens=lg.NEAR_CAPACITY_OUTPUT_TOKENS, generation_workload=workload,
+                    workload_id='dflash2_prefill_mode16_continuation_v1')
+                with patch.object(bench, 'chat', side_effect=CountedBodyReady) as chat:
+                    with self.assertRaises(CountedBodyReady):
+                        suite.run_long_generation()
+                chat.assert_called_once()
+                wire = chat.call_args.kwargs['payload']
+                body = json.loads(wire)
+                proof = suite.frozen_generation_inputs[('long-generation/' + workload, 0)]
+                normalized, tools, kwargs = openai_to_messages(service.with_shared(body, 'openai'))
+                ids = service.encode_prompt(normalized, tools, kwargs, store=False)
+                digest = hashlib.sha256(wire).hexdigest()
+                self.assertEqual(len(ids), lg.NEAR_CAPACITY_INPUT_TOKENS)
+                self.assertEqual(proof['counted_input_tokens'], len(ids))
+                self.assertEqual(proof['body_sha256'], digest)
+                self.assertLessEqual(proof['count_requests'], 32)
+                self.assertEqual(body['max_tokens'], lg.NEAR_CAPACITY_OUTPUT_TOKENS)
+                self.assertEqual(body['chat_template_kwargs'], {'enable_thinking': True})
+                self.assertLessEqual(len(ids) + body['max_tokens'] + lg.PREFLIGHT_CONTEXT_RESERVE, 262144)
+                print('EXACT_REAL_PACK ' + json.dumps(dict(workload=workload, rendered_input_tokens=len(ids),
+                    count_requests=proof['count_requests'], body_sha256=digest,
+                    native_engine_executed=False, physical_engine_rows_qualified=False)), flush=True)
+
     def test_boundary_bodies_with_real_tokenizer_without_inference(self):
         import threading
         import strata_tokenizer as ST
@@ -1062,6 +1094,7 @@ class RealPackExactCounts(unittest.TestCase):
                         body_sha256=hashlib.sha256(json.dumps(body).encode()).hexdigest(),
                         token_ids_sha256=hashlib.sha256(json.dumps(ids,separators=(',',':')).encode()).hexdigest(),
                         native_engine_executed=False,physical_engine_rows_qualified=False)),flush=True)
+                self.check_continuation_body(base, service, openai_to_messages)
         finally:
             httpd.shutdown();httpd.server_close();worker.join(3)
         self.assertFalse(worker.is_alive())
