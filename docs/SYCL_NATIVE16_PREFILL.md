@@ -12158,6 +12158,15 @@ allocation and dispatch on both passes. Match input bodies and generation
 settings and classify draft acceptance from the observed tokens.
 The original 96K continuation remains a separate shorter-route control.
 
+The current `bench.sh` long-generation minimum output cap is 16,384.
+With the readiness allowance it admits at most 245,248 counted input
+tokens, below the minimum two-pass extent. Before the continuation trial,
+extend the same benchmark entrypoint with a smaller cap and a counted
+near-capacity input case. Count the final serialized body including
+thinking and sampler settings before timing, then require matching native
+fresh-read extent. Keep the actual 1,024-token output floor and visible
+answer check even when the request ends before its cap.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
