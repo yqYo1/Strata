@@ -12358,10 +12358,25 @@ envelope. Even a hypothetical equal split with a partial chunk in each pass
 leaves a 159,323,136-byte deficit. Both projected splits fit their QSA
 aliases. The 32-slot bank accounts for 85,196,800 bytes. Subtracting its full
 charge as an optimistic bound still leaves 137,040,896 bytes missing at the
-balanced 8,192-row cut. Keep the current split, bank and reserve while
-attributing the persistent allocations after the standard warmups. The
-warmup layout uses a bounded
-bump allocation inside the same expert cache. Its accounted bytes measure
+balanced 8,192-row cut.
+
+The current `--kv k8v4` option requires all KV cells in VRAM. At 262,144
+cells across 12 QSA layers, its pools need 2,566,914,048 payload bytes at
+816 bytes per cell. The measured route keeps 20,480 K8V8 cells per layer in
+VRAM and its pools need 259,522,560 payload bytes at 1,056 bytes per cell.
+Holding the other allocations fixed, the option therefore adds 2,307,391,488
+VRAM bytes. Applying that difference to the passing chat-only admission and
+keeping the 512 MiB reserve would leave an upper bound of 72,091 BF16 residual
+rows before charging other prefill workspace. A future hybrid streaming
+implementation with the same 20,480 resident cells would save 58,982,400
+VRAM payload bytes and 754,974,720 host payload bytes at full context.
+The VRAM saving alone falls short of the 137,040,896-byte deficit above.
+These pool calculations exclude maps, padding, scratch and runtime effects.
+[KV pool sizing](../src/core/layer.cpp#L521) · [CLI validation](../src/program/generate.cpp#L2311)
+
+Keep the current split, bank, KV format and reserve while attributing the
+persistent allocations after the standard warmups. The warmup layout uses a
+bounded bump allocation inside the same expert cache. Its accounted bytes measure
 layout occupancy within that allocation. The pinned binary already includes
 `STRATA_SYCL_DECODE_HANDOFF_MEMORY`. It samples after the drafter reset,
 after expert refill, after draft activation and after decode for batched
