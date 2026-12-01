@@ -4066,7 +4066,7 @@ live RESTORE checks before the separate prefill preservation check. Review
 this generation at the next failed gate or the adoption decision before
 building the empty-resident variant. The default route remains stock.
 
-The [same-build qualification controller](../bench/dflash2_resident_gate_grid_qualification.py)
+The [same-build qualification controller](https://github.com/yqYo1/Strata/blob/4034b06d6/bench/dflash2_resident_gate_grid_qualification.py)
 binds the successful diagnostic to the existing physical-context and live
 RESTORE fixtures. The host transfer and extent checks, 16 Arc DFlash2 tap
 cases and 113 Arc snapshot checks pass at `ea8c5c70b`. The standalone
@@ -4094,15 +4094,16 @@ paired geometric candidate-to-stock ratios are 0.973841 for follow-up decode,
 fails the agent preservation gate. Keep the stock route. The nominal 32K
 prompt reads 32,089 tokens in each process and remains a shorter diagnostic.
 The 96K diagnostic improvement, the full physical fill and both live RESTORE
-checks remain valid at their original scopes. Recover the exact comparison
-build for retirement before starting another native generation.
+checks remain valid at their original scopes. The original candidate source
+is preserved in the primary history at `3570b9d5b`.
 
 The retirement audit on pushed `3570b9d5b` recovered 1,327 original native
 files and the exact projected recipe, matched 1,476 compiler inputs and all
 12 targets, and compared the six closed process receipts with `4034b06d6`.
 The resolved comparison has no next binary or raw-output consumer. Keep the
-primary fallback and both compact root records. Retire the inventoried
-paths after checking that their hashes still agree:
+primary fallback and both compact root records. The inventoried paths below
+were hash-checked again, removed and verified absent. The six closed experiment
+controllers are recoverable from `4034b06d6`.
 
 | Root | Paths | Files | Bytes | Sorted inventory SHA-256 | Retained record SHA-256 |
 | --- | --- | ---: | ---: | --- | --- |
