@@ -860140,7 +860140,7 @@
         }
       }
     },
-    "stage": "running",
+    "stage": "closed",
     "active": false,
     "ownership_closed": true,
     "outcomes": {
@@ -860309,10 +860309,151 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "split-mode10": {
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "final_slot_consumed": true,
+        "windows": [
+          {
+            "mode": 10,
+            "maximum_rows": 81920,
+            "mixed_fp16_bytes": 419430400,
+            "copy_pieces": 576,
+            "copy_D2D_bytes": 96636764160
+          },
+          {
+            "mode": 10,
+            "maximum_rows": 81920,
+            "mixed_fp16_bytes": 419430400,
+            "copy_pieces": 576,
+            "copy_D2D_bytes": 96636764160
+          },
+          {
+            "mode": 10,
+            "maximum_rows": 65535,
+            "mixed_fp16_bytes": 335539200,
+            "copy_pieces": 384,
+            "copy_D2D_bytes": 64423526400
+          }
+        ],
+        "geometry": [
+          {
+            "start": 0,
+            "rows": 98304,
+            "gpu_rows": 98304,
+            "host_bytes": 0,
+            "chunks": 12
+          },
+          {
+            "start": 98304,
+            "rows": 98304,
+            "gpu_rows": 98304,
+            "host_bytes": 0,
+            "chunks": 12
+          },
+          {
+            "start": 196608,
+            "rows": 65535,
+            "gpu_rows": 65535,
+            "host_bytes": 0,
+            "chunks": 8
+          }
+        ],
+        "kv": [
+          {
+            "reloaded_pages": 405504,
+            "reused_pages": 1216512,
+            "mirror_D2H_calls": 576,
+            "mirror_D2H_bytes": 1245708288
+          },
+          {
+            "reloaded_pages": 1511424,
+            "reused_pages": 3649536,
+            "mirror_D2H_calls": 576,
+            "mirror_D2H_bytes": 1245708288
+          },
+          {
+            "reloaded_pages": 1794048,
+            "reused_pages": 3612672,
+            "mirror_D2H_calls": 480,
+            "mirror_D2H_bytes": 830459520
+          }
+        ],
+        "tap": {
+          "first": 260097,
+          "rows": 2046,
+          "width": 2560,
+          "vram_bytes": 845776220,
+          "layer_digests": {
+            "5": "e4682c9b67241ba9",
+            "15": "d4a4b62455dd699f",
+            "25": "00b347c83ab688d8",
+            "35": "f7ce68ef9fc6635a",
+            "45": "675a63dab9b89fdc"
+          }
+        },
+        "bridge": {
+          "geometry": true,
+          "kv": true,
+          "tap": true
+        },
+        "logits_sha256": "0417766c45110e2b7039c33d93df6d38dea52d0ce4b97654c0de66e7ac865b62",
+        "contrasts": {
+          "ordinary-mode2/split-mode2": {
+            "centered_rmse": 0.0,
+            "max_abs": 0.0,
+            "top1": [
+              248046,
+              248046
+            ],
+            "left_top1_rank_in_right": 1,
+            "right_top1_rank_in_left": 1,
+            "top16_overlap": 16,
+            "softmax_total_variation": 0.0
+          },
+          "split-mode2/split-mode10": {
+            "centered_rmse": 0.4563606647008497,
+            "max_abs": 2.6057246923446655,
+            "top1": [
+              248046,
+              248046
+            ],
+            "left_top1_rank_in_right": 1,
+            "right_top1_rank_in_left": 1,
+            "top16_overlap": 12,
+            "softmax_total_variation": 0.2837607982042894
+          },
+          "ordinary-mode2/split-mode10": {
+            "centered_rmse": 0.4563606647008497,
+            "max_abs": 2.6057246923446655,
+            "top1": [
+              248046,
+              248046
+            ],
+            "left_top1_rank_in_right": 1,
+            "right_top1_rank_in_left": 1,
+            "top16_overlap": 12,
+            "softmax_total_variation": 0.2837607982042894
+          }
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "speed_eligible": false
   }
 }
