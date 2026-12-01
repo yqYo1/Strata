@@ -882467,13 +882467,19 @@
     "two_pass_result_sha256": "fb6525db76f128cc8f0dca8e0bcbf6f8af9e914e9376375f92f12cefffcd6b24",
     "measured_parent_sha256": "402ced40b337be3737bc861e1c48ac19ace28854896242f1682a32d453558127",
     "warmup_result_sha256": "9f22d4a5003254590b835775895abbbf052a018475ac037eb0c010a770c16c8c",
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Full rebuild of the measured two-pass image with the bounded device footprint observer.",
     "retention": "Temporary third generation for the fixture and same-work warmup observation. Keep both qualified phase references and retire this observer on attribution closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-native-v1/build/CMakeCache.txt": "af49f0dd879067da604a132ef881e47e13b0b4286f48a7d340ab340a97f3a9d3",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-native-v1/build/build.ninja": "388746e238b7fb261f401d82aee731979fd174efab387c1c5953f71ed60c661d",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-native-v1/build/compile_commands.json": "3e6bcc9b62857e17d54c82e505e4925eb6a9bdf8aceae0f2ae565f9b6ad88bc2",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-native-v1/build/CMakeFiles/rules.ninja": "14eef2e1b43ec35a231ff948037b24bf908f84e62d9b7cdb1ee7ea31c81133b1"
+    },
     "controller_sources": {
       "files": 542,
       "sha256": "2ae3c34701fdea3043cbfce3a4261da1988f48b9797a8e5c3d78a525591106ba"
