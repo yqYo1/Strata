@@ -53,10 +53,14 @@ def inputs(container, revision):
             and original['stage'] == 'built' and original['passed']
             and original['ownership_closed'] and not original['active'],
             'require the original sealed descriptor collector')
-    plan, generated = metadata.inputs(container, original['plan']['source_commit'])
-    require(plan == original['plan']
-            and all((metadata.ROOT / name).read_bytes() == value for name, value in generated.items())
-            and all(metadata.digest(item['path']) == item['sha256'] for item in original['artifacts'].values()),
+    plan = dict(original['plan'])
+    generated = {name: (metadata.ROOT / name).read_bytes() for name in plan['generated']}
+    require({name: tool.sha(data) for name, data in generated.items()} == plan['generated']
+            and all(tool.sha(admission.blob(metadata.P, plan['source_commit'], name)) == digest
+                    for name, digest in plan['source_inputs'].items())
+            and admission.verify_tools(container) == plan['original_collector']
+            and all(metadata.digest(item['path']) == item['sha256']
+                    for item in (*original['artifacts'].values(), plan['callback_preimage'], plan['original_inputs'])),
             'original collector sources or artifacts changed')
     generated['tracing.gen'] = module_only(generated['tracing.gen'])
     old, new = str(metadata.ROOT), str(ROOT)
@@ -71,6 +75,19 @@ def inputs(container, revision):
     require(plan['command'][-1] == new + '/libunitrace_tool.so'
             and plan['environment']['TMPDIR'] == new + '/tmp', 'unexpected collector recipe relocation')
     return plan, generated
+
+
+def built(container):
+    row = container[KEY]
+    require(row == json.loads((ROOT / 'record.json').read_bytes())
+            and row['stage'] == 'built' and row['passed'] and row['ownership_closed'] and not row['active'],
+            'complete and commit the filtered collector build')
+    plan, generated = inputs(container, row['plan']['source_commit'])
+    require(plan == row['plan']
+            and all((ROOT / name).read_bytes() == data for name, data in generated.items())
+            and all(metadata.digest(item['path']) == item['sha256'] and Path(item['path']).stat().st_size == item['bytes']
+                    for item in row['artifacts'].values()), 'filtered collector recipe or artifacts changed')
+    return row
 
 
 def prepare(ctx, container):
