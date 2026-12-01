@@ -189,6 +189,8 @@ def experiment():
             nonlocal request_start
             if stage == 'begin':
                 legacy.check_pending_wire(root, request, legacy.WIRES[request])
+                if request == 0 and hasattr(ctx, 'before_timing'):
+                    ctx.before_timing(outcome, row, plan)
                 request_start = native_log.stat().st_size
                 outcome['request_bodies_checked_before_submit'] = request + 1
             else:
