@@ -12126,9 +12126,22 @@ for two-pass copies and 256.709 s (989.132 tok/s) for two-pass direct.
 Two passes save 8.863/8.901 s in the forward/reverse blocks. The direct
 writer saves a further 1.385/1.221 s at identical expert and KV work.
 The last request in the reverse writer pair, outside the overlapping host
-check, improves by 1.153 s. Both paired component screens pass. The two direct processes
-need 2.702 and 2.878 s less to reach 1,000 tok/s on this input; the
+check, improves by 1.153 s. Both paired component screens pass. The two
+direct processes need 2.702 and 2.878 s less to reach 1,000 tok/s on this input; the
 adoption gates remain open. [Closed timing result](https://github.com/yqYo1/Strata/commit/02e8da4fc)
+
+Retire the closed mode-16 comparison build and raw timing captures. Git
+recovers all 1,327 source files and the original recipe. The audit matched
+1,475 compiler inputs, 139 object inputs and the final executable and
+fixtures. Preserve the primary `968e71988` executable as the validated
+fallback. Keep the two `record.json` receipts. The KV build constructor
+reads the parent's receipt to check the source projection, and its clean
+comparison uses `1` on the new executable as the reference arm.
+
+| Root and selected descendants | Inventory entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-prefill-mode16-two-pass-native-v1/{build,cache,owned,source,tmp,ownership.json}` | 2093 | 223762512 | `751e3cd644864aee9958fecaee037fd4fad3951b13fef0b2ecac835abb4256e8` |
+| `dflash2-prefill-mode16-speed-v1/{0,1,2,3,4,5,host}` | 839 | 75363539 | `43f8a2cc0e5d9a0883f4c1fcad8a6499090fb0022cfb33c356565d26c9e2db1e` |
 
 Exercise the two-pass handoff with a sustained-generation input that
 actually reaches both mode-16 passes. At a fresh start, with one final
