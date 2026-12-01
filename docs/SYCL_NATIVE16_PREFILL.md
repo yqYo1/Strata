@@ -12119,6 +12119,17 @@ process's first subsequent request was active. Keep that request in its
 original result and flag possible host contention when interpreting the
 reverse block. The check made no change to the running build or inputs.
 
+All six processes close normally with matching final assets and no fresh
+Xe faults. Subsequent-request prompt medians on the same build are
+266.894 s (951.386 tok/s) for three-pass copies, 258.012 s (984.137 tok/s)
+for two-pass copies and 256.709 s (989.132 tok/s) for two-pass direct.
+Two passes save 8.863/8.901 s in the forward/reverse blocks. The direct
+writer saves a further 1.385/1.221 s at identical expert and KV work.
+The last request in the reverse writer pair, outside the overlapping host
+check, improves by 1.153 s. Both paired component screens pass. The two direct processes
+need 2.702 and 2.878 s less to reach 1,000 tok/s on this input; the
+adoption gates remain open. [Closed timing result](https://github.com/yqYo1/Strata/commit/02e8da4fc)
+
 Exercise the two-pass handoff with a sustained-generation input that
 actually reaches both mode-16 passes. At a fresh start, with one final
 verifier token, the second pass of `r` rows has `(r - 65536) * 10240`
