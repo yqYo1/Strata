@@ -2525,6 +2525,29 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   takes 433.195 s ordinary and 313.073 s split. Keep this pair separate
   from the clean timing decision.
 
+  The first request moves 131,038 fewer BF16 rows between layers through
+  host storage. Over 47 boundaries this removes 126,131,937,280 requested
+  bytes in each direction. The ordinary full bank submits the model's
+  50,292,326,400 bytes once from a repacked RAM slab. The three staged banks
+  add 93,104,844,800 H2D bytes relative to that volume. QSA reloads add
+  2,802,843,648 H2D bytes at 4,224 bytes per K8V8 page, and the MoE activation
+  source counter adds 251,592,960 H2D bytes. KV mirrors request the same
+  3,217,648,896 D2H bytes in either case. That accounts for
+  188,727,992,320 to 158,755,336,448 H2D bytes and 129,349,586,176 to
+  3,217,648,896 D2H bytes across these tracked categories. Split increases
+  the separately reported attention-store D2D requests by 128,815,595,520
+  bytes. It also changes dense activations from 48 to 144. Model copies
+  outside these counters and physical bus, GPU and DRAM traffic remain
+  unmeasured. The net H2D reduction is equivalent to 4.76 seconds of
+  serial bulk copies at the separate 6.291 GB/s calibration. This
+  conversion cannot attribute the 120.122-second elapsed gap.
+
+  The ordinary engine's RAM slab repacks 50,292,326,400 payload bytes
+  before the same device fills. The same immutable source already
+  supplies the split arm without that host copy. The separately scoped
+  [full-bank source candidate](https://github.com/yqYo1/Strata/commit/59301d4fa)
+  keeps the ordinary schedule, residency and copy sizes for its comparison.
+
   The two arms generate the same first output on the long prompt. The
   unrelated short conversation has identical checked state and output.
   The split differs in the GDN, tail, pooled and KV state digests and all
