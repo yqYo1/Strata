@@ -12453,6 +12453,13 @@ matching shift identifies the client's reported residency change. Use a
 separate trace to attribute an allocation inside the client.
 [Linux DRM usage statistics](https://docs.kernel.org/gpu/drm-usage-stats.html#memory)
 
+The [warmup-memory controller](../bench/dflash2_prefill_mode16_warmup_memory.py)
+uses the official warmup requests and pauses before dispatch and after the
+response. Its first startup observation at `dc53ce2d1` failed when the
+fdinfo reader received a sysfs path as the PCI identity. The owned session
+emptied before the first warmup, with no fresh Xe fault. The corrected
+comparison extracts and validates the PCI address before launching.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593

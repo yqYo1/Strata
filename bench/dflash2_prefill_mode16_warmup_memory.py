@@ -17,7 +17,7 @@ bank, basis, require = speed.bank, speed.basis, speed.require
 clock, sweep = speed.control.clock, speed.sweep
 comparison = basis.comparison
 build, shared = comparison.build, comparison.shared
-KEY = 'dflash2_prefill_mode16_warmup_memory_v1'
+KEY = 'dflash2_prefill_mode16_warmup_memory_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 WORKLOAD_ID = 'dflash2_prefill_mode16_continuation_v1'
@@ -45,7 +45,11 @@ def baseline():
     require(result['complete'] and result['ownership_closed'] and not result['active']
             and result['binary'] == proof['binary'] and result['native_build_sha256'] == proof['native_build_sha256']
             and result['decision']['prefill_screen_passed'], 'close the exact input-reader speed cohort first')
-    return dict(proof, warmup_speed_reference=bank.signature(result))
+    rejected = basis.validation.committed(bank.RESULT, ('dflash2_prefill_mode16_warmup_memory_v1',))
+    require(rejected['stage'] == 'failed' and not rejected['active'] and rejected['binary'] == proof['binary']
+            and len(rejected['processes']) == 1 and not rejected['processes'][0]['snapshots'],
+            'preserve the initial observer rejection before opening the corrected comparison')
+    return dict(proof, warmup_speed_reference=bank.signature(result), rejected_observer=bank.signature(rejected))
 
 
 def command(plan):
@@ -121,6 +125,7 @@ def run(ctx, index):
             'fresh stage after committed successful arms only')
     plan = row['plans'][index]
     root, env = Path(plan['root']), ctx.environment(row, plan)
+    pci = client_resources.canonical_pci(Path(row['driver']['pci']).name)
     require(not (root / 'execution.json').exists(), 'inspect the prior attempt')
     cursor = next(line.removeprefix('-- cursor: ') for line in subprocess.check_output(
         ['journalctl', '-k', '-b', '-n', '0', '--show-cursor', '--no-pager'],
@@ -139,7 +144,7 @@ def run(ctx, index):
         ready, = re.findall(r'^strata serve: (\d+) MiB of VRAM free with everything loaded$',
                             native_log.read_text(), re.M)
         outcome['ready_free_mib'] = int(ready)
-        outcome['snapshots'].append(client_snapshot(target, row['driver']['pci']))
+        outcome['snapshots'].append(client_snapshot(target, pci))
         persist()
         io.send(b'continue\n')
         for phase, request, read, generated, body in requests:
@@ -152,7 +157,7 @@ def run(ctx, index):
             gate(io, 'end', phase, request)
             text = comparison.read_request_log(native_log, offset, True).decode()
             outcome['native_requests'].append(request_memory(text, read, generated))
-            sample = client_snapshot(target, row['driver']['pci'])
+            sample = client_snapshot(target, pci)
             require(sample['client_id'] == outcome['snapshots'][0]['client_id'], 'Xe client changed during warmup')
             outcome['snapshots'].append(sample)
             persist()
@@ -170,7 +175,8 @@ def run(ctx, index):
     owner = build.supervision.Owner(root / 'owned', persist)
     try:
         entry, _, _ = owner.run('bench', plan['command'], env, bank.P, interaction=interact, **LIMITS)
-        require(build.supervision.closed(entry) and entry['exit_code'] == 0, 'official warmup benchmark failed')
+        require(build.supervision.closed(entry) and entry['exit_code'] == 0,
+                entry.get('error', 'official warmup benchmark failed'))
         result_path, = (root / 'bench').glob('*/results.json')
         result = bank.previous.read(result_path)
         require(result['complete'] and result['params']['mode'] == 'warmup-only' and not result['qualified']
