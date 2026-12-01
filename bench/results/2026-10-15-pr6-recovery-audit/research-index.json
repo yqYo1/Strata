@@ -43490,9 +43490,9 @@
   "zen3-vermeer-physical-dram-counter-scope-20261201": {
     "finding": "The cited Zen 3 event catalog covers package-scoped 64-byte data-bearing requests. It does not establish physical DRAM bytes for Family 19h Model 21h. The pinned local PMU list contains neither amd_df nor amd_umc.",
     "correction": "The catalog controller descriptions conflict with their names. AMD uProf exclusion is a tooling limit. Keep Vermeer counter semantics and local runtime exposure open.",
-    "consumer": "Use the matched fixed-work worker sweep and compute/streaming controls already identified by the prior report to measure contention. Keep actual DRAM bytes unknown.",
+    "consumer": "Use the closed physical-core fixed-work sweep at cd60b5041 and the contention replay at 363171cc1 as component references. Next qualify the separate five/seven/ten-worker SMT fixture before changing live DFlash2 affinity. Keep actual DRAM bytes unknown.",
     "schedulable_now": true,
-    "prerequisite": "The previous index records fixed real expert work, output-token budgets and a streaming control. Match worker count, affinity and work across conditions.",
+    "prerequisite": "The SMT fixture at 264bebfda uses the retained b28a9372b capture and one reserved physical caller core. Verify the original descriptor and weight slices, pressure and affinity first. The live comparison needs a repeated fixed-work gain and a production affinity audit.",
     "stage": "reviewed",
     "classification": "decision_support",
     "source_revision": "406de5b55252848ef33c339e1439d36bda64f5f4",
