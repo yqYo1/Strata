@@ -10,28 +10,52 @@ import dflash2_prefill_qsa_overlay as overlay
 import dflash2_primary_restore as primary
 import dflash2_tap_payloads as taps
 import prefill_terminal_server as terminal
+from check_dflash2_model import request_ids
 
 bank, basis, require = overlay.bank, overlay.basis, overlay.require
 restore, speed = terminal.restore, overlay.speed
 KV, one = primary.physical.kv, speed.workspace.one
 CAPACITY, CUT, CHECKPOINT, TURN = taps.CAPACITY, 131072, 253918, 4095
-KEY = 'dflash2_prefill_mode16_server_context_v1'
+PREVIOUS_KEY = 'dflash2_prefill_mode16_server_context_v1'
+KEY = 'dflash2_prefill_mode16_server_context_v2'
+SHORT_REFERENCE = '63c0c6353737c2fb4dc5ade7b1d6aa68da59531d'
+RESET_READ, RESET_OUTPUT = 82, 16
 ROOT = bank.B / KEY.replace('_', '-')
 ORDER = ('ordinary', 'fresh', 'parked', 'stop')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 PASS_BEGIN = re.compile(r'^strata prefill two-pass begin: start=(\d+) rows=(\d+)$', re.M)
 
 
-def requests(arm):
+def reset_prompt():
+    previous = basis.validation.committed(bank.RESULT, (PREVIOUS_KEY,))
+    failure = previous['outcomes']['ordinary']
+    require(previous['stage'] == 'failed' and not previous['active']
+            and not failure['passed'] and failure['native_exit_code'] == -15
+            and failure['fresh_faults'] == [], 'preserve the first control rejection')
+    reference = bank.previous.historic(SHORT_REFERENCE, 'dflash2_primary_tap_payload_v2')
+    require(overlay.reference.closed(reference, 'closed'), 'recover the closed DFlash2 short control')
+    target = basis.validation.committed(bank.RESULT, (overlay.VALIDATED_OVERLAY_KEY,))
+    prompt = request_ids(Path(target['configuration']['tokenizer']))
+    recorded = reference['plan']['cases']['smoke']['wire'][0]
+    measured = reference['outcomes']['smoke']['requests'][0]
+    require(recorded == dict(read=RESET_READ, output=32, sha256=prompt['wire_sha256'])
+            and measured['accepted'] > RESET_OUTPUT and measured['generated'] == 32
+            and measured['prompt'] == len(prompt['ids']) == RESET_READ
+            and prompt['ids'][0] != 0 and TURN not in prompt['ids'],
+            'recover the same proved speculative prompt without a checkpoint marker')
+    return prompt['ids']
+
+
+def requests(arm, short):
     def gen(label, ids, count, reuse=0):
         return label, restore.protocol.wire(ids, count), (len(ids), count, reuse)
 
     full = [i % TURN for i in range(CAPACITY)]
     full[CHECKPOINT] = full[-1] = TURN
     wire = b'CONSUME_FULL ' + ','.join(map(str, full)).encode() + b'\n'
-    retry = gen('retry', full[:33], 16)
-    reset_a = gen('a', list(range(512, 545)), 16)
-    reset_b = gen('b', list(range(768, 801)), 16)
+    retry = gen('retry', short, RESET_OUTPUT)
+    reset_a = gen('a', short, RESET_OUTPUT)
+    reset_b = gen('b', short, RESET_OUTPUT)
     if arm == 'ordinary':
         yield 'ordinary-zero', restore.protocol.wire([2, 17], 0), 'ERR bad request: max_new'
         yield 'ordinary-terminal', wire, (
@@ -43,7 +67,7 @@ def requests(arm):
         yield retry
         return
     if arm == 'stop':
-        ids = full[:CHECKPOINT + 1]
+        ids = short + full[len(short):CHECKPOINT + 1]
         yield 'cancel', restore.protocol.wire(ids, 1), (len(ids), 0, 0)
         yield retry
         return
@@ -178,10 +202,10 @@ def full_request(frame, arm, response):
     return result
 
 
-def exchange(native_exchange, io, arm, frozen, vocab):
+def exchange(native_exchange, io, arm, frozen, vocab, short):
     if arm != 'stop':
         return native_exchange(io, arm, frozen, vocab)
-    cancel, retry = requests(arm)
+    cancel, retry = requests(arm, short)
     terminal.ready(io)
     terminal.send_checked(io, cancel, frozen[0])
     prompt = cancel[2][0]
@@ -201,7 +225,7 @@ def exchange(native_exchange, io, arm, frozen, vocab):
 def stop_receipt(log):
     first, retry = list(taps.REQUEST.finditer(log))
     require(tuple(map(int, first.groups())) == (CHECKPOINT + 1, 0)
-            and tuple(map(int, retry.groups())) == (33, 0), 'STOP or retry request extent differs')
+            and tuple(map(int, retry.groups())) == (RESET_READ, 0), 'STOP or retry request extent differs')
     aborted = log[first.start():retry.start()]
     lead = one(aborted, 'strata prefill two-pass: ')
     require(lead == dict(active='1', start='0', first=str(CUT), second=str(CHECKPOINT - CUT)),
@@ -253,10 +277,11 @@ def inspect(log, arm, responses, previous, pid, probe):
             res['snapshot'] = snap
         else:
             require('strata cache loan: phase=masked' not in frame
-                    and 'strata prefill policy: requested=throughput route=cache-window tokens=32 chunk=8192' in frame,
+                    and (f'strata prefill policy: requested=throughput route=cache-window '
+                         f'tokens={RESET_READ - 1} chunk=8192') in frame,
                     'short reset did not use the decode layout')
             if label == 'retry':
-                tap = taps.read_fresh_tap_payloads(frame, (33,))[0]
+                tap = taps.read_fresh_tap_payloads(frame, (RESET_READ,))[0]
                 tap['layer_digests'] = {str(layer): digest for layer, digest in tap['layer_digests'].items()}
                 res['tap'] = tap
             if arm != 'ordinary':
@@ -273,15 +298,17 @@ def runtime():
 
 
 def experiment():
+    short = reset_prompt()
     ctx = basis.core.source.device.load_module('mode16_terminal_server', terminal.__file__)
     ctx.KEY, ctx.ROOT, ctx.ORDER = KEY, ROOT, ORDER
     ctx.RUNTIME_FIELDS = (*terminal.RUNTIME_FIELDS, 'validated_dflash2_args', 'dflash2_assets',
                           'python_selected')
-    ctx.SCRIPTS = [THIS, overlay.THIS, primary.THIS, speed.THIS, *terminal.SCRIPTS, 'bench/sycl', 'data/expert-profile.bin']
-    ctx.requests, ctx.command, ctx.environment = requests, command, environment
+    ctx.SCRIPTS = [THIS, overlay.THIS, primary.THIS, speed.THIS, *terminal.SCRIPTS, 'bench/sycl',
+                   'data/expert-profile.bin', 'tools/strata_tokenizer.py']
+    ctx.requests, ctx.command, ctx.environment = lambda arm: requests(arm, short), command, environment
     ctx.inspect, ctx.runtime = inspect, runtime
     native_exchange = ctx.exchange
-    ctx.exchange = lambda io, arm, frozen, vocab: exchange(native_exchange, io, arm, frozen, vocab)
+    ctx.exchange = lambda io, arm, frozen, vocab: exchange(native_exchange, io, arm, frozen, vocab, short)
     return ctx
 
 

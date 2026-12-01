@@ -12012,8 +12012,25 @@ full image while recovering the earlier checkpoint and running the short
 decode again. The STOP process uses ordinary GEN, requests cancellation at
 the publication of row 131072, and requires exactly one drained pass and
 the original decode cache loan returned. It resubmits the first 33 input
-tokens from zero and compares the result, state and tap digests with the
-same short request in the independent ordinary process.
+tokens from zero in the V1 plan.
+
+The [V1 ordinary control](https://github.com/yqYo1/Strata/commit/1b087198a)
+passes the three request admission checks, then ends the first 33-token
+control after two outputs with zero drafts. The peer rejects the missing
+speculative work and closes the native session through owned cleanup.
+The direct child is reaped and no session members or fresh Xe faults remain.
+Keep that failed outcome.
+
+V2 uses the same 82-token thinking prompt for all short controls and
+requires actual speculative work under the original 16-output cap.
+The [prior short result](https://github.com/yqYo1/Strata/commit/63c0c6353)
+accepts all 23 drafts in 32 outputs. Recover its exact tokenization and
+historical wire hash before changing the output cap. This prompt shares no
+initial token with the full-context body and contains no checkpoint marker.
+The STOP input starts with its same 82 tokens. The retry then checks zero
+reuse, decode output, target state and DFlash2 tap digests against the
+ordinary process. The full and parked bodies, allocation checks and
+native build remain the ones pinned for V1.
 
 The overlay controller's `build-two-prepare`, `build-two-configure` and
 `build-two-compile` stages recover the retained mode-16 recipe and require
