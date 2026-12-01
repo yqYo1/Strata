@@ -569,6 +569,33 @@ class BenchmarkTest(unittest.TestCase):
                     self.assertEqual(phases, ['warm-up/chat', 'warm-up/prompt'])
                     calibrate.assert_called_once()
 
+    def test_warmup_only_gates_every_request_without_entering_generation(self):
+        with patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit):
+            bench.parse_arguments(['--warmup-only'])
+        args = bench.parse_arguments(['--long-generation-only', '--warmup-only', '--profile-request-gates'])
+        self.assertEqual(args.mode, 'warmup-only')
+        for case, requests in (
+            (lg.NEAR_CAPACITY_INPUT_CASE, [('warm-up/chat', None)]),
+            (lg.SPLIT_INPUT_CASE, [('warm-up/chat', None), ('calibration', 200),
+                                  ('calibration', 800), ('warm-up/prompt', None)]),
+        ):
+            with self.subTest(case=case):
+                events = []
+                def reply(*args, **kwargs):
+                    events.append(('http-complete',))
+                    return response(generated=24)
+                suite = bench.Suite('http://localhost', '', 262144, 1, True, log=lambda _: None,
+                    want_long_generation=True, long_generation_only=True, generation_input_case=case,
+                    warmup_only=True, request_gate=lambda *event: events.append(event))
+                with patch.object(bench, 'chat', side_effect=reply), patch.object(suite, 'run_long_generation') as long_run:
+                    out = suite.run()
+                long_run.assert_not_called()
+                self.assertNotIn('long_generation', out)
+                expected = []
+                for phase, run in requests:
+                    expected.extend([('begin', phase, run), ('http-complete',), ('end', phase, run)])
+                self.assertEqual(events, expected)
+
     def test_different_output_budgets_cannot_be_compared(self):
         metric={'median':10,'min':10,'max':10,'n':3}
         result={'machine':{},'complete':True,'comparison_identity':{

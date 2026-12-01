@@ -505,7 +505,7 @@ class Suite:
                  generation_max_tokens=long_generation.MAX_OUTPUT_TOKENS, characterize_prefill=False,
                  prefill_exact_tokens=None, generation_input_case=long_generation.STANDARD_INPUT_CASE,
                  short_prefill_diagnostic=False, generation_sampling="greedy", generation_seed=None,
-                 prefill_corpus=None, prefill_repeat_body=False):
+                 prefill_corpus=None, prefill_repeat_body=False, warmup_only=False):
         self.base, self.key, self.ctx, self.runs, self.think, self.log = base, key, ctx, runs, think, log
         self.prefill_only, self.prefill_tokens = prefill_only, prefill_tokens
         self.prefill_exact_tokens = prefill_exact_tokens
@@ -549,6 +549,9 @@ class Suite:
         self.quick = quick
         self.want_long_generation = want_long_generation
         self.long_generation_only = long_generation_only
+        if warmup_only and not long_generation_only:
+            raise ValueError('warmup-only requires long-generation-only')
+        self.warmup_only = warmup_only
         if generation_workload is not None and (generation_workload not in long_generation.WORKLOADS or
                                                not long_generation_only or prefill_only):
             raise ValueError("a long-generation workload selection requires --long-generation-only")
@@ -576,7 +579,7 @@ class Suite:
         self.generation_input_case = generation_input_case
         self.frozen_generation_inputs = {}
         self.journal = journal
-        self.fail_fast_engine_error = (fail_fast_engine_error or prefill_only or
+        self.fail_fast_engine_error = (fail_fast_engine_error or prefill_only or warmup_only or
                                        generation_input_case in long_generation.COUNTED_INPUTS)
         self.workload_id = validate_workload_id(workload_id) if workload_id is not None else None
         self.nonce = self.workload_id if self.workload_id is not None else str(int(time.time()))
@@ -588,7 +591,7 @@ class Suite:
         if self.fail_fast_engine_error and self.out.get("terminal_failure"):
             raise EngineRequestError(self.out["terminal_failure"]["error"])
         request_index = None
-        gated = self.request_gate is not None and (phase == 'prefill-only' or
+        gated = self.request_gate is not None and (self.warmup_only or phase == 'prefill-only' or
             phase.startswith(('prefill-scaling/', 'long-generation/')))
         gate_begun = False
         if payload is not None:
@@ -1165,6 +1168,8 @@ class Suite:
         if self.prefill_only:
             return self.run_prefill_only()
         self.warm_up()
+        if self.warmup_only:
+            return self.out
         if self.long_generation_only:
             self.run_long_generation()
             return self.out
@@ -1726,6 +1731,8 @@ def parse_arguments(argv=None):
     ap.add_argument("--long", action="store_true", help="also a prompt of about 32,768 tokens")
     ap.add_argument("--long-generation", action="store_true", help="also two 32K-input, >=1K-output MTP workloads (thinking on, up to 16K output)")
     ap.add_argument("--long-generation-only", action="store_true", help="run only the new long-generation workloads and warm-up")
+    ap.add_argument('--warmup-only', action='store_true',
+                    help='run only the selected long-generation warmup history (requires --long-generation-only)')
     ap.add_argument("--long-generation-speed-only", action="store_true", help="allow valid zero-draft throughput baselines; keep agreement eligibility separate (requires --long-generation-only)")
     ap.add_argument("--long-generation-workload", choices=tuple(long_generation.WORKLOADS),
                     help="select one diagnostic workload with --long-generation-only; does not qualify the MTP pair")
@@ -1752,7 +1759,7 @@ def parse_arguments(argv=None):
     ap.add_argument('--prefill-short-diagnostic',action='store_true',
                     help='allow exact1024..32767 inputs for length diagnostics;does not qualify long-input speed')
     ap.add_argument('--profile-request-gates',action='store_true',
-                    help='diagnostic only: wait for owner acknowledgement around prefill-only or long-generation-only requests')
+                    help='diagnostic only: wait for owner acknowledgement around prefill, generation or warmup-only requests')
     ap.add_argument('--profile-startup-gate',action='store_true',
                     help='diagnostic only: admit the initialized model before any warmup;requires --profile-request-gates')
     ap.add_argument("--think", action="store_true", help="leave thinking on (the default suite turns it off)")
@@ -1784,6 +1791,10 @@ def parse_arguments(argv=None):
             ap.error('--prefill-scaling selects its own lengths; do not combine with --prefill-only/--prefill-tokens')
         a.prefill_only = True
     a.mode = 'prefill-scaling' if a.prefill_scaling else 'prefill-only' if a.prefill_only else 'suite'
+    if a.warmup_only:
+        if not a.long_generation_only:
+            ap.error('--warmup-only requires --long-generation-only')
+        a.mode = 'warmup-only'
     if a.long_generation_workload and not a.long_generation_only:
         ap.error("--long-generation-workload requires --long-generation-only")
     if a.long_generation_speed_only and not a.long_generation_only:
@@ -1905,7 +1916,7 @@ def main(argv=None) -> int:
                       generation_input_case=a.long_generation_input_case,
                       characterize_prefill=a.prefill_scaling, prefill_exact_tokens=a.prefill_exact_tokens,
                       short_prefill_diagnostic=a.prefill_short_diagnostic, prefill_corpus=corpus,
-                      prefill_repeat_body=a.prefill_repeat_body,
+                      prefill_repeat_body=a.prefill_repeat_body, warmup_only=a.warmup_only,
                       request_gate=profile_request_gate if a.profile_request_gates else None)
         journal.append("identity", "suite", source=client_fingerprint(), **suite.generation_case_metadata(),
                        **suite.generation_sampling_metadata(),
@@ -1920,7 +1931,8 @@ def main(argv=None) -> int:
         slots = pre.get("parallel_slots") or 1
         if a.clients and a.clients > slots:
             say(f"Note: the server runs {slots} request(s) at a time (--batch), so {a.clients} clients will partly wait their turn.")
-        say("Running prefill-only diagnostic ..." if a.prefill_only else "Running the suite (long generation may take much longer than the standard suite) ..."
+        say("Running warmup-only diagnostic ..." if a.warmup_only else
+            "Running prefill-only diagnostic ..." if a.prefill_only else "Running the suite (long generation may take much longer than the standard suite) ..."
             if suite.want_long_generation else "Running the suite (about 3-10 minutes) ...")
         try:
             terminal_error = None
@@ -1951,6 +1963,7 @@ def main(argv=None) -> int:
                                                     '--prefill-scaling' if a.prefill_scaling else f"--prefill-exact-tokens {a.prefill_exact_tokens}" if a.prefill_exact_tokens is not None else f"--prefill-only --prefill-tokens {a.prefill_tokens}" if a.prefill_only else "",
                                                     '--prefill-short-diagnostic' if a.prefill_short_diagnostic else '',
                                                     '--prefill-repeat-body' if a.prefill_repeat_body else '',
+                                                    '--warmup-only' if a.warmup_only else '',
                                                     f"--workload-id {a.workload_id}" if a.workload_id is not None else "",
                                                     "--fail-fast-engine-error" if a.fail_fast_engine_error else "", f"--runs {a.runs}" if a.runs != 3 else "",
                                                     "--long-generation-only" if a.long_generation_only else
@@ -1970,7 +1983,7 @@ def main(argv=None) -> int:
                    "complete": terminal_error is None}
             if startup_health_monotonic_ns is not None:
                 res["startup_health_monotonic_ns"] = startup_health_monotonic_ns
-            if a.prefill_only:
+            if a.prefill_only or a.warmup_only:
                 res["qualified"]=False
             if terminal_error is not None:
                 res.update(terminal="failed", qualified=False, terminal_failure=out["terminal_failure"])

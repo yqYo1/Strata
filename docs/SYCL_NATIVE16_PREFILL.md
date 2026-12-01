@@ -12407,12 +12407,13 @@ These pool calculations exclude maps, padding, scratch and runtime effects.
 Keep the current split, bank, KV format and reserve while attributing the
 persistent allocations after the standard warmups. The warmup layout uses a
 bounded bump allocation inside the same expert cache. Its accounted bytes measure
-layout occupancy within that allocation. The pinned binary already includes
-`STRATA_SYCL_DECODE_HANDOFF_MEMORY`. It samples after the drafter reset,
-after expert refill, after draft activation and after decode for batched
-requests. Combine those boundaries with the existing head-detach and
-admission receipts on the two warmup histories. Attribute any remainder
-before changing allocation lifetimes. [Scratch relayout source](../src/prefill/prefill.cpp#L1757)
+layout occupancy within that allocation. The projected native source used for
+the 253,919-token comparison predates the tracked generator's
+`STRATA_SYCL_DECODE_HANDOFF_MEMORY` observer. Use its existing startup and
+verifier capture observations alongside the read-only client snapshots.
+Measuring reset, refill and activation boundaries needs a separately qualified
+build. Attribute the persistent allocation before changing its lifetime.
+[Scratch relayout source](../src/prefill/prefill.cpp#L1757)
 
 First reproduce the 632,532,992-byte free-memory difference without a long
 request. Use matched independent processes on the same native image in
@@ -12440,9 +12441,9 @@ The three extra inputs exceed the pinned short-read limit of 128. On this
 build `df2_begin_prompt` resets the drafter before prefill, and activation
 loads it again. Every eager activation in the two histories reports the
 same 845,776,220 drafter bytes. Those bytes alone cannot account for the
-different reported free memory. The existing `before-prefill` sample is
-after the reset and tap preparation. Use it with the request-end samples
-to distinguish persisted residency from transient reload work.
+different reported free memory. The tracked generator's `before-prefill`
+sample comes after reset and tap preparation. If the observed request-end
+residency needs finer attribution, qualify that boundary on a separate build.
 
 The Xe driver on this host exported the total, shared and resident VRAM
 counters for the owned parked-copy process at PCI `0000:05:00.0`. At each
