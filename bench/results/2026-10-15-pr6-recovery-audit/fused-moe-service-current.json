@@ -880738,9 +880738,9 @@
     "resident_input_context_sha256": "10523436dbd1cacbc74f10de2333130c0c7bac29f0a03087bf58a4b8b1933552",
     "aligned_control_sha256": "02e03933f5dbf6e665039745cfade744ae9c27577dc9e604c92233e85ff9a51f",
     "warmup_speed_reference": "d78092481a55bc204c4700a384fa468bb74a00ac063e58e39ce293c9325465b7",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "77721f526292656ad505f08f1f0bf5b3c712915f",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -880956,6 +880956,16 @@
       "scope": "Same retained image, aligned KV and copy input. Run only official warmups. Snapshot the owned Xe client at readiness and after each finished request. Record the existing native free-memory observations separately. Diagnose residency without speed eligibility.",
       "stop": "Stop on the first body, route, owner, provider, device, validation or fault mismatch."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 848,
       "sha256": "b24be1e2b96135a818d26ca70d095b55578d45393c1139107e317bf168d4626a"
