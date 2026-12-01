@@ -889823,9 +889823,9 @@
       "revision": "a580085f0",
       "sha256": "72fd51de57ae2577fcb932ccfefd1cdf96b1e5929771f27ad3f5ec9517c136cb"
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "f0f57900ecf1f2889f10d31ff0c9e73a4828e6eb",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -889976,6 +889976,16 @@
       "work": "Use the exact first two borrowed-input workloads and all four standard warmups in each fresh process. Keep residual, KV, expert, and DFlash2 work fixed.",
       "limits": "The pre-first-long region includes startup and the standard warmups. A module API interval can overlap device or host work. The comparison estimates an upper bound on exposed module time before first output and makes no speedup or adoption claim."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 857,
       "sha256": "dd1a67fc06eaf0f8b0ba3e135d5c024cf8c8a96dbe337af4120258dc49752d24"
