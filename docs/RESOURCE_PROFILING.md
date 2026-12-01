@@ -4097,6 +4097,18 @@ The 96K diagnostic improvement, the full physical fill and both live RESTORE
 checks remain valid at their original scopes. Recover the exact comparison
 build for retirement before starting another native generation.
 
+The retirement audit on pushed `3570b9d5b` recovered 1,327 original native
+files and the exact projected recipe, matched 1,476 compiler inputs and all
+12 targets, and compared the six closed process receipts with `4034b06d6`.
+The resolved comparison has no next binary or raw-output consumer. Keep the
+primary fallback and both compact root records. Retire the inventoried
+paths after checking that their hashes still agree:
+
+| Root | Paths | Files | Bytes | Sorted inventory SHA-256 | Retained record SHA-256 |
+| --- | --- | ---: | ---: | --- | --- |
+| `dflash2-resident-gate-grid-model-native-v1` | `build`, `cache`, `owned`, `ownership.json`, `source`, `tmp` | 1525 | 235696789 | `d0efffaa696f21703a6968f43dd7a3d2d34c71fe93d91b25225524923721ee15` | `0687e9f2b67b7b8c4ba8af0f889dfd8a84cf8fedc6220b720a971cf6517cb1a3` |
+| `dflash2-resident-gate-grid-agent-v1` | `0` through `5`, `host` | 436 | 91055786 | `83a7353da6f9a61830b9d53d623119a46b1ebd21bb9403a5ad47b3a0bc1c490a` | `60b1ba48fc2cc370215afc50260c225768e5872a313499dc006f92907e956ab6` |
+
 Reconciled the four native and client receipts with `f3dc50a9e` and checked
 terminal ownership. The next qualification consumes the exact build and the
 committed result. Retired `0`, `1`, `2`, `3` and `host` under
