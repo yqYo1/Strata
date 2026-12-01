@@ -12632,6 +12632,13 @@ observer-overhead verdict. Keep the original budget and first observation.
 Qualify the module-only collector on the same 16-case fixture before
 repeating the two-request bracket.
 
+The four-API collector passes the repaired 16-case fixture. The trace
+retains the same four module creates and 13 kernel creates, together
+with their descriptor and RAW-clock joins. Host events fall from 767 to
+17 and the trace shrinks from 118,022 to 2,577 bytes. Validation is quiet
+and the native process closes without a fresh Xe fault. This qualifies
+the collector for a separate matched model bracket.
+
 Retired 1,778 files and 281,466,980 bytes of closed observer inputs and
 captures under the tuning state.
 The 1,327 source inputs and the original recipe recover from

@@ -34416,7 +34416,7 @@
     },
     "metadata_build_sha256": "7b09050598fe5fafa94c0d32b16677244a677689764e3076d4d9596a586b58eb",
     "historical_descriptor_fixture_sha256": "b59f4cf01bd87d8961cd4173252015ae27201577bc1f4cb222c6b18ecfc8b85e",
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "3e8945137d1e9a208175b8fc7c6538fdbb2cfff9",
     "plan": {
       "scope": "Repeat the same repaired fixture with the filtered module API collector.",
@@ -34432,11 +34432,90 @@
       "file_cap": 67108864,
       "total_cap": 134217728
     },
-    "outcomes": [],
+    "outcomes": [
+      {
+        "arm": "trace",
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 39,
+          "sha256": "4050973580bcd64cb4b684b284ce73b9ac7b7241d6435e25352aa64002fe0f98"
+        },
+        "trace": {
+          "module_apis": {
+            "zeModuleCreate": {
+              "calls": 4,
+              "service_ns": 7189082385,
+              "interval_union_ns": 7189082385
+            },
+            "zeModuleDynamicLink": {
+              "calls": 0,
+              "service_ns": 0,
+              "interval_union_ns": 0
+            },
+            "zeKernelCreate": {
+              "calls": 13,
+              "service_ns": 221585,
+              "interval_union_ns": 221585
+            }
+          },
+          "host_calls": 17,
+          "metadata": {
+            "modules": 4,
+            "calls_by_format": {
+              "spirv": 4
+            },
+            "kernels": 13,
+            "unnamed": 0,
+            "matched_kernel_families": [
+              "df2_q4_tile",
+              "df2_tap_rows"
+            ]
+          },
+          "sha256": "9dfdc21c44d9627b1f0021c24a0beffc4f915f720693bd749c653e60db6da21b",
+          "bytes": 2577,
+          "selected_apis": [
+            "zeKernelCreate",
+            "zeModuleCreate"
+          ]
+        },
+        "coverage": {
+          "cases": 16
+        },
+        "validation": {
+          "pid": 3588368,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_exit_code": 0,
+        "capture_raw_ns": [
+          4498502412434451,
+          4498512262865630
+        ],
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "reference_sha256": "744428f18bdf4575a4c6fce62bbceef3c2fe0eb5c5211e931d02a252f65f6f35",
     "reference_coverage": {
       "cases": 16
