@@ -22,6 +22,7 @@ BUILD_ROOT = bank.B / BUILD_KEY.replace('_', '-')
 TWO_PASS_BUILD_KEY = 'dflash2_prefill_mode16_two_pass_native_v1'
 TWO_PASS_BUILD_ROOT = bank.B / TWO_PASS_BUILD_KEY.replace('_', '-')
 KEY = 'dflash2_prefill_qsa_overlay_check_v1'
+VALIDATED_OVERLAY_KEY = 'dflash2_prefill_qsa_overlay_check_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 LAYER = 'src/prefill/layer_major.inc'
 PATCH = 'b3aa3c2c1bf64e89e0f4560a6ea3cf9ac1c2ad45'
@@ -91,7 +92,7 @@ def two_pass_sources(payload):
 
 
 def overlay_evidence():
-    model = basis.validation.committed(bank.RESULT, (KEY,))
+    model = basis.validation.committed(bank.RESULT, (VALIDATED_OVERLAY_KEY,))
     native = basis.validation.committed(bank.RESULT, (BUILD_KEY,))
     require(reference.closed(model, 'closed') and reference.closed(native, 'built')
             and native['native_base_commit'] == BASE and native['native_source_commit'] == PATCH
@@ -100,6 +101,17 @@ def overlay_evidence():
             and model['decision']['equal_target_logits']
             and model['decision']['same_work'] and model['decision']['independent_processes'] == 2,
             'finish the same-build overlay comparison first')
+    control, overlay = model['processes']
+    require((control['arm'], overlay['arm']) == ORDER
+            and all(p['ownership_closed'] and not p['fresh_faults']
+                    and p['native_exit_code'] == 0 and p['request_routes_checked_before_continue'] == RUNS
+                    for p in (control, overlay)),
+            'require both closed same-build target captures')
+    comparison = overlay['logit_comparison']
+    require(comparison['bitwise_equal'] and comparison['absolute_error_max'] == 0.0
+            and comparison['windows'] == control['logits_windows'] == overlay['logits_windows'] >= RUNS
+            and comparison['top1_matches'] == comparison['rows'] == control['logits_rows'] == overlay['logits_rows'],
+            'require the complete target logit comparison')
     return bank.signature(model)
 
 

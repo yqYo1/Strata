@@ -11936,8 +11936,10 @@ The failed V1 and closed V2 receipts match their committed records. All
 three owned native sessions are reaped, and the two V2 capture hashes match
 their numerical result. Keep the validated mode-16 fallback and the compact
 records. The next build reads committed V2 evidence and reconstructs the
-native changes from Git. Retire these paths under the measurement lock
-after rechecking the inventories.
+native changes from Git. The listed 701,416,014 bytes were retired under
+the measurement lock after rechecking the inventories. The validated
+fallback executable still matches SHA-256
+`5153182852b607e781570b606d4b2a444b143027425da90c8d05f1a31e85522e`.
 
 | Root and selected descendants | Inventory entries | Regular bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
