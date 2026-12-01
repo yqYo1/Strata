@@ -12808,6 +12808,13 @@ format, upload bytes and fused predecessor row histogram. The existing
 HC-write drain precedes emission. The diagnostic translation unit enables
 the observer explicitly; the regular build omits it. The legacy router
 census and its extra readback stay disabled for this measurement.
+The [observer build](../bench/dflash2_prefill_rolling_census_build.py)
+recovers the repaired JIT image and applies the committed census delta to
+its exact source. Its CPU fixture checks a permanent fill, a hit, rotating
+uploads, a missing predecessor, and a split expert whose final job changes
+which shape precedes the next copy. Preserve both JIT/AOT serving images
+needed for sustained decode. Retire the temporary diagnostic generation
+after closing its model census and preserving the compact geometry.
 
 The stock comparison consumes the committed V3 result at `fec60498c` and
 the retained native parent archives. The three closed fixture generations
