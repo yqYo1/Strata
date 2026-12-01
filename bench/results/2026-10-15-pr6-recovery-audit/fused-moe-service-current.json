@@ -892901,9 +892901,9 @@
         ]
       ]
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "0a85324659786f037c7965e8e496f9c637233512",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -893186,6 +893186,16 @@
       "scope": "Change only the two ordered-exp prefix images in the repaired B570 build. Match clock, provider, route and handoff work. Charge setup and warmups to launch-to-first-output.",
       "decision": "Require two of three wins and geometric mean below one for first PP time, client TTFT and launch-to-output. For warmed PP time and TTFT require geometric mean <=1.0025 and every ratio <=1.005. These are advancement gates. Report sustained decode and adoption separately."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 835,
       "sha256": "91a6ee370e48bc5c9c7c15f8291d295e95b20011dc2acc12fdb5bd0ae0d6d0d0"
