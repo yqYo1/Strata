@@ -27,9 +27,11 @@ CLIENT_CHECK = 'bench/dflash2_prefill_mode16_continuation.py'
 LIVE_CHECK = 'tools/sycl/qualify_qsa_k_model.py'
 HOST_CHECK = 'tools/sycl/compare_official_prefill.py'
 WORKLOAD_ID = 'dflash2_prefill_mode16_continuation_v1'
+FAILED_KV_TIMING = 'a7a24f083b81dad788d06e1d4fa7b1d2ec005266'
 PLAN = dict(order=['selected-kv'], context=262144, read=249857, maximum_output=11520,
-    workload=WORKLOAD, input_case='near-capacity-v1-249857',
-    scope='One same-native process, official warmups and one thinking-enabled counted code request.',
+    workload=WORKLOAD, input_case='near-capacity-v1-249857', kv_policy='aligned',
+    scope='One same-native process with the successful aligned KV control, official warmups and one '
+          'thinking-enabled counted code request. Preserve the failed typed-tap comparison.',
     gate='Check committed frontend/engine inputs, actual two-pass geometry, DFlash2 ingest and expert placement. '
          'Require >=1024 generated tokens with thinking and a visible answer. Assess the observed draft rate.',
     stop='Stop on the first failed input, workload, runtime, route, ownership, validation or Xe fault gate.')
@@ -56,14 +58,20 @@ def frontend_pins(frontend, revision):
 
 def baseline(frontend, revision):
     proof = timing.baseline(sweep)
-    receipt = basis.validation.committed(bank.RESULT, (timing.KEY,))
-    require(sweep.closed(receipt) and receipt['binary'] == proof['binary']
+    receipt = bank.previous.historic(FAILED_KV_TIMING, timing.KEY)
+    require(receipt == basis.validation.committed(bank.RESULT, (timing.KEY,))
+            and receipt['stage'] == 'failed' and receipt['ownership_closed'] and not receipt['active']
+            and receipt['binary'] == proof['binary']
             and receipt['native_build_sha256'] == proof['native_build_sha256']
-            and receipt['decision'] == timing.decision(receipt['processes']),
-            'finish the exact typed-tap comparison before selecting the continuation policy')
+            and [(p['arm'], p['passed']) for p in receipt['processes']] ==
+                 [('aligned', True), ('taps', True), ('taps', False)],
+            'recover the exact aligned control and the stopped typed-KV comparison')
+    control = receipt['processes'][0]
+    require(control['native_exit_code'] == 0 and control['ownership_closed'] and not control['fresh_faults']
+            and [s['request_sha256'] for s in control['samples']] == list(sweep.WIRES),
+            'the aligned KV baseline did not qualify')
     return dict(proof, frontend=frontend_pins(frontend, revision),
-                timing_result_sha256=bank.signature(receipt),
-                kv_policy='taps' if receipt['decision']['prefill_screen_passed'] else 'aligned')
+                timing_result_sha256=bank.signature(receipt), kv_policy=PLAN['kv_policy'])
 
 
 def command(frontend, plan):
@@ -77,9 +85,7 @@ def command(frontend, plan):
 
 def environment(row, plan):
     env = timing.control.environment(sweep, row, dict(plan, arm='two-direct'))
-    require(env[timing.SELECTOR] == '1', 'original aligned KV policy changed')
-    if row['kv_policy'] == 'taps':
-        env[timing.SELECTOR] = 'dflash2-taps'
+    require(row['kv_policy'] == 'aligned' and env[timing.SELECTOR] == '1', 'original aligned KV policy changed')
     return env
 
 

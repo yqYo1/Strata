@@ -11913,6 +11913,20 @@ the existing three fresh 253,919-token bodies per process. Require an
 improvement in both subsequent-request medians with matched work outside
 the two KV stages. Retain the individual first-use and client TTFT samples.
 
+The clean comparison stopped in the first process of the reverse pair.
+The exact third input body (`f63ab7df…`) previously produced 24 tokens and
+116 reasoning characters on both selectors. On this repeat with typed
+taps, the same body read all 253,919 input tokens, reported one generated
+token and `finish_reason=stop`, and emitted no reasoning or answer text.
+It offered zero drafts. All three request-route gates passed. The native
+owner exited zero, the validation log was empty and no fresh Xe fault
+appeared. The failed request's prefill was 254.9232 seconds (996.1 tok/s)
+with no client TTFT. Exclude it from eligible performance evidence and
+retain the failed comparison. The cause of the first verifier output
+remains open. Verify first-window ID/logits and prompt state on the
+original third body and request history before revisiting typed taps.
+[Failed timing receipt](https://github.com/yqYo1/Strata/commit/a7a24f083)
+
 All four typed-tap cases pass at `87de1bf89` on the same candidate. The
 fresh two-pass fill reduces requested K8V8 reloads by 8,304,721,920 bytes
 and preserves active-state and DFlash2 tap fingerprints through position
@@ -12179,6 +12193,9 @@ Run the continuation and input-reader trials serially after the earlier
 KV comparison. These controllers need the existing typed-tap build and
 its compact context receipt, so retain that generation and receipt
 through both trials. No new native build is required.
+The typed-tap timing failure puts the typed-tap input-reader cohort on
+hold. A separate aligned-only reader check can use the same native build
+with matching copy-input controls.
 
 Retire the closed mode-16 comparison build and raw timing captures. Git
 recovers all 1,327 source files and the original recipe. The audit matched
@@ -12240,8 +12257,9 @@ verified frontend changes into `feature/sycl` and retire the temporary
 worktree and branch.
 
 The [continuation runner](../bench/dflash2_prefill_mode16_continuation_run.py)
-uses the original build verification and the closed KV timing decision in
-the primary worktree. It checks the separate frontend source at launch and
+uses the original build verification and the successful aligned control in
+the primary worktree. The stopped typed-tap comparison is pinned and the
+new run holds aligned retention fixed. It checks the frontend at launch and
 after execution. Frontend revision `f2d77db64` uses an absolute script path
 in `bench.sh`, probes both Python entrypoints from that checkout and reads
 the generation evidence there. The native ownership, provider and route
@@ -12257,6 +12275,13 @@ the pinned tokenizer and template. The host receipt retains the hashes
 and counts of the exact bodies without starting inference. The runner
 requires the timed code request's journal to match the sealed host
 receipt before it accepts the route and performance evidence.
+
+The independent host run at `79aeab086` with frontend `ebc73e23a` passed
+both regression suites without starting the native engine. It counted
+exactly 249,857 tokens for both bodies in 18 and 21 count requests. The
+code body hash is `4eec1df5e712097adc9d12867a0c8f74b1a53f8b03f2a5153095f4525323fcba`
+and the prose hash is `67eb1a0404c24949910c014c109ea5d983cf2495f53d8fb46029b3b5fe831aa9`.
+The next launch repeats the checks inside its owned host stage.
 
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
