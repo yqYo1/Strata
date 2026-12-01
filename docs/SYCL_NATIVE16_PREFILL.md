@@ -11433,21 +11433,32 @@ planner excludes 90112 rows because the ordinary window leaves a short
 4,237,037,568 free bytes measured in the first matched pair. These two limits
 leave four full-chunk points in the observed VRAM budget.
 
-This capacity constrains a two-pass schedule near the physical limit.
-With 8192-row chunks and a single final anchor, 240,205 input tokens can
-use 122,880 and 117,324 batched rows. A 253,919-token request can use
-122,880 and 131,038 rows, or 131,072 and 122,846 rows. Filling 262,144
-slots requires 131,072 and 131,071 rows. On the measured mode-16
-placement, the 131,072-row point
-would need 68,678,656 additional free bytes (about 65.5 MiB) while
-preserving the 512 MiB reserve. At the current largest-expert stride,
-removing 26 of the 32 private bank slots would free that much capacity.
-That would also change upload behavior, so measure actual allocation and
-expert upload cost before selecting that approach. These budgets apply
-to the primary mode-16 configuration. An extended sweep has different
-absolute KV offsets and decode ownership constraints. First measure the
-existing three-pass route, then qualify all-GPU admission and KV/DFlash2
-handoff for any two-pass candidate at both cuts.
+For two passes with 8,192-row chunks and one final anchor, budget each
+pass at its absolute ending position. The active-logical BF16 QSA prefix
+uses 2,056 bytes per cell through that position rounded up to a four-cell
+page. The residual uses 20,480 bytes per row in the current pass. Add the
+mode-16 relocated MoE workspace, 32 expert slots at 2,662,400 bytes each,
+the 256-byte score status and the 512 MiB reserve.
+
+| Actual input tokens | Batched rows in pass 1 / 2 | Required free bytes at pass 1 / 2 |
+| ---: | ---: | ---: |
+| 240,205 | 122,880 / 117,324 | 4,037,215,232 / 4,107,753,056 |
+| 253,919 | 122,880 / 131,038 | 4,037,215,232 / 4,557,247,232 |
+| 253,919 | 131,072 / 122,846 | 4,305,716,224 / 4,305,588,992 |
+| 262,144 | 131,072 / 131,071 | 4,305,716,224 / 4,575,169,536 |
+
+The 131,072-first split at 253,919 reduces peak demand by 251,531,008 bytes
+(239.9 MiB). It needs 68,678,656 more bytes at the first admission than the
+lowest free-memory measurement above. The 122,880-first split needs less
+before the first pass and more after it. Filling all 262,144 slots requires
+the 131,072-row first pass, and the second pass needs 269,453,312 more
+bytes at its own admission. Removing 26 of the 32 expert slots would save
+69,222,400 bytes with a different upload schedule. Keep the 32-slot bank in
+the initial mode-16 capacity comparison and check free memory before each
+pass, including subsequent requests. These are source-derived requirements
+for the primary mode-16 layout. Establish actual allocation, all-GPU
+placement, absolute KV coverage and DFlash2 handoff at both cuts before
+using this model for performance decisions.
 
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
