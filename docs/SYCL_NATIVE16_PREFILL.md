@@ -12284,10 +12284,11 @@ code body hash is `4eec1df5e712097adc9d12867a0c8f74b1a53f8b03f2a5153095f4525323f
 and the prose hash is `67eb1a0404c24949910c014c109ea5d983cf2495f53d8fb46029b3b5fe831aa9`.
 The next launch repeats the checks inside its owned host stage.
 
-The aligned model trial sent the expected 249,857-token body. Its first
-three standard calibration and prompt warmups grew short-prefill scratch
-and took the reported free VRAM after verifier capture from 397.5 MiB to
-75.4 MiB and then to zero. At the long prompt's admission it reported
+The aligned model trial sent the expected 249,857-token body. The three
+batched calibration and prompt warmups used progressively larger scratch
+layouts inside the existing expert cache loan. Reported free VRAM after
+verifier capture fell from 397.5 MiB to 75.4 MiB and then to zero. At the
+long prompt's admission it reported
 3,688,165,376 free bytes, below the earlier 131,072-row budget of
 4,036,232,192 bytes. The actual route was `two-pass: active=0`, mode 10
 with 57,344 residual rows in VRAM and 3,942,645,760 residual bytes on the
@@ -12306,6 +12307,19 @@ state. The official standard and older split workloads retain their
 established warmups. Production still needs the two-pass route to admit
 after ordinary requests too.
 
+The chat-warmup trial closes normally on native `c6630acac`. It reads all
+249,857 input tokens with zero reuse and keeps all residual rows on the GPU
+in both passes. First-pass admission has 4,320,698,368 bytes free against a
+4,036,232,192-byte budget. Prefill takes 266.5569 seconds (937.3 tok/s) and
+client TTFT is 266.828 seconds. DFlash2 generates 3,068 tokens at 15.069
+tok/s, with nonempty thinking and answer streams, a normal stop and 2,100
+accepted drafts of 2,146. The owner closes, assets match and no new Xe fault
+appears. This is one strong-acceptance continuation. Repeated measurements,
+the weak-acceptance workload and qualification after ordinary warmups remain
+open. During decode, the expert cache hits 9.7% of lookups and the verifier
+records 1,098,012 unique CPU expert misses. Use these counts to scope the
+decode placement comparison. [Continuation result](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+
 The [workspace byte census](../bench/dflash2_prefill_qsa_overlay.py) projects
 the largest pass budget for 249,856 batched rows with 32 expert slots and the
 512 MiB reserve. The current 131,072 / 118,784 split needs 4,036,232,192
@@ -12314,9 +12328,14 @@ bytes. Balancing to 122,880 / 126,976 on an 8,192-row boundary still needs
 envelope. Even a hypothetical equal split with a partial chunk in each pass
 leaves a 159,323,136-byte deficit. Both projected splits fit their QSA
 aliases. Keep the current split and reserve while attributing the persistent
-allocations after the standard warmups. The long-prompt path already resets
-the drafter before entering prefill, so measure ownership through that reset
-and the target-head detach before changing allocation lifetimes.
+allocations after the standard warmups. The warmup layout uses a bounded
+bump allocation inside the same expert cache. Its accounted bytes measure
+layout occupancy within that allocation. The pinned binary already includes
+`STRATA_SYCL_DECODE_HANDOFF_MEMORY`. It samples after the drafter reset,
+after expert refill, after draft activation and after decode for batched
+requests. Combine those boundaries with the existing head-detach and
+admission receipts on the two warmup histories. Attribute any remainder
+before changing allocation lifetimes. [Scratch relayout source](../src/prefill/prefill.cpp#L1757)
 
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
