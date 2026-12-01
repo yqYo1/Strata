@@ -12839,7 +12839,7 @@ both sets of 48 layers. The second set uses local row zero within its
 request-wide start at 131,072 and stopped before the second request. The
 supervisor reaped the direct child and found the session empty after cleanup.
 The callback failure left ownership observation incomplete. No fresh Xe fault
-was reported. The original result remains failed; the inherited
+was reported. The original result remains failed. The inherited
 `clean_speed` flag on this failure was set before diagnostic post-processing
 and carries no timing qualification. The native log and execution receipt have
 SHA-256 values `6d90959cf808b7414adc88f85e703f4732db29ed22516944288870d9512ecd14`
@@ -12847,6 +12847,19 @@ and `50cf37166ac22c8feccddc7e509567722940f0250835b01cb4221a67bd314627`.
 Keep them through the corrected parser replay. Reuse the verified diagnostic
 binary with a new plan and join each local row-zero window to its physical pass
 using the native admission boundaries and the existing absolute route checks.
+
+Host replay at `6db26462b` checks both captured passes against the frozen
+model route, packed manifest, checked drains and native upload footers. It
+rejects an absolute-coordinate substitution, a moved layer, a missing layer
+and an unchecked drain. The first request has 31,313 rotating uploads. Of
+these, 4,775 follow jointly fused gate/up and down work, 785 have at least
+6,640 predecessor rows, and zero match both the fixture's 6,640 rows and
+packed format. Charging the 83.6–96.0 µs fixture saving to all 4,775 jobs
+would give 0.399–0.458 seconds under that extrapolation. The 1.2365-second
+warmed target gap and the differing shapes make that an insufficient basis
+for expecting the full improvement. The host replay confirms the parser and
+provides first-request geometry. The fresh V2 campaign checks both positions
+and normal closure before a scheduling decision.
 
 The stock comparison consumes the committed V3 result at `fec60498c` and
 the retained native parent archives. The three closed fixture generations
