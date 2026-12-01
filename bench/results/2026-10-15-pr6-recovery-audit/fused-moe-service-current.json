@@ -874029,6 +874029,233 @@
         },
         "passed": true,
         "arm": "two-direct"
+      },
+      {
+        "index": 4,
+        "read": 253919,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-mode16-two-pass-native-v1/build/strata",
+          "sha256": "d69748a23243ddb7a7ccef7e513d5ea030a6e63815b594a49c60b64acd811448",
+          "bytes": 26696848
+        },
+        "native_source_commit": "55fdf6ffc32c03f52a18090ef76a5b7f154707b6",
+        "native_identity": {
+          "pid": 2180269,
+          "start_ticks": 446325175,
+          "sid": 2180179
+        },
+        "request_bodies_checked_before_submit": 3,
+        "request_routes_checked_before_continue": 3,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 2180269,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "passes": [
+              {
+                "start": 0,
+                "rows": 131072,
+                "alias_bytes": 269484032,
+                "admitted_bytes": 4036232192,
+                "available_bytes": 4320698368,
+                "store_D2D_bytes": 128849018880,
+                "kv": {
+                  "reload_pages": 737280,
+                  "reuse_pages": 2211840
+                },
+                "requested_H2D_bytes": 38093721600,
+                "expert_uploads": 18670
+              },
+              {
+                "start": 131072,
+                "rows": 122846,
+                "alias_bytes": 522059520,
+                "admitted_bytes": 3783529472,
+                "available_bytes": 4983238656,
+                "store_D2D_bytes": 120762531840,
+                "kv": {
+                  "reload_pages": 2414592,
+                  "reuse_pages": 6064128
+                },
+                "requested_H2D_bytes": 33787955200,
+                "expert_uploads": 16585
+              }
+            ],
+            "native_request": [
+              253919,
+              0,
+              253919,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7187,
+              9528
+            ],
+            "dflash2_vram_bytes": 845776220
+          },
+          {
+            "passes": [
+              {
+                "start": 0,
+                "rows": 131072,
+                "alias_bytes": 269484032,
+                "admitted_bytes": 4036232192,
+                "available_bytes": 4190490624,
+                "store_D2D_bytes": 128849018880,
+                "kv": {
+                  "reload_pages": 737280,
+                  "reuse_pages": 2211840
+                },
+                "requested_H2D_bytes": 38232396800,
+                "expert_uploads": 18739
+              },
+              {
+                "start": 131072,
+                "rows": 122846,
+                "alias_bytes": 522059520,
+                "admitted_bytes": 3783529472,
+                "available_bytes": 4912832512,
+                "store_D2D_bytes": 120762531840,
+                "kv": {
+                  "reload_pages": 2414592,
+                  "reuse_pages": 6064128
+                },
+                "requested_H2D_bytes": 33854028800,
+                "expert_uploads": 16615
+              }
+            ],
+            "native_request": [
+              253919,
+              0,
+              253919,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7197,
+              9534
+            ],
+            "dflash2_vram_bytes": 845776220
+          },
+          {
+            "passes": [
+              {
+                "start": 0,
+                "rows": 131072,
+                "alias_bytes": 269484032,
+                "admitted_bytes": 4036232192,
+                "available_bytes": 4190433280,
+                "store_D2D_bytes": 128849018880,
+                "kv": {
+                  "reload_pages": 737280,
+                  "reuse_pages": 2211840
+                },
+                "requested_H2D_bytes": 38055577600,
+                "expert_uploads": 18652
+              },
+              {
+                "start": 131072,
+                "rows": 122846,
+                "alias_bytes": 522059520,
+                "admitted_bytes": 3783529472,
+                "available_bytes": 4912836608,
+                "store_D2D_bytes": 120762531840,
+                "kv": {
+                  "reload_pages": 2414592,
+                  "reuse_pages": 6064128
+                },
+                "requested_H2D_bytes": 33566489600,
+                "expert_uploads": 16482
+              }
+            ],
+            "native_request": [
+              253919,
+              0,
+              253919,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7188,
+              9537
+            ],
+            "dflash2_vram_bytes": 845776220
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 253919,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 269239.8,
+            "prompt_tps": 943.1,
+            "ttft_s": 269.526,
+            "total_s": 271.349,
+            "generated_tokens": 24,
+            "request_sha256": "6514f40404e35f92ada9c2a6ba10780c716a81117ed927b3ffe5b047127104a2",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 253919,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 258138.4,
+            "prompt_tps": 983.7,
+            "ttft_s": 258.422,
+            "total_s": 260.079,
+            "generated_tokens": 24,
+            "request_sha256": "3ebbc0676aea45587e108b9c61492eb5313caf3cb13140b135ed54b71acf27b6",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 253919,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 257897.3,
+            "prompt_tps": 984.6,
+            "ttft_s": 258.169,
+            "total_s": 259.825,
+            "generated_tokens": 24,
+            "request_sha256": "f63ab7df77d7f266412aab9028ee4f737ed441950f0df814ac7d34dd78d9bab2",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 258017.84999999998,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "two-copy"
       }
     ],
     "budgets": {
