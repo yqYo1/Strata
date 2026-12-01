@@ -12335,8 +12335,13 @@ accepted drafts of 2,146. The owner closes, assets match and no new Xe fault
 appears. This is one strong-acceptance continuation. Repeated measurements,
 the weak-acceptance workload and qualification after ordinary warmups remain
 open. During decode, the expert cache hits 9.7% of lookups and the verifier
-records 1,098,012 unique CPU expert misses. Use these counts to scope the
-decode placement comparison. [Continuation result](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+records 1,098,012 CPU expert jobs. Using the smallest packed blob in the
+checked manifest (1,510,400 bytes), their logical payload is at least
+1,658,437,324,800 bytes. At the observed jobs per emitted token, 70 tok/s
+would require 37.84 GB/s if each payload came from DDR. The same-host
+sequential calibration median is 33.72 GB/s. Measure cache reuse and CPU
+miss reduction in the placement comparison before assigning physical
+traffic. [Continuation result](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
 
 The [workspace byte census](../bench/dflash2_prefill_qsa_overlay.py) projects
 the largest pass budget for 249,856 batched rows with 32 expert slots and the
