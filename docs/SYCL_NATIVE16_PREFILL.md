@@ -11893,10 +11893,25 @@ application reproduced the original bytes with no conflict. For the
 131,072 and 122,846 row passes, require the respective prefix reload
 counts to drop from 737,280 and 2,414,592 pages to 245,760 and 1,067,008.
 That removes 7,768,375,296 requested bytes, equivalent to 1.20–1.23 s
-at the separate large-copy reference. Time the exposed savings separately.
+at the separate large-copy reference. The source issues four in-order SYCL
+copies per nonempty K8V8 reload, giving 396 versus 164 submissions for those
+passes. The copy wrapper does not wait on the host for this stream. Measure
+the exposed time saved by removing the copies from the queue dependency path.
 Keep mode 16, the direct writer, 32 expert slots and decode placement
 fixed across the retention arms. Check published tap and KV state before
 collecting clean timing.
+
+Replay the existing ordinary, full, parked and STOP server cases on the
+candidate using `dflash2-taps`. Compare active state, tap fingerprints,
+the complete RAM snapshot digest and post-RESTORE generation against the
+closed mode-16 controls. Require the same unaligned suffix reloads in the
+parked case, and require the cancelled request to leave the same short
+retry state with no prefix reuse. Keep route counters and free-memory
+admission separate from state fingerprints. For clean speed, compare `1`
+and `dflash2-taps` on that same build in two opposite-order pairs with
+the existing three fresh 253,919-token bodies per process. Require an
+improvement in both subsequent-request medians with matched work outside
+the two KV stages. Retain the individual first-use and client TTFT samples.
 
 The opt-in `STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY=1` uses the FP32
 accumulator tail as BF16 QSA prefix scratch in the all-GPU mode-16
