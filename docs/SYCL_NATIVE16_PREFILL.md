@@ -12147,6 +12147,18 @@ output. If pursuing the input reader on mode 16, compare it separately
 with the direct writer and the selected KV policy fixed, and check partial
 tail state and copy counters. [Earlier borrowing evidence](https://github.com/yqYo1/Strata/commit/6d41e26f9)
 
+With both selectors enabled, `write_prefill_attention_from_bank` can
+receive identical input and destination addresses. Its exact-alias path
+validates the device spans and applies `write` in place, with one
+work-item reading and updating each cell. The earlier normalization and
+mix read on the same checked in-order queue. The layer-major callback
+receives completed MoE output after the write and drain. For the next
+qualification compare reader off/on with the direct writer held fixed.
+Check exact eligible/borrowed pieces and bytes on both passes and compare
+the actual tap payloads, final anchor, restored state and retry after STOP.
+Check the unaligned suffix independently. Keep the existing compute kernels
+and expert-bank work pinned when measuring the exposed time.
+
 Retire the closed mode-16 comparison build and raw timing captures. Git
 recovers all 1,327 source files and the original recipe. The audit matched
 1,475 compiler inputs, 139 object inputs and the final executable and
@@ -12182,7 +12194,13 @@ adds the smaller cap and exact count at `344eb212d`, with independent
 evidence checks at `cefdfdb82`. It retains the final serialized payload
 with its thinking and sampler settings for streaming, and checks matching
 fresh-read counts, at least 1,024 actual output tokens and a visible answer.
-Run the new and existing regressions after the active timing cohort closes.
+The isolated result reader at `cc05d449f` checks the declared geometry and
+ties the count-only body hash to the immediately following request start,
+the streamed result and the reported TTFT. The native reader at `f8e3c23a5`
+matches prompt, generated and draft counts against each native request
+and reuses the two-pass admission, expert drain, DFlash2 ingest and KV
+readers. Run the new and existing regressions after the active timing
+cohort closes.
 
 The retained native build's controller manifest pins the benchmark client,
 benchmark guide and generation evidence reader. Its compile-input inventory
@@ -12191,8 +12209,14 @@ the native build and its fixtures from the original controller worktree.
 Launch the separate pinned frontend's `bench.sh` with the same absolute
 native executable and configuration. Verify the frontend and serving
 sources and the client fingerprint against the frontend revision before
-launch. After the trial, integrate verified frontend changes into
-`feature/sycl` and retire the temporary worktree and branch.
+launch. The live Python identity probe at `a420535c5` accepts the pinned
+frontend script path and retains the existing default checkout path. The
+probe also checks the native executable, environment, runtime map and
+ownership. The first model trial uses the code workload to check the new
+extent, actual route and answer room. A separate repeated comparison
+qualifies acceptance regimes and preservation. After the trial, integrate
+verified frontend changes into `feature/sycl` and retire the temporary
+worktree and branch.
 
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
