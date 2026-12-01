@@ -19,8 +19,8 @@ sys.path.insert(0, str(P / 'bench/sycl'))
 import build_prefill_mixed_gather as linker
 
 
-ROOT = B / 'prefill-rolling-moe-v1'
-KEY = 'prefill_rolling_moe_v1'
+ROOT = B / 'prefill-rolling-moe-v2'
+KEY = 'prefill_rolling_moe_v2'
 TARGET = 'prefill_rolling_moe'
 SOURCE = 'bench/sycl/prefill_rolling_moe.cpp'
 HEADER = 'bench/sycl/rolling_copy_queue.hpp'
@@ -35,7 +35,8 @@ LIMITS = dict(wall=100, cpu=180, rss_cap=6 << 30, text_cap=4 << 20,
               file_cap=12 << 20, total_cap=160 << 20)
 LINE = re.compile(r'rolling MoE PASS rows=(\d+) lookahead=(\d+) uploads=(\d+) bytes=(\d+) '
                   r'fused_gu=(\d+) fused_down=(\d+) copy_group=1 wall_s=([0-9.e+-]+)')
-MATH = dict(STRATA_SYCL_PARALLEL_IQ_DEQUANT='1', STRATA_SYCL_PREFILL_NATIVE16_BACKEND='vllm',
+MATH = dict(STRATA_SYCL_PARALLEL_IQ_DEQUANT='1', STRATA_SYCL_PREFILL_NATIVE16='bf16',
+            STRATA_SYCL_PREFILL_NATIVE16_BACKEND='vllm', STRATA_SYCL_PREFILL_NATIVE16_VLLM_TILE='auto',
             STRATA_SYCL_PREFILL_GU_SWIGLU='large', STRATA_SYCL_PREFILL_DOWN_SCATTER='large',
             STRATA_SYCL_PREFILL_DOWN_SPLIT_KERNEL='original')
 
@@ -130,7 +131,7 @@ def campaign(revision):
     required = [checked.SYCL, checked.NEO, checked.build.L0, env['UR_ADAPTERS_FORCE_LOAD'], probe['loader']['path']]
     require(all(bank.sha(p) == providers[str(Path(p).resolve())] for p in required), 'runtime providers differ')
     allowed.update(providers)
-    env = {k: env[k] for k in (*checked.RUNTIME_KEYS, *MATH, 'STRATA_SYCL_PREFILL_NATIVE16_VLLM_TILE')}
+    env = {k: env[k] for k in (*checked.RUNTIME_KEYS, *MATH)}
     env.update(CUDA_MODULE_LOADING='EAGER')
     env = checked.engine_once.native_environment({'native_validation_probe': probe}, env)
     asset = source_ranges(speed, local)
