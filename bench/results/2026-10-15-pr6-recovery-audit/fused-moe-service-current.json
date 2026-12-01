@@ -858191,7 +858191,7 @@
         "environment_sha256": "37af40b5fb6452f3a8f3061431d09a309a2f9c36f5a35c21846073b7e54302d3"
       }
     ],
-    "stage": "running",
+    "stage": "closed",
     "outcomes": {
       "host": {
         "complete": true,
@@ -858370,10 +858370,114 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "full-split": {
+        "complete": true,
+        "GPU_executed": true,
+        "host_probe_accepted": true,
+        "native_execution_attempted": true,
+        "native_exit_code": 0,
+        "stdout_sha256": "7217b2f84d37d5198c86e05fde8f7ddde3abd9274ab27744d106ce015ca0ea2a",
+        "stderr_sha256": "a02dd2fcbbe9926bc732c4c3d5e6d0c5366a24b063657e3c138b2bfdb277af34",
+        "validation": {
+          "pid": 1039813,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "generated_ids": 0,
+        "batched_rows": 262143,
+        "final_slot_consumed": true,
+        "observed_prefill_ms": 338297.5,
+        "sweep_trace": {
+          "batched_rows": 262143,
+          "final_slot_consumed": true,
+          "original_host_rows": 139263,
+          "passes": [
+            {
+              "start": 0,
+              "rows": 98304,
+              "gpu_rows": 98304,
+              "host_bytes": 0,
+              "chunks": 12,
+              "kv_stage": {
+                "reloaded_pages": 405504,
+                "reused_pages": 1216512,
+                "mirror_D2H_calls": 576,
+                "mirror_D2H_bytes": 1245708288
+              }
+            },
+            {
+              "start": 98304,
+              "rows": 98304,
+              "gpu_rows": 98304,
+              "host_bytes": 0,
+              "chunks": 12,
+              "kv_stage": {
+                "reloaded_pages": 1511424,
+                "reused_pages": 3649536,
+                "mirror_D2H_calls": 576,
+                "mirror_D2H_bytes": 1245708288
+              }
+            },
+            {
+              "start": 196608,
+              "rows": 65535,
+              "gpu_rows": 65535,
+              "host_bytes": 0,
+              "chunks": 8,
+              "kv_stage": {
+                "reloaded_pages": 1794048,
+                "reused_pages": 3612672,
+                "mirror_D2H_calls": 480,
+                "mirror_D2H_bytes": 830459520
+              }
+            }
+          ],
+          "tap": {
+            "first": 260097,
+            "rows": 2046,
+            "width": 2560,
+            "vram_bytes": 845776220,
+            "layer_digests": {
+              "5": "e4682c9b67241ba9",
+              "15": "d4a4b62455dd699f",
+              "25": "00b347c83ab688d8",
+              "35": "f7ce68ef9fc6635a",
+              "45": "675a63dab9b89fdc"
+            }
+          }
+        },
+        "changed_tap_layers": [
+          5,
+          15,
+          25,
+          35,
+          45
+        ],
+        "speed_eligible": false,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "active": false,
     "ownership_closed": true,
     "source_inputs": {
