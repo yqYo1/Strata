@@ -12820,6 +12820,12 @@ The first CPU fixture launcher counted the staged source tree against the
 its session empty. The failure writer also selected the default build root.
 The second plan places host output and compiler temporaries in a dedicated
 directory and binds the writer to the diagnostic result before saving.
+The [model census controller](../bench/dflash2_prefill_rolling_census.py)
+replays the same two 253,919-token requests after the standard warmups.
+It checks all 48 layer records per pass against the packed format manifest
+and checks the sum of accepted tickets and bytes against the native upload
+footer. The retained result groups predecessor rows by payload and separates
+first use and warmed geometry. Both requests are diagnostic.
 
 The stock comparison consumes the committed V3 result at `fec60498c` and
 the retained native parent archives. The three closed fixture generations
