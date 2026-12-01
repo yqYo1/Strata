@@ -12521,7 +12521,8 @@ fix allocates this stage once in `Prefill::init` and keeps the same stage
 through checked relayouts. Each execution still reloads or fills its
 required KV pages. Borrowed arenas keep their existing layout rules.
 
-Rebuild the measured two-pass engine with this single lifetime change.
+The [pinned build controller](../bench/dflash2_prefill_owned_kv_stage_build.py)
+rebuilds the measured two-pass engine with this single lifetime change.
 Verify that the 512/1,024/1,280 warmup relayouts add zero live staging
 allocations with the same request work. Then check the actual near-capacity
 admission after standard warmups and compare against the earlier chat-only
