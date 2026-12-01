@@ -61,7 +61,7 @@ public:
             {sycl::property::queue::in_order{}, sycl::property::queue::enable_profiling{}}};
         queue_.emplace(sycl::make_queue<native::backend>(input, runtime.context(), [this](sycl::exception_list errors) {
             std::lock_guard lock(mutex_);
-            if (!error_ && !errors.empty()) error_ = *errors.begin();
+            if (!error_ && errors.size() != 0) error_ = *errors.begin();
         }));
         require(queue_->get_context() == runtime.context() && queue_->get_device() == runtime.device() &&
                 native::immediate_list(*queue_) == owner_.list &&
