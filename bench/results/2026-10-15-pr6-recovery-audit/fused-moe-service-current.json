@@ -881697,9 +881697,9 @@
       "dflash2_prefill_mode16_warmup_memory_v1": "c3530ba5bf605bf3890172417acfd2c469bbc4c827f1ab6fd4a35e435c8d9759",
       "dflash2_prefill_mode16_warmup_memory_v2": "80967f50c5841a039f65371add1ce6718d65fc999aa43f6968f80db47b1ef4b4"
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "afc874dfda15a8c87b62125289d390c4dfbfbdd8",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -881915,6 +881915,16 @@
       "scope": "Same retained image, aligned KV and copy input. Run only official warmups. Snapshot the owned Xe client at readiness and after each finished request. Record the existing native free-memory observations separately. Diagnose residency without speed eligibility.",
       "stop": "Stop on the first body, route, owner, provider, device, validation or fault mismatch."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 848,
       "sha256": "75751b0db4cbdf0f692ea155620e8af6b900e79dfd50039063560a8fc51f7498"
