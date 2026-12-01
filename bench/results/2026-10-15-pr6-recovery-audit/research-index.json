@@ -43660,5 +43660,25 @@
     "owners_closed": true,
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-capacity-continuation-methods-20261201/report.md",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-capacity-continuation-methods-20261201-control/review-digest.json"
+  },
+  "bench-exact-near-capacity-input-20261201": {
+    "finding": "Reuse the shared benchmark frontend for an opt-in exact counted continuation request. Freeze the final serialized body before count and streaming, and qualify the two-pass route from native receipts.",
+    "correction": "249857 input includes 131072 + 118784 batched rows and the final verifier anchor. Keep the 512-token preflight allowance even though downstream eligibility uses 256. Pin new frontend inputs separately and verify the original native build and fixtures before reuse.",
+    "consumer": "Implement after the active prefill campaign releases its frozen frontend. Use the same bench.sh, preserve the 16384 default cap, and regression-check exact payload identity and default behavior before a same-native near-capacity run.",
+    "classification": "decision_support",
+    "dispatch": "ctx_4bd61c156b45",
+    "report_bytes": 7890,
+    "report_sha256": "bc5c100895c2c894fcc0ff3aad8d46d7ceb7ce5aac175efc98a5372220ebc3f1",
+    "review_sha256": "af45cd996d88312f5bb1fd79a5a4bf5b0783075d9103edf10854d27fd712cf1c",
+    "schedulable_now": false,
+    "stage": "reviewed_with_correction",
+    "source_revision": "bb4a9d42a645a024d1296b09ba818fa4cb1ebdfa",
+    "native_source_commit": "c6630acac34028c4ad3456a58881f055c157794f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "terminal_disposition": "The initial unsupervised attempt failed IPC admission and closed. The supervised replacement used the verified sibling preflight script after a path typo in the task. Both executions and the native review have closed.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/bench-exact-near-capacity-input-20261201-v2/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/bench-exact-near-capacity-input-20261201-v2-control/review-digest.json"
   }
 }
