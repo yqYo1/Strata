@@ -63,8 +63,8 @@ def baseline(frontend, revision):
             and receipt['stage'] == 'failed' and receipt['ownership_closed'] and not receipt['active']
             and receipt['binary'] == proof['binary']
             and receipt['native_build_sha256'] == proof['native_build_sha256']
-            and [(p['arm'], p['passed']) for p in receipt['processes']] ==
-                 [('aligned', True), ('taps', True), ('taps', False)],
+            and tuple(p['arm'] for p in receipt['plans']) == timing.ORDER
+            and [(p['index'], p['passed']) for p in receipt['processes']] == [(0, True), (1, True), (2, False)],
             'recover the exact aligned control and the stopped typed-KV comparison')
     control = receipt['processes'][0]
     require(control['native_exit_code'] == 0 and control['ownership_closed'] and not control['fresh_faults']
