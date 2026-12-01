@@ -11477,6 +11477,18 @@ about 13.2 seconds. They request 100,058,624,000 bytes of expert H2D uploads,
 [First process](https://github.com/yqYo1/Strata/commit/213301d3a) ·
 [Reverse-order process](https://github.com/yqYo1/Strata/commit/970ce4275)
 
+The ordinary control placed 163,806–171,998 BF16 residual rows in RAM.
+Its source copies those rows in both directions at each of the 47
+inter-layer handoffs, which implies 315.35–331.12 GB of requested host
+transfer per request. In the three-pass route every residual row stays
+in VRAM. Its attention input counters also request 239.21 GB of D2D
+copies separately from the 249.61 GB of stores. Keep the existing direct
+writer and resident-input reader as separate switches when attributing
+any savings. These counts specify copy requests. GPU memory bandwidth
+and the waits exposed by each copy still need measurement.
+[Ordinary placement receipts](https://github.com/yqYo1/Strata/commit/a5a4e43f8) ·
+[Residual transfer source](https://github.com/yqYo1/Strata/blob/43db01c93face2fe8d50bf92e8d02970a52bfaa4/src/prefill/layer_major.inc#L1351)
+
 | Schedule at 253,919 tokens | Aligned layers that retain K8V8 stage | Requested K8V8 reload bytes |
 | --- | ---: | ---: |
 | Measured 98,304 / 98,304 / 57,310 | 9 | 14,870,642,688 |
