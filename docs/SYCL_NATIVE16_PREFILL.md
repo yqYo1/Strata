@@ -12306,6 +12306,18 @@ state. The official standard and older split workloads retain their
 established warmups. Production still needs the two-pass route to admit
 after ordinary requests too.
 
+The [workspace byte census](../bench/dflash2_prefill_qsa_overlay.py) projects
+the largest pass budget for 249,856 batched rows with 32 expert slots and the
+512 MiB reserve. The current 131,072 / 118,784 split needs 4,036,232,192
+bytes. Balancing to 122,880 / 126,976 on an 8,192-row boundary still needs
+3,910,403,072 bytes, leaving a 222,237,696-byte deficit in the failed trial's
+envelope. Even a hypothetical equal split with a partial chunk in each pass
+leaves a 159,323,136-byte deficit. Both projected splits fit their QSA
+aliases. Keep the current split and reserve while attributing the persistent
+allocations after the standard warmups. The long-prompt path already resets
+the drafter before entering prefill, so measure ownership through that reset
+and the target-head detach before changing allocation lifetimes.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
