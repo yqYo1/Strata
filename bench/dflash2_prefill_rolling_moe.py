@@ -19,8 +19,8 @@ sys.path.insert(0, str(P / 'bench/sycl'))
 import build_prefill_mixed_gather as linker
 
 
-ROOT = B / 'prefill-rolling-moe-v2'
-KEY = 'prefill_rolling_moe_v2'
+ROOT = B / 'prefill-rolling-moe-v3'
+KEY = 'prefill_rolling_moe_v3'
 TARGET = 'prefill_rolling_moe'
 SOURCE = 'bench/sycl/prefill_rolling_moe.cpp'
 HEADER = 'bench/sycl/rolling_copy_queue.hpp'
@@ -31,6 +31,7 @@ SHAPES = (211, 6640)
 OFFSETS = (3491172096, 3763417856, 3018391296)
 SIZES = (524800, 524800, 921600)
 PAYLOAD = sum(SIZES)
+BANK_GUARD = 256
 LIMITS = dict(wall=100, cpu=180, rss_cap=6 << 30, text_cap=4 << 20,
               file_cap=12 << 20, total_cap=160 << 20)
 LINE = re.compile(r'rolling MoE PASS rows=(\d+) lookahead=(\d+) uploads=(\d+) bytes=(\d+) '
@@ -265,10 +266,19 @@ def check_trace(root, row, stderr, count):
     trace = (root / 'ur.trace').read_text()
     queue, = re.findall(r'^\s*<--- urQueueCreateWithNativeHandle\(.*?\.phQueue = 0x[0-9a-f]+ '
                         r'\((0x[0-9a-f]+)\)\) -> UR_RESULT_SUCCESS;', trace, re.M)
-    copies = re.findall(r'^\s*<--- urEnqueueUSMMemcpy\(\.hQueue = (0x[0-9a-f]+),.*?\.size = (\d+),'
-                        r'.*?\) -> UR_RESULT_SUCCESS;', trace, re.M)
-    require([q for q, size in copies if int(size) == PAYLOAD] == [queue] * (2 * count),
-            'fixture packed copies escaped the explicit copy queue')
+    guard_base, = re.findall(r'^\s*<--- urUSMDeviceAlloc\(.*?\.size = ' + str(PAYLOAD + 2 * BANK_GUARD)
+                             + r', \.ppMem = 0x[0-9a-f]+ \((0x[0-9a-f]+)\)\) -> UR_RESULT_SUCCESS;',
+                             trace, re.M)
+    packed = hex(int(guard_base, 16) + BANK_GUARD)
+    copies = re.findall(r'^\s*<--- urEnqueueUSMMemcpy\(\.hQueue = (0x[0-9a-f]+), \.blocking = [01],'
+                        r' \.pDst = (0x[0-9a-f]+), \.pSrc = (0x[0-9a-f]+), \.size = ' + str(PAYLOAD)
+                        + r',.*?\) -> UR_RESULT_SUCCESS;', trace, re.M)
+    uploads = [h for h, dst, src in copies if dst == packed and src != packed]
+    readbacks = [h for h, dst, src in copies if src == packed and dst != packed]
+    compute, = re.findall(r'^\s*<--- urQueueCreate\(.*?\.flags = UR_QUEUE_FLAG_PROFILING_ENABLE\}\), '
+                          r'\.phQueue = 0x[0-9a-f]+ \((0x[0-9a-f]+)\)\) -> UR_RESULT_SUCCESS;', trace, re.M)
+    require(len(copies) == 2 * count + 1 and uploads == [queue] * (2 * count) and readbacks == [compute],
+            'fixture packed uploads or final readback used an unexpected queue')
 
 
 if __name__ == '__main__':
