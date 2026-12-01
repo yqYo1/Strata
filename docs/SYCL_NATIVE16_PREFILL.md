@@ -2640,6 +2640,20 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   geometry. The same top token provides one diagnostic observation.
   The serving continuation test and answer-quality checks remain pending.
 
+  The [long ledger fixture](../bench/dflash2_sweep_quality_fixture.py)
+  puts relevant accepted and rejected records near the start, middle and
+  end of a 240,205-token request. Its scorer derives the expected records
+  from the delivered ledger and checks only the visible answer. The shipped
+  model tokenizer and chat template reproduce the 35,915-token reconciliation
+  control and count this fixture with thinking enabled. The request allows
+  16,384 output tokens and leaves 5,555 further context slots. Its wire SHA-256
+  is `4eca8ea2a1e3e2a8d96a48621449b5d7260b180fdf251f26cc9b5b8294177ee4`.
+  After continuation, pin a separate serving comparison on this build with
+  identical inputs, thinking and DFlash2 options and change only the sweep
+  selector. Require the actual admitted modes and placements, independently
+  checked answers, and closed native owners without new Xe faults. Record
+  task correctness separately from generation length and clean speed.
+
   The [cancellation plan](../bench/dflash2_prefill_sweep_stop.py)
   uses the closed live checks and same binary. Send native STOP when all
   98,304 rows of the first pass are published. Require the checked store,
