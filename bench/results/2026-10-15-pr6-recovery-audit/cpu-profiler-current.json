@@ -37325,8 +37325,15 @@
       "total_cap": 167772160
     },
     "plan": "Verify four traced cases, then three independent ordered pairs per shape. The clean clock includes 512 actual uploads, both dequantizations, GU and Down dispatch, and both drains. Require >=0.100 s per sample, bitwise serialized oracle and matched work. A shape advances with all three pair time ratios below one. Model throughput needs its own trial.",
-    "stage": "prepared",
+    "stage": "built",
     "active": false,
-    "ownership_closed": true
+    "ownership_closed": true,
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-moe-v2/prefill_rolling_moe",
+      "sha256": "af13b56afca531235c393ff6cd36716bb3545950245349810e5984000538a50c"
+    },
+    "build_receipt_sha256": "01742c2193f597cfdd80ceeb65de04114d0d8919ae1659211954681885e7cc23",
+    "compile_inputs": 695,
+    "link_inputs": 38
   }
 }
