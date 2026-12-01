@@ -35274,5 +35274,145 @@
       "bytes": 236232,
       "sha256": "5d9d27983f0c115f28d5ddcaed8a03f04f0efe7bf51d4af45a4c07d8cba9d08c"
     }
+  },
+  "prefill_rolling_slot_data_v1": {
+    "source_commit": "4e5d6a1d492f5ad8d3d82c35557bc41c1f78d754",
+    "sources": {
+      "bench/dflash2_prefill_rolling_slot_check.py": "cf70be6b552b2ead72ff6f3e3f91ddaa60e1cc2ecbb75551b56519703ba8ff5d",
+      "tools/sycl/engine_once.py": "41da1391111bd7bf00d0ef6fe7b1c1ea742653ace05b53512a193b26ec235690",
+      "tools/sycl/ur_validation.py": "e128633812c8189b5d76a8a5366a4b610c2cabd223844c232e1046e0f400f26c"
+    },
+    "native_source_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "fixture_build_sha256": "f5bc6200fad387c4b8aec4736014f6ac87b2cb88f24bf8cace505ef78c6e0cbd",
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v2/prefill_rolling_slot",
+      "bytes": 236232,
+      "sha256": "5d9d27983f0c115f28d5ddcaed8a03f04f0efe7bf51d4af45a4c07d8cba9d08c"
+    },
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "environment": {
+      "PATH": "/home/yayoi/.local/share/strata-sycl/venv/bin:/usr/bin:/bin",
+      "HOME": "/home/yayoi",
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib:/opt/intel/oneapi/umf/1.2/lib:/opt/intel/oneapi/mkl/2026.1/lib",
+      "ONEAPI_DEVICE_SELECTOR": "level_zero:gpu",
+      "UR_ADAPTERS_FORCE_LOAD": "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+      "SYCL_CACHE_PERSISTENT": "0",
+      "NEOReadDebugKeys": "1",
+      "EnableDirectSubmission": "0",
+      "UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD": "1",
+      "ZES_ENABLE_SYSMAN": "0",
+      "STRATA_SYCL_PREFILL_SAME_QUEUE": "1",
+      "STRATA_SYCL_VERIFY_NATIVE_CAPTURE": "0",
+      "CUDA_MODULE_LOADING": "EAGER",
+      "LD_DEBUG": "libs",
+      "UR_ENABLE_LAYERS": "UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION",
+      "LD_PRELOAD": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+      "STRATA_UR_PROBE_EXPECTED_LOADER": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0"
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "cases": [
+      {
+        "label": "metadata",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v2/prefill_rolling_slot",
+          "metadata"
+        ]
+      },
+      {
+        "label": "serial-small",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v2/prefill_rolling_slot",
+          "serial",
+          "small"
+        ]
+      },
+      {
+        "label": "overlap-small",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v2/prefill_rolling_slot",
+          "overlap",
+          "small"
+        ]
+      },
+      {
+        "label": "cancel-small",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v2/prefill_rolling_slot",
+          "cancel",
+          "small"
+        ]
+      },
+      {
+        "label": "serial-large",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v2/prefill_rolling_slot",
+          "serial",
+          "large"
+        ]
+      },
+      {
+        "label": "overlap-large",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v2/prefill_rolling_slot",
+          "overlap",
+          "large"
+        ]
+      },
+      {
+        "label": "cancel-large",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-rolling-slot-build-v2/prefill_rolling_slot",
+          "cancel",
+          "large"
+        ]
+      }
+    ],
+    "expected_providers": [
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+      "/opt/intel/oneapi/compiler/2026.2/lib/libsycl.so.9.0.0",
+      "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+      "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+      "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+      "/usr/lib/x86_64-linux-gnu/libze_loader.so.1.32.0"
+    ],
+    "budgets": {
+      "wall": 45,
+      "cpu": 45,
+      "rss_cap": 2147483648,
+      "text_cap": 2097152,
+      "file_cap": 2097152,
+      "total_cap": 16777216
+    },
+    "scope": "Metadata, then six owned data cases on the verified compute and copy-only groups. Verify exact bytes, two readers and guards, plus an accepted-copy cancellation.",
+    "stage": "prepared",
+    "results": [],
+    "active": false,
+    "passed": false,
+    "complete": false,
+    "ownership_closed": true
   }
 }
