@@ -2014,6 +2014,15 @@ whole-pass gain warrants a separate serving comparison with the GPU and
 prefill active.
 [Replay controller](../bench/sycl/cpu_roofline/fixed_replay.py).
 
+The repaired near-capacity executable at `1efd0750d` uses the
+`968e71988` pool source and header in its projection. Its measured
+configuration uses five workers and the default physical-core affinity.
+Its decode IQ2/IQ3 pair selectors match the SMT fixture. The current
+fixture selects `PoolAffinity::WorkerSmt` from `74d296414` directly.
+The serving CLI needs explicit wiring for this affinity before a live
+sibling comparison. A passing component result can motivate that wiring
+and a coherent rebuild with one executable for all worker counts.
+
 The [fixed replay](../bench/sycl/cpu_roofline/fixed_replay.py) also compares
 `STRATA_IQ_SINGLE_EXACT=0` and `iq3s` through `--iq3s-single`. The latter
 selects the already parity-tested native single-token IQ3_S Gate/Up entry
