@@ -58,8 +58,12 @@ def plan(revision):
     runtime_manifest = basis.validation.committed(bank.RESULT, (TIMING_KEY, 'runtime_manifest'))
     require(bank.sha(runtime_manifest['path']) == runtime_manifest['sha256'], 'native runtime inventory changed')
     allowed = {str((source / name).resolve()): sha for name, sha in native['source_files'].items()}
-    allowed.update(bank.previous.read(external['path']))
-    allowed.update(bank.previous.read(runtime_manifest['path']))
+    allowed.update(bank.previous.read(Path(external['path'])))
+    runtime_inputs = bank.previous.read(Path(runtime_manifest['path']))
+    require(len(runtime_inputs) == runtime_manifest['files'] and
+            all(allowed[name] == runtime_inputs[name] for name in allowed.keys() & runtime_inputs.keys()),
+            'runtime and compiler inventories disagree')
+    allowed.update(runtime_inputs)
     allowed[str((P / FIXTURE).resolve())] = source_pins[FIXTURE]
     for name in (compiler, L0, str(runtime)):
         require(bank.sha(name) == allowed.get(str(Path(name).resolve())), 'unqualified build input: ' + name)
