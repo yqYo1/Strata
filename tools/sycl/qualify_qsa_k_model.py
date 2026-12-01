@@ -130,7 +130,7 @@ def prepare():
     print('Prepared six matched official long/agent/thinking processes;commit before running.', flush=True)
 
 
-def native_live(root, plan, row, env, rt, manifest, entry):
+def native_live(root, plan, row, env, rt, manifest, entry, *, benchmark_script=None):
     claim = json.loads((root / 'engine-start.json').read_text()); actual = claim['native']
     pid = actual['pid']; live = m.runtime.supervision.identity(pid)
     require(live and live['start_ticks'] == actual['start_ticks'] and live['sid'] == entry['pid'] and
@@ -146,8 +146,8 @@ def native_live(root, plan, row, env, rt, manifest, entry):
             {row['native_validation_probe']['loader']['path'], row['native_validation_probe']['library']['path'],
              env['ZE_ENABLE_ALT_DRIVERS']} <= mapped, 'native providers differ')
     allowed = {v['realpath'] for v in manifest['inventory']['files'].values()}
-    d.python_runtime.check_running(entry['pid'], P / 'tools/strata_bench.py',
-        manifest['selected'], env, allowed, plan['command'][2:])
+    script = P / 'tools/strata_bench.py' if benchmark_script is None else benchmark_script
+    d.python_runtime.check_running(entry['pid'], script, manifest['selected'], env, allowed, plan['command'][2:])
     return actual
 
 
