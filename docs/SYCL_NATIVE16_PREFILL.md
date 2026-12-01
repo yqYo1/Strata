@@ -11433,6 +11433,22 @@ planner excludes 90112 rows because the ordinary window leaves a short
 4,237,037,568 free bytes measured in the first matched pair. These two limits
 leave four full-chunk points in the observed VRAM budget.
 
+This capacity constrains a two-pass schedule near the physical limit.
+With 8192-row chunks and a single final anchor, 240,205 input tokens can
+use 122,880 and 117,324 batched rows. A 253,919-token request can use
+122,880 and 131,038 rows, or 131,072 and 122,846 rows. Filling 262,144
+slots requires 131,072 and 131,071 rows. On the measured mode-16
+placement, the 131,072-row point
+would need 68,678,656 additional free bytes (about 65.5 MiB) while
+preserving the 512 MiB reserve. At the current largest-expert stride,
+removing 26 of the 32 private bank slots would free that much capacity.
+That would also change upload behavior, so measure actual allocation and
+expert upload cost before selecting that approach. These budgets apply
+to the primary mode-16 configuration. An extended sweep has different
+absolute KV offsets and decode ownership constraints. First measure the
+existing three-pass route, then qualify all-GPU admission and KV/DFlash2
+handoff for any two-pass candidate at both cuts.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
