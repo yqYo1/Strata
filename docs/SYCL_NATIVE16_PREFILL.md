@@ -11572,6 +11572,24 @@ and fresh restart, typed taps across the absolute boundary, and the
 unmodified decode refill. Coherently rebuild callers of `Prefill` because
 the private declaration changes.
 
+Use `CONSUME_FULL` in the separately built diagnostic server to exercise the
+leased DFlash2 path at physical capacity. The command uses the ordinary
+prompt segmentation, checked loan, DFlash2 activation and final verifier
+window. Its admission requires tracing and loan auditing. Finish with exactly
+one checked commit in slot 262143, no emitted or drafted tokens, a matching
+refill generation, and `DONE` reporting 262144 input tokens. Require the
+ordinary executable to reserve output room as before.
+
+For the fresh full-capacity case disable mid-prompt checkpoints and send one
+unchopped body. Require zero reuse, two mode-16 admissions at absolute starts
+0 and 131072 with 131072 and 131071 rows, both aliases and guard readbacks,
+and the same tap and KV coverage as the consumed extent. A standalone fill
+or a restored short suffix alone cannot show these placements. Use a separate
+parked-image case with turn checkpoints to verify restore from the full
+262144-token image and generation after a divergent suffix. Compare the
+short post-reset request with a fresh diagnostic server. Exercise STOP and
+retry with ordinary GEN, then collect throughput without diagnostic traces.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
