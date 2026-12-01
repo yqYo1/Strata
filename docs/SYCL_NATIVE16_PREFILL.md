@@ -12798,6 +12798,17 @@ upload. Join that count to predecessor size and successor payload before
 choosing the scheduling scope. A fused-job count alone cannot establish
 the available overlap or the expected model speed.
 
+The diagnostic rolling census records the actual accepted private-bank
+demand ticket and its immediate predecessor after observed GU and Down
+dispatch. A repeated job for the same expert updates the predecessor
+without issuing a new ticket. The output separates permanent fills,
+permanent hits, rotating uploads with no predecessor, and rotating uploads
+after other or jointly fused jobs. Each layer record carries its packed
+format, upload bytes and fused predecessor row histogram. The existing
+HC-write drain precedes emission. The diagnostic translation unit enables
+the observer explicitly; the regular build omits it. The legacy router
+census and its extra readback stay disabled for this measurement.
+
 The stock comparison consumes the committed V3 result at `fec60498c` and
 the retained native parent archives. The three closed fixture generations
 have no remaining consumer. The recovery audit reconstructs 1,327 native

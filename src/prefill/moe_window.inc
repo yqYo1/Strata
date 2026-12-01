@@ -489,6 +489,19 @@ bool Prefill::run_moe_accum_window(int64_t layer, int64_t first_row, int64_t row
     };
     // The prefill owns both scratch ranges through the checked window drain.
     if (check_scratch_once && !jobs.empty()) check_scratch();
+#if defined(STRATA_SYCL_PREFILL_ROLLING_CENSUS)
+    static const bool rolling_census_requested = [] {
+        const char* value = std::getenv("STRATA_SYCL_PREFILL_MOE_ROLLING_CENSUS");
+        if (!value || std::strcmp(value, "0") == 0) return false;
+        if (std::strcmp(value, "1") == 0) return true;
+        throw std::invalid_argument("STRATA_SYCL_PREFILL_MOE_ROLLING_CENSUS must be 0 or 1");
+    }();
+    std::unique_ptr<detail::MoeRollingUploadCensus> rolling_census;
+    if (rolling_census_requested && split_accumulator && owner.private_expert_bank &&
+        owner.expert_slots && !owner.expert_slots->full_fit() && !owner.expert_upload_staging &&
+        !batch_upload && !use_prefix_upload && !eager_upload.experts)
+        rolling_census = std::make_unique<detail::MoeRollingUploadCensus>();
+#endif
     int32_t loaded = -1;
     for (size_t index = 0; index < jobs.size(); ++index) {
         if (should_stop && should_stop()) { err = "cancelled"; return false; }
@@ -526,6 +539,9 @@ bool Prefill::run_moe_accum_window(int64_t layer, int64_t first_row, int64_t row
                 if (eager_first && (ticket.upload || !ticket.permanent))
                     throw std::runtime_error("prefill eager upload: first reader lost permanent mapping");
                 if (upload_census) upload_census->record(job.rows, ticket.upload || eager_first);
+#if defined(STRATA_SYCL_PREFILL_ROLLING_CENSUS)
+                if (rolling_census) rolling_census->record_ticket(ticket.upload, ticket.permanent);
+#endif
                 slot = ticket.slot;
                 if (ticket.upload) {
                     ++owner.staged_uploads; ++stats_.experts_streamed;
@@ -607,6 +623,9 @@ bool Prefill::run_moe_accum_window(int64_t layer, int64_t first_row, int64_t row
             ++owner.down_fused_jobs;
             owner.down_fused_rows += uint64_t(job.rows);
         }
+#if defined(STRATA_SYCL_PREFILL_ROLLING_CENSUS)
+        if (rolling_census) rolling_census->record_job(job.rows, fused_gu, fused_down);
+#endif
         ++owner.jobs;
     }
     if (use_prefix_upload && std::any_of(eager_upload.first_upload.begin(), eager_upload.first_upload.end(),
@@ -705,6 +724,12 @@ bool Prefill::run_moe_accum_window(int64_t layer, int64_t first_row, int64_t row
         !upload_census->emit_first_routes_after_checked_drain(stderr, layer, first_row, *owner.routes))) {
         err = "prefill MoE census: output failed after checked drain"; return false;
     }
+#if defined(STRATA_SYCL_PREFILL_ROLLING_CENSUS)
+    if (rolling_census && !rolling_census->emit_after_checked_drain(stderr, layer, first_row,
+            rows, format.gu_type, format.d_type, blob_bytes, owner.expert_slots->slots())) {
+        err = "prefill MoE rolling census: output failed after checked drain"; return false;
+    }
+#endif
     if (owner.scratch_mixed && std::getenv("STRATA_TRACE"))
         std::fprintf(stderr, "strata MoE mixed owners: phase=retired layer=%lld first=%lld rows=%lld route_status=0 shared_HC=checked_drain callbacks=after_return\n",
             (long long)layer, (long long)first_row, (long long)rows);

@@ -98,4 +98,66 @@ struct MoeUploadCensus {
         return std::fputs("]}\n", out) >= 0;
     }
 };
+
+// Independent of the legacy router census. The immediate preceding job is
+// recorded after actual dispatch, including any last chunk of a split expert.
+struct MoeRollingUploadCensus {
+    static constexpr int max_job_rows = 8192;
+    std::array<uint32_t, max_job_rows + 1> fused_predecessors{};
+    uint32_t permanent_uploads = 0, rotating_uploads = 0, hits = 0;
+    uint32_t no_predecessor = 0, other_predecessor = 0;
+    size_t previous_rows = 0;
+    bool previous_fused = false;
+
+    void record_job(int64_t rows, bool fused_gu, bool fused_down) {
+        if (rows < 1 || rows > max_job_rows)
+            throw std::invalid_argument("MoE rolling census: invalid job rows");
+        previous_rows = size_t(rows);
+        previous_fused = fused_gu && fused_down;
+    }
+
+    // Called once per expert, after a successful demand ticket submission or
+    // a hit. A hit can only be attributed to a permanent slot.
+    void record_ticket(bool upload, bool permanent) {
+        if ((!upload && !permanent) || permanent_uploads + rotating_uploads + hits >= 512)
+            throw std::invalid_argument("MoE rolling census: invalid demand ticket");
+        if (!upload) ++hits;
+        else if (permanent) ++permanent_uploads;
+        else {
+            ++rotating_uploads;
+            if (!previous_rows) ++no_predecessor;
+            else if (previous_fused) ++fused_predecessors[previous_rows];
+            else ++other_predecessor;
+        }
+    }
+
+    // Emit only after the existing checked HC-write drain.
+    bool emit_after_checked_drain(FILE* out, int64_t layer, int64_t first, int64_t rows,
+            int gu_type, int down_type, uint64_t blob_bytes, int slots) const noexcept {
+        if (!out || layer < 0 || layer >= 48 || first < 0 || rows < 1 ||
+            rows > 262144 || first > 262144 - rows || !blob_bytes || blob_bytes > (16u << 20) ||
+            slots < 1 || slots > 512 || permanent_uploads >= uint32_t(slots) ||
+            permanent_uploads + rotating_uploads + hits == 0)
+            return false;
+        uint32_t fused = 0;
+        for (auto count : fused_predecessors) fused += count;
+        if (fused + no_predecessor + other_predecessor != rotating_uploads)
+            return false;
+        if (std::fprintf(out, "strata MoE rolling census: {\"version\":1,\"layer\":%lld,\"first_row\":%lld,\"rows\":%lld,"
+                "\"gu_type\":%d,\"down_type\":%d,\"blob_bytes\":%llu,\"slots\":%d,"
+                "\"permanent_uploads\":%u,\"rotating_uploads\":%u,\"cache_hits\":%u,"
+                "\"no_predecessor\":%u,\"other_predecessor\":%u,\"final_drain\":\"checked\",\"fused_predecessor_rows\":[",
+                (long long)layer, (long long)first, (long long)rows, gu_type, down_type,
+                (unsigned long long)blob_bytes, slots, permanent_uploads, rotating_uploads, hits,
+                no_predecessor, other_predecessor) < 0)
+            return false;
+        bool comma = false;
+        for (size_t n = 1; n < fused_predecessors.size(); ++n) if (fused_predecessors[n]) {
+            if (std::fprintf(out, "%s[%zu,%u]", comma ? "," : "", n, fused_predecessors[n]) < 0)
+                return false;
+            comma = true;
+        }
+        return std::fputs("]}\n", out) >= 0;
+    }
+};
 } // namespace strata::prefill::detail

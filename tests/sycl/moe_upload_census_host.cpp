@@ -4,6 +4,7 @@
 
 int main() {
     using strata::prefill::detail::MoeUploadCensus;
+    using strata::prefill::detail::MoeRollingUploadCensus;
     using strata::prefill::detail::MoeWindowRoutes;
     MoeUploadCensus census;
     census.record(640, true);
@@ -52,6 +53,41 @@ int main() {
     if (!valid || invalid || first_routes !=
             "strata MoE first-route census: {\"version\":1,\"layer\":47,\"first_row\":262141,\"rows\":3,\"experts\":"
             "[[0,1],[1,2],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[511,0]]}\n") return 9;
+
+    MoeRollingUploadCensus rolling;
+    rolling.record_ticket(true, true);
+    rolling.record_job(6640, true, true);
+    rolling.record_ticket(true, false);
+    rolling.record_job(8192, true, true);
+    rolling.record_job(211, true, false);
+    rolling.record_ticket(true, false);
+    rolling.record_job(4000, true, true);
+    rolling.record_ticket(false, true);
+    if (rolling.permanent_uploads != 1 || rolling.rotating_uploads != 2 || rolling.hits != 1 ||
+        rolling.fused_predecessors[6640] != 1 || rolling.fused_predecessors[8192] != 0 ||
+        rolling.other_predecessor != 1 || rolling.no_predecessor != 0) return 10;
+    MoeRollingUploadCensus cold;
+    cold.record_ticket(true, false);
+    if (cold.no_predecessor != 1 || cold.rotating_uploads != 1) return 11;
+    bool refused_rows = false, refused_ticket = false;
+    try { rolling.record_job(8193, true, true); }
+    catch (const std::invalid_argument&) { refused_rows = true; }
+    try { rolling.record_ticket(false, false); }
+    catch (const std::invalid_argument&) { refused_ticket = true; }
+    if (!refused_rows || !refused_ticket) return 12;
+    file = std::tmpfile();
+    if (!file) return 13;
+    const bool printed = rolling.emit_after_checked_drain(file, 47, 253951, 8193, 22, 20, 1971200, 2);
+    const bool invalid_slot = rolling.emit_after_checked_drain(file, 47, 253951, 8193, 22, 20, 1971200, 1);
+    std::rewind(file);
+    const auto rolling_bytes = std::fread(data, 1, sizeof(data) - 1, file);
+    std::fclose(file);
+    const std::string rolling_report(data, rolling_bytes);
+    if (!printed || invalid_slot || rolling_report !=
+            "strata MoE rolling census: {\"version\":1,\"layer\":47,\"first_row\":253951,\"rows\":8193,"
+            "\"gu_type\":22,\"down_type\":20,\"blob_bytes\":1971200,\"slots\":2,"
+            "\"permanent_uploads\":1,\"rotating_uploads\":2,\"cache_hits\":1,\"no_predecessor\":0,"
+            "\"other_predecessor\":1,\"final_drain\":\"checked\",\"fused_predecessor_rows\":[[6640,1]]}\n") return 14;
     std::puts("MoE census host controls passed: literal upload/hit/byte/format bins;invalid rows;empty frame;512expert bound. No GPU qualification.");
     return 0;
 }
