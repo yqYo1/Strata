@@ -12024,6 +12024,11 @@ affected callers together. It also carries the measured three-pass
 same-executable timing control. Retire the single-window comparison build
 after preserving its exact inputs and result, before preparing this one.
 
+The coherent build at `caa8e8292` completes all 160 build actions. Its
+terminal host fixture passes 140 request and terminal cases and 9,459
+KV range checks. The server controller carries the selected Python
+runtime through the frozen launch environment when preparing its cases.
+
 After the physical, RESTORE and STOP checks pass on that exact build,
 the [near-capacity speed controller](../bench/dflash2_prefill_mode16_speed.py)
 uses three-pass/copy, two-pass/copy and two-pass/direct in forward and

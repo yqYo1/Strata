@@ -275,7 +275,8 @@ def runtime():
 def experiment():
     ctx = basis.core.source.device.load_module('mode16_terminal_server', terminal.__file__)
     ctx.KEY, ctx.ROOT, ctx.ORDER = KEY, ROOT, ORDER
-    ctx.RUNTIME_FIELDS = (*terminal.RUNTIME_FIELDS, 'validated_dflash2_args', 'dflash2_assets')
+    ctx.RUNTIME_FIELDS = (*terminal.RUNTIME_FIELDS, 'validated_dflash2_args', 'dflash2_assets',
+                          'python_selected')
     ctx.SCRIPTS = [THIS, overlay.THIS, primary.THIS, speed.THIS, *terminal.SCRIPTS, 'bench/sycl', 'data/expert-profile.bin']
     ctx.requests, ctx.command, ctx.environment = requests, command, environment
     ctx.inspect, ctx.runtime = inspect, runtime
