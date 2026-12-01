@@ -68,17 +68,21 @@ def suffix_kv(frame, request, expected=None):
     return result
 
 
-def experiment():
+def experiment(*, additional_near_cases=(), case_environment=None, split_initial=None):
     ctx = basis.core.source.device.load_module('primary_live_restore', restore.__file__)
-    ctx.ROOT, ctx.KEY, ctx.ORDER = ROOT, KEY, ORDER
+    ctx.ROOT, ctx.KEY, ctx.ORDER = ROOT, KEY, (*ORDER, *additional_near_cases)
     base_argv = ctx.argv
 
-    def environment(row, case):
+    def reference_environment(row, case):
         env = generation.sync_environment(row, dict(root=case['root'], index=0))
         env.update(STRATA_TRACE='1', STRATA_STATE_HASH='1', STRATA_SNAPSHOT_VERIFY='1',
                    STRATA_SYCL_CACHE_LOAN_AUDIT='1', STRATA_SYCL_PREFILL_KEEP_KV_STAGE='1')
         env[ctx.SELECTOR] = '0'
         return native_environment(row, env)
+
+    def environment(row, case):
+        env = reference_environment(row, case)
+        return env if case_environment is None else case_environment(env, case)
 
     def argv(row):
         return base_argv(dict(row, configuration=dict(row['configuration'], args=row['draft_arguments'])))
@@ -123,13 +127,19 @@ def experiment():
 
     def cases(row, prior):
         result = []
-        for name, old in zip(ORDER[1:], prior['plans'], strict=True):
+        originals = {case['name']: case for case in prior['plans']}
+        require(tuple(originals) == ORDER[1:] and len(originals) == len(prior['plans']),
+                'historical live restore cases changed')
+        for name in ctx.ORDER[1:]:
+            old = originals['near-copy' if name in additional_near_cases else name]
             case = ctx.make_case(row, name)
             command = [str(bank.P / 'data/expert-profile.bin') if a == row['reference_profile_path'] else a
                        for a in old['command'][1:]]
-            require(old['name'] == name and case['requests'] == old['requests'] and case['command'][1:] == command
-                    and bank.signature(environment(row, old)) == old['environment_sha256'],
+            require(case['requests'] == old['requests'] and case['command'][1:] == command
+                    and bank.signature(reference_environment(row, old)) == old['environment_sha256'],
                     'live restore protocol, argument or environment differs from the reference')
+            if case_environment is not None:
+                case['environment_sha256'] = bank.signature(environment(row, case))
             result.append(case)
         return result
 
@@ -152,7 +162,8 @@ def experiment():
                 and all(int(snapshot[k]) == 0 for k in ('cells', 'mode', 'resident', 'draft_bytes')),
                 'incomplete target-only KV and recurrent-state readback')
         prior, _ = reference()
-        previous = prior['outcomes'][case['name']]['requests']
+        reference_case = 'near-copy' if case['name'] in additional_near_cases else case['name']
+        previous = prior['outcomes'][reference_case]['requests']
         states = list(re.finditer(r'^strata serve: STATE_HASH L=.*$', log, re.M))
         start = 0
         for i, (state, request, old) in enumerate(zip(states, requests, previous, strict=True)):
@@ -166,11 +177,15 @@ def experiment():
                 r'^strata DFlash2: eager, prompt_tail_rows=(\d+) cold_prefix=([01]) vram_bytes=(\d+)$', 'DFlash2 tail'))
             require(taps == (32 if i == 1 else 2046) and cold == 0 and size > 0, 'DFlash2 tail changed')
             request['draft_tail'] = dict(rows=taps, cold_prefix=cold, vram_bytes=size)
-            request['attention_store'] = ctx.require_store(frame, case, request)
-            if i == 0:
-                request['kv_stage'] = physical.verify_kv(frame, request['read'] - 1, old['kv_stage'])
-            if i == 2:
-                request['kv_stage'] = suffix_kv(frame, request, old['kv_stage'])
+            if i == 0 and case['name'] in additional_near_cases:
+                require(split_initial is not None, 'split initial prefill needs a coverage reader')
+                request['prefill_passes'] = split_initial(ctx, frame, case, request)
+            else:
+                request['attention_store'] = ctx.require_store(frame, case, request)
+                if i == 0:
+                    request['kv_stage'] = physical.verify_kv(frame, request['read'] - 1, old['kv_stage'])
+                if i == 2:
+                    request['kv_stage'] = suffix_kv(frame, request, old['kv_stage'])
         return dict(validation=proof, restored_tokens=parked, restore_payload=snapshot, requests=requests)
 
     def prepare():

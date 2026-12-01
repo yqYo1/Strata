@@ -33,8 +33,8 @@ def command(plan, *, source=THIS):
     return [basis.reference.model.PYTHON, str(bank.P / source), 'client', plan['root'], str(plan['port'])]
 
 
-def collect(root, port, *, case=reconciliation.RECONCILIATION):
-    expected_root = bank.B / f'dflash2-{case.name}-model-v1' / '0'
+def collect(root, port, *, case=reconciliation.RECONCILIATION, index=0):
+    expected_root = bank.B / f'dflash2-{case.name}-model-v1' / str(index)
     result_path = root / f'{case.name}.json'
     require(root == expected_root and root == Path(os.environ['STRATA_MEASUREMENT_ROOT'])
             and 1024 <= port <= 65535 and not result_path.exists(),

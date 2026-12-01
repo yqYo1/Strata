@@ -2410,6 +2410,337 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   The branch tree at `fde0cdd11` already contains the sweep selector. Use a
   fresh coherent projection of `0e7cf8107` for the sweep comparison and
   verify those actual compiler inputs before launch.
+
+  The DFlash2 capacity result at `da4f4c414` admits 139,263 host-backed
+  BF16 rows, or 2,852,106,240 bytes. Its verified trace completes all
+  32 chunks in each of 48 layers and uses the nonstaged expert bank. The
+  saved residual writer and next-layer input reader request 134,048,993,280
+  bytes in each direction across 47 boundaries. The same trace loads all
+  512 experts per layer, or 50,292,326,400 packed bytes from the measured
+  format manifest. If three sweeps eliminate host residual transfers and
+  each reloads the full pack, the two extra uploads would cost
+  100,584,652,800 bytes. This leaves 33,464,340,480 fewer requested H2D
+  bytes before changed QSA, loan and other transfers. The original
+  residual H2D payload alone would take 21.31 s at the independently
+  measured 6.29 GB/s bulk rate. These calculations use requested bytes
+  and leave exposed service time and actual sweep placement unmeasured.
+
+  Both DFlash2 entrypoints install the same typed layer tap. Its owner
+  begins once per prompt, intersects each chunk with the absolute retained
+  tail and stores per-layer means at fixed positions. The opt-in split
+  candidate accepts this tap with all other existing admission conditions
+  in place. It passes the same callback through each sweep and keeps
+  checked per-sweep drain and final tap consumption. Generic layer hooks
+  and stage callbacks keep the ordinary route. The default keeps the
+  original single sweep. The supported 2,048-position DFlash2 attention
+  window includes its current draft position. After the first committed
+  target anchor, the draft starts at `s=n` or later and the attention kernel
+  takes ring positions from `max(0,s-(window-1))` to `s-1`. The producer
+  supplies `[max(0,n-2047),n-1)` and the first verifier supplies `n-1`.
+  The 2,046 prefill rows on long inputs therefore cover the intended ring
+  range together with the anchor. Keep this same contract in both arms.
+
+  The [build controller](../bench/dflash2_prefill_sweep_build.py) verifies
+  the reversible one-file projection onto retained `968e71988`, pins
+  source and toolchain inputs, and rebuilds all retained targets. A
+  source-only invocation at `6300c3ccb` recovered 1,327 engine files,
+  verified 533 controller inputs and preserved all 11 recipe targets
+  without creating a build tree. Close the ongoing Gate/Up comparison
+  and review the retained generation before building.
+
+  Verify actual 98,304/98,304/65,535-row dispatch for the physical fill, absolute
+  tap positions and all five payloads, final state and slot, STOP between
+  sweeps, and live RESTORE on the same build. Verify loan ownership at
+  each cut and final refill. Stop on a state validation failure, incomplete drain,
+  unexpected dispatch or a new Xe fault.
+  The [standalone controller](../bench/dflash2_prefill_sweep_context.py)
+  uses the existing bounded fixture runner and physical diagnostic on the
+  same build. After `fixtures prepare`, run `fixtures host`, `fixtures taps`
+  and `fixtures restore`. Then run `context prepare`, `context host`,
+  `context short-copy`, `context full-copy` and `context full-split`, committing
+  each outcome before advancing. The two full arms share the original input,
+  copy writer and tap observer. The split flag is their only experimental
+  setting. The [trace reader](../bench/sycl/dflash2_prefill_sweep_trace.py)
+  verifies all ordered layer passes, actual BF16 row placement and absolute tap
+  coverage. The controller also checks per-pass KV publication and checked
+  final-slot consumption with zero output. It records any differing tap
+  digests for the state-parity check. STOP, live RESTORE and clean timing need
+  their own validation before selection.
+  The host preflight at `549d788b4` recovers 1,327 source files and 536
+  pinned controller inputs. It reproduces the historical environment hashes
+  and checks that the full arms differ only by the split selector after
+  path normalization. Complete generated traces pass for both arms. Five
+  corrupt traces are refused for invalid slice, layer coverage, tap position,
+  omission of ingestion or a failed final wait. The absolute KV extent
+  check also passes for each generated sweep. The native build at `f1fb3a15c`
+  passes the bounded fixtures and the 16,385-token handoff at `27d872b34`.
+  The ordinary arm at `f635ed474` processes 262,143 batched rows, of which
+  122,880 stay on the GPU and 139,263 use host memory. The terminal verifier
+  commits the physical last slot, waits and drains with no generated output.
+  The DFlash2 tap receipt covers the same 2,046 rows and all five layers.
+  The native process exits normally with no new Xe fault. The 474.943 s
+  prefill time includes diagnostics and does not enter the speed comparison.
+  The split arm at `f2d86479d` processes all 262,144 physical slots and
+  generates zero tokens, with a checked wait and drain and no new Xe fault.
+  All three passes keep their 98,304, 98,304 and 65,535 BF16 rows in VRAM.
+  Diagnostic prefill falls from 474.943 s to 338.298 s, a 28.77% reduction at
+  identical input length. Effective MoE mode changes from 2 to 10 in all three
+  passes. The elapsed difference includes that route change, allocations,
+  compute, copies and diagnostics.
+
+  The recorded placement removes 134,048,993,280 bytes of residual copy
+  requests in each direction across 47 layer boundaries. The trace and
+  pinned format manifest account for 24,576 versus 73,728 full-bank expert
+  uploads, adding 100,584,652,800 requested H2D bytes. QSA reloads add
+  2,802,843,648 H2D bytes. Both arms request 3,321,876,096 D2H bytes for KV
+  publication. Together these tracked categories request 30,661,496,832
+  fewer H2D bytes and 134,048,993,280 fewer D2H bytes in the split arm.
+  Physical bus traffic, transfer overlap and their exposed latency remain
+  unmeasured. All five DFlash2 tap digests differ. The first major validation
+  after physical fill is live RESTORE on this exact build. Check active state,
+  numerical differences and task quality separately before clean timing.
+  The [live RESTORE plan](../bench/dflash2_prefill_sweep_restore.py) compares
+  ordinary and split 253,919-token prefixes on the same executable after
+  the physical checks. Each native server parks its first conversation,
+  switches to 33 unrelated tokens and restores 253,919 tokens before
+  reading an 8,209-token suffix. The split arm must admit three passes of
+  98,304, 98,304 and 57,310 batched rows, retain the scratch loan generation
+  through all three, and refill and audit the decode experts before output.
+  Both arms verify the absolute DFlash2 tap tail and their own saved/restored
+  target state. The unrelated conversation must agree across arms. Record
+  any cross-arm state and tap differences for the numerical check before
+  clean timing.
+
+  The [closed live comparison](https://github.com/yqYo1/Strata/commit/1176d7509)
+  restores 253,919 tokens and appends 8,209 in both arms. Each snapshot checks
+  3,607,695,360 bytes across 12 target KV layers and 118,069,304 bytes of
+  running state. Both native owners close normally with no fresh Xe fault.
+  The split keeps 1,124 lent expert slots through its three passes and
+  refills them before decode. Both schedules use effective MoE mode 10.
+  The split's two 98,304-row passes use the split accumulator and 128 slots.
+  The last 57,310 rows use the ordinary accumulator and 384 slots. All
+  three split passes keep their residual rows in VRAM. Their staged expert
+  uploads request 143,397,171,200 H2D bytes in total. Allocation and upload
+  strategies change with the schedule. The first traced serving prefill
+  takes 433.195 s ordinary and 313.073 s split. Keep this pair separate
+  from the clean timing decision.
+
+  The first request moves 131,038 fewer BF16 rows between layers through
+  host storage. Over 47 boundaries this removes 126,131,937,280 requested
+  bytes in each direction. The ordinary full bank submits the model's
+  50,292,326,400 bytes once from a repacked RAM slab. The three staged banks
+  add 93,104,844,800 H2D bytes relative to that volume. QSA reloads add
+  2,802,843,648 H2D bytes at 4,224 bytes per K8V8 page, and the MoE activation
+  source counter adds 251,592,960 H2D bytes. KV mirrors request the same
+  3,217,648,896 D2H bytes in either case. That accounts for
+  188,727,992,320 to 158,755,336,448 H2D bytes and 129,349,586,176 to
+  3,217,648,896 D2H bytes across these tracked categories. Split increases
+  the separately reported attention-store D2D requests by 128,815,595,520
+  bytes. It also changes dense activations from 48 to 144. Model copies
+  outside these counters and physical bus, GPU and DRAM traffic remain
+  unmeasured. The net H2D reduction is equivalent to 4.76 seconds of
+  serial bulk copies at the separate 6.291 GB/s calibration. This
+  conversion cannot attribute the 120.122-second elapsed gap.
+
+  The ordinary engine's RAM slab repacks 50,292,326,400 payload bytes
+  before the same device fills. The same immutable source already
+  supplies the split arm without that host copy. The separately scoped
+  [full-bank source candidate](https://github.com/yqYo1/Strata/commit/59301d4fa)
+  keeps the ordinary schedule, residency and copy sizes for its comparison.
+
+  The two arms generate the same first output on the long prompt. The
+  unrelated short conversation has identical checked state and output.
+  The split differs in the GDN, tail, pooled and KV state digests and all
+  five tap digests both before parking and after restoring and extending.
+  The split emits a different first token on the suffix and stops, while
+  the ordinary arm reaches its one-token limit. Each arm passes its own
+  snapshot readback. Pending numerical work must determine how the split
+  state changes affect suffix generation before qualification.
+
+  The [serving continuation diagnostic](../bench/dflash2_prefill_sweep_resume_logits.py)
+  sends the original prefix and suffix in four fresh servers. For each
+  schedule, one process keeps the conversation active and one switches
+  to the original short conversation before extending the RAM-restored
+  prefix. The target requests are identical. Require the same absolute
+  reuse and final input anchor. The existing SYCL verifier observer
+  emits one width-one vocabulary row at each request anchor. Compare the
+  actual greedy output with that row and record distribution distance
+  and state and tap hashes. Attribute a within-schedule suffix difference
+  to the parking sequence only when the two prefixes reproduce the
+  same state, tap and logit digests. A difference also present in the
+  active comparison identifies a separate source of schedule-dependent
+  drift. This test uses the original synthetic tokens with one output
+  per request. Evaluate task usefulness and sustained decoding separately.
+  The [V1 observer failure](https://github.com/yqYo1/Strata/commit/9642c55bd)
+  preserves the successful ordinary active arm and the ordinary parked
+  process's SIGXFSZ exit. The process was reaped with an empty session and
+  no new Xe fault. The capture filled the 32 MiB file limit after eight
+  width-four prompt windows from the 33-token switch. V2 keeps the same
+  native binary and requests, requires those windows at the exact tokens
+  and positions, and checks the three anchor distributions separately.
+  Each parked capture has 34,765,116 expected bytes under a 40 MiB cap.
+  The [four-condition V2 comparison](https://github.com/yqYo1/Strata/commit/89ceb3a6a)
+  closes normally without new Xe faults. Each arm reuses 253,919 tokens
+  and appends 8,209. Within each scheduler, holding the conversation active
+  or parking and restoring it gives identical prefix and suffix logit
+  rows, state digests and all five DFlash2 tap digests. Comparing the two
+  active schedulers reproduces the difference seen after RESTORE.
+  The prefix top token stays the same, with softmax total variation
+  0.000102. The suffix top tokens differ, each ranks second in the other
+  distribution, and total variation rises to 0.5763. This locates the
+  difference in the scheduler path before parking. Run the near-capacity
+  task screen and the separate clean timing comparison on this build.
+
+  The [first-verifier logit comparison](../bench/dflash2_prefill_sweep_logits.py)
+  uses three fresh standalone processes on that same diagnostic build and
+  the original full 262,144-token fixture. A uses the ordinary schedule
+  with requested mode 2. B changes only the split selector. C changes only
+  the requested MoE mode to 10. Require effective mode 2 in A and B, mode
+  10 throughout C, and checked placement, KV coverage and final-slot
+  completion in all arms. Compare A's placement, KV counts and tap digests
+  with the prior ordinary run, whose requested mode 10 fell back to 2.
+  Check the same evidence against the prior split run in C. A failed
+  bridge limits conclusions about the original observed change. The
+  standalone environment disables the serving scratch loan and mixed
+  scratch, so this experiment isolates the standalone dependency.
+
+  The existing first-window observer reads the target verifier's complete
+  FP32 vocabulary row after it processes the last input token and before
+  it commits the final slot. The diagnostic publishes zero output tokens.
+  Require one finite row of the recorded vocabulary size. Keep row hashes,
+  centered RMSE, maximum absolute error, top-token ranks, top-16 overlap
+  and softmax total variation for A/B, B/C and A/C. The two single-change
+  contrasts separate scheduling from the MoE selector at the observed
+  routes. Review raw vectors after the third arm or a terminal failure.
+  Use this evidence to choose the next numerical check. Task quality,
+  serving continuity and throughput have separate gates.
+
+  The [first two native arms](https://github.com/yqYo1/Strata/commit/a05169b13)
+  fill the final slot normally without new Xe faults. Both use effective
+  mode 2. The ordinary route keeps 122,880 residual rows in VRAM and
+  spills 139,263. The three split passes keep all their residual rows
+  on device. Their five tap digests and the complete 248,320-element
+  final-slot logit row match the ordinary route byte for byte. The traced
+  prefill clocks are 476.047 s ordinary and 399.325 s split. This holds
+  the arithmetic mode fixed and tests the standalone schedule change
+  at one input. The split requests a different number of KV reloads.
+  Neither clock is a clean serving measurement. The third arm changes
+  the split route's requested mode to 10, isolating that selector before
+  investigating the live difference.
+
+  [Mode 2](../src/prefill/moe_window.inc) retains FP16 Down results in
+  expert-major storage and combines the ten contributions in the original
+  router-slot order. The [mode 10 accumulator](../src/prefill/sycl/native16.cpp)
+  adds each completed expert job directly to a per-token FP32 accumulator
+  in ascending expert order. The wider windows also change the GEMM job
+  shapes. Both startup environments request the large GU and Down fusions.
+  The first split mode-10 pass actually fuses 5,858 jobs in each family,
+  while mode 2 uses separate projections and SwiGLU. The mode comparison
+  therefore covers the reduction order, job geometry and reachable fused
+  kernels. Attribute an individual numerical difference only after holding
+  these other conditions fixed. A live serving suffix needs its own
+  active-versus-restored comparison under the same schedule.
+
+  The [closed mode comparison](https://github.com/yqYo1/Strata/commit/ee92c269f)
+  observes the same top token in modes 2 and 10. With the schedule fixed,
+  the centered logit RMSE is 0.4564, top-16 overlap is 12 of 16 and softmax
+  total variation is 0.2838. All five layer tap digests change. The split
+  mode-10 control reproduces its prior mode-10 placement, KV counters and
+  tap digests, exits normally and records no fresh Xe fault. The traced
+  split prefill time drops from 399.325 s to 339.177 s. MoE windows fall
+  from 768 to 240, dequants from 359,991 to 115,096 and jobs from 360,694
+  to 119,021. Both modes request 503,314,560 bytes for the MoE source
+  indices. Mode 10 uses 15,766 fused jobs in each of GU and Down.
+  This gives a concrete precision and work difference at the same split
+  geometry. The same top token provides one diagnostic observation.
+  The serving continuation test and answer-quality checks remain pending.
+
+  The [long ledger fixture](../bench/dflash2_sweep_quality_fixture.py)
+  puts relevant accepted and rejected records near the start, middle and
+  end of a 240,205-token request. Its scorer derives the expected records
+  from the delivered ledger and checks only the visible answer. The shipped
+  model tokenizer and chat template reproduce the 35,915-token reconciliation
+  control and count this fixture with thinking enabled. The request allows
+  16,384 output tokens and leaves 5,555 further context slots. Its wire SHA-256
+  is `4eca8ea2a1e3e2a8d96a48621449b5d7260b180fdf251f26cc9b5b8294177ee4`.
+  The [quality controller](../bench/dflash2_prefill_sweep_quality.py)
+  requires the closed same-build continuation comparison. It sends the
+  identical body to two independent servers and changes only the sweep
+  selector. Check the ordinary host spill and the split's 98,304, 98,304
+  and 43,596 GPU rows, the actual MoE and DFlash2 routes, and closed native
+  owners without new Xe faults. Both visible answers must pass the ledger
+  scorer for task preservation. Both arms pass the [240,205-token ledger
+  screen](https://github.com/yqYo1/Strata/commit/903dbb4ce). The ordinary
+  pass spills 117,324 BF16 rows to RAM. All three split passes stay in
+  VRAM and request 144,542,105,600 bytes of staged expert H2D copies.
+  Both owners exit normally with no fresh Xe faults. Native prefill is
+  403.048 s ordinary and 296.160 s split. Client TTFT is 408.073 s and
+  301.199 s. The arms emit 1,178 and 1,305 tokens at 12.742 and 12.586
+  native tok/s, respectively. The different generation and draft counts
+  leave decode preservation open. Use the independent `bench.sh` repeat
+  for the performance decision.
+
+  The [cancellation plan](../bench/dflash2_prefill_sweep_stop.py)
+  uses the closed live checks and same binary. Send native STOP when all
+  98,304 rows of the first pass are published. Require the checked store,
+  absolute KV coverage, decode expert refill, zero output and zero published
+  cancelled state. Resubmit the same 32,769-token prefix from zero and compare
+  it with the fresh short control. An observed second-sweep header separates
+  early-second-pass cancellation from a proven stop between passes.
+  The host check at `e2ae2b16e` accepts an exact first-cut protocol and
+  distinguishes a later second header. It refuses progress after STOP, a
+  wrong cancelled extent, stale active state and a missing store receipt.
+  The [native STOP result](https://github.com/yqYo1/Strata/commit/747504d23)
+  confirms a stop between passes after exactly 98,304 published rows.
+  The engine emits zero output and refills the decode experts without
+  publishing cancelled state. The same 32,769-token prefix then reads
+  entirely from zero reuse and reproduces the fresh control's output,
+  active state and tap digests. The native owner closes normally with
+  no fresh Xe fault.
+  The [clean speed controller](../bench/dflash2_prefill_sweep_speed.py)
+  binds the exact build and the closed live RESTORE, STOP/retry and logit
+  diagnostics, including all four active and restored continuation cases.
+  The native server retains the qualified decode configuration
+  and caps generation at 24 thinking-on output tokens. Use three exact
+  253,919-token requests per independent process and compare the median
+  time of requests two and three. The four process pairs follow AB, BA,
+  BA, AB. The split flag is the only experimental environment change.
+  The first two split passes hold 98,304 BF16 residual rows each and use
+  128 expert slots. The 57,310-row tail uses 384 slots. The clean
+  reader requires three completed stores, effective mode 10 and KV
+  prefix counters at their inferred absolute starts. The ordinary run
+  must complete one store with host spill at effective mode 10. The
+  route checks run at the client handshake after each request clock.
+  At the paused end gate, wait up to five seconds for the complete native
+  footer and expert-copy record of the current input. The native DONE
+  notification can reach the client before both lines are written. This
+  gate uses the candidate controller and keeps the original build and
+  RESTORE controller inputs available at their pinned hashes.
+  Freeze the three exact bench.sh request hashes before launch. Offline
+  construction with the shipped tokenizer and chat template reproduces the
+  three historical 122,881-token wire hashes and yields three distinct
+  253,919-token bodies. The live count-only preflight still runs. Compare
+  each pending journal start with its pinned hash before sending the
+  measured request, and recheck the completed samples.
+  Leave full tracing, profiling and state audits off. Preserve separate
+  first-use, warmed and TTFT results. Require both a lower median paired
+  warmed time and a gain in at least three of four process pairs to
+  advance prefill. Agent and sustained decode results govern qualification.
+  A host replay reads both closed serving receipts using only the
+  available quiet counters. It accepts the observed one- and three-pass
+  layouts, rejects six missing or wrong receipts, and reconstructs the
+  DFlash2 serving configuration with the pinned ranking path.
+
+  Record residual placement, repeated weight uploads and exposed
+  transfer timing separately. The reviewed transfer plan uses the actual
+  `STRATA_TRACE` range markers for route admission. Command profiling and
+  layer-major profiling set to 1 disable the split and change the comparison.
+  Evaluate external PTI capture separately with matched clean brackets and
+  an observer slowdown stop at 1.2 times their time. Require matching route
+  and work. Copy service sums and copy/compute overlap leave exposed elapsed
+  time and physical bus bytes separately unresolved. Validate the independent
+  decode path before considering selection.
+
   The clean comparison at `9c03b44d0` completed three independent
   processes with the same ordinary copy route, decoder placement, 262144
   context and four historical thinking-on requests. The last three prompt
