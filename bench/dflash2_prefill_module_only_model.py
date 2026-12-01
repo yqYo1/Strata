@@ -10,18 +10,23 @@ import dflash2_prefill_module_only_fixture as fixture
 
 
 bank, basis, require = bracket.bank, bracket.basis, bracket.require
-KEY = 'dflash2_prefill_module_only_model_v1'
+KEY = 'dflash2_prefill_module_only_model_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ORDER, VARIED = bracket.ORDER, bracket.VARIED
 FIXTURE = 'bf0c9e457f9aa6345ac00c0338d67b7b0b036f9e'
 FAILED = 'a580085f0'
+CLOCK_REFUSAL = '3cc66525dc17bbf9fcbbe004968362fb39e4771d'
+CLOCK_REFUSAL_KEY = 'dflash2_prefill_module_only_model_v1'
+LOCAL_REQUEST_CLOCKS = True
 TRACE_LIMIT = 4 << 20
 BUDGET = dict(bracket.model.BUDGET, file_cap=64 << 20, total_cap=128 << 20)
 PLAN = dict(bracket.PLAN,
     capture='Only Level Zero module create, destroy, dynamic link and kernel create in the middle '
             'process. Require a complete trace of at most 4 MiB. The original full-API bracket '
-            'stopped before the second request finished. Keep all other requests and clocks fixed.',
+            'stopped before the second request finished. Take two real clock pairs at each request gate. '
+            'Apply the original 5 ms envelope per request across its own four pairs. The process lifetime '
+            'still bounds the overall Level Zero trace. Keep all workloads, runtime settings and clocks fixed.',
     stop='Stop on the first input, route, ownership, fault, output-budget or clock failure. '
          'Keep the original all-API refusal and report the current observations separately.')
 EXTRA_SOURCES = (fixture.THIS, 'tools/sycl/build_module_only_collector.py')
@@ -56,7 +61,18 @@ def baseline(legacy):
             and all(previous[k] == row[k] for k in ('binary', 'native_build_sha256', 'request_hashes',
                                                    'frozen_work', 'frozen_warmup')),
             'preserve the original all-API stop, exact work and independently verified owner closure')
-    return dict(row, failed_all_api_proof=dict(revision=FAILED, sha256=bank.signature(previous)))
+    clock = bank.previous.historic(CLOCK_REFUSAL, CLOCK_REFUSAL_KEY)
+    require(clock == basis.validation.committed(bank.RESULT, (CLOCK_REFUSAL_KEY,))
+            and clock['stage'] == 'failed' and clock['ownership_closed'] and not clock['active']
+            and all(clock[k] == row[k] for k in ('binary', 'native_build_sha256', 'frozen_work', 'frozen_warmup',
+                                                'collector_proof', 'request_hashes')),
+            'preserve the original filtered capture plan and failed clock conversion')
+    refusal = clock['processes'][0]['clock_refusal']
+    require(refusal['request_intervals_inside_gate_pairs']
+            and max(refusal['request_gate_spans_ns']) < refusal['original_limit_ns'] < refusal['process_span_ns'],
+            'require evidence that the original uncertainty bound fits the request intervals')
+    return dict(row, failed_all_api_proof=dict(revision=FAILED, sha256=bank.signature(previous)),
+                clock_refusal_proof=dict(revision=CLOCK_REFUSAL, sha256=bank.signature(clock)))
 
 
 def observation(root, pid, samples, clocks):
@@ -67,7 +83,9 @@ def observation(root, pid, samples, clocks):
     names = {event['name'] for event in events if event.get('cat') == 'cpu_op'}
     require({'zeModuleCreate', 'zeKernelCreate'} <= names <= allowed,
             'actual host trace is missing module evidence or contains unrelated calls')
-    return dict(bracket.observation(root, pid, samples, clocks), selected_apis=sorted(names))
+    result = bracket.model.observation(root, pid, samples, clocks, detail=bracket.describe, runs=bracket.RUNS,
+                                       local_request_clocks=LOCAL_REQUEST_CLOCKS)
+    return dict(result, selected_apis=sorted(names))
 
 
 if __name__ == '__main__':

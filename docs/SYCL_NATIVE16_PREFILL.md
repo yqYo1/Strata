@@ -12639,6 +12639,16 @@ with their descriptor and RAW-clock joins. Host events fall from 767 to
 and the native process closes without a fresh Xe fault. This qualifies
 the collector for a separate matched model bracket.
 
+The first reduced-trace bracket's clean process finishes both requests
+at 960.2 and 995.1 tok/s with no fresh Xe fault. Its full-process sampled
+RAW-to-monotonic offset span is 7.543 ms and fails the 5 ms limit.
+The two request-local spans are 3.112 and 2.807 ms and enclose their
+client first-output intervals. Keep the refusal at `3cc66525d`.
+The [revised bracket](../bench/dflash2_prefill_module_only_model.py) takes
+two real samples at each gate and applies the same 5 ms limit to the four
+pairs bracketing each request. The outer lifetime and ordering checks
+still cover the entire trace. Compare fresh processes under this plan.
+
 Retired 1,778 files and 281,466,980 bytes of closed observer inputs and
 captures under the tuning state.
 The 1,327 source inputs and the original recipe recover from

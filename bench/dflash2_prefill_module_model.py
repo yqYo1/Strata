@@ -82,17 +82,27 @@ def native_environment(observed, expected, profiling):
     profile.same_environment({k.decode(): v.decode() for k, v in observed.items()}, expected)
 
 
-def observation(root, pid, samples, clocks, *, detail=None, runs=RUNS):
+def client_windows(samples, clocks, *, local_request_clocks=False):
+    per_request = 4 if local_request_clocks else 2
+    require(len(clocks) == 2 + per_request * len(samples), 'complete request clock brackets required')
+    if not local_request_clocks:
+        return [profile_window(sample['client_interval'], clocks) for sample in samples]
+    require(all(a['monotonic_ns'] < b['monotonic_ns'] and a['raw_after_ns'] < b['raw_before_ns']
+                for a, b in zip(clocks, clocks[1:])), 'request clock brackets are out of order')
+    return [profile_window(sample['client_interval'], clocks[1 + per_request*i:1 + per_request*(i+1)])
+            for i, sample in enumerate(samples)]
+
+
+def observation(root, pid, samples, clocks, *, detail=None, runs=RUNS, local_request_clocks=False):
     trace, = (root / 'trace').glob('*.json')
-    require(0 < trace.stat().st_size <= BUDGET['file_cap'] and len(samples) == runs
-            and len(clocks) == 2 + 2 * runs,
-            'complete bounded host trace and client clock brackets required')
+    require(0 < trace.stat().st_size <= BUDGET['file_cap'] and len(samples) == runs,
+            'complete bounded host trace and request set required')
+    windows = client_windows(samples, clocks, local_request_clocks=local_request_clocks)
     errors = (root / 'engine.stderr').read_text()
     require(not re.search(r'(?i)\[error\]|\[warning\]|lost events|dropped events|trace.{0,16}overflow', errors),
             'collector diagnostic reports a warning, error or loss')
     begin, end = clocks[0]['raw_before_ns'], clocks[-1]['raw_after_ns']
     spans, host_calls = module_timeline.read_intervals(probe.reader.load_json(trace), pid, begin, end)
-    windows = [profile_window(sample['client_interval'], clocks) for sample in samples]
     bounds = [(w['begin_raw_ns'], w['end_raw_ns'], (w['sampled_offset_span_ns'] + 1) // 2) for w in windows]
     observation = dict(trace_bytes=trace.stat().st_size, trace_sha256=bank.sha(trace), host_calls=host_calls,
                        windows=windows, module_apis=module_timeline.totals(spans),

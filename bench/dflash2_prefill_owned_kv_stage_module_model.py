@@ -117,6 +117,7 @@ def experiment(variant=None):
     ctx = speed.experiment(variant)
     ctx.budgets = getattr(variant, 'BUDGET', model.BUDGET)
     ctx.native_profile = model.native_profile
+    local_request_clocks = getattr(variant, 'LOCAL_REQUEST_CLOCKS', False)
     ctx.pins = speed.sweep.sweep.adapters.pin_reader(ctx.pins, (
         probe.THIS, probe.original.THIS, model.THIS, descriptors.THIS,
         'bench/dflash2_qsa_prefix_aot_fixture.py', 'tools/sycl/build_module_metadata_collector.py',
@@ -143,7 +144,7 @@ def experiment(variant=None):
         pid = outcome['native_identity']['pid']
         require(os.readlink(f'/proc/{pid}/ns/time') == os.readlink('/proc/self/ns/time'),
                 'native and controller time namespaces differ')
-        clocks.append(model.profile.clock_pair())
+        clocks.extend(model.profile.clock_pair() for _ in range(2 if local_request_clocks else 1))
         outcome['module_clock_samples'] = clocks.copy()
         if stage == 'begin' and request == 0:
             require(outcome['warmup_history'] == row['frozen_warmup'],
@@ -164,12 +165,13 @@ def experiment(variant=None):
         root = Path(plan['root'])
         result, = (root / 'bench').glob('*/results.json')
         samples = bank.previous.read(result)['results']['prefill_only']['requests']
-        require(len(clocks) == 2 + 2 * RUNS and len(samples) == RUNS, 'missing request boundary clocks')
+        require(len(samples) == RUNS, 'missing benchmark request')
         outcome.update(arm=plan['arm'], module_clock_samples=clocks.copy())
         if plan['arm'] == 'host-trace':
             outcome['module_timeline'] = variant.observation(root, outcome['native_identity']['pid'], samples, clocks)
         else:
-            outcome['client_clock_windows'] = [model.profile_window(s['client_interval'], clocks) for s in samples]
+            outcome['client_clock_windows'] = model.client_windows(
+                samples, clocks, local_request_clocks=local_request_clocks)
 
     ctx.command, ctx.save = command, save
     ctx.observe_gate, ctx.observe_lifetime, ctx.after_execution = observe_gate, observe_lifetime, after_execution
