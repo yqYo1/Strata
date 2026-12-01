@@ -11467,6 +11467,35 @@ admissions are 4,192,849,920 and 4,798,341,120 bytes. These mode-10
 snapshots already include head retirement. Recheck both positions on the
 mode-16 build, where the workspaces and their lifetimes differ.
 
+The first two closed three-pass processes use 267.062 and 267.158 seconds
+for the subsequent requests' median prefill time. At 253,919 tokens,
+1,000 tok/s needs 253.919 seconds, so the remaining gap at this length is
+about 13.2 seconds. They request 100,058,624,000 bytes of expert H2D uploads,
+249,611,550,720 bytes of device-to-device attention stores and
+3,520,512 K8V8 page reloads per matching request. A four-cell page occupies
+4,224 bytes across K, V and both sets of scales.
+[First process](https://github.com/yqYo1/Strata/commit/213301d3a) ·
+[Reverse-order process](https://github.com/yqYo1/Strata/commit/970ce4275)
+
+| Schedule at 253,919 tokens | Aligned layers that retain K8V8 stage | Requested K8V8 reload bytes |
+| --- | ---: | ---: |
+| Measured 98,304 / 98,304 / 57,310 | 9 | 14,870,642,688 |
+| Projected 122,880 / 131,038 | 9 | 13,235,650,560 |
+| Projected 131,072 / 122,846 | 9 | 13,313,507,328 |
+| Projected existing three passes with layers 15 and 35 retaining stage | 11 | 7,448,297,472 |
+
+The two-pass estimate keeps the same absolute chunk positions and removes
+one full prefix reload in each of the nine retaining layers. It saves
+1.56–1.63 GB of requested KV copies. Retaining the two DFlash2 tap layers
+would remove about 7.42 GB in the existing schedule, equivalent to about
+1.2 seconds at the separate 6.29–6.49 GB/s bulk-copy reference. Actual
+bus traffic, launch cost and exposed wait remain unknown. The tested
+122,881-token mode-16 route requests 38.95 GB of expert uploads per request.
+Expert routing and upload work need fresh measurement at both larger cuts.
+Check the direct attention writer independently before combining it with
+two-pass scheduling. Measure whether fewer expert jobs and exposed KV and
+attention-store waits explain any larger gain in the matched near-limit run.
+
 The opt-in `STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY=1` uses the FP32
 accumulator tail as BF16 QSA prefix scratch in the all-GPU mode-16
 ordered-exp path. The last attention piece drains before the single MoE
