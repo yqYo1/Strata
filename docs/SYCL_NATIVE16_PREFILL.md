@@ -12815,6 +12815,11 @@ uploads, a missing predecessor, and a split expert whose final job changes
 which shape precedes the next copy. Preserve both JIT/AOT serving images
 needed for sustained decode. Retire the temporary diagnostic generation
 after closing its model census and preserving the compact geometry.
+The first CPU fixture launcher counted the staged source tree against the
+4 MiB host-output limit. The owner reaped the compile process and found
+its session empty. The failure writer also selected the default build root.
+The second plan places host output and compiler temporaries in a dedicated
+directory and binds the writer to the diagnostic result before saving.
 
 The stock comparison consumes the committed V3 result at `fec60498c` and
 the retained native parent archives. The three closed fixture generations

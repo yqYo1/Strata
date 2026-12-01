@@ -12,7 +12,7 @@ import dflash2_prefill_two_pass_aot_speed as timing
 
 bank, basis, require = repaired.bank, repaired.basis, repaired.require
 parent = repaired.build
-KEY = 'dflash2_prefill_rolling_census_native_v1'
+KEY = 'dflash2_prefill_rolling_census_native_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 TREE = ROOT / 'source'
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
@@ -23,8 +23,9 @@ HEADER = 'include/strata/prefill/moe_upload_census.hpp'
 HOST_SOURCE = 'tests/sycl/moe_upload_census_host.cpp'
 ENABLE = b'#define STRATA_SYCL_PREFILL_ROLLING_CENSUS 1\n'
 HOST_CXX = '/usr/bin/g++'
-HOST_BINARY = ROOT / 'rolling-census-host'
-HOST_DEPFILE = ROOT / 'rolling-census-host.d'
+HOST_ROOT = ROOT / 'host'
+HOST_BINARY = HOST_ROOT / 'rolling-census-host'
+HOST_DEPFILE = HOST_ROOT / 'rolling-census-host.d'
 HOST_ARGS = ['-std=c++20', '-O2', '-I', str(TREE / 'include'), str(TREE / HOST_SOURCE)]
 HOST_COMMAND = [HOST_CXX, *HOST_ARGS, '-MD', '-MF', str(HOST_DEPFILE), '-o', str(HOST_BINARY)]
 HOST_LIMITS = dict(wall=30, cpu=45, rss_cap=1 << 30, text_cap=256 << 10,
@@ -88,6 +89,11 @@ def expected_host_inputs(environment):
         [HOST_CXX, *HOST_ARGS, '-M'], env=environment, text=True, timeout=20))
 
 
+def host_environment(row):
+    return dict(row['recipe']['environment'], TMPDIR=str(HOST_ROOT / 'tmp'),
+                XDG_CACHE_HOME=str(HOST_ROOT / 'cache'))
+
+
 def context():
     ctx = parent.context()
     ctx.KEY, ctx.ROOT, ctx.TREE, ctx.inputs = KEY, ROOT, TREE, inputs
@@ -101,11 +107,13 @@ def context():
         ROOT.mkdir(mode=0o700)
         for name in ('owned', 'tmp', 'cache'):
             (ROOT / name).mkdir(mode=0o700)
+        for name in ('tmp', 'cache'):
+            (HOST_ROOT / name).mkdir(mode=0o700, parents=True)
         for name, raw in payload.items():
             path = TREE / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(raw)
-        dependencies = expected_host_inputs(row['recipe']['environment'])
+        dependencies = expected_host_inputs(host_environment(row))
         row.update(stage='prepared', commands=[], active=False, passed=False, complete=False,
                    ownership_closed=True, host_inputs_sha256=bank.signature(dependencies),
                    scope='One measured near-capacity observer, with no new GPU work or change to inference order.',
@@ -121,13 +129,13 @@ def context():
 def host(ctx):
     row = bank.previous.read(ROOT / 'record.json')
     ctx.check(row)
-    environment = row['recipe']['environment']
+    environment = host_environment(row)
     require(row['stage'] == 'prepared' and row['ownership_closed'] and 'host_result' not in row
             and not HOST_BINARY.exists()
             and bank.signature(expected_host_inputs(environment)) == row['host_inputs_sha256'],
             'run the checked host case once before configuration')
-    owner = bank.builder.ownership.Owner(ROOT / 'host-owned',
-        lambda: bank.stage.write(ROOT / 'host-ownership.json', owner.commands))
+    owner = bank.builder.ownership.Owner(HOST_ROOT / 'owned',
+        lambda: bank.stage.write(HOST_ROOT / 'ownership.json', owner.commands))
     result = dict(passed=False)
     try:
         compiled, _, _ = owner.run('compile', HOST_COMMAND, environment, TREE, **HOST_LIMITS)
@@ -147,7 +155,11 @@ def host(ctx):
     finally:
         row['host_result'] = result
         row['ownership_closed'] = owner.active is None and all(bank.builder.ownership.closed(e) for e in owner.commands)
+        if not result['passed']:
+            row['stage'] = 'failed'
+        ctx.builder.ROOT, ctx.builder.KEY = ROOT, KEY
         ctx.save(row)
+    print('Rolling census CPU controls passed.', flush=True)
 
 
 if __name__ == '__main__':
