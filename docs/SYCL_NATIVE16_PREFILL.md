@@ -12770,8 +12770,8 @@ guards and dispatch after the drains. The 6,640-row cases use fused GU and
 Down for all 512 jobs. The per-pair reductions at 211 rows are 49–107 µs per
 upload and its consumers. They are whole-fixture deltas under the fixed
 schedule, with physical PCIe traffic and model critical-path savings still
-unknown. Compare the same work against the stock transfer queue before a
-split-placement model trial. Keep the stock reader and admission checks,
+unknown. Compare the same work against the stock upload on the compute
+queue before a split-placement model trial. Keep the stock reader and admission checks,
 predeclare a separate stock-relative gate, and charge the same startup and
 retirement boundaries in each arm.
 
@@ -12889,7 +12889,12 @@ The third pair also reaches the health poll later on AOT, by 2.992 seconds.
 It still saves 1.563 seconds overall. The frontend polls in three-second
 steps. Keep these readiness observations in the launch clock and qualify
 the AOT candidate on physical 262,144, STOP, RESTORE, sustained thinking-on
-decode and agent session before adoption.
+decode and agent session before adoption. The existing
+[physical-context controller](../bench/dflash2_prefill_owned_kv_stage_context.py)
+accepts `--aot` to reuse the four exact JIT context cases with the measured
+AOT build. Its admission joins the paired speed decision and retained
+context control to the exact candidate, and preserves the input bytes,
+runtime settings, production and diagnostic entrypoints and state checks.
 
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
