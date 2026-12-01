@@ -1,5 +1,5 @@
 {
-  "stage": "built",
+  "stage": "checked",
   "source_commit": "d4e94f3ef6843d1c6e1cac395f4194660c8d4dcb",
   "machine": {
     "boot_id": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
@@ -292,7 +292,129 @@
     "file": 67108864,
     "total": 402653184
   },
-  "processes": [],
+  "processes": [
+    {
+      "round": 0,
+      "mode": "pool",
+      "cores": 5,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "caller_computes": true
+      },
+      "owner": {
+        "pid": 3463411,
+        "direct_identity": {
+          "pid": 3463411,
+          "state": "R",
+          "ppid": 3463249,
+          "pgid": 3463411,
+          "sid": 3463411,
+          "start_ticks": 449566028,
+          "rss_bytes": 446464
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 1.2285136310383677,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 513183744
+      }
+    },
+    {
+      "round": 0,
+      "mode": "pool",
+      "cores": 7,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8
+        ],
+        "caller_computes": true
+      },
+      "owner": {
+        "pid": 3463454,
+        "direct_identity": {
+          "pid": 3463454,
+          "state": "R",
+          "ppid": 3463249,
+          "pgid": 3463454,
+          "sid": 3463454,
+          "start_ticks": 449566158,
+          "rss_bytes": 483328
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 1.2059730486944318,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 533409792
+      }
+    },
+    {
+      "round": 0,
+      "mode": "pool",
+      "cores": 10,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "caller_computes": true
+      },
+      "owner": {
+        "pid": 3463504,
+        "direct_identity": {
+          "pid": 3463504,
+          "state": "R",
+          "ppid": 3463249,
+          "pgid": 3463504,
+          "sid": 3463504,
+          "start_ticks": 449566288,
+          "rss_bytes": 450560
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 1.2708174139261246,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 537542656
+      }
+    }
+  ],
   "active": false,
   "ownership_closed": true,
   "gpu_executed": false,
