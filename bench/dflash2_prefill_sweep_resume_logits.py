@@ -49,7 +49,8 @@ def inputs(revision):
     require(live['stage'] == 'closed' and live['complete'] and live['passed'] and not live['active']
             and live['ownership_closed'], 'finish the paired serving RESTORE gate')
     ctx.current(live)
-    sources = restored.sweep.adapters.pin_reader(ctx.sources, (THIS, logits.THIS))(revision)
+    readers = (THIS, logits.THIS, 'tools/sycl/native_request_protocol.py')
+    sources = restored.sweep.adapters.pin_reader(ctx.sources, readers)(revision)
     cases, envs = {}, {}
     for name, (reference, parked) in ARMS.items():
         original, = (x for x in live['plans'] if x['name'] == reference)

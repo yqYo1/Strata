@@ -2548,6 +2548,10 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   active comparison identifies a separate source of schedule-dependent
   drift. This test uses the original synthetic tokens with one output
   per request. Evaluate task usefulness and sustained decoding separately.
+  A host replay matches both closed serving logs and checks the active-path
+  reader using a synthetic two-request transcript. The binary reader accepts
+  a complete synthetic width-one row and rejects the wrong absolute position
+  and nonfinite scores. Actual active and restored logit content is pending.
 
   The [first-verifier logit comparison](../bench/dflash2_prefill_sweep_logits.py)
   uses three fresh standalone processes on that same diagnostic build and
@@ -2583,7 +2587,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   The host check at `e2ae2b16e` accepts an exact first-cut protocol and
   distinguishes a later second header. It refuses progress after STOP, a
   wrong cancelled extent, stale active state and a missing store receipt.
-  All receipts in this host check are synthetic. Native STOP is pending.
+  The [native STOP result](https://github.com/yqYo1/Strata/commit/747504d23)
+  confirms a stop between passes after exactly 98,304 published rows.
+  The engine emits zero output and refills the decode experts without
+  publishing cancelled state. The same 32,769-token prefix then reads
+  entirely from zero reuse and reproduces the fresh control's output,
+  active state and tap digests. The native owner closes normally with
+  no fresh Xe fault.
   The [clean speed controller](../bench/dflash2_prefill_sweep_speed.py)
   binds the exact build and the closed live RESTORE, STOP/retry and logit
   diagnostics. The native server retains the qualified decode configuration
