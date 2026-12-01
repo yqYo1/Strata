@@ -17,7 +17,7 @@ bank, basis, require = speed.bank, speed.basis, speed.require
 clock, sweep = speed.control.clock, speed.sweep
 comparison = basis.comparison
 build, shared = comparison.build, comparison.shared
-KEY = 'dflash2_prefill_mode16_warmup_memory_v2'
+KEY = 'dflash2_prefill_mode16_warmup_memory_v3'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 WORKLOAD_ID = 'dflash2_prefill_mode16_continuation_v1'
@@ -45,11 +45,15 @@ def baseline():
     require(result['complete'] and result['ownership_closed'] and not result['active']
             and result['binary'] == proof['binary'] and result['native_build_sha256'] == proof['native_build_sha256']
             and result['decision']['prefill_screen_passed'], 'close the exact input-reader speed cohort first')
-    rejected = basis.validation.committed(bank.RESULT, ('dflash2_prefill_mode16_warmup_memory_v1',))
-    require(rejected['stage'] == 'failed' and not rejected['active'] and rejected['binary'] == proof['binary']
-            and len(rejected['processes']) == 1 and not rejected['processes'][0]['snapshots'],
-            'preserve the initial observer rejection before opening the corrected comparison')
-    return dict(proof, warmup_speed_reference=bank.signature(result), rejected_observer=bank.signature(rejected))
+    rejected = {}
+    for version, snapshots in ((1, 0), (2, 2)):
+        key = f'dflash2_prefill_mode16_warmup_memory_v{version}'
+        case = basis.validation.committed(bank.RESULT, (key,))
+        require(case['stage'] == 'failed' and not case['active'] and case['binary'] == proof['binary']
+                and len(case['processes']) == 1 and len(case['processes'][0]['snapshots']) == snapshots,
+                'preserve the prior observer rejection before opening the corrected comparison')
+        rejected[key] = bank.signature(case)
+    return dict(proof, warmup_speed_reference=bank.signature(result), rejected_observers=rejected)
 
 
 def command(plan):
@@ -65,6 +69,14 @@ def environment(row, plan):
     env = speed.control.environment(sweep, row, dict(plan, arm='two-direct'))
     require(env[speed.kv.SELECTOR] == '1', 'fixed KV policy changed')
     return env
+
+
+def model_pins(row, config, *, full=False):
+    shared.models.model_pins(row['configuration'], row['model_assets'], full=full)
+    args = config['args']
+    for flag in ('--draft-model', '--mtp-draft-vocab'):
+        path = args[args.index(flag) + 1]
+        require(bank.sha(path) == row['dflash2_assets'][path], 'actual DFlash2 asset changed')
 
 
 def client_snapshot(target, pci):
@@ -127,6 +139,8 @@ def run(ctx, index):
     root, env = Path(plan['root']), ctx.environment(row, plan)
     pci = client_resources.canonical_pci(Path(row['driver']['pci']).name)
     require(not (root / 'execution.json').exists(), 'inspect the prior attempt')
+    cfg = ctx.configuration(row, plan)
+    model_pins(row, cfg)
     cursor = next(line.removeprefix('-- cursor: ') for line in subprocess.check_output(
         ['journalctl', '-k', '-b', '-n', '0', '--show-cursor', '--no-pager'],
         text=True, timeout=15).splitlines() if line.startswith('-- cursor: '))
@@ -192,7 +206,6 @@ def run(ctx, index):
             require(sample['stream_complete'] and sample['reused_tokens'] == 0 and all(
                 sample[k] == native[k] for k in ('read_tokens', 'generated_tokens', 'drafts_accepted', 'drafts_offered')),
                 'warmup journal and native work differ')
-        cfg = ctx.configuration(row, plan)
         end = shared.gen.native_end(root, row, dict(config=cfg), row['boot'], entry['pid'])
         require(end['native'] == outcome['native_identity'], 'native closed with a different identity')
         comparison.require_quiet_validation(root)
@@ -201,7 +214,7 @@ def run(ctx, index):
         require(proof['loader'] == row['native_validation_probe']['loader']['path']
                 and not re.search(r'UR_RESULT_ERROR_|ZE_RESULT_ERROR_|terminate called|teardown uncertain', log),
                 'unexpected runtime validation')
-        shared.models.model_pins(cfg, row['model_assets'], full=index == len(ORDER) - 1)
+        model_pins(row, cfg, full=index == len(ORDER) - 1)
         ctx.current(row)
         outcome.update(complete=True, host_probe_accepted=True, native_exit_code=0, evidence=evidence)
     except BaseException as error:

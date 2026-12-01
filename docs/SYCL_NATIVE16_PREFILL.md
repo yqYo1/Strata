@@ -12459,6 +12459,11 @@ response. Its first startup observation at `dc53ce2d1` failed when the
 fdinfo reader received a sysfs path as the PCI identity. The owned session
 emptied before the first warmup, with no fresh Xe fault. The corrected
 comparison extracts and validates the PCI address before launching.
+At `e189a1638` it captured 8,238,829,568 resident bytes at readiness and
+9,690,595,328 after the 74-token request. The native and benchmark processes
+exited normally. The legacy asset check expected an MTP argument and rejected
+this result. The replacement checks the shared model inventory and the actual
+DFlash2 draft pack and vocabulary before and after running.
 
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
