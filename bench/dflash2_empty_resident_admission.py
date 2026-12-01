@@ -46,7 +46,7 @@ def native_build():
     return row, identity
 
 
-def capture_routes(text, arm):
+def capture_routes(text, arm, *, audited=True):
     captures = list(re.finditer(
         r'(?m)^strata verify: captured the (\d+)-token window in (\d+) event-completed segments\n'
         r'strata verify: phase=(prompt|decode) tokens=(\d+) q6_reference_calls=\d+ q6_columns_calls=\d+$', text))
@@ -66,7 +66,9 @@ def capture_routes(text, arm):
                            capture_ms=float(free[0][1]), free_vram_mib=float(free[0][2])))
     require(any(r['width'] == 4 and r['phase'] == 'decode' for r in routes), 'missing width-four decode capture')
     rows = re.findall(r'(?m)^strata verify DFLASH2_EMPTY_RESIDENT: width=4 launches=(\d+) bypassed=(\d+)$', text)
-    require(len(rows) == 1, 'missing checked lifetime dispatch counts')
+    require(len(rows) == int(audited), 'unexpected lifetime dispatch audit')
+    if not audited:
+        return dict(captures=routes)
     launches, bypassed = map(int, rows[0])
     require(launches > 0 and (0 < bypassed <= launches if arm == '1' else bypassed == 0),
             'the requested graph family did not execute')
