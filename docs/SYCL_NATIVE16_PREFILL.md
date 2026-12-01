@@ -12489,6 +12489,18 @@ near-capacity prefill paths. Qualify the observer on the existing short
 workloads and retire its build after recording the attribution decision,
 before building the next performance candidate.
 
+The observer build closes at `69f43b781` with zero uncovered build inputs.
+The [device fixture](../bench/dflash2_prefill_warmup_footprint_check.py)
+closes at `0fbe54a4e`. It observes one successful host allocation, one
+successful device allocation and two frees. The reported count and 3,072
+requested device bytes return to the starting value after retirement.
+Native validation and the Xe fault window are clean.
+The [warmup comparison](../bench/dflash2_prefill_warmup_footprint.py)
+uses plain/observed/observed/plain processes, each with the standard four
+requests. It requires the original request and draft work and checks that
+the residency curve survives enabling the observer. The model measurement
+compares the two accounting scopes before choosing a lifetime change.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593

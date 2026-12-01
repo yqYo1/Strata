@@ -130,7 +130,7 @@ def decision(processes):
 
 
 def run(ctx, index):
-    row = bank.previous.read(ROOT / 'record.json')
+    row = bank.previous.read(ctx.ROOT / 'record.json')
     providers, manifest = ctx.current(row)
     require(row['host_passed'] and row['ownership_closed'] and not row['active']
             and row['stage'] in ('ready', 'running') and len(row['processes']) == index,
@@ -144,7 +144,8 @@ def run(ctx, index):
     cursor = next(line.removeprefix('-- cursor: ') for line in subprocess.check_output(
         ['journalctl', '-k', '-b', '-n', '0', '--show-cursor', '--no-pager'],
         text=True, timeout=15).splitlines() if line.startswith('-- cursor: '))
-    requests = REQUESTS[:1] if plan['arm'] == 'chat' else REQUESTS
+    chat_only = ctx.history(plan) == 'chat'
+    requests = REQUESTS[:1] if chat_only else REQUESTS
     outcome = dict(index=index, arm=plan['arm'], complete=False, snapshots=[], native_requests=[])
     native_log = root / 'engine.stderr'
 
@@ -170,7 +171,7 @@ def run(ctx, index):
             io.send(b'continue\n')
             gate(io, 'end', phase, request)
             text = comparison.read_request_log(native_log, offset, True).decode()
-            outcome['native_requests'].append(request_memory(text, read, generated))
+            outcome['native_requests'].append(ctx.request_memory(text, read, generated, plan))
             sample = client_snapshot(target, pci)
             require(sample['client_id'] == outcome['snapshots'][0]['client_id'], 'Xe client changed during warmup')
             outcome['snapshots'].append(sample)
@@ -199,7 +200,7 @@ def run(ctx, index):
         audit = shared.client.verify_request_journal(result_path.parent)
         require(audit['valid'] and audit['complete'] and not audit['pending'], 'warmup journal incomplete')
         events = [v for v in journal(root) if v['kind'] in ('start', 'result')]
-        evidence = shared.gen.warmup_reconciliation(events, (), chat_only=plan['arm'] == 'chat')
+        evidence = shared.gen.warmup_reconciliation(events, (), chat_only=chat_only)
         require(evidence['request_sha256'] == [r[4] for r in requests], 'closed request body differs')
         for event, native in zip(events[1::2], outcome['native_requests'], strict=True):
             sample = event['sample']
@@ -214,7 +215,7 @@ def run(ctx, index):
         require(proof['loader'] == row['native_validation_probe']['loader']['path']
                 and not re.search(r'UR_RESULT_ERROR_|ZE_RESULT_ERROR_|terminate called|teardown uncertain', log),
                 'unexpected runtime validation')
-        model_pins(row, cfg, full=index == len(ORDER) - 1)
+        model_pins(row, cfg, full=index == len(ctx.ORDER) - 1)
         ctx.current(row)
         outcome.update(complete=True, host_probe_accepted=True, native_exit_code=0, evidence=evidence)
     except BaseException as error:
@@ -224,11 +225,11 @@ def run(ctx, index):
         outcome['passed'] = bool(outcome.get('passed') and outcome['complete'] and outcome['driver_after'] == row['driver'])
         persist()
         row['processes'].append(outcome)
-        done = outcome['passed'] and len(row['processes']) == len(ORDER)
+        done = outcome['passed'] and len(row['processes']) == len(ctx.ORDER)
         row.update(stage='closed' if done else 'running' if outcome['passed'] else 'failed',
                    ownership_closed=outcome['ownership_closed'], active=bool(owner.active), passed=done, complete=done)
         if done:
-            row['decision'] = decision(row['processes'])
+            row['decision'] = ctx.decide(row['processes'])
         ctx.save(row)
     print(json.dumps({k: outcome.get(k) for k in ('index', 'arm', 'passed', 'fresh_faults', 'error')}), flush=True)
     require(outcome['passed'], 'warmup observation failed')
@@ -239,6 +240,9 @@ def experiment():
     ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
     ctx.budgets, ctx.protocol, ctx.baseline = LIMITS, PLAN, baseline
     ctx.configuration, ctx.environment, ctx.command = sweep.configuration, environment, command
+    ctx.history = lambda plan: plan['arm']
+    ctx.request_memory = lambda text, read, generated, _: request_memory(text, read, generated)
+    ctx.decide = decision
     ctx.pins = sweep.sweep.adapters.pin_reader(speed.experiment().pins,
         (THIS, 'bench/sycl/client_resources.py', 'tools/test_strata_bench.py'))
     ctx.run = lambda index: run(ctx, index)
