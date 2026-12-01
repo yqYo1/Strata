@@ -12184,6 +12184,8 @@ The parked case exercises 131,072 and 122,846 rows followed by an unaligned
 in VRAM. Require 736, 690 and 92 borrowed spans respectively and zero
 input copy requests. Require the original full-fill, tap and snapshot
 parity, and cancellation checks before opening clean timing.
+Replay of the archived STOP control confirms one complete 131,072-row pass
+before cancellation, 736 eligible input reads and a retry from zero.
 
 The [input-reader timing controller](../bench/dflash2_prefill_mode16_input_speed.py)
 compares copy, borrow, borrow and copy on the exact 253,919-token bodies
@@ -12191,6 +12193,9 @@ and the same executable. Require matching expert, KV and decode work.
 Check 239,211,069,440 requested input-copy bytes in the control and zero
 in the candidate. Require lower subsequent-request median time in both
 pairs. Record first-use, TTFT and the 1,000 tok/s question separately.
+The current timing parser replays all three aligned control requests from
+`a7a24f083` with the original route fields and 239,211,069,440 requested
+input-copy bytes in each request. The next cohort checks its own live routes.
 The existing two-pass direct reference at `02e8da4fc` takes 256.70895 seconds
 for a subsequent 253,919-token request. The 1,000 tok/s target at that length
 requires 253.919 seconds, leaving 2.78995 seconds to remove. Use the matched
