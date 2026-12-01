@@ -895853,14 +895853,25 @@
       "file_cap": 2097152,
       "total_cap": 4194304
     },
-    "stage": "prepared",
+    "stage": "failed",
     "active": false,
     "passed": false,
     "complete": false,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "host_inputs_sha256": "1e84680ed2503a61b4d1f0b75737608299f3bb3480222470014d76fb12a4cde3",
     "scope": "One measured near-capacity observer, with no new GPU work or change to inference order.",
     "retention": "Keep both measured serving arms for the imminent sustained comparison. Retire this temporary third build when the rolling-census observation closes.",
+    "host_result": {
+      "passed": false,
+      "exit_code": -15,
+      "artifact_cap": "RuntimeError('artifact cap')",
+      "observation_complete": false,
+      "direct_child_reaped": true,
+      "session_empty": true,
+      "staged_source_bytes": 18661293,
+      "receipt_sha256": "30666b415fdfedfee1dd58ea8a160afaccfedf3a7cb902aeca2dc94bc4d9a236",
+      "writer_error": "Host writer used the default builder output root."
+    },
     "controller_sources": {
       "files": 548,
       "sha256": "c90193296e50fab0d2709b1df80ee0c49e14c7bdbd96d6e8db07b2b9cb92fc54"
