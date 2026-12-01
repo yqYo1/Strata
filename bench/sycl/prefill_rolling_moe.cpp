@@ -1,0 +1,214 @@
+// Owned fixture using the production math from prefill_sycl_copy_math.cpp at e5cd35836.
+#include "rolling_copy_queue.hpp"
+#include "strata/kernels/iq_kernels.hpp"
+#include "strata/prefill/gemm.hpp"
+#include "strata/prefill/moe_window_routes.hpp"
+#include "strata/prefill/native16.hpp"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <memory>
+#include <string_view>
+#include <vector>
+
+namespace {
+namespace sb = strata::sycl_backend;
+namespace ops = strata::prefill::native16;
+using Routes = strata::prefill::detail::MoeWindowRoutes;
+using strata::bench::rolling_copy::CopyQueue;
+using strata::bench::rolling_copy::drain;
+using strata::bench::rolling_copy::require;
+
+constexpr std::size_t width = 2560, ff = 640, experts = 512, guard = 256;
+// Layer 2 of the pinned GSQ-RCO IQ3_S manifest (IQ2_S gate/up, IQ4_NL down).
+constexpr std::array<std::size_t, 3> tensor_offsets{3491172096, 3763417856, 3018391296};
+constexpr std::array<std::size_t, 3> tensor_bytes{524800, 524800, 921600};
+constexpr std::size_t payload = tensor_bytes[0] + tensor_bytes[1] + tensor_bytes[2];
+using Clock = std::chrono::steady_clock;
+
+class LayerWeights {
+public:
+    explicit LayerWeights(const char* path) : layer_(std::make_unique_for_overwrite<std::uint8_t[]>(experts * payload)) {
+        std::ifstream file(path, std::ios::binary);
+        require(bool(file), "cannot open pinned GGUF shard");
+        std::vector<std::uint8_t> role(experts * tensor_bytes.back());
+        std::size_t offset = 0;
+        for (std::size_t i = 0; i < tensor_offsets.size(); ++i) {
+            const auto size = tensor_bytes[i];
+            file.seekg(tensor_offsets[i]);
+            require(bool(file.read(reinterpret_cast<char*>(role.data()), experts * size)), "short source tensor");
+            for (std::size_t e = 0; e < experts; ++e)
+                std::memcpy(layer_.get() + e * payload + offset, role.data() + e * size, size);
+            offset += size;
+        }
+    }
+
+    const std::uint8_t* expert(std::size_t index) const { return layer_.get() + index * payload; }
+
+private:
+    std::unique_ptr<std::uint8_t[]> layer_;
+};
+
+template<class T> struct Buffer {
+    sb::Allocation allocation;
+    std::size_t count;
+    Buffer(const std::shared_ptr<sb::Runtime>& runtime, std::size_t n)
+        : allocation(runtime, (n * sizeof(T)) + 2 * guard, sb::MemoryKind::Device), count(n) {}
+    std::size_t bytes() const { return count * sizeof(T) + 2 * guard; }
+    T* data() { return allocation.as<T>() + guard / sizeof(T); }
+};
+
+struct Dispatch {
+    std::size_t uploads = 0, fused_gu = 0, fused_down = 0;
+    bool operator==(const Dispatch&) const = default;
+};
+
+void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
+    const LayerWeights weights(path);
+    const auto runtime = std::make_shared<sb::Runtime>();
+    auto& queue = runtime->compute();
+    CopyQueue copy(*runtime);
+    require(sycl::get_pointer_type(weights.expert(0), runtime->context()) == sycl::usm::alloc::unknown,
+            "expected an ordinary host source");
+
+    const auto primary_rows = rows / 2;
+    const auto tail_rows = rows - primary_rows;
+    Buffer<std::uint8_t> bank(runtime, payload);
+    Buffer<std::uint16_t> x(runtime, rows * width), gu_weights(runtime, 2 * ff * width),
+        down_weights(runtime, width * ff), gu(runtime, rows * 2 * ff), hidden(runtime, rows * ff), down(runtime, rows * width);
+    Buffer<float> primary(runtime, primary_rows * width), tail(runtime, tail_rows * width), job_weights(runtime, rows * 10);
+    Buffer<std::int32_t> source(runtime, rows * 10), original(runtime, rows * 10);
+    Buffer<std::uint32_t> status(runtime, 1);
+    sb::Allocation host(runtime, std::max(gu_weights.bytes(), rows * width * sizeof(float) + 2 * guard), sb::MemoryKind::Host);
+    std::vector<float> golden(rows * width);
+    std::array<sycl::event, experts> uploads, last_readers;
+    sycl::event initialized;
+    strata::prefill::Gemm gemm;
+    std::vector<std::int32_t> ids(rows * 10);
+    for (std::size_t i = 0; i < ids.size(); ++i) ids[i] = std::int32_t(i % 10);
+    const auto routes = Routes::build_split_accum(rows, ids.data(), ids.size());
+    require(routes->jobs().size() == 10 && routes->jobs()[0].rows == int64_t(rows) &&
+            routes->jobs()[1].rows == int64_t(rows), "unexpected split fixture route");
+    // Retire both queues before releasing buffers or borrowed dependency events.
+    struct Lease {
+        sb::Runtime& runtime;
+        CopyQueue& copy;
+        ~Lease() noexcept {
+            sb::checked_cleanup([this] { drain(runtime, copy); }, [] {}, "rolling MoE fixture lifetime");
+        }
+    } lease{*runtime, copy};
+    std::string error;
+    if (!gemm.init_external(&queue, gu_weights.data(), 2 * ff * width, nullptr, 0, error))
+        throw std::runtime_error(error);
+
+    const auto initialize = [&](auto& b) { queue.memset(b.allocation.data(), 0xa5, b.bytes()); };
+    initialize(bank); initialize(x); initialize(gu_weights); initialize(down_weights);
+    initialize(gu); initialize(hidden); initialize(down); initialize(primary); initialize(tail);
+    initialize(job_weights); initialize(source); initialize(original); initialize(status);
+    for (std::size_t i = 0; i < rows * width; ++i) {
+        const sycl::half value(float(int((i * 13 + i / width) % 17) - 8) / 64);
+        std::memcpy(host.as<std::uint16_t>() + i, &value, sizeof(value));
+    }
+    runtime->wait(queue.memcpy(x.data(), host.data(), rows * width * sizeof(std::uint16_t)));
+
+    runtime->wait(queue.memcpy(source.data(), routes->source_rows().data(), rows * 10 * sizeof(std::int32_t)));
+    runtime->wait(queue.memcpy(original.data(), routes->original_slots().data(), rows * 10 * sizeof(std::int32_t)));
+    for (std::size_t i = 0; i < rows * 10; ++i) host.as<float>()[i] = i < rows ? .125f : .1875f;
+    runtime->wait(queue.memcpy(job_weights.data(), host.data(), rows * 10 * sizeof(float)));
+
+    const auto reset = [&] {
+        queue.memset(primary.data(), 0, primary_rows * width * sizeof(float));
+        queue.memset(tail.data(), 0, tail_rows * width * sizeof(float));
+        runtime->wait(queue.memset(status.data(), 0, sizeof(std::uint32_t)));
+        initialized = queue.ext_oneapi_submit_barrier();
+    };
+    const auto batch = [&](bool overlap) {
+        Dispatch issued;
+        uploads[0] = copy.upload(bank.data(), weights.expert(0), payload, initialized);
+        ++issued.uploads;
+        queue.ext_oneapi_submit_barrier({uploads[0]});
+        for (std::size_t e = 0; e < count; ++e) {
+            strata::kernels::iq_dequant_gu_f16(22, bank.data(), bank.data() + tensor_bytes[0], ff, width, gu_weights.data(), &queue);
+            strata::kernels::iq_dequant_f16(20, bank.data() + 2 * tensor_bytes[0], width * ff, down_weights.data(), &queue);
+            const bool next = e + 1 < count;
+            if (next) {
+                last_readers[e] = queue.ext_oneapi_submit_barrier();
+                uploads[e + 1] = copy.upload(bank.data(), weights.expert(e + 1), payload, last_readers[e]);
+                ++issued.uploads;
+                if (!overlap) queue.ext_oneapi_submit_barrier({uploads[e + 1]});
+            }
+            if (gemm.try_gu_swiglu16(x.data(), gu_weights.data(), hidden.data(), rows)) ++issued.fused_gu;
+            else {
+                gemm.f16_out16(x.data(), gu_weights.data(), gu.data(), rows, 2 * ff, width, true);
+                ops::swiglu(gu.data(), hidden.data(), rows, &queue);
+            }
+            const auto index = e % 2;
+            if (gemm.try_down_scatter16_split(*routes, index, hidden.data(), down_weights.data(), source.data(),
+                    original.data(), job_weights.data(), primary.data(), tail.data(), primary_rows, status.data())) ++issued.fused_down;
+            else {
+                gemm.f16_out16(hidden.data(), down_weights.data(), down.data(), rows, width, ff, true);
+                ops::moe_accumulate_split(*routes, index, down.data(), source.data(), original.data(),
+                    job_weights.data(), primary.data(), tail.data(), primary_rows, status.data(), &queue);
+            }
+            if (next && overlap) queue.ext_oneapi_submit_barrier({uploads[e + 1]});
+        }
+        drain(*runtime, copy);
+        return issued;
+    };
+    const auto read_accumulator = [&](float* dst) {
+        queue.memcpy(dst, primary.data(), primary_rows * width * sizeof(float));
+        runtime->wait(queue.memcpy(dst + primary_rows * width, tail.data(), tail_rows * width * sizeof(float)));
+    };
+
+    reset();
+    const auto reference = batch(false);
+    read_accumulator(golden.data());
+    reset();
+    const auto begin = Clock::now();
+    const auto measured = batch(ahead);
+    const double wall = std::chrono::duration<double>(Clock::now() - begin).count();
+    require(measured == reference && measured.uploads == count, "paired dispatch differs");
+    read_accumulator(host.as<float>());
+    require(std::memcmp(host.data(), golden.data(), rows * width * sizeof(float)) == 0 &&
+            std::all_of(golden.begin(), golden.end(), [](float v) { return std::isfinite(v); }),
+            "paired output differs or is nonfinite");
+    runtime->wait(queue.memcpy(host.data(), status.data(), sizeof(std::uint32_t)));
+    require(*host.as<std::uint32_t>() == 0, "route status differs");
+    const auto guards = [&](const auto& b) {
+        runtime->wait(queue.memcpy(host.data(), b.allocation.data(), b.bytes()));
+        const auto* bytes = host.as<std::uint8_t>();
+        require(std::all_of(bytes, bytes + guard, [](std::uint8_t v) { return v == 0xa5; }) &&
+                std::all_of(bytes + b.bytes() - guard, bytes + b.bytes(), [](std::uint8_t v) { return v == 0xa5; }),
+                "device guard changed");
+    };
+    guards(bank); guards(x); guards(gu_weights); guards(down_weights); guards(gu); guards(hidden); guards(down);
+    guards(primary); guards(tail); guards(job_weights); guards(source); guards(original); guards(status);
+    runtime->wait(queue.memcpy(host.data(), bank.data(), payload));
+    require(std::memcmp(host.data(), weights.expert(count - 1), payload) == 0, "final packed slot differs");
+    std::cout.precision(17);
+    std::cout << "rolling MoE PASS rows=" << rows << " lookahead=" << ahead << " uploads=" << measured.uploads
+              << " bytes=" << payload * measured.uploads << " fused_gu=" << measured.fused_gu
+              << " fused_down=" << measured.fused_down << " copy_group=" << copy.config().ordinal
+              << " wall_s=" << wall << '\n';
+}
+} // namespace
+
+int main(int argc, char** argv) try {
+    require(argc == 5, "usage: prefill_rolling_moe serial|overlap 211|6640 GGUF_SHARD traced|clean");
+    const std::string_view arm(argv[1]), rows(argv[2]);
+    require(arm == "serial" || arm == "overlap", "unexpected comparison arm");
+    require(rows == "211" || rows == "6640", "expected a measured representative row count");
+    const std::string_view mode(argv[4]);
+    require(mode == "traced" || mode == "clean", "unexpected measurement mode");
+    run(arm == "overlap", rows == "211" ? 211 : 6640, argv[3], mode == "traced" ? 8 : experts);
+    return 0;
+} catch (const std::exception& e) {
+    std::cerr << "rolling MoE FAIL: " << e.what() << '\n';
+    return 1;
+}

@@ -1,0 +1,293 @@
+"""Compare readiness placement on one copy-only queue with production MoE math."""
+
+import fcntl
+import hashlib
+from pathlib import Path
+import re
+import shlex
+import statistics
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+import dflash2_prefill_rolling_slot_check as checked
+import dflash2_prefill_owned_kv_stage_warmup as reference
+
+bank, basis, require = checked.bank, checked.basis, checked.require
+P, B, RESULT, validation = checked.P, checked.B, checked.RESULT, checked.validation
+sys.path.insert(0, str(P / 'bench/sycl'))
+import build_prefill_mixed_gather as linker
+
+
+ROOT = B / 'prefill-rolling-moe-v1'
+KEY = 'prefill_rolling_moe_v1'
+TARGET = 'prefill_rolling_moe'
+SOURCE = 'bench/sycl/prefill_rolling_moe.cpp'
+HEADER = 'bench/sycl/rolling_copy_queue.hpp'
+MANIFEST = 'tests/data/native_experts/iq3_s.txt'
+TEMPLATE_TARGET = 'sycl_moe_down_scatter_bench'
+THIS = Path(__file__).resolve().relative_to(P).as_posix()
+SHAPES = (211, 6640)
+OFFSETS = (3491172096, 3763417856, 3018391296)
+SIZES = (524800, 524800, 921600)
+PAYLOAD = sum(SIZES)
+LIMITS = dict(wall=100, cpu=180, rss_cap=6 << 30, text_cap=4 << 20,
+              file_cap=12 << 20, total_cap=160 << 20)
+LINE = re.compile(r'rolling MoE PASS rows=(\d+) lookahead=(\d+) uploads=(\d+) bytes=(\d+) '
+                  r'fused_gu=(\d+) fused_down=(\d+) copy_group=1 wall_s=([0-9.e+-]+)')
+MATH = dict(STRATA_SYCL_PARALLEL_IQ_DEQUANT='1', STRATA_SYCL_PREFILL_NATIVE16_BACKEND='vllm',
+            STRATA_SYCL_PREFILL_GU_SWIGLU='large', STRATA_SYCL_PREFILL_DOWN_SCATTER='large',
+            STRATA_SYCL_PREFILL_DOWN_SPLIT_KERNEL='original')
+
+
+def inputs(revision):
+    names = (THIS, SOURCE, HEADER, MANIFEST, checked.THIS, *checked.build.TRANSPORT,
+             'bench/sycl/build_prefill_mixed_gather.py', 'tools/sycl/engine_once.py', 'tools/sycl/ur_validation.py')
+    data = {}
+    for name, raw in bank.stage.source.blobs(P, revision, names):
+        require((P / name).read_bytes() == raw, 'commit exact experiment input: ' + name)
+        data[name] = hashlib.sha256(raw).hexdigest()
+    return data
+
+
+def source_ranges(speed, local):
+    assets = local['model_assets']
+    require(bank.signature(assets) == speed['model_assets_sha256'], 'original model asset table differs')
+    model, = (Path(path) for path in assets if path.endswith('IQ3_S-00001-of-00002.gguf'))
+    manifest, = (Path(path) for path in assets if path.endswith('/native_experts.txt'))
+    require(manifest.read_bytes() == (P / MANIFEST).read_bytes(), 'real expert manifest differs')
+    layer, = (tuple(map(int, line.split())) for line in manifest.read_text().splitlines() if line.startswith('2 '))
+    require(layer == (2, 22, 20, 1887436800, PAYLOAD, *OFFSETS), 'real layer-2 configuration differs')
+    before = model.stat()
+    ranges = []
+    with model.open('rb') as stream:
+        for start, size in zip(OFFSETS, SIZES, strict=True):
+            stream.seek(start)
+            digest = hashlib.sha256()
+            remaining = 512 * size
+            while remaining:
+                data = stream.read(min(remaining, 8 << 20))
+                require(data, 'short actual model tensor')
+                digest.update(data)
+                remaining -= len(data)
+            ranges.append(dict(offset=start, bytes=512 * size, sha256=digest.hexdigest()))
+    require(file_id(model) == (before.st_ino, before.st_size, before.st_mtime_ns), 'model changed during reading')
+    return dict(path=str(model), identity=list(file_id(model)), ranges=ranges, manifest_sha256=bank.sha(manifest))
+
+
+def file_id(path):
+    stat = Path(path).stat()
+    return stat.st_ino, stat.st_size, stat.st_mtime_ns
+
+
+def build_plan(parent):
+    linker.BUILD = reference.build.ROOT / 'build'
+    linker.SOURCE = reference.build.ROOT / 'source'
+    database = linker.BUILD / 'compile_commands.json'
+    require(bank.sha(database) == parent['configured_files'][str(database)], 'compile recipe changed')
+    template, = (e for e in bank.previous.read(database) if e['file'].endswith('/bench/sycl/moe_down_scatter.cpp'))
+    compile_args = shlex.split(template['command'])
+    at = compile_args.index('-o')
+    require(compile_args[at + 2:] == ['-c', template['file']], 'unexpected compile arguments')
+    object_ = str(ROOT / 'rolling_moe.o')
+    command = [*compile_args[:at], '-MD', '-MF', object_ + '.d', '-o', object_, '-c', str(ROOT / SOURCE)]
+    link = subprocess.check_output(['/usr/bin/ninja', '-t', 'commands', TEMPLATE_TARGET],
+                                   cwd=linker.BUILD, timeout=20, text=True).splitlines()[-1]
+    words = shlex.split(link)
+    require(words[:2] == [':', '&&'] and words[-2:] == ['&&', ':'] and
+            words.count(compile_args[at + 1]) == words.count(TEMPLATE_TARGET) == 1, 'link recipe changed')
+    replacements = {compile_args[at + 1]: object_, TEMPLATE_TARGET: str(ROOT / TARGET)}
+    commands = [command, [words[2], '-v', *(replacements.get(w, w) for w in words[3:-2])]]
+    overlay = {name: (P / name).read_bytes() for name in (SOURCE, HEADER)}
+    allowed = linker.build_inputs(parent, ROOT, overlay, commands)
+    archives = {}
+    for arg in commands[-1]:
+        if arg.endswith(('.a', '.o')) and Path(arg).parent != ROOT:
+            path = str((linker.BUILD / arg).resolve())
+            require(bank.sha(path) == allowed.get(path), 'retained link artifact changed: ' + path)
+            archives[path] = allowed[path]
+    return commands, overlay, allowed, archives
+
+
+def campaign(revision):
+    pins = inputs(revision)
+    prior = validation.committed(RESULT, (checked.KEY,))
+    require(prior['stage'] == 'closed' and prior['passed'] and prior['ownership_closed'] and
+            prior['positive_overlap_shapes'] == [1510400, 2662400], 'require closed explicit-copy overlap evidence')
+    speed = validation.committed(bank.RESULT, (checked.build.TIMING_KEY,))
+    local = bank.previous.read(B / checked.build.TIMING_KEY.replace('_', '-') / 'record.json')
+    env = local['environment_template']
+    require(bank.signature(env) == speed['environment_template_sha256'] and
+            all(env[k] == v for k, v in (checked.SAFETY | MATH).items()), 'measured safety or MoE dispatch differs')
+    require(checked.guards.driver_guard() == speed['driver'] and checked.BOOT.read_text().strip() == speed['boot'],
+            'current Xe platform differs')
+    parent = reference.build_reference()
+    commands, overlay, allowed, archives = build_plan(parent)
+    manifest = speed['runtime_manifest']
+    require(bank.sha(manifest['path']) == manifest['sha256'], 'runtime inventory changed')
+    providers = bank.previous.read(Path(manifest['path']))
+    probe = speed['native_validation_probe']
+    required = [checked.SYCL, checked.NEO, checked.build.L0, env['UR_ADAPTERS_FORCE_LOAD'], probe['loader']['path']]
+    require(all(bank.sha(p) == providers[str(Path(p).resolve())] for p in required), 'runtime providers differ')
+    allowed.update(providers)
+    env = {k: env[k] for k in (*checked.RUNTIME_KEYS, *MATH, 'STRATA_SYCL_PREFILL_NATIVE16_VLLM_TILE')}
+    env.update(CUDA_MODULE_LOADING='EAGER')
+    env = checked.engine_once.native_environment({'native_validation_probe': probe}, env)
+    asset = source_ranges(speed, local)
+    cases = []
+    for mode, arms in (('traced', ('serial', 'overlap')),
+                       ('clean', ('serial', 'overlap', 'overlap', 'serial', 'serial', 'overlap'))):
+        for rows in SHAPES:
+            for index, arm in enumerate(arms):
+                cases.append(dict(label=f'{mode}-{rows}-{index}', mode=mode, rows=rows, arm=arm,
+                                  argv=[str(ROOT / TARGET), arm, str(rows), asset['path'], mode]))
+    row = dict(source_commit=revision, sources=pins, native_source_commit=parent['native_source_commit'],
+               reference_build=bank.signature(bank.builder.compact(parent)), proof=bank.signature(prior),
+               commands=commands, archives=archives, environment=env, manifest=manifest, probe=probe,
+               required=required, boot=speed['boot'], driver=speed['driver'], asset=asset, cases=cases, limits=LIMITS,
+               plan='Verify four traced cases, then three independent ordered pairs per shape. '
+                    'The clean clock includes 512 actual uploads, both dequantizations, GU and Down dispatch, and both drains. '
+                    'Require >=0.100 s per sample, bitwise serialized oracle and matched work. '
+                    'A shape advances with all three pair time ratios below one. Model throughput needs its own trial.')
+    return row, parent, overlay, allowed
+
+
+def save(row):
+    result = bank.previous.read(RESULT)
+    result[KEY] = row
+    bank.stage.write(RESULT, result)
+
+
+def build(row, parent, overlay, allowed):
+    require(row['stage'] == 'prepared' and not ROOT.exists(), 'commit the prepared build and use a fresh root')
+    linker.build_fixture(ROOT, TARGET, parent, overlay, row['commands'], allowed,
+                         dict(source_inputs_sha256=bank.signature(row['sources'])))
+    receipt = bank.previous.read(ROOT / 'record.json')
+    require(receipt['complete'] and receipt['ownership_closed'], 'fixture build incomplete')
+    save(dict(row, stage='built', binary=receipt['binary'], build_receipt_sha256=bank.sha(ROOT / 'record.json'),
+              compile_inputs=len(receipt['compiled']), link_inputs=len(receipt['linked'])))
+
+
+def run(row, stage):
+    expected = 'built' if stage == 'traced' else 'trace-passed'
+    require(row['stage'] == expected and bank.sha(ROOT / 'record.json') == row['build_receipt_sha256'], 'prior gate changed')
+    receipt = bank.previous.read(ROOT / 'record.json')
+    require(receipt['binary'] == row['binary'] and bank.sha(row['binary']['path']) == row['binary']['sha256'] and
+            all(bank.sha(p) == h for p, h in (receipt['compiled'] | receipt['linked']).items()),
+            'executable or actual build inputs changed')
+    traced = stage == 'traced'
+    target = ROOT / stage
+    target.mkdir(mode=0o700)
+    owner = checked.supervision.Owner(target / 'owned', lambda: bank.stage.write(target / 'ownership.json', owner.commands))
+    results = []
+    row['active'] = True
+    save(row)
+    try:
+        for case in (c for c in row['cases'] if c['mode'] == stage):
+            results.append(run_case(case, row, owner, target, traced))
+            require(results[-1]['passed'], 'fixture case failed: ' + case['label'])
+        row['stage'] = 'trace-passed' if traced else 'closed'
+        if not traced:
+            row['decision'] = decisions(results)
+    except Exception as error:
+        row.update(stage='failed', error=str(error))
+        raise
+    finally:
+        row['active'] = False
+        row[stage + '_results'] = results
+        row['ownership_closed'] = owner.active is None and all(checked.supervision.closed(e) for e in owner.commands)
+        save(row)
+
+
+def decisions(results):
+    result = {}
+    for rows in SHAPES:
+        samples = [v for v in results if v['rows'] == rows]
+        require(len(samples) == 6, 'missing clean process pairs')
+        ratios = []
+        for a, b in zip(samples[::2], samples[1::2], strict=True):
+            times = {v['arm']: v['wall_s'] for v in (a, b)}
+            ratios.append(times['overlap'] / times['serial'])
+        result[str(rows)] = dict(ratios=ratios, geometric_mean=statistics.geometric_mean(ratios),
+                                 faster_each_pair=all(v < 1 for v in ratios))
+    return result
+
+
+def run_case(case, row, owner, target, traced):
+    root = target / case['label']
+    root.mkdir(mode=0o700)
+    env = dict(row['environment'], TMPDIR=str(root), XDG_CACHE_HOME=str(root),
+               UR_ENABLE_LAYERS='UR_LAYER_PARAMETER_VALIDATION',
+               UR_LOG_VALIDATION='level:warning;flush:warning;output:file,' + str(root / 'validation.log'))
+    if traced:
+        env.update(LD_DEBUG='libs', UR_ENABLE_LAYERS='UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION',
+                   UR_LOG_TRACING='level:info;flush:info;output:file,' + str(root / 'ur.trace'))
+    cursor_text = subprocess.check_output(['journalctl', '-k', '-b', '-n', '0', '--show-cursor', '--no-pager'], text=True, timeout=15)
+    cursor, = re.findall(r'^-- cursor: (.+)$', cursor_text, re.M)
+    observed = dict(label=case['label'], rows=case['rows'], arm=case['arm'])
+    source = row['asset']
+    try:
+        require(list(file_id(source['path'])) == source['identity'], 'model changed before launch')
+        entry, out, err = owner.run(case['label'], case['argv'], env, P, **LIMITS)
+        require(checked.supervision.closed(entry) and entry['exit_code'] == 0, 'native fixture exit differs')
+        proof = validation.preload_evidence(err.read_text(), entry['pid'])
+        require(Path(proof['loader']).resolve() == Path(row['probe']['loader']['path']).resolve(), 'native UR loader differs')
+        result = LINE.fullmatch(out.read_text().strip())
+        require(result, 'missing exact math and dispatch receipt')
+        rows, ahead, copies, size, gu, down = map(int, result.groups()[:-1])
+        count = 8 if traced else 512
+        fused = count if case['rows'] >= 2334 else 0
+        require((rows, ahead, copies, size, gu, down) ==
+                (case['rows'], int(case['arm'] == 'overlap'), count, count * PAYLOAD, fused, fused), 'measured math work changed')
+        wall = float(result[7])
+        warning = root / 'validation.log'
+        require((traced or wall >= .100) and (not warning.exists() or not warning.read_bytes().strip()) and
+                list(file_id(source['path'])) == source['identity'], 'timing budget, model or validation differs')
+        if traced:
+            check_trace(root, row, err.read_text(), count)
+        observed.update(host_probe_accepted=True, copies=copies, bytes=size, fused_gu=gu, fused_down=down, wall_s=wall)
+    except Exception as error:
+        observed['error'] = str(error)
+    validation.finish(observed, owner, cursor, row['boot'])
+    observed['passed'] = bool(observed['passed'] and observed.get('driver_after') == row['driver'])
+    print(case['label'], 'passed' if observed['passed'] else observed.get('error', 'Xe fault check failed'), flush=True)
+    return observed
+
+
+def check_trace(root, row, stderr, count):
+    allowed = bank.previous.read(Path(row['manifest']['path']))
+    library = row['probe']['library']
+    allowed[str(Path(library['path']).resolve())] = library['sha256']
+    loaded = {str(Path(p).resolve()) for p in re.findall(r'^\s*\d+:\s+calling init:\s*(/[^\n]+)$', stderr, re.M)}
+    require(all(str(Path(p).resolve()) in loaded for p in row['required']) and
+            all(bank.sha(p) == allowed.get(p) for p in loaded), 'actual traced runtime differs')
+    trace = (root / 'ur.trace').read_text()
+    queue, = re.findall(r'^\s*<--- urQueueCreateWithNativeHandle\(.*?\.phQueue = 0x[0-9a-f]+ '
+                        r'\((0x[0-9a-f]+)\)\) -> UR_RESULT_SUCCESS;', trace, re.M)
+    copies = re.findall(r'^\s*<--- urEnqueueUSMMemcpy\(\.hQueue = (0x[0-9a-f]+),.*?\.size = (\d+),'
+                        r'.*?\) -> UR_RESULT_SUCCESS;', trace, re.M)
+    require([q for q, size in copies if int(size) == PAYLOAD] == [queue] * (2 * count),
+            'fixture packed copies escaped the explicit copy queue')
+
+
+if __name__ == '__main__':
+    action, = sys.argv[1:]
+    require(sys.executable == basis.reference.model.PYTHON and action in ('prepare', 'build', 'traced', 'clean'),
+            'use the pinned Python and one declared campaign stage')
+    with (B / 'owned-v0141-measurement.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        checked.guards.no_model_owners([])
+        committed = validation.committed(RESULT)
+        revision = (validation.git('rev-parse', 'HEAD').decode().strip() if action == 'prepare' else committed[KEY]['source_commit'])
+        planned, parent, overlay, allowed = campaign(revision)
+        if action == 'prepare':
+            require(KEY not in committed and not ROOT.exists(), 'fresh experiment only')
+            save(dict(planned, stage='prepared', active=False, ownership_closed=True))
+        else:
+            row = committed[KEY]
+            require(not row['active'] and row['ownership_closed'] and all(row[k] == v for k, v in planned.items()),
+                    'commit and preserve the exact campaign inputs')
+            if action == 'build':
+                build(row, parent, overlay, allowed)
+            else:
+                run(row, action)

@@ -12733,6 +12733,18 @@ per copy. Collect repeated clean wall times against the same copy-only queue
 and charge launch and retirement costs. The synthetic overlaps qualify the
 scheduling mechanism and leave the model improvement open.
 
+The [representative MoE fixture](../bench/dflash2_prefill_rolling_moe.py)
+recovers actual layer-2 expert tensors from the measured GGUF and packs the
+three disjoint ranges into ordinary resident RAM outside the timed region.
+Both arms use IQ2_S gate/up and IQ4_NL Down, the measured production kernel
+settings and one copy-only list. The readiness wait moves across the existing
+GU and Down consumers. Use 211 and 6,640 rows to exercise separate and fused
+math with fixed gathered activations. Reuse the validated runtime and GEMM
+archives after checking their original build inputs. Four traced cases verify
+the upload queue and actual math dispatch, followed by three clean paired
+processes per shape. Each clean sample contains 512 uploads and both drains.
+Require the same bitwise split output, guards and dispatch in both arms.
+
 The existing command tracer disables split placement. An unchanged-route
 model trace needs its own bounded collector check. First qualify copy and
 compute interval overlap on the fixture and collect repeated clean timings
