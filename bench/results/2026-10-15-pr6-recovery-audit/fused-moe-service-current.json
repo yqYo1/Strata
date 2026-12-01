@@ -870841,13 +870841,13 @@
       ]
     },
     "earlier_capture_failure_sha256": "928b96eebcaeb5979bb18c77eaa3f56374d845523300dc1d75253cd16c701e0b",
-    "stage": "running",
+    "stage": "closed",
     "source_commit": "dc40d6a0e6b804e4210cbb7b18e9353a4f55e46c",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -871093,6 +871093,178 @@
         },
         "logits_windows": 20,
         "logits_rows": 52
+      },
+      {
+        "index": 1,
+        "read": 122881,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": false,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-overlay-native-v1/build/strata",
+          "sha256": "82263791c8ba3a84c33cef8df7205f190a21a85461df104b15f91078391d5553",
+          "bytes": 26695872
+        },
+        "native_source_commit": "b3aa3c2c1bf64e89e0f4560a6ea3cf9ac1c2ad45",
+        "native_identity": {
+          "pid": 1892084,
+          "start_ticks": 445538173,
+          "sid": 1892032
+        },
+        "request_bodies_checked_before_submit": 2,
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 1892084,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "kv": {
+              "reloaded_pages": 645120,
+              "reused_pages": 1935360
+            },
+            "work": {
+              "windows": "48",
+              "dequants": "18916",
+              "jobs": "24138",
+              "source_H2D_bytes": "235929600",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "122880"
+            },
+            "uploads": {
+              "uploads": "18916",
+              "requested_H2D_bytes": "38622540800",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "target_rows": 122880,
+            "direct_pieces": 720,
+            "tap_vram_bytes": 845776220,
+            "native_request": [
+              122881,
+              0,
+              122881,
+              24,
+              14,
+              16
+            ],
+            "memory": {
+              "shared_bytes": 252641280,
+              "planned_bytes": 3784573952,
+              "available_bytes": 4320702464
+            }
+          },
+          {
+            "kv": {
+              "reloaded_pages": 645120,
+              "reused_pages": 1935360
+            },
+            "work": {
+              "windows": "48",
+              "dequants": "19080",
+              "jobs": "24294",
+              "source_H2D_bytes": "235929600",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "122880"
+            },
+            "uploads": {
+              "uploads": "19080",
+              "requested_H2D_bytes": "38949324800",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "target_rows": 122880,
+            "direct_pieces": 720,
+            "tap_vram_bytes": 845776220,
+            "native_request": [
+              122881,
+              0,
+              122881,
+              24,
+              14,
+              16
+            ],
+            "memory": {
+              "shared_bytes": 252641280,
+              "planned_bytes": 3784573952,
+              "available_bytes": 4237037568
+            }
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 122881,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 127286.7,
+            "prompt_tps": 965.4,
+            "ttft_s": 127.495,
+            "total_s": 129.281,
+            "generated_tokens": 24,
+            "request_sha256": "5d2a9d764fdc1330effb4cb38340494b0ccd8f38ba1dd2099e394c018af14aa8",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 122881,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 116489.8,
+            "prompt_tps": 1054.9,
+            "ttft_s": 116.689,
+            "total_s": 118.322,
+            "generated_tokens": 24,
+            "request_sha256": "c17fa60ce9849ab7ac4a4432ecb34185166daafae5917e7afb82409d5f44fee5",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 116489.8,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "overlay",
+        "logits_sha256": "1e88ca8fe6e760260e5478c2cad64363e261996fd7e833901c968ebe63f4db7f",
+        "logits_bytes": 152966488,
+        "warmup_capture": {
+          "windows": 27,
+          "rows": 102
+        },
+        "logits_windows": 20,
+        "logits_rows": 52,
+        "logit_comparison": {
+          "windows": 20,
+          "rows": 52,
+          "bitwise_equal": true,
+          "top1_matches": 52,
+          "absolute_error_max": 0.0
+        }
       }
     ],
     "budgets": {
@@ -871135,6 +871307,13 @@
         "passed": true
       }
     ],
+    "decision": {
+      "same_work": true,
+      "independent_processes": 2,
+      "equal_target_logits": true,
+      "speed_eligible": false,
+      "adopted": false
+    },
     "source_inputs": {
       "files": 821,
       "sha256": "4fddc93eb0ea3a444f00d7120add699bd9e7bc1197c4f9f2939854d6f67ed4ac"
