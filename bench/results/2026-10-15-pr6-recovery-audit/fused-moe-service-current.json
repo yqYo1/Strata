@@ -881697,7 +881697,7 @@
       "dflash2_prefill_mode16_warmup_memory_v1": "c3530ba5bf605bf3890172417acfd2c469bbc4c827f1ab6fd4a35e435c8d9759",
       "dflash2_prefill_mode16_warmup_memory_v2": "80967f50c5841a039f65371add1ce6718d65fc999aa43f6968f80db47b1ef4b4"
     },
-    "stage": "ready",
+    "stage": "running",
     "source_commit": "afc874dfda15a8c87b62125289d390c4dfbfbdd8",
     "host_passed": true,
     "ownership_closed": true,
@@ -881862,7 +881862,73 @@
         "environment_sha256": "186c8d527cfa30c826a354f04ecd3d89f018398f7720baf1431d419d19a12f25"
       }
     ],
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "arm": "chat",
+        "complete": true,
+        "snapshots": [
+          {
+            "client_id": 68971,
+            "memory_bytes": {
+              "drm-total-vram0": 8238833664,
+              "drm-resident-vram0": 8238833664,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4483159851351041
+          },
+          {
+            "client_id": 68971,
+            "memory_bytes": {
+              "drm-total-vram0": 9690595328,
+              "drm-resident-vram0": 9690595328,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4483186176649917
+          }
+        ],
+        "native_requests": [
+          {
+            "read_tokens": 74,
+            "generated_tokens": 24,
+            "drafts_accepted": 19,
+            "drafts_offered": 21,
+            "capture_free_mib": 397.5,
+            "drafter_bytes": 845776220
+          }
+        ],
+        "native_identity": {
+          "pid": 2953353,
+          "start_ticks": 448310702,
+          "sid": 2953288
+        },
+        "ready_free_mib": 1781,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "evidence": {
+          "successful_warmups": 1,
+          "successful_long_requests": 0,
+          "phase_order": [
+            "warm-up/chat"
+          ],
+          "request_sha256": [
+            "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03"
+          ]
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "budgets": {
       "wall": 900,
       "cpu": 1200,
