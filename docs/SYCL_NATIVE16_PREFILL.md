@@ -2534,6 +2534,21 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   snapshot readback. Pending numerical work must determine how the split
   state changes affect suffix generation before qualification.
 
+  The [serving continuation diagnostic](../bench/dflash2_prefill_sweep_resume_logits.py)
+  sends the original prefix and suffix in four fresh servers. For each
+  schedule, one process keeps the conversation active and one switches
+  to the original short conversation before extending the RAM-restored
+  prefix. The target requests are identical. Require the same absolute
+  reuse and final input anchor. The existing SYCL verifier observer
+  emits exactly one width-one vocabulary row per request. Compare the
+  actual greedy output with that row and record distribution distance
+  and state and tap hashes. Attribute a within-schedule suffix difference
+  to the parking sequence only when the two prefixes reproduce the
+  same state, tap and logit digests. A difference also present in the
+  active comparison identifies a separate source of schedule-dependent
+  drift. This test uses the original synthetic tokens with one output
+  per request. Evaluate task usefulness and sustained decoding separately.
+
   The [first-verifier logit comparison](../bench/dflash2_prefill_sweep_logits.py)
   uses three fresh standalone processes on that same diagnostic build and
   the original full 262,144-token fixture. A uses the ordinary schedule
