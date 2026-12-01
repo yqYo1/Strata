@@ -875944,7 +875944,7 @@
     },
     "context_evidence_sha256": "26eb0637ae647498723e03ddbcdfbb762dbab03cb6571585138ce534c4d6bf84",
     "two_pass_result_sha256": "fb6525db76f128cc8f0dca8e0bcbf6f8af9e914e9376375f92f12cefffcd6b24",
-    "stage": "running",
+    "stage": "failed",
     "source_commit": "6e1a651abdedd4582e32280b89c4922232b9abf8",
     "host_passed": true,
     "ownership_closed": true,
@@ -876563,6 +876563,41 @@
         },
         "passed": true,
         "arm": "taps"
+      },
+      {
+        "index": 2,
+        "read": 253919,
+        "heads": 1,
+        "complete": false,
+        "host_probe_accepted": false,
+        "model_executed": true,
+        "clean_speed": true,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-tap-kv-native-v1/build/strata",
+          "sha256": "6a5046cd3b852559dac2b9f26c49b98d8035b823d80b7238165c2d4bfe42702a",
+          "bytes": 26696848
+        },
+        "native_source_commit": "c6630acac34028c4ad3456a58881f055c157794f",
+        "native_identity": {
+          "pid": 2450179,
+          "start_ticks": 446997730,
+          "sid": 2450116
+        },
+        "request_bodies_checked_before_submit": 3,
+        "request_routes_checked_before_continue": 3,
+        "error": "RuntimeError('model process failed')",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
       }
     ],
     "budgets": {
