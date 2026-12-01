@@ -870485,9 +870485,9 @@
         "c17fa60ce9849ab7ac4a4432ecb34185166daafae5917e7afb82409d5f44fee5"
       ]
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "b53e7e9e69224ed5f1b924fb43bc368e9f3591b1",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -870593,6 +870593,16 @@
       "stop": "Stop on the first admission, numerical, ownership, validation or device fault failure.",
       "limits": "Logit capture is a diagnostic. Clean speed, different absolute prefixes, STOP, two-pass physical context, live RESTORE and sustained decode are separate."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 820,
       "sha256": "a33d0d0eb597c1d349658708866da7058177aa50fc45404acdc2948ece39373b"
