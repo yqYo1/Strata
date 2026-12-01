@@ -52,7 +52,8 @@ bool Prefill::run(const int64_t* tokens, int64_t n, int64_t pos0, std::string& e
     return run_impl(tokens, n, pos0, err);
 }
 
-bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, std::string& err) try {
+bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, std::string& err,
+                             bool require_aliased_mode16) try {
     err.clear();
 #if !defined(STRATA_ENABLE_SYCL)
     err = "prefill layer-major: candidate requires the SYCL engine";
@@ -349,13 +350,17 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     // diagnostic per [logical cell,KV head]. Reserve cumulatively with the
     // expert cache and residual plan before submitting this request's work.
     const auto qsa_page = strata::kernels::qsa_real_shapes().page_size;
-    const uint64_t prefix_cells = detail::layer_major_mul(
-        (pos0 + n + qsa_page - 1) / qsa_page, qsa_page);
+    const auto prefix_cells_at = [&](int64_t end) {
+        return detail::layer_major_mul((end + qsa_page - 1) / qsa_page, qsa_page);
+    };
+    const auto prefix_bytes_at = [&](int64_t end) {
+        constexpr uint64_t bytes_per_cell = 2 * 2 * 256 * 2 + 2 * 4;
+        return qsa_prefix_on ? detail::layer_major_mul(prefix_cells_at(end), bytes_per_cell) : 0;
+    };
+    const uint64_t prefix_cells = prefix_cells_at(pos0 + n);
     const uint64_t prefix_tensor_bytes = qsa_prefix_on ?
         detail::layer_major_mul(detail::layer_major_mul(prefix_cells, 2 * 256), 2) : 0;
-    const uint64_t prefix_flag_bytes = qsa_prefix_on ? detail::layer_major_mul(prefix_cells, 2 * 4) : 0;
-    const uint64_t prefix_bytes = detail::layer_major_add(
-        detail::layer_major_mul(prefix_tensor_bytes, 2), prefix_flag_bytes);
+    const uint64_t prefix_bytes = prefix_bytes_at(pos0 + n);
     // Half/head scratch borrows attn_h only BEFORE gate overwrites it. Qf is
     // still a gate INPUT and must not be reused. Only sticky status is additional.
     const uint64_t score_status_bytes = score_gemm_on ? 256 : 0;
@@ -381,61 +386,100 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     // bank. Mode 16 may admit up to 131072 rows with its requested bank
     // capacity and relocated job buffers. Charge the whole extra allocation
     // against admission of the GPU residual.
-    bool split_accumulator_on = false;
-    bool relocated_job_buffers_on = false;
-    bool prefix_in_accumulator_tail = false;
-    uint64_t split_accumulator_bytes = 0;
-    detail::MoeAccumPlan split_accumulator_plan;
-    if (split_accumulator_requested && n > detail::ExpertBankPlan::window_rows + m.T &&
-        n <= (long_window_requested ? detail::MoeAccumPlan::long_prefill_maximum_rows :
-                                      detail::MoeAccumPlan::split_maximum_rows) &&
-        residual_dtype == detail::LayerMajorResidualDtype::bf16) {
+    struct SplitPlacement {
+        detail::ExpertBankPlan bank;
+        detail::MoeAccumPlan accumulator;
+        uint64_t extra;
+        bool relocated;
+        bool overlay;
+    };
+    const auto plan_split = [&](int64_t rows, uint64_t prefix) -> std::optional<SplitPlacement> {
+        const auto maximum = long_window_requested ? detail::MoeAccumPlan::long_prefill_maximum_rows :
+                                                     detail::MoeAccumPlan::split_maximum_rows;
+        if (!split_accumulator_requested || rows <= detail::ExpertBankPlan::window_rows + m.T ||
+            rows > maximum || residual_dtype != detail::LayerMajorResidualDtype::bf16 ||
+            prefix > max_alloc) return std::nullopt;
         try {
             const bool relocate = long_window_requested || relocated_job_buffers_requested;
-            auto split = relocate ? detail::MoeAccumPlan::make_long_prefill_scratch(n,
+            auto split = relocate ? detail::MoeAccumPlan::make_long_prefill_scratch(rows,
                 detail::layer_major_mul(uint64_t(m.T), D * 4), m.region_bytes) :
-                detail::MoeAccumPlan::make_split_scratch(n,
+                detail::MoeAccumPlan::make_split_scratch(rows,
                     detail::layer_major_mul(uint64_t(m.T), D * 4), m.region_bytes);
             const auto extra = relocate ? split.extra_bytes : split.accumulator_tail_allocation_bytes();
-            if (extra <= max_alloc) {
-                int64_t split_slots = requested_slots;
-                if (!long_window_requested && (split_slots == 0 || split_slots > 128))
-                    split_slots = 128;
-                // Mode 16 drains all attention pieces before its single FFN
-                // window. QSA repacks on each layer's first piece; MoE zeros
-                // its tail before accumulation. Keep every guard disjoint.
-                const bool overlay = overlay_qsa_prefix && long_window_requested &&
-                    qsa_math == native16::qsa::AttentionMath::bf16_prefix_ordered_exp &&
-                    prefix_bytes <= split.accumulator_tail_bytes() && !on_stage_chunk &&
-                    (!on_layer || on_layer.target<Dflash2PrefillTaps::LayerTap>());
-                const auto reserved = overlay ? score_status_bytes : other_reserved;
-                auto candidate = detail::ExpertBankPlan::make(n, m.T, D, stride, free_gpu,
-                    detail::layer_major_add(reserved, extra), gpu_headroom, max_alloc,
-                    requested_gpu_rows,
-                    residual_dtype, split_slots, true);
-                if (candidate.staged() && candidate.residual.gpu_rows == n) {
-                    bank_plan = std::move(candidate);
-                    split_accumulator_on = true;
-                    relocated_job_buffers_on = relocate;
-                    prefix_in_accumulator_tail = overlay;
-                    split_accumulator_bytes = extra;
-                    split_accumulator_plan = split;
-                }
-            }
+            if (extra > max_alloc) return std::nullopt;
+            int64_t split_slots = requested_slots;
+            if (!long_window_requested && (split_slots == 0 || split_slots > 128))
+                split_slots = 128;
+            // Mode 16 drains all attention pieces before its single FFN
+            // window. QSA repacks on each layer's first piece; MoE zeros
+            // its tail before accumulation. Keep every guard disjoint.
+            const bool overlay = overlay_qsa_prefix && long_window_requested &&
+                qsa_math == native16::qsa::AttentionMath::bf16_prefix_ordered_exp &&
+                prefix <= split.accumulator_tail_bytes() && !on_stage_chunk &&
+                (!on_layer || on_layer.target<Dflash2PrefillTaps::LayerTap>());
+            const auto reserved = detail::layer_major_add(overlay ? 0 : prefix, score_status_bytes);
+            auto candidate = detail::ExpertBankPlan::make(rows, m.T, D, stride, free_gpu,
+                detail::layer_major_add(reserved, extra), gpu_headroom, max_alloc,
+                requested_gpu_rows, residual_dtype, split_slots, true);
+            if (candidate.staged() && candidate.residual.gpu_rows == rows)
+                return SplitPlacement{std::move(candidate), split, extra, relocate, overlay};
         } catch (const std::invalid_argument&) {
             // Pure preflight only: no allocation or model mutation has begun.
             // Preserve the ordinary placement/window plan on a capacity miss.
         }
+        return std::nullopt;
+    };
+    auto split = plan_split(n, prefix_bytes);
+    const bool split_accumulator_on = split.has_value();
+    const bool relocated_job_buffers_on = split && split->relocated;
+    const bool prefix_in_accumulator_tail = split && split->overlay;
+    const uint64_t split_accumulator_bytes = split ? split->extra : 0;
+    const auto split_accumulator_plan = split ? split->accumulator : detail::MoeAccumPlan{};
+    if (split) bank_plan = std::move(split->bank);
+    if (require_aliased_mode16 && !prefix_in_accumulator_tail) {
+        err = "prefill two-pass: aliased mode16 no longer fits before the pass";
+        return false;
     }
-    static const bool sweep_host_residual = [] {
+    enum class Sweep { off, host_spill, two_mode16 };
+    static const Sweep sweep = [] {
         const char* value = std::getenv("STRATA_SYCL_PREFILL_SPLIT_HOST_RESIDUAL");
-        if (!value || !std::strcmp(value, "0")) return false;
-        if (!std::strcmp(value, "1")) return true;
-        throw std::invalid_argument("STRATA_SYCL_PREFILL_SPLIT_HOST_RESIDUAL requires 0 or 1");
+        if (!value || !std::strcmp(value, "0")) return Sweep::off;
+        if (!std::strcmp(value, "1")) return Sweep::host_spill;
+        if (!std::strcmp(value, "2")) return Sweep::two_mode16;
+        throw std::invalid_argument("STRATA_SYCL_PREFILL_SPLIT_HOST_RESIDUAL requires 0, 1 or 2");
     }();
     const char* profile_switch = std::getenv("STRATA_PREFILL_LAYER_MAJOR_PROFILE");
     const bool profile_requested = profile_switch && std::strcmp(profile_switch, "1") == 0;
-    if (sweep_host_residual && bank_plan.residual.host_bytes && n > detail::prefill_sweep_limit &&
+    // Price both passes from the initial free-memory snapshot. Each actual
+    // pass rechecks its absolute prefix and placement before allocating.
+    // Once any layer has changed state, a missed admission cannot fall back
+    // to the full request or publish a completed prefill.
+    constexpr auto first_pass_rows = detail::MoeAccumPlan::long_prefill_maximum_rows;
+    if (sweep == Sweep::two_mode16 && n > first_pass_rows && long_window_requested &&
+        overlay_qsa_prefix && requested_gpu_rows == -1 && m.T == detail::prefill_sweep_chunk &&
+        !on_stage_chunk && (!on_layer || on_layer.target<Dflash2PrefillTaps::LayerTap>()) &&
+        !command_profile_on && !profile_requested) {
+        const auto first = plan_split(first_pass_rows, prefix_bytes_at(pos0 + first_pass_rows));
+        const auto second = plan_split(n - first_pass_rows, prefix_bytes);
+        const bool admitted = first && second && first->overlay && second->overlay;
+        std::fprintf(stderr, "strata prefill two-pass: active=%d start=%lld first=%lld second=%lld\n",
+                     int(admitted), (long long)pos0, (long long)first_pass_rows,
+                     (long long)(n - first_pass_rows));
+        if (admitted) {
+            int64_t offset = 0;
+            for (int64_t rows : {first_pass_rows, n - first_pass_rows}) {
+                if (should_stop && should_stop()) { err = "cancelled"; return false; }
+                if (std::getenv("STRATA_TRACE"))
+                    std::fprintf(stderr, "strata prefill two-pass begin: start=%lld rows=%lld\n",
+                                 (long long)(pos0 + offset), (long long)rows);
+                if (!run_layer_major(tokens + offset, rows, pos0 + offset, err, true)) return false;
+                offset += rows;
+            }
+            stats_.ms_total = old_stats.ms_total + ms_since(started);
+            return true;
+        }
+    }
+    if (sweep == Sweep::host_spill && bank_plan.residual.host_bytes && n > detail::prefill_sweep_limit &&
         requested_gpu_rows == -1 && native16_on && window_on && m.T == detail::prefill_sweep_chunk &&
         !on_stage_chunk && !on_layer && !command_profile_on && !profile_requested) {
         // Whole-input bounds and tokens are checked above. No workspace,

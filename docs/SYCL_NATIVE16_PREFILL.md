@@ -11533,6 +11533,22 @@ fallback, cancellation and a nonzero absolute prefix before enabling any
 two-pass schedule. Run the full 262,144-slot and RESTORE checks on that
 schedule, then compare its prefill speed and sustained decode separately.
 
+The prospective `STRATA_SYCL_PREFILL_SPLIT_HOST_RESIDUAL=2` route uses
+the full 131,072-row mode-16 first pass and the exact remaining batched
+rows. It uses the same pure placement calculation that admits a single
+pass. Both cuts must fit with QSA scratch in the accumulator tail before
+starting the first pass. If either misses this check, the whole request
+uses its ordinary placement. Each recursive pass rediscovers free VRAM
+and requires its own aliased mode-16 admission. A miss after the first
+pass aborts through the prefill owner instead of restarting at the original
+position. STOP is checked before each pass; the existing pass drain and
+absolute-position DFlash2 tap callback retire before the next pass.
+The scheduler change is separate from the single-window overlay proof.
+Its first fixture must check both allocator receipts, STOP between cuts
+and fresh restart, typed taps across the absolute boundary, and the
+unmodified decode refill. Coherently rebuild callers of `Prefill` because
+the private declaration changes.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
