@@ -874856,13 +874856,19 @@
     ],
     "two_pass_build_sha256": "a33aa82af6cbdd4508e4e4a8cfe70e26545380c208acf28619351b608d70613c",
     "two_pass_result_sha256": "fb6525db76f128cc8f0dca8e0bcbf6f8af9e914e9376375f92f12cefffcd6b24",
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Two-pass mode16 with typed DFlash2 tap KV retention.",
     "retention": "Keep through matching tap/KV checks and same-build timing. Review on closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-tap-kv-native-v1/build/CMakeCache.txt": "85c16c776f84ba18ab193bc4bc568d6a33d1f45cabc682edc8cf9e3ffe50664a",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-tap-kv-native-v1/build/build.ninja": "5b5e77f6c0e122bee7d68892accf7ec9799a2260e6bf21dda649cb0cfde0d746",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-tap-kv-native-v1/build/compile_commands.json": "6d42ffc733c38a804027443aec977c12b2e0cd9880d192a7e1ce919d22b178ed",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-tap-kv-native-v1/build/CMakeFiles/rules.ninja": "5356ba50291f64b932aa732d956a535a24fa6d0de3aa0ee1add896d28115fef7"
+    },
     "controller_sources": {
       "files": 541,
       "sha256": "0cc52471b9e9f172d8264af6ee06bcd01885b27f4a7ed2900114e540fd6ce517"
