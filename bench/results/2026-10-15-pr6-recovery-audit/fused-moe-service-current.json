@@ -883873,5 +883873,177 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_prefill_owned_kv_stage_native_v1": {
+    "source_commit": "e0bd49f9d35ae457b397e5921a6b2f218a49f4ec",
+    "native_base_commit": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "native_source_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "overlay_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "overlays": {
+      "src/prefill/layer_major.inc": "78c9d1573928c721db82ba7636d4ec817a63bb3e09d30003439e9b26983277de",
+      "include/strata/prefill/prefill.hpp": "ca449b4ad2098866e75b75a11b1dda567af93a201eea9f97de79ab9eeebd849d",
+      "include/strata/prefill/expert_bank_plan.hpp": "8a7a3961eace990d75a9d02e60895d620607a63792b3ee69e62a16e4b78aca25",
+      "src/prefill/layer_major_plan_test.cpp": "cf2663fd9cd61640a0d2f821b44c17f65d92ba882400e5762d27c43e7cc88134",
+      "include/strata/program/full_context_diagnostic.hpp": "6ee175be79cb002ffbcb9fb479024e9f2946f8ee8456f0e5068041f9a8b1fa94",
+      "src/program/generate.cpp": "3609f0967334c00dd8bf990cd70122afea98af30b4647f136be66c08be7ab726",
+      "tests/core/full_context_diagnostic_test.cpp": "3f9a3be6f803b0315e165e961589595a053193a6d58b7f6db44bdbc9825bebd3",
+      "src/prefill/prefill.cpp": "f54eb490dcaff28af59481a39d5c8db649ca45b9d05dc6d4beeac096438f8f82",
+      "include/strata/sycl/runtime.hpp": "11d3ddf7d5574dedd98c51ee8e0a1366dc691b336ed800a31c2657f1d41e4c0b",
+      "src/sycl/runtime.cpp": "91a8f0bfbe3704486d735dc7606a12838ccd0b30f6362d62b54d23d4697f5293",
+      "tests/sycl/dflash2.cpp": "869ab8b80c2928a16d36e297325f80b0eeef077ad33d5eece00ff5bec5ed47eb"
+    },
+    "base_binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-primary-prefill-native-v1/build/strata",
+      "sha256": "5153182852b607e781570b606d4b2a444b143027425da90c8d05f1a31e85522e",
+      "bytes": 26695112
+    },
+    "base_build_sha256": "d1edcc7793ea37788da8f60b863185d35a143413626866a44e9ca31f53278c4f",
+    "external_inputs": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/adaptive-payload-audit-model-v2/external-inputs.json",
+      "sha256": "146c394792d6c6a632735c1019e1b1d7184b223a18a882d6318b70924e883c4b"
+    },
+    "build_tools": {
+      "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
+      "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb"
+    },
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "recipe": {
+      "configure": [
+        "/usr/bin/cmake",
+        "-S",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/source",
+        "-B",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/build",
+        "-G",
+        "Ninja",
+        "-DCMAKE_CXX_COMPILER=/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+        "-DMKL_DIR=/opt/intel/oneapi/mkl/2026.1/lib/cmake/mkl",
+        "-DSTRATA_BUILD_CONVERSATION_TESTS:BOOL=ON",
+        "-DSTRATA_BUILD_PREFILL_HOST_TESTS:BOOL=ON",
+        "-DSTRATA_BUILD_TESTS:BOOL=OFF",
+        "-DSTRATA_CPU_ARCH:STRING=znver3",
+        "-DSTRATA_ENABLE_CUDA:BOOL=OFF",
+        "-DSTRATA_ENABLE_HIP:BOOL=OFF",
+        "-DSTRATA_ENABLE_SYCL:BOOL=ON",
+        "-DSTRATA_GGML_DIR:PATH=/home/yayoi/ghq/github.com/ggml-org/llama.cpp/.worktree/dep-ggml-3cf-xe-e32-20261011",
+        "-DSTRATA_MMQ_KQUANTS:BOOL=OFF",
+        "-DSTRATA_NATIVE_EXPERTS:BOOL=ON",
+        "-DSTRATA_ORCA_Q4KS_MMQ:BOOL=OFF",
+        "-DSTRATA_PORTABLE:BOOL=OFF",
+        "-DSTRATA_PREFILL_MMQ:BOOL=OFF",
+        "-DSTRATA_SYCL_AOT_DOUBLE_GRF:BOOL=OFF",
+        "-DSTRATA_SYCL_TESTS:BOOL=ON",
+        "-DSTRATA_WERROR:BOOL=ON",
+        "-DSTRATA_SYCL_VLLM_XE2_NATIVE16=ON",
+        "-DSTRATA_SYCL_DEVICE_ARCH=",
+        "-DSYCL_TLA_SOURCE_DIR=/home/yayoi/ghq/github.com/intel/sycl-tla/.worktree/strata-native16-87f",
+        "-DCMAKE_CXX_FLAGS=-fsycl-id-queries-range=size_t -Wno-error=deprecated-declarations --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-t",
+        "-DSTRATA_CPU_SERVICE_PROFILE:BOOL=ON",
+        "-DSTRATA_SYCL_PREFILL_NATIVE_COPY=ON"
+      ],
+      "targets": [
+        "strata",
+        "prefill_moe_routes_test",
+        "prefill_moe_workspace_test",
+        "sycl_expert_bank_test",
+        "sycl_moe_down_scatter_bench",
+        "sycl_native16_paired_gemm_bench",
+        "strata_full_context_diagnostic",
+        "full_context_diagnostic_host_test",
+        "sycl_conversation_transfer_test",
+        "sycl_conversation_snapshot_test",
+        "sycl_dflash2_test"
+      ],
+      "environment": {
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/home/yayoi",
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib:/opt/intel/oneapi/umf/1.2/lib:/opt/intel/oneapi/mkl/2026.1/lib",
+        "ONEAPI_DEVICE_SELECTOR": "level_zero:gpu",
+        "UR_ADAPTERS_FORCE_LOAD": "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+        "UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD": "1",
+        "NEOReadDebugKeys": "1",
+        "EnableDirectSubmission": "0",
+        "STRATA_SYCL_PREFILL_SAME_QUEUE": "1",
+        "STRATA_SYCL_VERIFY_NATIVE_CAPTURE": "0",
+        "SYCL_CACHE_PERSISTENT": "0",
+        "ZES_ENABLE_SYSMAN": "0",
+        "UR_ENABLE_LAYERS": "UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION",
+        "UR_LOG_TRACING": "level:info;flush:info;output:stderr",
+        "UR_LOG_VALIDATION": "level:warning;flush:warning;output:stderr",
+        "UR_LOG_LOADER": "level:warning;flush:warning;output:stderr",
+        "UR_LOG_LEVEL_ZERO": "level:warning;flush:warning;output:stderr",
+        "TMPDIR": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/tmp",
+        "XDG_CACHE_HOME": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/cache",
+        "STRATA_IQ_SINGLE_EXACT": "0",
+        "STRATA_IQ3_PAIR": "1",
+        "STRATA_IQ3_PAIR_AUDIT": "1",
+        "STRATA_CPU_SERVICE": "0",
+        "STRATA_SYCL_DECODE_Q6_COLUMNS": "1",
+        "STRATA_SYCL_DECODE_Q6_CENTERING": "0",
+        "STRATA_SYCL_DECODE_SERVICE_PROFILE": "0",
+        "STRATA_SYCL_DECODE_Q6_NATIVE_HALF": "0",
+        "STRATA_SYCL_Q6_ROUTE_AUDIT": "0",
+        "STRATA_SYCL_DECODE_Q6_DPAS_HEAD": "0",
+        "STRATA_SYCL_DECODE_Q6_DPAS_DENSE": "0",
+        "STRATA_PREFILL_HEAD_HOST_BACKING": "0",
+        "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
+      }
+    },
+    "overlay_validation_sha256": "65de64833a8ecbd165dfed7c914443768680a71cdfef89b6ee3324b6fde90902",
+    "native_deltas": [
+      "b3aa3c2c1bf64e89e0f4560a6ea3cf9ac1c2ad45",
+      "9788ddcc7c4fe5d8e4e2f7420935808ce4f056dd",
+      "14987fdfcf99ce88613c2eb9b83f794fb0b3f1c7",
+      "43db01c93face2fe8d50bf92e8d02970a52bfaa4",
+      "55fdf6ffc32c03f52a18090ef76a5b7f154707b6",
+      "c6630acac34028c4ad3456a58881f055c157794f",
+      "ea44c3e0cee0cbd58a307517c7caf5ea796bfbb6",
+      "6d2326c53b6934f5d93e60d26bc966911cdca3f9"
+    ],
+    "two_pass_build_sha256": "a33aa82af6cbdd4508e4e4a8cfe70e26545380c208acf28619351b608d70613c",
+    "two_pass_result_sha256": "fb6525db76f128cc8f0dca8e0bcbf6f8af9e914e9376375f92f12cefffcd6b24",
+    "measured_parent_sha256": "402ced40b337be3737bc861e1c48ac19ace28854896242f1682a32d453558127",
+    "warmup_result_sha256": "9f22d4a5003254590b835775895abbbf052a018475ac037eb0c010a770c16c8c",
+    "warmup_observer_build_sha256": "bd2bfc173e3b6c3e32d391478d0531b342d5a630c0a125d7cd3064b29b69b099",
+    "lifetime_evidence_sha256": "6e2c6530760548b91f306ee90d3cdaf7d271eb3645bc767bf96832b67362bd8f",
+    "stage": "prepared",
+    "active": false,
+    "passed": false,
+    "complete": false,
+    "ownership_closed": true,
+    "scope": "One-unit SYCL staging lifetime change on the measured diagnostic source.",
+    "retention": "Keep through repeated standard warmups and near-capacity model admission. Preserve the validated ordinary and two-pass references until comparisons close.",
+    "controller_sources": {
+      "files": 543,
+      "sha256": "52d80e2ecd18739749eef36a3a64878ec04d3a716fe2ebb0c506cb340471e930"
+    },
+    "source_files": {
+      "files": 1327,
+      "sha256": "ca463f3a9e6d5ce35be892733eea5c35dc934f600934e2bdc72fbcbb1f854a97"
+    },
+    "foundation_sha256": "18ad20d96078ec3748509af556a90c78bf3fa05666d662179ace9db27dd5b736"
   }
 }
