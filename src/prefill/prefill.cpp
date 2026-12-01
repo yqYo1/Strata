@@ -1611,6 +1611,17 @@ bool Prefill::init(const core::WeightTable& wt, const core::ModelGeometry& g, co
         err = "prefill: device buffers for a chunk of " + std::to_string(chunk) + " tokens do not fit";
         return false;
     }
+#if defined(STRATA_ENABLE_SYCL)
+    // The owned KV staging extent follows the session context. Chunk relayout
+    // drains the users of these buffers and only changes the borrowed layout.
+    if (stage_own()) {
+        take_stage(o, ss, strata::kernels::qsa_real_shapes(), m.stage, ok);
+        if (!ok) {
+            err = "prefill: owned KV staging buffers do not fit";
+            return false;
+        }
+    }
+#endif
     layout.commit();
 #ifdef STRATA_ENABLE_SYCL
     m.borrowed_base = borrow; m.borrowed_capacity = borrow_bytes; m.borrowed_used = o.used;
@@ -1742,7 +1753,11 @@ bool Prefill::carve(size_t T, void* alloc) {
     // are in layer 1, before that layer's first mixed write (also for short runs).
     m.ple_emb = m.scratch_alias ? m.emb : o.take<float>(T * N, ok);
     m.ple_norm = o.take<float>((size_t) strata::kernels::NG_HC_DIM, ok);
+#if defined(STRATA_ENABLE_SYCL)
+    if (!stage_own()) take_stage(o, ss, s, m.stage, ok);
+#else
     take_stage(o, ss, s, m.stage, ok);
+#endif
     m.T = (int64_t) T;
     if (mmq_plan().fallback || std::getenv("STRATA_PREFILL_MOE_COMPACT_FP16") != nullptr) {
         std::fprintf(stderr, "strata prefill: FP16 MoE compact requested=%d effective=%d, chunk=%zu, "

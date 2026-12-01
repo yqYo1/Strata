@@ -12501,6 +12501,33 @@ requests. It requires the original request and draft work and checks that
 the residency curve survives enabling the observer. The model measurement
 compares the two accounting scopes before choosing a lifetime change.
 
+The four-process comparison closes at `19847d8b3`. All 16 requests match
+the previous work. All processes close normally with unchanged model assets
+and no fresh Xe faults. The largest difference between paired Xe residency
+curves is 8,192 bytes. In both observed processes, resetting the drafter
+releases its five allocations and exactly 845,776,220 requested bytes.
+After the 261-, 907- and 1,068-token requests, registered allocations grow
+by four and 276,825,088 bytes each, for a total of 830,475,264 bytes after
+the chat warmup. They are present before decode starts and are still
+registered at the next reset. The Xe client retains about 812 MB more
+resident memory at the end of the standard history.
+
+With `STRATA_KV_STAGE_OWN=1`, `Prefill::carve` previously allocated the
+four K8/V8 staging arrays every time the chunk layout changed. The
+prefill object's retirement list kept every earlier set. The exact 262,144
+cell staging size is two 134,217,984-byte code allocations plus two
+4,194,560-byte scale allocations, including each 256-byte guard. The SYCL
+fix allocates this stage once in `Prefill::init` and keeps the same stage
+through checked relayouts. Each execution still reloads or fills its
+required KV pages. Borrowed arenas keep their existing layout rules.
+
+Rebuild the measured two-pass engine with this single lifetime change.
+Verify that the 512/1,024/1,280 warmup relayouts add zero live staging
+allocations with the same request work. Then check the actual near-capacity
+admission after standard warmups and compare against the earlier chat-only
+control. Keep the full physical context, STOP and RESTORE checks on the
+repaired build and verify decode separately before accepting a speed result.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
