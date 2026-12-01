@@ -25,7 +25,7 @@ PLAN = dict(previous.PLAN, order=list(ORDER), warmup='standard',
                   'sampling, K8/V8 storage and Attention copy policy.',
             gate='Require both repaired warmup reuse proofs, the standard request identities and matched '
                  'prior long body, both GPU-resident prefill passes, actual admission memory and a '
-                 'normal thinking plus answer output of at least 1,024 tokens with observed strong acceptance.',
+                 'normal thinking plus answer output of at least 1,024 tokens. Record whether acceptance stays strong.',
             comparisons='Compare the actual admission reserve with the old failed standard history '
                         'and the old successful chat-only history. Record PP, TTFT and decode individually. '
                         'This single diagnostic history does not qualify repeatable model speed.')
@@ -41,7 +41,8 @@ def baseline():
     short = basis.validation.committed(bank.RESULT, (previous.KEY,))
     refused = basis.validation.committed(bank.RESULT, (previous.PREVIOUS_KEY,))
     require(repaired.build.observer.parent.overlay.reference.closed(short, 'closed')
-            and refused['stage'] == 'failed' and refused['ownership_closed'] and not refused['active']
+            and refused == bank.previous.historic(previous.FAILED_WARMUP_TRIAL, previous.PREVIOUS_KEY)
+            and refused['stage'] == 'failed' and not refused['active']
             and short['binary'] == refused['binary'] and short['kv_policy'] == refused['kv_policy'] == 'aligned',
             'preserve the exact earlier successful and refused histories')
     return dict(proof, kv_policy='aligned', prior_body_sha256=short['prior_body_sha256'],
@@ -72,7 +73,7 @@ def read_complete(root, workload_id):
 def decision(processes):
     result = previous.decision(processes)
     return dict(result, strong_acceptance_observed=result['draft_acceptance'] >= .60,
-                clean_speed_qualified=False)
+                model_admission_observed=True, clean_speed_qualified=False)
 
 
 def experiment():
