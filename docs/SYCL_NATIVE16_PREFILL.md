@@ -12529,7 +12529,8 @@ admission after standard warmups and compare against the earlier chat-only
 control. Keep the full physical context, STOP and RESTORE checks on the
 repaired build and verify decode separately before accepting a speed result.
 
-Retire the closed observer inputs and captures under the tuning state.
+Retired 1,778 files and 281,466,980 bytes of closed observer inputs and
+captures under the tuning state.
 The 1,327 source inputs and the original recipe recover from
 `d7ad3b00b` and the recorded native overlays. The old native build check
 matches the actual compiler inputs, fresh objects and executable hashes
