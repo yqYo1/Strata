@@ -11561,6 +11561,12 @@ one-byte shortfalls in total and single-allocation capacity, absolute
 RESTORE positions, a prefix that cannot alias and STOP on either side
 of the first cut. It also simulates a lower memory reading after the
 first pass and checks that the attempted second pass ends the request.
+The [sweep controller](../bench/sycl/prefill_sweep_check.py) has a
+`check-two-mode16` stage for these cases and the production unit's syntax.
+It projects the overlay and two-pass commits onto the retained mode-16
+source, verifies the four changed inputs in both directions, and uses
+the recorded compiler and host link recipe. This stage requires the
+shared measurement lock and makes no GPU allocation.
 The native check must exercise both allocator receipts, STOP between cuts
 and fresh restart, typed taps across the absolute boundary, and the
 unmodified decode refill. Coherently rebuild callers of `Prefill` because
