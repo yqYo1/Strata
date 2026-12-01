@@ -11885,8 +11885,10 @@ retirement, and a live RESTORE near capacity. Include the full-context
 fixture and an opaque-callback or unaligned control before adoption.
 
 The coherent two-pass speed build uses the enum without `dflash2-taps`.
-Apply only the `src/prefill/prefill.cpp` delta from `c6630acac` to that
-build's committed source projection. A source-only forward and reverse
+The [KV retention build controller](../bench/dflash2_prefill_tap_kv_build.py)
+applies only the `src/prefill/prefill.cpp` delta from `c6630acac` to that
+build's committed source projection. It requires the closed timing comparison
+and the exact recoverable source and recipe. A source-only forward and reverse
 application reproduced the original bytes with no conflict. For the
 131,072 and 122,846 row passes, require the respective prefix reload
 counts to drop from 737,280 and 2,414,592 pages to 245,760 and 1,067,008.
