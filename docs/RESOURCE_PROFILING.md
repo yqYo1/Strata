@@ -1665,13 +1665,17 @@ bytes, with the original loan extent and all other allocations held fixed.
 | 268,211,200 (first 256 MiB replay slice) | 15,977,472 | −98,338,816 |
 
 The 256 MiB slice would exhaust the measured long-prefill margin under this
-model. Add 128 MiB to the same held-out [capacity replay](../bench/dflash2_decode_extra_capacity_replay.py)
-to measure the saved CPU work within the smaller envelope. Run that replay
-separately from the active GPU comparison. First measure the smaller KV pool
-with unchanged expert placement, including KV misses, sustained TG, TTFT,
-and physical context. Consider extra startup residency only after the pool's
-actual headroom and long-prefill route pass. A larger decode-only allocation
-requires its own lifetime, transfer and memory-admission checks.
+model. The matching 128 MiB [capacity replay](../bench/dflash2_decode_extra_capacity_replay.py)
+adds 70 ranked experts in 133,529,600 bytes. On the held-out half of the
+original prose trace it saves 87,691 of 2,581,636 CPU jobs (3.40%) and
+167,777,766,400 of 5,266,123,776,000 logical weight bytes (3.19%).
+The compact result is `dflash2_decode_extra_capacity_same_budget_replay_v1`.
+The smaller KV and two roughly 94 MiB expert additions have since been
+measured. Both the uniform and ranked additions miss their sustained
+decode gates. Keep the 20,480-cell and 1,256-expert production layout.
+The larger replay cap remains a fixed-route workload estimate. Before
+another capacity trial, require new evidence of graph-backed decode
+headroom and a reason to expect fewer jobs per emitted token.
 
 Recovered all 1,327 build inputs and the relocated recipe at `212cc99cb`,
 including 1,475 compiler inputs, 139 objects and all 11 executable hashes.
