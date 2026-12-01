@@ -43849,5 +43849,27 @@
     "terminal_disposition": "Verified the filesystem isolation and worker-side IPC, exact completion report hash, dedicated terminal closure and delivery acknowledgement. The reviewer exited normally.",
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-two-pass-module-observer-20261202/report.md",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-two-pass-module-observer-20261202-control/native-review/review-digest.json"
+  },
+  "dflash2-live-sibe-worker-affinity-20261202": {
+    "finding": "The paired production baseline reports five expert workers plus the caller. The repaired pool supplies one pinned slot per worker core on homogeneous Zen 3; additional workers get no assigned core. The fixture implements the separate WorkerSmt mapping.",
+    "correction": "Keep caller participation enabled in both future arms to match the measured baseline and the fixture. Changing --no-host-worker is a separate test. Pin the pool header and actual executable and verify the caller and every worker's effective mask against allowed and online CPUs. The hybrid auto policy has a different topology path.",
+    "consumer": "Use only after the same-core 5/7/10 fixture reproduces a gain. Then verify exact per-window/layer jobs, row shape, expert IDs and inputs in a separate live affinity comparison with the same prefill configuration. Keep pool completion time separate from request wall time.",
+    "next_scope": "Complete the existing fixed-work SMT replay. A positive component result can justify one serving executable with explicit worker-sibling affinity on this topology and checked actual masks.",
+    "classification": "decision_support",
+    "dispatch": "ctx_95e019d16630",
+    "task": "task_e27287a3b595",
+    "report_bytes": 7742,
+    "report_sha256": "125df9fa2da85f762c128218b8c4aeebf32cccab59555fce0e14872ca119fb94",
+    "review_sha256": "d36a524f7350515f0cf0db686b6cf561c2e18b172da77220a0bfc545e0f38cd9",
+    "schedulable_now": false,
+    "stage": "reviewed_with_correction",
+    "source_revision": "851e058b0d5eba194fea9416fa1ab0f6aa1722fe",
+    "native_source_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "terminal_disposition": "Main verified worker-side IPC and filesystem isolation, exact completion hash, dedicated terminal closure and delivery acknowledgement. The reviewer exited normally.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-live-sibe-worker-affinity-20261202/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-live-sibe-worker-affinity-20261202-control/native-review/review-digest.json"
   }
 }
