@@ -11907,8 +11907,8 @@ the complete RAM snapshot digest and post-RESTORE generation against the
 closed mode-16 controls. Require the same unaligned suffix reloads in the
 parked case, and require the cancelled request to leave the same short
 retry state with no prefix reuse. Keep route counters and free-memory
-admission separate from state fingerprints. For clean speed, compare `1`
-and `dflash2-taps` on that same build in two opposite-order pairs with
+admission separate from state fingerprints. The [clean speed controller](../bench/dflash2_prefill_tap_kv_speed.py)
+compares `1` and `dflash2-taps` on the same build in two opposite-order pairs with
 the existing three fresh 253,919-token bodies per process. Require an
 improvement in both subsequent-request medians with matched work outside
 the two KV stages. Retain the individual first-use and client TTFT samples.
