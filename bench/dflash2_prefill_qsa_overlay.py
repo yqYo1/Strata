@@ -1,0 +1,290 @@
+"""Build and validate the mode-16 QSA scratch overlay on the retained DFlash2 route."""
+
+from pathlib import Path
+import re
+import sys
+from types import SimpleNamespace
+
+sys.dont_write_bytecode = True
+import dflash2_cold_host_build as build
+import dflash2_primary_prefill_speed as speed
+from dflash2_decode_ranked_refill_build import BASE, retained_build_inputs
+from dflash2_primary_retained import closed
+from official_model_sources import merge_delta
+
+bank, basis, require = build.bank, build.basis, build.require
+clock = speed.clock
+THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
+LOGIT_READER = 'tools/sycl/compare_verify_logits.py'
+BUILD_KEY = 'dflash2_prefill_qsa_overlay_native_v1'
+BUILD_ROOT = bank.B / BUILD_KEY.replace('_', '-')
+BUILD_TREE = BUILD_ROOT / 'source'
+KEY = 'dflash2_prefill_qsa_overlay_check_v1'
+ROOT = bank.B / KEY.replace('_', '-')
+LAYER = 'src/prefill/layer_major.inc'
+PATCH = 'b3aa3c2c1bf64e89e0f4560a6ea3cf9ac1c2ad45'
+BASE_SHA = 'c6883c85b2ff46c7e1f6b6cc2c7872ffb4a89f44bc7e97ebf7c17726dbec7aa7'
+PROJECTED_SHA = '5fd0b3ddc175c372db314dc2a10b45d6558cf04f291f742cb93d61027fac534f'
+CONTROLLERS = (*build.CONTROLLERS, 'bench/dflash2_decode_ranked_refill_build.py',
+               THIS, LOGIT_READER, 'bench.sh', 'tools/strata_bench.py', speed.physical.THIS,
+               speed.checks.THIS, 'data/expert-profile.bin')
+SELECTOR = 'STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY'
+LOGITS = 'STRATA_SYCL_VERIFY_LOGITS'
+ORDER = ('separate', 'overlay')
+READ, RUNS = speed.READ, 2
+ROWS = READ - 1
+PREFIX_BYTES = ((ROWS + 3) // 4 * 4) * 2056
+PLAN = dict(order=list(ORDER), read=READ, requests_per_process=RUNS,
+    scope='Two fresh requests on each of two independent processes on the same built engine. '
+          'Change only the QSA scratch owner at the same all-GPU mode16, 32-slot geometry.',
+    gates='Require pinned request bodies before submit, the actual allocation charge, complete '
+          'FFN and QSA scopes, guard readbacks, unchanged expert and DFlash2 work, and finite '
+          'bitwise-equal verifier windows including positions and rejected draft rows.',
+    stop='Stop on the first admission, numerical, ownership, validation or device fault failure.',
+    limits='Logit capture is a diagnostic. Clean speed, different absolute prefixes, STOP, '
+           'two-pass physical context, live RESTORE and sustained decode are separate.')
+
+
+def build_inputs(revision):
+    reference, base, original, payload, controls = retained_build_inputs(revision, CONTROLLERS)
+    before = payload[LAYER]
+    projected = merge_delta(before, LAYER, PATCH + '^', PATCH)
+    changed = bank.stage.hashed({LAYER: projected})
+    require(base['native_source_commit'] == BASE and base['source_files'][LAYER] == BASE_SHA
+            and changed[LAYER] == PROJECTED_SHA and projected != before
+            and merge_delta(projected, LAYER, PATCH, PATCH + '^') == before,
+            'recover the exact reversible QSA storage change')
+    payload[LAYER] = projected
+    files = bank.stage.hashed(payload)
+    require(files == (base['source_files'] | changed), 'another native input changed')
+    recipe = base['recipe']
+    prior, current = str(build.primary.ROOT), str(BUILD_ROOT)
+    configure = [arg.replace(prior, current) for arg in recipe['configure']]
+    require(configure[2:5] == [str(BUILD_TREE), '-B', str(BUILD_ROOT / 'build')]
+            and recipe['targets'] == build.primary.TARGETS,
+            'relocate only the retained build paths')
+    fields = dict(source_commit=revision, native_base_commit=base['native_source_commit'],
+                  native_source_commit=PATCH, overlay_commit=PATCH, source_files=files,
+                  overlays=changed, controller_sources=controls,
+                  base_binary=reference['binary'], base_build_sha256=reference['native_build_sha256'],
+                  foundation=base['foundation'], external_inputs=base['external_inputs'],
+                  build_tools=base['build_tools'], driver=reference['driver'],
+                  native_validation_probe=reference['native_validation_probe'],
+                  recipe=dict(configure=configure, targets=recipe['targets'],
+                              environment={k: v.replace(prior, current) for k, v in recipe['environment'].items()}))
+    return fields, payload, original, base
+
+
+def build_context():
+    ctx = basis.core.source.device.load_module('qsa_overlay_native_build', build.__file__)
+    ctx.KEY, ctx.ROOT, ctx.TREE, ctx.OVERLAYS, ctx.inputs = (
+        BUILD_KEY, BUILD_ROOT, BUILD_TREE, (LAYER,), build_inputs)
+
+    def prepare():
+        require(not BUILD_ROOT.exists() and BUILD_KEY not in basis.validation.committed(bank.RESULT),
+                'inspect the prior QSA overlay build')
+        require(not any((bank.B / name / 'build').exists() for name in (
+            'dflash2-prefill-sweep-native-v1', 'dflash2-prefill-full-bank-source-native-v1')),
+            'retire the completed comparison build before creating another generation')
+        revision = basis.validation.git('rev-parse', 'HEAD').decode().strip()
+        row, payload, _, _ = build_inputs(revision)
+        BUILD_ROOT.mkdir(mode=0o700)
+        for name in ('owned', 'tmp', 'cache'):
+            (BUILD_ROOT / name).mkdir(mode=0o700)
+        for name, raw in payload.items():
+            target = BUILD_TREE / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+        row.update(stage='prepared', commands=[], active=False, passed=False, complete=False,
+                   ownership_closed=True, scope=PLAN['scope'],
+                   retention='Retain for same-build QSA overlay qualification and the immediate two-pass decision.')
+        ctx.check(row, committed=False)
+        ctx.save(row)
+
+    ctx.prepare = prepare
+    return ctx
+
+
+def baseline():
+    row = speed.baseline()
+    native = bank.previous.read(BUILD_ROOT / 'record.json')
+    require(closed(native, 'built')
+            and native['base_binary'] == row['binary'] and native['base_build_sha256'] == row['native_build_sha256']
+            and native['native_source_commit'] == PATCH
+            and native['native_validation_probe'] == row['native_validation_probe'],
+            'require the checked overlay engine built from the qualified reference')
+    build_context().check(native)
+    hashes = row['request_hashes'][str(READ)][:RUNS]
+    require(len(hashes) == len(set(hashes)) == RUNS, 'require the two original input hashes')
+    return dict(row, binary=native['binaries']['strata'], native_source_commit=PATCH,
+                native_build_sha256=bank.signature(build.builder.compact(native)),
+                request_hashes={str(READ): hashes})
+
+
+def logits_path(plan):
+    return Path(plan['root']) / 'verify-logits.f32'
+
+
+def environment(row, plan):
+    env = speed.environment(row, dict(plan, arm='retain'))
+    require(not any(k in env for k in (SELECTOR, LOGITS, 'STRATA_TRACE')),
+            'unexpected inherited overlay or logit capture setting')
+    return dict(env, **{SELECTOR: str(int(plan['arm'] == 'overlay')), LOGITS: str(logits_path(plan))})
+
+
+def command(plan):
+    argv = speed.command(plan)
+    argv[argv.index('--runs') + 1] = str(RUNS)
+    return argv
+
+
+def route(text, plan):
+    observed = speed.route(text, dict(plan, arm='retain'))
+    active = plan['arm'] == 'overlay'
+    marker = re.findall(r'^strata prefill QSA prefix overlay: active=(\d) shared_bytes=(\d+)$', text, re.M)
+    require(marker == ([('1', str(PREFIX_BYTES))] if active else []), 'QSA overlay admission differs')
+    one = speed.workspace.one
+    split = one(text, 'strata MoE split admission: ')
+    admission = one(text, 'strata MoE accumulator admission: ')
+    prefix = one(text, 'strata prefill: QSA BF16 operands, FP32 online state/accumulation; ')
+    layout = speed.workspace.workspace(ROWS, split=True, relocated=True)
+    expected = ROWS * 20480 + speed.SLOTS * speed.workspace.STRIDE + layout['extra'] + 256 + (512 << 20)
+    fixed = int(admission['fixed_including_headroom_bytes'])
+    require(prefix['transient_bytes'] == str(PREFIX_BYTES) and prefix['KV'] == 'active-logical-prefix'
+            and int(split['tail_payload_bytes']) == layout['tail_payload'] >= PREFIX_BYTES
+            and int(split['extra_allocation_bytes']) == layout['extra']
+            and fixed == expected + (0 if active else PREFIX_BYTES),
+            'QSA or accumulator byte accounting changed')
+    memory = dict(shared_bytes=PREFIX_BYTES if active else 0, planned_bytes=fixed,
+                  available_bytes=int(admission['free_gpu_bytes']))
+    return dict(observed, memory=memory)
+
+
+def observe_input(outcome, root, request, expected):
+    logs = list((Path(root) / 'bench').glob('*/requests.jsonl'))
+    require(len(logs) == 1, 'need the owned request journal before dispatch')
+    journal = basis.comparison.shared.client.verify_request_journal(logs[0].parent)
+    pending = journal['pending']
+    require(journal['valid'] and not journal['complete'] and not journal['failed_gates']
+            and len(pending) == 1 and journal['pending_gates'] == pending, 'invalid request gate')
+    record, = pending
+    require((record['phase'], record['run'], record['turn'], record['request_sha256'])
+            == ('prefill-only', request, None, expected), 'live input differs from the pinned request')
+    outcome['request_bodies_checked_before_submit'] = request + 1
+
+
+def check_logits(outcome, row, plan):
+    from compare_verify_logits import compare, read
+
+    path = logits_path(plan)
+    require(0 < path.stat().st_size <= row['budgets']['file_cap'], 'missing or oversized verifier windows')
+    windows = read(path)
+    require([p for p, _, _ in windows].count(ROWS) == RUNS
+            and windows[0][0] == ROWS and all(p >= ROWS for p, _, _ in windows),
+            'logits do not include both first target windows')
+    outcome.update(logits_sha256=bank.sha(path), logits_windows=len(windows),
+                   logits_rows=sum(len(tokens) for _, tokens, _ in windows))
+    if row['processes']:
+        control = logits_path(row['plans'][0])
+        require(bank.sha(control) == row['processes'][0]['logits_sha256'], 'baseline logit capture changed')
+        result = compare(read(control), windows)
+        outcome['logit_comparison'] = {k: result[k] for k in (
+            'windows', 'rows', 'bitwise_equal', 'top1_matches', 'absolute_error_max')}
+        require(result['bitwise_equal'], 'overlay changed the target verifier windows')
+
+
+def experiment():
+    ctx = clock.experiment()
+    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
+    ctx.baseline, ctx.protocol, ctx.command, ctx.environment = baseline, PLAN, command, environment
+    ctx.configuration = speed.generation.configuration
+    ctx.budgets = dict(ctx.budgets, wall=1000, file_cap=128 << 20, total_cap=192 << 20)
+    original_current, original_save = ctx.current, ctx.save
+    speed_pins = speed.experiment().pins
+
+    def pins(revision):
+        values = speed_pins(revision)
+        for name in (THIS, LOGIT_READER):
+            source = bank.P / name
+            require(source.read_bytes() == basis.validation.git('show', revision + ':' + name),
+                    'changed overlay diagnostic input: ' + name)
+            values[name] = bank.sha(source)
+        return values
+
+    def save(row):
+        if row['stage'] == 'prepared':
+            for plan in row['plans']:
+                plan.update(read=READ, heads=speed.HEADS)
+        original_save(row)
+
+    def current(row):
+        require(all((p['read'], p['heads']) == (READ, speed.HEADS) for p in row['plans']),
+                'frozen prefill input extent changed')
+        normalized = [{k: v.replace(p['root'], '<process>') for k, v in environment(row, p).items()
+                       if k != SELECTOR} for p in row['plans']]
+        require(all(e == normalized[0] for e in normalized), 'another native setting changes between arms')
+        return original_current(row)
+
+    def run(index):
+        row = bank.previous.read(ROOT / 'record.json')
+        plan = row['plans'][index]
+        require(not logits_path(plan).exists(), 'inspect the prior logit capture')
+        runner = basis.core.source.device.load_module('qsa_overlay_diagnostic', basis.comparison.__file__)
+        original_models = runner.shared.models
+        runner.shared = SimpleNamespace(**vars(runner.shared))
+        runner.fingerprint = bank.signature
+
+        def model_pins(config, assets, full=False):
+            original_models.model_pins(row['configuration'], assets, full=full)
+            for flag in ('--draft-model', '--mtp-draft-vocab'):
+                path = config['args'][config['args'].index(flag) + 1]
+                require(bank.sha(path) == row['dflash2_assets'][path], 'actual DFlash2 asset changed')
+
+        def gate(outcome, request, stage, _raw):
+            if stage == 'begin':
+                observe_input(outcome, plan['root'], request, row['request_hashes'][str(READ)][request])
+
+        def validate_model(text, _plan):
+            require(text.count('strata native head DPAS: ready=1 columns=4 layout=canonical') == 1
+                    and not re.search(r'(?m)^strata mtp: .*loaded|strata loan audit:|strata DFlash2 tap payload:', text),
+                    'unexpected head, MTP layer or additional observer')
+
+        def after_execution(outcome, data, selected):
+            require(outcome['request_bodies_checked_before_submit'] == RUNS
+                    and outcome['request_routes_checked_before_continue'] == RUNS, 'a request skipped qualification')
+            for route, sample in zip(outcome['routes'], outcome['samples'], strict=True):
+                require(route['native_request'] == [READ, 0, READ, 24,
+                        sample['drafts_accepted'], sample['drafts_offered']], 'native and client work differ')
+            if data['processes']:
+                for ref, observed in zip(data['processes'][0]['routes'], outcome['routes'], strict=True):
+                    require({k: v for k, v in observed.items() if k != 'memory'} ==
+                            {k: v for k, v in ref.items() if k != 'memory'}, 'prefill or DFlash2 work changed')
+            outcome['arm'] = selected['arm']
+            check_logits(outcome, data, selected)
+
+        def decision(processes):
+            require(tuple(p['arm'] for p in processes) == ORDER and all(p['passed'] for p in processes)
+                    and processes[1]['logit_comparison']['bitwise_equal'], 'require both diagnostic arms')
+            return dict(same_work=True, independent_processes=2, equal_target_logits=True,
+                        speed_eligible=False, adopted=False)
+
+        runner.shared.models = SimpleNamespace(model_pins=model_pins)
+        policy = SimpleNamespace(ROOT=ROOT, ORDER=[(READ, speed.HEADS)] * len(ORDER), RUNS=RUNS,
+            current=current, native_context=lambda data, _plan: data, environment=environment, save=save,
+            request_route=route, observe_gate=gate, validate_model_text=validate_model,
+            observe_lifetime=lambda outcome, _stage, _raw: outcome.update(clean_speed=False),
+            after_execution=after_execution, decision=decision)
+        runner.run(index, policy)
+
+    ctx.pins, ctx.current, ctx.save, ctx.run = pins, current, save, run
+    return ctx
+
+
+if __name__ == '__main__':
+    require(sys.executable == basis.reference.model.PYTHON and len(sys.argv) == 2,
+            'use the pinned Python and select one build or model stage')
+    action = sys.argv[1]
+    if action in ('build-prepare', 'build-configure', 'build-compile'):
+        build_context().main(action.removeprefix('build-'))
+    else:
+        clock.main(experiment())

@@ -11481,11 +11481,12 @@ Under this overlay the planned free-memory requirement for 262,144 tokens
 falls to 4,036,232,192 and 4,036,201,472 bytes at the two cuts, keeping
 the 32-slot bank and 512 MiB reserve. The source change first needs a
 same-build single-window comparison on the existing 122,881-token mode-16
-DFlash2 request. The one-file delta applies and reverses byte-for-byte on
-the retained `968e71988` native source. Compare separate processes with the
-switch off and on.
-Verify the selected pointer extent and allocation charge, actual QSA/FFN
-routes, existing guards, final logits and DFlash2 handoff. Check a short
+DFlash2 request. The [overlay controller](../bench/dflash2_prefill_qsa_overlay.py)
+pins the reversible one-file delta on the retained `968e71988` source.
+It runs two fresh requests in each independent process, changing only
+the overlay switch. Require the pinned input bodies, observed workspace
+charge, unchanged routes and guards, and finite, identical verifier
+logits including rejected drafts. Keep this capture diagnostic. Check a short
 fallback, cancellation and a nonzero absolute prefix before enabling any
 two-pass schedule. Run the full 262,144-slot and RESTORE checks on that
 schedule, then compare its prefill speed and sustained decode separately.
