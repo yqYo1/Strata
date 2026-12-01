@@ -205,19 +205,23 @@ def current(row):
     return files, manifest
 
 
-def host(experiment=None):
+def host(experiment=None, *, frontend=None):
     """Reuse frontend checks with an explicit campaign policy, never global mutation."""
     policy = experiment or sys.modules[__name__]
     row = json.loads((policy.ROOT / 'record.json').read_text())
     _, manifest = policy.current(row)
+    project = P if frontend is None else frontend
+    sources = row['sources'] if frontend is None else row['frontend']['sources']
+    probe = shared.python_runtime.SOURCE if frontend is None else project / 'tools/sycl/benchmark_runtime.py'
     require(row['stage'] == 'prepared' and not (policy.ROOT / 'host').exists(), 'fresh host probes only')
     owner = build.supervision.Owner(policy.ROOT / 'host')
     env = policy.environment(row, row['plans'][0])
     reports = []
     try:
         for role, target in (('benchmark', 'tools/strata_bench.py'), ('server', 'serve/server.py')):
-            command = [manifest['selected']['path'], str(shared.python_runtime.SOURCE), 'probe', str(P / target), row['template']['path']]
-            run, out, err = owner.run(role, command, env, P, wall=45, cpu=30, rss_cap=512 << 20,
+            command = [manifest['selected']['path'], str(probe), 'probe',
+                       str(project / target), row['template']['path']]
+            run, out, err = owner.run(role, command, env, project, wall=45, cpu=30, rss_cap=512 << 20,
                 text_cap=512 << 10, file_cap=2 << 20, total_cap=8 << 20)
             require(build.supervision.closed(run) and run['exit_code'] == 0 and err.stat().st_size == 0, 'host probe failed')
             result = json.loads(out.read_text())
@@ -225,8 +229,8 @@ def host(experiment=None):
             allowed = {v['realpath'] for v in manifest['inventory']['files'].values()}
             for name in [*result['modules'], *result['code_maps']]:
                 path = Path(name).resolve()
-                if path.is_relative_to(P):
-                    require(str(path.relative_to(P)) in row['sources'], 'unfrozen project import')
+                if path.is_relative_to(project):
+                    require(str(path.relative_to(project)) in sources, 'unfrozen project import')
                 else:
                     require(str(path) in allowed, 'host provider differs')
             reports.append(dict(role=role, passed=True))

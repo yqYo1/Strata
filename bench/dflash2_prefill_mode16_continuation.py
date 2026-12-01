@@ -1,6 +1,9 @@
 """Verify native two-pass prefill and DFlash2 decode for a counted continuation."""
 
+import json
+from pathlib import Path
 import re
+import sys
 from types import SimpleNamespace
 
 import dflash2_prefill_mode16_speed as control
@@ -46,3 +49,12 @@ def routes(text, samples, *, kv_policy):
         checked[name] = control.route(request_route, frame, dict(arm='two-direct'))
     require(checked, 'missing sustained native continuation')
     return checked
+
+
+if __name__ == '__main__':
+    import prefill_split_continuation as continuation
+
+    root, workload_id, workload = sys.argv[1:]
+    evidence = continuation.read_complete_suite(Path(root), workload_id,
+        workloads=(workload,), input_case=INPUT_CASE, maximum_output=MAX_OUTPUT)
+    print(json.dumps(evidence))
