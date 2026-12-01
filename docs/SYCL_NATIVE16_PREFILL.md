@@ -11858,6 +11858,7 @@ and the waits exposed by each copy still need measurement.
 | Projected 122,880 / 131,038 | 9 | 13,235,650,560 |
 | Projected 131,072 / 122,846 | 9 | 13,313,507,328 |
 | Projected existing three passes with layers 15 and 35 retaining stage | 11 | 7,448,297,472 |
+| Projected 131,072 / 122,846 with layers 15 and 35 retaining stage | 11 | 5,545,132,032 |
 
 The two-pass estimate keeps the same absolute chunk positions and removes
 one full prefix reload in each of the nine retaining layers. It saves
@@ -11882,6 +11883,18 @@ same build with the sweep geometry and packed BF16 policy fixed. Require
 the expected page delta, equal tap and KV mirror contents, normal owner
 retirement, and a live RESTORE near capacity. Include the full-context
 fixture and an opaque-callback or unaligned control before adoption.
+
+The coherent two-pass speed build uses the enum without `dflash2-taps`.
+Apply only the `src/prefill/prefill.cpp` delta from `c6630acac` to that
+build's committed source projection. A source-only forward and reverse
+application reproduced the original bytes with no conflict. For the
+131,072 and 122,846 row passes, require the respective prefix reload
+counts to drop from 737,280 and 2,414,592 pages to 245,760 and 1,067,008.
+That removes 7,768,375,296 requested bytes, equivalent to 1.20–1.23 s
+at the separate large-copy reference. Time the exposed savings separately.
+Keep mode 16, the direct writer, 32 expert slots and decode placement
+fixed across the retention arms. Check published tap and KV state before
+collecting clean timing.
 
 The opt-in `STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY=1` uses the FP32
 accumulator tail as BF16 QSA prefix scratch in the all-GPU mode-16
@@ -12082,6 +12095,12 @@ their corresponding expert-bank budgets. The writer comparison holds the
 schedule and the 32-slot bank fixed. Report first-use prefill,
 subsequent prefill and client TTFT separately. Sustained decode, agent
 session and task checks are separate before adoption.
+
+A Main source-diff process used approximately one host core in the
+17:51:21–17:51:49 JST interval on December 1 while the reverse two-copy
+process's first subsequent request was active. Keep that request in its
+original result and flag possible host contention when interpreting the
+reverse block. The check made no change to the running build or inputs.
 
 Exercise the two-pass handoff with a sustained-generation input that
 actually reaches both mode-16 passes. At a fresh start, with one final
