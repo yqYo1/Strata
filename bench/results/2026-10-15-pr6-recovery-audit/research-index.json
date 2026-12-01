@@ -43971,5 +43971,25 @@
     "schedulable_now": false,
     "prerequisite": "Measure per-reload resident-page intersection, span fragmentation and exposed transfer time on the repaired warmed route.",
     "consumer": "If observed overlap and exposed H2D are material, compare one GPU gather plus missing-range copy with the existing bulk reload. Check mapping, codes and scales, partial pages, STOP/retry and RESTORE."
+  },
+  "decoder-shared-prefix-drafting-20261202": {
+    "classification": "knowledge_collection",
+    "stage": "reviewed_with_correction",
+    "source_revision": "f5f0c43c00564a7c2d1b15700dd48bf5cdd27821",
+    "native_source_commit": "be65a4811e953e3299dea61e802d09c59071f025",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_18ea2be3d706",
+    "dispatch": "ctx_5e6fc380ae73",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/decoder-shared-prefix-drafting-20261202/report.md",
+    "report_bytes": 11333,
+    "report_sha256": "ccc43ddbab2b9a2b7b7a9702531192528c4c3f0a1b17a5934051d3d49e3d1e6a",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/decoder-shared-prefix-drafting-20261202-control/native-review/review-digest.json",
+    "review_sha256": "6448b66531c8febc565b0619a2985adab885f3129a479903079870a211db1b20",
+    "correction": "Keep transfer overlap distinct from shared target compute. Early exit supplies proposals; exact reuse requires matching tokens, state, weights and numerics, and exact generation still requires target verification and correction. No measured verifier gain was found for the current engine.",
+    "schedulable_now": false,
+    "prerequisite": "Measure whether a verifier window recomputes committed positions and pin the matching KV/GDN and accepted-prefix state. Charge synchronization and copies against measured removable work.",
+    "consumer": "If repeated committed rows are measured, retrieve the same-request prefix and deferred-verifier ownership evidence and scope one fixed-yield exact-reuse trial. Close this avenue if the work is absent."
   }
 }
