@@ -217,8 +217,11 @@ For the length characterization, with a qualified server configured for at least
 
 For a boundary diagnostic, `--prefill-exact-tokens 81922` selects an independent
 prefill-only run with exactly81922 prompt/read tokens. It requires this fork's
-`/v1/chat/completions/count_tokens` extension; `--prefill-tokens` keeps its
-existing minimum-count meaning. Count-only preflight preserves the varied word
+`/v1/chat/completions/count_tokens` extension. Exact long-input requests accept
+32,768 through 261,864 tokens. For example, `--prefill-exact-tokens 253919`
+needs a server context of at least 254,199 to leave 24 output tokens and
+256 extra slots. `--prefill-tokens` keeps its existing minimum-count range.
+Count-only preflight preserves the varied word
 list, nonce and question, limits padding to32 words, and allows at most32 count
 requests/120seconds per body. Every final body is frozen before timed long
 inference; count mismatch, changed body or nonzero reuse fails the sample.

@@ -122,7 +122,7 @@ class BenchmarkTest(unittest.TestCase):
             self.assertTrue(args.prefill_only and args.think and args.prefill_short_diagnostic)
         for argv in (['--prefill-exact-tokens', '1286'],
                 ['--prefill-exact-tokens', '1023', '--prefill-short-diagnostic'],
-                ['--prefill-exact-tokens', '131073'], ['--prefill-short-diagnostic'],
+                ['--prefill-short-diagnostic'],
                 ['--prefill-only', '--prefill-tokens', '1286'],
                 ['--prefill-exact-tokens', '32768', '--prefill-short-diagnostic'],
                 ['--prefill-exact-tokens', '1286', '--prefill-short-diagnostic', '--long']):
@@ -287,6 +287,37 @@ class BenchmarkTest(unittest.TestCase):
             with patch('sys.stderr',io.StringIO()),self.assertRaises(SystemExit) as stopped:
                 bench.main(['--prefill-exact-tokens','32768',*tail])
             self.assertEqual(stopped.exception.code,2)
+
+    def test_near_capacity_exact_prefill_keeps_count_and_context_headroom(self):
+        args = bench.parse_arguments(['--prefill-exact-tokens', '253919', '--runs', '1'])
+        options = dict(prefill_only=args.prefill_only, prefill_tokens=args.prefill_tokens,
+                       prefill_exact_tokens=args.prefill_exact_tokens, log=lambda _: None)
+        required = 253919 + 24 + 256
+        too_small = bench.Suite('http://localhost', '', required - 1, 1, False, **options)
+        with patch.object(bench, 'chat') as chat, patch.object(bench, 'count_chat_tokens') as count:
+            with self.assertRaisesRegex(bench.EngineRequestError, f'known context >= {required}'):
+                too_small.run_prefill_only()
+            chat.assert_not_called()
+            count.assert_not_called()
+
+        suite = bench.Suite('http://localhost', '', 262144, 1, False, **options)
+        with patch.object(bench, 'count_chat_tokens', side_effect=self.count_endpoint) as count, \
+             patch.object(bench, 'chat', side_effect=self.exact_reply(suite)) as chat:
+            suite.run_prefill_only()
+        result = suite.out['prefill_only']
+        self.assertTrue(result['complete'])
+        self.assertEqual(result['requests'][0]['actual_read_tokens'], 253919)
+        self.assertEqual(result['count_preflight'][0]['counted_input_tokens'], 253919)
+        self.assertLessEqual(count.call_count, 32)
+        self.assertEqual(chat.call_count, 2)
+
+    def test_exact_and_minimum_prefill_limits_remain_distinct(self):
+        self.assertEqual(bench.parse_arguments(['--prefill-exact-tokens', '261864']).prefill_exact_tokens, 261864)
+        for arguments in (['--prefill-exact-tokens', '261865'],
+                          ['--prefill-only', '--prefill-tokens', '131073']):
+            with patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit) as stopped:
+                bench.parse_arguments(arguments)
+            self.assertEqual(stopped.exception.code, 2)
 
     def test_ttft_stops_at_reasoning_and_ignores_empty_stream_events(self):
         events = [dict(choices=[dict(delta=dict(role='assistant'))]),
@@ -930,7 +961,7 @@ class RealPackExactCounts(unittest.TestCase):
             tokens[index]=text
         tok=ST.Tokenizer(tokens,(folder/'merges.txt').read_text().split('\n'),
                          json.loads((folder/'token_type.json').read_text()))
-        engine=MockEngine(tok,'ok',max_context=131072)
+        engine=MockEngine(tok,'ok',max_context=262144)
         service=Service(engine,tok,ChatTemplate(folder/'chat_template.jinja'))
         service.host_names=host_names_for('127.0.0.1',service.allowed_hosts,service.trusted_origins)
         httpd=Server(('127.0.0.1',0),make_handler(service))
@@ -939,8 +970,8 @@ class RealPackExactCounts(unittest.TestCase):
         base=f'http://127.0.0.1:{httpd.server_address[1]}'
         try:
             with patch.object(engine,'generate',side_effect=AssertionError('count-only test must never infer')):
-                for index,target in enumerate([73729,73730,81921,81922]):
-                    suite=bench.Suite(base,'',131072,1,True,log=lambda _:None,prefill_only=True,
+                for index,target in enumerate([73729,73730,81921,81922,253919]):
+                    suite=bench.Suite(base,'',262144,1,True,log=lambda _:None,prefill_only=True,
                         prefill_exact_tokens=target,workload_id='real-pack-exact')
                     messages,proof=bench.prefill_scaling.exact_prompt(suite,index,
                         lambda messages,timeout:bench.count_chat_tokens(base,'',messages,timeout))

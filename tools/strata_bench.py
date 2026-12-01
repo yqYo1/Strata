@@ -61,12 +61,16 @@ SCHEMA = 2
 CHAT_MAX_TOKENS = 100
 LONG_MAX_TOKENS = 24
 PREFILL_TOKEN_BOUNDS = (32768, 131072)
+PREFILL_CONTEXT_RESERVE = LONG_MAX_TOKENS + 256
+PREFILL_EXACT_MAX_TOKENS = 262144 - PREFILL_CONTEXT_RESERVE
 
 
-def validate_prefill_tokens(value, *, short_diagnostic=False):
+def validate_prefill_tokens(value, *, short_diagnostic=False, exact=False):
     lower = 1024 if short_diagnostic else PREFILL_TOKEN_BOUNDS[0]
-    if type(value) is not int or not lower <= value <= PREFILL_TOKEN_BOUNDS[1]:
-        raise ValueError(f'prefill minimum must be an integer from {lower} through 131072')
+    upper = PREFILL_EXACT_MAX_TOKENS if exact else PREFILL_TOKEN_BOUNDS[1]
+    if type(value) is not int or not lower <= value <= upper:
+        mode = 'exact count' if exact else 'minimum'
+        raise ValueError(f'prefill {mode} must be an integer from {lower} through {upper}')
     return value
 
 
@@ -459,7 +463,7 @@ def prefill_eligibility(raw, row, minimum, context):
     generated=usage.get("completion_tokens")
     if type(generated) is not int or not 1<=generated<=LONG_MAX_TOKENS:
         errors.append("completion usage outside 1..24")
-    if type(context) is not int or type(prompt) is not int or prompt+LONG_MAX_TOKENS+256>context:
+    if type(context) is not int or type(prompt) is not int or prompt+PREFILL_CONTEXT_RESERVE>context:
         errors.append("actual prompt lacks verified context/output headroom")
     if type(read) is int and type(prompt) is int and read>prompt:
         errors.append("reported read count exceeds reported prompt count")
@@ -524,7 +528,7 @@ class Suite:
             raise ValueError('short prefill diagnostic requires exact input below32768 in its prefill-only scope')
         self.frozen_prefill_hashes = {}
         if prefill_exact_tokens is not None:
-            validate_prefill_tokens(prefill_exact_tokens, short_diagnostic=short_prefill_diagnostic)
+            validate_prefill_tokens(prefill_exact_tokens, short_diagnostic=short_prefill_diagnostic, exact=True)
             if not prefill_only or characterize_prefill:
                 raise ValueError('exact prefill needs its own prefill-only scope')
             self.prefill_tokens = prefill_exact_tokens
@@ -536,7 +540,8 @@ class Suite:
         self.request_gate=request_gate
         if prefill_only and (want_clients or want_long or want_long_generation or long_generation_only or quick):
             raise ValueError("prefill-only cannot be combined with other suite scopes")
-        validate_prefill_tokens(prefill_tokens, short_diagnostic=short_prefill_diagnostic)
+        validate_prefill_tokens(prefill_tokens, short_diagnostic=short_prefill_diagnostic,
+                                exact=prefill_tokens == prefill_exact_tokens)
         if prefill_only:
             self.think = True
         self.clients, self.want_long = want_clients, want_long
@@ -712,7 +717,7 @@ class Suite:
         plan=self.prefill_plan()
         cohort={**plan,"requests":[],"complete":False,"eligible_runs":0}
         self.out["prefill_only"]=cohort
-        required=plan["construction_target_tokens"]+LONG_MAX_TOKENS+256
+        required=plan["construction_target_tokens"]+PREFILL_CONTEXT_RESERVE
         if type(self.ctx) is not int or self.ctx < required:
             reason=f"prefill-only needs known context >= {required}, got {self.ctx!r}; no body repair"
             self.out["terminal_failure"]={"phase":"prefill-only/setup","error":reason}
@@ -1707,7 +1712,7 @@ def parse_arguments(argv=None):
                     help='characterize six short/long input lengths with thinking, total prefill time and TTFT; separate first long request, then ordered warmed rounds')
     ap.add_argument("--prefill-tokens", type=prefill_token_argument, default=None, help="minimum ACTUAL prompt/read tokens for --prefill-only, 32768..131072 (default 65536)")
     ap.add_argument('--prefill-exact-tokens',type=int,
-                    help='opt-in exact prompt/read count,32768..131072;count-only preflight requires this fork server extension;implies --prefill-only')
+                    help=f'exact prompt/read count, 32768..{PREFILL_EXACT_MAX_TOKENS}. Uses the fork server count-only extension and implies --prefill-only.')
     ap.add_argument('--prefill-corpus', type=Path, action='append', metavar='FILE',
                     help='UTF-8 text for exact prefill. Repeat to cycle through files in order across runs.')
     ap.add_argument('--prefill-repeat-body', action='store_true',
@@ -1736,7 +1741,7 @@ def parse_arguments(argv=None):
         ap.error('--prefill-short-diagnostic requires --prefill-exact-tokens below32768')
     if a.prefill_exact_tokens is not None:
         try:
-            validate_prefill_tokens(a.prefill_exact_tokens, short_diagnostic=a.prefill_short_diagnostic)
+            validate_prefill_tokens(a.prefill_exact_tokens, short_diagnostic=a.prefill_short_diagnostic, exact=True)
         except ValueError as error:
             ap.error(str(error))
         if a.prefill_tokens is not None or a.prefill_scaling:
