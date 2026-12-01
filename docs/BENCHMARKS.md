@@ -143,6 +143,22 @@ For split-prefill continuation checks, select the separate input case:
   --long-generation-input-case split-v1-96k --workload-id split-continuation-v1
 ```
 
+For the near-capacity continuation with a 262,144-token engine context, use
+the fork's count-only endpoint to freeze an exact 249,857-token request with
+space for reasoning and a visible answer.
+
+```sh
+./bench.sh --url http://127.0.0.1:18096 --long-generation-only --think \
+  --long-generation-input-case near-capacity-v1-249857 \
+  --long-generation-max-tokens 11520 --workload-id near-capacity-v1
+```
+
+Use the same workload ID, sampler and seed in every arm. The bounded count
+preflight sends the final accepted bytes to the streaming endpoint and
+requires the server to report the exact fresh input count. Confirm both
+prefill passes in the native log. The 11,520 cap includes thinking, and
+eligible samples still require at least 1,024 actual completion tokens.
+
 This leaves the standard v4 33K case unchanged. The new case targets approximately
 98,304 input tokens using the same word-list calibration and generation tasks.
 It requires the fork's count-only endpoint. Before each timed request, it counts

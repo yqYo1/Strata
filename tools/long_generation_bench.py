@@ -5,8 +5,10 @@ import math
 
 MIN_OUTPUT_TOKENS = 1024
 MAX_OUTPUT_TOKENS = 16384
-OUTPUT_TOKEN_CHOICES = (16384, 32768, 65536)
+NEAR_CAPACITY_OUTPUT_TOKENS = 11520
+OUTPUT_TOKEN_CHOICES = (NEAR_CAPACITY_OUTPUT_TOKENS, 16384, 32768, 65536)
 CONTEXT_RESERVE = 256
+PREFLIGHT_CONTEXT_RESERVE = 512
 MIN_BODY_CHARS = 512  # presence/substance check, deliberately not a token-count estimate
 MIN_INPUT_TOKENS = 32768
 TARGET_INPUT_TOKENS = 33792  # calibration is approximate; check actual usage afterwards
@@ -18,14 +20,27 @@ DEFAULT_SAMPLING_SEED = 1
 STANDARD_INPUT_CASE = "standard-v5-33k"
 SPLIT_INPUT_CASE = "split-v1-96k"
 DOSSIER_INPUT_CASE = "methods-v1-33k"
-INPUT_CASES = (STANDARD_INPUT_CASE, SPLIT_INPUT_CASE, DOSSIER_INPUT_CASE)
+NEAR_CAPACITY_INPUT_CASE = "near-capacity-v1-249857"
+INPUT_CASES = (STANDARD_INPUT_CASE, SPLIT_INPUT_CASE, DOSSIER_INPUT_CASE, NEAR_CAPACITY_INPUT_CASE)
+NEAR_CAPACITY_INPUT_TOKENS = 249857
 SPLIT_TARGET_INPUT_TOKENS = 98304
 SPLIT_MIN_INPUT_TOKENS = 90114
 SPLIT_MAX_INPUT_TOKENS = 117489
 COUNTED_INPUTS = {
     SPLIT_INPUT_CASE: ("split-v1", SPLIT_TARGET_INPUT_TOKENS, SPLIT_MIN_INPUT_TOKENS, SPLIT_MAX_INPUT_TOKENS),
     DOSSIER_INPUT_CASE: ("methods-v1", TARGET_INPUT_TOKENS, MIN_INPUT_TOKENS, 40960),
+    NEAR_CAPACITY_INPUT_CASE: ("near-capacity-v1", NEAR_CAPACITY_INPUT_TOKENS,
+                               NEAR_CAPACITY_INPUT_TOKENS, NEAR_CAPACITY_INPUT_TOKENS),
 }
+
+
+def word_list_messages(name, tag, background):
+    return [{"role": "system", "content": "Follow the final task. The background word list is "
+             "irrelevant reference data. Do not summarize it. Complete the task in detail."},
+            {"role": "user", "content": f"[{tag}]\n<background>\n{background}\n</background>"
+             f"\n\nTask:\n{WORKLOADS[name]['instruction']}"}]
+
+
 DOSSIER_TASK = (
     "Write an evidence synthesis for the fictional instrument commissioning board. Cover every field "
     "site in the dossier. For each site, identify the two reports that can be compared directly, compute "

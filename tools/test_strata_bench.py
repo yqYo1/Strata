@@ -476,6 +476,82 @@ class BenchmarkTest(unittest.TestCase):
             with patch.object(bench,'chat') as chat:suite.run_long_generation()
             chat.assert_not_called();self.assertIn('long-generation',suite.out['skipped'])
 
+    def test_near_capacity_generation_counts_and_streams_the_same_bytes(self):
+        target = lg.NEAR_CAPACITY_INPUT_TOKENS
+        cap = lg.NEAR_CAPACITY_OUTPUT_TOKENS
+        accepted_payloads, streamed_payloads = [], []
+
+        def open_request(request, timeout):
+            body = json.loads(request.data)
+            self.assertEqual(body['max_tokens'], cap)
+            self.assertEqual(body['seed'], 11)
+            self.assertTrue(body['chat_template_kwargs']['enable_thinking'])
+            if request.full_url.endswith('/count_tokens'):
+                self.assertLessEqual(timeout, 30)
+                background = body['messages'][1]['content'].split('<background>\n')[1].split('\n</background>')[0]
+                count = target - 8 + len(background)
+                if count == target:
+                    accepted_payloads.append(request.data)
+                return io.BytesIO(json.dumps({'input_tokens': count}).encode())
+            self.assertEqual(request.data, accepted_payloads[-1])
+            streamed_payloads.append(request.data)
+            raw = response()
+            raw['usage']['prompt_tokens'] = raw['timings']['prompt_n'] = target
+            line = dict(usage=raw['usage'], timings=raw['timings'], choices=[dict(
+                finish_reason='stop', delta=dict(content=raw['text'], reasoning_content=raw['reasoning_text']))])
+            return io.BytesIO(('data: ' + json.dumps(line) + '\n\ndata: [DONE]\n\n').encode())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            journal_root = Path(tmp)
+            suite = bench.Suite('http://localhost', '', 262144, 1, True, log=lambda _: None,
+                want_long_generation=True, long_generation_only=True, generation_max_tokens=cap,
+                generation_input_case=lg.NEAR_CAPACITY_INPUT_CASE, generation_sampling='qwen-thinking',
+                generation_seed=11, workload_id='near-capacity-control',
+                journal=bench.RequestJournal(journal_root, lambda text: text))
+            with patch.object(bench, 'long_prompt', return_value='header\n' + 'q' * 32 + '\n\nquestion'), \
+                    patch.object(bench.urllib.request, 'urlopen', side_effect=open_request):
+                suite.run_long_generation()
+            self.assertEqual(accepted_payloads, streamed_payloads)
+            self.assertEqual(len(streamed_payloads), 2)
+            self.assertNotEqual(streamed_payloads[0], streamed_payloads[1])
+            events = [json.loads(line) for line in (journal_root / 'requests.jsonl').read_text().splitlines()]
+            for i, payload in enumerate(streamed_payloads):
+                proof, start, result = events[i * 3:(i + 1) * 3]
+                digest = hashlib.sha256(payload).hexdigest()
+                self.assertEqual(proof['proof']['counted_input_tokens'], target)
+                self.assertEqual(proof['proof']['body_sha256'], digest)
+                self.assertEqual(start['request_sha256'], digest)
+                self.assertEqual(result['sample']['request_sha256'], digest)
+                self.assertTrue(result['sample']['eligible'])
+                self.assertEqual(result['sample']['usage_generated_tokens'], 1152)
+
+    def test_near_capacity_generation_admission_rejects_unfit_context_or_no_exact_count(self):
+        case = lg.NEAR_CAPACITY_INPUT_CASE
+        cap = lg.NEAR_CAPACITY_OUTPUT_TOKENS
+        cli = ['--long-generation-input-case', case, '--long-generation-max-tokens', str(cap)]
+        with self.assertRaises(SystemExit):
+            bench.parse_arguments(['--long-generation', *cli])
+        args = bench.parse_arguments(['--long-generation-only', *cli])
+        self.assertEqual((args.long_generation_input_case, args.long_generation_max_tokens), (case, cap))
+        self.assertEqual(bench.parse_arguments([]).long_generation_max_tokens, lg.MAX_OUTPUT_TOKENS)
+
+        options = dict(want_long_generation=True, long_generation_only=True,
+                       generation_max_tokens=cap, generation_input_case=case, log=lambda _: None)
+        required = lg.NEAR_CAPACITY_INPUT_TOKENS + cap + lg.PREFLIGHT_CONTEXT_RESERVE
+        for context in (None, required - 1):
+            suite = bench.Suite('http://localhost', '', context, 1, True, **options)
+            with patch.object(bench, 'count_chat_body_tokens') as count, patch.object(bench, 'chat') as chat:
+                suite.run_long_generation()
+            count.assert_not_called()
+            chat.assert_not_called()
+        suite = bench.Suite('http://localhost', '', required, 1, True, **options)
+        with patch.object(bench, 'long_prompt', return_value='header\nlimited\n\nquestion'), \
+                patch.object(bench, 'count_chat_body_tokens', return_value=lg.NEAR_CAPACITY_INPUT_TOKENS - 1), \
+                patch.object(bench, 'chat') as chat:
+            with self.assertRaisesRegex(bench.EngineRequestError, 'exact count'):
+                suite.run_long_generation()
+        chat.assert_not_called()
+
     def test_different_output_budgets_cannot_be_compared(self):
         metric={'median':10,'min':10,'max':10,'n':3}
         result={'machine':{},'complete':True,'comparison_identity':{

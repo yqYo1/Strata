@@ -164,11 +164,11 @@ def chat_body(messages, max_tokens, think=False, tools=None, request_overrides=N
 
 
 def chat(base: str, key: str, messages: list, max_tokens: int, think: bool = False, tools=None, timeout: float = 3600,
-         request_overrides=None) -> dict:
+         request_overrides=None, *, payload=None) -> dict:
     """One streamed chat request -> {first, total, text, usage, timings, err}.  `first` is the seconds to the first
     non-empty content or reasoning piece (keep-alives and empty deltas ignored)."""
-    body = chat_body(messages, max_tokens, think, tools, request_overrides)
-    payload = json.dumps(body).encode()
+    if payload is None:
+        payload = json.dumps(chat_body(messages, max_tokens, think, tools, request_overrides)).encode()
     req = urllib.request.Request(base + "/v1/chat/completions", data=payload,
                                  headers={"Content-Type": "application/json",
                                           **({"Authorization": "Bearer " + key} if key else {})})
@@ -235,7 +235,8 @@ def count_chat_tokens(base, key, messages, timeout):
 def count_chat_body_tokens(base, key, body, timeout):
     """Count a final wire body without dropping its template overrides or output cap."""
     req = urllib.request.Request(base+'/v1/chat/completions/count_tokens',
-        data=json.dumps(body).encode(), headers={'Content-Type': 'application/json',
+        data=body if isinstance(body, bytes) else json.dumps(body).encode(),
+        headers={'Content-Type': 'application/json',
             **({'Authorization': 'Bearer '+key} if key else {})})
     with urllib.request.urlopen(req, timeout=timeout) as reply:
         value = json.load(reply).get('input_tokens')
@@ -582,7 +583,7 @@ class Suite:
         self.tokens_per_word, self.overhead = 1.1, 40
         self.out: dict = {"chat": {}, "prompts": {}, "agent": {}, "clients": {}, "skipped": {}, "failures": []}
 
-    def request(self, phase, run, turn, messages, max_tokens, think=False, **kwargs):
+    def request(self, phase, run, turn, messages, max_tokens, think=False, *, payload=None, **kwargs):
         # Defensive guard also covers callers that catch the terminal exception.
         if self.fail_fast_engine_error and self.out.get("terminal_failure"):
             raise EngineRequestError(self.out["terminal_failure"]["error"])
@@ -590,11 +591,16 @@ class Suite:
         gated = self.request_gate is not None and (phase == 'prefill-only' or
             phase.startswith(('prefill-scaling/', 'long-generation/')))
         gate_begun = False
+        if payload is not None:
+            frozen = self.frozen_generation_inputs.get((phase, run), {})
+            if hashlib.sha256(payload).hexdigest() != frozen.get('body_sha256'):
+                raise EngineRequestError('streaming body differs from the count-verified request')
+            kwargs["payload"] = payload
         if self.journal:
-            payload = json.dumps(chat_body(messages, max_tokens, think, kwargs.get("tools"),
-                                           kwargs.get("request_overrides"))).encode()
+            wire = payload if payload is not None else json.dumps(chat_body(
+                messages, max_tokens, think, kwargs.get("tools"), kwargs.get("request_overrides"))).encode()
             request_index = self.journal.append("start", phase, run, turn,
-                request_sha256=hashlib.sha256(payload).hexdigest(), max_tokens=max_tokens, thinking=think,
+                request_sha256=hashlib.sha256(wire).hexdigest(), max_tokens=max_tokens, thinking=think,
                 **({"gate_required": True} if gated else {}),
                 **({"input_case": self.generation_input_case,
                     "target_input_tokens": long_generation.COUNTED_INPUTS[self.generation_input_case][1]}
@@ -776,6 +782,7 @@ class Suite:
             return {}
         version, target, minimum, upper = lg.COUNTED_INPUTS[self.generation_input_case]
         dossier = self.generation_input_case == lg.DOSSIER_INPUT_CASE
+        exact = self.generation_input_case == lg.NEAR_CAPACITY_INPUT_CASE
         selected = [self.generation_workload] if self.generation_workload else list(lg.WORKLOADS)
         return {"long_generation_input": dict(case=self.generation_input_case, version=version,
             target_input_tokens=target, minimum_input_tokens=minimum, maximum_selector_input_tokens=upper,
@@ -783,9 +790,11 @@ class Suite:
             workload=self.workload_identity(), selected_workloads=selected,
             instructions_sha256={name: hashlib.sha256((lg.DOSSIER_TASK if dossier else lg.WORKLOADS[name]["instruction"]).encode()).hexdigest()
                                  for name in selected},
-            count_preflight="One bounded count-only request of the final nonce-tagged wire body per generation;outside TTFT.",
+            count_preflight=("Bounded exact construction and count of the final serialized payload outside TTFT."
+                             if exact else "One bounded count-only request of the final nonce-tagged wire body per generation;outside TTFT."),
             construction=("Generated synthetic technical dossier with fixed records and a source reconciliation task."
-                          if dossier else "Approximate target from the standard word-list calibration;no body repair after counting or timing."),
+                          if dossier else "Trim the standard word list to the exact count with the task and sampler fixed."
+                          if exact else "Approximate target from the standard word-list calibration;no body repair after counting or timing."),
             native_evidence=("Verify the engine route and same-request continued decode from the owned native log."
                              if dossier else "Actual per-arm route/placement and same-request continued decode require the owned native log;client counts alone do not qualify split admission."))}
 
@@ -803,14 +812,29 @@ class Suite:
                 self.frozen_generation_inputs.get((phase, run)), self.generation_input_case, maximum, self.ctx)
         return lg.sample_eligibility(raw, sample, maximum=maximum, context=self.ctx)
 
+    def exact_generation_payload(self, name, tag, filler, target, maximum, overrides):
+        lg = long_generation
+        started = time.monotonic()
+
+        def candidate(cut, padding=0):
+            messages = lg.word_list_messages(name, tag, filler[:cut] + ' a' * padding)
+            payload = json.dumps(chat_body(messages, maximum, lg.THINKING, request_overrides=overrides)).encode()
+            return messages, payload
+
+        def count(body, timeout):
+            return count_chat_body_tokens(self.base, self.key, body[1], timeout)
+
+        return prefill_scaling.fit_exact_payload(target, len(filler), candidate, count, started=started)
+
     def run_long_generation(self):
         lg = long_generation
         counted = self.generation_input_case in lg.COUNTED_INPUTS
         dossier = self.generation_input_case == lg.DOSSIER_INPUT_CASE
+        exact = self.generation_input_case == lg.NEAR_CAPACITY_INPUT_CASE
         _, target, minimum, upper = lg.COUNTED_INPUTS.get(
             self.generation_input_case, (None, lg.TARGET_INPUT_TOKENS, lg.MIN_INPUT_TOKENS, None))
         maximum = self.generation_max_tokens
-        required = target + maximum + 512
+        required = target + maximum + lg.PREFLIGHT_CONTEXT_RESERVE
         known_context = type(self.ctx) is int and self.ctx > 0
         if (known_context and self.ctx < required) or ((counted or maximum != lg.MAX_OUTPUT_TOKENS) and not known_context):
             self.out["skipped"]["long-generation"] = f"context {self.ctx} is below {required}"
@@ -836,23 +860,27 @@ class Suite:
                 if dossier:
                     messages = lg.methods_dossier_messages(run, self.nonce)
                 else:
-                    words = max(50, int((target - self.overhead) / self.tokens_per_word))
+                    words = target * 5 // 4 if exact else max(50, int((target - self.overhead) / self.tokens_per_word))
                     filler = long_prompt(words).split("\n", 1)[1].rsplit("\n\n", 1)[0]
-                    tag = (f"long-generation-split-v1 {name} run {run} {self.nonce}" if counted
+                    tag = (f"long-generation-near-capacity-v1 {name} run {run} {self.nonce}" if exact
+                           else f"long-generation-split-v1 {name} run {run} {self.nonce}" if counted
                            else f"long-generation-v{lg.WORKLOAD_VERSION} {name} run {run}")
-                    messages = [{"role": "system", "content": "Follow the final task. The background word list is "
-                                 "irrelevant reference data. Do not summarize it. Complete the task in detail."},
-                                {"role": "user", "content": f"[{tag}]\n<background>\n{filler}\n</background>"
-                                 f"\n\nTask:\n{lg.WORKLOADS[name]['instruction']}"}]
+                    messages = lg.word_list_messages(name, tag, filler)
                 overrides = {"chat_template_kwargs": {"enable_thinking": lg.THINKING}, "reasoning_budget_tokens": 0}
                 overrides.update(lg.sampling_request(self.generation_sampling, run))
                 phase = "long-generation/" + name
+                payload = None
                 if counted:
-                    body = chat_body(messages, maximum, lg.THINKING, request_overrides=overrides)
-                    proof = dict(input_case=self.generation_input_case,
-                        body_sha256=hashlib.sha256(json.dumps(body).encode()).hexdigest())
+                    proof = dict(input_case=self.generation_input_case)
                     try:
-                        proof["counted_input_tokens"] = count_chat_body_tokens(self.base, self.key, body, 30)
+                        if exact:
+                            (messages, payload), fitting = self.exact_generation_payload(
+                                name, tag, filler, target, maximum, overrides)
+                            proof.update(fitting, body_sha256=hashlib.sha256(payload).hexdigest())
+                        else:
+                            body = chat_body(messages, maximum, lg.THINKING, request_overrides=overrides)
+                            proof["body_sha256"] = hashlib.sha256(json.dumps(body).encode()).hexdigest()
+                            proof["counted_input_tokens"] = count_chat_body_tokens(self.base, self.key, body, 30)
                         tokens = proof["counted_input_tokens"]
                         if not (minimum <= tokens <= upper and tokens + maximum + lg.CONTEXT_RESERVE <= self.ctx):
                             raise ValueError("counted input is outside selector or context bounds")
@@ -866,7 +894,8 @@ class Suite:
                     self.frozen_generation_inputs[(phase, run)] = proof
                     if self.journal:
                         self.journal.append("count-preflight", phase, run, proof=proof)
-                raw = self.request(phase, run, None, messages, maximum, lg.THINKING, request_overrides=overrides)
+                raw = self.request(phase, run, None, messages, maximum, lg.THINKING,
+                                   request_overrides=overrides, **({"payload": payload} if exact else {}))
                 d = digest(raw)
                 d.update(self.generation_eligibility(raw, d, maximum, phase, run), run=run, order=len(order),
                          output_sha256=hashlib.sha256(raw["text"].encode()).hexdigest(),
@@ -1700,7 +1729,7 @@ def parse_arguments(argv=None):
                     help="select one diagnostic workload with --long-generation-only; does not qualify the MTP pair")
     ap.add_argument("--long-generation-input-case", choices=long_generation.INPUT_CASES,
                     default=long_generation.STANDARD_INPUT_CASE,
-                    help="standard-v5-33k (default), split-v1-96k or methods-v1-33k. Counted inputs require --long-generation-only.")
+                    help="prompt case (default standard-v5-33k). Counted inputs require --long-generation-only.")
     ap.add_argument("--long-generation-max-tokens", type=int, choices=long_generation.OUTPUT_TOKEN_CHOICES,
                     help="finite output budget including thinking (default 16384); use the same budget in both arms")
     ap.add_argument("--long-generation-sampling", choices=long_generation.SAMPLING_PROFILES,
