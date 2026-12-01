@@ -21,6 +21,7 @@ P, B, A = common.P, common.B, common.A
 RESULT = A / 'decode-long-generation-current.json'
 SETTINGS = common.SETTINGS
 WORKLOAD_ID = 'native16_decode_long_20261019'
+OUTPUT_TOKEN_CHOICES = (11520, 16384, 32768, 65536)
 
 
 def git(*args):
@@ -331,7 +332,7 @@ def sample_eligible(row, maximum_output=16384):
         return type(value) is int and value >= minimum
 
     offered, accepted = row.get('drafts_offered'), row.get('drafts_accepted')
-    return bool(type(maximum_output) is int and maximum_output in (16384,32768,65536) and
+    return bool(type(maximum_output) is int and maximum_output in OUTPUT_TOKEN_CHOICES and
         row.get('eligible') is True and row.get('speed_eligible') is True and
         row.get('ok') is True and row.get('stream_complete') is True and
         row.get('finish_reason') in ('stop', 'length') and row.get('reused_tokens') == 0 and
@@ -392,7 +393,7 @@ def warmup_reconciliation(entries, workloads=('regular-code',), maximum_output=1
     """Require the actual official warmups, not just a successful final request."""
     expected = [('warm-up/chat', None, 24, True), ('calibration', 200, 1, False),
                 ('calibration', 800, 1, False), ('warm-up/prompt', None, 8, True)]
-    guards.require(type(maximum_output) is int and maximum_output in (16384,32768,65536),
+    guards.require(type(maximum_output) is int and maximum_output in OUTPUT_TOKEN_CHOICES,
         'unsupported long-generation output budget')
     expected += [('long-generation/' + name, 0, maximum_output, True) for name in workloads]
     events = [row for row in entries if row['kind'] != 'identity']
