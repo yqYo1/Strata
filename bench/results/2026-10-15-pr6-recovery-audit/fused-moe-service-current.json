@@ -895649,5 +895649,226 @@
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff",
     "plans_sha256": "6370d31bf6dca5eff427071e2cd86dd10d282104d2adfb06a1b43bae3c9a0588",
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13"
+  },
+  "dflash2_prefill_rolling_census_native_v1": {
+    "source_commit": "60941a4647911085c12bb12183f448d4269284ff",
+    "native_base_commit": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "native_source_commit": "376aa54f4a0384bca8ce66ad3beebc279498ecfc",
+    "overlay_commit": "376aa54f4a0384bca8ce66ad3beebc279498ecfc",
+    "overlays": {
+      "src/prefill/layer_major.inc": "78c9d1573928c721db82ba7636d4ec817a63bb3e09d30003439e9b26983277de",
+      "include/strata/prefill/prefill.hpp": "ca449b4ad2098866e75b75a11b1dda567af93a201eea9f97de79ab9eeebd849d",
+      "include/strata/prefill/expert_bank_plan.hpp": "8a7a3961eace990d75a9d02e60895d620607a63792b3ee69e62a16e4b78aca25",
+      "src/prefill/layer_major_plan_test.cpp": "cf2663fd9cd61640a0d2f821b44c17f65d92ba882400e5762d27c43e7cc88134",
+      "include/strata/program/full_context_diagnostic.hpp": "6ee175be79cb002ffbcb9fb479024e9f2946f8ee8456f0e5068041f9a8b1fa94",
+      "src/program/generate.cpp": "3609f0967334c00dd8bf990cd70122afea98af30b4647f136be66c08be7ab726",
+      "tests/core/full_context_diagnostic_test.cpp": "3f9a3be6f803b0315e165e961589595a053193a6d58b7f6db44bdbc9825bebd3",
+      "src/prefill/prefill.cpp": "13306b6797e73f1a6bf069a3ad2933eee5d5899da8a477fd2f7f5b3d6dc44596",
+      "include/strata/sycl/runtime.hpp": "11d3ddf7d5574dedd98c51ee8e0a1366dc691b336ed800a31c2657f1d41e4c0b",
+      "src/sycl/runtime.cpp": "91a8f0bfbe3704486d735dc7606a12838ccd0b30f6362d62b54d23d4697f5293",
+      "tests/sycl/dflash2.cpp": "869ab8b80c2928a16d36e297325f80b0eeef077ad33d5eece00ff5bec5ed47eb",
+      "src/prefill/moe_window.inc": "244c4d67af6fa204f02adf0ce5d33923f4e4d72845bc173c1e1fe2e01624ef63",
+      "include/strata/prefill/moe_upload_census.hpp": "f7801eb207f2f556da7acc604102a79f28bae82ef1c4ea037eaab4bb467be167",
+      "tests/sycl/moe_upload_census_host.cpp": "8947ae04b17418680fcdee80079f7680e63203823e080f1dfa174dcda0d77af6"
+    },
+    "base_binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-primary-prefill-native-v1/build/strata",
+      "sha256": "5153182852b607e781570b606d4b2a444b143027425da90c8d05f1a31e85522e",
+      "bytes": 26695112
+    },
+    "base_build_sha256": "d1edcc7793ea37788da8f60b863185d35a143413626866a44e9ca31f53278c4f",
+    "external_inputs": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/adaptive-payload-audit-model-v2/external-inputs.json",
+      "sha256": "146c394792d6c6a632735c1019e1b1d7184b223a18a882d6318b70924e883c4b"
+    },
+    "build_tools": {
+      "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
+      "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb"
+    },
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "recipe": {
+      "configure": [
+        "/usr/bin/cmake",
+        "-S",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rolling-census-native-v1/source",
+        "-B",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rolling-census-native-v1/build",
+        "-G",
+        "Ninja",
+        "-DCMAKE_CXX_COMPILER=/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+        "-DMKL_DIR=/opt/intel/oneapi/mkl/2026.1/lib/cmake/mkl",
+        "-DSTRATA_BUILD_CONVERSATION_TESTS:BOOL=ON",
+        "-DSTRATA_BUILD_PREFILL_HOST_TESTS:BOOL=ON",
+        "-DSTRATA_BUILD_TESTS:BOOL=OFF",
+        "-DSTRATA_CPU_ARCH:STRING=znver3",
+        "-DSTRATA_ENABLE_CUDA:BOOL=OFF",
+        "-DSTRATA_ENABLE_HIP:BOOL=OFF",
+        "-DSTRATA_ENABLE_SYCL:BOOL=ON",
+        "-DSTRATA_GGML_DIR:PATH=/home/yayoi/ghq/github.com/ggml-org/llama.cpp/.worktree/dep-ggml-3cf-xe-e32-20261011",
+        "-DSTRATA_MMQ_KQUANTS:BOOL=OFF",
+        "-DSTRATA_NATIVE_EXPERTS:BOOL=ON",
+        "-DSTRATA_ORCA_Q4KS_MMQ:BOOL=OFF",
+        "-DSTRATA_PORTABLE:BOOL=OFF",
+        "-DSTRATA_PREFILL_MMQ:BOOL=OFF",
+        "-DSTRATA_SYCL_AOT_DOUBLE_GRF:BOOL=OFF",
+        "-DSTRATA_SYCL_TESTS:BOOL=ON",
+        "-DSTRATA_WERROR:BOOL=ON",
+        "-DSTRATA_SYCL_VLLM_XE2_NATIVE16=ON",
+        "-DSTRATA_SYCL_DEVICE_ARCH=",
+        "-DSYCL_TLA_SOURCE_DIR=/home/yayoi/ghq/github.com/intel/sycl-tla/.worktree/strata-native16-87f",
+        "-DCMAKE_CXX_FLAGS=-fsycl-id-queries-range=size_t -Wno-error=deprecated-declarations --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-t",
+        "-DSTRATA_CPU_SERVICE_PROFILE:BOOL=ON",
+        "-DSTRATA_SYCL_PREFILL_NATIVE_COPY=ON"
+      ],
+      "targets": [
+        "strata",
+        "prefill_moe_routes_test",
+        "prefill_moe_workspace_test",
+        "sycl_expert_bank_test",
+        "sycl_moe_down_scatter_bench",
+        "sycl_native16_paired_gemm_bench",
+        "strata_full_context_diagnostic",
+        "full_context_diagnostic_host_test",
+        "sycl_conversation_transfer_test",
+        "sycl_conversation_snapshot_test",
+        "sycl_dflash2_test"
+      ],
+      "environment": {
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/home/yayoi",
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib:/opt/intel/oneapi/umf/1.2/lib:/opt/intel/oneapi/mkl/2026.1/lib",
+        "ONEAPI_DEVICE_SELECTOR": "level_zero:gpu",
+        "UR_ADAPTERS_FORCE_LOAD": "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+        "UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD": "1",
+        "NEOReadDebugKeys": "1",
+        "EnableDirectSubmission": "0",
+        "STRATA_SYCL_PREFILL_SAME_QUEUE": "1",
+        "STRATA_SYCL_VERIFY_NATIVE_CAPTURE": "0",
+        "SYCL_CACHE_PERSISTENT": "0",
+        "ZES_ENABLE_SYSMAN": "0",
+        "UR_ENABLE_LAYERS": "UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION",
+        "UR_LOG_TRACING": "level:info;flush:info;output:stderr",
+        "UR_LOG_VALIDATION": "level:warning;flush:warning;output:stderr",
+        "UR_LOG_LOADER": "level:warning;flush:warning;output:stderr",
+        "UR_LOG_LEVEL_ZERO": "level:warning;flush:warning;output:stderr",
+        "TMPDIR": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rolling-census-native-v1/tmp",
+        "XDG_CACHE_HOME": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rolling-census-native-v1/cache",
+        "STRATA_IQ_SINGLE_EXACT": "0",
+        "STRATA_IQ3_PAIR": "1",
+        "STRATA_IQ3_PAIR_AUDIT": "1",
+        "STRATA_CPU_SERVICE": "0",
+        "STRATA_SYCL_DECODE_Q6_COLUMNS": "1",
+        "STRATA_SYCL_DECODE_Q6_CENTERING": "0",
+        "STRATA_SYCL_DECODE_SERVICE_PROFILE": "0",
+        "STRATA_SYCL_DECODE_Q6_NATIVE_HALF": "0",
+        "STRATA_SYCL_Q6_ROUTE_AUDIT": "0",
+        "STRATA_SYCL_DECODE_Q6_DPAS_HEAD": "0",
+        "STRATA_SYCL_DECODE_Q6_DPAS_DENSE": "0",
+        "STRATA_PREFILL_HEAD_HOST_BACKING": "0",
+        "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
+      }
+    },
+    "overlay_validation_sha256": "65de64833a8ecbd165dfed7c914443768680a71cdfef89b6ee3324b6fde90902",
+    "native_deltas": [
+      "b3aa3c2c1bf64e89e0f4560a6ea3cf9ac1c2ad45",
+      "9788ddcc7c4fe5d8e4e2f7420935808ce4f056dd",
+      "14987fdfcf99ce88613c2eb9b83f794fb0b3f1c7",
+      "43db01c93face2fe8d50bf92e8d02970a52bfaa4",
+      "55fdf6ffc32c03f52a18090ef76a5b7f154707b6",
+      "c6630acac34028c4ad3456a58881f055c157794f",
+      "ea44c3e0cee0cbd58a307517c7caf5ea796bfbb6",
+      "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+      "376aa54f4a0384bca8ce66ad3beebc279498ecfc"
+    ],
+    "two_pass_build_sha256": "a33aa82af6cbdd4508e4e4a8cfe70e26545380c208acf28619351b608d70613c",
+    "two_pass_result_sha256": "fb6525db76f128cc8f0dca8e0bcbf6f8af9e914e9376375f92f12cefffcd6b24",
+    "measured_parent_sha256": "402ced40b337be3737bc861e1c48ac19ace28854896242f1682a32d453558127",
+    "warmup_result_sha256": "9f22d4a5003254590b835775895abbbf052a018475ac037eb0c010a770c16c8c",
+    "warmup_observer_build_sha256": "bd2bfc173e3b6c3e32d391478d0531b342d5a630c0a125d7cd3064b29b69b099",
+    "lifetime_evidence_sha256": "6e2c6530760548b91f306ee90d3cdaf7d271eb3645bc767bf96832b67362bd8f",
+    "observer_parent_build_sha256": "ec2f426ba461e764c548585a749dae6e554ecf352c9fac8b980b73f0b58b700a",
+    "speed_evidence_sha256": "8d58cfc50a26a2153c9ce6e9c672096d6a87c1ae8c6425311b853fe998c3c6e3",
+    "preserved_images": {
+      "control": {
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/build/strata",
+          "sha256": "75c7c52ab5793dce71ff3d199b9bf8307425bb418b8ec4cd6ddf13ec7714e13d",
+          "bytes": 26700864
+        },
+        "native_source_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+        "native_build_sha256": "ec2f426ba461e764c548585a749dae6e554ecf352c9fac8b980b73f0b58b700a"
+      },
+      "aot": {
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-two-pass-aot-native-v1/build/strata",
+          "sha256": "394e875d85a3cbe0b926a74b69a1f364d78b478c5dbf577eee2d3b2a99d34cc8",
+          "bytes": 26833384
+        },
+        "native_source_commit": "249222b4900321dd40c921a1814142ada64560e9",
+        "native_build_sha256": "b33ee7c6b4205dee1e843044134efa18a3567e46e89bc2f1f5cbf3e66d2634cd"
+      }
+    },
+    "host_compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+    "host_command": [
+      "/usr/bin/g++",
+      "-std=c++20",
+      "-O2",
+      "-I",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rolling-census-native-v1/source/include",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rolling-census-native-v1/source/tests/sycl/moe_upload_census_host.cpp",
+      "-MD",
+      "-MF",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rolling-census-native-v1/rolling-census-host.d",
+      "-o",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rolling-census-native-v1/rolling-census-host"
+    ],
+    "host_limits": {
+      "wall": 30,
+      "cpu": 45,
+      "rss_cap": 1073741824,
+      "text_cap": 262144,
+      "file_cap": 2097152,
+      "total_cap": 4194304
+    },
+    "stage": "prepared",
+    "active": false,
+    "passed": false,
+    "complete": false,
+    "ownership_closed": true,
+    "host_inputs_sha256": "1e84680ed2503a61b4d1f0b75737608299f3bb3480222470014d76fb12a4cde3",
+    "scope": "One measured near-capacity observer, with no new GPU work or change to inference order.",
+    "retention": "Keep both measured serving arms for the imminent sustained comparison. Retire this temporary third build when the rolling-census observation closes.",
+    "controller_sources": {
+      "files": 548,
+      "sha256": "c90193296e50fab0d2709b1df80ee0c49e14c7bdbd96d6e8db07b2b9cb92fc54"
+    },
+    "source_files": {
+      "files": 1327,
+      "sha256": "9e0e04e28f21809cdde51e82f2e7dfc0e7a4833a03dbfc964b0e2c0dc352dfe6"
+    },
+    "foundation_sha256": "18ad20d96078ec3748509af556a90c78bf3fa05666d662179ace9db27dd5b736"
   }
 }
