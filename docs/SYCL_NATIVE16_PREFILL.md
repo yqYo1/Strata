@@ -11590,6 +11590,13 @@ parked-image case with turn checkpoints to verify restore from the full
 short post-reset request with a fresh diagnostic server. Exercise STOP and
 retry with ordinary GEN, then collect throughput without diagnostic traces.
 
+The overlay controller's `build-two-prepare`, `build-two-configure` and
+`build-two-compile` stages recover the retained mode-16 recipe and require
+the closed single-window overlay result. The second build applies the
+reversible scheduler and terminal diagnostic deltas and rebuilds the
+affected callers together. Retire the single-window comparison build
+after preserving its exact inputs and result, before preparing this one.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593

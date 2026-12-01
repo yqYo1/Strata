@@ -12,19 +12,27 @@ import dflash2_primary_retained as reference
 from dflash2_decode_ranked_refill_build import BASE, retained_build_inputs
 from official_model_sources import merge_delta
 
-bank, basis, require = build.bank, build.basis, build.require
+bank, require = build.bank, build.require
+basis = bank.basis
 clock = speed.clock
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 LOGIT_READER = 'tools/sycl/compare_verify_logits.py'
 BUILD_KEY = 'dflash2_prefill_qsa_overlay_native_v1'
 BUILD_ROOT = bank.B / BUILD_KEY.replace('_', '-')
-BUILD_TREE = BUILD_ROOT / 'source'
+TWO_PASS_BUILD_KEY = 'dflash2_prefill_mode16_two_pass_native_v1'
+TWO_PASS_BUILD_ROOT = bank.B / TWO_PASS_BUILD_KEY.replace('_', '-')
 KEY = 'dflash2_prefill_qsa_overlay_check_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 LAYER = 'src/prefill/layer_major.inc'
 PATCH = 'b3aa3c2c1bf64e89e0f4560a6ea3cf9ac1c2ad45'
 BASE_SHA = 'c6883c85b2ff46c7e1f6b6cc2c7872ffb4a89f44bc7e97ebf7c17726dbec7aa7'
 PROJECTED_SHA = '5fd0b3ddc175c372db314dc2a10b45d6558cf04f291f742cb93d61027fac534f'
+TERMINAL_PATCH = '55fdf6ffc32c03f52a18090ef76a5b7f154707b6'
+TERMINAL_SOURCES = {
+    'include/strata/program/full_context_diagnostic.hpp': '6ee175be79cb002ffbcb9fb479024e9f2946f8ee8456f0e5068041f9a8b1fa94',
+    'src/program/generate.cpp': 'bd5dd93859b7e6dca986d1824893324f70c7f5c62e6dd5555dc63d7abac30bbe',
+    'tests/core/full_context_diagnostic_test.cpp': '3f9a3be6f803b0315e165e961589595a053193a6d58b7f6db44bdbc9825bebd3',
+}
 CONTROLLERS = (*build.CONTROLLERS, 'bench/dflash2_decode_ranked_refill_build.py',
                THIS, LOGIT_READER, 'bench.sh', 'tools/strata_bench.py', speed.physical.THIS,
                speed.checks.THIS, 'data/expert-profile.bin')
@@ -45,59 +53,108 @@ PLAN = dict(order=list(ORDER), read=READ, requests_per_process=RUNS,
            'two-pass physical context, live RESTORE and sustained decode are separate.')
 
 
-def build_inputs(revision):
-    reference, base, original, payload, controls = retained_build_inputs(revision, CONTROLLERS)
-    before = payload[LAYER]
-    projected = merge_delta(before, LAYER, PATCH + '^', PATCH)
-    changed = bank.stage.hashed({LAYER: projected})
-    require(base['native_source_commit'] == BASE and base['source_files'][LAYER] == BASE_SHA
-            and changed[LAYER] == PROJECTED_SHA and projected != before
-            and merge_delta(projected, LAYER, PATCH, PATCH + '^') == before,
-            'recover the exact reversible QSA storage change')
-    payload[LAYER] = projected
+def two_pass_sources(payload):
+    from prefill_sweep_check import MODE16_BASE, MODE16_CHANGES, MODE16_EXPECTED, project_mode16_source
+
+    require(MODE16_BASE == BASE and MODE16_CHANGES[0] == PATCH, 'the two-pass parent changed')
+    changed = {name: project_mode16_source(name, payload[name]) for name in MODE16_EXPECTED}
+    for name, digest in TERMINAL_SOURCES.items():
+        before = payload[name]
+        after = merge_delta(before, name, TERMINAL_PATCH + '^', TERMINAL_PATCH)
+        require(bank.stage.hashed({name: after})[name] == digest
+                and merge_delta(after, name, TERMINAL_PATCH, TERMINAL_PATCH + '^') == before,
+                'the terminal diagnostic delta differs: ' + name)
+        changed[name] = after
+    return changed, (*MODE16_CHANGES, TERMINAL_PATCH)
+
+
+def overlay_evidence():
+    model = basis.validation.committed(bank.RESULT, (KEY,))
+    native = basis.validation.committed(bank.RESULT, (BUILD_KEY,))
+    require(reference.closed(model, 'closed') and reference.closed(native, 'built')
+            and native['native_base_commit'] == BASE and native['native_source_commit'] == PATCH
+            and model['native_source_commit'] == PATCH and model['binary'] == native['binaries']['strata']
+            and model['native_build_sha256'] == bank.signature(native)
+            and model['decision']['equal_target_logits']
+            and model['decision']['same_work'] and model['decision']['independent_processes'] == 2,
+            'finish the same-build overlay comparison first')
+    return bank.signature(model)
+
+
+def build_inputs(revision, two_pass=False):
+    donor, base, original, payload, controls = retained_build_inputs(revision, CONTROLLERS)
+    require(base['native_source_commit'] == BASE and base['source_files'][LAYER] == BASE_SHA,
+            'recover the exact retained mode16 build')
+    if two_pass:
+        evidence = dict(overlay_validation_sha256=overlay_evidence())
+        projected, patches = two_pass_sources(payload)
+    else:
+        before = payload[LAYER]
+        after = merge_delta(before, LAYER, PATCH + '^', PATCH)
+        require(bank.stage.hashed({LAYER: after})[LAYER] == PROJECTED_SHA
+                and merge_delta(after, LAYER, PATCH, PATCH + '^') == before,
+                'recover the exact reversible QSA storage change')
+        projected, patches, evidence = {LAYER: after}, (PATCH,), {}
+    changed = bank.stage.hashed(projected)
+    payload.update(projected)
     files = bank.stage.hashed(payload)
     require(files == (base['source_files'] | changed), 'another native input changed')
     recipe = base['recipe']
-    prior, current = str(build.primary.ROOT), str(BUILD_ROOT)
+    root = TWO_PASS_BUILD_ROOT if two_pass else BUILD_ROOT
+    prior, current = str(build.primary.ROOT), str(root)
     configure = [arg.replace(prior, current) for arg in recipe['configure']]
-    require(configure[2:5] == [str(BUILD_TREE), '-B', str(BUILD_ROOT / 'build')]
+    require(configure[2:5] == [str(root / 'source'), '-B', str(root / 'build')]
             and recipe['targets'] == build.primary.TARGETS,
             'relocate only the retained build paths')
     fields = dict(source_commit=revision, native_base_commit=base['native_source_commit'],
-                  native_source_commit=PATCH, overlay_commit=PATCH, source_files=files,
+                  native_source_commit=patches[-1], overlay_commit=patches[-1], source_files=files,
                   overlays=changed, controller_sources=controls,
-                  base_binary=reference['binary'], base_build_sha256=reference['native_build_sha256'],
+                  base_binary=donor['binary'], base_build_sha256=donor['native_build_sha256'],
                   foundation=base['foundation'], external_inputs=base['external_inputs'],
-                  build_tools=base['build_tools'], driver=reference['driver'],
-                  native_validation_probe=reference['native_validation_probe'],
+                  build_tools=base['build_tools'], driver=donor['driver'],
+                  native_validation_probe=donor['native_validation_probe'],
                   recipe=dict(configure=configure, targets=recipe['targets'],
-                              environment={k: v.replace(prior, current) for k, v in recipe['environment'].items()}))
+                              environment={k: v.replace(prior, current) for k, v in recipe['environment'].items()}),
+                  **evidence)
+    if two_pass:
+        fields['native_deltas'] = list(patches)
     return fields, payload, original, base
 
 
-def build_context():
+def build_context(two_pass=False):
     ctx = basis.core.source.device.load_module('qsa_overlay_native_build', build.__file__)
-    ctx.KEY, ctx.ROOT, ctx.TREE, ctx.OVERLAYS, ctx.inputs = (
-        BUILD_KEY, BUILD_ROOT, BUILD_TREE, (LAYER,), build_inputs)
+    key, root = (TWO_PASS_BUILD_KEY, TWO_PASS_BUILD_ROOT) if two_pass else (BUILD_KEY, BUILD_ROOT)
+    tree = root / 'source'
+    names = (LAYER,)
+    if two_pass:
+        from prefill_sweep_check import MODE16_EXPECTED, TEST
+        # The host planner source is retained for recovery. It is built by
+        # the separate host check and is outside this engine link.
+        names = tuple(n for n in (*MODE16_EXPECTED, *TERMINAL_SOURCES) if n != TEST)
+    ctx.KEY, ctx.ROOT, ctx.TREE, ctx.OVERLAYS = key, root, tree, names
+    ctx.inputs = lambda revision: build_inputs(revision, two_pass)
 
     def prepare():
-        require(not BUILD_ROOT.exists() and BUILD_KEY not in basis.validation.committed(bank.RESULT),
-                'inspect the prior QSA overlay build')
-        require(not any((bank.B / name / 'build').exists() for name in (
-            'dflash2-prefill-sweep-native-v1', 'dflash2-prefill-full-bank-source-native-v1')),
+        require(not root.exists() and key not in basis.validation.committed(bank.RESULT),
+                'inspect the prior mode16 candidate build')
+        previous = BUILD_ROOT if two_pass else TWO_PASS_BUILD_ROOT
+        other_roots = (previous, bank.B / 'dflash2-prefill-sweep-native-v1',
+                       bank.B / 'dflash2-prefill-full-bank-source-native-v1')
+        require(not any((old / 'build').exists() for old in other_roots),
             'retire the completed comparison build before creating another generation')
         revision = basis.validation.git('rev-parse', 'HEAD').decode().strip()
-        row, payload, _, _ = build_inputs(revision)
-        BUILD_ROOT.mkdir(mode=0o700)
+        row, payload, _, _ = ctx.inputs(revision)
+        root.mkdir(mode=0o700)
         for name in ('owned', 'tmp', 'cache'):
-            (BUILD_ROOT / name).mkdir(mode=0o700)
+            (root / name).mkdir(mode=0o700)
         for name, raw in payload.items():
-            target = BUILD_TREE / name
+            target = tree / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(raw)
+        scope = ('Mode16 two-pass schedule and DFlash2 terminal diagnostic' if two_pass else PLAN['scope'])
         row.update(stage='prepared', commands=[], active=False, passed=False, complete=False,
-                   ownership_closed=True, scope=PLAN['scope'],
-                   retention='Retain for same-build QSA overlay qualification and the immediate two-pass decision.')
+                   ownership_closed=True, scope=scope,
+                   retention='Retain through the planned mode16 qualification; review at closure.')
         ctx.check(row, committed=False)
         ctx.save(row)
 
@@ -287,5 +344,7 @@ if __name__ == '__main__':
     action = sys.argv[1]
     if action in ('build-prepare', 'build-configure', 'build-compile'):
         build_context().main(action.removeprefix('build-'))
+    elif action in ('build-two-prepare', 'build-two-configure', 'build-two-compile'):
+        build_context(two_pass=True).main(action.removeprefix('build-two-'))
     else:
         clock.main(experiment())

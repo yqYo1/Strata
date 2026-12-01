@@ -57,36 +57,43 @@ def project(directory):
     return overlay
 
 
-def mode16_projection(directory, source):
+def project_mode16_source(name, payload):
     from official_model_sources import merge_delta
 
+    require(payload == fixture.git_file(MODE16_BASE, name), 'measured mode16 parent differs: ' + name)
     old_decl = b'    bool run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, std::string& err);\n'
     new_decl = (old_decl.removesuffix(b');\n') +
                 b',\n                         bool require_aliased_mode16 = false);\n')
+    for change in MODE16_CHANGES:
+        before, after = (fixture.git_file(rev, name) for rev in (change + '^', change))
+        if before == after:
+            continue
+        if name == DECLARATION:
+            # The baseline has another run_impl signature on the previous
+            # line. Replace only the checked run_layer_major declaration.
+            require(before.count(old_decl) == payload.count(old_decl) == 1 and
+                    before.replace(old_decl, new_decl) == after and new_decl not in payload,
+                    'ambiguous run_layer_major declaration')
+            updated = payload.replace(old_decl, new_decl)
+            restored = updated.replace(new_decl, old_decl)
+        else:
+            updated = merge_delta(payload, name, change + '^', change)
+            restored = merge_delta(updated, name, change, change + '^')
+        require(restored == payload, 'the mode16 delta does not reverse: ' + name)
+        payload = updated
+    require(hashlib.sha256(payload).hexdigest() == MODE16_EXPECTED[name],
+            'unexpected projected mode16 source: ' + name)
+    return payload
+
+
+def mode16_projection(directory, source):
     overlay = {}
     for name in (UNIT, *MODE16_EXPECTED):
-        payload = fixture.git_file(MODE16_BASE, name)
-        require(payload == (source / name).read_bytes(), 'measured mode16 parent differs: ' + name)
+        payload = (source / name).read_bytes()
         if name in MODE16_EXPECTED:
-            for change in MODE16_CHANGES:
-                before, after = (fixture.git_file(rev, name) for rev in (change + '^', change))
-                if before == after:
-                    continue
-                if name == DECLARATION:
-                    # The baseline has another run_impl signature on the previous
-                    # line. Replace only the checked run_layer_major declaration.
-                    require(before.count(old_decl) == payload.count(old_decl) == 1 and
-                            before.replace(old_decl, new_decl) == after and new_decl not in payload,
-                            'ambiguous run_layer_major declaration')
-                    updated = payload.replace(old_decl, new_decl)
-                    restored = updated.replace(new_decl, old_decl)
-                else:
-                    updated = merge_delta(payload, name, change + '^', change)
-                    restored = merge_delta(updated, name, change, change + '^')
-                require(restored == payload, 'the mode16 delta does not reverse: ' + name)
-                payload = updated
-            require(hashlib.sha256(payload).hexdigest() == MODE16_EXPECTED[name],
-                    'unexpected projected mode16 source: ' + name)
+            payload = project_mode16_source(name, payload)
+        else:
+            require(payload == fixture.git_file(MODE16_BASE, name), 'measured mode16 parent differs: ' + name)
         target = directory / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(payload)
