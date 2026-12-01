@@ -42,7 +42,7 @@ def reference():
     return committed, receipt
 
 
-def suffix_kv(frame, request, expected):
+def suffix_kv(frame, request, expected=None):
     start, rows, chunk = request['reused'], request['read'] - 1, restore.capacity.CHUNK
     positions = range(start, start + rows, chunk)
     kv = physical.kv
@@ -63,7 +63,8 @@ def suffix_kv(frame, request, expected):
         'restored suffix lost or reordered a KV segment')
     result = dict(reloaded_pages=sum(v[1] for v in stages), reused_pages=sum(v[2] for v in stages),
                   mirror_D2H_calls=sum(v[3] for v in mirrors), mirror_D2H_bytes=sum(v[4] for v in mirrors))
-    require(all(expected[k] == v for k, v in result.items()), 'restored suffix KV extent or traffic changed')
+    require(expected is None or all(expected[k] == v for k, v in result.items()),
+            'restored suffix KV extent or traffic changed')
     return result
 
 

@@ -236,6 +236,9 @@ def runtime():
     return native, speed, identity
 
 
+RUNTIME_FIELDS = control.model.FIELDS
+
+
 def environment(row, case):
     env = control.model.environment(row, case)
     reuse, gather = control.ARMS.get(case['arm'], (False, False))
@@ -269,7 +272,7 @@ def prepare():
     require(not ROOT.exists() and KEY not in bank.basis.validation.committed(bank.RESULT), 'inspect previous execution')
     native, speed, identity = runtime()
     sources = bank.stage.source.pin(bank.P, [*SCRIPTS, 'tools/sycl', *bank.basis.POLICIES])
-    row = {k: speed[k] for k in control.model.FIELDS}
+    row = {k: speed[k] for k in RUNTIME_FIELDS}
     row.update(stage='prepared', source_commit=sources['revision'], sources=sources['source_sha256'],
                native_source_commit=native['native_source_commit'], build_sha256=identity,
                binary=native['binaries']['strata'],
@@ -287,7 +290,7 @@ def current(row):
     native, speed, identity = runtime()
     require(bank.basis.validation.committed(bank.RESULT, (KEY,)) == compact(row)
             and bank.stage.source.pin(bank.P, list(row['sources']))['source_sha256'] == row['sources']
-            and all(row[k] == speed[k] for k in control.model.FIELDS)
+            and all(row[k] == speed[k] for k in RUNTIME_FIELDS)
             and row['order'] == list(ORDER) and row['build_sha256'] == identity
             and row['native_source_commit'] == native['native_source_commit']
             and row['binary'] == native['binaries']['strata']

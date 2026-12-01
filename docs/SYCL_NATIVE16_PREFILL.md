@@ -11478,6 +11478,11 @@ A four-cell page occupies 4,224 bytes across K, V and both sets of scales.
 [First process](https://github.com/yqYo1/Strata/commit/213301d3a) ·
 [Reverse-order process](https://github.com/yqYo1/Strata/commit/970ce4275)
 
+The first request of ordinary process index 5 overlapped a read-only
+source and retained-build hash audit near the end of its prefill.
+Keep this observation attached to its first-use sample. The audit
+finished before either subsequent request used in the warm comparison.
+
 The ordinary control placed 163,806–171,998 BF16 residual rows in RAM.
 Its source copies those rows in both directions at each of the 47
 inter-layer handoffs, which implies 315.35–331.12 GB of requested host
@@ -11568,9 +11573,10 @@ source, verifies the four changed inputs in both directions, and uses
 the recorded compiler and host link recipe. This stage requires the
 shared measurement lock and makes no GPU allocation.
 The native check must exercise both allocator receipts, STOP between cuts
-and fresh restart, typed taps across the absolute boundary, and the
-unmodified decode refill. Coherently rebuild callers of `Prefill` because
-the private declaration changes.
+and fresh restart, the typed tap tail at its absolute positions, and the
+unmodified decode refill. The five DFlash2 layers capture only the final
+2046 batched rows, all beyond the cut at these lengths. Coherently rebuild
+callers of `Prefill` because the private declaration changes.
 
 Use `CONSUME_FULL` in the separately built diagnostic server to exercise the
 leased DFlash2 path at physical capacity. The command uses the ordinary
@@ -11589,6 +11595,17 @@ parked-image case with turn checkpoints to verify restore from the full
 262144-token image and generation after a divergent suffix. Compare the
 short post-reset request with a fresh diagnostic server. Exercise STOP and
 retry with ordinary GEN, then collect throughput without diagnostic traces.
+
+The [server controller](../bench/dflash2_prefill_mode16_context.py) uses
+`prepare`, `ordinary`, `fresh` and `parked` in sequence. The ordinary
+process checks admission and supplies the short decode-layout controls.
+The fresh process consumes the full body without checkpoint segmentation.
+The parked process uses marker positions 253918 and 262143 in the same body.
+It requires a two-pass first segment, a batched suffix, and a rejection
+before taking the ineligible 262143-token checkpoint. It then verifies the
+full image while recovering the earlier checkpoint and running the short
+decode again. The preserved evidence is the observed extents, owner and
+guard results, digest summaries and reset comparisons.
 
 The overlay controller's `build-two-prepare`, `build-two-configure` and
 `build-two-compile` stages recover the retained mode-16 recipe and require
