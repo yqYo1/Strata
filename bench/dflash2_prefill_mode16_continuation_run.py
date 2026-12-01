@@ -18,7 +18,7 @@ from build_engine import blobs
 
 bank, basis, require = timing.bank, timing.basis, timing.require
 clock = timing.control.clock
-KEY = 'dflash2_prefill_mode16_continuation_v1'
+KEY = 'dflash2_prefill_mode16_continuation_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 WORKLOAD = 'regular-code'
@@ -28,10 +28,12 @@ LIVE_CHECK = 'tools/sycl/qualify_qsa_k_model.py'
 HOST_CHECK = 'tools/sycl/compare_official_prefill.py'
 WORKLOAD_ID = 'dflash2_prefill_mode16_continuation_v1'
 FAILED_KV_TIMING = 'a7a24f083b81dad788d06e1d4fa7b1d2ec005266'
+FAILED_WARMUP_TRIAL = 'fa4214a06ff486a7f063115d831ef58855d79190'
+PREVIOUS_KEY = 'dflash2_prefill_mode16_continuation_v1'
 PLAN = dict(order=['selected-kv'], context=262144, read=249857, maximum_output=11520,
-    workload=WORKLOAD, input_case='near-capacity-v1-249857', kv_policy='aligned',
-    scope='One same-native process with the successful aligned KV control, official warmups and one '
-          'thinking-enabled counted code request. Preserve the failed typed-tap comparison.',
+    workload=WORKLOAD, input_case='near-capacity-v1-249857', kv_policy='aligned', warmup='chat-only',
+    scope='One same-native process with the successful aligned KV control, one short chat warmup and one '
+          'thinking-enabled counted code request. Preserve the standard-warmup admission failure.',
     gate='Check committed frontend/engine inputs, actual two-pass geometry, DFlash2 ingest and expert placement. '
          'Require >=1024 generated tokens with thinking and a visible answer. Assess the observed draft rate.',
     stop='Stop on the first failed input, workload, runtime, route, ownership, validation or Xe fault gate.')
@@ -58,6 +60,14 @@ def frontend_pins(frontend, revision):
 
 def baseline(frontend, revision):
     proof = timing.baseline(sweep)
+    prior = bank.previous.historic(FAILED_WARMUP_TRIAL, PREVIOUS_KEY)
+    require(prior == basis.validation.committed(bank.RESULT, (PREVIOUS_KEY,))
+            and prior['stage'] == 'failed' and prior['host_passed'] and not prior['active']
+            and prior['kv_policy'] == 'aligned' and prior['binary'] == proof['binary']
+            and prior['native_build_sha256'] == proof['native_build_sha256'],
+            'preserve the earlier aligned pilot that was stopped at admission')
+    preflight, = [report for report in prior['host_results'] if report['role'] == 'requests' and report['passed']]
+    bodies = {sample['workload']: sample['body_sha256'] for sample in preflight['counted_bodies']}
     receipt = bank.previous.historic(FAILED_KV_TIMING, timing.KEY)
     require(receipt == basis.validation.committed(bank.RESULT, (timing.KEY,))
             and receipt['stage'] == 'failed' and receipt['ownership_closed'] and not receipt['active']
@@ -71,7 +81,8 @@ def baseline(frontend, revision):
             and [s['request_sha256'] for s in control['samples']] == list(sweep.WIRES),
             'the aligned KV baseline did not qualify')
     return dict(proof, frontend=frontend_pins(frontend, revision),
-                timing_result_sha256=bank.signature(receipt), kv_policy=PLAN['kv_policy'])
+                timing_result_sha256=bank.signature(receipt), kv_policy=PLAN['kv_policy'],
+                prior_trial_sha256=bank.signature(prior), prior_body_sha256=bodies)
 
 
 def command(frontend, plan):
@@ -111,6 +122,8 @@ def host_regressions(frontend, owner, row, env, interpreter):
                             and report['native_engine_executed'] is False
                             and re.fullmatch(r'[0-9a-f]{64}', report['body_sha256']) for report in counted),
                     'expected both exact continuation bodies from the real tokenizer fixture')
+            require({report['workload']: report['body_sha256'] for report in counted} == row['prior_body_sha256'],
+                    'a warmup-only trial must preserve both prior request bodies')
             result.update(tokenizer_sha256=token_sha, counted_bodies=counted)
         results.append(result)
     return results

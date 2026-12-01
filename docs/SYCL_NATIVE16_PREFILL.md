@@ -12296,14 +12296,15 @@ owned leader was reaped, the recorded session was empty and no fresh Xe
 fault appeared. The interruption failed normal closure and produced no
 eligible PP, TTFT or TG. Keep the failed result and its admission evidence.
 
-Use a single short chat warmup, matching the existing exact-prefill
-benchmark, for the next near-capacity continuation. This exact case
-counts its final body and does not consume calibration's words-per-token
-estimate. The same body and 11,520-token cap still apply. Check the new
-free-memory admission before comparing performance, since the short
-warmup changes the initial runtime state. The official standard and older
-split workloads retain their established warmups. A future serving
-solution needs to admit the two-pass route after ordinary requests too.
+The next near-capacity continuation uses frontend `484d16291` with a
+single short chat warmup, matching the existing exact-prefill benchmark.
+This exact case counts its final body without the words-per-token estimate.
+The host stage requires both counted bodies to match the first trial, and
+the cap remains 11,520. Check the new free-memory admission before using
+performance results, since the short warmup changes the initial runtime
+state. The official standard and older split workloads retain their
+established warmups. Production still needs the two-pass route to admit
+after ordinary requests too.
 
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
