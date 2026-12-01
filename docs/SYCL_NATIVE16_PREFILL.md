@@ -12833,6 +12833,21 @@ and checks the sum of accepted tickets and bytes against the native upload
 footer. The retained result groups predecessor rows by payload and separates
 first use and warmed geometry. Both requests are diagnostic.
 
+The first census attempt finishes the initial 253,919-token request and logs
+both sets of 48 layers. The second set uses local row zero within its
+122,846-row pass. The observer parser compared this local value with the
+request-wide start at 131,072 and stopped before the second request. The
+supervisor reaped the direct child and found the session empty after cleanup.
+The callback failure left ownership observation incomplete. No fresh Xe fault
+was reported. The original result remains failed; the inherited
+`clean_speed` flag on this failure was set before diagnostic post-processing
+and carries no timing qualification. The native log and execution receipt have
+SHA-256 values `6d90959cf808b7414adc88f85e703f4732db29ed22516944288870d9512ecd14`
+and `50cf37166ac22c8feccddc7e509567722940f0250835b01cb4221a67bd314627`.
+Keep them through the corrected parser replay. Reuse the verified diagnostic
+binary with a new plan and join each local row-zero window to its physical pass
+using the native admission boundaries and the existing absolute route checks.
+
 The stock comparison consumes the committed V3 result at `fec60498c` and
 the retained native parent archives. The three closed fixture generations
 have no remaining consumer. The recovery audit reconstructs 1,327 native

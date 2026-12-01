@@ -896585,10 +896585,10 @@
       }
     },
     "reference_speed_sha256": "8d58cfc50a26a2153c9ce6e9c672096d6a87c1ae8c6425311b853fe998c3c6e3",
-    "stage": "ready",
+    "stage": "failed",
     "source_commit": "ef8e4c49a1f7e2877b51643875184e0c7e80aa02",
     "host_passed": true,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "active": false,
     "passed": false,
     "complete": false,
@@ -896636,7 +896636,94 @@
         "environment_sha256": "a3275dfc303367f43f475a4eab08c27bdbcb25b0104fb5f0e549816313430f4e"
       }
     ],
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "read": 253919,
+        "heads": 1,
+        "complete": false,
+        "host_probe_accepted": false,
+        "model_executed": true,
+        "clean_speed": true,
+        "kernel": "observe",
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rolling-census-native-v2/build/strata",
+          "sha256": "13f801e405f1278cce8c2001255addc5bcc4d05493fb849e19608029d37486d0",
+          "bytes": 26701984
+        },
+        "native_source_commit": "376aa54f4a0384bca8ce66ad3beebc279498ecfc",
+        "benchmark_launch_monotonic_ns": 4516929234725532,
+        "native_identity": {
+          "pid": 184486,
+          "start_ticks": 451693069,
+          "sid": 184429
+        },
+        "warmup_history": {
+          "successful_warmups": 4,
+          "successful_long_requests": 0,
+          "phase_order": [
+            "warm-up/chat",
+            "calibration",
+            "calibration",
+            "warm-up/prompt"
+          ],
+          "request_sha256": [
+            "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+            "7fedc9603cd7d37d72365c455ecd5138a140fe3c39a2925c689e0c5faa6b899d",
+            "2ae0807529de929cc0d5d8079c9a1248be1a46e6e06f4fe662ebd39254f97f7c",
+            "ea7d8d22045bcec1290006e7e8bbaea6ed34796979490cc8dc5d8e9a4e6168e9"
+          ],
+          "native_counts": [
+            [
+              74,
+              0,
+              74,
+              24,
+              19,
+              21
+            ],
+            [
+              265,
+              0,
+              265,
+              1,
+              0,
+              0
+            ],
+            [
+              911,
+              0,
+              911,
+              1,
+              0,
+              0
+            ],
+            [
+              1068,
+              0,
+              1068,
+              8,
+              5,
+              6
+            ]
+          ]
+        },
+        "request_bodies_checked_before_submit": 1,
+        "error": "RuntimeError('model process failed')",
+        "ownership_closed": false,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    ],
     "budgets": {
       "wall": 1600,
       "cpu": 7200,
