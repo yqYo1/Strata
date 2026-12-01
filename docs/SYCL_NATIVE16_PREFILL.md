@@ -12130,6 +12130,15 @@ check, improves by 1.153 s. Both paired component screens pass. The two
 direct processes need 2.702 and 2.878 s less to reach 1,000 tok/s on this input; the
 adoption gates remain open. [Closed timing result](https://github.com/yqYo1/Strata/commit/02e8da4fc)
 
+The typed-tap 262,144-token diagnostic reports 736 eligible attention
+input pieces per pass, with 123,480,309,760 and 123,479,367,680 requested
+D2D bytes and zero output copies. On the 253,919-token timing shape the
+same 46 layers and 20,480-byte row stride would request 239,211,069,440
+input bytes. The older 122,881-token borrowing diagnostic used copied
+output. If pursuing the input reader on mode 16, compare it separately
+with the direct writer and the selected KV policy fixed, and check partial
+tail state and copy counters. [Earlier borrowing evidence](https://github.com/yqYo1/Strata/commit/6d41e26f9)
+
 Retire the closed mode-16 comparison build and raw timing captures. Git
 recovers all 1,327 source files and the original recipe. The audit matched
 1,475 compiler inputs, 139 object inputs and the final executable and
