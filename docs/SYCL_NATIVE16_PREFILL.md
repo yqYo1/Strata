@@ -12237,6 +12237,24 @@ inventory `c223fc462e886b25c0eef55c410180b2d826899a93c7543670b016cb0c4c95fb`.
 The typed-tap input-reader variant remains on hold with the failed KV
 comparison. Keep that original scope in Git at `3a7c6785b`.
 
+The closed typed-tap build is selected for retirement before the repaired
+B570 AOT compile. The original `a9011aba6` recipe and `c6630acac` native
+delta recover in Git, and the staged source, 1,475 compiler inputs, 139
+objects, 30 link inputs and all 11 executables match their recorded hashes.
+Keep `record.json` SHA-256
+`dde47f870df329ba2976f2dd68f7713a8fcb64a59f95d138aba74165b7a08184`
+for the repaired build's source projection. The old replay requires a
+separate rebuild if reopened. Its failed result stays at `a7a24f083`.
+
+The selected paths in the local tuning state are
+`dflash2-prefill-tap-kv-native-v1/{build,cache,owned,source,tmp,ownership.json}`.
+Their path/type/size/hash inventory has 2,093 entries, including 1,523
+regular files and 223,700,712 regular bytes. Its SHA-256 is
+`f28d169a8f62dc8a7d289211a36aa388b4a1cae09417b95906e37ccb07201f39`.
+Recheck that inventory and owner closure before removal. The primary
+`968e71988` build provides the validated fallback and original toolchain
+closure, and `6d2326c53` is the upcoming exact JIT comparison arm.
+
 After the exact continuation frontend merge, the input-reader preparation
 stopped at the retained build's controller check before a native launch.
 Seven worktree paths now differ from the original build receipt. Their
