@@ -389,10 +389,13 @@ def journal_evidence(root):
     return journal, rows
 
 
-def warmup_reconciliation(entries, workloads=('regular-code',), maximum_output=16384):
+def warmup_reconciliation(entries, workloads=('regular-code',), maximum_output=16384, *, chat_only=False):
     """Require the actual official warmups, not just a successful final request."""
-    expected = [('warm-up/chat', None, 24, True), ('calibration', 200, 1, False),
-                ('calibration', 800, 1, False), ('warm-up/prompt', None, 8, True)]
+    expected = [('warm-up/chat', None, 24, True)]
+    if not chat_only:
+        expected.extend((('calibration', 200, 1, False), ('calibration', 800, 1, False),
+                         ('warm-up/prompt', None, 8, True)))
+    warmups = len(expected)
     guards.require(type(maximum_output) is int and maximum_output in OUTPUT_TOKEN_CHOICES,
         'unsupported long-generation output budget')
     expected += [('long-generation/' + name, 0, maximum_output, True) for name in workloads]
@@ -410,7 +413,7 @@ def warmup_reconciliation(entries, workloads=('regular-code',), maximum_output=1
             re.fullmatch('[0-9a-f]{64}', start.get('request_sha256', '')) is not None,
             'official warmup/request identity, order or success differs')
         hashes.append(start['request_sha256'])
-    return dict(successful_warmups=4, successful_long_requests=len(workloads),
+    return dict(successful_warmups=warmups, successful_long_requests=len(workloads),
                 phase_order=[row[0] for row in expected], request_sha256=hashes)
 
 

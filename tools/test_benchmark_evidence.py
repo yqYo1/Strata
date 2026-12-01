@@ -293,6 +293,14 @@ class EvidenceTests(unittest.TestCase):
         proof = generation.warmup_reconciliation(entries)
         self.assertEqual(proof['successful_warmups'],4)
         self.assertEqual(proof['successful_long_requests'],1)
+        chat_only = entries[:3] + entries[-2:]
+        proof = generation.warmup_reconciliation(chat_only, chat_only=True)
+        self.assertEqual(proof['phase_order'], ['warm-up/chat', 'long-generation/regular-code'])
+        self.assertEqual(proof['successful_warmups'], 1)
+        with self.assertRaises(RuntimeError):
+            generation.warmup_reconciliation(entries, chat_only=True)
+        with self.assertRaises(RuntimeError):
+            generation.warmup_reconciliation(chat_only)
         for budget in (32768, lg.NEAR_CAPACITY_OUTPUT_TOKENS):
             changed = copy.deepcopy(entries)
             changed[-2]['max_tokens'] = budget

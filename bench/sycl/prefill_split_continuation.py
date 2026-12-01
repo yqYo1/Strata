@@ -37,6 +37,7 @@ def read_complete_suite(root, workload_id, *, workloads=WORKLOADS,
     params, identity, out = result['params'], result['comparison_identity'], result['results']
     client = suite.official.d.client
     version, target, minimum, upper = client.long_generation.COUNTED_INPUTS[input_case]
+    chat_only = input_case == client.long_generation.NEAR_CAPACITY_INPUT_CASE
     journal = client.verify_request_journal(path.parent)
     workload = dict(workload_id=workload_id, nonce=workload_id, nonce_policy='fixed-id')
     require(result['complete'] and not out['failures'] and not out['skipped']
@@ -57,6 +58,7 @@ def read_complete_suite(root, workload_id, *, workloads=WORKLOADS,
             and (geometry['case'], geometry['version'], geometry['max_tokens']) == (input_case, version, maximum_output)
             and (geometry['target_input_tokens'], geometry['minimum_input_tokens'],
                  geometry['maximum_selector_input_tokens']) == (target, minimum, upper)
+            and geometry.get('warmup') == ('chat-only' if chat_only else None)
             and upper + maximum_output + client.long_generation.PREFLIGHT_CONTEXT_RESERVE <= identity['context']
             and cohort['selected_workloads'] == list(workloads),
             'split-input geometry, thinking or generation workload differs')
@@ -66,7 +68,7 @@ def read_complete_suite(root, workload_id, *, workloads=WORKLOADS,
             'the selected sustained generation samples must qualify')
     events = [json.loads(line) for line in (path.parent / 'requests.jsonl').read_text().splitlines()]
     requests = [e for e in events if e['kind'] in ('start', 'result')]
-    suite.gen.warmup_reconciliation(requests, workloads, maximum_output)
+    suite.gen.warmup_reconciliation(requests, workloads, maximum_output, chat_only=chat_only)
     preflight = [e for e in events if e['kind'] == 'count-preflight']
     require(len(preflight) == len(workloads), 'require one count preflight for each split request')
     samples = [dict(e['sample'], phase=e['phase'], run=e['run'], turn=e['turn'])

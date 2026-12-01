@@ -786,6 +786,7 @@ class Suite:
         selected = [self.generation_workload] if self.generation_workload else list(lg.WORKLOADS)
         return {"long_generation_input": dict(case=self.generation_input_case, version=version,
             target_input_tokens=target, minimum_input_tokens=minimum, maximum_selector_input_tokens=upper,
+            **({"warmup": "chat-only"} if exact else {}),
             context_reserve=lg.CONTEXT_RESERVE, max_tokens=self.generation_max_tokens,
             workload=self.workload_identity(), selected_workloads=selected,
             instructions_sha256={name: hashlib.sha256((lg.DOSSIER_TASK if dossier else lg.WORKLOADS[name]["instruction"]).encode()).hexdigest()
@@ -971,8 +972,9 @@ class Suite:
     def warm_up(self):
         self.log("warming up (not measured) ...")
         self.request("warm-up/chat", None, None, [{"role": "user", "content": PROMPTS[0]}], 24, self.think)
-        self.calibrate()
-        self.request("warm-up/prompt", None, None, self.prompt_for(1024, -1), 8, self.think)
+        if self.generation_input_case != long_generation.NEAR_CAPACITY_INPUT_CASE:
+            self.calibrate()
+            self.request("warm-up/prompt", None, None, self.prompt_for(1024, -1), 8, self.think)
 
     def run_chat(self):
         self.log(f"chat: {len(PROMPTS)} short questions x {self.runs} runs, up to {CHAT_MAX_TOKENS} new tokens")
