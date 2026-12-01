@@ -12628,8 +12628,37 @@ submitted to the same in-order stream. The separate 6.292–6.485 GB/s
 host-USM calibration puts that payload at 11.1–11.5 seconds of serial bulk
 transfer. Actual bus traffic and exposed request time still need measurement.
 The earlier same-queue batched issue comparison at `60db3b84b` retained
-demand. Test copy/compute overlap separately with matched bytes and a slot
-reuse dependency on the last dequantization reader.
+demand.
+
+The AOT repeat at `628c155ce` matches both passes' upload counts and bytes.
+Both warm passes use the immutable resident host view and record no permanent
+hits. The 85,196,800-byte bank has 32 requested slots. Dividing that backing
+by each stride in the [matched model manifest](../tests/data/native_experts/iq3_s.txt)
+gives 32–56 actual slots per layer. Across 96 layer visits, all permanent slots
+could account for at most 3,942 fills and 7,920,844,800 bytes. Therefore at
+least 31,412 copies and 64,165,580,800 requested bytes use the single rolling
+slot. The shared bank and upload sources match between the JIT and AOT builds.
+
+Use the rolling slot for the first overlap test. The Down dequantization is
+its last reader. The subsequent GU and Down jobs read separate dequantized
+scratch. Keep the current host source and allocation, packed bank, job order,
+dequantization and GEMMs. In a bounded fixture use the same two SYCL queues
+in both arms and move the next copy's readiness wait past the current
+expert's GEMMs. The copy depends on the previous packed-slot reader and the
+next dequantization depends on copy completion. Drain both queues before
+releasing buffers on success, cancellation or errors. Check the repeated-reader
+and final-tail cases before timing. The existing native copy-list fixture
+requires host USM or a proven imported mapping. The production borrowed view
+only promises immutable host storage, which the [SYCL queue copy API](https://github.khronos.org/SYCL_Reference/iface/queue.html)
+accepts. Start with ordinary host memory through that API. Verify actual engine
+selection separately from the queue configuration.
+
+The existing command tracer disables split placement. An unchanged-route
+model trace needs its own bounded collector check. First qualify copy and
+compute interval overlap on the fixture and collect repeated clean timings
+separately. Treat the earlier native-event UnitTrace reader-gate failure as
+pending for that observer combination. Any model comparison must keep both
+pass extents, transfer bytes, prefill-to-decode handoff and placement fixed.
 
 The warmed clean control at `b42351582` reloads 737,280 and 2,414,592
 K8V8 pages across its two passes. The production chunk geometry reproduces
