@@ -115,8 +115,9 @@ def overlay_evidence():
     return bank.signature(model)
 
 
-def build_inputs(revision, two_pass=False):
-    donor, base, original, payload, controls = retained_build_inputs(revision, CONTROLLERS)
+def build_inputs(revision, two_pass=False, *, historical_controls=False):
+    donor, base, original, payload, controls = retained_build_inputs(
+        revision, CONTROLLERS, historical_controls=historical_controls)
     require(base['native_source_commit'] == BASE and base['source_files'][LAYER] == BASE_SHA,
             'recover the exact retained mode16 build')
     if two_pass:

@@ -1,5 +1,6 @@
 """Build the measured two-pass engine with one opt-in prefill KV change."""
 
+from hashlib import sha256
 from pathlib import Path
 import sys
 
@@ -27,7 +28,7 @@ def project(payload):
     return after
 
 
-def inputs(revision):
+def inputs(revision, *, historical_controls=False):
     parent_root = overlay.TWO_PASS_BUILD_ROOT
     parent = bank.previous.read(parent_root / 'record.json')
     parent_compact = bank.builder.compact(parent)
@@ -41,16 +42,18 @@ def inputs(revision):
             and timing['decision'] == speed.decision(timing['processes']),
             'close the original two-pass comparison on the exact parent build first')
 
-    fields, payload, original, base = overlay.build_inputs(revision, two_pass=True)
+    fields, payload, original, base = overlay.build_inputs(
+        revision, two_pass=True, historical_controls=historical_controls)
     require(fields['source_files'] == parent['source_files']
             and fields['native_deltas'] == parent['native_deltas']
             and fields['recipe'] == parent['recipe'],
             'cannot recover the measured two-pass source and recipe')
     for name in (THIS, speed.THIS, speed.physical.THIS):
-        path = bank.P / name
-        require(path.read_bytes() == basis.validation.git('show', revision + ':' + name),
-                'commit the exact build controller and parent timing evaluator: ' + name)
-        fields['controller_sources'][name] = bank.sha(path)
+        content = basis.validation.git('show', revision + ':' + name)
+        if not historical_controls:
+            require((bank.P / name).read_bytes() == content,
+                    'commit the exact build controller and parent timing evaluator: ' + name)
+        fields['controller_sources'][name] = sha256(content).hexdigest()
 
     payload[UNIT] = project(payload)
     fields['source_files'][UNIT] = fields['overlays'][UNIT] = PROJECTED_SHA
@@ -93,6 +96,14 @@ def context():
 
     ctx.prepare = prepare
     return ctx
+
+
+def check_retained(row):
+    """Recover the original controllers of a closed, committed native build."""
+    require(overlay.reference.closed(row, 'built'), 'a closed native build is required for reuse')
+    ctx = context()
+    ctx.inputs = lambda revision: inputs(revision, historical_controls=True)
+    return ctx.check(row)
 
 
 if __name__ == '__main__':

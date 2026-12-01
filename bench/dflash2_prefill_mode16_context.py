@@ -321,14 +321,14 @@ def configure_tap_kv(ctx):
             and reference == basis.validation.committed(bank.RESULT, (KEY,)),
             'recover the exact closed mode-16 controls')
     ctx.KEY, ctx.ROOT = TAP_KV_KEY, bank.B / TAP_KV_KEY.replace('_', '-')
-    ctx.SCRIPTS.append(build.THIS)
+    ctx.SCRIPTS.extend((build.THIS, overlay.build.THIS))
 
     def tap_runtime():
         native = bank.previous.read(build.ROOT / 'record.json')
         require(overlay.reference.closed(native, 'built')
                 and native['two_pass_build_sha256'] == reference['build_sha256'],
                 'complete the candidate build projected from the measured context controls')
-        build.context().check(native)
+        build.check_retained(native)
         return native, overlay.reference.baseline(), bank.signature(bank.builder.compact(native))
 
     def tap_inspect(log, arm, responses, previous, pid, probe):

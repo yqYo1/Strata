@@ -12198,6 +12198,15 @@ through both trials. No new native build is required.
 The typed-tap input-reader variant remains on hold with the failed KV
 comparison. Keep that original scope in Git at `3a7c6785b`.
 
+After the exact continuation frontend merge, the input-reader preparation
+stopped at the retained build's controller check before a native launch.
+Seven worktree paths now differ from the original build receipt. Their
+original bytes still match Git at `a9011aba6`. Reconstruct the retained
+controller manifest at that revision and verify it against the committed
+build receipt, together with the projected native inputs, compiler files
+and executable hashes. Pin live test controllers to the new measurement
+revision. Keep worktree checks for new builds.
+
 Retire the closed mode-16 comparison build and raw timing captures. Git
 recovers all 1,327 source files and the original recipe. The audit matched
 1,475 compiler inputs, 139 object inputs and the final executable and
