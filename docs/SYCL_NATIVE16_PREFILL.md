@@ -11470,10 +11470,11 @@ mode-16 build, where the workspaces and their lifetimes differ.
 The first two closed three-pass processes use 267.062 and 267.158 seconds
 for the subsequent requests' median prefill time. At 253,919 tokens,
 1,000 tok/s needs 253.919 seconds, so the remaining gap at this length is
-about 13.2 seconds. They request 100,058,624,000 bytes of expert H2D uploads,
-249,611,550,720 bytes of device-to-device attention stores and
-3,520,512 K8V8 page reloads per matching request. A four-cell page occupies
-4,224 bytes across K, V and both sets of scales.
+about 13.2 seconds. Across the six requests, expert H2D requests range
+from 99,561,548,800 to 100,318,796,800 bytes with identical counts for each
+matched input. Each request also asks for 249,611,550,720 bytes of
+device-to-device attention stores and 3,520,512 K8V8 page reloads.
+A four-cell page occupies 4,224 bytes across K, V and both sets of scales.
 [First process](https://github.com/yqYo1/Strata/commit/213301d3a) ·
 [Reverse-order process](https://github.com/yqYo1/Strata/commit/970ce4275)
 
