@@ -13,10 +13,11 @@ import measurement_owner as supervision
 bank, basis, require = reference.bank, reference.basis, reference.require
 P, B = bank.P, bank.B
 RESULT = bank.RESULT.with_name('cpu-profiler-current.json')
-KEY = 'prefill_rolling_slot_build_v2'
+KEY = 'prefill_rolling_slot_build_v3'
 ROOT = B / KEY.replace('_', '-')
 TIMING_KEY = 'dflash2_prefill_two_pass_aot_speed_v1'
 METADATA_KEY = 'prefill_rolling_slot_metadata_v1'
+DATA_KEY = 'prefill_rolling_slot_data_v1'
 FIXTURE = 'tests/sycl/prefill_rolling_slot.cpp'
 RUNTIME = 'src/sycl/runtime.cpp'
 THIS = Path(__file__).resolve().relative_to(P).as_posix()
@@ -40,6 +41,10 @@ def plan(revision):
     require(binding['stage'] == 'closed' and binding['passed'] and binding['ownership_closed'] and
             binding['application_enqueues'] == 0 and binding['compute_group'] == binding['stock_group'] == 0 and
             binding['explicit_copy_group'] == 1 and not binding['fresh_faults'], 'original copy-only binding proof required')
+    data_gate = basis.validation.committed(RESULT, (DATA_KEY,))
+    require(data_gate['stage'] == 'closed' and data_gate['passed'] and data_gate['ownership_closed'] and
+            len(data_gate['results']) == 7 and all(x['passed'] and not x['fresh_faults'] for x in data_gate['results']),
+            'complete the original explicit-queue data and cancellation tests')
     source = reference.build.ROOT / 'source'
     database = reference.build.ROOT / 'build' / 'compile_commands.json'
     require(bank.sha(database) == native['configured_files'][str(database)], 'native compile database changed')
@@ -77,8 +82,9 @@ def plan(revision):
     record = dict(source_commit=revision, source_inputs=source_pins, native_source_commit=native['native_source_commit'],
                   native_build_sha256=bank.signature(bank.builder.compact(native)), external_inputs=external,
                   runtime_manifest=runtime_manifest, original_binding_sha256=bank.signature(binding),
+                  original_data_sha256=bank.signature(data_gate),
                   compiler_sha256=bank.sha(compiler), build_environment=environment, recipe=recipe, budgets=LIMITS,
-                  scope='Two fresh compilations and one link. The modified fixture uses the explicit copy-only queue in its data cases.',
+                  scope='Two fresh compilations and one link. Add post-drain device event observations to the explicit data fixture.',
                   retention='Keep through the data correctness, cancellation and device-timing decisions.')
     return record, allowed, objects
 

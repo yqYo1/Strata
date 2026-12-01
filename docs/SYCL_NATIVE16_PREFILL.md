@@ -12705,6 +12705,22 @@ copy-only list in both arms and changes only the readiness wait position.
 Keep the repaired JIT and AOT builds for their
 remaining fixture and same-build model qualification checks.
 
+The explicit copy-only data cases close at `863b4b282`. All six data cases and
+the repeated metadata check exit normally with no fresh Xe fault. The UR trace
+joins every 1.51 or 2.66 MB upload to the wrapped list. The serialized and
+lookahead cases each copy and consume three experts. Cancellation retires
+two accepted copies and leaves the output untouched. Guards, full source,
+packed payload, scratch, and repeated tail values pass.
+
+The next fixture repeats those checks, then reads completed device event times
+for both schedules and payload sizes. It verifies both dependency directions,
+checks the serialized intervals within timer resolution, and records the
+intersection with the independent consumers in the lookahead arm. SYCL uses
+a shared timebase for events on the same backend. Treat the reported
+intersection as device action timing and use separate clean wall-rate tests for
+speed and a separate measurement for physical transfer bytes. [SYCL event
+profiling semantics](https://github.khronos.org/SYCL_Reference/iface/event.html).
+
 The existing command tracer disables split placement. An unchanged-route
 model trace needs its own bounded collector check. First qualify copy and
 compute interval overlap on the fixture and collect repeated clean timings

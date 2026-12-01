@@ -16,7 +16,7 @@ P, B, RESULT, supervision = build.P, build.B, build.RESULT, build.supervision
 validation = basis.validation
 guards = bank.builder.guards
 THIS = Path(__file__).resolve().relative_to(P).as_posix()
-KEY = 'prefill_rolling_slot_data_v1'
+KEY = 'prefill_rolling_slot_data_v2'
 ROOT = B / KEY.replace('_', '-')
 BUDGET = dict(wall=45, cpu=45, rss_cap=2 << 30, text_cap=2 << 20,
               file_cap=2 << 20, total_cap=16 << 20)
@@ -33,7 +33,11 @@ SUMMARY = re.compile(r'rolling slot metadata PASS compute_group=0 compute_index=
                      r'application_enqueues=0')
 PAYLOADS = {'small': 1510400, 'large': 2662400}
 CASES = [('metadata', ['metadata']), *((f'{schedule}-{shape}', [schedule, shape])
-         for shape in PAYLOADS for schedule in ('serial', 'overlap', 'cancel'))]
+         for shape in PAYLOADS for schedule in ('serial', 'overlap', 'cancel')),
+         *((f'profile-{schedule}-{shape}', [schedule, shape, 'profile'])
+           for shape in PAYLOADS for schedule in ('serial', 'overlap'))]
+INTERVAL = re.compile(r'rolling slot interval expert=(\d+) tick_ns=(\d+) copy_ns=(\d+) '
+                      r'consumer_ns=(\d+) overlap_ns=(\d+)')
 
 
 def plan(revision):
@@ -83,8 +87,8 @@ def plan(revision):
                environment=env, boot=speed['boot'], driver=speed['driver'], probe=probe,
                cases=[dict(label=label, command=[binary['path'], *args]) for label, args in CASES],
                expected_providers=sorted(required), budgets=BUDGET,
-               scope='Metadata, then six owned data cases on the verified compute and copy-only groups. '
-                     'Verify exact bytes, two readers and guards, plus an accepted-copy cancellation.')
+               scope='Metadata, six data cases, then four device timestamp cases on the same fixed work. '
+                     'Verify the dependency edges and quantify interval overlap separately from speed.')
     return row, providers
 
 
@@ -130,17 +134,32 @@ def check_case(result, out, err, row, allowed, case):
         line = SUMMARY.fullmatch(text)
         require(line and 'urEnqueue' not in trace and line.group(1, 2) == ('0', '0'), 'metadata coverage differs')
         return dict(observed, application_enqueues=0, stock_group=0, compute_group=0)
-    _, schedule, shape = case['command']
+    _, schedule, shape, *profile = case['command']
     payload = PAYLOADS[shape]
     copies, completed = (2, 0) if schedule == 'cancel' else (3, 3)
-    require(text == (f'rolling slot safety PASS schedule={schedule} bytes={payload} copies={copies} '
-                     f'completed={completed} copy_group=1 copy_index=0'), 'packed data or guard coverage differs')
+    *intervals, summary = text.splitlines()
+    require(summary == (f'rolling slot safety PASS schedule={schedule} bytes={payload} copies={copies} '
+                        f'completed={completed} copy_group=1 copy_index=0'), 'packed data or guard coverage differs')
     copy_events = re.findall(r'^\s*<--- urEnqueueUSMMemcpy\(\.hQueue = (0x[0-9a-f]+),.*?\.size = (\d+),'
                              r'.*?\) -> UR_RESULT_SUCCESS;', trace, re.M)
     packed = [queue for queue, size in copy_events if int(size) == payload]
     require(packed == created * copies, 'expected packed upload calls on the explicit queue absent')
-    return dict(observed, schedule=schedule, payload_bytes=payload, packed_uploads=copies,
-                completed_experts=completed, source_packed_scratch_tail_and_guards_checked=True)
+    outcome = dict(observed, schedule=schedule, payload_bytes=payload, packed_uploads=copies,
+                   completed_experts=completed, source_packed_scratch_tail_and_guards_checked=True)
+    if not profile:
+        require(not intervals, 'unplanned device timestamps')
+        return outcome
+    require(len(intervals) == 2 and 'urEventGetProfilingInfo' in trace, 'device profiling receipts absent')
+    clocks = []
+    for i, line in enumerate(intervals):
+        m = INTERVAL.fullmatch(line)
+        require(m, 'unexpected device interval receipt')
+        expert, tick, copy, consumer, overlap = map(int, m.groups())
+        require(expert == i and 0 < tick <= 1000 and copy > 0 and consumer > 0 and overlap <= min(copy, consumer),
+                'device interval bounds differ')
+        require(schedule != 'serial' or overlap <= 2 * tick, 'serialized arm reports intersecting actions')
+        clocks.append(dict(expert=expert, tick_ns=tick, copy_ns=copy, consumer_ns=consumer, overlap_ns=overlap))
+    return dict(outcome, intervals=clocks, observed_overlap=any(v['overlap_ns'] > 2 * v['tick_ns'] for v in clocks))
 
 
 def run():
@@ -181,6 +200,9 @@ def run():
         row['passed'] = row['ownership_closed'] and 'error' not in row and len(row['results']) == len(CASES)
         row['complete'] = row['passed']
         row['stage'] = 'closed' if row['passed'] else 'failed'
+        if row['passed']:
+            row['positive_overlap_shapes'] = [v['payload_bytes'] for v in row['results']
+                                              if v.get('observed_overlap') and v['schedule'] == 'overlap']
         save(row)
     print(f"rolling-slot data fixture {row['stage']}", flush=True)
     return int(not row['passed'])
