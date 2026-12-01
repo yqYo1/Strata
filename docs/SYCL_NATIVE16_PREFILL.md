@@ -2613,6 +2613,19 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   the split route's requested mode to 10, isolating that selector before
   investigating the live difference.
 
+  [Mode 2](../src/prefill/moe_window.inc) retains FP16 Down results in
+  expert-major storage and combines the ten contributions in the original
+  router-slot order. The [mode 10 accumulator](../src/prefill/sycl/native16.cpp)
+  adds each completed expert job directly to a per-token FP32 accumulator
+  in ascending expert order. The wider windows also change the GEMM job
+  shapes. Both startup environments request the large GU and Down fusions.
+  The first split mode-10 pass actually fuses 5,858 jobs in each family,
+  while mode 2 uses separate projections and SwiGLU. The mode comparison
+  therefore covers the reduction order, job geometry and reachable fused
+  kernels. Attribute an individual numerical difference only after holding
+  these other conditions fixed. A live serving suffix needs its own
+  active-versus-restored comparison under the same schedule.
+
   The [cancellation plan](../bench/dflash2_prefill_sweep_stop.py)
   uses the closed live checks and same binary. Send native STOP when all
   98,304 rows of the first pass are published. Require the checked store,
