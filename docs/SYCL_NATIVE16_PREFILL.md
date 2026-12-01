@@ -11813,9 +11813,10 @@ source files, 1,475 compiler inputs, 30 link inputs and 11 executables.
 Select the existing validated mode-16 fallback for the next build. The
 completed sweep has no remaining executable consumer. The upcoming
 same-build comparison reconstructs its typed tap from `43db01c93` and
-reads the committed four-pair result. Keep both external `record.json`
-receipts for reproducibility and retire the listed artifacts under the
-shared tuning state directory.
+reads the committed four-pair result. Both external `record.json` receipts
+remain for reproducibility. Retired the listed 324,085,689 bytes under the
+shared tuning state directory after matching both inventories, checking
+live ownership and verifying the retained fallback executables.
 
 | Root and selected descendants | Inventory entries | Regular bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
