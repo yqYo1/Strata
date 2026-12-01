@@ -870841,9 +870841,9 @@
       ]
     },
     "earlier_capture_failure_sha256": "928b96eebcaeb5979bb18c77eaa3f56374d845523300dc1d75253cd16c701e0b",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "dc40d6a0e6b804e4210cbb7b18e9353a4f55e46c",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -870959,6 +870959,16 @@
         "scope": "Retain the existing one short warmup. Check its bounds and compare only the two long-request suffixes including rejected drafts."
       }
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 821,
       "sha256": "4fddc93eb0ea3a444f00d7120add699bd9e7bc1197c4f9f2939854d6f67ed4ac"
