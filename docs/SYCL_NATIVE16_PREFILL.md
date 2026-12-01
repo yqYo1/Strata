@@ -2579,7 +2579,17 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   native binary and requests, requires those windows at the exact tokens
   and positions, and checks the three anchor distributions separately.
   Each parked capture has 34,765,116 expected bytes under a 40 MiB cap.
-  Run the parked ordinary arm first to validate the corrected diagnostic.
+  The [four-condition V2 comparison](https://github.com/yqYo1/Strata/commit/89ceb3a6a)
+  closes normally without new Xe faults. Each arm reuses 253,919 tokens
+  and appends 8,209. Within each scheduler, holding the conversation active
+  or parking and restoring it gives identical prefix and suffix logit
+  rows, state digests and all five DFlash2 tap digests. Comparing the two
+  active schedulers reproduces the difference seen after RESTORE.
+  The prefix top token stays the same, with softmax total variation
+  0.000102. The suffix top tokens differ, each ranks second in the other
+  distribution, and total variation rises to 0.5763. This locates the
+  difference in the scheduler path before parking. Run the near-capacity
+  task screen and the separate clean timing comparison on this build.
 
   The [first-verifier logit comparison](../bench/dflash2_prefill_sweep_logits.py)
   uses three fresh standalone processes on that same diagnostic build and
