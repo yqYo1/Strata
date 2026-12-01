@@ -39,9 +39,7 @@ def comparable_route(route):
                                for part in route['passes']])
 
 
-def baseline(legacy):
-    row = speed.baseline(legacy)
-    timing = bank.previous.historic(TIMING, speed.KEY)
+def collector_reference(row, legacy):
     fixture = basis.validation.committed(probe.pti.RESULT, (probe.KEY,))
     historical_fixture = probe.pti.blob(bank.P, FIXTURE, str(probe.pti.RESULT.relative_to(bank.P)))
     require(fixture == json.loads(historical_fixture)[probe.KEY]
@@ -59,7 +57,13 @@ def baseline(legacy):
     collector = probe.historical_collector({'tools': original_tools})
     require(all(collector[k] == fixture[k] for k in ('tools', 'metadata_build_sha256')),
             'collector artifacts differ from the repaired fixture')
+    return dict(collector, revision=FIXTURE, sha256=bank.signature(fixture))
 
+
+def baseline(legacy, read_collector=collector_reference):
+    row = speed.baseline(legacy)
+    collector = read_collector(row, legacy)
+    timing = bank.previous.historic(TIMING, speed.KEY)
     require(timing == basis.validation.committed(bank.RESULT, (speed.KEY,))
             and legacy.closed(timing) and timing['decision']['prefill_screen_passed']
             and all(timing[k] == row[k] for k in ('binary', 'native_build_sha256', 'runtime_manifest', 'request_hashes')),
@@ -71,7 +75,7 @@ def baseline(legacy):
             'borrowed route or regular warmup reference differs')
     return dict(row, request_hashes={str(legacy.READ): list(legacy.WIRES[:RUNS])},
                 frozen_work=work, frozen_warmup=left['warmup_history'],
-                collector_proof=dict(**collector, revision=FIXTURE, sha256=bank.signature(fixture)),
+                collector_proof=collector,
                 timing_proof=dict(revision=TIMING, sha256=bank.signature(timing)))
 
 
@@ -86,6 +90,10 @@ def request_route(legacy, text, plan):
 def describe(text, pid, begin, end, spans, bounds):
     return descriptors.describe(text, pid, begin, end, spans, bounds,
                                 require_first=False, report_qsa_prefix=True)
+
+
+def observation(root, pid, samples, clocks):
+    return model.observation(root, pid, samples, clocks, detail=describe, runs=RUNS)
 
 
 def decision(processes):
@@ -104,15 +112,18 @@ def decision(processes):
                     result['warm_observer_gate'] and first_gate and qsa > 0 and qsa / 1e6 >= max(gap)))
 
 
-def experiment():
-    ctx = speed.experiment(sys.modules[__name__])
-    ctx.budgets, ctx.native_profile = model.BUDGET, model.native_profile
+def experiment(variant=None):
+    variant = variant or sys.modules[__name__]
+    ctx = speed.experiment(variant)
+    ctx.budgets = getattr(variant, 'BUDGET', model.BUDGET)
+    ctx.native_profile = model.native_profile
     ctx.pins = speed.sweep.sweep.adapters.pin_reader(ctx.pins, (
         probe.THIS, probe.original.THIS, model.THIS, descriptors.THIS,
         'bench/dflash2_qsa_prefix_aot_fixture.py', 'tools/sycl/build_module_metadata_collector.py',
         'tools/sycl/current_pti_admission.py', 'tools/sycl/module_timeline.py',
         'tools/sycl/module_metadata.py', 'tools/sycl/request_profile_reader.py',
-        'tools/sycl/qsa16_stream_bench.py', 'tools/sycl/profile_split.py'))
+        'tools/sycl/qsa16_stream_bench.py', 'tools/sycl/profile_split.py', THIS,
+        *getattr(variant, 'EXTRA_SOURCES', ())))
     original_command, original_save = ctx.command, ctx.save
     clocks = []
 
@@ -133,14 +144,16 @@ def experiment():
         require(os.readlink(f'/proc/{pid}/ns/time') == os.readlink('/proc/self/ns/time'),
                 'native and controller time namespaces differ')
         clocks.append(model.profile.clock_pair())
+        outcome['module_clock_samples'] = clocks.copy()
         if stage == 'begin' and request == 0:
             require(outcome['warmup_history'] == row['frozen_warmup'],
                     'actual four warmups differ from the closed speed comparison')
 
-    def observe_lifetime(_outcome, stage, _raw):
+    def observe_lifetime(outcome, stage, _raw):
         if stage == 'begin':
             clocks.clear()
         clocks.append(model.profile.clock_pair())
+        outcome['module_clock_samples'] = clocks.copy()
 
     def after_execution(outcome, row, plan):
         require(outcome['request_bodies_checked_before_submit'] == RUNS
@@ -154,15 +167,14 @@ def experiment():
         require(len(clocks) == 2 + 2 * RUNS and len(samples) == RUNS, 'missing request boundary clocks')
         outcome.update(arm=plan['arm'], module_clock_samples=clocks.copy())
         if plan['arm'] == 'host-trace':
-            outcome['module_timeline'] = model.observation(root, outcome['native_identity']['pid'], samples,
-                                                           clocks, detail=describe, runs=RUNS)
+            outcome['module_timeline'] = variant.observation(root, outcome['native_identity']['pid'], samples, clocks)
         else:
             outcome['client_clock_windows'] = [model.profile_window(s['client_interval'], clocks) for s in samples]
 
     ctx.command, ctx.save = command, save
     ctx.observe_gate, ctx.observe_lifetime, ctx.after_execution = observe_gate, observe_lifetime, after_execution
     ctx.check_native_environment = model.native_environment
-    require(shutil.disk_usage(ROOT.parent).free >= len(ORDER) * model.BUDGET['total_cap'],
+    require(shutil.disk_usage(ctx.ROOT.parent).free >= len(ctx.ORDER) * ctx.budgets['total_cap'],
             'insufficient free space for the bounded host trace bracket')
     return ctx
 
