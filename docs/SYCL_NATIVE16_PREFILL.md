@@ -12350,6 +12350,16 @@ requests. Combine those boundaries with the existing head-detach and
 admission receipts on the two warmup histories. Attribute any remainder
 before changing allocation lifetimes. [Scratch relayout source](../src/prefill/prefill.cpp#L1757)
 
+First reproduce the 632,532,992-byte free-memory difference without a long
+request. Use matched independent processes on the same native image in
+chat-only / standard / standard / chat-only order. Freeze the original warmup
+requests and require their actual routes and counts. Take read-only device
+memory snapshots at the same settled points after startup and after warmup.
+Qualify the observer separately and preserve the pinned inference runtime.
+A persistent gap localizes the divergence to the warmup interval. Convergence
+prioritizes the draft reset, head detach and admission boundaries for the
+next instrumented comparison. The snapshots describe device-wide free memory.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593

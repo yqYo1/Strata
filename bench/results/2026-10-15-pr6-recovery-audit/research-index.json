@@ -43603,6 +43603,26 @@
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-two-pass-vram-owners-20261201/report.md",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-two-pass-vram-owners-20261201-control/native-review-digest.md"
   },
+  "mode16-warmup-memory-observation-20261201": {
+    "finding": "Two counted 249,857-token trials on the same binary differ by 632,532,992 reported free bytes at first admission. They detach the same 521,472,000-byte target-head extent.",
+    "correction": "The delta describes device-wide free-memory snapshots. Establish a repeatable difference at a matched boundary before assigning bytes to an allocation owner.",
+    "consumer": "Qualify a read-only memory observer. Repeat the pinned chat-only and standard warmups in opposite process orders and sample settled startup and post-warmup without issuing the long request. Use convergence to prioritize the reset, detach and admission boundaries for the next observation.",
+    "classification": "decision_support",
+    "dispatch": "ctx_d8eea2298958",
+    "report_bytes": 11117,
+    "report_sha256": "e28a364380dfa7be5c3729acbe921f6af6c182f54603d49352d84741d6df19d2",
+    "review_sha256": "37b4ad89f90780f599c64bee6c430f90de85ff23a877bcc8ac0182d03931de6d",
+    "schedulable_now": false,
+    "stage": "reviewed",
+    "source_revision": "34defeb01e5f49884f7710ffbc083da59d8d377d",
+    "native_source_commit": "c6630acac34028c4ad3456a58881f055c157794f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "terminal_disposition": "The first dispatch stopped at IPC preflight. The supervised replacement delivered the report and its owned terminal closed after settlement. The first native review hit the file-size limit and the bounded-stream retry completed.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/mode16-warmup-memory-observation-20261201-v2/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/mode16-warmup-memory-observation-20261201-v2-control/native-review-retry/review-digest.json"
+  },
   "prefill-tapped-kv-stage-lifetime-20261201": {
     "finding": "The typed DFlash2 callback reads the residual on the existing queue and writes its own tap buffer without a K8V8 stage view. Layers 15 and 35 are a distinct route from aligned reuse on the nine untapped layers.",
     "correction": "The observed page counters represent requested reloads. The projected 7.42 GB reduction and bulk-copy conversion do not measure physical traffic or exposed latency.",
