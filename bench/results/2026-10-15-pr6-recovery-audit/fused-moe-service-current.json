@@ -859815,11 +859815,77 @@
       },
       "scope": "After exactly one fully published sweep, STOP, require checked refill and fresh recovery from the same token prefix. A later header proves that a second sweep started."
     },
-    "stage": "prepared",
+    "stage": "closed",
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
-    "speed_eligible": false
+    "complete": true,
+    "passed": true,
+    "speed_eligible": false,
+    "outcome": {
+      "complete": true,
+      "host_probe_accepted": true,
+      "cancel": {
+        "prompt": 253919,
+        "read": 98304,
+        "reused": 0,
+        "generated": 0,
+        "publications": 12,
+        "finish": "cancel"
+      },
+      "retry": {
+        "prompt": 32769,
+        "read": 32769,
+        "reused": 0,
+        "generated": 1,
+        "output_hash": "da8c326d8b17883e05109f856f3fd093a3a9fde6473d42082d1f2c58be30e909"
+      },
+      "native_exit_code": 0,
+      "trace": {
+        "validation": {
+          "pid": 1140211,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "starts": 1,
+        "between_passes": true,
+        "completed_layers": 48,
+        "store": {
+          "pieces": 576,
+          "direct": 0,
+          "copy_bytes": 96636764160,
+          "gpu_rows": 98304,
+          "host_rows": 0,
+          "window_mode": 10,
+          "maximum_rows": 98304
+        },
+        "kv": {
+          "reloaded_pages": 405504,
+          "reused_pages": 1216512,
+          "mirror_D2H_calls": 576,
+          "mirror_D2H_bytes": 1245708288
+        },
+        "lent_slots_refilled": 1124,
+        "retry_state_match": true
+      },
+      "ownership_closed": true,
+      "fresh_faults": [],
+      "boot_unchanged": true,
+      "driver_after": {
+        "pci": "/sys/bus/pci/devices/0000:05:00.0",
+        "driver": "xe",
+        "vendor": "0x8086",
+        "device": "0xe20c",
+        "kernel": "7.0.0-38-generic",
+        "devcoredump": false
+      },
+      "passed": true
+    }
   }
 }
