@@ -4,6 +4,7 @@ from bisect import bisect_right
 import fcntl
 import json
 from pathlib import Path
+import re
 import sys
 
 sys.dont_write_bytecode = True
@@ -11,7 +12,7 @@ import dflash2_prefill_rolling_census_build as build
 import dflash2_prefill_two_pass_aot_speed as timing
 
 bank, basis, require = build.bank, build.basis, build.require
-KEY = 'dflash2_prefill_rolling_census_model_v1'
+KEY = 'dflash2_prefill_rolling_census_model_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 MANIFEST = 'tests/data/native_experts/iq3_s.txt'
@@ -20,6 +21,7 @@ PREFIX = 'strata MoE rolling census: '
 BIN_STARTS = (2334, 4096, 6000, 6640, 8192)
 CAPACITY = 85196800
 PLAN = dict(timing.PLAN, order=list(ORDER),
+    prior_attempt='6505e0c51',
     scope='Use the repaired JIT image with only the compiled host observer. Replay the four ordinary '
           'warmups and the two exact 253,919-token requests. Preserve borrow, direct Attention output, '
           'stock demand uploads, DFlash2 handoff and the safety envelope. Keep first and warm scopes.',
@@ -57,8 +59,9 @@ def layer_census(row, layer, expected, model):
               'slots', 'permanent_uploads', 'rotating_uploads', 'cache_hits', 'no_predecessor',
               'other_predecessor')
     require(all(type(row.get(k)) is int and row[k] >= 0 for k in fields), 'bad rolling census fields')
+    # The resident MoE window starts at zero within each physical pass.
     require((row['version'], row['layer'], row['first_row'], row['rows']) ==
-            (1, layer, expected['start'], expected['rows']) and row['final_drain'] == 'checked',
+            (1, layer, 0, expected['rows']) and row['final_drain'] == 'checked',
             'missing, reordered or undrained rolling census layer')
     gu, down, payload = model[layer]
     require((row['gu_type'], row['down_type'], row['blob_bytes']) == (gu, down, payload)
@@ -85,15 +88,20 @@ def census(text, passes):
         require(layer not in model and payload > 0, 'invalid expert manifest')
         model[layer] = (gu, down, payload)
     require(set(model) == set(range(48)), 'expert manifest must cover the 48 physical layers')
-    rows = [json.loads(line[len(PREFIX):]) for line in text.splitlines() if line.startswith(PREFIX)]
-    require(len(rows) == 48 * len(passes) == 96, 'need one census per physical layer and pass')
+    # Use the same physical pass boundaries as the absolute route validator.
+    prefix, *frames = re.split(r'(?m)(?=^strata MoE split admission:)', text)
+    require(len(frames) == len(passes) == 2
+            and not any(line.startswith(PREFIX) for line in prefix.splitlines()),
+            'need both physical census passes with no records outside them')
     result = []
-    for i, expected in enumerate(passes):
+    for frame, expected in zip(frames, passes, strict=True):
+        rows = [json.loads(line[len(PREFIX):]) for line in frame.splitlines() if line.startswith(PREFIX)]
+        require(len(rows) == 48, 'need one census per physical layer')
         groups = {}
         totals = dict(permanent=0, rotating=0, no_predecessor=0, other_predecessor=0)
         byte_count = 0
         exact = 0
-        for layer, row in enumerate(rows[i*48:(i+1)*48]):
+        for layer, row in enumerate(rows):
             fmt, hist = layer_census(row, layer, expected, model)
             bins = groups.setdefault(fmt, [0] * len(BIN_STARTS))
             for width, n in hist:
