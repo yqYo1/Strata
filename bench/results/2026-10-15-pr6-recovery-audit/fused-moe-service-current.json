@@ -882686,5 +882686,417 @@
       },
       "passed": true
     }
+  },
+  "dflash2_prefill_warmup_footprint_v1": {
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "configuration": {
+      "exe": "/home/yayoi/orca/workspaces/Strata/sycl/tools/sycl/engine_once.py",
+      "args": [
+        "--pack",
+        "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+        "--native",
+        "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "--max-context",
+        "262144",
+        "--kv",
+        "int8",
+        "--kv-resident",
+        "20480",
+        "--expert-cache",
+        "1256",
+        "--expert-profile",
+        "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
+        "--expert-cache-per-layer",
+        "--pool-workers",
+        "5",
+        "--pcie-frac",
+        "0",
+        "--adapt-swaps",
+        "0",
+        "--conversation-cache-mib",
+        "0",
+        "--prompt-cache",
+        "0",
+        "--turn-token",
+        "-1",
+        "--suffix-draft",
+        "0",
+        "--greedy",
+        "--no-spec-split",
+        "--short-read",
+        "128",
+        "--spec",
+        "4",
+        "--prefill",
+        "8192",
+        "--vram-reserve-mib",
+        "1500",
+        "--no-coupled-draft",
+        "--no-token-graph",
+        "--prefill-strategy",
+        "throughput",
+        "--mtp",
+        "/home/yayoi/.local/share/strata-sycl/mtp/rt"
+      ],
+      "cwd": "/home/yayoi/orca/workspaces/Strata/sycl",
+      "tokenizer": "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/tokenizer",
+      "model_name": "qwen3.8-flash-next-iq3_s-primary",
+      "aliases": [
+        "strata"
+      ],
+      "host": "127.0.0.1",
+      "log": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-iq3-model-entry-arm1-v1/engine.stderr",
+      "engine_silence_s": 480,
+      "parallel": 1,
+      "open_browser": false,
+      "env": {},
+      "family": "qwen",
+      "backend": "sycl"
+    },
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "template": {
+      "path": "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/tokenizer/chat_template.jinja",
+      "sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+    },
+    "ordinary_control": {
+      "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-ordinary-bank-comparison-v1/1",
+      "environment_sha256": "5990eab9654303568db3c00994aafcc93671f5e549f6420fdaa10aae86d3999b"
+    },
+    "dflash2_assets": {
+      "/home/yayoi/.local/share/strata-sycl/dflash2/qwen3.8-flash-next-dflash2.q4_0.pack": "cda40d62d0eb8f37ed6e272142641a1d2f0de4a32f9e14d0416e7a71534849f1",
+      "/home/yayoi/.local/share/strata-sycl/mtp/rt/draft_vocab.bin": "b1e1d3a7a9e4bf862dcd5923ce661fb59bbd07907e594df5cf86a62ac235cb91"
+    },
+    "validated_dflash2_args": [
+      "--pack",
+      "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+      "--native",
+      "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+      "--max-context",
+      "262144",
+      "--kv",
+      "int8",
+      "--kv-resident",
+      "20480",
+      "--expert-cache",
+      "1256",
+      "--expert-profile",
+      "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
+      "--expert-cache-per-layer",
+      "--pool-workers",
+      "5",
+      "--pcie-frac",
+      "0",
+      "--adapt-swaps",
+      "0",
+      "--conversation-cache-mib",
+      "0",
+      "--turn-token",
+      "-1",
+      "--suffix-draft",
+      "0",
+      "--greedy",
+      "--no-spec-split",
+      "--short-read",
+      "128",
+      "--prefill",
+      "8192",
+      "--vram-reserve-mib",
+      "1500",
+      "--no-coupled-draft",
+      "--no-token-graph",
+      "--prefill-strategy",
+      "throughput",
+      "--spec",
+      "4",
+      "--prompt-cache",
+      "1",
+      "--prompt-cache-every",
+      "0",
+      "--draft",
+      "dflash2",
+      "--draft-model",
+      "/home/yayoi/.local/share/strata-sycl/dflash2/qwen3.8-flash-next-dflash2.q4_0.pack",
+      "--draft-fallback",
+      "none",
+      "--mtp-draft-vocab",
+      "/home/yayoi/.local/share/strata-sycl/mtp/rt/draft_vocab.bin",
+      "--draft-conf",
+      "0.6"
+    ],
+    "python_contract": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/benchmark-python-admission-v4/runtime.json",
+      "sha256": "2b28b86120ea7dd67ba53eb876592f77c76badab54cb9f03ebe4788f9d873e13",
+      "files": 3597,
+      "bytes": 270975442
+    },
+    "python_selected": {
+      "workspace_venv": false,
+      "path": "/home/yayoi/.local/share/strata-sycl/venv/bin/python3",
+      "file": {
+        "realpath": "/usr/bin/python3.12",
+        "dev": 29,
+        "ino": 774532,
+        "bytes": 8020928,
+        "mtime_ns": 1788171506000000000,
+        "ctime_ns": 1790581701420197973,
+        "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+      }
+    },
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-native-v1/build/strata",
+      "sha256": "c1b7f23878a774b41b0d6cccb13ab5bf86eefe9c2d5175bff92c87d9dfda531c",
+      "bytes": 26700920
+    },
+    "native_source_commit": "ea44c3e0cee0cbd58a307517c7caf5ea796bfbb6",
+    "native_build_sha256": "bd2bfc173e3b6c3e32d391478d0531b342d5a630c0a125d7cd3064b29b69b099",
+    "warmup_result_sha256": "9f22d4a5003254590b835775895abbbf052a018475ac037eb0c010a770c16c8c",
+    "fixture_result_sha256": "028166ce7e0f87e9120a5e3db4b83e9ac6b7a3ccd415f3015e7d599e562c4f84",
+    "stage": "prepared",
+    "source_commit": "9df1965ffd1e17c3928ff53b4a4319aeba933726",
+    "host_passed": false,
+    "ownership_closed": true,
+    "active": false,
+    "passed": false,
+    "complete": false,
+    "plans": [
+      {
+        "index": 0,
+        "arm": "plain",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/0",
+        "port": 54653,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-native-v1/build/strata",
+          "sha256": "c1b7f23878a774b41b0d6cccb13ab5bf86eefe9c2d5175bff92c87d9dfda531c",
+          "bytes": 26700920
+        },
+        "command": [
+          "/bin/sh",
+          "/home/yayoi/orca/workspaces/Strata/sycl/bench.sh",
+          "--config",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/0/config.json",
+          "--port",
+          "54653",
+          "--long-generation-only",
+          "--warmup-only",
+          "--long-generation-input-case",
+          "split-v1-96k",
+          "--think",
+          "--runs",
+          "1",
+          "--workload-id",
+          "dflash2_prefill_mode16_continuation_v1",
+          "--profile-startup-gate",
+          "--profile-request-gates",
+          "--ready-timeout",
+          "600",
+          "--out",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/0/bench"
+        ],
+        "generated": {
+          "config.json": "f487c67ac3d62da3a7194ac02fe94bf0e85361e85a4a79e85f73f61d21b445a0",
+          "plan.json": "7833770ac7274e2f3b71da3505a97742e770e4f1d1bb1d33600ec372d5f37864"
+        },
+        "environment_sha256": "37bc86c984ec3ffc7aecff260289896c06f6e94124fe57115bff398f0fa5abdb"
+      },
+      {
+        "index": 1,
+        "arm": "observed",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/1",
+        "port": 42611,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-native-v1/build/strata",
+          "sha256": "c1b7f23878a774b41b0d6cccb13ab5bf86eefe9c2d5175bff92c87d9dfda531c",
+          "bytes": 26700920
+        },
+        "command": [
+          "/bin/sh",
+          "/home/yayoi/orca/workspaces/Strata/sycl/bench.sh",
+          "--config",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/1/config.json",
+          "--port",
+          "42611",
+          "--long-generation-only",
+          "--warmup-only",
+          "--long-generation-input-case",
+          "split-v1-96k",
+          "--think",
+          "--runs",
+          "1",
+          "--workload-id",
+          "dflash2_prefill_mode16_continuation_v1",
+          "--profile-startup-gate",
+          "--profile-request-gates",
+          "--ready-timeout",
+          "600",
+          "--out",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/1/bench"
+        ],
+        "generated": {
+          "config.json": "011d149d9f12e65faeb61c6729303222a2cdee073856806cbebd3b327e73bcb9",
+          "plan.json": "7833770ac7274e2f3b71da3505a97742e770e4f1d1bb1d33600ec372d5f37864"
+        },
+        "environment_sha256": "12d0e604285a79a899d2394cada9ad1091e480b3a4ad30a7465df5aa254fee19"
+      },
+      {
+        "index": 2,
+        "arm": "observed",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/2",
+        "port": 48555,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-native-v1/build/strata",
+          "sha256": "c1b7f23878a774b41b0d6cccb13ab5bf86eefe9c2d5175bff92c87d9dfda531c",
+          "bytes": 26700920
+        },
+        "command": [
+          "/bin/sh",
+          "/home/yayoi/orca/workspaces/Strata/sycl/bench.sh",
+          "--config",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/2/config.json",
+          "--port",
+          "48555",
+          "--long-generation-only",
+          "--warmup-only",
+          "--long-generation-input-case",
+          "split-v1-96k",
+          "--think",
+          "--runs",
+          "1",
+          "--workload-id",
+          "dflash2_prefill_mode16_continuation_v1",
+          "--profile-startup-gate",
+          "--profile-request-gates",
+          "--ready-timeout",
+          "600",
+          "--out",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/2/bench"
+        ],
+        "generated": {
+          "config.json": "ae06085ba1a8ba81b7ceed7d483608e319557a5926339f64c738760ae0a81146",
+          "plan.json": "7833770ac7274e2f3b71da3505a97742e770e4f1d1bb1d33600ec372d5f37864"
+        },
+        "environment_sha256": "d40bbcffdb3afce3fb66c2e71f36f66c2a3ea6337233c6949c341112bf60794f"
+      },
+      {
+        "index": 3,
+        "arm": "plain",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/3",
+        "port": 46509,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-native-v1/build/strata",
+          "sha256": "c1b7f23878a774b41b0d6cccb13ab5bf86eefe9c2d5175bff92c87d9dfda531c",
+          "bytes": 26700920
+        },
+        "command": [
+          "/bin/sh",
+          "/home/yayoi/orca/workspaces/Strata/sycl/bench.sh",
+          "--config",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/3/config.json",
+          "--port",
+          "46509",
+          "--long-generation-only",
+          "--warmup-only",
+          "--long-generation-input-case",
+          "split-v1-96k",
+          "--think",
+          "--runs",
+          "1",
+          "--workload-id",
+          "dflash2_prefill_mode16_continuation_v1",
+          "--profile-startup-gate",
+          "--profile-request-gates",
+          "--ready-timeout",
+          "600",
+          "--out",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-warmup-footprint-v1/3/bench"
+        ],
+        "generated": {
+          "config.json": "a8bf43dcf6ebfd28c7c673b89cff51dbc64b273f4c0595c31d304ed0056ee5fb",
+          "plan.json": "7833770ac7274e2f3b71da3505a97742e770e4f1d1bb1d33600ec372d5f37864"
+        },
+        "environment_sha256": "fb948a9dac6cdcda8a3e061564a565b83f98e1128a657bf595505a9267b0120b"
+      }
+    ],
+    "processes": [],
+    "budgets": {
+      "wall": 900,
+      "cpu": 1200,
+      "rss_cap": 111669149696,
+      "text_cap": 8388608,
+      "file_cap": 25165824,
+      "total_cap": 83886080
+    },
+    "plan": {
+      "order": [
+        "plain",
+        "observed",
+        "observed",
+        "plain"
+      ],
+      "histories": {
+        "standard": "split-v1-96k"
+      },
+      "requests": [
+        [
+          "warm-up/chat",
+          null,
+          74,
+          24,
+          "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03"
+        ],
+        [
+          "calibration",
+          200,
+          261,
+          1,
+          "77ffa70f0e2dfa558e0c0c30c54b547ba623c6c59bfffc30f031eb818ea0e6bf"
+        ],
+        [
+          "calibration",
+          800,
+          907,
+          1,
+          "9878d4c74c538497155c0c641f0f8fe2547e5ad684fe6d9087c7b8203ddea0fd"
+        ],
+        [
+          "warm-up/prompt",
+          null,
+          1068,
+          8,
+          "5b84cc3b4b6865e9c09a231e6cbe55437847a2c1b684934ece0cf0a3c66c70c7"
+        ]
+      ],
+      "scope": "Four fresh standard warmups on one coherent build, with only the ledger observer toggled before exec. Record per-client Xe residency after requests and the in-process requested bytes before reset, after reset, after activation and after checked decode.",
+      "stop": "Stop on the first body, route, owner, provider, device, validation or fault mismatch.",
+      "comparison": "Require exact previous warmup work and opposite process order. Use 32 MiB as the maximum permitted divergence from the original resident growth on each request and between matched arms. Preserve all samples if that reproduction screen fails. Logical requested bytes and Xe resident bytes have different accounting scopes.",
+      "limits": "No clean speed claim, long-prompt admission or allocation-owner change in this campaign."
+    },
+    "source_inputs": {
+      "files": 851,
+      "sha256": "fa3b3d1de76f71538848640cd74d82b4dd7e51fdc7f117312b0647a96ae3f5e4"
+    },
+    "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
+    "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
   }
 }
