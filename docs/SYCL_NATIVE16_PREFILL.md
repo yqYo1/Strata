@@ -2600,6 +2600,19 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Use this evidence to choose the next numerical check. Task quality,
   serving continuity and throughput have separate gates.
 
+  The [first two native arms](https://github.com/yqYo1/Strata/commit/a05169b13)
+  fill the final slot normally without new Xe faults. Both use effective
+  mode 2. The ordinary route keeps 122,880 residual rows in VRAM and
+  spills 139,263. The three split passes keep all their residual rows
+  on device. Their five tap digests and the complete 248,320-element
+  final-slot logit row match the ordinary route byte for byte. The traced
+  prefill clocks are 476.047 s ordinary and 399.325 s split. This holds
+  the arithmetic mode fixed and tests the standalone schedule change
+  at one input. The split requests a different number of KV reloads.
+  Neither clock is a clean serving measurement. The third arm changes
+  the split route's requested mode to 10, isolating that selector before
+  investigating the live difference.
+
   The [cancellation plan](../bench/dflash2_prefill_sweep_stop.py)
   uses the closed live checks and same binary. Send native STOP when all
   98,304 rows of the first pass are published. Require the checked store,
