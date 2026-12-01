@@ -12191,6 +12191,10 @@ and the same executable. Require matching expert, KV and decode work.
 Check 239,211,069,440 requested input-copy bytes in the control and zero
 in the candidate. Require lower subsequent-request median time in both
 pairs. Record first-use, TTFT and the 1,000 tok/s question separately.
+The existing two-pass direct reference at `02e8da4fc` takes 256.70895 seconds
+for a subsequent 253,919-token request. The 1,000 tok/s target at that length
+requires 253.919 seconds, leaving 2.78995 seconds to remove. Use the matched
+timing pairs to determine how much of that gap the input reader closes.
 Run the continuation and input-reader trials serially after the earlier
 KV comparison. These controllers need the current native build and
 its compact context receipt, so retain that generation and receipt
