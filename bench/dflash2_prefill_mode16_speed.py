@@ -172,7 +172,8 @@ def experiment():
     def run(index):
         runner = basis.core.source.device.load_module('mode16_prefill_timing', basis.comparison.__file__)
         row = bank.previous.read(ROOT / 'record.json')
-        root = Path(row['plans'][index]['root'])
+        plan = row['plans'][index]
+        root = Path(plan['root'])
         native_log = root / 'engine.stderr'
         request_start = None
         models = runner.shared.models
