@@ -805,10 +805,25 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
     }
     if (timing) {
         const auto fields = "\"mode\":\"replay\",\"threads\":" + std::to_string(threads) + schedule_field;
-        const auto full_fields = schedule.empty() ? fields : fields + ",\"gu\":0,\"width\":0";
+        const auto full_fields = schedule.empty() && !smt ? fields : fields + ",\"gu\":0,\"width\":0";
         if (!handoff)
             measure([&] { for (auto& batch : batches) batch.run(pool, by_expert); },
                     visits, jobs, full_fields, &pool, true);
+        if (smt) {
+            for (const auto& layer : layers) {
+                std::vector<ReplayBatch*> selected;
+                uint64_t format_jobs = 0;
+                for (auto& batch : batches) {
+                    if (batch.format != &layer.format) continue;
+                    selected.push_back(&batch);
+                    format_jobs += batch.jobs.size();
+                }
+                require(selected.size() == 4, "expected four captured batches per Gate/Up format");
+                const auto format_fields = fields + ",\"gu\":" + std::to_string(layer.format.gu_type) + ",\"width\":0";
+                measure([&] { for (auto* batch : selected) batch->run(pool, false); },
+                        format_jobs * layer.format.bytes, format_jobs, format_fields, &pool, true);
+            }
+        }
         if (!schedule.empty()) {
             for (int gu : {18, 21}) for (int width : {2, 4}) {
                 if (handoff && width != 4) continue;

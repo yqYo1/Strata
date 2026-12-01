@@ -2000,8 +2000,12 @@ and IQ2_S Gate/Up and IQ4_NL Down. The first two formats' eight batches
 have the original selection hash. The four added IQ2_S batches bring the
 total to 300 expert jobs, including 266 for one token. This covers the
 three largest measured single-token Gate/Up bins. Keep the decode pair
-settings and verify affinity and exact outputs. Compare whole-pass,
-Gate/Up and Down clocks in three independently ordered blocks. A repeated
+settings and verify affinity and exact outputs. Each process times the
+complete mixed-format replay first, then the four batches of each format
+in separate cells. Record five whole-pass, Gate/Up and Down samples per
+cell in three independently ordered process blocks. The mixed-format pass
+still determines whether a worker count advances. The separate cells
+identify a format whose response differs from the aggregate. A repeated
 whole-pass gain warrants a separate serving comparison with the GPU and
 prefill active.
 [Replay controller](../bench/sycl/cpu_roofline/fixed_replay.py).

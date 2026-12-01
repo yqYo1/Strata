@@ -91,16 +91,18 @@ SMT_MODE = False
 SMT_COUNTS = (5, 7, 10)
 SMT_BLOCKS = (SMT_COUNTS, (7, 10, 5), (10, 5, 7))
 SMT_FORMATS = ((18, 20), (21, 20), (22, 20))
+SMT_BUDGETS = dict(run_wall=70, run_cpu=660)
 SMT_SELECTED = '85c063ab6c1fdb2c10f9c18592aed9de6908cee053fd419d03d003ac3ba5dfc7'
 SMT_PROTOCOL = (
     'Compare five physical-core workers with seven or ten workers pinned to those same five cores. '
     'Keep caller participation on its own core and reserve its sibling from the pool. Use the same four windows '
     'and the three measured Gate/Up formats with IQ4_NL Down, seeded activations, packed weights and decode '
     'IQ2/IQ3 pair selectors in every arm. '
-    'Require exact outputs, guards, all CPU affinity masks and fixed work. Score five batches '
-    'per process and three balanced-order process blocks. Compare whole-pass and Gate/Up times '
-    'and retain Down time as context. Advance a worker count only when whole-pass time improves '
-    'in all three blocks. This is a CPU replay without concurrent GPU work.'
+    'Require exact outputs, guards, all CPU affinity masks and fixed work. In each process measure '
+    'the original mixed-format pass first, then the four batches per Gate/Up format separately. '
+    'Score five samples per cell in each process across three balanced blocks. Preserve total, Gate/Up and Down '
+    'clocks for each cell. Advance a worker count only when mixed-format whole-pass time improves '
+    'in all three blocks. Per-format timings diagnose the result. This is a CPU replay without concurrent GPU work.'
 )
 SCHEDULE_ARMS = ('split', 'by-expert')
 SCHEDULE_SHAPES = ((0, 0), (18, 2), (18, 4), (21, 2), (21, 4))
@@ -483,6 +485,9 @@ def prepare():
     if SCHEDULE_MODE:
         row['configure'].append('-DSTRATA_CPU_EXPERT_SCHEDULE_TEST=ON')
         row['schedule_shapes'] = [list(shape) for shape in scheduling_shapes(fixture)]
+    if SMT_MODE:
+        row['budgets'].update(SMT_BUDGETS)
+        row['smt_shapes'] = [list(shape) for shape in smt_shapes(fixture)]
     save(row)
     print('Prepared fixed CPU replay; commit the plan before compiling.', flush=True)
 
@@ -510,8 +515,10 @@ def load():
              and row['observer_environment'] == dict(row['environment'], STRATA_CPU_SERVICE='1'),
              'separate clean and observed worker envelopes required')
     if SMT_MODE:
-        need(all(row['environment'][key] == value for key, value in CONTENTION_ENV.items()),
-             'fixed decode arithmetic and clean clocks required for the SMT comparison')
+        need(all(row['environment'][key] == value for key, value in CONTENTION_ENV.items())
+             and row['smt_shapes'] == [list(shape) for shape in smt_shapes(row['fixture'])]
+             and all(row['budgets'][k] == v for k, v in SMT_BUDGETS.items()),
+             'fixed decode arithmetic, timing shapes and budgets required for the SMT comparison')
     if CONTENTION_MODE:
         overlay = ROOT / 'native-overlay'
         projected, excluded = contention_projection(row['contention_reference']['pool_source'], row['source_commit'])
@@ -591,6 +598,20 @@ def scheduling_shapes(fixture):
     return [(0, 0, fixture['logical_bytes'], fixture['jobs']), *shapes]
 
 
+def smt_shapes(fixture):
+    blocks = json.loads(fixture['blocks'])
+    shapes = []
+    for gu, down in SMT_FORMATS:
+        matching = [batch for batch in blocks if tuple(batch['fmt'][:2]) == (gu, down)]
+        need(len(matching) == 4, 'four captured batches required per SMT format')
+        jobs = sum(len(batch['jobs']) for batch in matching)
+        byte_count = sum(batch['fmt'][2] * len(batch['jobs']) for batch in matching)
+        shapes.append((gu, 0, byte_count, jobs))
+    need(sum(shape[2] for shape in shapes) == fixture['logical_bytes']
+         and sum(shape[3] for shape in shapes) == fixture['jobs'], 'SMT format work does not cover the fixture')
+    return [(0, 0, fixture['logical_bytes'], fixture['jobs']), *shapes]
+
+
 def summaries(row, text, mode, cores, timed):
     rows = [json.loads(line) for line in text.splitlines()]
     by_kind = {kind: [v for v in rows if v['kind'] == kind]
@@ -655,7 +676,11 @@ def summaries(row, text, mode, cores, timed):
         byte_count, visits, label = fixture['logical_bytes'], fixture['jobs'], 'replay'
     else:
         byte_count, visits, label = fixture['unique_bytes'], 1, 'scan'
-    cases = row['schedule_shapes'] if schedule else [(0, 0, byte_count, visits)]
+    cases = [(0, 0, byte_count, visits)]
+    if schedule:
+        cases = row['schedule_shapes']
+    if SMT_MODE:
+        cases = row['smt_shapes']
     need(len(timings) == len(cases) and len(samples) == 5 * len(cases), 'scored replay sample count')
     cells = []
     for i, (gu, width, byte_count, visits) in enumerate(cases):
@@ -663,9 +688,9 @@ def summaries(row, text, mode, cores, timed):
         cell_samples = samples[5*i:5*(i+1)]
         need(0 < timer['query_s'] * (6 if early else 1) < timer['fastest_pass_s'] * .001,
              'timer overhead admission')
-        if schedule:
-            need(all((v.get('gu'), v.get('width'), v.get('mode'), v.get('threads')) == (gu, width, label, cores)
-                     for v in (timer, *cell_samples)), 'wrong measured scheduling shape')
+        if schedule or SMT_MODE:
+            need(all((v.get('gu'), v.get('width'), v.get('mode'), v.get('threads')) == (gu, width, label, threads)
+                     for v in (timer, *cell_samples)), 'wrong measured replay shape')
         if label == 'locality':
             need(timer['mode'] == label and all(v['layout'] == result['locality']['layout']
                  for v in (timer, *cell_samples)), 'wrong locality timing arm')
@@ -691,6 +716,9 @@ def summaries(row, text, mode, cores, timed):
                      'invalid early-publication timing or call count')
         cell = dict(gu=gu, width=width, median_s_per_pass=statistics.median(
             v['wall_s'] / v['iterations'] for v in cell_samples))
+        if SMT_MODE:
+            for clock in ('gu_s', 'down_s'):
+                cell[clock] = statistics.median(s[clock] / s['iterations'] for s in cell_samples)
         if early:
             cell.update(prefix_s_per_pass=statistics.median(s['prefix_s'] / s['iterations'] for s in cell_samples),
                         tail_s_per_pass=statistics.median(s['tail_s'] / s['iterations'] for s in cell_samples),
@@ -699,6 +727,8 @@ def summaries(row, text, mode, cores, timed):
         cells.append(cell)
     if schedule:
         result.update(schedule_cells=cells, shape_timers=timings[1:])
+    if SMT_MODE:
+        result.update(smt_cells=cells, shape_timers=timings[1:])
     return dict(result, samples=samples, timer=timings[0], median_s_per_pass=cells[0]['median_s_per_pass'])
 
 
@@ -918,21 +948,20 @@ def locality_pairs(measured):
 def smt_result(measured):
     need([(p['round'], p['cores'], p['mode']) for p in measured] == ORDER,
          'incorrect independent SMT block order')
-    ratios = {count: [] for count in SMT_COUNTS[1:]}
+    formats = (0, *(gu for gu, _ in SMT_FORMATS))
+    clocks = dict(whole_pass='median_s_per_pass', gu_s='gu_s', down_s='down_s')
+    ratios = {count: {gu: [] for gu in formats} for count in SMT_COUNTS[1:]}
     for offset in range(0, len(measured), len(SMT_COUNTS)):
         block = {p['cores']: p for p in measured[offset:offset + len(SMT_COUNTS)]}
-        control = block[SMT_COUNTS[0]]
         for count, pairs in ratios.items():
-            candidate = block[count]
-            ratio = dict(whole_pass=candidate['median_s_per_pass'] / control['median_s_per_pass'])
-            for clock in ('gu_s', 'down_s'):
-                ref, trial = (statistics.median(s[clock] / s['iterations'] for s in p['samples'])
-                              for p in (control, candidate))
-                need(ref > 0 and trial > 0, 'missing SMT phase timing')
-                ratio[clock] = trial / ref
-            pairs.append(ratio)
-    return {str(count): dict(block_ratios=pairs,
-                             eligible_for_model_replay=all(r['whole_pass'] < 1 for r in pairs))
+            control, candidate = (block[n]['smt_cells'] for n in (SMT_COUNTS[0], count))
+            for gu, ref, trial in zip(formats, control, candidate, strict=True):
+                need(ref['gu'] == trial['gu'] == gu
+                     and all(ref[k] > 0 and trial[k] > 0 for k in clocks.values()), 'missing SMT phase timing')
+                pairs[gu].append({name: trial[k] / ref[k] for name, k in clocks.items()})
+    return {str(count): dict(block_ratios=pairs[0],
+                             per_format_ratios={str(gu): pairs[gu] for gu in formats[1:]},
+                             eligible_for_model_replay=all(r['whole_pass'] < 1 for r in pairs[0]))
             for count, pairs in ratios.items()}
 
 
