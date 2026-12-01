@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 from statistics import median
 import sys
+import time
 from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
@@ -29,6 +30,8 @@ WIRES = (
     'f63ab7df77d7f266412aab9028ee4f737ed441950f0df814ac7d34dd78d9bab2',
 )
 SPLIT_ROWS = tuple(rows for _, rows in restored.CASES)
+REQUEST_FOOTER = re.compile(rb'^strata serve: prompt %d tokens = 0 reused \+ %d read in [^\n]+\n' % (READ, READ), re.M)
+COPY_FOOTER = re.compile(rb'^strata serve: SYCL_EXPERT_COPY [^\n]+\n', re.M)
 POLICY = dict(order=list(ORDER), inputs=READ, requests_per_process=RUNS, request_sha256=list(WIRES),
     scope='Four same-binary counterbalanced pairs. The residual sweep flag alone changes at exec. '
           'Use three exact thinking-on requests with a 24-token output cap, clean native counters and no trace.',
@@ -209,6 +212,22 @@ def check_pending_wire(root, request, expected):
             == ('prefill-only', request, None, expected), 'live prefill body differs from the pinned input')
 
 
+def wait_copy_footer(path, start):
+    # Native DONE can end SSE before the expert-copy line reaches stderr.
+    # Wait at the paused client boundary after both request clocks stop.
+    deadline = time.monotonic() + 5
+    with path.open('rb') as stream:
+        stream.seek(start)
+        raw = stream.read()
+        while True:
+            request = REQUEST_FOOTER.search(raw)
+            if request is not None and COPY_FOOTER.search(raw, request.end()):
+                return
+            require(time.monotonic() < deadline, 'native expert-copy footer deadline before continue')
+            time.sleep(.01)
+            raw += stream.read()
+
+
 def after_execution(outcome, _row, plan):
     require(outcome['clean_speed'] and outcome['request_routes_checked_before_continue'] == RUNS
             and outcome['request_bodies_checked_before_submit'] == RUNS,
@@ -276,6 +295,8 @@ def experiment():
         runner = basis.core.source.device.load_module('sweep_timing', basis.comparison.__file__)
         row = bank.previous.read(ROOT / 'record.json')
         run_root = row['plans'][index]['root']
+        native_log = Path(run_root) / 'engine.stderr'
+        request_start = None
         models = runner.shared.models
         runner.shared = SimpleNamespace(**vars(runner.shared))
 
@@ -291,9 +312,15 @@ def experiment():
                     'unexpected decode head, drafter or observer')
 
         def observe_gate(outcome, request, stage, _timestamp):
+            nonlocal request_start
             if stage == 'begin':
                 check_pending_wire(run_root, request, WIRES[request])
+                request_start = native_log.stat().st_size
                 outcome['request_bodies_checked_before_submit'] = request + 1
+            else:
+                require(request_start is not None, 'missing request log boundary')
+                wait_copy_footer(native_log, request_start)
+                request_start = None
 
         runner.shared.models = SimpleNamespace(model_pins=model_pins)
         runner.fingerprint = bank.signature

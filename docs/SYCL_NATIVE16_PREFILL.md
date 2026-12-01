@@ -2669,9 +2669,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   selector. Check the ordinary host spill and the split's 98,304, 98,304
   and 43,596 GPU rows, the actual MoE and DFlash2 routes, and closed native
   owners without new Xe faults. Both visible answers must pass the ledger
-  scorer for task preservation. Record generation length and draft work
-  separately from task correctness. The clean performance comparison
-  remains a separate `bench.sh` run.
+  scorer for task preservation. Both arms pass the [240,205-token ledger
+  screen](https://github.com/yqYo1/Strata/commit/903dbb4ce). The ordinary
+  pass spills 117,324 BF16 rows to RAM. All three split passes stay in
+  VRAM and request 144,542,105,600 bytes of staged expert H2D copies.
+  Both owners exit normally with no fresh Xe faults. Native prefill is
+  403.048 s ordinary and 296.160 s split. Client TTFT is 408.073 s and
+  301.199 s. The arms emit 1,178 and 1,305 tokens at 12.742 and 12.586
+  native tok/s, respectively. The different generation and draft counts
+  leave decode preservation open. Use the independent `bench.sh` repeat
+  for the performance decision.
 
   The [cancellation plan](../bench/dflash2_prefill_sweep_stop.py)
   uses the closed live checks and same binary. Send native STOP when all
@@ -2704,6 +2711,11 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   prefix counters at their inferred absolute starts. The ordinary run
   must complete one store with host spill at effective mode 10. The
   route checks run at the client handshake after each request clock.
+  At the paused end gate, wait up to five seconds for the complete native
+  footer and expert-copy record of the current input. The native DONE
+  notification can reach the client before both lines are written. This
+  gate uses the candidate controller and keeps the original build and
+  RESTORE controller inputs available at their pinned hashes.
   Freeze the three exact bench.sh request hashes before launch. Offline
   construction with the shipped tokenizer and chat template reproduces the
   three historical 122,881-token wire hashes and yields three distinct
