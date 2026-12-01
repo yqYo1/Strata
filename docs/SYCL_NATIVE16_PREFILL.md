@@ -2472,7 +2472,14 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   path normalization. Complete generated traces pass for both arms. Five
   corrupt traces are refused for invalid slice, layer coverage, tap position,
   omission of ingestion or a failed final wait. The absolute KV extent
-  check also passes for each generated sweep. Native qualification is next.
+  check also passes for each generated sweep. The native build at `f1fb3a15c`
+  passes the bounded fixtures and the 16,385-token handoff at `27d872b34`.
+  The ordinary arm at `f635ed474` processes 262,143 batched rows, of which
+  122,880 stay on the GPU and 139,263 use host memory. The terminal verifier
+  commits the physical last slot, waits and drains with no generated output.
+  The DFlash2 tap receipt covers the same 2,046 rows and all five layers.
+  The native process exits normally with no new Xe fault. The 474.943 s
+  prefill time includes diagnostics and does not enter the speed comparison.
   The [live RESTORE plan](../bench/dflash2_prefill_sweep_restore.py) compares
   ordinary and split 253,919-token prefixes on the same executable after
   the physical checks. Each native server parks its first conversation,
@@ -2490,6 +2497,10 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   cancelled state. Resubmit the same 32,769-token prefix from zero and compare
   it with the fresh short control. An observed second-sweep header separates
   early-second-pass cancellation from a proven stop between passes.
+  The host check at `e2ae2b16e` accepts an exact first-cut protocol and
+  distinguishes a later second header. It refuses progress after STOP, a
+  wrong cancelled extent, stale active state and a missing store receipt.
+  All receipts in this host check are synthetic. Native STOP is pending.
   Use matched standalone and serving checks with the same binary, then
   compare clean prefill at the existing 253,919-token workload in both
   orders. Record residual placement, repeated weight uploads and exposed
