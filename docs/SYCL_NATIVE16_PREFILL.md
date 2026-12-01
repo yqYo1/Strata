@@ -12218,6 +12218,16 @@ qualifies acceptance regimes and preservation. After the trial, integrate
 verified frontend changes into `feature/sycl` and retire the temporary
 worktree and branch.
 
+The [continuation runner](../bench/dflash2_prefill_mode16_continuation_run.py)
+uses the original build verification and the closed KV timing decision in
+the primary worktree. It checks the separate frontend source at launch and
+after execution. Frontend revision `f2d77db64` uses an absolute script path
+in `bench.sh`, probes both Python entrypoints from that checkout and reads
+the generation evidence there. The native ownership, provider and route
+checks stay in the primary runner. Prepare, run the host checks and execute
+the model under the existing measurement lock after the timing cohort
+closes. Commit each stage before advancing.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
