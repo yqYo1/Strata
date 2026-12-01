@@ -205,6 +205,12 @@ def qsa_prefix_bytes(text):
     return int(match[1])
 
 
+def mode16_workspace(rows):
+    layout = speed.workspace.workspace(rows, split=True, relocated=True)
+    fixed_bytes = rows * 20480 + speed.SLOTS * speed.workspace.STRIDE + layout['extra'] + 256 + (512 << 20)
+    return dict(layout, fixed_bytes=fixed_bytes)
+
+
 def route(text, plan):
     observed = speed.route(text, dict(plan, arm='retain'))
     active = plan['arm'] == 'overlay'
@@ -213,13 +219,12 @@ def route(text, plan):
     one = speed.workspace.one
     split = one(text, 'strata MoE split admission: ')
     admission = one(text, 'strata MoE accumulator admission: ')
-    layout = speed.workspace.workspace(ROWS, split=True, relocated=True)
-    expected = ROWS * 20480 + speed.SLOTS * speed.workspace.STRIDE + layout['extra'] + 256 + (512 << 20)
+    layout = mode16_workspace(ROWS)
     fixed = int(admission['fixed_including_headroom_bytes'])
     require(qsa_prefix_bytes(text) == PREFIX_BYTES
             and int(split['tail_payload_bytes']) == layout['tail_payload'] >= PREFIX_BYTES
             and int(split['extra_allocation_bytes']) == layout['extra']
-            and fixed == expected + (0 if active else PREFIX_BYTES),
+            and fixed == layout['fixed_bytes'] + (0 if active else PREFIX_BYTES),
             'QSA or accumulator byte accounting changed')
     memory = dict(shared_bytes=PREFIX_BYTES if active else 0, planned_bytes=fixed,
                   available_bytes=int(admission['free_gpu_bytes']))

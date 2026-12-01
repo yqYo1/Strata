@@ -96,6 +96,9 @@ def checked_pass(text, start, rows, generation):
     store = one(text, 'strata prefill attention bank: ')
     chunks = (rows + speed.CHUNK - 1) // speed.CHUNK
     alias_bytes = ((start + rows + 3) // 4 * 4) * 2056
+    workspace = overlay.mode16_workspace(rows)
+    fixed_bytes = workspace['fixed_bytes']
+    free_bytes = int(admission['free_gpu_bytes'])
     require(all(residual[k] == str(v) for k, v in dict(tokens=rows, chunk=speed.CHUNK,
             residual_dtype='bf16', residual_element_bytes=2, residual_gpu_rows=rows,
             residual_gpu=rows * 20480, residual_host=0).items())
@@ -105,9 +108,11 @@ def checked_pass(text, start, rows, generation):
             and bank_owner['staged'] == '1' and bank_owner['residual_gpu_rows'] == str(rows),
             'a pass did not use the planned mode16 resident geometry')
     require(alias == dict(active='1', shared_bytes=str(alias_bytes))
-            and int(split['tail_payload_bytes']) >= alias_bytes and split['active'] == '1'
+            and overlay.qsa_prefix_bytes(text) == alias_bytes
+            and int(split['tail_payload_bytes']) == workspace['tail_payload'] >= alias_bytes
+            and int(split['extra_allocation_bytes']) == workspace['extra'] and split['active'] == '1'
             and admission['rows'] == admission['gpu_prefix_rows'] == layout['rows'] == completion['rows'] == str(rows)
-            and 0 < int(admission['fixed_including_headroom_bytes']) <= int(admission['free_gpu_bytes'])
+            and int(admission['fixed_including_headroom_bytes']) == fixed_bytes <= free_bytes
             and layout['guards'] == '3_checked' and completion['guard'] == 'checked'
             and layout['final_drain'] == completion['final_drain'] == 'checked'
             and split['decode_changed'] == layout['decode_changed'] == completion['decode_changed'] == '0'
@@ -123,7 +128,8 @@ def checked_pass(text, start, rows, generation):
         for layer in range(48)), 'a pass skipped or reordered layer work')
     kv = primary.suffix_kv(text, dict(reused=start, read=rows + 1))
     require(kv['mirror_D2H_bytes'] == rows * 12 * KV.CELL_BYTES, 'a pass lost KV mirror bytes')
-    return dict(start=start, rows=rows, alias_bytes=alias_bytes, available_bytes=int(admission['free_gpu_bytes']), kv=kv)
+    return dict(start=start, rows=rows, alias_bytes=alias_bytes, admitted_bytes=fixed_bytes,
+                available_bytes=free_bytes, kv=kv)
 
 
 def checked_loan(frame):
