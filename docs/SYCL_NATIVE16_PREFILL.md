@@ -11920,6 +11920,34 @@ It validates the warmup separately and compares every frame of both
 long requests, delimited by the two width-one anchors at position 122880.
 The raw files are only needed through the numerical comparison.
 
+The [closed V2 comparison](https://github.com/yqYo1/Strata/commit/ba666fcbc)
+checks two 122,881-token requests per arm on the same executable. All 52
+verifier logit rows across 20 target windows are bitwise equal and both
+processes exit normally without a fresh Xe fault. Both overlay admissions
+share 252,641,280 bytes, reducing the recorded allocation budget from
+4,037,215,232 to 3,784,573,952 bytes. The comparison qualifies the scratch
+alias for the next validation step. Prefill timing and full physical context
+require separate runs.
+
+The single-window build and capture retirement check matches 1,327
+projected source files, the original compiler and link inputs, and all 11
+executables using the recipe at `ad4274da1` and native delta at `b3aa3c2c1`.
+The failed V1 and closed V2 receipts match their committed records. All
+three owned native sessions are reaped, and the two V2 capture hashes match
+their numerical result. Keep the validated mode-16 fallback and the compact
+records. The next build reads committed V2 evidence and reconstructs the
+native changes from Git. Retire these paths under the measurement lock
+after rechecking the inventories.
+
+| Root and selected descendants | Inventory entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-prefill-qsa-overlay-native-v1/{build,cache,owned,source,tmp,ownership.json}` | 2093 | 223693310 | `c15bd7c4875b7452c30ef7cceb5e770943317d7f707589766174630acb64cca3` |
+| `dflash2-prefill-qsa-overlay-check-v1/{0,1,host}` | 147 | 146731567 | `7a327389ae0732500b819b86f55c49b97ec9eb48d07074ab5ab669f0fb9e6e8e` |
+| `dflash2-prefill-qsa-overlay-check-v2/{0,1,host}` | 285 | 330991137 | `636f8156a303bbaa3be813c382b4e5f8b90399b1b66f8346845944cdf1f2bc08` |
+
+The digests use sorted relative paths, types, sizes and file hashes or
+symlink targets, in the same format as the three-pass retirement above.
+
 The prospective `STRATA_SYCL_PREFILL_SPLIT_HOST_RESIDUAL=2` route uses
 the full 131,072-row mode-16 first pass and the exact remaining batched
 rows. It uses the same pure placement calculation that admits a single
