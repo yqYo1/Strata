@@ -862430,7 +862430,7 @@
     "stop_sha256": "3772c528f49460ac49bb65d98ee73c695917b5f00891d0a5f1dbbe47dda5a648",
     "logits_sha256": "e4454e4d3cae79e57f5c8394669f6a32f82478a61aa0afb45c0a79ec991dd825",
     "resume_sha256": "d30b4d1e561ab95dee2fff8dc213454c463aff55f1b76fc7e968b95fb6864c2b",
-    "stage": "ready",
+    "stage": "running",
     "source_commit": "b9d0870abe7cc565a94e6bc466d07ea757b3bf8b",
     "host_passed": true,
     "ownership_closed": true,
@@ -862487,7 +862487,152 @@
         "environment_sha256": "664e23266d2c557c3c44d554b575a605267cc52dcc540deac34feed867baf2b5"
       }
     ],
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "arm": "copy",
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_identity": {
+          "pid": 1389312,
+          "start_ticks": 444245943,
+          "sid": 1389133
+        },
+        "evidence": {
+          "samples": [
+            {
+              "ok": true,
+              "err": null,
+              "ttft_s": 408.073,
+              "total_s": 495.609,
+              "prompt_tokens": 240205,
+              "reused_tokens": 0,
+              "read_tokens": 240205,
+              "generated_tokens": 1178,
+              "prompt_tps": 596.0,
+              "prompt_tps_source": "engine",
+              "decode_tps": 12.7,
+              "decode_tps_source": "engine",
+              "prompt_ms": 403047.9,
+              "decode_ms": 92446.9,
+              "drafts_offered": 827,
+              "drafts_accepted": 754,
+              "finish_reason": "stop",
+              "request_sha256": "4eca8ea2a1e3e2a8d96a48621449b5d7260b180fdf251f26cc9b5b8294177ee4",
+              "stream_complete": true,
+              "truncated": false,
+              "generated_tokens_source": "usage",
+              "client_interval": {
+                "request_begin_monotonic_ns": 4442515190274446,
+                "first_output_monotonic_ns": 4442923263490819,
+                "request_end_monotonic_ns": 4443010799961881
+              },
+              "native_segments": [
+                {
+                  "prompt": 240205,
+                  "reused": 0,
+                  "read": 240205,
+                  "prompt_ms_rounded": 403048,
+                  "generated": 1178,
+                  "decode_ms_rounded": 92447,
+                  "accepted": 754,
+                  "offered": 827
+                }
+              ]
+            }
+          ],
+          "observation": {
+            "eligibility": {
+              "eligible": false,
+              "agreement_eligible": false,
+              "speed_eligible": false,
+              "speed_ineligible_reasons": [
+                "thinking did not leave at least 512 characters of answer body"
+              ],
+              "ineligible_reasons": [
+                "thinking did not leave at least 512 characters of answer body"
+              ],
+              "acceptance_rate": 0.9117291414752116,
+              "usage_generated_tokens": 1178,
+              "completion_includes_thinking": true
+            },
+            "native_generated": 1178,
+            "api_generated": 1178,
+            "native_tg": 12.742449990210597,
+            "minimum_server_added_tokens": 0,
+            "native_generation_long_enough": true,
+            "weak_drafts_observed": false,
+            "reasoning_recoveries": 0,
+            "answer_correct": true,
+            "answer_error": null,
+            "answer_sha256": "512a980547354f150466e093c874a60e82e170d5112884abdf44014fa4c65901",
+            "thinking_sha256": "ce3e0ba590b7509e28627cdc65ec36cde45a1c7b9fb4b0d91569b88b2751d5dd"
+          }
+        },
+        "routes": {
+          "expert_work": [
+            {
+              "submitted_blobs": 0,
+              "submitted_bytes": 0,
+              "completed_blobs": 0,
+              "completed_bytes": 0,
+              "host_view_groups": 0,
+              "gpu_miss_groups": 0,
+              "cpu_unique_misses": 399715,
+              "cpu_entries": 508569
+            }
+          ],
+          "prefill_policy": [],
+          "prefill": [
+            {
+              "start": 0,
+              "rows": 240204,
+              "slots": 512,
+              "placement": {
+                "pieces": 720,
+                "direct": 0,
+                "copy_bytes": 120795955200,
+                "gpu_rows": 122880,
+                "host_rows": 117324,
+                "window_mode": 10,
+                "maximum_rows": 81920
+              },
+              "kv": {
+                "reload_pages": 2672640,
+                "reuse_pages": 8017920
+              },
+              "staged_upload": null
+            }
+          ]
+        },
+        "validation": {
+          "pid": 1389312,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_exit_code": 0,
+        "postconditions_complete": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "budgets": {
       "wall": 3600,
       "cpu": 21600,
