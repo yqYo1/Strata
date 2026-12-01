@@ -860866,7 +860866,7 @@
         }
       }
     },
-    "stage": "running",
+    "stage": "failed",
     "outcomes": {
       "copy-active": {
         "complete": true,
@@ -861004,9 +861004,27 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "copy-restored": {
+        "complete": false,
+        "host_probe_accepted": false,
+        "native_exit_code": -25,
+        "error": "RuntimeError('native exit or ownership failed')",
+        "ownership_closed": false,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
       }
     },
-    "ownership_closed": true,
+    "ownership_closed": false,
     "active": false,
     "passed": false,
     "complete": false,
