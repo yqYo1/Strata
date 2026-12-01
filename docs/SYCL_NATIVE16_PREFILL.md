@@ -12174,9 +12174,11 @@ Check the unaligned suffix independently. Keep the existing compute kernels
 and expert-bank work pinned when measuring the exposed time.
 
 The [input-reader context check](../bench/dflash2_prefill_mode16_input_context.py)
-holds typed-tap KV retention and the direct writer fixed. It reuses the
-actual copy-input controls from `87de1bf89`, verifies their pre-exec
-environment, command and wire bodies, then switches the input reader.
+holds aligned KV retention and the direct writer fixed. It recovers the
+exact command, wire and configuration of the earlier context checks at
+`87de1bf89` and the aligned execution from `a7a24f083`. For each case run
+copy first, then borrow, on the same native image. Require matching
+state, tap and snapshot results and aligned KV work across each pair.
 The parked case exercises 131,072 and 122,846 rows followed by an unaligned
 8,225-row suffix that falls back to mode 10 with both input spans still
 in VRAM. Require 736, 690 and 92 borrowed spans respectively and zero
@@ -12190,12 +12192,11 @@ Check 239,211,069,440 requested input-copy bytes in the control and zero
 in the candidate. Require lower subsequent-request median time in both
 pairs. Record first-use, TTFT and the 1,000 tok/s question separately.
 Run the continuation and input-reader trials serially after the earlier
-KV comparison. These controllers need the existing typed-tap build and
+KV comparison. These controllers need the current native build and
 its compact context receipt, so retain that generation and receipt
 through both trials. No new native build is required.
-The typed-tap timing failure puts the typed-tap input-reader cohort on
-hold. A separate aligned-only reader check can use the same native build
-with matching copy-input controls.
+The typed-tap input-reader variant remains on hold with the failed KV
+comparison. Keep that original scope in Git at `3a7c6785b`.
 
 Retire the closed mode-16 comparison build and raw timing captures. Git
 recovers all 1,327 source files and the original recipe. The audit matched

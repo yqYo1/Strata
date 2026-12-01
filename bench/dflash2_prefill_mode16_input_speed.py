@@ -3,7 +3,6 @@
 from pathlib import Path
 from statistics import median
 import sys
-from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
 import dflash2_prefill_mode16_input_context as context
@@ -13,7 +12,7 @@ import dflash2_prefill_sweep_speed as sweep
 
 bank, basis, require = kv.bank, kv.basis, kv.require
 control, physical = kv.control, context.physical
-KEY = 'dflash2_prefill_mode16_input_speed_v1'
+KEY = 'dflash2_prefill_mode16_aligned_input_speed_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ORDER = ('copy', 'borrow', 'borrow', 'copy')
@@ -21,7 +20,7 @@ SELECTOR = context.reader.INPUT
 SPANS = (physical.CUT, sweep.READ - 1 - physical.CUT)
 PLAN = dict(control.PLAN, order=list(ORDER),
     scope='Compare scratch copies and bank borrowing at the same two-pass extent. Hold the existing '
-          'direct writer, typed-tap KV retention, BF16, 32-slot expert bank and decode fixed.',
+          'direct writer, aligned KV retention, BF16, 32-slot expert bank and decode fixed.',
     gates='Require same-build exact-alias correctness through full fill, parked suffix/RESTORE and STOP. '
           'Validate both pass extents, the direct writer, per-window attention input counters and non-input work.',
     statistic='Require a lower subsequent-request prefill median in both opposite-order pairs. Record first-use '
@@ -31,20 +30,19 @@ PLAN = dict(control.PLAN, order=list(ORDER),
 def baseline(legacy):
     proof = kv.baseline(legacy)
     state = basis.validation.committed(bank.RESULT, (context.KEY,))
-    original = basis.validation.committed(bank.RESULT, (kv.KEY,))
-    require(sweep.closed(original) and original['binary'] == proof['binary']
-            and original['native_build_sha256'] == proof['native_build_sha256']
-            and original['decision'] == kv.decision(original['processes'])
-            and [(p['arm'], p['passed']) for p in original['processes']] == [(arm, True) for arm in kv.ORDER],
-            'close the exact typed-KV comparison before starting attention input timing')
+    original = context.aligned_control(proof['binary'], proof['native_build_sha256'])
     require(physical.overlay.reference.closed(state, 'closed') and state['binary'] == proof['binary']
             and state['build_sha256'] == proof['native_build_sha256'] and state['attention_input_reference'] == context.REFERENCE
-            and tuple(state['outcomes']) == physical.ORDER and all(
+            and state['aligned_control_reference'] == context.FAILED_KV_TIMING
+            and tuple(state['outcomes']) == tuple(context.CASES) and all(
                 v['passed'] and v['ownership_closed'] and not v['fresh_faults'] and v['native_exit_code'] == 0
-                and tuple(w['rows'] for w in v['attention_input']) == context.SPANS[arm]
-                and all(w['eligible'] == w['borrowed'] and w['copy_bytes'] == 0 for w in v['attention_input'])
-                for arm, v in state['outcomes'].items()), 'complete exact-alias context, suffix and STOP checks first')
-    return dict(proof, resident_input_context_sha256=bank.signature(state), typed_kv_timing_sha256=bank.signature(original))
+                and v['kv_policy'] == 'aligned' and v['attention_input_borrowed'] is borrow
+                and tuple(w['rows'] for w in v['attention_input']) == context.SPANS[route]
+                and all(w['borrowed'] == (w['eligible'] if borrow else 0)
+                        and (w['copy_bytes'] == 0) == borrow for w in v['attention_input'])
+                for (route, borrow), v in zip(context.CASES.values(), state['outcomes'].values(), strict=True)),
+            'complete copy and exact-alias checks with aligned KV first')
+    return dict(proof, resident_input_context_sha256=bank.signature(state), aligned_control_sha256=bank.signature(original))
 
 
 def decision(processes):
@@ -80,11 +78,10 @@ def experiment():
     def environment(legacy, row, plan):
         env = direct_environment(legacy, row, dict(plan, arm='two-direct'))
         require(env[kv.SELECTOR] == '1', 'the baseline KV setting changed')
-        return dict(env, **{kv.SELECTOR: 'dflash2-taps', SELECTOR: str(int(plan['arm'] == 'borrow'))})
+        return dict(env, **{SELECTOR: str(int(plan['arm'] == 'borrow'))})
 
     def route(legacy, text, plan):
-        typed = SimpleNamespace(READ=legacy.READ, capacity=legacy.capacity, clean_kv=kv.tap_kv_counts)
-        result = direct_route(typed, text, dict(plan, arm='two-direct'))
+        result = direct_route(legacy, text, dict(plan, arm='two-direct'))
         return dict(result, attention_input=context.input_windows(text, SPANS,
             borrow=plan['arm'] == 'borrow', trace_layers=False))
 
