@@ -1,5 +1,6 @@
 // Main-authored test using Strata's production Runtime under the repository LICENSE.
 #include "strata/sycl/checked_cleanup.hpp"
+#include "strata/sycl/native_copy_list.hpp"
 #include "strata/sycl/runtime.hpp"
 
 #include <array>
@@ -13,6 +14,7 @@
 
 namespace {
 namespace backend = strata::sycl_backend;
+namespace native = backend::native_copy;
 constexpr std::size_t guard_words = 32;
 constexpr std::uint32_t guard = 0xa5a5a5a5;
 constexpr std::uint32_t scratch_mask = 0x82dad53a;
@@ -30,6 +32,46 @@ Schedule schedule_for(std::string_view name) {
 
 void require(bool ok, const char* message) {
     if (!ok) throw std::runtime_error(message);
+}
+
+void queue_metadata() {
+    backend::Runtime runtime;
+    const auto& compute = runtime.compute();
+    const auto compute_config = native::copy_config(compute, 0);
+    auto copy_config = native::copy_config(compute, 1);
+    copy_config.flags |= ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY;
+    const auto context = sycl::get_native<native::backend>(runtime.context());
+    const auto device = sycl::get_native<native::backend>(runtime.device());
+
+    const auto stock_list = native::immediate_list(runtime.transfer());
+    std::uint32_t stock_ordinal{}, stock_index{};
+    native::check_ze(zeCommandListGetOrdinal(stock_list, &stock_ordinal), "stock transfer group");
+    native::check_ze(zeCommandListImmediateGetIndex(stock_list, &stock_index), "stock transfer index");
+
+    struct CopyListLease {
+        ze_command_list_handle_t list{};
+        ~CopyListLease() noexcept {
+            if (list) backend::checked_cleanup([] {}, [this] {
+                native::check_ze(zeCommandListDestroy(list), "destroy empty copy list");
+            }, "empty copy list retirement");
+        }
+    } owner;
+    native::check_ze(zeCommandListCreateImmediate(context, device, &copy_config, &owner.list),
+                     "create empty copy-only list");
+    require(owner.list != nullptr, "missing copy-only list");
+    const sycl::backend_input_t<native::backend, sycl::queue> input{
+        owner.list, runtime.device(), sycl::ext::oneapi::level_zero::ownership::keep,
+        {sycl::property::queue::in_order{}, sycl::property::queue::enable_profiling{}}};
+    const auto copy = sycl::make_queue<native::backend>(input, runtime.context());
+    require(copy.get_context() == runtime.context() && copy.get_device() == runtime.device() &&
+            native::immediate_list(copy) == owner.list &&
+            copy.has_property<sycl::property::queue::enable_profiling>(), "wrapped copy queue identity differs");
+    const auto actual = native::list_config(owner.list, context, device, copy_config.ordinal);
+    require(actual.flags & ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY, "wrapped list needs explicit copy-only selection");
+    std::cout << "rolling slot metadata PASS compute_group=" << compute_config.ordinal
+              << " compute_index=" << compute_config.index << " stock_group=" << stock_ordinal
+              << " stock_index=" << stock_index << " explicit_copy_group=" << actual.ordinal
+              << " explicit_copy_index=" << actual.index << " application_enqueues=0\n";
 }
 
 std::uint32_t source_word(std::size_t expert, std::size_t word) {
@@ -151,7 +193,11 @@ std::size_t run(Schedule schedule, std::size_t words) {
 } // namespace
 
 int main(int argc, char** argv) try {
-    require(argc == 3, "usage: prefill_rolling_slot serial|overlap|cancel small|large");
+    if (argc == 2 && std::string_view(argv[1]) == "metadata") {
+        queue_metadata();
+        return 0;
+    }
+    require(argc == 3, "usage: prefill_rolling_slot metadata or serial|overlap|cancel small|large");
     const auto schedule = schedule_for(argv[1]);
     const std::string_view shape(argv[2]);
     require(shape == "small" || shape == "large", "expected small or large expert payload");

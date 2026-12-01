@@ -12664,6 +12664,34 @@ readers validate slot ownership and dependencies. Actual engine separation
 and useful overlap still require their own measurements. Build and run under
 the pinned runtime envelope after the active paired campaign.
 
+Run its `metadata` mode first. The closed empty-list check at `e0609f6fa`
+verified compute group 0/index 0 and copy-only group 1/index 0 on this B570.
+The two-pass campaign has the same boot, Xe kernel and exact Level Zero
+driver, loader, SYCL and UR V2 libraries. Its active UR V2 adapter SHA-256
+starts `ee33dae4`, and NEO is `1.17.39758`. Use these verified providers for
+the next probe. The researcher's older shared-environment snapshot used a
+different UR adapter and NEO revision.
+
+The new zero-enqueue probe compares the stock transfer queue with an explicit
+copy-only immediate list and requires that SYCL retain the exact handle,
+context, device and in-order/profiling properties. Keep
+`UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1` and the other qualified controls.
+In Intel's `fbccb466cc` source, the variable controls the copy-offload hint on
+adapter-created lists. The native-handle path wraps an immediate list.
+Treat this source as a design reference while the installed package's exact
+source revision is unresolved. Confirm the installed provider's behavior
+by running the metadata gate before submitting data or recording times.
+[Copy-offload source](https://github.com/intel/llvm/blob/fbccb466cc122c294a6c746dcf0d37e45ff70f3c/unified-runtime/source/adapters/level_zero/v2/command_list_cache.cpp)
+· [Native queue source](https://github.com/intel/llvm/blob/fbccb466cc122c294a6c746dcf0d37e45ff70f3c/unified-runtime/source/adapters/level_zero/v2/queue_create.cpp).
+
+The [fixture build controller](../bench/dflash2_prefill_rolling_slot_build.py)
+recovers the measured Runtime source and flags from the repaired JIT build.
+It pins the current runtime inventory, compiles the Runtime and fixture into
+fresh objects, and records the actual compiler/link inputs and final executable
+hash. Commit its prepared recipe before the build. Keep the repaired JIT build
+through this decision. The first native plan will run only `metadata` under
+the current validation envelope.
+
 The existing command tracer disables split placement. An unchanged-route
 model trace needs its own bounded collector check. First qualify copy and
 compute interval overlap on the fixture and collect repeated clean timings
