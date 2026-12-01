@@ -15378,6 +15378,32 @@ publication,then merge the updated default back normally and pull the clean ghq 
 
 ## Expert upload chain decision
 
+The ordinary 253,919-token server trace at [1176d7509](https://github.com/yqYo1/Strata/commit/1176d7509)
+uses the full 512-slot bank, with a 1,363,148,800-byte RAM upload slab.
+Across 48 layers the model's packed expert payload is 50,292,326,400 bytes.
+The ordinary writer copies that payload into the slab before submitting
+the same bank fills. The observed split path borrows the immutable
+Arena source for its staged bank. This identifies a CPU repacking cost
+to isolate from the PCIe and GPU costs of either scheduler.
+
+The opt-in `STRATA_SYCL_PREFILL_EXPERT_SOURCE_VIEW=full` also borrows the
+qualified Arena source for the ordinary full bank on native16 windowed
+prefill. Existing selections `0` and `1` retain their behavior. The candidate
+uses the existing per-layer extent checks and queue lease. It keeps the 512
+slot destinations, copy sizes, queue, checked drain and residency publication.
+Sources without an immutable resident layer keep the slab path. Cancellation
+is checked during direct submissions and retires through the existing lease.
+
+After the active sweep diagnostics, compare `1` and `full` on one coherent
+binary with the ordinary scheduler and three independent AB, BA, AB process
+pairs at 253,919 actual fresh tokens. First confirm successful and cancelled
+full-bank uploads, the selected source, copied payload, active state, and
+decode handoff with matched work. Keep the same prefill shape and decode
+placement. Record PP/TTFT with first-use and warmed samples separate.
+Use the source-preparation and upload clocks in a separate diagnostic
+pair. The eliminated RAM copy payload is a logical byte count.
+Actual DRAM and PCIe traffic and candidate speed remain to be measured.
+
 The closed `expert_upload_chain_v2` result tests the existing four-slot Host-USM
 staging through upload, GU/Down dequant, native16 GU, SwiGLU and Down. Six fresh
 processes use ABBAAB, with two 256-job batches per shape/process; all 48 batches

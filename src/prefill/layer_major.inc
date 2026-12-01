@@ -524,12 +524,14 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         PrefillMoePrefixStorage::bytes <= max_alloc && fixed_gpu <= free_gpu &&
         PrefillMoePrefixStorage::bytes <= free_gpu - fixed_gpu;
     const char* source_view_option = std::getenv("STRATA_SYCL_PREFILL_EXPERT_SOURCE_VIEW");
-    if (source_view_option && std::strcmp(source_view_option, "0") != 0 &&
-        std::strcmp(source_view_option, "1") != 0) {
-        err = "prefill expert source view: expected0 or1"; return false;
+    const bool full_bank_view = source_view_option && std::strcmp(source_view_option, "full") == 0;
+    const bool source_view_requested = full_bank_view ||
+        (source_view_option && std::strcmp(source_view_option, "1") == 0);
+    if (source_view_option && !source_view_requested && std::strcmp(source_view_option, "0") != 0) {
+        err = "prefill expert source view: expected 0, 1 or full"; return false;
     }
-    const bool source_view_requested = source_view_option && std::strcmp(source_view_option, "1") == 0;
-    bool source_view_on = source_view_requested && bank_plan.staged();
+    bool source_view_on = source_view_requested &&
+        (bank_plan.staged() || (full_bank_view && native16_on && window_on));
     // Only a provider promising immutable resident HOST storage can bypass
     // repacking. File/transient/custom providers return an empty capability.
     // The caller owns m.src throughout Prefill::run; no close/reload/layout
@@ -551,7 +553,8 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     }
     const bool prefix_expert_upload_admitted = prefix_expert_upload_requested != PrefillPrefixExpertUpload::off &&
         prefix_router_admitted && prefix_router_requested == PrefillMoePrefixRouter::early &&
-        source_view_on && !expert_upload_staging_requested() && !detail::prefill_fullfit_eager_requested();
+        bank_plan.staged() && source_view_on &&
+        !expert_upload_staging_requested() && !detail::prefill_fullfit_eager_requested();
     const bool prefix_host_usm_requested = prefill_prefix_expert_host_usm_requested();
     const auto prefix_copy_requested = prefill_prefix_copy_requested();
     const bool prefix_host_usm_admitted = prefix_host_usm_requested && prefix_expert_upload_admitted &&
@@ -1198,11 +1201,17 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         // Legacy source_copy observer measures preparation in either arm; the
         // explicit source marker above distinguishes copying from a view.
         sycl_backend::cpu_wait_profile::Host source_copy_profile(sycl_backend::cpu_wait_profile::source_copy);
+        const uint8_t* layer_upload = upload.get();
+        uint64_t layer_upload_stride = stride;
         if (source_view_on) {
             const auto& view = source_views[size_t(layer)];
-            window_context->expert_slab = view.data;
-            window_context->expert_slab_bytes = view.bytes;
-            window_context->expert_source_stride = view.stride;
+            layer_upload = view.data;
+            layer_upload_stride = view.stride;
+            if (bank_plan.staged()) {
+                window_context->expert_slab = view.data;
+                window_context->expert_slab_bytes = view.bytes;
+                window_context->expert_source_stride = view.stride;
+            }
         } else {
             // copy_blob may call blob(), whose pointer need only survive until
             // the next blob() call. Keep the original ownership boundary.
@@ -1219,7 +1228,12 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         if (profile) profile->begin(LmProfile::upload, m.cs);
         sycl_backend::cpu_wait_profile::Host upload_cpu_profile(sycl_backend::cpu_wait_profile::upload_submit);
         for (int32_t e = 0; !bank_plan.staged() && e < NE; ++e) {
-            if (!layer_cache.fill_slot(e, upload.get() + size_t(e) * size_t(stride), m.copy, err, int64_t(bytes)))
+            if (source_view_on && (e % 32) == 0 && should_stop && should_stop()) {
+                err = "cancelled";
+                return false;
+            }
+            if (!layer_cache.fill_slot(e, layer_upload + size_t(e) * size_t(layer_upload_stride),
+                                       m.copy, err, int64_t(bytes)))
                 return false;
             ++stats_.experts_streamed;
         }
