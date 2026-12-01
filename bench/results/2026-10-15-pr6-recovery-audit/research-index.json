@@ -44031,5 +44031,28 @@
     "correction": "Event durations alone do not measure interconnect bytes. Ryzen 5000 uProf support does not establish PCIe counter availability on this 5600X.",
     "consumer": "Retrieve for a matched ordinary-host versus host-USM copy comparison at the measured 1.51 and 2.66 MB payloads. Require accepted copy/dependency cases first.",
     "schedulable_now": false
+  },
+  "long-attention-online-softmax-error-bounds-20261202": {
+    "classification": "knowledge collection",
+    "stage": "reviewed_with_evidence_limits",
+    "source_commit": "4d8863408b1d3a574d72b0bfa79aff62292db050",
+    "native_source_commit": "249222b4900321dd40c921a1814142ada64560e9",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "dispatch": "ctx_9bddc69d1987",
+    "task": "task_b79bebfc0ae8",
+    "worker_closed": true,
+    "terminal_closed": true,
+    "reviewer_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/long-attention-online-softmax-error-bounds-20261202/report.md",
+    "report_bytes": 11968,
+    "report_sha256": "9509484bbd5ab007ac3b4653291a7d43078c5c5854574012fc5e9f03d1595fa1",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/long-attention-online-softmax-error-bounds-20261202-control/native-review/review-digest.json",
+    "review_sha256": "1b590480132854a9e405d1b177529990c964ff81e9851de3b436e7da704c1584",
+    "finding": "A bounded dense/high-precision oracle and an independent block-summary or metamorphic check separate operand quantization, exp underflow, reduction order, scales and page mapping. The proposal covers tile tails through 262,144 keys.",
+    "limits": "Candidate tolerances are heuristics under finite input assumptions. Review establishes method scope and provenance, with no measured local numerical bound. Completion IPC is verified. Orca did not retain an exact structured transcript for the initial worker IPC check.",
+    "consumer": "Retrieve for a concrete QSA precision or reduction change after pinning a representative production-operand fixture with the quantized input contract and bounded capture.",
+    "schedulable_now": false,
+    "prerequisite": "A reconstructed same-build operand fixture or material numeric evidence gap is needed to run the proposed oracle on production operands."
   }
 }
