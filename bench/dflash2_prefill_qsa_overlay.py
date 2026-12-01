@@ -8,8 +8,8 @@ from types import SimpleNamespace
 sys.dont_write_bytecode = True
 import dflash2_cold_host_build as build
 import dflash2_primary_prefill_speed as speed
+import dflash2_primary_retained as reference
 from dflash2_decode_ranked_refill_build import BASE, retained_build_inputs
-from dflash2_primary_retained import closed
 from official_model_sources import merge_delta
 
 bank, basis, require = build.bank, build.basis, build.require
@@ -106,15 +106,16 @@ def build_context():
 
 
 def baseline():
-    row = speed.baseline()
+    row = reference.baseline()
     native = bank.previous.read(BUILD_ROOT / 'record.json')
-    require(closed(native, 'built')
+    require(reference.closed(native, 'built')
             and native['base_binary'] == row['binary'] and native['base_build_sha256'] == row['native_build_sha256']
             and native['native_source_commit'] == PATCH
             and native['native_validation_probe'] == row['native_validation_probe'],
             'require the checked overlay engine built from the qualified reference')
     build_context().check(native)
-    hashes = row['request_hashes'][str(READ)][:RUNS]
+    measured = bank.previous.historic(reference.TIMING, speed.KEY)
+    hashes = measured['request_hashes'][str(READ)][:RUNS]
     require(len(hashes) == len(set(hashes)) == RUNS, 'require the two original input hashes')
     return dict(row, binary=native['binaries']['strata'], native_source_commit=PATCH,
                 native_build_sha256=bank.signature(build.builder.compact(native)),
