@@ -1,4 +1,4 @@
-"""Compare readiness placement on one copy-only queue with production MoE math."""
+"""Compare copy-only lookahead against the compute-queue MoE upload."""
 
 import fcntl
 import hashlib
@@ -19,8 +19,9 @@ sys.path.insert(0, str(P / 'bench/sycl'))
 import build_prefill_mixed_gather as linker
 
 
-ROOT = B / 'prefill-rolling-moe-v3'
-KEY = 'prefill_rolling_moe_v3'
+ROOT = B / 'prefill-rolling-moe-stock-v1'
+KEY = 'prefill_rolling_moe_stock_v1'
+PRIOR = 'prefill_rolling_moe_v3'
 TARGET = 'prefill_rolling_moe'
 SOURCE = 'bench/sycl/prefill_rolling_moe.cpp'
 HEADER = 'bench/sycl/rolling_copy_queue.hpp'
@@ -35,7 +36,8 @@ BANK_GUARD = 256
 LIMITS = dict(wall=100, cpu=180, rss_cap=6 << 30, text_cap=4 << 20,
               file_cap=12 << 20, total_cap=160 << 20)
 LINE = re.compile(r'rolling MoE PASS rows=(\d+) lookahead=(\d+) uploads=(\d+) bytes=(\d+) '
-                  r'fused_gu=(\d+) fused_down=(\d+) copy_group=1 wall_s=([0-9.e+-]+)')
+                  r'fused_gu=(\d+) fused_down=(\d+) copy_group=([01]) '
+                  r'wall_s=([0-9.e+-]+) setup_s=([0-9.e+-]+) retire_s=([0-9.e+-]+)')
 MATH = dict(STRATA_SYCL_PARALLEL_IQ_DEQUANT='1', STRATA_SYCL_PREFILL_NATIVE16='bf16',
             STRATA_SYCL_PREFILL_NATIVE16_BACKEND='vllm', STRATA_SYCL_PREFILL_NATIVE16_VLLM_TILE='auto',
             STRATA_SYCL_PREFILL_GU_SWIGLU='large', STRATA_SYCL_PREFILL_DOWN_SCATTER='large',
@@ -116,6 +118,11 @@ def campaign(revision):
     prior = validation.committed(RESULT, (checked.KEY,))
     require(prior['stage'] == 'closed' and prior['passed'] and prior['ownership_closed'] and
             prior['positive_overlap_shapes'] == [1510400, 2662400], 'require closed explicit-copy overlap evidence')
+    rolling = validation.committed(RESULT, (PRIOR,))
+    require(rolling['stage'] == 'closed' and rolling['ownership_closed'] and not rolling['active'] and
+            rolling['proof'] == bank.signature(prior) and
+            all(rolling['decision'][str(rows)]['faster_each_pair'] for rows in SHAPES),
+            'require the two real-weight readiness comparisons')
     speed = validation.committed(bank.RESULT, (checked.build.TIMING_KEY,))
     local = bank.previous.read(B / checked.build.TIMING_KEY.replace('_', '-') / 'record.json')
     env = local['environment_template']
@@ -136,21 +143,28 @@ def campaign(revision):
     env.update(CUDA_MODULE_LOADING='EAGER')
     env = checked.engine_once.native_environment({'native_validation_probe': probe}, env)
     asset = source_ranges(speed, local)
+    require(asset == rolling['asset'] and archives == rolling['archives'] and
+            parent['native_source_commit'] == rolling['native_source_commit'],
+            'keep the source weights and production math from the real-weight comparison')
     cases = []
-    for mode, arms in (('traced', ('serial', 'overlap')),
-                       ('clean', ('serial', 'overlap', 'overlap', 'serial', 'serial', 'overlap'))):
+    for mode, arms in (('traced', ('stock', 'overlap')),
+                       ('clean', ('stock', 'overlap', 'overlap', 'stock', 'stock', 'overlap'))):
         for rows in SHAPES:
             for index, arm in enumerate(arms):
                 cases.append(dict(label=f'{mode}-{rows}-{index}', mode=mode, rows=rows, arm=arm,
                                   argv=[str(ROOT / TARGET), arm, str(rows), asset['path'], mode]))
     row = dict(source_commit=revision, sources=pins, native_source_commit=parent['native_source_commit'],
                reference_build=bank.signature(bank.builder.compact(parent)), proof=bank.signature(prior),
+               rolling_evidence=bank.signature(rolling),
                commands=commands, archives=archives, environment=env, manifest=manifest, probe=probe,
                required=required, boot=speed['boot'], driver=speed['driver'], asset=asset, cases=cases, limits=LIMITS,
                plan='Verify four traced cases, then three independent ordered pairs per shape. '
-                    'The clean clock includes 512 actual uploads, both dequantizations, GU and Down dispatch, and both drains. '
-                    'Require >=0.100 s per sample, bitwise serialized oracle and matched work. '
-                    'A shape advances with all three pair time ratios below one. Model throughput needs its own trial.')
+                    'Each process warms and checks against the ordered production-compatibility upload. '
+                    'The clean clock includes 512 actual uploads, paired slot checks, both dequantizations, '
+                    'GU and Down dispatch and checked completion. Record queue setup and retirement separately. '
+                    'Require >=0.100 s per sample, bitwise stock oracle and matched work. '
+                    'A shape advances if all three pairs win in the batch and with queue setup and retirement charged. '
+                    'Model throughput needs its own trial.')
     return row, parent, overlay, allowed
 
 
@@ -202,16 +216,23 @@ def run(row, stage):
 
 
 def decisions(results):
+    def total(v):
+        return v['wall_s'] + v['setup_s'] + v['retire_s']
+
     result = {}
     for rows in SHAPES:
         samples = [v for v in results if v['rows'] == rows]
         require(len(samples) == 6, 'missing clean process pairs')
-        ratios = []
+        ratios, including_queue = [], []
         for a, b in zip(samples[::2], samples[1::2], strict=True):
-            times = {v['arm']: v['wall_s'] for v in (a, b)}
-            ratios.append(times['overlap'] / times['serial'])
+            pair = {v['arm']: v for v in (a, b)}
+            control, ahead = pair['stock'], pair['overlap']
+            ratios.append(ahead['wall_s'] / control['wall_s'])
+            including_queue.append(total(ahead) / total(control))
         result[str(rows)] = dict(ratios=ratios, geometric_mean=statistics.geometric_mean(ratios),
-                                 faster_each_pair=all(v < 1 for v in ratios))
+                                 including_queue_ratios=including_queue,
+                                 including_queue_geomean=statistics.geometric_mean(including_queue),
+                                 faster_each_pair=all(v < 1 for v in (*ratios, *including_queue)))
     return result
 
 
@@ -236,18 +257,23 @@ def run_case(case, row, owner, target, traced):
         require(Path(proof['loader']).resolve() == Path(row['probe']['loader']['path']).resolve(), 'native UR loader differs')
         result = LINE.fullmatch(out.read_text().strip())
         require(result, 'missing exact math and dispatch receipt')
-        rows, ahead, copies, size, gu, down = map(int, result.groups()[:-1])
+        rows, ahead, copies, size, gu, down, group = map(int, result.groups()[:-3])
         count = 8 if traced else 512
         fused = count if case['rows'] >= 2334 else 0
-        require((rows, ahead, copies, size, gu, down) ==
-                (case['rows'], int(case['arm'] == 'overlap'), count, count * PAYLOAD, fused, fused), 'measured math work changed')
-        wall = float(result[7])
+        lookahead = int(case['arm'] == 'overlap')
+        require((rows, ahead, copies, size, gu, down, group) ==
+                (case['rows'], lookahead, count, count * PAYLOAD, fused, fused, lookahead),
+                'measured math work or copy engine changed')
+        wall, setup, retire = map(float, result.groups()[-3:])
         warning = root / 'validation.log'
-        require((traced or wall >= .100) and (not warning.exists() or not warning.read_bytes().strip()) and
+        require(0 < wall < LIMITS['wall'] and 0 <= setup < LIMITS['wall'] and
+                0 <= retire < LIMITS['wall'] and
+                (traced or wall >= .100) and (not warning.exists() or not warning.read_bytes().strip()) and
                 list(file_id(source['path'])) == source['identity'], 'timing budget, model or validation differs')
         if traced:
-            check_trace(root, row, err.read_text(), count)
-        observed.update(host_probe_accepted=True, copies=copies, bytes=size, fused_gu=gu, fused_down=down, wall_s=wall)
+            check_trace(root, row, err.read_text(), count, bool(lookahead))
+        observed.update(host_probe_accepted=True, copies=copies, bytes=size, fused_gu=gu, fused_down=down,
+                        wall_s=wall, setup_s=setup, retire_s=retire, copy_group=group)
     except Exception as error:
         observed['error'] = str(error)
     validation.finish(observed, owner, cursor, row['boot'])
@@ -256,7 +282,7 @@ def run_case(case, row, owner, target, traced):
     return observed
 
 
-def check_trace(root, row, stderr, count):
+def check_trace(root, row, stderr, count, lookahead):
     allowed = bank.previous.read(Path(row['manifest']['path']))
     library = row['probe']['library']
     allowed[str(Path(library['path']).resolve())] = library['sha256']
@@ -264,8 +290,9 @@ def check_trace(root, row, stderr, count):
     require(all(str(Path(p).resolve()) in loaded for p in row['required']) and
             all(bank.sha(p) == allowed.get(p) for p in loaded), 'actual traced runtime differs')
     trace = (root / 'ur.trace').read_text()
-    queue, = re.findall(r'^\s*<--- urQueueCreateWithNativeHandle\(.*?\.phQueue = 0x[0-9a-f]+ '
-                        r'\((0x[0-9a-f]+)\)\) -> UR_RESULT_SUCCESS;', trace, re.M)
+    native_queues = re.findall(r'^\s*<--- urQueueCreateWithNativeHandle\(.*?\.phQueue = 0x[0-9a-f]+ '
+                               r'\((0x[0-9a-f]+)\)\) -> UR_RESULT_SUCCESS;', trace, re.M)
+    require(len(native_queues) == int(lookahead), 'unexpected native copy queue creation')
     guard_base, = re.findall(r'^\s*<--- urUSMDeviceAlloc\(.*?\.size = ' + str(PAYLOAD + 2 * BANK_GUARD)
                              + r', \.ppMem = 0x[0-9a-f]+ \((0x[0-9a-f]+)\)\) -> UR_RESULT_SUCCESS;',
                              trace, re.M)
@@ -277,7 +304,9 @@ def check_trace(root, row, stderr, count):
     readbacks = [h for h, dst, src in copies if src == packed and dst != packed]
     compute, = re.findall(r'^\s*<--- urQueueCreate\(.*?\.flags = UR_QUEUE_FLAG_PROFILING_ENABLE\}\), '
                           r'\.phQueue = 0x[0-9a-f]+ \((0x[0-9a-f]+)\)\) -> UR_RESULT_SUCCESS;', trace, re.M)
-    require(len(copies) == 2 * count + 1 and uploads == [queue] * (2 * count) and readbacks == [compute],
+    measured = native_queues[0] if lookahead else compute
+    require(len(copies) == 2 * count + 1 and uploads == [compute] * count + [measured] * count and
+            readbacks == [compute],
             'fixture packed uploads or final readback used an unexpected queue')
 
 
