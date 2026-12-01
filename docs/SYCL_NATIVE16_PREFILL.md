@@ -12083,6 +12083,18 @@ schedule and the 32-slot bank fixed. Report first-use prefill,
 subsequent prefill and client TTFT separately. Sustained decode, agent
 session and task checks are separate before adoption.
 
+Exercise the two-pass handoff with a sustained-generation input that
+actually reaches both mode-16 passes. At a fresh start, with one final
+verifier token, the second pass of `r` rows has `(r - 65536) * 10240`
+aliasable bytes and needs `ceil((131072 + r) / 4) * 4 * 2056` bytes for
+the QSA prefix. The first input length satisfying this inequality is
+246,002 tokens. A prospective 249,857-token input gives 118,784 rows in
+the second pass and leaves room for 11,520 output tokens plus the
+long-generation bench's 512-token readiness allowance. Verify actual
+allocation and dispatch on both passes. Match input bodies and generation
+settings and classify draft acceptance from the observed tokens.
+The original 96K continuation remains a separate shorter-route control.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
