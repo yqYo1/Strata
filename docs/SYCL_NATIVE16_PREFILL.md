@@ -11460,6 +11460,13 @@ for the primary mode-16 layout. Establish actual allocation, all-GPU
 placement, absolute KV coverage and DFlash2 handoff at both cuts before
 using this model for performance decisions.
 
+In the [first closed 253,919-token split timing process](https://github.com/yqYo1/Strata/commit/213301d3a),
+all three requests detach the 521,472,000-byte target head before first
+admission. The minimum SYCL free-memory reports at the first and second
+admissions are 4,192,849,920 and 4,798,341,120 bytes. These mode-10
+snapshots already include head retirement. Recheck both positions on the
+mode-16 build, where the workspaces and their lifetimes differ.
+
 The opt-in `STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY=1` uses the FP32
 accumulator tail as BF16 QSA prefix scratch in the all-GPU mode-16
 ordered-exp path. The last attention piece drains before the single MoE
@@ -11474,7 +11481,9 @@ Under this overlay the planned free-memory requirement for 262,144 tokens
 falls to 4,036,232,192 and 4,036,201,472 bytes at the two cuts, keeping
 the 32-slot bank and 512 MiB reserve. The source change first needs a
 same-build single-window comparison on the existing 122,881-token mode-16
-DFlash2 request. Compare separate processes with the switch off and on.
+DFlash2 request. The one-file delta applies and reverses byte-for-byte on
+the retained `968e71988` native source. Compare separate processes with the
+switch off and on.
 Verify the selected pointer extent and allocation charge, actual QSA/FFN
 routes, existing guards, final logits and DFlash2 handoff. Check a short
 fallback, cancellation and a nonzero absolute prefix before enabling any
