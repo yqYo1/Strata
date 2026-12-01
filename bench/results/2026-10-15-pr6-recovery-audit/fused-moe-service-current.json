@@ -858677,8 +858677,26 @@
       "gates": "Check three actual passes, unchanged loan generation, absolute KV positions, tap coverage, exact in-arm parked snapshot readback and unrelated short-request state. Record cross-arm active-state and tap hash differences for numerical follow-up.",
       "stop": "Stop on lost or reordered state, a missing receipt, runtime or ownership failure, or new Xe fault."
     },
-    "stage": "prepared",
-    "outcomes": {},
+    "stage": "running",
+    "outcomes": {
+      "host": {
+        "complete": true,
+        "host_probe_accepted": true,
+        "GPU_executed": false,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    },
     "plans": [
       {
         "name": "short-copy",
