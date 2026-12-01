@@ -43991,5 +43991,25 @@
     "schedulable_now": false,
     "prerequisite": "The serving and verifier source inputs for the measured fresh route and current JIT/AOT builds close consecutive committed-row resubmission by their commit-and-advance invariant. Reopen only for measured reuse inside a verifier call, at a request boundary, or with a different proposal path.",
     "consumer": "Retrieve for a separately measured replay seam or a proposed shared-prefix architecture. Pin matching KV/GDN and token state and charge synchronization and copies against removable work. See the position and discard counts in the maintained prefill decisions."
+  },
+  "prefill-sycl-copy-engine-preserved-safety-20261202": {
+    "classification": "decision support",
+    "stage": "reviewed_with_correction",
+    "worker": "Orca gpt-6-luna medium",
+    "source_commit": "a09b62844b1f175e58c73b16c1b7df0d7efda692",
+    "dispatch": "ctx_66be10db4eb3",
+    "worker_closed": true,
+    "terminal_closed": true,
+    "reviewer": "native Codex gpt-6-luna max",
+    "reviewer_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-sycl-copy-engine-preserved-safety-20261202/report.md",
+    "report_bytes": 10304,
+    "report_sha256": "cc4a0772cb0d33ce6086148c5be2f709ce9b09b291cc1389435cd0b86aba11b8",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-sycl-copy-engine-preserved-safety-20261202-control/native-review/review-digest.json",
+    "review_sha256": "de92881594221259162437434c32e7222924cccc54ab598a9fc29cc43bc3c3c0",
+    "finding": "The installed safety envelope needs a distinct copy-only queue binding and actual overlap evidence. Same-context SYCL supports a host-pointer copy with reader and consumer dependencies.",
+    "correction": "The research inputs described an older provider snapshot. At e0609f6fa, compute group 0/index 0 and copy-only group 1/index 0 passed with the exact current boot and SYCL, UR V2, loader and NEO providers. Use adapter ee33dae4 and NEO 1.17.39758. The published Intel source is a design reference while package-source identity is unresolved.",
+    "consumer": "Use the reviewed queue requirements for the zero-enqueue metadata gate at ed4c4a05a. Only a passed binding gate permits the subsequent explicit-queue data and clock comparison.",
+    "schedulable_now": false
   }
 }
