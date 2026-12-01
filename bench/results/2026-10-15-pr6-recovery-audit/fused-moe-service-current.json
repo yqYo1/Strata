@@ -884438,13 +884438,13 @@
     "warmup_result_sha256": "9f22d4a5003254590b835775895abbbf052a018475ac037eb0c010a770c16c8c",
     "fixture_result_sha256": "03785d47a367ce74ccc0343144a0760f38963dfa11f1b8893fa35f22ccb93b54",
     "lifetime_evidence_sha256": "6e2c6530760548b91f306ee90d3cdaf7d271eb3645bc767bf96832b67362bd8f",
-    "stage": "running",
+    "stage": "closed",
     "source_commit": "93f1c99f7a36741b4cdce91a152111f5b6f8a535",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -884719,6 +884719,200 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "index": 1,
+        "arm": "observed",
+        "complete": true,
+        "snapshots": [
+          {
+            "client_id": 69015,
+            "memory_bytes": {
+              "drm-total-vram0": 8238837760,
+              "drm-resident-vram0": 8238837760,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4488060444734952
+          },
+          {
+            "client_id": 69015,
+            "memory_bytes": {
+              "drm-total-vram0": 9690603520,
+              "drm-resident-vram0": 9690603520,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4488087243230102
+          },
+          {
+            "client_id": 69015,
+            "memory_bytes": {
+              "drm-total-vram0": 9751179264,
+              "drm-resident-vram0": 9751179264,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4488105798859996
+          },
+          {
+            "client_id": 69015,
+            "memory_bytes": {
+              "drm-total-vram0": 9751179264,
+              "drm-resident-vram0": 9751179264,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4488114037204434
+          },
+          {
+            "client_id": 69015,
+            "memory_bytes": {
+              "drm-total-vram0": 9800605696,
+              "drm-resident-vram0": 9800605696,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4488123897739355
+          }
+        ],
+        "native_requests": [
+          {
+            "read_tokens": 74,
+            "generated_tokens": 24,
+            "drafts_accepted": 19,
+            "drafts_offered": 21,
+            "capture_free_mib": 397.5,
+            "drafter_bytes": 845776220,
+            "allocation_footprint": {
+              "before-reset": {
+                "count": 330,
+                "bytes": 7959419760
+              },
+              "after-reset": {
+                "count": 330,
+                "bytes": 7959419760
+              },
+              "after-activation": {
+                "count": 335,
+                "bytes": 8805195980
+              },
+              "after-decode": {
+                "count": 335,
+                "bytes": 8805195980
+              }
+            }
+          },
+          {
+            "read_tokens": 261,
+            "generated_tokens": 1,
+            "drafts_accepted": 0,
+            "drafts_offered": 0,
+            "capture_free_mib": 339.6,
+            "drafter_bytes": 845776220,
+            "allocation_footprint": {
+              "before-reset": {
+                "count": 335,
+                "bytes": 8805195980
+              },
+              "after-reset": {
+                "count": 330,
+                "bytes": 7959419760
+              },
+              "after-activation": {
+                "count": 335,
+                "bytes": 8805195980
+              },
+              "after-decode": {
+                "count": 335,
+                "bytes": 8805195980
+              }
+            }
+          },
+          {
+            "read_tokens": 907,
+            "generated_tokens": 1,
+            "drafts_accepted": 0,
+            "drafts_offered": 0,
+            "capture_free_mib": 339.6,
+            "drafter_bytes": 845776220,
+            "allocation_footprint": {
+              "before-reset": {
+                "count": 335,
+                "bytes": 8805195980
+              },
+              "after-reset": {
+                "count": 330,
+                "bytes": 7959419760
+              },
+              "after-activation": {
+                "count": 335,
+                "bytes": 8805195980
+              },
+              "after-decode": {
+                "count": 335,
+                "bytes": 8805195980
+              }
+            }
+          },
+          {
+            "read_tokens": 1068,
+            "generated_tokens": 8,
+            "drafts_accepted": 5,
+            "drafts_offered": 6,
+            "capture_free_mib": 292.5,
+            "drafter_bytes": 845776220,
+            "allocation_footprint": {
+              "before-reset": {
+                "count": 335,
+                "bytes": 8805195980
+              },
+              "after-reset": {
+                "count": 330,
+                "bytes": 7959419760
+              },
+              "after-activation": {
+                "count": 335,
+                "bytes": 8805195980
+              },
+              "after-decode": {
+                "count": 335,
+                "bytes": 8805195980
+              }
+            }
+          }
+        ],
+        "native_identity": {
+          "pid": 3159154,
+          "start_ticks": 448800151,
+          "sid": 3159030
+        },
+        "ready_free_mib": 1781,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "evidence": {
+          "successful_warmups": 4,
+          "successful_long_requests": 0,
+          "phase_order": [
+            "warm-up/chat",
+            "calibration",
+            "calibration",
+            "warm-up/prompt"
+          ],
+          "request_sha256": [
+            "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+            "77ffa70f0e2dfa558e0c0c30c54b547ba623c6c59bfffc30f031eb818ea0e6bf",
+            "9878d4c74c538497155c0c641f0f8fe2547e5ad684fe6d9087c7b8203ddea0fd",
+            "5b84cc3b4b6865e9c09a231e6cbe55437847a2c1b684934ece0cf0a3c66c70c7"
+          ]
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
     "budgets": {
@@ -884782,6 +884976,162 @@
         "passed": true
       }
     ],
+    "decision": {
+      "pairs": [
+        {
+          "matched_work": true,
+          "same_drafter": true,
+          "stage_reused": true,
+          "original_registered": [
+            {
+              "reset_delta_bytes": 0,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 276825088
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 553650176
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 830475264
+            }
+          ],
+          "repaired_registered": [
+            {
+              "reset_delta_bytes": 0,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            }
+          ],
+          "before_resident_growth_bytes": [
+            1451765760,
+            1789444096,
+            2066554880,
+            2264043520
+          ],
+          "after_resident_growth_bytes": [
+            1451765760,
+            1512341504,
+            1512341504,
+            1561702400
+          ],
+          "saved_resident_growth_bytes": [
+            0,
+            277102592,
+            554213376,
+            702341120
+          ]
+        },
+        {
+          "matched_work": true,
+          "same_drafter": true,
+          "stage_reused": true,
+          "original_registered": [
+            {
+              "reset_delta_bytes": 0,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 276825088
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 553650176
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 1122601308,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 830475264
+            }
+          ],
+          "repaired_registered": [
+            {
+              "reset_delta_bytes": 0,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            },
+            {
+              "reset_delta_bytes": -845776220,
+              "activation_delta_bytes": 845776220,
+              "decode_delta_bytes": 0,
+              "end_delta_from_chat_bytes": 0
+            }
+          ],
+          "before_resident_growth_bytes": [
+            1451761664,
+            1789444096,
+            2066550784,
+            2264039424
+          ],
+          "after_resident_growth_bytes": [
+            1451765760,
+            1512341504,
+            1512341504,
+            1561767936
+          ],
+          "saved_resident_growth_bytes": [
+            -4096,
+            277102592,
+            554209280,
+            702271488
+          ]
+        }
+      ],
+      "lifetime_screen_passed": true,
+      "clean_speed_qualified": false
+    },
     "source_inputs": {
       "files": 853,
       "sha256": "778e622d7196c0fccb1a37ef8c30b6b8499059a807d3b2c8640796c071f28582"
