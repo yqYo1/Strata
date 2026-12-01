@@ -876845,9 +876845,9 @@
     },
     "timing_result_sha256": "02e03933f5dbf6e665039745cfade744ae9c27577dc9e604c92233e85ff9a51f",
     "kv_policy": "aligned",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "881929bbe74c50f20491d7c10cefc1addc82361b",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -876918,6 +876918,43 @@
       "gate": "Check committed frontend/engine inputs, actual two-pass geometry, DFlash2 ingest and expert placement. Require >=1024 generated tokens with thinking and a visible answer. Assess the observed draft rate.",
       "stop": "Stop on the first failed input, workload, runtime, route, ownership, validation or Xe fault gate."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      },
+      {
+        "role": "requests",
+        "passed": true,
+        "tokenizer_sha256": "d58a004711ec8a9b9d1c73e598dff22a45de4d7561b56e41d6f291573dea5af6",
+        "counted_bodies": [
+          {
+            "workload": "regular-code",
+            "rendered_input_tokens": 249857,
+            "count_requests": 18,
+            "body_sha256": "4eec1df5e712097adc9d12867a0c8f74b1a53f8b03f2a5153095f4525323fcba",
+            "native_engine_executed": false,
+            "physical_engine_rows_qualified": false
+          },
+          {
+            "workload": "varied-prose",
+            "rendered_input_tokens": 249857,
+            "count_requests": 21,
+            "body_sha256": "67eb1a0404c24949910c014c109ea5d983cf2495f53d8fb46029b3b5fe831aa9",
+            "native_engine_executed": false,
+            "physical_engine_rows_qualified": false
+          }
+        ]
+      },
+      {
+        "role": "evidence",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 846,
       "sha256": "b93cbb3b81dcda5c25c1711cfd2cf1c8dde7b0af5d75d50388778af63b50fed9"
