@@ -33703,5 +33703,94 @@
       "files": 755,
       "sha256": "987f02f54ea95a8d508f3e123a704532c2d8b40b0676fdcb8ee753b6cecb3543"
     }
+  },
+  "dflash2_prefill_owned_kv_stage_module_probe_v1": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "build_sha256": "ec2f426ba461e764c548585a749dae6e554ecf352c9fac8b980b73f0b58b700a",
+    "fixture": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/build/sycl_dflash2_test",
+      "sha256": "62f8f8a601447e4703606da58410c833e0d0979d8e091d09866968602e10a022",
+      "bytes": 16098896
+    },
+    "level_zero_driver": "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+    "tools": {
+      "unitrace": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-metadata-collector-v1/unitrace",
+        "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244",
+        "bytes": 513168
+      },
+      "libunitrace_tool.so": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-metadata-collector-v1/libunitrace_tool.so",
+        "sha256": "7de8845b2607d677dd0af0d2e57d49d58b417b5458d14171e84fad0a87b55e6a",
+        "bytes": 2346752
+      }
+    },
+    "metadata_build_sha256": "e945093e65cd794050f41853e1e6df6d85182aec96891be5504517a1b7d2df35",
+    "historical_descriptor_fixture_sha256": "b59f4cf01bd87d8961cd4173252015ae27201577bc1f4cb222c6b18ecfc8b85e",
+    "stage": "prepared",
+    "source_commit": "ce7765055a9cd23b2cbf2d308ed0cd64078ffc2b",
+    "plan": {
+      "scope": "Replay the 16-case numerical fixture on the repaired B570 image, using the previously built host-only module descriptor collector.",
+      "gate": "Match every descriptor create interval and kernel count to the host timeline, and resolve the DFlash2 tile and tap kernel names against their live module IDs.",
+      "limits": "Qualifies the fixture and collector on this repaired build. Serving attribution still needs matched clean and observed requests."
+    },
+    "budgets": {
+      "wall": 120,
+      "cpu": 120,
+      "rss_cap": 4294967296,
+      "text_cap": 16777216,
+      "file_cap": 67108864,
+      "total_cap": 134217728
+    },
+    "outcomes": [],
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "reference_sha256": "34eb402daeacf73036f408f2cd4ca9dc82723f76a8844ca9a22fc7250a59994a",
+    "reference_coverage": {
+      "cases": 16
+    },
+    "launches": {
+      "trace": {
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-metadata-collector-v1/unitrace",
+          "--chrome-call-logging",
+          "--chrome-event-buffer-size",
+          "128",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/build/sycl_dflash2_test",
+          "--supervised"
+        ],
+        "environment_sha256": "d0d50678e8d381e25cc8ba183298b2b750649a784cb02dae25b4ea1ae193fe45"
+      }
+    },
+    "source_inputs": {
+      "files": 795,
+      "sha256": "34da46786fbff81e123da41c1b2bcad599f350b39bb9df8c66d41ee22b37ef1e"
+    }
   }
 }
