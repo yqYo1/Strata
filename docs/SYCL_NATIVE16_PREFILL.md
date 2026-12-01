@@ -12649,12 +12649,11 @@ two real samples at each gate and applies the same 5 ms limit to the four
 pairs bracketing each request. The outer lifetime and ordering checks
 still cover the entire trace. Compare fresh processes under this plan.
 
-The raw all-API trace selected for retirement is
+Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
 `31df4fe806808d5d8edfc1a4531946a2951f320a1a7cbbbc4f75a627170d3540`.
 All captured executors are gone. The rerun consumes the committed failure,
-matched first request and ownership evidence at `a580085f0`. Keep the
-compact result and release the large trace before another GPU run.
+matched first request and ownership evidence at `a580085f0`.
 
 Retired 1,778 files and 281,466,980 bytes of closed observer inputs and
 captures under the tuning state.
