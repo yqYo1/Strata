@@ -1,0 +1,167 @@
+// Main-authored test using Strata's production Runtime under the repository LICENSE.
+#include "strata/sycl/checked_cleanup.hpp"
+#include "strata/sycl/runtime.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <iostream>
+#include <memory>
+#include <stdexcept>
+#include <string_view>
+#include <vector>
+
+namespace {
+namespace backend = strata::sycl_backend;
+constexpr std::size_t guard_words = 32;
+constexpr std::uint32_t guard = 0xa5a5a5a5;
+constexpr std::uint32_t scratch_mask = 0x82dad53a;
+constexpr std::size_t experts = 3;
+constexpr std::size_t tail_words = 257;
+
+enum class Schedule { serial, overlap, cancel };
+
+Schedule schedule_for(std::string_view name) {
+    if (name == "serial") return Schedule::serial;
+    if (name == "overlap") return Schedule::overlap;
+    if (name == "cancel") return Schedule::cancel;
+    throw std::invalid_argument("expected serial, overlap or cancel");
+}
+
+void require(bool ok, const char* message) {
+    if (!ok) throw std::runtime_error(message);
+}
+
+std::uint32_t source_word(std::size_t expert, std::size_t word) {
+    return (std::uint32_t(word) * 0x9e3779b9u) ^ (std::uint32_t(expert + 1) * 0x4cf5ad43u);
+}
+
+std::size_t run(Schedule schedule, std::size_t words) {
+    const auto runtime = std::make_shared<backend::Runtime>();
+    auto& compute = runtime->compute();
+    constexpr auto storage = backend::MemoryKind::Device;
+    const auto payload_bytes = words * sizeof(std::uint32_t);
+    const auto guarded_bytes = payload_bytes + 2 * guard_words * sizeof(std::uint32_t);
+    const auto output_words = experts * (words + tail_words) + 2 * guard_words;
+    const auto output_bytes = output_words * sizeof(std::uint32_t);
+
+    std::array<std::vector<std::uint32_t>, experts> sources;
+    for (std::size_t expert = 0; expert < experts; ++expert) {
+        auto& source = sources[expert];
+        source.resize(words);
+        for (std::size_t i = 0; i < words; ++i) source[i] = source_word(expert, i);
+        require(sycl::get_pointer_type(source.data(), runtime->context()) == sycl::usm::alloc::unknown,
+                "expected an ordinary host source outside USM");
+    }
+
+    backend::Allocation bank(runtime, guarded_bytes, storage);
+    backend::Allocation dequant(runtime, guarded_bytes, storage);
+    backend::Allocation output(runtime, output_bytes, storage);
+    std::vector<std::uint32_t> bank_host(words + 2 * guard_words);
+    std::vector<std::uint32_t> dequant_host(bank_host.size());
+    std::vector<std::uint32_t> output_host(output_words);
+    std::array<sycl::event, experts> uploads;
+    std::array<sycl::event, experts> final_readers;
+    sycl::event bank_initialized;
+    // On unwind, drain before releasing DMA endpoints and dependency events.
+    struct QueueLease {
+        backend::Runtime& runtime;
+        ~QueueLease() noexcept {
+            backend::checked_cleanup([this] { runtime.wait(); }, [] {}, "rolling-slot fixture retirement");
+        }
+    } lease{*runtime};
+
+    auto* packed = bank.as<std::uint32_t>() + guard_words;
+    auto* scratch = dequant.as<std::uint32_t>() + guard_words;
+    auto* result = output.as<std::uint32_t>() + guard_words;
+    compute.memset(bank.data(), 0xa5, guarded_bytes);
+    compute.memset(dequant.data(), 0xa5, guarded_bytes);
+    compute.memset(output.data(), 0xa5, output_bytes);
+    bank_initialized = compute.ext_oneapi_submit_barrier();
+    uploads[0] = runtime->copy(packed, sources.front().data(), payload_bytes, {bank_initialized});
+    compute.ext_oneapi_submit_barrier({uploads[0]});
+
+    const auto half = words / 2;
+    std::size_t completed = 0;
+    for (std::size_t expert = 0; expert < experts; ++expert) {
+        compute.parallel_for(sycl::range<1>(half), [=](sycl::id<1> row) {
+            scratch[row[0]] = packed[row[0]] ^ scratch_mask;
+        });
+        final_readers[expert] = compute.parallel_for(sycl::range<1>(half), [=](sycl::id<1> row) {
+            const auto i = half + row[0];
+            scratch[i] = packed[i] ^ scratch_mask;
+        });
+
+        const bool has_next = expert + 1 < experts;
+        if (has_next) {
+            uploads[expert + 1] = runtime->copy(packed, sources[expert + 1].data(), payload_bytes,
+                                                  {final_readers[expert]});
+            if (schedule == Schedule::cancel) break;
+            if (schedule == Schedule::serial) compute.ext_oneapi_submit_barrier({uploads[expert + 1]});
+        }
+
+        // More use of this expert's scratch is valid once the packed slot is free.
+        auto* full = result + expert * (words + tail_words);
+        auto* tail = full + words;
+        compute.parallel_for(sycl::range<1>(words), [=](sycl::id<1> row) {
+            full[row[0]] = scratch[row[0]] ^ scratch_mask;
+        });
+        compute.parallel_for(sycl::range<1>(tail_words), [=](sycl::id<1> row) {
+            tail[row[0]] = scratch[words - tail_words + row[0]] + 1u;
+        });
+        if (has_next && schedule == Schedule::overlap) compute.ext_oneapi_submit_barrier({uploads[expert + 1]});
+        ++completed;
+    }
+
+    runtime->wait();
+    compute.memcpy(bank_host.data(), bank.data(), guarded_bytes);
+    compute.memcpy(dequant_host.data(), dequant.data(), guarded_bytes);
+    compute.memcpy(output_host.data(), output.data(), output_bytes);
+    runtime->wait();
+
+    const bool cancelled = schedule == Schedule::cancel;
+    const auto last_upload = cancelled ? std::size_t{1} : experts - 1;
+    const auto last_read = cancelled ? std::size_t{0} : experts - 1;
+    for (std::size_t i = 0; i < words; ++i) {
+        require(bank_host[guard_words + i] == source_word(last_upload, i), "packed copy differs");
+        require(dequant_host[guard_words + i] == (source_word(last_read, i) ^ scratch_mask),
+                "packed overwrite escaped the last reader");
+    }
+    for (std::size_t i = 0; i < guard_words; ++i) {
+        require(bank_host[i] == guard && bank_host[bank_host.size() - i - 1] == guard, "bank guard differs");
+        require(dequant_host[i] == guard && dequant_host[dequant_host.size() - i - 1] == guard,
+                "dequantized scratch guard differs");
+        require(output_host[i] == guard && output_host[output_words - i - 1] == guard, "output guard differs");
+    }
+    for (std::size_t expert = 0; expert < experts; ++expert) {
+        const auto* full = output_host.data() + guard_words + expert * (words + tail_words);
+        const auto* tail = full + words;
+        for (std::size_t i = 0; i < words; ++i) {
+            require(sources[expert][i] == source_word(expert, i), "read-only host source changed");
+            require(full[i] == (expert < completed ? source_word(expert, i) : guard), "stale dequant reader or unexpected output");
+        }
+        for (std::size_t i = 0; i < tail_words; ++i) {
+            const auto expected = expert < completed ? (source_word(expert, words - tail_words + i) ^ scratch_mask) + 1u : guard;
+            require(tail[i] == expected, "repeated tail reader differs");
+        }
+    }
+    require(completed == (cancelled ? 0 : experts), "unexpected completed expert count");
+    return completed;
+}
+} // namespace
+
+int main(int argc, char** argv) try {
+    require(argc == 3, "usage: prefill_rolling_slot serial|overlap|cancel small|large");
+    const auto schedule = schedule_for(argv[1]);
+    const std::string_view shape(argv[2]);
+    require(shape == "small" || shape == "large", "expected small or large expert payload");
+    const std::size_t bytes = shape == "small" ? 1510400 : 2662400;
+    const auto completed = run(schedule, bytes / sizeof(std::uint32_t));
+    std::cout << "rolling slot safety PASS schedule=" << argv[1] << " bytes=" << bytes
+              << " copies=" << (schedule == Schedule::cancel ? 2 : experts)
+              << " completed=" << completed << '\n';
+    return 0;
+} catch (const std::exception& e) {
+    std::cerr << "rolling slot safety FAIL: " << e.what() << '\n';
+    return 1;
+}

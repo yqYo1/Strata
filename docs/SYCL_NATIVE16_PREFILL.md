@@ -12653,6 +12653,17 @@ only promises immutable host storage, which the [SYCL queue copy API](https://gi
 accepts. Start with ordinary host memory through that API. Verify actual engine
 selection separately from the queue configuration.
 
+The first [rolling-slot safety fixture](../tests/sycl/prefill_rolling_slot.cpp)
+uses the production Runtime and its ordinary host-pointer copy. Run serialized,
+lookahead and cancel cases in separate owned processes at the smallest and
+largest measured pack strides, 1,510,400 and 2,662,400 bytes. Verify every
+source, packed and scratch byte, the two readers, a second consumer with a
+257-word tail and guards. Cancel after accepting the second copy and verify
+that both queues retire while the output remains untouched. These synthetic
+readers validate slot ownership and dependencies. Actual engine separation
+and useful overlap still require their own measurements. Build and run under
+the pinned runtime envelope after the active paired campaign.
+
 The existing command tracer disables split placement. An unchanged-route
 model trace needs its own bounded collector check. First qualify copy and
 compute interval overlap on the fixture and collect repeated clean timings
