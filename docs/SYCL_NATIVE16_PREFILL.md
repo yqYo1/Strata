@@ -15397,6 +15397,11 @@ is checked during direct submissions and retires through the existing lease.
 The [build controller](../bench/dflash2_prefill_full_bank_source_build.py)
 checks the exact old prefill source, the reversible one-file delta and the
 retained compiler and recipe. It keeps the ordinary measured fallback.
+The source-only check at `6871e1dd7` recovers 1,327 native inputs and
+533 controller inputs, checks both dependency trees and preserves all 11
+targets. The reversible delta changes only `src/prefill/layer_major.inc`.
+The primary and sweep generations remain the two retained builds. The
+check creates no candidate build directory.
 After the active sweep diagnostics, compare `1` and `full` on one coherent
 binary with the ordinary scheduler and three independent AB, BA, AB process
 pairs at 253,919 actual fresh tokens. First confirm successful and cancelled
