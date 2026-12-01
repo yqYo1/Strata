@@ -141,6 +141,12 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     }
     const bool qsa16_on = native16::qsa::requested();
     const auto qsa_math = native16::qsa::attention_math();
+    static const bool overlay_qsa_prefix = [] {
+        const char* value = std::getenv("STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY");
+        if (!value || std::strcmp(value, "0") == 0) return false;
+        if (std::strcmp(value, "1") == 0) return true;
+        throw std::invalid_argument("STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY requires 0 or 1");
+    }();
     if (qsa_math != native16::qsa::AttentionMath::existing && !qsa16_on) {
         err = "prefill BF16 QSA math requires STRATA_SYCL_PREFILL_NATIVE16_QSA=1"; return false;
     }
@@ -377,6 +383,7 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     // against admission of the GPU residual.
     bool split_accumulator_on = false;
     bool relocated_job_buffers_on = false;
+    bool prefix_in_accumulator_tail = false;
     uint64_t split_accumulator_bytes = 0;
     detail::MoeAccumPlan split_accumulator_plan;
     if (split_accumulator_requested && n > detail::ExpertBankPlan::window_rows + m.T &&
@@ -394,14 +401,23 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
                 int64_t split_slots = requested_slots;
                 if (!long_window_requested && (split_slots == 0 || split_slots > 128))
                     split_slots = 128;
+                // Mode 16 drains all attention pieces before its single FFN
+                // window. QSA repacks on each layer's first piece; MoE zeros
+                // its tail before accumulation. Keep every guard disjoint.
+                const bool overlay = overlay_qsa_prefix && long_window_requested &&
+                    qsa_math == native16::qsa::AttentionMath::bf16_prefix_ordered_exp &&
+                    prefix_bytes <= split.accumulator_tail_bytes() && !on_stage_chunk &&
+                    (!on_layer || on_layer.target<Dflash2PrefillTaps::LayerTap>());
+                const auto reserved = overlay ? score_status_bytes : other_reserved;
                 auto candidate = detail::ExpertBankPlan::make(n, m.T, D, stride, free_gpu,
-                    detail::layer_major_add(other_reserved, extra), gpu_headroom, max_alloc,
+                    detail::layer_major_add(reserved, extra), gpu_headroom, max_alloc,
                     requested_gpu_rows,
                     residual_dtype, split_slots, true);
                 if (candidate.staged() && candidate.residual.gpu_rows == n) {
                     bank_plan = std::move(candidate);
                     split_accumulator_on = true;
                     relocated_job_buffers_on = relocate;
+                    prefix_in_accumulator_tail = overlay;
                     split_accumulator_bytes = extra;
                     split_accumulator_plan = split;
                 }
@@ -472,7 +488,8 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         for (int64_t l = 0; l < g.n_layers; ++l)
             (void)detail::ExpertBankLayout::packed(cache_bytes, layout.blob_bytes(l));
     const uint64_t gpu_reserved = detail::layer_major_add(cache_bytes,
-        detail::layer_major_add(other_reserved, split_accumulator_bytes));
+        detail::layer_major_add(prefix_in_accumulator_tail ? score_status_bytes : other_reserved,
+                                split_accumulator_bytes));
     // Keep residual placement fixed for the first comparison. Admit an owned
     // FP16 mixed bank only from the remaining budget, retaining 512 MiB.
     int64_t accumulation_rows = 0;
@@ -898,15 +915,12 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         std::fprintf(stderr, "strata QSA score prefill: gemm_fp16=1 arena=attn_h workspace_bytes=%llu independent_status_bytes=%llu sticky_status=1\n",
             (unsigned long long)score_workspace_bytes, (unsigned long long)score_status_bytes);
     }
-    if (prefix_bytes) {
-        uint8_t* storage = nullptr;
-        if (cudaMalloc(reinterpret_cast<void**>(&storage), size_t(prefix_bytes)) != cudaSuccess) {
+    uint8_t* prefix_buffer = nullptr;
+    if (prefix_bytes && !prefix_in_accumulator_tail) {
+        if (cudaMalloc(reinterpret_cast<void**>(&prefix_buffer), size_t(prefix_bytes)) != cudaSuccess) {
             err = "prefill BF16 QSA prefix allocation failed before model work"; return false;
         }
-        prefix_storage.reset(storage);
-        m.qsa_prefix = {reinterpret_cast<uint16_t*>(storage),
-                        reinterpret_cast<uint16_t*>(storage + prefix_tensor_bytes),
-                        reinterpret_cast<int32_t*>(storage + 2 * prefix_tensor_bytes)};
+        prefix_storage.reset(prefix_buffer);
     }
     if (qsa_math != native16::qsa::AttentionMath::existing)
         std::fprintf(stderr, "strata prefill: QSA BF16 operands, FP32 online state/accumulation; "
@@ -1007,7 +1021,16 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
                 }
             }
         }
+        if (prefix_in_accumulator_tail) prefix_buffer = p;
     }
+    if (prefix_buffer)
+        m.qsa_prefix = {reinterpret_cast<uint16_t*>(prefix_buffer),
+                        reinterpret_cast<uint16_t*>(prefix_buffer + prefix_tensor_bytes),
+                        reinterpret_cast<int32_t*>(prefix_buffer + 2 * prefix_tensor_bytes)};
+    if (overlay_qsa_prefix)
+        std::fprintf(stderr, "strata prefill QSA prefix overlay: active=%d shared_bytes=%llu\n",
+                     int(prefix_in_accumulator_tail),
+                     (unsigned long long)(prefix_in_accumulator_tail ? prefix_bytes : 0));
     m.layer_major_fp16_stage = reinterpret_cast<uint16_t*>(fp16_stage.get());
     m.layer_major_active = true;
     m.native16_active = native16_on;

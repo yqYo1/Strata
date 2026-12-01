@@ -11460,6 +11460,27 @@ for the primary mode-16 layout. Establish actual allocation, all-GPU
 placement, absolute KV coverage and DFlash2 handoff at both cuts before
 using this model for performance decisions.
 
+The opt-in `STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY=1` uses the FP32
+accumulator tail as BF16 QSA prefix scratch in the all-GPU mode-16
+ordered-exp path. The last attention piece drains before the single MoE
+window zeros its accumulator. Each layer starts with an empty packed-prefix
+cursor, so it rebuilds the valid prefix before reading it. The alias ends
+before the accumulator guard and relocated job planes. The score status,
+KV, residuals, DFlash2 taps and decode allocations keep their own owners.
+Admission retains the original separate allocation when these bounds or
+the callback restrictions do not hold.
+
+Under this overlay the planned free-memory requirement for 262,144 tokens
+falls to 4,036,232,192 and 4,036,201,472 bytes at the two cuts, keeping
+the 32-slot bank and 512 MiB reserve. The source change first needs a
+same-build single-window comparison on the existing 122,881-token mode-16
+DFlash2 request. Compare separate processes with the switch off and on.
+Verify the selected pointer extent and allocation charge, actual QSA/FFN
+routes, existing guards, final logits and DFlash2 handoff. Check a short
+fallback, cancellation and a nonzero absolute prefix before enabling any
+two-pass schedule. Run the full 262,144-slot and RESTORE checks on that
+schedule, then compare its prefill speed and sustained decode separately.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
