@@ -43951,5 +43951,25 @@
     "schedulable_now": false,
     "prerequisite": "Pin the actual decode caller, provider, allocation and publication interval on the measured projection. Reconcile that source with the worker's orientation revision.",
     "consumer": "Once measured publication warrants the comparison, test write-back plus copy against aligned non-temporal stores plus copy at verifier widths 1–4. Keep the device-local merge separate and measure the full dependency path."
+  },
+  "prefill-kv-resident-reload-20261202": {
+    "classification": "decision_support",
+    "stage": "reviewed_with_correction",
+    "source_revision": "ce88832e4434f12bf9c0192723bde413b7e25bec",
+    "native_source_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_6327ae6e2079",
+    "dispatch": "ctx_8951ba9e752b",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-kv-resident-reload-20261202/report.md",
+    "report_bytes": 10377,
+    "report_sha256": "f30fd1217d67a2d52cd4f4af0d5bfbf1fc78bc3a38f5a3d2bdc02b6a04fdbd3c",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-kv-resident-reload-20261202-control/native-review/review-digest.json",
+    "review_sha256": "01c8683e75747e79f402469aaf9577dec8d699447040eaed63e9aa056f2a4f12",
+    "correction": "Use the tighter 2.089 GB recoverable-payload bound in the maintained prefill decisions. The producer writes the same codes and scales to stage and mapped resident slots. Establish same-queue publication and valid mapping before requiring extra generation metadata.",
+    "schedulable_now": false,
+    "prerequisite": "Measure per-reload resident-page intersection, span fragmentation and exposed transfer time on the repaired warmed route.",
+    "consumer": "If observed overlap and exposed H2D are material, compare one GPU gather plus missing-range copy with the existing bulk reload. Check mapping, codes and scales, partial pages, STOP/retry and RESTORE."
   }
 }
