@@ -43783,5 +43783,27 @@
     "terminal_disposition": "Verified completion hashes and acknowledgement. Closed the dedicated external terminal after settlement. Review exited normally.",
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-pass-cut-cost-methods-20261202/report.md",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-pass-cut-cost-methods-20261202-control/native-review/review-digest.json"
+  },
+  "dflash2-qsa-cross-window-locality-20261202": {
+    "finding": "The pinned verify path distinguishes logical QSA page identity and provisional KV lifetime across adjacent verifier windows. The cross-window miss-policy replay and within-window reuse are already indexed.",
+    "correction": "The 249K receipt carries requested operations and geometry. Exact selection identities, committed positions, rejected suffixes and physical RAM/PCIe traffic remain unmeasured. Use zen3-dflash2-ram-attribution-20261125 for prior host attribution.",
+    "consumer": "Design the exact selected-page and commit-position census before testing any cross-window reuse policy.",
+    "next_scope": "Audit where selected QSA identities and committed/rejected positions are available without added readback. The immutable verifier, layer, QSA and attention sources and the 249K receipt provide the inputs.",
+    "classification": "decision_support",
+    "dispatch": "ctx_957bdfc168ab",
+    "task": "task_0aeae9951012",
+    "report_bytes": 11476,
+    "report_sha256": "e273e8dcfbe50ae060d1aa465c03426d41b18fb8913779ac1254c206da97c0e6",
+    "review_sha256": "89793a211ba6ddc502a86b72c8fe94c304cc82a2b231e1bbf567d5037653bfbf",
+    "schedulable_now": true,
+    "stage": "reviewed",
+    "source_revision": "019073f647725af7a0182d85d1d074b3385297a5",
+    "native_source_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "terminal_disposition": "Verified the report digest and completion, closed the dedicated external terminal and acknowledged delivery. The reviewer exited normally.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-qsa-cross-window-locality-20261202/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-qsa-cross-window-locality-20261202-control/native-review/review-digest.json"
   }
 }
