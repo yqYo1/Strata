@@ -139,6 +139,12 @@ def request_route(text, plan):
     require(tap_rows == 2046, 'wrong cached draft window')
     split = plan['arm'] == 'split'
     extents = SPLIT_ROWS if split else (READ - 1,)
+    require(sum(extents) + 1 == READ, 'prefill passes did not reach the final anchor')
+    return dict(passes=prefill_passes(text, split, extents), dflash2_vram_bytes=tap_bytes,
+                native_request=list(request), decode_cpu=list(copies[6:]))
+
+
+def prefill_passes(text, split, extents):
     # The admission and completed store are regular native footers and still
     # execute without STRATA_TRACE, device timing or extra synchronization.
     prefix, *frames = re.split(r'(?m)(?=^strata MoE split admission:)', text)
@@ -153,7 +159,7 @@ def request_route(text, plan):
         store = stop.restore.require_store(frame, {'direct': False}, {'read': rows + 1})
         requested, slots, staged, slab, device, gpu_rows, limit = map(int,
             capacity.one(frame, logits.BANK, 'private prefill expert bank'))
-        accumulator = split and start < restored.CASES[-1][0]
+        accumulator = split and rows == SPLIT_ROWS[0]
         expected_slots = (128 if accumulator else 384) if split else 512
         require(admitted_rows == rows and active == int(accumulator) and store['window_mode'] == 10
                 and store['gpu_rows'] == gpu_rows and slots == prefill_slots == expected_slots
@@ -171,8 +177,7 @@ def request_route(text, plan):
         passes.append(dict(start=start, rows=rows, slots=slots, placement=store,
                            kv=clean_kv(frame, start, rows), staged_upload=upload))
         start += rows
-    require(start + 1 == READ, 'prefill passes did not reach the final anchor')
-    return dict(passes=passes, dflash2_vram_bytes=tap_bytes, native_request=list(request), decode_cpu=list(copies[6:]))
+    return passes
 
 
 def after_execution(outcome, _row, plan):

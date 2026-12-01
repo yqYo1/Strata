@@ -2648,11 +2648,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   control and count this fixture with thinking enabled. The request allows
   16,384 output tokens and leaves 5,555 further context slots. Its wire SHA-256
   is `4eca8ea2a1e3e2a8d96a48621449b5d7260b180fdf251f26cc9b5b8294177ee4`.
-  After continuation, pin a separate serving comparison on this build with
-  identical inputs, thinking and DFlash2 options and change only the sweep
-  selector. Require the actual admitted modes and placements, independently
-  checked answers, and closed native owners without new Xe faults. Record
-  task correctness separately from generation length and clean speed.
+  The [quality controller](../bench/dflash2_prefill_sweep_quality.py)
+  requires the closed same-build continuation comparison. It sends the
+  identical body to two independent servers and changes only the sweep
+  selector. Check the ordinary host spill and the split's 98,304, 98,304
+  and 43,596 GPU rows, the actual MoE and DFlash2 routes, and closed native
+  owners without new Xe faults. Both visible answers must pass the ledger
+  scorer for task preservation. Record generation length and draft work
+  separately from task correctness. The clean performance comparison
+  remains a separate `bench.sh` run.
 
   The [cancellation plan](../bench/dflash2_prefill_sweep_stop.py)
   uses the closed live checks and same binary. Send native STOP when all
