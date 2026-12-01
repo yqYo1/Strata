@@ -44011,5 +44011,25 @@
     "correction": "The research inputs described an older provider snapshot. At e0609f6fa, compute group 0/index 0 and copy-only group 1/index 0 passed with the exact current boot and SYCL, UR V2, loader and NEO providers. Use adapter ee33dae4 and NEO 1.17.39758. The published Intel source is a design reference while package-source identity is unresolved.",
     "consumer": "Use the reviewed queue requirements for the zero-enqueue metadata gate at ed4c4a05a. Only a passed binding gate permits the subsequent explicit-queue data and clock comparison.",
     "schedulable_now": false
+  },
+  "ordinary-host-dma-observability-20261202": {
+    "classification": "knowledge collection",
+    "stage": "reviewed_with_correction",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "source_commit": "6fd019c6c475ebf2c832ce9dc6064075b7f5de4f",
+    "dispatch": "ctx_6a6b03f450fa",
+    "worker_closed": true,
+    "terminal_closed": true,
+    "reviewer_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/ordinary-host-dma-observability-20261202/report.md",
+    "report_bytes": 12262,
+    "report_sha256": "a315e41db0ce6d93339a0b5270ebb4f61521ef930376ab8b8287ab9e1365df68",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/ordinary-host-dma-observability-20261202-control/native-review/review-digest.json",
+    "review_sha256": "0b0157c6f66b9531e134e018490ba575293a9b0157bbca4a0447e2433ca1890a",
+    "finding": "Separate caller and worker CPU time, event intervals, and documented link counters. Staging or staged bytes require a copy-specific signal.",
+    "correction": "Event durations alone do not measure interconnect bytes. Ryzen 5000 uProf support does not establish PCIe counter availability on this 5600X.",
+    "consumer": "Retrieve for a matched ordinary-host versus host-USM copy comparison at the measured 1.51 and 2.66 MB payloads. Require accepted copy/dependency cases first.",
+    "schedulable_now": false
   }
 }
