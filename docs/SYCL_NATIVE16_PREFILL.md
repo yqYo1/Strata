@@ -12820,6 +12820,12 @@ The first CPU fixture launcher counted the staged source tree against the
 its session empty. The failure writer also selected the default build root.
 The second plan places host output and compiler temporaries in a dedicated
 directory and binds the writer to the diagnostic result before saving.
+Retired the V1 path `dflash2-prefill-rolling-census-native-v1` after matching
+its 1,331 files and 18,891,585 bytes, including 1,327 staged sources matching
+the V2 source map. Its inventory is
+`bbc4ef13f61a0a891bd009d15dd0ce2a217d477dac5a3fb6f6492841b0d941c0`.
+The compact failure at `e61234c1b` preserves the budget stop and empty
+session separately from the observation failure.
 The [model census controller](../bench/dflash2_prefill_rolling_census.py)
 replays the same two 253,919-token requests after the standard warmups.
 It checks all 48 layer records per pass against the packed format manifest
