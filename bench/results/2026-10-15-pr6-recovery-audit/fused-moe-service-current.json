@@ -882647,10 +882647,44 @@
       },
       "aggregate_sha256": "ed0486355e65e6ad71110ca91923fa5b93b00b9598975d7e6f574b0bc9578128"
     },
-    "stage": "prepared",
+    "stage": "closed",
     "active": false,
     "ownership_closed": true,
-    "passed": false,
-    "scope": "Verify device byte count before, during and after ownership of a moved 3,072-byte allocation. The concurrent host allocation must be excluded. Require traced alloc/free, quiet validation, normal ownership closure and a clean driver window before warming a model."
+    "passed": true,
+    "scope": "Verify device byte count before, during and after ownership of a moved 3,072-byte allocation. The concurrent host allocation must be excluded. Require traced alloc/free, quiet validation, normal ownership closure and a clean driver window before warming a model.",
+    "outcome": {
+      "host_probe_accepted": true,
+      "exit_code": 0,
+      "validation": {
+        "pid": 3044970,
+        "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "threads_before": 1,
+        "preinit": 37,
+        "config_enabled": true,
+        "first_init": true,
+        "dispatch_result": 46,
+        "output_untouched": true,
+        "retained_reference_until_exit": true,
+        "runtime_teardown_qualified": false
+      },
+      "traced_calls": {
+        "urUSMHostAlloc": 1,
+        "urUSMDeviceAlloc": 1,
+        "urUSMFree": 2
+      },
+      "initialized_providers": 37,
+      "ownership_closed": true,
+      "fresh_faults": [],
+      "boot_unchanged": true,
+      "driver_after": {
+        "pci": "/sys/bus/pci/devices/0000:05:00.0",
+        "driver": "xe",
+        "vendor": "0x8086",
+        "device": "0xe20c",
+        "kernel": "7.0.0-38-generic",
+        "devcoredump": false
+      },
+      "passed": true
+    }
   }
 }
