@@ -16,7 +16,7 @@ ROOT = bank.B / KEY.replace('_', '-')
 TREE = ROOT / 'source'
 LAYER = 'src/prefill/layer_major.inc'
 PATCH = '59301d4fa77d3e1810671f4e1e1dabd1c0450120'
-SOURCE_BEFORE = 'c6883c85b2ff46c7e1f6b6cc2c7872ffb4a89f44bc7c17726dbec7aa7'
+SOURCE_BEFORE = 'c6883c85b2ff46c7e1f6b6cc2c7872ffb4a89f44bc7e97ebf7c17726dbec7aa7'
 SOURCE_AFTER = '753b229260967e6c19282dc69db1e9460252af04014382deae5ff03837ce7fcb'
 LIVE_COMPARISON = '1176d7509'
 LIVE_KEY = 'dflash2_prefill_sweep_live_restore_v1'
@@ -33,11 +33,12 @@ def inputs(revision):
             and ordinary['native_exit_code'] == 0 and not ordinary['fresh_faults']
             and ordinary['requests'][0]['attention_store']['host_rows'] == 131038
             and ordinary['requests'][0]['attention_store']['window_mode'] == 10, 'recover the closed ordinary shape evidence')
+    require(base['native_source_commit'] == retained.BASE and base['source_files'][LAYER] == SOURCE_BEFORE,
+            'retained layer source does not match the pinned base')
     before = payload[LAYER]
     after = merge_delta(before, LAYER, PATCH + '^', PATCH)
-    require(base['native_source_commit'] == retained.BASE and base['source_files'][LAYER] == SOURCE_BEFORE
-            and bank.stage.hashed({LAYER: after})[LAYER] == SOURCE_AFTER
-            and merge_delta(after, LAYER, PATCH, PATCH + '^') == before, 'the full-bank delta does not reverse exactly')
+    require(bank.stage.hashed({LAYER: after})[LAYER] == SOURCE_AFTER, 'projected layer digest differs')
+    require(merge_delta(after, LAYER, PATCH, PATCH + '^') == before, 'the full-bank delta does not reverse exactly')
     files = bank.stage.hashed(dict(payload, **{LAYER: after}))
     require(files.keys() == base['source_files'].keys() and
             {name for name, digest in files.items() if base['source_files'][name] != digest} == {LAYER},
