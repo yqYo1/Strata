@@ -1,5 +1,6 @@
 """Measure the same-build DFlash2 prefill sweep through bench.sh."""
 
+import json
 from pathlib import Path
 import re
 from statistics import median
@@ -8,6 +9,7 @@ from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
 import dflash2_prefill_sweep_logits as logits
+import dflash2_prefill_sweep_resume_logits as resume
 import dflash2_prefill_sweep_stop as stop
 import dflash2_primary_prefill_speed as primary
 
@@ -20,12 +22,19 @@ THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ROOT = bank.B / KEY.replace('_', '-')
 ORDER = ('copy', 'split', 'split', 'copy', 'split', 'copy', 'copy', 'split')
 READ, RUNS = 253919, 3
+WORKLOAD = 'dflash2_prefill_sweep_253919_v1'
+WIRES = (
+    '6514f40404e35f92ada9c2a6ba10780c716a81117ed927b3ffe5b047127104a2',
+    '3ebbc0676aea45587e108b9c61492eb5313caf3cb13140b135ed54b71acf27b6',
+    'f63ab7df77d7f266412aab9028ee4f737ed441950f0df814ac7d34dd78d9bab2',
+)
 SPLIT_ROWS = tuple(rows for _, rows in restored.CASES)
-POLICY = dict(order=list(ORDER), inputs=READ, requests_per_process=RUNS,
+POLICY = dict(order=list(ORDER), inputs=READ, requests_per_process=RUNS, request_sha256=list(WIRES),
     scope='Four same-binary counterbalanced pairs. The residual sweep flag alone changes at exec. '
           'Use three exact thinking-on requests with a 24-token output cap, clean native counters and no trace.',
     work='Check ordinary host spill or three complete GPU residual passes, effective MoE mode 10, '
-         'copy writer, KV coverage and DFlash2/decode footer in each timed request.',
+         'copy writer, KV coverage and DFlash2/decode footer in each timed request. '
+         'Verify each live count-constructed wire hash at its journal start before inference.',
     statistic='Compare the median of requests two and three within each process. '
               'Require a median paired time ratio below one and a gain in at least three pairs.',
     limits='Report first use, warmed PP, client TTFT and each pair. No clean speed inference from traced runs. '
@@ -45,6 +54,12 @@ def baseline():
     normal, split = (restore['outcomes'][arm] for arm in ('near-copy', 'near-split'))
     require(all(x['passed'] and not x['fresh_faults'] and x['restored_tokens'] == READ for x in (normal, split)),
             'near-capacity serving admission is incomplete')
+    continuation = bank.previous.read(resume.ROOT / 'record.json')
+    require(closed(continuation) and continuation == basis.validation.committed(bank.RESULT, (resume.KEY,))
+            and tuple(continuation['outcomes']) == tuple(resume.ARMS)
+            and all(continuation['plan'][k] == restore[k]
+                    for k in ('native_source_commit', 'native_build_sha256', 'binary')),
+            'complete the same-build active and restored continuation diagnostics first')
     cancelled = basis.validation.committed(bank.RESULT, (stop.KEY,))
     precision = basis.validation.committed(bank.RESULT, (logits.KEY,))
     native = bank.previous.read(sweep.sweep.ROOT / 'record.json')
@@ -70,7 +85,8 @@ def baseline():
                 template=reference['template'], python_contract=reference['python_contract'],
                 validated_dflash2_args=restore['draft_arguments'], dflash2_assets=restore['drafter_assets'],
                 restore_sha256=bank.signature(live.compact(restore)),
-                stop_sha256=bank.signature(cancelled), logits_sha256=bank.signature(precision))
+                stop_sha256=bank.signature(cancelled), logits_sha256=bank.signature(precision),
+                resume_sha256=bank.signature(continuation))
 
 
 def environment(row, plan):
@@ -93,7 +109,7 @@ def command(plan):
     root = Path(plan['root'])
     return ['/bin/sh', str(bank.P / 'bench.sh'), '--config', str(root / 'config.json'), '--port', str(plan['port']),
             '--prefill-exact-tokens', str(READ), '--think', '--runs', str(RUNS), '--profile-request-gates',
-            '--workload-id', 'dflash2_prefill_sweep_253919_v1', '--fail-fast-engine-error',
+            '--workload-id', WORKLOAD, '--fail-fast-engine-error',
             '--ready-timeout', '600', '--out', str(root / 'bench')]
 
 
@@ -180,9 +196,23 @@ def prefill_passes(text, split, extents):
     return passes
 
 
+def check_pending_wire(root, request, expected):
+    logs = list((Path(root) / 'bench').glob('*/requests.jsonl'))
+    require(len(logs) == 1, 'need the owned request journal before inference')
+    journal = basis.comparison.shared.client.verify_request_journal(logs[0].parent)
+    pending = journal['pending']
+    require(journal['valid'] and not journal['complete'] and not journal['failed_gates']
+            and len(pending) == 1 and journal['pending_gates'] == pending,
+            'invalid or unexpected pending request')
+    entry, = pending
+    require((entry['phase'], entry['run'], entry['turn'], entry['request_sha256'])
+            == ('prefill-only', request, None, expected), 'live prefill body differs from the pinned input')
+
+
 def after_execution(outcome, _row, plan):
-    require(outcome['clean_speed'] and outcome['request_routes_checked_before_continue'] == RUNS,
-            'every timed request must pass the quiet route gate')
+    require(outcome['clean_speed'] and outcome['request_routes_checked_before_continue'] == RUNS
+            and outcome['request_bodies_checked_before_submit'] == RUNS,
+            'every timed request must pass the pinned input and quiet route gates')
     for route, sample in zip(outcome['routes'], outcome['samples'], strict=True):
         require(route['native_request'] == [READ, 0, READ, sample['generated_tokens'],
                     sample['drafts_accepted'], sample['drafts_offered']], 'native and client work differ')
@@ -215,14 +245,14 @@ def experiment():
     ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
     ctx.baseline, ctx.protocol = baseline, POLICY
     ctx.configuration, ctx.command, ctx.environment = configuration, command, environment
-    ctx.pins = sweep.adapters.pin_reader(ctx.pins, (THIS, restored.THIS, stop.THIS, logits.THIS,
+    ctx.pins = sweep.adapters.pin_reader(ctx.pins, (THIS, restored.THIS, stop.THIS, logits.THIS, resume.THIS,
                                                    primary.THIS, generation.THIS, 'data/expert-profile.bin',
-                                                   'bench.sh', 'tools/strata_bench.py'))
+                                                   'bench.sh', 'tools/strata_bench.py', 'tools/prefill_scaling_bench.py'))
     previous_save, previous_current = ctx.save, ctx.current
 
     def save(row):
         if row['stage'] == 'prepared':
-            row['request_hashes'] = {}
+            row['request_hashes'] = {str(READ): list(WIRES)}
             for plan in row['plans']:
                 plan.update(read=READ, heads=1)
         previous_save(row)
@@ -232,15 +262,20 @@ def experiment():
         for plan in row['plans']:
             require((plan['read'], plan['heads']) == (READ, 1), 'unexpected benchmark extent')
             env = environment(row, plan)
-            common.append({k: v.replace(plan['root'], '<process>') for k, v in env.items() if k != sweep.SELECTOR})
-        require(all(env == common[0] for env in common), 'another variable changes between schedules')
-        hashes = [s['request_sha256'] for s in row['processes'][0]['samples']] if row['processes'] else None
-        require(row['request_hashes'] == ({str(READ): hashes} if hashes else {}), 'request history changed')
+            require(env.pop(sweep.SELECTOR) == str(int(plan['arm'] == 'split')), 'unexpected sweep selector')
+            common.append(json.dumps(dict(environment=env, configuration=configuration(row, plan)), sort_keys=True)
+                          .replace(plan['root'], '<process>'))
+        require(len(common) == len(ORDER) and all(launch == common[0] for launch in common),
+                'another launch setting changes between schedules')
+        require(row['request_hashes'] == {str(READ): list(WIRES)} and all(
+            tuple(s['request_sha256'] for s in p['samples']) == WIRES for p in row['processes']),
+            'pinned request history changed')
         return previous_current(row)
 
     def run(index):
         runner = basis.core.source.device.load_module('sweep_timing', basis.comparison.__file__)
         row = bank.previous.read(ROOT / 'record.json')
+        run_root = row['plans'][index]['root']
         models = runner.shared.models
         runner.shared = SimpleNamespace(**vars(runner.shared))
 
@@ -255,11 +290,16 @@ def experiment():
                     and not re.search(r'(?m)^strata mtp: .*loaded|strata loan audit:|strata DFlash2 tap payload:', text),
                     'unexpected decode head, drafter or observer')
 
+        def observe_gate(outcome, request, stage, _timestamp):
+            if stage == 'begin':
+                check_pending_wire(run_root, request, WIRES[request])
+                outcome['request_bodies_checked_before_submit'] = request + 1
+
         runner.shared.models = SimpleNamespace(model_pins=model_pins)
         runner.fingerprint = bank.signature
         policy = SimpleNamespace(ROOT=ROOT, ORDER=[(READ, 1)] * len(ORDER), RUNS=RUNS, current=current,
             native_context=lambda row, _: row, environment=environment, save=save, request_route=request_route,
-            after_execution=after_execution, validate_model_text=validate_model, decision=decision)
+            after_execution=after_execution, validate_model_text=validate_model, observe_gate=observe_gate, decision=decision)
         runner.run(index, policy)
 
     ctx.save, ctx.current, ctx.run = save, current, run

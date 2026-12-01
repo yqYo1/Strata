@@ -13,7 +13,7 @@ import dflash2_sweep_quality_fixture as fixture
 from dflash2_reconciliation_client import Workload
 
 
-bank, basis, require = model.bank, model.basis, model.require
+bank, require = model.bank, model.require
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 CASE = Workload('sweep-quality', 240205,
                 '4eca8ea2a1e3e2a8d96a48621449b5d7260b180fdf251f26cc9b5b8294177ee4',
@@ -29,15 +29,6 @@ PLAN = dict(model.PLAN, order=list(ORDER), input_tokens=CASE.input_tokens, wire_
             limits='One workload and one fresh server per arm. Keep draft acceptance and generated length as observations. '
                    'This is a task screen. Sustained generation, clean timing and agent sessions have separate plans.',
             stop='Stop after source, build, route, ownership, runtime or fresh Xe fault failure.')
-
-
-def baseline():
-    row = speed.baseline()
-    receipt = bank.previous.read(resume.ROOT / 'record.json')
-    require(speed.closed(receipt) and receipt == basis.validation.committed(bank.RESULT, (resume.KEY,))
-            and all(receipt['plan'][k] == row[k] for k in ('native_source_commit', 'native_build_sha256', 'binary')),
-            'complete all same-build active and restored continuation diagnostics first')
-    return dict(row, resume_sha256=bank.signature(receipt))
 
 
 def command(plan):
@@ -81,7 +72,7 @@ def decision(processes):
 
 def experiment():
     ctx = model.experiment(CASE, source=THIS, protocol=PLAN, decide=decision)
-    ctx.ORDER, ctx.baseline, ctx.command = ORDER, baseline, command
+    ctx.ORDER, ctx.baseline, ctx.command = ORDER, speed.baseline, command
     ctx.configuration, ctx.environment = speed.configuration, speed.environment
     ctx.match_samples, ctx.routes = matched, routes
     ctx.budgets = dict(ctx.budgets, wall=3600)

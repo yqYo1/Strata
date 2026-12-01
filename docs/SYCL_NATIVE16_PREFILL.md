@@ -2682,7 +2682,8 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   no fresh Xe fault.
   The [clean speed controller](../bench/dflash2_prefill_sweep_speed.py)
   binds the exact build and the closed live RESTORE, STOP/retry and logit
-  diagnostics. The native server retains the qualified decode configuration
+  diagnostics, including all four active and restored continuation cases.
+  The native server retains the qualified decode configuration
   and caps generation at 24 thinking-on output tokens. Use three exact
   253,919-token requests per independent process and compare the median
   time of requests two and three. The four process pairs follow AB, BA,
@@ -2693,6 +2694,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   prefix counters at their inferred absolute starts. The ordinary run
   must complete one store with host spill at effective mode 10. The
   route checks run at the client handshake after each request clock.
+  Freeze the three exact bench.sh request hashes before launch. Offline
+  construction with the shipped tokenizer and chat template reproduces the
+  three historical 122,881-token wire hashes and yields three distinct
+  253,919-token bodies. The live count-only preflight still runs. Compare
+  each pending journal start with its pinned hash before sending the
+  measured request, and recheck the completed samples.
   Leave full tracing, profiling and state audits off. Preserve separate
   first-use, warmed and TTFT results. Require both a lower median paired
   warmed time and a gain in at least three of four process pairs to
