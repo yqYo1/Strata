@@ -11913,6 +11913,15 @@ the existing three fresh 253,919-token bodies per process. Require an
 improvement in both subsequent-request medians with matched work outside
 the two KV stages. Retain the individual first-use and client TTFT samples.
 
+The first aligned/tapped pair in `a7a24f083` finishes all six requests
+with matching non-KV work. Typed taps reduce requested H2D reloads by
+7,768,375,296 bytes per request. The first prompt saves 1.022 seconds
+and the two subsequent prompts save 0.097 and 1.338 seconds. The warmed
+median prompt and TTFT savings are 0.718 and 0.723 seconds. This is one
+matched pair on the original direct-writer build. Reopening the candidate
+requires the original three-request history and a refreshed, separate
+check on the repaired borrowed-input build.
+
 The clean comparison stopped in the first process of the reverse pair.
 The exact third input body (`f63ab7df…`) previously produced 24 tokens and
 116 reasoning characters on both selectors. On this repeat with typed
@@ -11923,8 +11932,11 @@ owner exited zero, the validation log was empty and no fresh Xe fault
 appeared. The failed request's prefill was 254.9232 seconds (996.1 tok/s)
 with no client TTFT. Exclude it from eligible performance evidence and
 retain the failed comparison. The cause of the first verifier output
-remains open. Verify first-window ID/logits and prompt state on the
-original third body and request history before revisiting typed taps.
+remains open. On the original third body and request history, start with
+the host-visible first verifier token, its EOS and emission decisions,
+the cancellation check after drafting, and the SSE finish. Read back
+device logits or prompt state only if that first comparison points to a
+target-output divergence. Keep the observer outside clean timing.
 [Failed timing receipt](https://github.com/yqYo1/Strata/commit/a7a24f083)
 
 All four typed-tap cases pass at `87de1bf89` on the same candidate. The
