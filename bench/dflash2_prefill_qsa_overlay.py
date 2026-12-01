@@ -196,6 +196,15 @@ def command(plan):
     return argv
 
 
+def qsa_prefix_bytes(text):
+    prefix = 'strata prefill: QSA BF16 operands, FP32 online state/accumulation; '
+    lines = [line[len(prefix):] for line in text.splitlines() if line.startswith(prefix)]
+    require(len(lines) == 1, 'expected one QSA prefix receipt')
+    match = re.fullmatch(r'KV=active-logical-prefix transient_bytes=([1-9]\d*); .+', lines[0])
+    require(match is not None, 'wrong QSA prefix mode or extent')
+    return int(match[1])
+
+
 def route(text, plan):
     observed = speed.route(text, dict(plan, arm='retain'))
     active = plan['arm'] == 'overlay'
@@ -204,11 +213,10 @@ def route(text, plan):
     one = speed.workspace.one
     split = one(text, 'strata MoE split admission: ')
     admission = one(text, 'strata MoE accumulator admission: ')
-    prefix = one(text, 'strata prefill: QSA BF16 operands, FP32 online state/accumulation; ')
     layout = speed.workspace.workspace(ROWS, split=True, relocated=True)
     expected = ROWS * 20480 + speed.SLOTS * speed.workspace.STRIDE + layout['extra'] + 256 + (512 << 20)
     fixed = int(admission['fixed_including_headroom_bytes'])
-    require(prefix['transient_bytes'] == str(PREFIX_BYTES) and prefix['KV'] == 'active-logical-prefix'
+    require(qsa_prefix_bytes(text) == PREFIX_BYTES
             and int(split['tail_payload_bytes']) == layout['tail_payload'] >= PREFIX_BYTES
             and int(split['extra_allocation_bytes']) == layout['extra']
             and fixed == expected + (0 if active else PREFIX_BYTES),
