@@ -892371,13 +892371,19 @@
         ]
       ]
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Replace the two ordered-exp JIT entrypoints in the repaired two-pass build.",
     "retention": "Keep the repaired JIT reference and this candidate through the Arc fixture and matched model speed checks. Review first-use, warmup, context and decode qualification separately.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-two-pass-aot-native-v1/build/CMakeCache.txt": "404adf2e03d790abdd94983fda19d7a910de476acb3a3c41503df845a5a9faac",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-two-pass-aot-native-v1/build/build.ninja": "cac90fe9e1684c8b65fa51eedaa1dcd8bbd326fab490ffc3a55ec2320ab9f71f",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-two-pass-aot-native-v1/build/compile_commands.json": "f51a4c9b4c712b3c34134c02dc2f19099051775f5ff5dfafd8ea936731293ccf",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-two-pass-aot-native-v1/build/CMakeFiles/rules.ninja": "6af99d27fa6e2577fc8e01f908eb5faec2720ebc4de0a724ac7ee12efbfdf07d"
+    },
     "controller_sources": {
       "files": 5,
       "sha256": "191225adf6d29db8611bb64d57e6c892aa3f0e43c28a8cd38b946823fc2c97f8"
