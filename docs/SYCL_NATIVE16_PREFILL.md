@@ -2432,7 +2432,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   in place. It passes the same callback through each sweep and keeps
   checked per-sweep drain and final tap consumption. Generic layer hooks
   and stage callbacks keep the ordinary route. The default keeps the
-  original single sweep.
+  original single sweep. The supported 2,048-position DFlash2 attention
+  window includes its current draft position. After the first committed
+  target anchor, the draft starts at `s=n` or later and the attention kernel
+  takes ring positions from `max(0,s-(window-1))` to `s-1`. The producer
+  supplies `[max(0,n-2047),n-1)` and the first verifier supplies `n-1`.
+  The 2,046 prefill rows on long inputs therefore cover the intended ring
+  range together with the anchor. Keep this same contract in both arms.
 
   The [build controller](../bench/dflash2_prefill_sweep_build.py) verifies
   the reversible one-file projection onto retained `968e71988`, pins
@@ -2477,12 +2483,24 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Both arms verify the absolute DFlash2 tap tail and their own saved/restored
   target state. The unrelated conversation must agree across arms. Record
   any cross-arm state and tap differences for the numerical check before
-  clean timing. The separate cancellation and retry check remains pending.
+  clean timing. The [cancellation plan](../bench/dflash2_prefill_sweep_stop.py)
+  uses the closed live checks and same binary. Send native STOP when all
+  98,304 rows of the first pass are published. Require the checked store,
+  absolute KV coverage, decode expert refill, zero output and zero published
+  cancelled state. Resubmit the same 32,769-token prefix from zero and compare
+  it with the fresh short control. An observed second-sweep header separates
+  early-second-pass cancellation from a proven stop between passes.
   Use matched standalone and serving checks with the same binary, then
   compare clean prefill at the existing 253,919-token workload in both
   orders. Record residual placement, repeated weight uploads and exposed
-  transfer timing separately. Validate the independent decode path before
-  considering selection.
+  transfer timing separately. The reviewed transfer plan uses the actual
+  `STRATA_TRACE` range markers for route admission. Command profiling and
+  layer-major profiling set to 1 disable the split and change the comparison.
+  Evaluate external PTI capture separately with matched clean brackets and
+  an observer slowdown stop at 1.2 times their time. Require matching route
+  and work. Copy service sums and copy/compute overlap leave exposed elapsed
+  time and physical bus bytes separately unresolved. Validate the independent
+  decode path before considering selection.
 
   The clean comparison at `9c03b44d0` completed three independent
   processes with the same ordinary copy route, decoder placement, 262144
