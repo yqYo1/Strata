@@ -35999,11 +35999,489 @@
       "total_cap": 16777216
     },
     "scope": "Metadata, six data cases, then four device timestamp cases on the same fixed work. Verify the dependency edges and quantify interval overlap separately from speed.",
-    "stage": "prepared",
-    "results": [],
+    "stage": "closed",
+    "results": [
+      {
+        "label": "metadata",
+        "native_exit_code": 0,
+        "initialized_providers": 33,
+        "preload": {
+          "pid": 4107985,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "copy_group": 1,
+        "copy_index": 0,
+        "application_enqueues": 0,
+        "stock_group": 0,
+        "compute_group": 0,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "serial-small",
+        "native_exit_code": 0,
+        "initialized_providers": 33,
+        "preload": {
+          "pid": 4108054,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "copy_group": 1,
+        "copy_index": 0,
+        "schedule": "serial",
+        "payload_bytes": 1510400,
+        "packed_uploads": 3,
+        "completed_experts": 3,
+        "source_packed_scratch_tail_and_guards_checked": true,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "overlap-small",
+        "native_exit_code": 0,
+        "initialized_providers": 33,
+        "preload": {
+          "pid": 4108134,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "copy_group": 1,
+        "copy_index": 0,
+        "schedule": "overlap",
+        "payload_bytes": 1510400,
+        "packed_uploads": 3,
+        "completed_experts": 3,
+        "source_packed_scratch_tail_and_guards_checked": true,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "cancel-small",
+        "native_exit_code": 0,
+        "initialized_providers": 33,
+        "preload": {
+          "pid": 4108213,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "copy_group": 1,
+        "copy_index": 0,
+        "schedule": "cancel",
+        "payload_bytes": 1510400,
+        "packed_uploads": 2,
+        "completed_experts": 0,
+        "source_packed_scratch_tail_and_guards_checked": true,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "serial-large",
+        "native_exit_code": 0,
+        "initialized_providers": 33,
+        "preload": {
+          "pid": 4108287,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "copy_group": 1,
+        "copy_index": 0,
+        "schedule": "serial",
+        "payload_bytes": 2662400,
+        "packed_uploads": 3,
+        "completed_experts": 3,
+        "source_packed_scratch_tail_and_guards_checked": true,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "overlap-large",
+        "native_exit_code": 0,
+        "initialized_providers": 33,
+        "preload": {
+          "pid": 4108441,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "copy_group": 1,
+        "copy_index": 0,
+        "schedule": "overlap",
+        "payload_bytes": 2662400,
+        "packed_uploads": 3,
+        "completed_experts": 3,
+        "source_packed_scratch_tail_and_guards_checked": true,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "cancel-large",
+        "native_exit_code": 0,
+        "initialized_providers": 33,
+        "preload": {
+          "pid": 4108549,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "copy_group": 1,
+        "copy_index": 0,
+        "schedule": "cancel",
+        "payload_bytes": 2662400,
+        "packed_uploads": 2,
+        "completed_experts": 0,
+        "source_packed_scratch_tail_and_guards_checked": true,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "profile-serial-small",
+        "native_exit_code": 0,
+        "initialized_providers": 33,
+        "preload": {
+          "pid": 4108625,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "copy_group": 1,
+        "copy_index": 0,
+        "schedule": "serial",
+        "payload_bytes": 1510400,
+        "packed_uploads": 3,
+        "completed_experts": 3,
+        "source_packed_scratch_tail_and_guards_checked": true,
+        "intervals": [
+          {
+            "expert": 0,
+            "tick_ns": 52,
+            "copy_ns": 255261,
+            "consumer_ns": 15729,
+            "overlap_ns": 0
+          },
+          {
+            "expert": 1,
+            "tick_ns": 52,
+            "copy_ns": 253750,
+            "consumer_ns": 17708,
+            "overlap_ns": 0
+          }
+        ],
+        "observed_overlap": false,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "profile-overlap-small",
+        "native_exit_code": 0,
+        "initialized_providers": 33,
+        "preload": {
+          "pid": 4108717,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "copy_group": 1,
+        "copy_index": 0,
+        "schedule": "overlap",
+        "payload_bytes": 1510400,
+        "packed_uploads": 3,
+        "completed_experts": 3,
+        "source_packed_scratch_tail_and_guards_checked": true,
+        "intervals": [
+          {
+            "expert": 0,
+            "tick_ns": 52,
+            "copy_ns": 262812,
+            "consumer_ns": 15730,
+            "overlap_ns": 10105
+          },
+          {
+            "expert": 1,
+            "tick_ns": 52,
+            "copy_ns": 254323,
+            "consumer_ns": 17603,
+            "overlap_ns": 17603
+          }
+        ],
+        "observed_overlap": true,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "profile-serial-large",
+        "native_exit_code": 0,
+        "initialized_providers": 33,
+        "preload": {
+          "pid": 4108792,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "copy_group": 1,
+        "copy_index": 0,
+        "schedule": "serial",
+        "payload_bytes": 2662400,
+        "packed_uploads": 3,
+        "completed_experts": 3,
+        "source_packed_scratch_tail_and_guards_checked": true,
+        "intervals": [
+          {
+            "expert": 0,
+            "tick_ns": 52,
+            "copy_ns": 446355,
+            "consumer_ns": 18334,
+            "overlap_ns": 0
+          },
+          {
+            "expert": 1,
+            "tick_ns": 52,
+            "copy_ns": 444531,
+            "consumer_ns": 20417,
+            "overlap_ns": 0
+          }
+        ],
+        "observed_overlap": false,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "profile-overlap-large",
+        "native_exit_code": 0,
+        "initialized_providers": 33,
+        "preload": {
+          "pid": 4108869,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "copy_group": 1,
+        "copy_index": 0,
+        "schedule": "overlap",
+        "payload_bytes": 2662400,
+        "packed_uploads": 3,
+        "completed_experts": 3,
+        "source_packed_scratch_tail_and_guards_checked": true,
+        "intervals": [
+          {
+            "expert": 0,
+            "tick_ns": 52,
+            "copy_ns": 446667,
+            "consumer_ns": 22603,
+            "overlap_ns": 22603
+          },
+          {
+            "expert": 1,
+            "tick_ns": 52,
+            "copy_ns": 444531,
+            "consumer_ns": 24374,
+            "overlap_ns": 24374
+          }
+        ],
+        "observed_overlap": true,
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "active": false,
-    "passed": false,
-    "complete": false,
-    "ownership_closed": true
+    "passed": true,
+    "complete": true,
+    "ownership_closed": true,
+    "positive_overlap_shapes": [
+      1510400,
+      2662400
+    ]
   }
 }
