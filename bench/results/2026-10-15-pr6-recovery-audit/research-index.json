@@ -43622,5 +43622,43 @@
     "terminal_disposition": "The unsupervised IPC preflight failed before research. The supervised replacement completed, both external processes exited and both deliveries were acknowledged. The bounded native review succeeded on its second attempt.",
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-tapped-kv-stage-lifetime-20261201-v2/report.md",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-tapped-kv-stage-lifetime-20261201-v2-control/native-review-digest.md"
+  },
+  "conversation-snapshot-paging-methods-20261201": {
+    "finding": "Compare eager range coalescing, immutable copy-on-write pages and lazy restore when a measured attention-page subset is stable.",
+    "correction": "Target snapshot pages and draft KV have different owners. DFlash2 prompt-tail state is rebuilt.",
+    "consumer": "Retrieve only when measuring a small stable page subset or choosing a concrete snapshot design.",
+    "classification": "knowledge_collection",
+    "dispatch": "ctx_c8a8ca393ff0",
+    "report_bytes": 14168,
+    "report_sha256": "43a20ff6bd8a64e1019287446add477aee48020265c932052cc20655de3538bb",
+    "review_sha256": "2a210eacb7bc30b14e65e2c7ea41bc3e6998c182441d08318d66139fc9c6534d",
+    "schedulable_now": false,
+    "stage": "reviewed",
+    "source_revision": "16510bcb1f0cc4d18953a5b189a6b7ca1068b892",
+    "native_source_commit": "55fdf6ffc32c03f52a18090ef76a5b7f154707b6",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/conversation-snapshot-paging-methods-20261201/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/conversation-snapshot-paging-methods-20261201-control/review-digest.json"
+  },
+  "dflash2-capacity-continuation-methods-20261201": {
+    "finding": "Use actual long-context route receipts, matched sampler and answer room to select sustained high- and low-acceptance workloads.",
+    "correction": "The report is off by one in its second pass. 249,857 input tokens include the final verifier anchor. The two batched extents are 131,072 and 118,784. Workload acceptance remains unmeasured.",
+    "consumer": "Retrieve during the next two-pass handoff qualification to freeze bodies, answer rubric, sampling and actual route checks, then classify from observed acceptance.",
+    "classification": "decision_support",
+    "dispatch": "ctx_7e07451dcfb4",
+    "report_bytes": 12264,
+    "report_sha256": "9408f00ae993ea70c996d08d621a9bf4a4b6c6b43af4a9184976c664d4035383",
+    "review_sha256": "7fce581290dfae9d7e88d165657978cd7c221d88ea589839fb56c7e565f8afe1",
+    "schedulable_now": false,
+    "stage": "reviewed_with_correction",
+    "source_revision": "a9cb3e3da69ec108d4e17670fbca4e1291d0e710",
+    "native_source_commit": "55fdf6ffc32c03f52a18090ef76a5b7f154707b6",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-capacity-continuation-methods-20261201/report.md",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-capacity-continuation-methods-20261201-control/review-digest.json"
   }
 }
