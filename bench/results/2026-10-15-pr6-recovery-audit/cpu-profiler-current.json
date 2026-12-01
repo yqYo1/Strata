@@ -34691,5 +34691,91 @@
       "files": 802,
       "sha256": "21350feb220a51197f80e9716a5afa347ba312e6ab106304813c25d9f8395787"
     }
+  },
+  "dflash2_prefill_two_pass_aot_suffix_v1": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "249222b4900321dd40c921a1814142ada64560e9",
+    "build_sha256": "b33ee7c6b4205dee1e843044134efa18a3567e46e89bc2f1f5cbf3e66d2634cd",
+    "fixture": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-two-pass-aot-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+      "sha256": "1d5448cf42821029f9bf2536b3af5fe43390ffbac4d2772d35cb3940bb45c245",
+      "bytes": 1769544
+    },
+    "level_zero_driver": "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+    "tools": {
+      "unitrace": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244",
+        "bytes": 513168
+      },
+      "libunitrace_tool.so": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/libunitrace_tool.so",
+        "sha256": "07d9c2ed812573fd4594f9fcfe67923b1c90bc8894a0ac951f3d76868f16464a",
+        "bytes": 1230144
+      }
+    },
+    "metadata_build_sha256": "7b09050598fe5fafa94c0d32b16677244a677689764e3076d4d9596a586b58eb",
+    "historical_descriptor_fixture_sha256": "b59f4cf01bd87d8961cd4173252015ae27201577bc1f4cb222c6b18ecfc8b85e",
+    "reference_build_sha256": "ec2f426ba461e764c548585a749dae6e554ecf352c9fac8b980b73f0b58b700a",
+    "expected_prefix_kernels": [
+      "9f538f5fd47cdeac9ceb6d79925aaebaa0615b60107bed23e249b8d9eb9a7ac7",
+      "ad878cf15cc511fc4c0b080e61006217c61cf7c2edb5880160c07cc44d5d9f86",
+      "08c03341c4322c704eace4cd4b863f527f9f05b131b9a1b73d6fad19bedcde31"
+    ],
+    "smoke_evidence_sha256": "7448a2ae7bd0698e64cbf7b0d1c721fce0bf2b73df333adb4c8ccd506729573b",
+    "stage": "prepared",
+    "source_commit": "bb79110602c0d20c855a2dd2322e882841b511c9",
+    "outcomes": [],
+    "budgets": {
+      "wall": 120,
+      "cpu": 120,
+      "rss_cap": 4294967296,
+      "text_cap": 16777216,
+      "file_cap": 67108864,
+      "total_cap": 134217728
+    },
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "scope": "Verify the retained-page suffix on the repaired image, including exact output and invalid extents.",
+    "launch": {
+      "argv": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "--chrome-call-logging",
+        "--chrome-event-buffer-size",
+        "128",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-two-pass-aot-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+        "--packed-suffix"
+      ],
+      "environment_sha256": "e69ce749713bc51455cbfe70a3c2fa481b3bbbf0a7d76fbee06c5befeff8b693"
+    },
+    "source_inputs": {
+      "files": 802,
+      "sha256": "21350feb220a51197f80e9716a5afa347ba312e6ab106304813c25d9f8395787"
+    }
   }
 }
