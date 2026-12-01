@@ -871961,7 +871961,7 @@
         "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
       }
     },
-    "stage": "prepared",
+    "stage": "running",
     "source_commit": "8524897dd5df18e3e63be4321d0d28b29cf64822",
     "native_source_commit": "55fdf6ffc32c03f52a18090ef76a5b7f154707b6",
     "build_sha256": "a33aa82af6cbdd4508e4e4a8cfe70e26545380c208acf28619351b608d70613c",
@@ -871979,7 +871979,122 @@
       "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-ordinary-bank-comparison-v1/1",
       "environment_sha256": "5990eab9654303568db3c00994aafcc93671f5e549f6420fdaa10aae86d3999b"
     },
-    "outcomes": {},
+    "outcomes": {
+      "ordinary": {
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 1967125,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "requests": {
+          "a": {
+            "prompt": 82,
+            "reused": 0,
+            "generated": 16,
+            "output_sha256": "5ae656de070d72aaa0baa81cbc1f14297e3a9197268e9853059374d152f7eeed",
+            "offered": 11,
+            "accepted": 11,
+            "publications": [
+              81
+            ],
+            "finish": "length",
+            "generation": 0,
+            "state": {
+              "L": "98",
+              "gdn": "8a88ba8930f0dfab",
+              "ple": "2b1b24fd4750c9f8",
+              "tail": "1647bfb8119edc93",
+              "pooled": "b21e09993d506364",
+              "kv": "c7c1af9f478a8ae8",
+              "mtp": "14650fb0739d0383",
+              "ple_prev": "3269,440"
+            }
+          },
+          "b": {
+            "prompt": 82,
+            "reused": 0,
+            "generated": 16,
+            "output_sha256": "5ae656de070d72aaa0baa81cbc1f14297e3a9197268e9853059374d152f7eeed",
+            "offered": 11,
+            "accepted": 11,
+            "publications": [
+              81
+            ],
+            "finish": "length",
+            "generation": 0,
+            "state": {
+              "L": "98",
+              "gdn": "8a88ba8930f0dfab",
+              "ple": "2b1b24fd4750c9f8",
+              "tail": "1647bfb8119edc93",
+              "pooled": "b21e09993d506364",
+              "kv": "c7c1af9f478a8ae8",
+              "mtp": "14650fb0739d0383",
+              "ple_prev": "3269,440"
+            }
+          },
+          "retry": {
+            "prompt": 82,
+            "reused": 0,
+            "generated": 16,
+            "output_sha256": "5ae656de070d72aaa0baa81cbc1f14297e3a9197268e9853059374d152f7eeed",
+            "offered": 11,
+            "accepted": 11,
+            "publications": [
+              81
+            ],
+            "finish": "length",
+            "generation": 0,
+            "state": {
+              "L": "98",
+              "gdn": "8a88ba8930f0dfab",
+              "ple": "2b1b24fd4750c9f8",
+              "tail": "1647bfb8119edc93",
+              "pooled": "b21e09993d506364",
+              "kv": "c7c1af9f478a8ae8",
+              "mtp": "14650fb0739d0383",
+              "ple_prev": "3269,440"
+            },
+            "tap": {
+              "prompt": 82,
+              "first": 0,
+              "rows": 81,
+              "width": 2560,
+              "readback_bytes": 4147200,
+              "layer_digests": {
+                "5": "ccca5b76e361a98d",
+                "15": "ecabd168a31c99ea",
+                "25": "c2830715533c6d35",
+                "35": "6c7282e5768ae508",
+                "45": "ed7e4c50369e8ea0"
+              }
+            }
+          }
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    },
     "passed": false,
     "complete": false,
     "ownership_closed": true,
