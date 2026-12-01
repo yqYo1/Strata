@@ -881927,6 +881927,128 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "index": 1,
+        "arm": "standard",
+        "complete": true,
+        "snapshots": [
+          {
+            "client_id": 68975,
+            "memory_bytes": {
+              "drm-total-vram0": 8238837760,
+              "drm-resident-vram0": 8238837760,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4483386615237926
+          },
+          {
+            "client_id": 68975,
+            "memory_bytes": {
+              "drm-total-vram0": 9690603520,
+              "drm-resident-vram0": 9690603520,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4483412723618616
+          },
+          {
+            "client_id": 68975,
+            "memory_bytes": {
+              "drm-total-vram0": 10028281856,
+              "drm-resident-vram0": 10028281856,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4483431097277540
+          },
+          {
+            "client_id": 68975,
+            "memory_bytes": {
+              "drm-total-vram0": 10305388544,
+              "drm-resident-vram0": 10305388544,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4483439374884045
+          },
+          {
+            "client_id": 68975,
+            "memory_bytes": {
+              "drm-total-vram0": 10502877184,
+              "drm-resident-vram0": 10502877184,
+              "drm-shared-vram0": 0
+            },
+            "monotonic_ns": 4483449260911478
+          }
+        ],
+        "native_requests": [
+          {
+            "read_tokens": 74,
+            "generated_tokens": 24,
+            "drafts_accepted": 19,
+            "drafts_offered": 21,
+            "capture_free_mib": 397.5,
+            "drafter_bytes": 845776220
+          },
+          {
+            "read_tokens": 261,
+            "generated_tokens": 1,
+            "drafts_accepted": 0,
+            "drafts_offered": 0,
+            "capture_free_mib": 75.4,
+            "drafter_bytes": 845776220
+          },
+          {
+            "read_tokens": 907,
+            "generated_tokens": 1,
+            "drafts_accepted": 0,
+            "drafts_offered": 0,
+            "capture_free_mib": 0.0,
+            "drafter_bytes": 845776220
+          },
+          {
+            "read_tokens": 1068,
+            "generated_tokens": 8,
+            "drafts_accepted": 5,
+            "drafts_offered": 6,
+            "capture_free_mib": 0.0,
+            "drafter_bytes": 845776220
+          }
+        ],
+        "native_identity": {
+          "pid": 2961400,
+          "start_ticks": 448333082,
+          "sid": 2961335
+        },
+        "ready_free_mib": 1781,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "evidence": {
+          "successful_warmups": 4,
+          "successful_long_requests": 0,
+          "phase_order": [
+            "warm-up/chat",
+            "calibration",
+            "calibration",
+            "warm-up/prompt"
+          ],
+          "request_sha256": [
+            "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+            "77ffa70f0e2dfa558e0c0c30c54b547ba623c6c59bfffc30f031eb818ea0e6bf",
+            "9878d4c74c538497155c0c641f0f8fe2547e5ad684fe6d9087c7b8203ddea0fd",
+            "5b84cc3b4b6865e9c09a231e6cbe55437847a2c1b684934ece0cf0a3c66c70c7"
+          ]
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
     "budgets": {
