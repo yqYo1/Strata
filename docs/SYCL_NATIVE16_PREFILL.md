@@ -12590,6 +12590,20 @@ requests and both admission memory readings. Keep these first-use clocks
 separate from the repeatable copy savings. Sustained decode and the agent
 session govern model adoption.
 
+The warmed clean control at `b42351582` reloads 737,280 and 2,414,592
+K8V8 pages across its two passes. The production chunk geometry reproduces
+those counts with three layers reloading the prefix at every chunk and
+nine reloading once at each pass start. The 20,480-cell resident setting
+provides 5,120 four-cell slots per QSA layer. For each reload of `p` pages,
+at most `min(p, 5120)` pages could come from current resident slots. Summing
+this bound gives 218,112 and 276,480 possibly replaceable page copies across
+the passes, or 2,089,156,608 requested H2D bytes in total. At the separate
+6.292–6.485 GB/s bulk-copy rate that is 0.322–0.332 seconds of serial transfer time.
+The bound assumes every eligible slot holds a needed, valid page. Measure
+the actual slot map, gather or copy cost, publication order and exposed
+request time before pursuing this substitution. The bulk-transfer estimate
+leaves most of the 1.25-second warmed gap for another change.
+
 For a separate first-use comparison, the repaired QSA prefix source and
 header match the inputs of the isolated ordered-exp B570 compile at
 `2a41321fa`. Projecting its two CMake changes and the kernel entrypoint
