@@ -2626,6 +2626,20 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   these other conditions fixed. A live serving suffix needs its own
   active-versus-restored comparison under the same schedule.
 
+  The [closed mode comparison](https://github.com/yqYo1/Strata/commit/ee92c269f)
+  observes the same top token in modes 2 and 10. With the schedule fixed,
+  the centered logit RMSE is 0.4564, top-16 overlap is 12 of 16 and softmax
+  total variation is 0.2838. All five layer tap digests change. The split
+  mode-10 control reproduces its prior mode-10 placement, KV counters and
+  tap digests, exits normally and records no fresh Xe fault. The traced
+  split prefill time drops from 399.325 s to 339.177 s. MoE windows fall
+  from 768 to 240, dequants from 359,991 to 115,096 and jobs from 360,694
+  to 119,021. Both modes request 503,314,560 bytes for the MoE source
+  indices. Mode 10 uses 15,766 fused jobs in each of GU and Down.
+  This gives a concrete precision and work difference at the same split
+  geometry. The same top token provides one diagnostic observation.
+  The serving continuation test and answer-quality checks remain pending.
+
   The [cancellation plan](../bench/dflash2_prefill_sweep_stop.py)
   uses the closed live checks and same binary. Send native STOP when all
   98,304 rows of the first pass are published. Require the checked store,
