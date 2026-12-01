@@ -860140,10 +860140,74 @@
         }
       }
     },
-    "stage": "prepared",
+    "stage": "running",
     "active": false,
     "ownership_closed": true,
-    "outcomes": {},
+    "outcomes": {
+      "ordinary-mode2": {
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "final_slot_consumed": true,
+        "windows": [
+          {
+            "mode": 2,
+            "maximum_rows": 16384,
+            "mixed_fp16_bytes": 0,
+            "copy_pieces": 672,
+            "copy_D2D_bytes": 112742891520
+          }
+        ],
+        "geometry": [
+          {
+            "start": 0,
+            "rows": 262143,
+            "gpu_rows": 122880,
+            "host_bytes": 2852106240,
+            "chunks": 32
+          }
+        ],
+        "kv": [
+          {
+            "reloaded_pages": 3047424,
+            "reused_pages": 9142272,
+            "mirror_D2H_calls": 1632,
+            "mirror_D2H_bytes": 3321876096
+          }
+        ],
+        "tap": {
+          "first": 260097,
+          "rows": 2046,
+          "width": 2560,
+          "vram_bytes": 845776220,
+          "layer_digests": {
+            "5": "e0b8fe3dc0f7764d",
+            "15": "39ff5163e46d5ce6",
+            "25": "dac191bb8deba443",
+            "35": "9097d8a21e69755b",
+            "45": "2b6afa84ad9b684b"
+          }
+        },
+        "bridge": {
+          "geometry": true,
+          "kv": true,
+          "tap": true
+        },
+        "logits_sha256": "80703fcb212c6bc4555181b3bf24e6b54817b99fdf89bf1fee6a4edff5abda70",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    },
     "complete": false,
     "passed": false,
     "speed_eligible": false
