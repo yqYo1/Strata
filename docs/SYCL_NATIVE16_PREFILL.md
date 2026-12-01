@@ -12529,6 +12529,24 @@ admission after standard warmups and compare against the earlier chat-only
 control. Keep the full physical context, STOP and RESTORE checks on the
 repaired build and verify decode separately before accepting a speed result.
 
+Retire the closed observer inputs and captures under the tuning state.
+The 1,327 source inputs and the original recipe recover from
+`d7ad3b00b` and the recorded native overlays. The old native build check
+matches the actual compiler inputs, fresh objects and executable hashes
+at `69f43b781`. Keep the three compact local `record.json` receipts and
+the verified ordinary and two-pass reference builds. The repair
+reconstructs its source from those receipts and Git.
+
+- `dflash2-prefill-warmup-footprint-native-v1/{build,cache,owned,source,tmp,ownership.json}`
+  contains 1,523 files and 223,785,597 bytes. Inventory
+  `a1edbd121074fe3dd12c9572793afcc708272f51c3e2b0dbaf05d8f0d18480c5`.
+- `dflash2-prefill-warmup-footprint-v1/{0,1,2,3,host}` contains 252 files
+  and 57,630,736 bytes. Inventory
+  `dc651c3129c1b6935de824247eec0b3fa126c9f3651aff61be4e36a06470ba6f`.
+- `dflash2-prefill-warmup-footprint-device-v1/{owned,tmp,cache,ownership.json}`
+  contains three files and 50,647 bytes. Inventory
+  `cbeab6459d8863129acc5fe0af7e23ab0e57a8dce9f345e3cd4aba30047aba57`.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
