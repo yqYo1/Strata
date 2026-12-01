@@ -12601,6 +12601,14 @@ and checking the actual two-pass route. The in-engine layer-major and
 command profiling flags bypass this route. Use the existing host-only
 module timeline and separate clean clocks to establish exposure.
 
+The repaired Level Zero descriptor fixture closes at `d4e94f3ef`.
+It passes all 16 DFlash2 cases, joins four module creates and 13 kernel
+creates, verifies the tool and runtime provider identities, and closes
+without a fresh Xe fault. The first-use model bracket must separately
+verify the actual two-pass route, warmup work and client/native clock
+identities. Compare the observed request against clean controls and
+carry the measured first-use spread into the attribution result.
+
 Retired 1,778 files and 281,466,980 bytes of closed observer inputs and
 captures under the tuning state.
 The 1,327 source inputs and the original recipe recover from
