@@ -205,7 +205,7 @@ def current(row):
     return files, manifest
 
 
-def host(experiment=None, *, frontend=None):
+def host(experiment=None, *, frontend=None, additional_checks=None):
     """Reuse frontend checks with an explicit campaign policy, never global mutation."""
     policy = experiment or sys.modules[__name__]
     row = json.loads((policy.ROOT / 'record.json').read_text())
@@ -234,6 +234,8 @@ def host(experiment=None, *, frontend=None):
                 else:
                     require(str(path) in allowed, 'host provider differs')
             reports.append(dict(role=role, passed=True))
+        if additional_checks is not None:
+            reports.extend(additional_checks(owner, row, env, manifest['selected']['path']))
         row.update(host_passed=True, stage='ready', host_results=reports)
     except BaseException as error:
         row.update(stage='failed', error=repr(error))
