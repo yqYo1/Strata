@@ -43933,5 +43933,23 @@
     "report_sha256": "9ab55cb6ae838591adfee7f9b00c7944ba01b8398f4e99fe2c96134fe1e81578",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-expert-prefetch-prediction-methods-20261202-control/native-review/wave-review-digest.json",
     "review_sha256": "c3d49348e51694e005bef7d6679b445b185fa3ef8644f90015fb70cffe30a27f"
+  },
+  "dflash2-decode-host-output-memory-20261202": {
+    "classification": "knowledge_collection",
+    "scope": "hash_bytes_verified_envelope_fail",
+    "source_revision": "cbde2fca10b9ad246f4981b9700a1a0e635e83b3",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_bb7bceeb1687",
+    "dispatch": "ctx_64bd7319c2ce",
+    "report_budget_bytes": 12288,
+    "report_bytes": 12294,
+    "report_sha256": "a5ddec6904a2cdc2f33b0e729bfdca0db00bcf21c0c479082ffa4f91591f3124",
+    "report_admission": false,
+    "review_sha256": "9de6a8b8e93dd0c4f3fc649c0384ceeb6be55d7a0e56b564a72a23ac39d988e0",
+    "owners_closed": true,
+    "schedulable_now": false,
+    "prerequisite": "Pin the actual decode caller, provider, allocation and publication interval on the measured projection. Reconcile that source with the worker's orientation revision.",
+    "consumer": "Once measured publication warrants the comparison, test write-back plus copy against aligned non-temporal stores plus copy at verifier widths 1–4. Keep the device-local merge separate and measure the full dependency path."
   }
 }
