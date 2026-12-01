@@ -876845,10 +876845,10 @@
     },
     "timing_result_sha256": "02e03933f5dbf6e665039745cfade744ae9c27577dc9e604c92233e85ff9a51f",
     "kv_policy": "aligned",
-    "stage": "ready",
+    "stage": "failed",
     "source_commit": "881929bbe74c50f20491d7c10cefc1addc82361b",
     "host_passed": true,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "active": false,
     "passed": false,
     "complete": false,
@@ -876895,7 +876895,32 @@
         "environment_sha256": "986bbb006a0cd4754156b53579d7f2db5e41b183995e23cd125604431532c332"
       }
     ],
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "arm": "selected-kv",
+        "complete": false,
+        "host_probe_accepted": false,
+        "native_identity": {
+          "pid": 2504893,
+          "start_ticks": 447134263,
+          "sid": 2504834
+        },
+        "error": "RuntimeError('official bench exit/ownership failed: KeyboardInterrupt()')",
+        "ownership_closed": false,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    ],
     "budgets": {
       "wall": 5400,
       "cpu": 21600,

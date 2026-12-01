@@ -12284,6 +12284,27 @@ code body hash is `4eec1df5e712097adc9d12867a0c8f74b1a53f8b03f2a5153095f4525323f
 and the prose hash is `67eb1a0404c24949910c014c109ea5d983cf2495f53d8fb46029b3b5fe831aa9`.
 The next launch repeats the checks inside its owned host stage.
 
+The aligned model trial sent the expected 249,857-token body. Its first
+three standard calibration and prompt warmups grew short-prefill scratch
+and took the reported free VRAM after verifier capture from 397.5 MiB to
+75.4 MiB and then to zero. At the long prompt's admission it reported
+3,688,165,376 free bytes, below the earlier 131,072-row budget of
+4,036,232,192 bytes. The actual route was `two-pass: active=0`, mode 10
+with 57,344 residual rows in VRAM and 3,942,645,760 residual bytes on the
+host. The controller was interrupted after observing that route. The
+owned leader was reaped, the recorded session was empty and no fresh Xe
+fault appeared. The interruption failed normal closure and produced no
+eligible PP, TTFT or TG. Keep the failed result and its admission evidence.
+
+Use a single short chat warmup, matching the existing exact-prefill
+benchmark, for the next near-capacity continuation. This exact case
+counts its final body and does not consume calibration's words-per-token
+estimate. The same body and 11,520-token cap still apply. Check the new
+free-memory admission before comparing performance, since the short
+warmup changes the initial runtime state. The official standard and older
+split workloads retain their established warmups. A future serving
+solution needs to admit the two-pass route after ordinary requests too.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593
