@@ -505,7 +505,7 @@ class Suite:
                  generation_max_tokens=long_generation.MAX_OUTPUT_TOKENS, characterize_prefill=False,
                  prefill_exact_tokens=None, generation_input_case=long_generation.STANDARD_INPUT_CASE,
                  short_prefill_diagnostic=False, generation_sampling="greedy", generation_seed=None,
-                 prefill_corpus=None, prefill_repeat_body=False, warmup_only=False):
+                 prefill_corpus=None, prefill_repeat_body=False, warmup_only=False, standard_warmup=False):
         self.base, self.key, self.ctx, self.runs, self.think, self.log = base, key, ctx, runs, think, log
         self.prefill_only, self.prefill_tokens = prefill_only, prefill_tokens
         self.prefill_exact_tokens = prefill_exact_tokens
@@ -577,6 +577,10 @@ class Suite:
                 raise ValueError("the methods dossier uses the varied-prose workload")
             self.generation_workload = "varied-prose"
         self.generation_input_case = generation_input_case
+        near_capacity = generation_input_case == long_generation.NEAR_CAPACITY_INPUT_CASE
+        if standard_warmup and not near_capacity:
+            raise ValueError('standard-warmup selection requires near-capacity long generation')
+        self.chat_only_warmup = near_capacity and not standard_warmup
         self.frozen_generation_inputs = {}
         self.journal = journal
         self.fail_fast_engine_error = (fail_fast_engine_error or prefill_only or warmup_only or
@@ -789,7 +793,7 @@ class Suite:
         selected = [self.generation_workload] if self.generation_workload else list(lg.WORKLOADS)
         return {"long_generation_input": dict(case=self.generation_input_case, version=version,
             target_input_tokens=target, minimum_input_tokens=minimum, maximum_selector_input_tokens=upper,
-            **({"warmup": "chat-only"} if exact else {}),
+            **({"warmup": "chat-only" if self.chat_only_warmup else "standard"} if exact else {}),
             context_reserve=lg.CONTEXT_RESERVE, max_tokens=self.generation_max_tokens,
             workload=self.workload_identity(), selected_workloads=selected,
             instructions_sha256={name: hashlib.sha256((lg.DOSSIER_TASK if dossier else lg.WORKLOADS[name]["instruction"]).encode()).hexdigest()
@@ -975,7 +979,7 @@ class Suite:
     def warm_up(self):
         self.log("warming up (not measured) ...")
         self.request("warm-up/chat", None, None, [{"role": "user", "content": PROMPTS[0]}], 24, self.think)
-        if self.generation_input_case != long_generation.NEAR_CAPACITY_INPUT_CASE:
+        if not self.chat_only_warmup:
             self.calibrate()
             self.request("warm-up/prompt", None, None, self.prompt_for(1024, -1), 8, self.think)
 
@@ -1733,6 +1737,8 @@ def parse_arguments(argv=None):
     ap.add_argument("--long-generation-only", action="store_true", help="run only the new long-generation workloads and warm-up")
     ap.add_argument('--warmup-only', action='store_true',
                     help='run only the selected long-generation warmup history (requires --long-generation-only)')
+    ap.add_argument('--standard-warmup', action='store_true',
+                    help='use the four regular warmups for a near-capacity long-generation input')
     ap.add_argument("--long-generation-speed-only", action="store_true", help="allow valid zero-draft throughput baselines; keep agreement eligibility separate (requires --long-generation-only)")
     ap.add_argument("--long-generation-workload", choices=tuple(long_generation.WORKLOADS),
                     help="select one diagnostic workload with --long-generation-only; does not qualify the MTP pair")
@@ -1801,6 +1807,8 @@ def parse_arguments(argv=None):
         ap.error("--long-generation-speed-only requires --long-generation-only")
     if a.long_generation_input_case != long_generation.STANDARD_INPUT_CASE and not a.long_generation_only:
         ap.error("counted --long-generation-input-case requires --long-generation-only")
+    if a.standard_warmup and a.long_generation_input_case != long_generation.NEAR_CAPACITY_INPUT_CASE:
+        ap.error('--standard-warmup requires the near-capacity long-generation input')
     if a.long_generation_input_case == long_generation.DOSSIER_INPUT_CASE and a.long_generation_workload not in (None, "varied-prose"):
         ap.error("the methods dossier uses the varied-prose workload")
     if a.long_generation_max_tokens is not None and not (a.long_generation or a.long_generation_only):
@@ -1917,6 +1925,7 @@ def main(argv=None) -> int:
                       characterize_prefill=a.prefill_scaling, prefill_exact_tokens=a.prefill_exact_tokens,
                       short_prefill_diagnostic=a.prefill_short_diagnostic, prefill_corpus=corpus,
                       prefill_repeat_body=a.prefill_repeat_body, warmup_only=a.warmup_only,
+                      standard_warmup=a.standard_warmup,
                       request_gate=profile_request_gate if a.profile_request_gates else None)
         journal.append("identity", "suite", source=client_fingerprint(), **suite.generation_case_metadata(),
                        **suite.generation_sampling_metadata(),
@@ -1964,6 +1973,7 @@ def main(argv=None) -> int:
                                                     '--prefill-short-diagnostic' if a.prefill_short_diagnostic else '',
                                                     '--prefill-repeat-body' if a.prefill_repeat_body else '',
                                                     '--warmup-only' if a.warmup_only else '',
+                                                    '--standard-warmup' if a.standard_warmup else '',
                                                     f"--workload-id {a.workload_id}" if a.workload_id is not None else "",
                                                     "--fail-fast-engine-error" if a.fail_fast_engine_error else "", f"--runs {a.runs}" if a.runs != 3 else "",
                                                     "--long-generation-only" if a.long_generation_only else

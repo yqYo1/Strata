@@ -31,13 +31,16 @@ def command(plan):
 
 
 def read_complete_suite(root, workload_id, *, workloads=WORKLOADS,
-                        input_case=INPUT_CASE, maximum_output=MAX_OUTPUT):
+                        input_case=INPUT_CASE, maximum_output=MAX_OUTPUT, standard_warmup=False):
     path, = (root / 'bench').glob('*/results.json')
     result = clock.build.previous.read(path)
     params, identity, out = result['params'], result['comparison_identity'], result['results']
     client = suite.official.d.client
     version, target, minimum, upper = client.long_generation.COUNTED_INPUTS[input_case]
-    chat_only = input_case == client.long_generation.NEAR_CAPACITY_INPUT_CASE
+    near_capacity = input_case == client.long_generation.NEAR_CAPACITY_INPUT_CASE
+    require(near_capacity or not standard_warmup, 'standard warmup override requires near-capacity input')
+    warmup = ('standard' if standard_warmup else 'chat-only') if near_capacity else None
+    chat_only = warmup == 'chat-only'
     journal = client.verify_request_journal(path.parent)
     workload = dict(workload_id=workload_id, nonce=workload_id, nonce_policy='fixed-id')
     require(result['complete'] and not out['failures'] and not out['skipped']
@@ -58,7 +61,7 @@ def read_complete_suite(root, workload_id, *, workloads=WORKLOADS,
             and (geometry['case'], geometry['version'], geometry['max_tokens']) == (input_case, version, maximum_output)
             and (geometry['target_input_tokens'], geometry['minimum_input_tokens'],
                  geometry['maximum_selector_input_tokens']) == (target, minimum, upper)
-            and geometry.get('warmup') == ('chat-only' if chat_only else None)
+            and geometry.get('warmup') == warmup
             and upper + maximum_output + client.long_generation.PREFLIGHT_CONTEXT_RESERVE <= identity['context']
             and cohort['selected_workloads'] == list(workloads),
             'split-input geometry, thinking or generation workload differs')

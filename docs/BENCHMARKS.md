@@ -158,6 +158,9 @@ preflight sends the final accepted bytes to the streaming endpoint and
 requires the server to report the exact fresh input count. Confirm both
 prefill passes in the native log. The 11,520 cap includes thinking, and
 eligible samples still require at least 1,024 actual completion tokens.
+Add `--standard-warmup` to exercise the same exact request after the four
+regular warmup requests. This choice is recorded with the comparison
+identity. The command above uses only the short chat warmup.
 
 This leaves the standard v4 33K case unchanged. The new case targets approximately
 98,304 input tokens using the same word-list calibration and generation tasks.
