@@ -12752,6 +12752,14 @@ the comparison. The process closed with no fresh Xe fault, and there are
 no timing samples. V2 pins the BF16 mode and verifies the tile selection
 against the measured environment before launching the same fixture plan.
 
+V2 completed the native 211-row serialized case with matching output,
+guards and dispatch. Its trace contains all 16 expected uploads on the
+explicit copy-only queue and one final device-to-host content check of the
+same size on the compute queue. The trace gate counted both directions
+together and closed the run before the other cases. No fresh Xe fault or
+clean timing sample was recorded. The follow-up gate identifies the
+guarded device buffer and checks both transfer directions separately.
+
 The existing command tracer disables split placement. An unchanged-route
 model trace needs its own bounded collector check. First qualify copy and
 compute interval overlap on the fixture and collect repeated clean timings
