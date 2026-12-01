@@ -46,11 +46,13 @@ def inputs(revision):
             and fields['native_deltas'] == parent['native_deltas']
             and fields['recipe'] == parent['recipe'],
             'cannot recover the measured two-pass source and recipe')
-    require((bank.P / THIS).read_bytes() == basis.validation.git('show', revision + ':' + THIS),
-            'commit the exact KV retention build controller')
+    for name in (THIS, speed.THIS):
+        path = bank.P / name
+        require(path.read_bytes() == basis.validation.git('show', revision + ':' + name),
+                'commit the exact build controller and parent timing evaluator: ' + name)
+        fields['controller_sources'][name] = bank.sha(path)
 
     payload[UNIT] = project(payload)
-    fields['controller_sources'][THIS] = bank.sha(bank.P / THIS)
     fields['source_files'][UNIT] = fields['overlays'][UNIT] = PROJECTED_SHA
     require(bank.stage.hashed(payload) == fields['source_files'], 'another source input changed')
     recipe = fields['recipe']
