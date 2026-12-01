@@ -870173,13 +870173,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Two fresh requests on each of two independent processes on the same built engine. Change only the QSA scratch owner at the same all-GPU mode16, 32-slot geometry.",
     "retention": "Retain through the planned mode16 qualification; review at closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-overlay-native-v1/build/CMakeCache.txt": "e5ee72dcc1035e18031e6c4cd5592b435da9979d042e285aee0fc47268968b9a",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-overlay-native-v1/build/build.ninja": "ea8391e556a54df988efbef9671dcc9d129922b416fa78aae5493b6c73f83f8a",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-overlay-native-v1/build/compile_commands.json": "d2add7c2bd7e8ebf1838bff0c3ace048c9bf0a3366d7787359464b71ca18c4bc",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-overlay-native-v1/build/CMakeFiles/rules.ninja": "4c6d750bdacbe36caa9f45a0f33b17ea6bad0f3201134e1ce3e889c8a8b5c1a7"
+    },
     "controller_sources": {
       "files": 538,
       "sha256": "49a22eeb6a8f3dc9f9d3162221362c5605d8a16c27bb4253607a20a62987a5a6"
