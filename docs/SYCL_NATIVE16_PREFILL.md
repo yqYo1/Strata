@@ -12177,12 +12177,15 @@ The original 96K continuation remains a separate shorter-route control.
 
 The current `bench.sh` long-generation minimum output cap is 16,384.
 With the readiness allowance it admits at most 245,248 counted input
-tokens, below the minimum two-pass extent. Before the continuation trial,
-extend the same benchmark entrypoint with a smaller cap and a counted
-near-capacity input case. Count the final serialized body including
-thinking and sampler settings before timing, then require matching native
-fresh-read extent. Keep the actual 1,024-token output floor and visible
-answer check even when the request ends before its cap.
+tokens, below the minimum two-pass extent. Local `bench/exact-continuation`
+at `344eb212d` adds the smaller cap and exact count through the existing
+entrypoint. It retains the final serialized payload with its thinking and
+sampler settings for streaming, and checks matching native fresh-read
+extent, at least 1,024 actual output tokens and a visible answer. Run the
+new and existing frontend regressions after the active timing cohort
+closes. Merge the verified change into `feature/sycl`, then retire its
+sparse worktree and local branch. Pin the new frontend separately from
+the original native build and its fixtures for continuation timing.
 
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
