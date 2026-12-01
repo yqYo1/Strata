@@ -12159,6 +12159,27 @@ the actual tap payloads, final anchor, restored state and retry after STOP.
 Check the unaligned suffix independently. Keep the existing compute kernels
 and expert-bank work pinned when measuring the exposed time.
 
+The [input-reader context check](../bench/dflash2_prefill_mode16_input_context.py)
+holds typed-tap KV retention and the direct writer fixed. It reuses the
+actual copy-input controls from `87de1bf89`, verifies their pre-exec
+environment, command and wire bodies, then switches the input reader.
+The parked case exercises 131,072 and 122,846 rows followed by an unaligned
+8,225-row suffix that falls back to mode 10 with both input spans still
+in VRAM. Require 736, 690 and 92 borrowed spans respectively and zero
+input copy requests. Require the original full-fill, tap and snapshot
+parity, and cancellation checks before opening clean timing.
+
+The [input-reader timing controller](../bench/dflash2_prefill_mode16_input_speed.py)
+compares copy, borrow, borrow and copy on the exact 253,919-token bodies
+and the same executable. Require matching expert, KV and decode work.
+Check 239,211,069,440 requested input-copy bytes in the control and zero
+in the candidate. Require lower subsequent-request median time in both
+pairs. Record first-use, TTFT and the 1,000 tok/s question separately.
+Run the continuation and input-reader trials serially after the earlier
+KV comparison. These controllers need the existing typed-tap build and
+its compact context receipt, so retain that generation and receipt
+through both trials. No new native build is required.
+
 Retire the closed mode-16 comparison build and raw timing captures. Git
 recovers all 1,327 source files and the original recipe. The audit matched
 1,475 compiler inputs, 139 object inputs and the final executable and
