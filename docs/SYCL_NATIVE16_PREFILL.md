@@ -12694,6 +12694,15 @@ binds the completed build to the measured runtime, checks actual initialized
 libraries and pre-main validation, and verifies the native-handle queue call
 and zero application enqueues in the UR trace. It runs only `metadata`.
 
+The zero-enqueue check closes at `3fa6918cb`. The installed B570 stack places
+both production Runtime queues on group 0/index 0. The explicitly wrapped
+immediate copy-only queue stays on group 1/index 0. The provider, validation,
+handle identity and process closure checks pass with zero application
+enqueues and no fresh Xe fault. Use the wrapped copy-only list in both arms
+of the next dependency and timing fixture. The current data cases still use
+the stock transfer queue. Keep the repaired JIT and AOT builds for their
+remaining fixture and same-build model qualification checks.
+
 The existing command tracer disables split placement. An unchanged-route
 model trace needs its own bounded collector check. First qualify copy and
 compute interval overlap on the fixture and collect repeated clean timings
