@@ -11913,6 +11913,14 @@ the existing three fresh 253,919-token bodies per process. Require an
 improvement in both subsequent-request medians with matched work outside
 the two KV stages. Retain the individual first-use and client TTFT samples.
 
+All four typed-tap cases pass at `87de1bf89` on the same candidate. The
+fresh two-pass fill reduces requested K8V8 reloads by 8,304,721,920 bytes
+and preserves active-state and DFlash2 tap fingerprints through position
+262143. The parked image restores the same checkpoint and verifies the
+unaligned suffix, and STOP drains the first pass with the 82-token retry
+matching from zero reuse. There are no fresh Xe faults. This qualifies
+the correctness conditions for clean timing.
+
 The opt-in `STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY=1` uses the FP32
 accumulator tail as BF16 QSA prefix scratch in the all-GPU mode-16
 ordered-exp path. The last attention piece drains before the single MoE
