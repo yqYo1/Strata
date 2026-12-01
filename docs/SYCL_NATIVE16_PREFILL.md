@@ -12721,6 +12721,18 @@ intersection as device action timing and use separate clean wall-rate tests for
 speed and a separate measurement for physical transfer bytes. [SYCL event
 profiling semantics](https://github.khronos.org/SYCL_Reference/iface/event.html).
 
+The eleven-case device-clock check closes at `a4cb6d4d3`. All cases pass with
+no fresh Xe fault. At 52 ns timer resolution the serialized controls report
+zero intersection. Lookahead overlaps 10.105 and 17.603 µs at 1.51 MB and
+22.603 and 24.374 µs at 2.66 MB. Observed copy durations span 253.750 to
+446.667 µs. The post-drain checks validate both dependency directions.
+Use the measured model's real dequantization and GEMM work for the next
+comparison. Distributing the 1.25-second warmed target gap over the 31,412
+lower-bound rolling copies gives an illustrative net saving of about 40 µs
+per copy. Collect repeated clean wall times against the same copy-only queue
+and charge launch and retirement costs. The synthetic overlaps qualify the
+scheduling mechanism and leave the model improvement open.
+
 The existing command tracer disables split placement. An unchanged-route
 model trace needs its own bounded collector check. First qualify copy and
 compute interval overlap on the fixture and collect repeated clean timings
