@@ -25,6 +25,7 @@
 #include "strata/core/cpu_work_census.hpp"
 #ifdef STRATA_ENABLE_SYCL
 #include "strata/sycl/decode_service_profile.hpp"
+#include "strata/sycl/runtime.hpp"
 #include "strata/sycl/decode_segment_clocks.hpp"
 #include "strata/core/dflash2.hpp"
 #include "strata/prefill/dflash2_taps.hpp"
@@ -3692,11 +3693,23 @@ int main(int argc, char** argv) {
 #ifdef STRATA_ENABLE_SYCL
     std::unique_ptr<strata::core::Dflash2Drafter> df2;
     strata::prefill::Dflash2PrefillTaps df2_taps;
+    const char* df2_allocations_env = std::getenv("STRATA_SYCL_DFLASH2_ALLOCATION_FOOTPRINT");
+    const bool df2_allocations = use_df2 && !multi_gpu && df2_allocations_env &&
+        std::strcmp(df2_allocations_env, "1") == 0;
+    auto mark_df2_allocations = [&](const char* phase, int64_t prompt, int64_t read_from) {
+        if (!df2_allocations) return;
+        const auto footprint = strata::sycl_backend::registered_device_allocations();
+        std::fprintf(stderr, "strata DFlash2 allocation footprint: phase=%s prompt=%lld read_from=%lld "
+                     "device_allocations=%zu requested_device_bytes=%zu\n", phase, (long long) prompt,
+                     (long long) read_from, footprint.count, footprint.requested_bytes);
+    };
     auto df2_begin_prompt = [&](int64_t n, int64_t resume, std::string& why) {
         if (!use_df2) return true;
+        mark_df2_allocations("before-reset", n, resume);
         // Long prefill does not retain unused decode-only draft weights. Short
         // input keeps the ring/log for the existing decode-window layout.
         if (n - resume > std::max<int64_t>(o.short_read, 0)) df2.reset();
+        mark_df2_allocations("after-reset", n, resume);
         return df2_taps.begin(n, 0, why);
     };
     const strata::prefill::Dflash2PrefillTaps::LayerTap df2_layer_tap{df2_taps};
@@ -3744,6 +3757,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "strata DFlash2: eager, prompt_tail_rows=%lld cold_prefix=%d vram_bytes=%llu\n",
                      (long long) df2_taps.captured_rows(), int(cold), (unsigned long long) df2->vram_bytes());
         df2_taps.release();
+        mark_df2_allocations("after-activation", static_cast<int64_t>(ids.size()), resume);
         return true;
     };
     auto df2_after_window = [&](strata::core::Verifier& verifier, const int32_t* window,
@@ -7294,6 +7308,8 @@ int main(int argc, char** argv) {
             if (observe_handoff_memory && dec_windows > 0 && !cancelled && std::strcmp(finish, "cancel") != 0 &&
                 !mark_df2_handoff_memory("after-decode", n, read_from)) return 1;
             decode_service.finish(!cancelled && std::strcmp(finish, "cancel") != 0);
+            if (!cancelled && std::strcmp(finish, "cancel") != 0)
+                mark_df2_allocations("after-decode", n, read_from);
 #endif
 #ifdef STRATA_SYCL_FULL_CONTEXT_DIAGNOSTIC
             if (terminal_ids) {

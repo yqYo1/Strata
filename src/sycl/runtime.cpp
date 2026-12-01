@@ -6,6 +6,7 @@
 #include <map>
 #include <iterator>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <thread>
 #include <utility>
@@ -169,6 +170,19 @@ sycl::event Runtime::copy(void *dst, const void *src, size_t bytes,
     else
       h.single_task([] {});
   });
+}
+
+DeviceAllocationFootprint registered_device_allocations() {
+  auto &registry = device_registry();
+  std::lock_guard lock(registry.mutex);
+  DeviceAllocationFootprint snapshot{registry.spans.size(), 0};
+  for (const auto &item : registry.spans) {
+    const size_t bytes = item.second.bytes;
+    if (bytes > std::numeric_limits<size_t>::max() - snapshot.requested_bytes)
+      throw std::overflow_error("SYCL device allocation footprint overflow");
+    snapshot.requested_bytes += bytes;
+  }
+  return snapshot;
 }
 
 std::shared_ptr<Runtime> runtime_for_device_span(const void *pointer, size_t bytes,

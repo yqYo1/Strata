@@ -12465,6 +12465,30 @@ exited normally. The legacy asset check expected an MTP argument and rejected
 this result. The replacement checks the shared model inventory and the actual
 DFlash2 draft pack and vocabulary before and after running.
 
+The closed four-process comparison at `050c3d49b` repeats the same increase
+in both orders. The startup-adjusted standard-minus-chat-only difference is
+812,277,760 resident bytes in both pairs. The two standard histories add
+337.68 MB after 261 tokens, 277.11 MB after 907 tokens and 197.49 MB after
+1,068 tokens. The two chat-only processes agree at both readiness and
+completion. All four verify their model inputs and exit
+normally with no fresh Xe fault. This comparison stops before any long input.
+The earlier two-pass rejection needs 348,066,816 additional free bytes at
+its actual admission boundary. Measure that boundary separately from these
+warmup endpoints.
+
+The next observer reads the existing Strata device-span registry at four
+DFlash2 boundaries around drafter reset, activation and decode completion.
+The registry reports live requested bytes for Strata's device allocations.
+The Xe client reports resident bytes, including allocations outside that
+registry. The same small warmup workload and the bounded device fixture
+exercise these independently. Use the difference to select which lifetime
+needs a narrower allocation or runtime trace before changing it.
+Keep the qualified ordinary fallback and the measured two-pass executable
+while building the temporary observer image. They cover the ordinary and
+near-capacity prefill paths. Qualify the observer on the existing short
+workloads and retire its build after recording the attribution decision,
+before building the next performance candidate.
+
 Use 94209, 102401, 110593, 118785 and 126977 actual prompt tokens for the
 same-route curve. Each request subtracts one final anchor to yield batched
 rows in full 8192-row chunks plus a fixed 4096-row tail. Reserve 110593

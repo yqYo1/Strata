@@ -28,6 +28,24 @@ struct Drain {
 };
 void need(bool value, const char* what) { if (!value) throw std::runtime_error(what); }
 
+void allocation_footprint(const std::shared_ptr<strata::sycl_backend::Runtime>& runtime) {
+    using strata::sycl_backend::registered_device_allocations;
+    constexpr size_t bytes = 3072;
+    const auto before = registered_device_allocations();
+    {
+        Allocation host(runtime, 1024, MemoryKind::Host);
+        Allocation device(runtime, bytes, MemoryKind::Device);
+        Allocation owned(std::move(device));
+        const auto live = registered_device_allocations();
+        need(live.count == before.count + 1 && live.requested_bytes == before.requested_bytes + bytes,
+             "unexpected requested-byte footprint for one moved device owner and one host owner");
+    }
+    const auto retired = registered_device_allocations();
+    need(retired.count == before.count && retired.requested_bytes == before.requested_bytes,
+         "allocation footprint changed after retirement");
+    std::cout << "dflash2 allocation footprint PASS\n";
+}
+
 void gemm(const std::shared_ptr<strata::sycl_backend::Runtime>& runtime) {
     constexpr int K = 512, M = 64, Columns = 8, Jobs = 3;
     constexpr size_t Blocks = size_t(K) * M / 32, Packed = Blocks * 18;
@@ -271,7 +289,12 @@ void prompt_taps(const std::shared_ptr<strata::sycl_backend::Runtime>& runtime) 
 
 int main(int argc, char** argv) try {
     const bool supervised = argc == 2 && std::string(argv[1]) == "--supervised";
-    need(argc == 1 || supervised, "usage: sycl_dflash2_test [--supervised]");
+    const bool footprint = argc == 2 && std::string(argv[1]) == "--allocation-footprint";
+    need(argc == 1 || supervised || footprint, "usage: sycl_dflash2_test [--supervised|--allocation-footprint]");
+    if (footprint) {
+        allocation_footprint(strata::sycl_backend::runtime_for(0));
+        return 0;
+    }
     std::cout << "dflash2 fixture: bounded eager kernels, no model\n" << std::flush;
     auto runtime = strata::sycl_backend::runtime_for(0);
     gemm(runtime);
