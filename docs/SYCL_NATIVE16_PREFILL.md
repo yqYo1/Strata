@@ -12621,6 +12621,16 @@ requests and both admission memory readings. Keep these first-use clocks
 separate from the repeatable copy savings. Sustained decode and the agent
 session govern model adoption.
 
+The subsequent JIT request at `2a27de169` records 35,354 demand uploads
+requesting 72,086,425,600 host-to-device bytes across both passes. On this
+relocated 32-slot route, the bank copy and both dequantization readers are
+submitted to the same in-order stream. The separate 6.292–6.485 GB/s
+host-USM calibration puts that payload at 11.1–11.5 seconds of serial bulk
+transfer. Actual bus traffic and exposed request time still need measurement.
+The earlier same-queue batched issue comparison at `60db3b84b` retained
+demand. Test copy/compute overlap separately with matched bytes and a slot
+reuse dependency on the last dequantization reader.
+
 The warmed clean control at `b42351582` reloads 737,280 and 2,414,592
 K8V8 pages across its two passes. The production chunk geometry reproduces
 those counts with three layers reloading the prefix at every chunk and
