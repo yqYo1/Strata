@@ -918850,7 +918850,7 @@
     "selected_prefill_image": "control",
     "dual_speed_sha256": "5612fdbbeefe028fc2658d2a6007b890a86fc3eac146b3a0a485c0eecae4f472",
     "jit_context_sha256": "449716fb1f73f184a2a016651129ff4ccf56cb6d01337536f7f143199632a319",
-    "stage": "running",
+    "stage": "failed",
     "source_commit": "e5afeb9d63ace720cdf1342ec8cb6b49054b2182",
     "native_source_commit": "8daac5da910e72b3ecbffe01cf08ec005099fe60",
     "build_sha256": "7043385fa08a2f852102f30168296753c3079b1b17f638e119441d804591bdf3",
@@ -919405,6 +919405,24 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "stop": {
+        "complete": false,
+        "host_probe_accepted": false,
+        "native_exit_code": 0,
+        "error": "ValueError('too many values to unpack (expected 1)')",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
       }
     },
     "passed": false,
