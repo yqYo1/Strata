@@ -2382,12 +2382,10 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #endif
     if (copy_status != cudaSuccess) { err = std::string("verify: copies: ") + cudaGetErrorString(copy_status); return false; }
 #ifdef STRATA_ENABLE_SYCL
-    if (sample_segments) {
-        if (sample_commit)
-            segment_request->emit_gdn_commit(predecessor, int(kept), pos0, commit_done_,
-                                             use_decode_gdn_state_commit(input));
-        segment_request->emit(pos0, g.qsa_interval);
-    }
+    if (sample_commit)
+        segment_request->emit_gdn_commit(predecessor, int(kept), pos0, commit_done_,
+                                         use_decode_gdn_state_commit(input));
+    if (sample_segments) segment_request->emit(pos0, g.qsa_interval);
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     if (decode_t4 && decode_t4_audit_) {
         std::fprintf(stderr, "DECODE_T4 mode=%s position=%lld layers=%lld split=%d pool_ready=%d early=%d\n",
