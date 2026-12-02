@@ -17097,8 +17097,10 @@ builds against their remaining consumers before starting the next generation.
 The [admission controller](../bench/dflash2_decode_gdn_model_admission.py)
 runs the existing verifier retirement fixture with the candidate build.
 It replays prompt and decode in turn, retires both graphs under the
-canonical lease and repeats with new graph handles. Two independent native
-processes then send the same 74- and 82-token requests with thinking enabled,
+canonical lease and repeats with new graph handles. Read the completion
+clock after each synchronous commit before any further wait or copy.
+Two independent native processes then send the same 74- and 82-token
+requests with thinking enabled,
 parameter validation active and the JIT prefill image fixed. The diagnostic
 log records submitted graph, phase, width and accepted prefix after
 successful launch. Both processes must reproduce the committed position,

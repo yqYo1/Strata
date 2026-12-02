@@ -25,7 +25,7 @@ SELECTOR = 'STRATA_SYCL_DECODE_GDN_STATE_COMMIT'
 AUDIT = 'STRATA_SYCL_DECODE_GDN_COMMIT_AUDIT'
 COMMIT_CLOCKS = 'STRATA_SYCL_DECODE_GDN_COMMIT_CLOCKS'
 SEGMENT_CLOCKS = 'STRATA_SYCL_DECODE_SEGMENT_CLOCK_REQUEST'
-FIXTURE_PASS = 'commit_phase_fixture_status=PASS launches=8 retire_recapture=1'
+FIXTURE_PASS = 'commit_phase_fixture_status=PASS launches=8 clocks=8 retire_recapture=1'
 CAPTURE = 'strata verify: captured decode GDN state-only commit'
 REQUEST_HASHES = (
     '91251cb2e68ad9ba68e3e897b7f8b76cd7a7ead9c6acc6459b26936111f060a3',
