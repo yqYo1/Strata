@@ -2625,6 +2625,14 @@ alongside CPU kernel time and GPU verifier time.
 [96K replay](https://github.com/yqYo1/Strata/commit/a7c068890dec4f57c71dc7cd7ccb58039463b9bb)
 · [RAM calibration](../bench/results/2026-10-15-pr6-recovery-audit/cpu-roofline-current.json).
 
+At the same 42.27 GB/s reference, the stock route would need to avoid
+16.6% of its logical packed-weight reads for code and 25.7% for prose,
+even if the entire budget served weights. A fresh H2D upload also reads
+its source from host memory, so the separate bulk RAM and PCIe calibrations
+are unsuitable as an additive budget. Keep resident reuse and reduced
+weight traffic ahead of blanket miss streaming. Actual DRAM traffic
+depends on the measured access pattern and cache reuse.
+
 The width-four clock capture on the same 96K code task records 645
 width-four windows out of 1,024, with 3,195 outputs and 1,133,707 CPU
 expert jobs. The native pack lists 2,329,600 bytes per layer-17 expert
