@@ -17078,8 +17078,9 @@ time is exposed in a model request.
 
 The production-path candidate uses `STRATA_SYCL_DECODE_GDN_STATE_COMMIT=1`
 at startup for the unsplit single-card DFlash2 spec4 route. Its decode graph
-uses the component's state-only GDN update. Prompt commits use the reference
-graph. Both graphs use the existing ordered stream, commit event and staged
+uses the component's state-only GDN update. Prompt commits and verifier
+windows that reach the final physical slot use the reference graph. Both
+graphs use the existing ordered stream, commit event and staged
 prefix length. The canonical-weight lease drains and retires both before
 releasing their norm operands. The output-head lease drains both and retains
 their session operands. The candidate is pending a coherent native rebuild.
