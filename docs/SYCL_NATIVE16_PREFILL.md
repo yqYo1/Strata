@@ -14547,7 +14547,7 @@ It joins successful UR launches to their measured Level Zero module
 formats, including the separate JIT state checks. An available or created
 kernel alone does not satisfy the route check.
 
-The [same-image speed controller](../bench/dflash2_prefill_dual_aot_speed.py)
+The [same-executable speed controller](../bench/dflash2_prefill_dual_aot_speed.py)
 requires the closed smoke and retained-page fixtures for each image on the
 exact build. It runs three counterbalanced pairs of fresh processes, each
 with the four standard warmups and two exact 253,919-token requests.
@@ -14555,7 +14555,16 @@ Both arms verify the ordered-exp route and selected image in each completed
 prefill pass. The paired launch environment differs only by the image
 selector and private process paths. Apply the existing two-pass timing
 criteria to first prefill, client TTFT, launch-to-output and warmed timing.
-Advance to a separate sustained decode comparison after the speed screen.
+After the speed screen passes, the [context controller](../bench/dflash2_prefill_dual_aot_context.py)
+runs the ordinary, physical 262,144-slot fill, parked RAM RESTORE and STOP
+cases under each selection. Check the exact state and work against the
+closed repaired JIT controls and verify the selected image in each pass.
+The [continuation controller](../bench/dflash2_prefill_dual_aot_continuation.py)
+uses the same binary and original thinking-enabled 96K code and prose
+requests for three counterbalanced pairs. Match prefill and decode work
+before qualifying decode preservation. Keep per-workload decode, prefill
+and client TTFT ratios and the observed draft classes. Agent-session and
+weak-draft evidence remain separate requirements.
 
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.

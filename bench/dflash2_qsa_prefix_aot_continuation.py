@@ -269,12 +269,7 @@ def checked_progress(contexts, count):
     return rows
 
 
-def decision(rows):
-    positions = dict.fromkeys(ARMS, 0)
-    processes = []
-    for arm in ORDER:
-        processes.append(rows[arm]['processes'][positions[arm]])
-        positions[arm] += 1
+def paired_workloads(processes):
     starts = [p['native_identity']['start_ticks'] for p in processes]
     require(all(a < b for a, b in zip(starts, starts[1:])), 'independent native starts must match the paired order')
     summaries = {}
@@ -295,6 +290,16 @@ def decision(rows):
         geomean = statistics.geometric_mean(p['decode_rate_ratio'] for p in pairs)
         summaries[name] = dict(pairs=pairs, decode_rate_geomean=geomean,
                                decode_preserved=geomean >= 1 and all(p['matched_prefill'] and p['matched_decode'] for p in pairs))
+    return summaries
+
+
+def decision(rows):
+    positions = dict.fromkeys(ARMS, 0)
+    processes = []
+    for arm in ORDER:
+        processes.append(rows[arm]['processes'][positions[arm]])
+        positions[arm] += 1
+    summaries = paired_workloads(processes)
     return dict(workloads=summaries, decode_preserved=all(s['decode_preserved'] for s in summaries.values()),
                 draft_classes={arm: row['decision']['observed_draft_classes'] for arm, row in rows.items()},
                 candidate_sustained_70=rows['aot']['decision']['sustained_70_all_samples'], adopted=False)

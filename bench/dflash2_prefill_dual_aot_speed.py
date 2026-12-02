@@ -74,14 +74,35 @@ def environment(row, plan):
     return dict(env, **{PAIRED_ENV_SELECTOR: str(int(IMAGES[plan['arm']] == 'bmg-aot'))})
 
 
-def request_route(text, plan):
-    route = paired.bracket.request_route(paired.sweep, text, plan)
+def check_image(text, arm, passes):
     prefix = 'strata prefill: QSA ordered_exp selected_image='
     actual = [line.removeprefix(prefix) for line in text.splitlines() if line.startswith(prefix)]
-    require(actual == [IMAGES[plan['arm']]] * len(route['passes'])
-            and text.count('softmax=parallel-exp-ascending-sum') == len(route['passes']),
+    require(actual == [IMAGES[arm]] * passes and text.count('softmax=parallel-exp-ascending-sum') == passes,
             'each completed prefill pass must use the selected ordered-exp image')
+
+
+def request_route(text, plan):
+    route = paired.bracket.request_route(paired.sweep, text, plan)
+    check_image(text, plan['arm'], len(route['passes']))
     return route
+
+
+def measured_build():
+    result = paired.basis.validation.committed(bank.RESULT, (KEY,))
+    local = bank.previous.read(ROOT / 'record.json')
+    require(paired.basis.compact(local) == result and build.legacy.retained.closed(result, 'closed')
+            and result['decision'] == paired.decision(result['processes'])
+            and result['decision']['candidate_eligible'], 'close and pass the same-executable speed comparison')
+    native = bank.previous.read(build.ROOT / 'record.json')
+    require(build.legacy.retained.closed(native, 'built'), 'retain the timed dual-image build')
+    build.context().check(native)
+    digest = bank.signature(build.builder.compact(native))
+    image = dict(binary=native['binaries']['strata'], native_source_commit=native['native_source_commit'],
+                 native_build_sha256=digest)
+    require(result['arms'] == dict.fromkeys(IMAGES, image) and all(
+        process['binary'] == image['binary'] and process['native_source_commit'] == image['native_source_commit']
+        for process in result['processes']), 'the timed arms differ from the retained dual-image build')
+    return native, local, digest, bank.signature(result)
 
 
 if __name__ == '__main__':
