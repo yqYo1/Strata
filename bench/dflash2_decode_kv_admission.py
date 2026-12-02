@@ -21,6 +21,7 @@ ORDER = ('scalar', 'cooperative')
 FLAG = 'STRATA_SYCL_DECODE_KV_COALESCED'
 PREFIX = 'strata verify KV_PLAN: '
 KV_PLAN = re.compile(r'phase=(prompt|decode) tokens=(\d+) enabled=([01]) scalar_calls=(\d+) coalesced_calls=(\d+)')
+FINALIZED_CAPTURE = re.compile(r'^strata verify: phase=(prompt|decode) tokens=([1-4]) q6_reference_calls=\d+ q6_columns_calls=\d+$', re.M)
 PLAN = dict(order=list(ORDER), scope='One retained executable, stock global placement and scalar QSA scorer.',
             checks='Use the same exact 82-input/32-output thinking request in both processes. '
                    'Require identical generated IDs and draft counters, scalar KV in prefill and decode width one, '
@@ -29,9 +30,9 @@ PLAN = dict(order=list(ORDER), scope='One retained executable, stock global plac
                    'Clean long-generation timing, streamed KV at physical capacity and RESTORE are separate.')
 
 
-def kv_routes(text, *, cooperative, widths=(2, 4)):
+def kv_routes(text, *, cooperative, widths=(2, 4), captures=None):
     """Reconcile each KV dispatch with its finalized, scalar-QSA capture."""
-    qsa_rows = scorer.score_routes(text, grid=False)
+    qsa_rows = scorer.score_routes(text, grid=False) if captures is None else captures
     calls = [KV_PLAN.fullmatch(line[len(PREFIX):]) for line in text.splitlines() if line.startswith(PREFIX)]
     require(len(qsa_rows) == len(calls), 'missing or duplicate KV capture record')
     routes = []
@@ -74,27 +75,34 @@ def inputs(revision):
             and pack['wire_sha256'] == checked['wire_sha256'] == sha256(wire(ids, output)).hexdigest(),
             'probe request differs from the known scalar control')
 
-    device = primary.speed.generation.model
     binary = native['binaries']['strata']
-    cases, environments = [], {}
-    for index, arm in enumerate(ORDER):
-        root = ROOT / arm
-        env = native_environment(base, primary.curve.environment(base, dict(root=str(root), index=index)))
-        require(env.get('STRATA_SYCL_KV_COPY_GROUPS') == '0' and FLAG not in env and scorer.FLAG not in env,
-                'unexpected inherited KV or QSA selector')
-        env.update({FLAG: str(int(arm == 'cooperative')), scorer.FLAG: '0', 'STRATA_TRACE': '1', 'LD_DEBUG': 'libs',
-                    'UR_ENABLE_LAYERS': 'UR_LAYER_PARAMETER_VALIDATION',
-                    'UR_LOG_VALIDATION': f'level:warning;flush:warning;output:file,{root / "validation.log"}'})
-        env.pop('UR_LOG_TRACING', None)
-        environments[arm] = env
-        cases.append(dict(arm=arm, root=str(root), command=[binary['path'], '--serve', *args],
-                          environment_sha256=bank.signature(env), limits=device.LIMITS))
+    cases, environments = short_cases(base, binary, args, qsa_grid=True)
     record = dict(source_commit=revision, source_inputs=dict(files=len(sources), sha256=bank.signature(sources)),
                   native_source_commit=native['native_source_commit'], build_sha256=identity, binary=binary,
                   boot=base['boot'], driver=base['driver'], runtime_manifest=base['runtime_manifest'], stock=profile,
                   scalar_qsa_admission_sha256=bank.signature(checked), plan=PLAN, cases=cases,
                   read_tokens=len(ids), output_cap=output, wire_sha256=pack['wire_sha256'])
     return record, environments, (ids, output), base
+
+
+def short_cases(base, binary, args, *, qsa_grid=False):
+    device = primary.speed.generation.model
+    cases, environments = [], {}
+    for index, arm in enumerate(ORDER):
+        root = ROOT / arm
+        env = native_environment(base, primary.curve.environment(base, dict(root=str(root), index=index)))
+        require(env.get('STRATA_SYCL_KV_COPY_GROUPS') == '0' and FLAG not in env and scorer.FLAG not in env,
+                'unexpected inherited KV or QSA selector')
+        if qsa_grid:
+            env[scorer.FLAG] = '0'
+        env.update({FLAG: str(int(arm == 'cooperative')), 'STRATA_TRACE': '1', 'LD_DEBUG': 'libs',
+                    'UR_ENABLE_LAYERS': 'UR_LAYER_PARAMETER_VALIDATION',
+                    'UR_LOG_VALIDATION': f'level:warning;flush:warning;output:file,{root / "validation.log"}'})
+        env.pop('UR_LOG_TRACING', None)
+        environments[arm] = env
+        cases.append(dict(arm=arm, root=str(root), command=[binary['path'], '--serve', *args],
+                          environment_sha256=bank.signature(env), limits=device.LIMITS))
+    return cases, environments
 
 
 def save(row):
@@ -104,16 +112,16 @@ def save(row):
     bank.stage.write(bank.RESULT, data)
 
 
-def short_routes(text, *, cooperative):
+def short_routes(text, *, cooperative, captures=None):
     require(text.count('strata prefill policy: requested=throughput route=cache-window') == 1,
             'the actual short prefill route changed')
-    routes = kv_routes(text, cooperative=cooperative)
+    routes = kv_routes(text, cooperative=cooperative, captures=captures)
     require({('prompt', 1), ('decode', 1), ('decode', 4)} <= {(r['phase'], r['width']) for r in routes},
             'the short route must validate prompt, width-one fallback and width-four decode')
     return routes
 
 
-def execute(row, env, request, base, arm, *, read_routes=short_routes, publish=save):
+def execute(row, env, request, base, arm, *, read_routes=short_routes, publish=save, profile_check=None):
     case = next(c for c in row['cases'] if c['arm'] == arm)
     root = Path(case['root'])
     binary = row['binary']
@@ -151,7 +159,10 @@ def execute(row, env, request, base, arm, *, read_routes=short_routes, publish=s
                 'unexpected MTP or runtime validation')
         outcome['providers'] = bank.device.loaded_providers(text, dict(
             environment=env, native_validation_probe=base['native_validation_probe'], runtime_manifest=base['runtime_manifest']))
-        ranked.restore.check_loader(text, row['stock']['path'], per_layer=False)
+        if profile_check is None:
+            ranked.restore.check_loader(text, row['stock']['path'], per_layer=False)
+        else:
+            profile_check(text)
         require(text.count('strata DFlash2: eager, ') == 1 and outcome['request']['generated'] == row['output_cap']
                 and outcome['request']['accepted'] > 0, 'the actual DFlash2 speculative work changed')
         routes = read_routes(text, cooperative=arm == 'cooperative')
@@ -172,7 +183,51 @@ def execute(row, env, request, base, arm, *, read_routes=short_routes, publish=s
     require(outcome['passed'], outcome.get('error', 'DFlash2 cooperative KV admission failed'))
 
 
-def main(action):
+def repaired_inputs(revision):
+    import dflash2_decode_width_clocks as widths
+
+    base = widths.baseline()
+    comparison = validation.committed(bank.RESULT, ('dflash2_decode_width_4_graphs_v1',))
+    require(comparison['stage'] == 'closed' and comparison['ownership_closed']
+            and comparison['binary'] == base['binary'] and comparison['decision']['attribution_eligible'],
+            'require the matched width-four graph result on this image')
+    ctx = widths.experiment()
+    sources = ctx.pins(revision)
+    source = bank.P / THIS
+    require(source.read_bytes() == validation.git('show', revision + ':' + THIS), 'commit the exact admission controller')
+    sources[THIS] = bank.sha(source)
+    cfg = ctx.configuration(base, dict(root=str(ROOT), arm='scalar'))
+    args = cfg['args']
+    for flag, value in (('--kv', 'int8'), ('--kv-resident', '20480'), ('--max-context', '262144'), ('--spec', '4')):
+        require(args.count(flag) == 1 and args[args.index(flag) + 1] == value, 'unexpected KV geometry: ' + flag)
+    require('--expert-cache-per-layer' in args, 'preserve the measured per-layer expert placement')
+    probe = request_ids(Path(cfg['tokenizer']))
+    ids, output = probe['ids'], 32
+    original = validation.committed(bank.RESULT, ('dflash2_decode_kv_admission_v1',))
+    require(len(ids) == original['read_tokens'] == 82 and output == original['output_cap']
+            and probe['wire_sha256'] == original['wire_sha256'] == sha256(wire(ids, output)).hexdigest(),
+            'preserve the archived short cooperative KV admission request')
+    cases, environments = short_cases(base, base['binary'], args)
+    record = dict(source_commit=revision, source_inputs=dict(files=len(sources), sha256=bank.signature(sources)),
+                  native_source_commit=base['native_source_commit'], build_sha256=base['native_build_sha256'],
+                  binary=base['binary'], boot=base['boot'], driver=base['driver'], runtime_manifest=base['runtime_manifest'],
+                  graph_comparison_sha256=bank.signature(comparison),
+                  plan=dict(PLAN, scope='Verified JIT width image, fixed per-layer expert placement and two decode KV arms.'),
+                  cases=cases, read_tokens=len(ids), output_cap=output, wire_sha256=probe['wire_sha256'])
+    return record, environments, (ids, output), base
+
+
+def repaired_short_routes(text, *, cooperative):
+    # The fixed Qwen geometry has one QSA layer per four layers in the 48-layer verifier.
+    captures = [dict(phase=phase, width=int(width), reference_calls=12)
+                for phase, width in FINALIZED_CAPTURE.findall(text)]
+    report = short_routes(text, cooperative=cooperative, captures=captures)
+    require(any(route['phase'] == 'decode' and route['width'] == 2 for route in report),
+            'the repaired-image admission needs actual width-two decode')
+    return report
+
+
+def main(action, *, prepare_inputs=inputs, read_routes=short_routes, profile_check=None):
     require(sys.executable == basis.reference.model.PYTHON and action in ('prepare', *ORDER),
             'use the pinned Python and one cooperative KV stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
@@ -181,7 +236,7 @@ def main(action):
         if action == 'prepare':
             require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'one new admission cohort')
             revision = validation.git('rev-parse', 'HEAD').decode().strip()
-            row, _, _, _ = inputs(revision)
+            row, _, _, _ = prepare_inputs(revision)
             for case in row['cases']:
                 for name in ('tmp', 'cache'):
                     (Path(case['root']) / name).mkdir(mode=0o700, parents=True)
@@ -189,13 +244,20 @@ def main(action):
             return
 
         row = bank.previous.read(ROOT / 'record.json')
-        pinned, environments, request, base = inputs(row['source_commit'])
+        pinned, environments, request, base = prepare_inputs(row['source_commit'])
         require(row == validation.committed(bank.RESULT, (KEY,)) and all(row[k] == v for k, v in pinned.items())
                 and row['ownership_closed'] and not row['active'] and row['stage'] in ('prepared', 'running')
                 and list(row['outcomes']) == list(ORDER[:ORDER.index(action)]), 'commit the exact next admission case')
-        execute(row, environments[action], request, base, action)
+        execute(row, environments[action], request, base, action, read_routes=read_routes, profile_check=profile_check)
 
 
 if __name__ == '__main__':
-    action, = sys.argv[1:]
-    main(action)
+    if len(sys.argv) == 3 and sys.argv[1] == 'repaired':
+        KEY = 'dflash2_decode_kv_repaired_admission_v1'
+        ROOT = bank.B / KEY.replace('_', '-')
+        check = primary.continuation.standard.profiles.check_profile_startup
+        main(sys.argv[2], prepare_inputs=repaired_inputs, read_routes=repaired_short_routes,
+             profile_check=lambda text: check(text, 'original'))
+    else:
+        action, = sys.argv[1:]
+        main(action)
