@@ -12896,8 +12896,23 @@ speed. Before implementing scheduling, verify that the next rotating ticket
 can be predicted with the existing bank policy from the first chunk and
 check a two-piece replay against stock with identical scratch and routing.
 The exact JIT/AOT DFlash2 continuation remains the next model qualification.
-Keep the sealed diagnostic artifacts through the source/recipe retirement
-audit. Both serving images remain in use for the continuation.
+Both serving images remain in use for the continuation.
+
+The diagnostic retirement audit recovers the original recipe and 1,327
+project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
+inputs and all 11 final executables. The models' supervised sessions are
+empty and their useful geometry and the original callback failure are
+committed. The following files are approved for retirement after the
+evidence and build inputs are reachable from the pushed primary branch.
+Inventories hash sorted path, size, content hash and file type records.
+The three sealed `record.json` receipts and both measured serving images
+are retained.
+
+| Directory | Selected paths | Entries | Regular bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-prefill-rolling-census-native-v2` | `build`, `cache`, `host`, `owned`, `ownership.json`, `source`, `tmp` | 1,530 | 223,855,785 | `17559ae3805b89be78e36c37f6c355c6c1063629611ce134d0d6bb474e893065` |
+| `dflash2-prefill-rolling-census-model-v1` | `0`, `host` | 72 | 15,103,704 | `b03b8072ef8304912bd865e3f54bc9d405e403d38f2296db917e245cb20db955` |
+| `dflash2-prefill-rolling-census-model-v2` | `0`, `host` | 76 | 15,232,762 | `d2922db01c7769fd571137cf7ecb3c73d9844891ddaed1c1e53f23ef062325de` |
 
 The stock comparison consumes the committed V3 result at `fec60498c` and
 the retained native parent archives. The three closed fixture generations
