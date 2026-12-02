@@ -16719,6 +16719,39 @@ time is removed while holding draft yield and other work fixed. This is a
 bound on the value of a narrow-width optimization. The four-window graph
 bracket separately locates work and waits inside a selected width.
 
+The [closed request-wide comparison](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+records the three independent processes under `dflash2_decode_width_clocks_v1`.
+All owners closed normally, with unchanged model assets and no fresh Xe fault.
+The code workload generated 3,195 tokens and accepted 2,173 of 2,248 drafts
+in every process, with the same output, reasoning and expert work. The two
+clean rates were 16.10 and 16.13 tok/s. The observed run took 0.27% and 0.46%
+longer than the two controls and passed the attribution gate.
+
+| Code verifier width | Windows | Mean verification ms | Share of verification time |
+| ---: | ---: | ---: | ---: |
+| 1 | 170 | 96.15 | 8.7% |
+| 2 | 105 | 140.52 | 7.9% |
+| 3 | 104 | 184.40 | 10.2% |
+| 4 | 645 | 213.12 | 73.2% |
+
+The observed code request takes 194.30 ms per window at a 44.57 ms budget
+for 70 tok/s. Eliminating the entire width-one and width-two verification
+interval would leave about 119.36 ms per window to remove. The caller spends
+80.05 ms waiting for GPU layer completion and 85.10 ms in the CPU expert
+pool. Perfect overlap of these intervals would give 27.31 tok/s at the
+observed yield, with other costs fixed. The source waits for each router
+payload before passing its activations and expert IDs to the CPU pool.
+Measure the preceding GPU segment and host publication separately before
+selecting a scheduling or kernel change for width four.
+
+The observed and final-control prose requests each produce 8,618 tokens
+and accept 3,442 of 4,864 drafts. The first control produces 8,472 tokens
+and accepts 3,173 of 4,611. The observed prose run places 64.2% of its
+verification time in widths one and two. Retain that breakdown as a
+single-run observation because the three-arm work gate fails. Two bounded
+Orca source researchers overlap part of the final prose run after the code
+sample, with a CPU quota of 5% of one logical processor each.
+
 The largest publication-through-completion median saving in the
 `dflash2_decode_combine_stock_v1` component result is 0.036 ms per
 replay for the copy-fused arm. Applying that measured saving at all 48
