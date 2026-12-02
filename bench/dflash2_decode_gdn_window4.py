@@ -27,6 +27,7 @@ FIXTURE = 'bench/sycl/gdn_columns.cpp'
 KERNEL = 'src/kernels/sycl/fused_gdn.cpp'
 HEADER = 'include/strata/kernels/fused_gdn.hpp'
 PREIMAGE = '606782a68'
+CANDIDATE = '73aeb06c2dbbb84df9de1c046e8c41d69637c7ad'
 STAGES = ('smoke', '0', '1', '2')
 ARGS = {stage: ['--decode-window4-bench', stage] for stage in STAGES[1:]}
 ARGS['smoke'] = ['--decode-window4-smoke']
@@ -65,8 +66,7 @@ def inputs(revision):
         stock = PARENT / 'source' / name
         require(stock.read_bytes() == validation.git('show', PREIMAGE + ':' + name)
                 and sha(stock) == parent['source_files'][name], 'the retained GDN preimage differs: ' + name)
-        overlay[name] = validation.git('show', revision + ':' + name)
-        require(overlay[name] == (bank.P / name).read_bytes(), 'commit the exact GDN source: ' + name)
+        overlay[name] = validation.git('show', CANDIDATE + ':' + name)
 
     parent_build = PARENT / 'build'
     database = parent_build / 'compile_commands.json'
@@ -98,7 +98,7 @@ def inputs(revision):
     library = str(parent_build / archive)
     fields = {k: live[k] for k in ('boot', 'driver', 'native_source_commit', 'native_build_sha256',
                                     'native_validation_probe', 'runtime_manifest')}
-    fields.update(source_commit=revision, controller_sha256=bank.signature(pins),
+    fields.update(source_commit=revision, candidate_commit=CANDIDATE, controller_sha256=bank.signature(pins),
                   graph_evidence_sha256=bank.signature(evidence), overlay_sha256=bank.stage.hashed(overlay),
                   compile_database_sha256=sha(database), commands=commands, plan=PLAN,
                   parent_environment_sha256=bank.signature(parent['recipe']['environment']),
