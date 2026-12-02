@@ -17161,6 +17161,19 @@ An eligible submit timestamp supplies an estimate of the queued portion.
 The measured route completes commit before the next draft. Any asynchronous
 overlap experiment needs a separate comparison.
 
+All four diagnostic processes close normally with matching output, reasoning,
+expert work and 2,173 of 2,248 accepted drafts across 3,195 output tokens.
+No fresh Xe fault occurs. The state-only device samples shorten the update
+by 0.775–0.820 ms at the same four accepted-prefix transitions. The interval
+through the next reader ends earlier at two positions and later at two.
+The reference pair's whole-request timing ratio is 0.752. Both pairs exceed
+the local observer tolerance, so the decision rejects cross-mode attribution.
+The source-only Luna investigation runs during part of the final wall arm
+with a quota of 5% of one logical CPU. Keep its activity separate from the
+clean speed campaign. The result is under
+`dflash2_decode_gdn_model_clocks_v1` in the
+[compact result](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json).
+
 An extra FP32 GDN matrix snapshot across 36 layers requires 108 MiB
 at 48 value heads and 128 by 128 elements per head. Four snapshots
 require 432 MiB. The 96K wall control at `2b9eddfaf` reports 158.8 MiB
