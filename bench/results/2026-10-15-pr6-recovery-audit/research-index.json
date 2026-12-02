@@ -44114,5 +44114,28 @@
     "consumer": "Retrieve for the next selected layout when the same request produces different work, or before pinning the thinking-enabled quality and workload comparison.",
     "schedulable_now": false,
     "prerequisite": "A selected layout and a verified route-preserving replay seam are required before scheduling the fixed-work follow-up."
+  },
+  "prefill-rolling-production-cancel-lifetime-20261202": {
+    "classification": "decision support",
+    "stage": "reviewed_with_limits",
+    "source_revision": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "policy_revision": "69d50dc6db38c8abe6b367dcaa65061c270f3bb7",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "run": "run_0ad4eb15d41f",
+    "task": "task_dcf93699c35d",
+    "dispatch": "ctx_feff2a9fe170",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-rolling-production-cancel-lifetime-20261202/report.md",
+    "report_bytes": 9502,
+    "report_sha256": "e74332b16a1e8efbe5c8c04ff28a1275d5ec575317506cb0e9e4611c6ea66da0",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-rolling-production-cancel-lifetime-20261202-control/native-review/review-digest.json",
+    "review_sha256": "ed9a64316f0b8ed99e3cbef4f2a908d56e6d181d13b55a3c6fe88c9cdfc0c270",
+    "finding": "Use a request-owned copy queue and pending receipt through the outer checked drain. Exercise accepted-copy failure and STOP before the next packed reader.",
+    "correction": "Main located the omitted owner construction, staged source assignment and layer reset in src/prefill/layer_major.inc. The new queue and its failure paths still need implementation and native validation.",
+    "ipc_evidence": "The report states worker-side readiness. Accepted settlement and exit are verified. The separate raw readiness result was unavailable to review.",
+    "consumer": "Use the audit for the production owner after the passed split replay at 192a62bb8, especially the injected enqueue/receipt failure boundary.",
+    "schedulable_now": false,
+    "prerequisite": "A candidate with the actual pending-copy and request-owner wiring is needed before further source review."
   }
 }
