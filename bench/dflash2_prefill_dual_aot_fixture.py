@@ -77,7 +77,7 @@ def experiment(image, case):
                 'the chosen packed-prefix kernels or independent probes use another module format')
         return dict(result, formats={name: formats[name] for name in sorted(selected)}, selected_image=image,
                     selected_launches={name: prefix[name] for name in sorted(selected)},
-                    independent_prefix_kernels=len(set(prefix) - selected))
+                    independent_prefix_kernels=len(prefix) - len(selected))
 
     ctx.command, ctx.modules = launch, modules
     return ctx
