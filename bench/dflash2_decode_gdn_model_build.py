@@ -56,7 +56,7 @@ def project(payload):
                 'the verifier delta must reverse on the measured source: ' + name)
         delta[name] = after
     declaration = kernel_addition(KERNEL_HEADER, b'/// Commit the accepted prefix', b'#endif')
-    definition = kernel_addition(KERNEL_SOURCE, b'\nvoid gdn_decode_commit_state(', b'\n} // namespace strata::kernels')
+    definition = kernel_addition(KERNEL_SOURCE, b'\n\nvoid gdn_decode_commit_state(', b'\n} // namespace strata::kernels')
     for name, anchor, insertion in (
         (KERNEL_HEADER, b'}  // namespace strata::kernels', b'#ifdef STRATA_ENABLE_SYCL\n' + declaration + b'#endif\n\n'),
         (KERNEL_SOURCE, b'\n} // namespace strata::kernels', definition),
