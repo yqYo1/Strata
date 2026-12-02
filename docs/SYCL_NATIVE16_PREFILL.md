@@ -16806,10 +16806,13 @@ an unregistered input, invalid epsilon and overlapping output. Then use
 three independent processes, each with a warm pair and five alternating
 pairs of 128 sweeps across 36 state slices. Measure a queue interval and
 the dispatch-through-completion wall time for each arm. Each queue interval
-must be at least 100 ms and cover at least 100 device timer ticks. Require a
-reproducible wall-time improvement before opening a separate native graph
-comparison. No compile, device correctness or timing evidence exists for
-this leaf yet. The direct fixture cannot establish a model-level gain.
+must be at least 100 ms, cover at least 100 device timer ticks and be at
+least 100 times the empty marker gap. The
+[controller](../bench/dflash2_decode_gdn_window4.py) uses the measured width
+build's strict compiler recipes and runtime archive. It requires three
+wall-time wins out of five with a paired median gain in each process before
+opening a separate native graph comparison. The direct fixture cannot
+establish a model-level gain.
 
 Revalidate the cooperative KV resolver on this JIT image as a decode-only
 candidate. It addresses KV resolution inside QSA pre and previously gave a

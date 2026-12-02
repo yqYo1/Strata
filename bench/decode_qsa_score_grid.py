@@ -180,7 +180,7 @@ def observations(text, mode):
     return {str(k): v for k, v in setup.items()}, timings, device
 
 
-def device_case(row, parent, stage, mode):
+def device_case(row, parent, stage, mode, *, arguments=None, limits=None):
     build_record = BUILD / 'record.json'
     proof = bank.previous.read(build_record)
     require(sha(build_record) == row['build_receipt_sha256'] and proof['binary'] == row['binary']
@@ -205,10 +205,10 @@ def device_case(row, parent, stage, mode):
         ['journalctl', '-k', '-b', '-n', '0', '--show-cursor', '--no-pager'], text=True, timeout=15).splitlines()
         if line.startswith('-- cursor: ')]
     owner = bank.builder.ownership.Owner(case / 'owned', lambda: write(case / 'ownership.json', owner.commands))
-    command = [row['binary']['path'], mode]
+    command = [row['binary']['path'], *(arguments if arguments is not None else (mode,))]
     result = dict(stage=stage, mode=mode, command=command, environment_sha256=bank.signature(env), ownership_closed=False)
     try:
-        entry, out, err = owner.run(stage, command, env, case, **LIMITS)
+        entry, out, err = owner.run(stage, command, env, case, **(LIMITS if limits is None else limits))
         errors = err.read_text()
         require(bank.builder.ownership.closed(entry) and entry['exit_code'] == 0,
                 'fixture execution failed: ' + errors[-1200:])
