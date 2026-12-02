@@ -923403,13 +923403,19 @@
       },
       "compile_database_sha256": "0a635896ea515bf209b01020a5c2f64f46ebc7bcc3cb599d1ed5182140946d5c"
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Isolate the state-only GDN commit and its graph retirement fixture.",
     "retention": "Keep this image through phase, state and matched generation tests. Retire it at the first failed gate or at the model decision.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-model-native-v1/build/CMakeCache.txt": "25302a34b2d2d0bc8c6b82ba5f01e6cf35e9df37dfd2aa657239ac7dc823dc9e",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-model-native-v1/build/build.ninja": "4a2fa101c4dda1e31098cd8364408798c22e30fdd94c5be51704fb4c2f2cf1e6",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-model-native-v1/build/compile_commands.json": "a7417b9b55733795c5710cc4a56552e52294204babab73b37f5427488fdcce19",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-model-native-v1/build/CMakeFiles/rules.ninja": "decf67efa4c2001ce9328db9bd3fc35d0b5c234eb271a776655d679f5fd889c1"
+    },
     "controller_sources": {
       "files": 538,
       "sha256": "2e58b89c4b1fbd1b50ace340c6b707ea25903a62c01fa6958261c1cae4e42925"
