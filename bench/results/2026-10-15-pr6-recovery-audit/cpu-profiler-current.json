@@ -42341,9 +42341,82 @@
       "08c03341c4322c704eace4cd4b863f527f9f05b131b9a1b73d6fad19bedcde31"
     ],
     "smoke_evidence_sha256": "757164b86f3b832c044ed9273448ac67e075e831d306d96b300874b1b6370155",
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "90d63918abfa63f1abcfd8939921c89883fb1f37",
-    "outcomes": [],
+    "outcomes": [
+      {
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 35,
+          "sha256": "dcbba06f4b62a036ac17ddee3fa23ca7d0c317162c535877f3177465738656df"
+        },
+        "native_exit_code": 0,
+        "coverage": {
+          "cases": 1,
+          "transitions": 14,
+          "rejected_extents": 4
+        },
+        "validation": {
+          "pid": 2023644,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "capture_raw_ns": [
+          4562979050399666,
+          4562980915978383
+        ],
+        "trace": {
+          "modules": 3,
+          "calls_by_format": {
+            "native": 2,
+            "spirv": 1
+          },
+          "kernels": 4,
+          "unnamed": 0,
+          "host_calls": 7,
+          "formats": {
+            "_ZTSZN6strata7kernels17prefill_aot_imageL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS9_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElEUlN4sycl3_V17nd_itemILi1EEEE_": [
+              "native"
+            ],
+            "_ZTSZZN6strata7kernels17prefill_aot_imageL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS9_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlRN4sycl3_V17handlerEE_clESP_EUlNSN_7nd_itemILi1EEEE_": [
+              "native"
+            ],
+            "_ZTSZZN6strata7kernels17prefill_aot_imageL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS9_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlvE_clEvEUlN4sycl3_V17nd_itemILi1EEEE_": [
+              "native"
+            ]
+          },
+          "other_prefix_formats": [],
+          "sha256": "ef62d5b860dffac99c6e59dcd2caf53758f967013f879406a98484f98ae5ed56",
+          "bytes": 1144,
+          "selected_image": "aot",
+          "selected_launches": {
+            "_ZTSZN6strata7kernels17prefill_aot_imageL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS9_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElEUlN4sycl3_V17nd_itemILi1EEEE_": 8,
+            "_ZTSZZN6strata7kernels17prefill_aot_imageL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS9_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlRN4sycl3_V17handlerEE_clESP_EUlNSN_7nd_itemILi1EEEE_": 28,
+            "_ZTSZZN6strata7kernels17prefill_aot_imageL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS9_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlvE_clEvEUlN4sycl3_V17nd_itemILi1EEEE_": 20
+          },
+          "independent_prefix_kernels": 0
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "budgets": {
       "wall": 120,
       "cpu": 120,
@@ -42354,8 +42427,8 @@
     },
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "scope": "Bounded suffix on aot in the dual-image prefill fixture. Join successful UR launches with Level Zero module identities.",
     "launch": {
       "argv": [
