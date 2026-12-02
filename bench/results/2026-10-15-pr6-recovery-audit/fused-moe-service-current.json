@@ -908680,5 +908680,482 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_decode_kv_repaired_speed_v2": {
+    "configuration": {
+      "exe": "/home/yayoi/orca/workspaces/Strata/sycl/tools/sycl/engine_once.py",
+      "args": [
+        "--pack",
+        "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+        "--native",
+        "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "--max-context",
+        "262144",
+        "--kv",
+        "int8",
+        "--kv-resident",
+        "20480",
+        "--expert-cache",
+        "1256",
+        "--expert-profile",
+        "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
+        "--expert-cache-per-layer",
+        "--pool-workers",
+        "5",
+        "--pcie-frac",
+        "0",
+        "--adapt-swaps",
+        "0",
+        "--conversation-cache-mib",
+        "0",
+        "--prompt-cache",
+        "0",
+        "--turn-token",
+        "-1",
+        "--suffix-draft",
+        "0",
+        "--greedy",
+        "--no-spec-split",
+        "--short-read",
+        "128",
+        "--spec",
+        "4",
+        "--prefill",
+        "8192",
+        "--vram-reserve-mib",
+        "1500",
+        "--no-coupled-draft",
+        "--no-token-graph",
+        "--prefill-strategy",
+        "throughput",
+        "--mtp",
+        "/home/yayoi/.local/share/strata-sycl/mtp/rt"
+      ],
+      "cwd": "/home/yayoi/orca/workspaces/Strata/sycl",
+      "tokenizer": "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/tokenizer",
+      "model_name": "qwen3.8-flash-next-iq3_s-primary",
+      "aliases": [
+        "strata"
+      ],
+      "host": "127.0.0.1",
+      "log": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-iq3-model-entry-arm1-v1/engine.stderr",
+      "engine_silence_s": 480,
+      "parallel": 1,
+      "open_browser": false,
+      "env": {},
+      "family": "qwen",
+      "backend": "sycl"
+    },
+    "ordinary_control": {
+      "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-ordinary-bank-comparison-v1/1",
+      "environment_sha256": "5990eab9654303568db3c00994aafcc93671f5e549f6420fdaa10aae86d3999b"
+    },
+    "dflash2_assets": {
+      "/home/yayoi/.local/share/strata-sycl/dflash2/qwen3.8-flash-next-dflash2.q4_0.pack": "cda40d62d0eb8f37ed6e272142641a1d2f0de4a32f9e14d0416e7a71534849f1",
+      "/home/yayoi/.local/share/strata-sycl/mtp/rt/draft_vocab.bin": "b1e1d3a7a9e4bf862dcd5923ce661fb59bbd07907e594df5cf86a62ac235cb91"
+    },
+    "validated_dflash2_args": [
+      "--pack",
+      "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+      "--native",
+      "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+      "--max-context",
+      "262144",
+      "--kv",
+      "int8",
+      "--kv-resident",
+      "20480",
+      "--expert-cache",
+      "1256",
+      "--expert-profile",
+      "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
+      "--expert-cache-per-layer",
+      "--pool-workers",
+      "5",
+      "--pcie-frac",
+      "0",
+      "--adapt-swaps",
+      "0",
+      "--conversation-cache-mib",
+      "0",
+      "--turn-token",
+      "-1",
+      "--suffix-draft",
+      "0",
+      "--greedy",
+      "--no-spec-split",
+      "--short-read",
+      "128",
+      "--prefill",
+      "8192",
+      "--vram-reserve-mib",
+      "1500",
+      "--no-coupled-draft",
+      "--no-token-graph",
+      "--prefill-strategy",
+      "throughput",
+      "--spec",
+      "4",
+      "--prompt-cache",
+      "1",
+      "--prompt-cache-every",
+      "0",
+      "--draft",
+      "dflash2",
+      "--draft-model",
+      "/home/yayoi/.local/share/strata-sycl/dflash2/qwen3.8-flash-next-dflash2.q4_0.pack",
+      "--draft-fallback",
+      "none",
+      "--mtp-draft-vocab",
+      "/home/yayoi/.local/share/strata-sycl/mtp/rt/draft_vocab.bin",
+      "--draft-conf",
+      "0.6"
+    ],
+    "python_contract": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/benchmark-python-admission-v4/runtime.json",
+      "sha256": "2b28b86120ea7dd67ba53eb876592f77c76badab54cb9f03ebe4788f9d873e13",
+      "files": 3597,
+      "bytes": 270975442
+    },
+    "python_selected": {
+      "workspace_venv": false,
+      "path": "/home/yayoi/.local/share/strata-sycl/venv/bin/python3",
+      "file": {
+        "realpath": "/usr/bin/python3.12",
+        "dev": 29,
+        "ino": 774532,
+        "bytes": 8020928,
+        "mtime_ns": 1788171506000000000,
+        "ctime_ns": 1790581701420197973,
+        "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "template": {
+      "path": "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/tokenizer/chat_template.jinja",
+      "sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+    },
+    "selected_arm": "retain",
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/strata",
+      "sha256": "0991ca2a7cad95879cb05725a935f0ecd25ec113c8be5f8ec8d514b0f14a0bb9",
+      "bytes": 26700984
+    },
+    "native_source_commit": "7c3c01b254226c10e450b090d2270a0e3c9718bb",
+    "native_build_sha256": "6947d34b97ac9ff5242289eac118725a07f5eeecec8e241ff338824a9baadf13",
+    "workload_reference": {
+      "commit": "d1bc81cb5b941b671aca961ccbe6bd762a239935",
+      "requests": {
+        "regular-code": [
+          "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd",
+          96204
+        ],
+        "varied-prose": [
+          "4e5ddbc03361a482d7cc542bc704c343e7298b5b04191acaefc60f6a1c2833fd",
+          96274
+        ]
+      }
+    },
+    "expert_manifest_sha256": "d9ac2dfa3ee63c55c9c6a6db26f72da0cec0ee41733f007e5cbbbba71617aa5d",
+    "cooperative_kv_admission_sha256": "05037a34435ebb98b5f05b2e08ca41aeb230388be8da99646a47826e53ba6cc0",
+    "stage": "prepared",
+    "source_commit": "49b96ffe1efb1e671dddd7005385259cf65ba8b1",
+    "host_passed": false,
+    "ownership_closed": true,
+    "active": false,
+    "passed": false,
+    "complete": false,
+    "plans": [
+      {
+        "index": 0,
+        "arm": "scalar",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/0",
+        "port": 38685,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/strata",
+          "sha256": "0991ca2a7cad95879cb05725a935f0ecd25ec113c8be5f8ec8d514b0f14a0bb9",
+          "bytes": 26700984
+        },
+        "command": [
+          "/bin/sh",
+          "/home/yayoi/orca/workspaces/Strata/sycl/bench.sh",
+          "--config",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/0/config.json",
+          "--port",
+          "38685",
+          "--long-generation-only",
+          "--long-generation-input-case",
+          "split-v1-96k",
+          "--long-generation-max-tokens",
+          "16384",
+          "--think",
+          "--runs",
+          "1",
+          "--workload-id",
+          "split_continuation_v1",
+          "--fail-fast-engine-error",
+          "--ready-timeout",
+          "600",
+          "--out",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/0/bench"
+        ],
+        "generated": {
+          "config.json": "a816973f39b40e852ad523100c9ea8283fec5f7740b22e65c3a4ccc29161fad4",
+          "plan.json": "5953ccb461697bb63c90a1d2bfda28e1fef41fe559fd90396da14af73f666c7f"
+        },
+        "environment_sha256": "52589b14236bbda29fe2f7290e6d83ac4b2b08c151c4c5dfc7af5b1571c402c5"
+      },
+      {
+        "index": 1,
+        "arm": "cooperative",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/1",
+        "port": 51127,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/strata",
+          "sha256": "0991ca2a7cad95879cb05725a935f0ecd25ec113c8be5f8ec8d514b0f14a0bb9",
+          "bytes": 26700984
+        },
+        "command": [
+          "/bin/sh",
+          "/home/yayoi/orca/workspaces/Strata/sycl/bench.sh",
+          "--config",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/1/config.json",
+          "--port",
+          "51127",
+          "--long-generation-only",
+          "--long-generation-input-case",
+          "split-v1-96k",
+          "--long-generation-max-tokens",
+          "16384",
+          "--think",
+          "--runs",
+          "1",
+          "--workload-id",
+          "split_continuation_v1",
+          "--fail-fast-engine-error",
+          "--ready-timeout",
+          "600",
+          "--out",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/1/bench"
+        ],
+        "generated": {
+          "config.json": "b0477128e50c3f573503a71d03cd9736e0631d1df451a08fc3e8d8fd631cade5",
+          "plan.json": "5953ccb461697bb63c90a1d2bfda28e1fef41fe559fd90396da14af73f666c7f"
+        },
+        "environment_sha256": "153a27ee72f3df74270f350e667adcc66ad73d477deb29a38d5a69f569c1872f"
+      },
+      {
+        "index": 2,
+        "arm": "cooperative",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/2",
+        "port": 33173,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/strata",
+          "sha256": "0991ca2a7cad95879cb05725a935f0ecd25ec113c8be5f8ec8d514b0f14a0bb9",
+          "bytes": 26700984
+        },
+        "command": [
+          "/bin/sh",
+          "/home/yayoi/orca/workspaces/Strata/sycl/bench.sh",
+          "--config",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/2/config.json",
+          "--port",
+          "33173",
+          "--long-generation-only",
+          "--long-generation-input-case",
+          "split-v1-96k",
+          "--long-generation-max-tokens",
+          "16384",
+          "--think",
+          "--runs",
+          "1",
+          "--workload-id",
+          "split_continuation_v1",
+          "--fail-fast-engine-error",
+          "--ready-timeout",
+          "600",
+          "--out",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/2/bench"
+        ],
+        "generated": {
+          "config.json": "7cd8dc580b47ec5ac6f049a890441c42981ff0ebb309cab0f9d4fc995842db9b",
+          "plan.json": "5953ccb461697bb63c90a1d2bfda28e1fef41fe559fd90396da14af73f666c7f"
+        },
+        "environment_sha256": "af08089eb7e847fe6e515928d89124d0c5bcb6127631177966feace2724f624d"
+      },
+      {
+        "index": 3,
+        "arm": "scalar",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/3",
+        "port": 60715,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/strata",
+          "sha256": "0991ca2a7cad95879cb05725a935f0ecd25ec113c8be5f8ec8d514b0f14a0bb9",
+          "bytes": 26700984
+        },
+        "command": [
+          "/bin/sh",
+          "/home/yayoi/orca/workspaces/Strata/sycl/bench.sh",
+          "--config",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/3/config.json",
+          "--port",
+          "60715",
+          "--long-generation-only",
+          "--long-generation-input-case",
+          "split-v1-96k",
+          "--long-generation-max-tokens",
+          "16384",
+          "--think",
+          "--runs",
+          "1",
+          "--workload-id",
+          "split_continuation_v1",
+          "--fail-fast-engine-error",
+          "--ready-timeout",
+          "600",
+          "--out",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/3/bench"
+        ],
+        "generated": {
+          "config.json": "1ae3cf302707360bfea0fd18c5c57e51818e8b532f7771f57c713f0f4719f53b",
+          "plan.json": "5953ccb461697bb63c90a1d2bfda28e1fef41fe559fd90396da14af73f666c7f"
+        },
+        "environment_sha256": "093840dfbabe18b83d9391279770ee0a7f5ce800613daad1ac8c705d7b2c2de5"
+      },
+      {
+        "index": 4,
+        "arm": "scalar",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/4",
+        "port": 40145,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/strata",
+          "sha256": "0991ca2a7cad95879cb05725a935f0ecd25ec113c8be5f8ec8d514b0f14a0bb9",
+          "bytes": 26700984
+        },
+        "command": [
+          "/bin/sh",
+          "/home/yayoi/orca/workspaces/Strata/sycl/bench.sh",
+          "--config",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/4/config.json",
+          "--port",
+          "40145",
+          "--long-generation-only",
+          "--long-generation-input-case",
+          "split-v1-96k",
+          "--long-generation-max-tokens",
+          "16384",
+          "--think",
+          "--runs",
+          "1",
+          "--workload-id",
+          "split_continuation_v1",
+          "--fail-fast-engine-error",
+          "--ready-timeout",
+          "600",
+          "--out",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/4/bench"
+        ],
+        "generated": {
+          "config.json": "12b19d56a84656e8542564f3d508f96978a37f7dde0684851beea32769fd65d5",
+          "plan.json": "5953ccb461697bb63c90a1d2bfda28e1fef41fe559fd90396da14af73f666c7f"
+        },
+        "environment_sha256": "9e88d7778af1671f27364e6a08610145c890efcf4e154d09c830a09e7803d568"
+      },
+      {
+        "index": 5,
+        "arm": "cooperative",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/5",
+        "port": 44775,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/strata",
+          "sha256": "0991ca2a7cad95879cb05725a935f0ecd25ec113c8be5f8ec8d514b0f14a0bb9",
+          "bytes": 26700984
+        },
+        "command": [
+          "/bin/sh",
+          "/home/yayoi/orca/workspaces/Strata/sycl/bench.sh",
+          "--config",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/5/config.json",
+          "--port",
+          "44775",
+          "--long-generation-only",
+          "--long-generation-input-case",
+          "split-v1-96k",
+          "--long-generation-max-tokens",
+          "16384",
+          "--think",
+          "--runs",
+          "1",
+          "--workload-id",
+          "split_continuation_v1",
+          "--fail-fast-engine-error",
+          "--ready-timeout",
+          "600",
+          "--out",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-repaired-speed-v2/5/bench"
+        ],
+        "generated": {
+          "config.json": "33a636442a5aceb932b226b4aea340ae834f14e747d26473216ad596041f1629",
+          "plan.json": "5953ccb461697bb63c90a1d2bfda28e1fef41fe559fd90396da14af73f666c7f"
+        },
+        "environment_sha256": "d27fdda45b8310671313850eb9d8a561c8644d29d0c86553124f27f1c81cf0f8"
+      }
+    ],
+    "processes": [],
+    "budgets": {
+      "wall": 5400,
+      "cpu": 21600,
+      "rss_cap": 111669149696,
+      "text_cap": 25165824,
+      "file_cap": 67108864,
+      "total_cap": 167772160
+    },
+    "plan": {
+      "order": [
+        "scalar",
+        "cooperative",
+        "cooperative",
+        "scalar",
+        "scalar",
+        "cooperative"
+      ],
+      "input_case": "split-v1-96k",
+      "scope": "Three counterbalanced pairs on the repaired JIT width image. Use the closed 96K code and prose requests, four ordinary warmups and stock per-layer placement. Change only the decode KV selector.",
+      "route": "Keep the selected KV stage retention, direct attention store, BF16 all-GPU residuals, 8192-row chunks, demand uploads and private 32-slot bank. Preserve decode placement and DFlash2 spec4/confidence0.6. Check actual route and request extent, including a ragged tail.",
+      "evidence": "Require both exact count-preflight bodies and their fresh native read extents. Require a visible answer, >=1024 actual native outputs, quiet validation and normal owner closure. Separate first and subsequent long-request scope, report observed draft classes and all TG samples. This checks the long-route handoff. The standard agent and independent performance comparisons have separate plans.",
+      "stop": "Stop on source, runtime, workload, route, ownership or fault failure. Preserve the outcome. No speed-based exclusion, alternate extent or automatic adoption.",
+      "coverage": "Reconcile the four warmups and both actual long-prefill routes with the request footers. Check scalar prompt captures in the warmup prelude and decode widths one, two and four within each long request. Keep per-step tracing and clocks off.",
+      "acceptance": "Require identical code generation work in every pair. Retain prose output and draft variation, and require answer-eligible sustained output for both workloads. Each needs at least two TG wins and a geometric mean rate gain, with median paired prompt time and TTFT ratios at most one. Record the observed draft classes and every sample. Advancement permits additional qualification.",
+      "limits": "Compare the first and second long requests separately in their fixed order. Capture summaries confirm graph construction. This run does not measure per-width execution time or physical bus traffic. Physical-context, RESTORE and agent checks remain separate."
+    },
+    "source_inputs": {
+      "files": 842,
+      "sha256": "1d0839d7e2c6fe7c1829505e3e177748f63a6fe958970567a9facaf9219c7e63"
+    },
+    "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
+    "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
   }
 }
