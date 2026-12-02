@@ -2075,8 +2075,9 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const bool predecessor_state_only = last_gdn_state_commit_;
     const auto kept = pos0 - predecessor;
     const bool sample_commit = sample_segments && segment_clocks::observe_gdn_commit() &&
-        commit_pending_ && last_input_ == VerifyInput::decode && kept >= 1 && kept <= last_t_ &&
+        commit_clock_available_ && last_input_ == VerifyInput::decode && kept >= 1 && kept <= last_t_ &&
         !is_qsa_layer(g, lb_);
+    commit_clock_available_ = false;
     const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
     // The physical-context diagnostic reaches the final slot through this
     // verifier even when the request has no output tokens.
@@ -2800,6 +2801,7 @@ bool Verifier::commit(int n_keep, std::string& err) {
             ss_->ple_prev[1] = last_tokens_[t];
         }
 #ifdef STRATA_ENABLE_SYCL
+    commit_clock_available_ = true;
     static const bool audit_commit = [] {
         const char* value = std::getenv("STRATA_SYCL_DECODE_GDN_COMMIT_AUDIT");
         return value && std::strcmp(value, "1") == 0;

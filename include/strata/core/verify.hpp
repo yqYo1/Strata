@@ -314,6 +314,7 @@ private:
     VerifyWindowGraphCache<cudaGraphExec_t> window_graphs_;
     bool decode_gdn_state_commit_ = false;
     bool last_gdn_state_commit_ = false;
+    bool commit_clock_available_ = false;
     cudaGraphExec_t decode_commit_exec_ = nullptr;
     bool use_decode_gdn_state_commit(VerifyInput input, bool reaches_context_end) const noexcept {
         return decode_gdn_state_commit_ && input == VerifyInput::decode && !split_ && !reaches_context_end;
