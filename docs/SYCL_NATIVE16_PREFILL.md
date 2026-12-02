@@ -12933,9 +12933,9 @@ treating the requested arm as proof of dispatch. Production gather cost and
 mixed-model throughput remain separate measurement questions.
 The controller requires all three counterbalanced repetitions against both
 comparators before a component advance. It shares the retained JIT archives
-and runs after the current serialized model qualification permits a build.
-The exact JIT/AOT DFlash2 continuation remains the next model qualification.
-Both serving images remain in use for the continuation.
+and runs under the serialized measurement lock. The completed JIT/AOT pair
+selects the repaired JIT for this work. Keep the ordinary primary build as
+fallback and retire the AOT generation after exact source and recipe recovery.
 
 The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
@@ -13139,6 +13139,20 @@ Xe faults. The code requests generate the same 3,195 tokens and accept
 16.126 tok/s. The second and third prose requests match output, reasoning,
 draft and expert work. Their TG is 11.347 and 11.307 tok/s. The first JIT
 prose request retains its different generated work and 11.736 tok/s.
+The last AOT process closes at `14a677b9b` with all assets verified, a
+normal native exit and no fresh Xe fault. It records 963.6 tok/s, 100.021 s
+TTFT and 15.951 tok/s for the matched code request. The six-process
+decision finds matched prefill and decode work in all code pairs. AOT
+reduces code TTFT by 2.678–3.931 s. Its paired code TG geometric mean
+ratio is 0.996490, below the predeclared 1.0 preservation threshold.
+All prose pairs match prefill work and differ in generation work. The final
+AOT prose request generates 8,732 tokens at 11.135 tok/s and accepts
+3,398 of 4,796 drafts. A throttled report-only Orca worker and its separate
+native review overlap parts of that prose run after the code sample.
+Keep the valid prose rates as descriptive evidence. The comparison does
+not establish decode preservation or the 70 tok/s target. Keep the repaired
+JIT for the next measurements and preserve the measured AOT first-use gains
+and full-context result in history.
 The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
 `two-pass` for the seed-1, thinking-on 96K prose case. It verifies the
 repaired JIT's own context, RESTORE and STOP receipts and the runtime from the
@@ -13154,7 +13168,7 @@ Enable live reuse with periodic and parked checkpoints disabled. Check
 each agent turn's executed prefill route, DFlash2 tail and expert work.
 Retain follow-up TTFT, TG and prefix reuse per process, including variable
 trajectories. Use the actual fresh extent for the nominal 32K request.
-The first host admission is pending the last serialized AOT comparison.
+Host admission is pending on the repaired JIT.
 
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
