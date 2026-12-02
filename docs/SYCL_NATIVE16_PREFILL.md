@@ -17086,8 +17086,8 @@ their session operands. The candidate is pending a coherent native rebuild.
 
 The [build controller](../bench/dflash2_decode_gdn_model_build.py) recovers
 the 1,328 measured dual-image sources and compiler recipe. It projects the
-three verifier/fixture changes and adds the two state-update entrypoint
-definitions from the measured component. It verifies the unchanged
+verifier, clock reader interface and fixture changes, plus the two
+state-update entrypoint definitions from the measured component. It verifies the unchanged
 normalized compile database and requires fresh compiler dependencies for
 every linked translation unit that sees the verifier header. The build
 waits for the current dual-image continuation to close. Review the comparison
@@ -17104,7 +17104,18 @@ successful launch. Both processes must reproduce the committed position,
 active state, draft acceptance and output. The last commit may include rows
 beyond the emitted-token cap, which remain part of the state check.
 Then measure commit through its first ordered state reader in a separate
-diagnostic bracket. Base the clean comparison on the same compiled image,
+diagnostic bracket. For the 96K code request after the four original warmups,
+the device arms enable the existing segment clocks and
+`STRATA_SYCL_DECODE_GDN_COMMIT_CLOCKS=1`. Profile the already ordered commit
+graph and the first verifier segment that reads its state. The host reads
+both events after the existing verifier drain. Bind four prior commits to
+their actual reader positions and accepted counts. Compare each arm with
+its wall-only control before using the device-clock observations. Keep the
+commit interval, the following gap, and the reader segment separate.
+An eligible submit timestamp supplies an estimate of the queued portion;
+the DFlash2 drafter overlap and clean request speed need independent evidence.
+
+Base the clean comparison on the same compiled image,
 the original 96K thinking-on requests, four ordinary warmups, and three
 counterbalanced pairs. Require comparable work on both requests, a repeated
 decode gain and preserved prefill/TTFT. Record final-slot, RESTORE and STOP

@@ -23,6 +23,8 @@ THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ORDER = ('fixture', '0', '1')
 SELECTOR = 'STRATA_SYCL_DECODE_GDN_STATE_COMMIT'
 AUDIT = 'STRATA_SYCL_DECODE_GDN_COMMIT_AUDIT'
+COMMIT_CLOCKS = 'STRATA_SYCL_DECODE_GDN_COMMIT_CLOCKS'
+SEGMENT_CLOCKS = 'STRATA_SYCL_DECODE_SEGMENT_CLOCK_REQUEST'
 FIXTURE_PASS = 'commit_phase_fixture_status=PASS launches=8 retire_recapture=1'
 CAPTURE = 'strata verify: captured decode GDN state-only commit'
 REQUEST_HASHES = (
@@ -98,7 +100,8 @@ def inputs(revision):
             limits = bank.device.SMALL
         else:
             env = reference_context.environment(ref, dict(root=str(path), index=index, arm=PLAN['prefill_image']))
-            require(SELECTOR not in env and AUDIT not in env, 'unexpected inherited GDN admission selector')
+            require(not any(key in env for key in (SELECTOR, AUDIT, COMMIT_CLOCKS, SEGMENT_CLOCKS)),
+                    'unexpected inherited GDN admission selector or observer')
             env = native_environment(ref, env)
             env.update({SELECTOR: label, AUDIT: '1', 'STRATA_TRACE': '1', 'STRATA_STATE_HASH': '1', 'LD_DEBUG': 'libs',
                         'UR_ENABLE_LAYERS': 'UR_LAYER_PARAMETER_VALIDATION'})

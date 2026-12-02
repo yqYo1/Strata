@@ -18,7 +18,7 @@ TREE, BUILD = ROOT / 'source', ROOT / 'build'
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KERNEL = '6db7e3939c05ae25e345951bd52530a3029b3e7f'
 OVERLAY_BASE = '54323b1d7bd4085bf0ac3e1c8197174d989c8c29'
-OVERLAY = 'fae71e3a9efc145de2eccb48d39ae51c6175945b'
+OVERLAY = '875c6e9f8a2bb7387039784d68a034d05762efe5'
 COMPONENT = '8d727b540b71311a10a170e288aaa90727d28634'
 COMPONENT_KEY = 'dflash2_decode_gdn_commit_v2'
 HEADER = 'include/strata/core/verify.hpp'
@@ -27,7 +27,7 @@ KERNEL_SOURCE = 'src/kernels/sycl/fused_gdn.cpp'
 FIXTURE = 'sycl_verifier_retirement_test'
 FIXTURE_SOURCE = 'tests/sycl/verifier_retirement.cpp'
 FIXTURE_OBJECT = f'CMakeFiles/{FIXTURE}.dir/{FIXTURE_SOURCE}.o'
-VERIFIER_FILES = (HEADER, 'src/core/verify.cpp', FIXTURE_SOURCE)
+VERIFIER_FILES = (HEADER, 'src/core/verify.cpp', FIXTURE_SOURCE, 'include/strata/sycl/decode_segment_clocks.hpp')
 VERIFIER_OBJECTS = {
     'CMakeFiles/strata_engine.dir/src/core/verify.cpp.o',
     'CMakeFiles/strata.dir/src/program/generate.cpp.o',
@@ -196,7 +196,8 @@ def main(action):
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
     if action == 'source-check':
         fields, _, _, _ = inputs(revision)
-        print(f'Recovered {len(fields["source_files"])} source inputs with the five GDN overlays.')
+        print(f'Recovered {len(fields["source_files"])} source inputs with '
+              f'{len(fields["projection"]["gdn_overlays"])} GDN overlays.')
         return
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
