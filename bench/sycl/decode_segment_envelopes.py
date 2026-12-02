@@ -11,6 +11,9 @@ from decode_segment_clocks import compare_windows, layer_kind, window_walls
 PREFIX = 'strata decode segment: '
 FIELDS = ('request', 'window', 'pos', 'qsa_interval', 'segment', 'status', 'fields',
           'submit', 'start', 'end', 'resolution_ns', 'host_wait_ns', 'pool_callback_ns')
+EXPERT_PREFIX = 'strata decode expert layer: '
+EXPERT_FIELDS = ('request', 'window', 'pos', 'layer', 'ready_to_next_ns', 'pool_callback_ns',
+                 'copy_retirement_ns', 'copied_blobs', 'copied_bytes', 'resident_ready_at_pool_return')
 WINDOWS = 4
 SEGMENTS = 49
 
@@ -22,7 +25,7 @@ def segment_values(line):
     return {name: int(value) for name, value in pairs}
 
 
-def summarize(lines, request):
+def summarize(lines, request, *, expert_layer=None):
     result = []
     previous_end = 0
     count = 0
@@ -48,6 +51,9 @@ def summarize(lines, request):
         current = result[-1]
         if sample['pos'] != current['position'] or (segment == SEGMENTS - 1 and sample['pool_callback_ns']):
             raise ValueError('segment position or final callback differs')
+        if expert_layer is not None and segment == expert_layer + 1:
+            current['expert_layer_next_graph'] = dict(
+                layer=expert_layer, graph_ns=end - start, since_previous_end_ns=end - previous_end)
 
         previous = layer_kind(segment - 1) if segment else 'input'
         following = layer_kind(segment) if segment < SEGMENTS - 1 else 'head'
@@ -99,18 +105,53 @@ def checked_window_walls(lines, request, device, width):
     return window_walls(without_width_field(), request, device)
 
 
-def paired_envelopes(profile, control, request, *, width=4):
+def expert_layer_samples(lines, request, layer, walls):
+    samples = []
+    for line in lines:
+        if not line.startswith(EXPERT_PREFIX):
+            continue
+        pairs = [part.split('=', 1) for part in line[len(EXPERT_PREFIX):].split()]
+        if any(len(pair) != 2 for pair in pairs) or tuple(pair[0] for pair in pairs) != EXPERT_FIELDS:
+            raise ValueError('malformed expert layer sample')
+        sample = {name: int(value) for name, value in pairs}
+        position = sample['pos']
+        joined, pool, drain = (sample[name] for name in ('ready_to_next_ns', 'pool_callback_ns',
+                                                        'copy_retirement_ns'))
+        blobs, copied = sample['copied_blobs'], sample['copied_bytes']
+        if ((sample['request'], sample['window'], sample['layer']) != (request, 9 + len(samples), layer)
+                or position not in walls or not 0 < pool <= pool + drain <= joined <= walls[position]
+                or min(blobs, copied) < 0 or bool(blobs) != bool(copied)
+                or sample['resident_ready_at_pool_return'] not in (0, 1)):
+            raise ValueError('invalid expert layer timing or copy evidence')
+        samples.append(sample)
+    if len(samples) != WINDOWS or [sample['pos'] for sample in samples] != list(walls):
+        raise ValueError('expert layer samples do not match the four timed windows')
+    return samples
+
+
+def paired_envelopes(profile, control, request, *, width=4, expert_layer=None):
     """Bind four same-position wall samples before reporting device envelopes."""
     with profile.open() as stream:
-        windows = summarize(stream, request)
+        windows = summarize(stream, request, expert_layer=expert_layer)
         stream.seek(0)
         observed = checked_window_walls(stream, request, True, width)
+        if expert_layer is not None:
+            stream.seek(0)
+            device_experts = expert_layer_samples(stream, request, expert_layer, observed)
     with control.open() as stream:
         wall = checked_window_walls(stream, request, False, width)
+        if expert_layer is not None:
+            stream.seek(0)
+            wall_experts = expert_layer_samples(stream, request, expert_layer, wall)
     if list(observed) != [sample['position'] for sample in windows]:
         raise ValueError('device and wall evidence use different positions')
     result = dict(windows=windows, profiled_window_ns=observed, wall_control_ns=wall,
                   local_overhead=compare_windows(observed, wall))
+    if expert_layer is not None:
+        for device, control_sample in zip(device_experts, wall_experts, strict=True):
+            if any(device[field] != control_sample[field] for field in ('pos', 'copied_blobs', 'copied_bytes')):
+                raise ValueError('expert layer copy work differs across observer arms')
+        result['expert_layer'] = dict(device=device_experts, wall=wall_experts)
     if width != 4:
         result['width'] = width
     return result
@@ -134,6 +175,9 @@ def check_reader():
             for i, line in enumerate(lines)]
     if any(window['queue_delay_ns'] != SEGMENTS for window in summarize(good, 5)):
         raise ValueError('valid submit coverage did not qualify')
+    selected = dict(layer=17, graph_ns=4, since_previous_end_ns=10)
+    if any(window['expert_layer_next_graph'] != selected for window in summarize(good, 5, expert_layer=17)):
+        raise ValueError('expert layer was paired with the wrong device graph')
     for damaged in (lines[:-1], [lines[0].replace('end=6', 'end=1'), *lines[1:]],
                     [lines[0].replace('fields=7', 'fields=3'), *lines[1:]],
                     [lines[0].replace('status=0', 'status=1'), *lines[1:]],
@@ -155,6 +199,18 @@ def check_reader():
         except ValueError:
             continue
         raise ValueError('missing or mixed executed width accepted')
+    expert = [f'{EXPERT_PREFIX}request=5 window={9+i} pos={90+i} layer=17 ready_to_next_ns=100 '
+              'pool_callback_ns=60 copy_retirement_ns=10 copied_blobs=1 copied_bytes=2329600 '
+              'resident_ready_at_pool_return=1' for i in range(WINDOWS)]
+    if len(expert_layer_samples(expert, 5, 17, expected)) != WINDOWS:
+        raise ValueError('missing expert layer samples')
+    for malformed in (expert[:-1], [*expert[:-1], expert[-1].replace('copied_blobs=1', 'copied_blobs=0')],
+                      [*expert[:-1], expert[-1].replace('ready_to_next_ns=100', 'ready_to_next_ns=65')]):
+        try:
+            expert_layer_samples(malformed, 5, 17, expected)
+        except ValueError:
+            continue
+        raise ValueError('invalid expert layer accounting accepted')
 
 
 def main():
@@ -164,12 +220,16 @@ def main():
     parser.add_argument('control', nargs='?', type=Path)
     parser.add_argument('request', nargs='?', type=int)
     parser.add_argument('--width', type=int, choices=(1, 2, 3, 4), default=4)
+    parser.add_argument('--expert-layer', type=int)
     args = parser.parse_args()
+    if args.expert_layer is not None and (args.width != 4 or not 0 <= args.expert_layer < SEGMENTS - 1):
+        parser.error('--expert-layer needs width four and a layer from 0 to 47')
     if args.check_reader and args.profile is None:
         check_reader()
         print('checked envelope, submit validity, gaps and damaged segment records')
     elif not args.check_reader and args.profile and args.control and args.request and args.request > 0:
-        print(json.dumps(paired_envelopes(args.profile, args.control, args.request, width=args.width), indent=2))
+        print(json.dumps(paired_envelopes(args.profile, args.control, args.request, width=args.width,
+                                          expert_layer=args.expert_layer), indent=2))
     else:
         parser.error('use --check-reader or PROFILE CONTROL REQUEST')
 

@@ -2045,6 +2045,9 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const bool sample_window = segment_request && !decode_t4 &&
         decode_clock_geometry(input, T, split_, lb_, le_, g.n_layers) && segment_request->sample_next_window();
     const bool sample_segments = sample_window && segment_clocks::configuration().device;
+    const int expert_clock_layer = sample_window ? segment_clocks::configuration().expert_layer : -1;
+    segment_clocks::ExpertLayerSample expert_clock;
+    Clock::time_point expert_layer_ready;
     const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
     if (!service::measure(service::capture_setup, [&] {
             return capture(T, err, input) && capture_commit(err);
@@ -2198,6 +2201,13 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #endif
         const Clock::time_point b = Clock::now();
 #ifdef STRATA_ENABLE_SYCL
+        const bool time_expert = l == expert_clock_layer;
+        if (time_expert) expert_layer_ready = b;
+        // The next completed segment includes this layer's post and the next
+        // router payload. No extra wait is added to the measured dependency.
+        if (expert_clock_layer >= 0 && l == expert_clock_layer + 1)
+            expert_clock.ready_to_next_ns =
+                std::chrono::duration_cast<std::chrono::nanoseconds>(b - expert_layer_ready).count();
         if (sample_segments) {
             segment_request->record(static_cast<unsigned>(k), layer_done_,
                 std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count());
@@ -2227,7 +2237,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         if (pool != nullptr) {
 #ifdef STRATA_ENABLE_SYCL
             service::Part pool_service(service::cpu_pool);
-            const auto pool_start = sample_segments ? Clock::now() : Clock::time_point{};
+            const auto pool_start = sample_segments || time_expert ? Clock::now() : Clock::time_point{};
 #endif
             {
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
@@ -2241,15 +2251,18 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
                      h_ymiss_ + (size_t) tb * ss.k * g.n_embd, l);
             }
 #ifdef STRATA_ENABLE_SYCL
-            if (sample_segments) {
-                segment_request->record_pool(static_cast<unsigned>(k),
-                    std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - pool_start).count());
+            if (sample_segments || time_expert) {
+                const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    Clock::now() - pool_start).count();
+                if (sample_segments) segment_request->record_pool(static_cast<unsigned>(k), ns);
+                if (time_expert) expert_clock.pool_callback_ns = ns;
             }
 #endif
         }
 #ifdef STRATA_ENABLE_SYCL
         if (overlap_gpu_ && work_launched_ && work_status_ == cudaSuccess) {
             const auto status = query_event(work_done_, QueryPoint::resident_pool_return);
+            if (time_expert) expert_clock.resident_ready_at_pool_return = int(status == cudaSuccess);
             if (status == cudaSuccess) ++work_ready_at_pool_return;
             else if (status == cudaErrorNotReady) ++work_pending_at_pool_return;
             else work_status_ = status;
@@ -2288,7 +2301,15 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #ifdef STRATA_ENABLE_SYCL
         // DMA callbacks and staging sources must finish before the next graph
         // consumes them or the next CPU layer can reuse its transient storage.
+        const auto retire_start = time_expert ? Clock::now() : Clock::time_point{};
+        if (time_expert) {
+            expert_clock.copied_blobs = pending_copy_blobs_;
+            expert_clock.copied_bytes = pending_copy_bytes_;
+        }
         if (!service::measure(service::expert_retirement, [&] { return finish_expert_copies(err); })) return false;
+        if (time_expert)
+            expert_clock.copy_retirement_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                Clock::now() - retire_start).count();
         if (early_pcie_ && sink_.counts[2] > 0 && !pcie_launched_ && pcie_status_ == cudaSuccess)
             pcie_status_ = cudaErrorInvalidValue;
         if (pcie_status_ != cudaSuccess) {
@@ -2343,6 +2364,9 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #ifdef STRATA_ENABLE_SYCL
     const auto final_wait_start = sample_segments ? Clock::now() : Clock::time_point{};
     const cudaError_t se = service::measure(service::final_compute_wait, [&] { return cudaStreamSynchronize(cs_); });
+    if (expert_clock_layer >= 0 && expert_clock_layer == le_ - 1 && se == cudaSuccess)
+        expert_clock.ready_to_next_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            Clock::now() - expert_layer_ready).count();
     if (sample_segments && se == cudaSuccess) {
         segment_request->record(segment_clocks::layers, layer_done_,
             std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - final_wait_start).count());
@@ -2360,6 +2384,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     if (copy_status != cudaSuccess) { err = std::string("verify: copies: ") + cudaGetErrorString(copy_status); return false; }
 #ifdef STRATA_ENABLE_SYCL
     if (sample_segments) segment_request->emit(pos0, g.qsa_interval);
+    if (expert_clock_layer >= 0) segment_request->emit_expert_layer(pos0, expert_clock_layer, expert_clock);
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     if (decode_t4 && decode_t4_audit_) {
         std::fprintf(stderr, "DECODE_T4 mode=%s position=%lld layers=%lld split=%d pool_ready=%d early=%d\n",
