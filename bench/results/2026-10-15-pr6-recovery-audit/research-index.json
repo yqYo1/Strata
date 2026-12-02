@@ -44279,5 +44279,49 @@
     ],
     "failure": "Orca final inbox check returned stable_pane_required. The failed outcome is retained and the worker scope and terminal are closed.",
     "prerequisite": "Independently qualify any later use as evidence. Review judged content tentative."
+  },
+  "cpu-gpu-sparse-task-frontiers-20261202": {
+    "classification": "knowledge_collection",
+    "source_revision": "7c3c01b254226c10e450b090d2270a0e3c9718bb",
+    "policy_revision": "52ffbd2b34955c9a664418bf77536ebcd72a674c",
+    "worker": "Orca Codex gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "dispatch": "ctx_628c7bc35788",
+    "dispatch_outcome": "succeeded",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/cpu-gpu-sparse-task-frontiers-20261202/report.md",
+    "report_bytes": 10617,
+    "report_sha256": "76413460cd27655e33ec9c1998d4f68cfdba602af73f1e4a30c70c444067b351",
+    "report_admission": false,
+    "input_manifest_sha256": "6a81990b2daccd1d7630133bb96308f7e4ba0beacfa228045a512b615c6ee5e1",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/cpu-gpu-sparse-task-frontiers-20261202-control/native-review.md",
+    "review_sha256": "0b99a145cc768aa93662e67681b93c1f1af850bb6ca401ab855fda2ee3a7e83e",
+    "schedulable_now": false,
+    "owners_closed": true,
+    "scope": "tentative knowledge-collection retrieval only",
+    "finding": "Compare early publication, completed-work batching and chunked merge for a sparse CPU/GPU completion frontier. A fixed-ID sweep can distinguish CPU task service from publication and merge delay.",
+    "correction": "Nested wall intervals and logical work do not establish physical traffic or saturation. This task completion does not independently verify startup IPC or scope, and the delivery heartbeat belongs to the other worker.",
+    "retrieval_topics": [
+      "sparse CPU/GPU completion frontiers",
+      "early publication",
+      "fixed-ID replay",
+      "CPU service and merge waits"
+    ],
+    "consumer": "Retrieve only when tracing ID readiness, independent pool service and dependent GPU merge on the pinned verifier path.",
+    "prerequisite": "Verify one real frontier and a replay that preserves IDs, results and dependencies before designing a comparison."
+  },
+  "dflash2-gdn-saved-update-replay-20261202": {
+    "classification": "decision_support",
+    "source_revision": "7c3c01b254226c10e450b090d2270a0e3c9718bb",
+    "policy_revision": "52ffbd2b34955c9a664418bf77536ebcd72a674c",
+    "worker": "Orca Codex gpt-6-luna medium",
+    "dispatch": "ctx_a18518174e25",
+    "dispatch_outcome": "timed_out_no_report",
+    "report_admission": false,
+    "schedulable_now": false,
+    "owners_closed": true,
+    "scope": "Exact accepted-prefix GDN update reuse and asynchronous commit cost.",
+    "finding": "The bounded worker reached its time limit without a report. The original scope ended and its terminal closed.",
+    "consumer": "Avoid retrying this question until the actual exposed commit interval is measured.",
+    "prerequisite": "Measure completion and the first state consumer separately. Use reviewed prefix-state method metadata before selecting a new source audit."
   }
 }
