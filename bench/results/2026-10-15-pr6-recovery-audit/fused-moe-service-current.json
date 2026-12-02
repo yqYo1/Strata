@@ -903447,6 +903447,269 @@
         },
         "passed": true,
         "arm": "rolling"
+      },
+      {
+        "index": 3,
+        "read": 253919,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rolling-upload-native-v1/build/strata",
+          "sha256": "d63abbe1923001b4a5a9a2a6aa0f9b2ca3922e6702026827fd1c9e93db9cc219",
+          "bytes": 26707928
+        },
+        "native_source_commit": "51b1840e22754eb8532cdf254ac711fe45692524",
+        "native_identity": {
+          "pid": 981828,
+          "start_ticks": 453695324,
+          "sid": 981761
+        },
+        "warmup_history": {
+          "successful_warmups": 4,
+          "successful_long_requests": 0,
+          "phase_order": [
+            "warm-up/chat",
+            "calibration",
+            "calibration",
+            "warm-up/prompt"
+          ],
+          "request_sha256": [
+            "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+            "7fedc9603cd7d37d72365c455ecd5138a140fe3c39a2925c689e0c5faa6b899d",
+            "2ae0807529de929cc0d5d8079c9a1248be1a46e6e06f4fe662ebd39254f97f7c",
+            "ea7d8d22045bcec1290006e7e8bbaea6ed34796979490cc8dc5d8e9a4e6168e9"
+          ],
+          "native_counts": [
+            [
+              74,
+              0,
+              74,
+              24,
+              19,
+              21
+            ],
+            [
+              265,
+              0,
+              265,
+              1,
+              0,
+              0
+            ],
+            [
+              911,
+              0,
+              911,
+              1,
+              0,
+              0
+            ],
+            [
+              1068,
+              0,
+              1068,
+              8,
+              5,
+              6
+            ]
+          ]
+        },
+        "request_bodies_checked_before_submit": 2,
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 981828,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "passes": [
+              {
+                "start": 0,
+                "rows": 131072,
+                "alias_bytes": 269484032,
+                "admitted_bytes": 4036232192,
+                "available_bytes": 4211433472,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reload_pages": 737280,
+                  "reuse_pages": 2211840
+                },
+                "requested_H2D_bytes": 38093721600,
+                "expert_uploads": 18670
+              },
+              {
+                "start": 131072,
+                "rows": 122846,
+                "alias_bytes": 522059520,
+                "admitted_bytes": 3783529472,
+                "available_bytes": 4931981312,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reload_pages": 2414592,
+                  "reuse_pages": 6064128
+                },
+                "requested_H2D_bytes": 33787955200,
+                "expert_uploads": 16585
+              }
+            ],
+            "native_request": [
+              253919,
+              0,
+              253919,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7187,
+              9528
+            ],
+            "dflash2_vram_bytes": 845776220,
+            "attention_input": [
+              {
+                "rows": 131072,
+                "eligible": 736,
+                "borrowed": 736,
+                "borrowed_bytes": 123480309760,
+                "copy_bytes": 0,
+                "checked_layers": 0
+              },
+              {
+                "rows": 122846,
+                "eligible": 690,
+                "borrowed": 690,
+                "borrowed_bytes": 115730759680,
+                "copy_bytes": 0,
+                "checked_layers": 0
+              }
+            ],
+            "rolling_copy_counts": [
+              0,
+              0
+            ]
+          },
+          {
+            "passes": [
+              {
+                "start": 0,
+                "rows": 131072,
+                "alias_bytes": 269484032,
+                "admitted_bytes": 4036232192,
+                "available_bytes": 4188528640,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reload_pages": 737280,
+                  "reuse_pages": 2211840
+                },
+                "requested_H2D_bytes": 38232396800,
+                "expert_uploads": 18739
+              },
+              {
+                "start": 131072,
+                "rows": 122846,
+                "alias_bytes": 522059520,
+                "admitted_bytes": 3783529472,
+                "available_bytes": 4910931968,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reload_pages": 2414592,
+                  "reuse_pages": 6064128
+                },
+                "requested_H2D_bytes": 33854028800,
+                "expert_uploads": 16615
+              }
+            ],
+            "native_request": [
+              253919,
+              0,
+              253919,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7197,
+              9534
+            ],
+            "dflash2_vram_bytes": 845776220,
+            "attention_input": [
+              {
+                "rows": 131072,
+                "eligible": 736,
+                "borrowed": 736,
+                "borrowed_bytes": 123480309760,
+                "copy_bytes": 0,
+                "checked_layers": 0
+              },
+              {
+                "rows": 122846,
+                "eligible": 690,
+                "borrowed": 690,
+                "borrowed_bytes": 115730759680,
+                "copy_bytes": 0,
+                "checked_layers": 0
+              }
+            ],
+            "rolling_copy_counts": [
+              0,
+              0
+            ]
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 253919,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 264394.0,
+            "prompt_tps": 960.4,
+            "ttft_s": 264.667,
+            "total_s": 266.411,
+            "generated_tokens": 24,
+            "request_sha256": "6514f40404e35f92ada9c2a6ba10780c716a81117ed927b3ffe5b047127104a2",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 253919,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 255151.5,
+            "prompt_tps": 995.2,
+            "ttft_s": 255.421,
+            "total_s": 257.067,
+            "generated_tokens": 24,
+            "request_sha256": "3ebbc0676aea45587e108b9c61492eb5313caf3cb13140b135ed54b71acf27b6",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 255151.5,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "demand"
       }
     ],
     "budgets": {
