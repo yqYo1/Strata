@@ -20,6 +20,8 @@ PATCH = '51b1840e22754eb8532cdf254ac711fe45692524'
 CHANGED = ('src/prefill/prefill.cpp', 'src/prefill/layer_major.inc', 'src/prefill/moe_window.inc',
            'tests/sycl/expert_bank.cpp')
 HEADER = 'include/strata/prefill/expert_rolling_upload.hpp'
+WINDOW = 'src/prefill/moe_window.inc'
+CENSUS = re.compile(rb'^#if defined\(STRATA_SYCL_PREFILL_ROLLING_CENSUS\)\n(?:(?!#)[^\n]*\n)+#endif\n', re.M)
 TARGET = 'sycl_expert_bank_test'
 DEVICE = ROOT / 'device'
 DEVICE_COMMAND = [str(ROOT / 'build' / TARGET), '--rolling-upload-smoke']
@@ -61,6 +63,11 @@ def inputs(revision):
             and fields['recipe'] == old['recipe'] and HEADER not in payload, 'recover the original source and recipe')
     archive = parent.observer.parent.overlay
     changes = dict(bank.stage.source.blobs(bank.P, PATCH, (*CHANGED, HEADER)))
+    window_preimage = basis.validation.git('show', PATCH + '^:' + WINDOW)
+    window_preimage, old_observer_blocks = CENSUS.subn(b'', window_preimage)
+    window_body, new_observer_blocks = CENSUS.subn(b'', changes[WINDOW])
+    require(old_observer_blocks == new_observer_blocks == 4 and window_preimage == payload[WINDOW],
+            'carry only the candidate change across the four census-only blocks')
     projected = {HEADER: changes[HEADER]}
     for name in CHANGED:
         before = payload[name]
@@ -68,9 +75,13 @@ def inputs(revision):
         require(path.read_bytes() == before
                 and old['actual_inputs']['compiled'][str(path)] == old['source_files'][name],
                 'the compiled preimage differs for ' + name)
-        after = archive.merge_delta(before, name, PATCH + '^', PATCH)
-        require(after != before and archive.merge_delta(after, name, PATCH, PATCH + '^') == before,
-                'the change does not reverse on the retained source for ' + name)
+        if name == WINDOW:
+            after = window_body
+        else:
+            after = archive.merge_delta(before, name, PATCH + '^', PATCH)
+            require(archive.merge_delta(after, name, PATCH, PATCH + '^') == before,
+                    'the change does not reverse on the retained source for ' + name)
+        require(after != before, 'the measured projection did not change ' + name)
         projected[name] = after
     payload.update(projected)
     hashes = bank.stage.hashed(projected)
