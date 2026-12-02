@@ -12895,6 +12895,28 @@ actual reader retirement and event costs still determine eligibility and
 speed. Before implementing scheduling, verify that the next rotating ticket
 can be predicted with the existing bank policy from the first chunk and
 check a two-piece replay against stock with identical scratch and routing.
+The route jobs are ordered by expert ID with contiguous pieces. On the
+ordinary partial demand path, after accepting the current expert's ticket,
+no ticket changes occupancy until the next distinct expert. With eager
+mapping disabled and a layer reset completed, that next expert has no
+mapping. Its ticket uses the rolling slot exactly when the current permanent
+count has reached `slots() - 1`. Detect the next index from the validated
+expert count and the first piece, without mutating the slot map to predict
+it. Any eventual implementation still needs a checked last-reader dependency
+for the destination and a copy-completion dependency at the next reader.
+
+The [split-release fixture](../bench/dflash2_prefill_rolling_moe.py) adds an
+8,192-row fused piece and a 211-row fallback piece for each packed expert.
+It compares ordinary demand against both copy-only release points. Both
+copy-only arms wait before the next packed reader. All cases check final
+bank contents. A late marker follows the earlier piece, so host submission
+timing alone cannot start its copy during that piece. The two lookahead arms
+preserve the same math and dequantized scratch. The 8,403-row replay isolates
+this geometry with the verified real layer-2 weights and prepared input rows. It leaves
+production gather cost and mixed-model throughput for later measurement.
+The controller requires all three counterbalanced repetitions against both
+comparators before a component advance. It shares the retained JIT archives
+and runs after the current serialized model qualification permits a build.
 The exact JIT/AOT DFlash2 continuation remains the next model qualification.
 Both serving images remain in use for the continuation.
 

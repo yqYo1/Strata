@@ -21,6 +21,7 @@ import build_prefill_mixed_gather as linker
 
 ROOT = B / 'prefill-rolling-moe-stock-v1'
 KEY = 'prefill_rolling_moe_stock_v1'
+SPLIT_KEY = 'prefill_rolling_moe_split_release_v1'
 PRIOR = 'prefill_rolling_moe_v3'
 TARGET = 'prefill_rolling_moe'
 SOURCE = 'bench/sycl/prefill_rolling_moe.cpp'
@@ -29,6 +30,7 @@ MANIFEST = 'tests/data/native_experts/iq3_s.txt'
 TEMPLATE_TARGET = 'sycl_moe_down_scatter_bench'
 THIS = Path(__file__).resolve().relative_to(P).as_posix()
 SHAPES = (211, 6640)
+SPLIT_ROWS = 8192 + 211
 OFFSETS = (3491172096, 3763417856, 3018391296)
 SIZES = (524800, 524800, 921600)
 PAYLOAD = sum(SIZES)
@@ -37,7 +39,8 @@ LIMITS = dict(wall=100, cpu=180, rss_cap=6 << 30, text_cap=4 << 20,
               file_cap=12 << 20, total_cap=160 << 20)
 LINE = re.compile(r'rolling MoE PASS rows=(\d+) lookahead=(\d+) uploads=(\d+) bytes=(\d+) '
                   r'fused_gu=(\d+) fused_down=(\d+) copy_group=([01]) '
-                  r'wall_s=([0-9.e+-]+) setup_s=([0-9.e+-]+) retire_s=([0-9.e+-]+)')
+                  r'wall_s=([0-9.e+-]+) setup_s=([0-9.e+-]+) retire_s=([0-9.e+-]+)'
+                  r'(?: pieces=(\d+) final_piece_issue=([01]))?')
 MATH = dict(STRATA_SYCL_PARALLEL_IQ_DEQUANT='1', STRATA_SYCL_PREFILL_NATIVE16='bf16',
             STRATA_SYCL_PREFILL_NATIVE16_BACKEND='vllm', STRATA_SYCL_PREFILL_NATIVE16_VLLM_TILE='auto',
             STRATA_SYCL_PREFILL_GU_SWIGLU='large', STRATA_SYCL_PREFILL_DOWN_SCATTER='large',
@@ -113,7 +116,7 @@ def build_plan(parent):
     return commands, overlay, allowed, archives
 
 
-def campaign(revision):
+def campaign(revision, *, split=False):
     pins = inputs(revision)
     prior = validation.committed(RESULT, (checked.KEY,))
     require(prior['stage'] == 'closed' and prior['passed'] and prior['ownership_closed'] and
@@ -147,9 +150,16 @@ def campaign(revision):
             parent['native_source_commit'] == rolling['native_source_commit'],
             'keep the source weights and production math from the real-weight comparison')
     cases = []
-    for mode, arms in (('traced', ('stock', 'overlap')),
-                       ('clean', ('stock', 'overlap', 'overlap', 'stock', 'stock', 'overlap'))):
-        for rows in SHAPES:
+    shapes = SHAPES
+    order = (('traced', ('stock', 'overlap')),
+             ('clean', ('stock', 'overlap', 'overlap', 'stock', 'stock', 'overlap')))
+    if split:
+        shapes = (SPLIT_ROWS,)
+        order = (('traced', ('stock', 'final-piece', 'overlap')),
+                 ('clean', ('stock', 'final-piece', 'overlap', 'overlap', 'stock', 'final-piece',
+                            'final-piece', 'overlap', 'stock')))
+    for mode, arms in order:
+        for rows in shapes:
             for index, arm in enumerate(arms):
                 cases.append(dict(label=f'{mode}-{rows}-{index}', mode=mode, rows=rows, arm=arm,
                                   argv=[str(ROOT / TARGET), arm, str(rows), asset['path'], mode]))
@@ -165,6 +175,27 @@ def campaign(revision):
                     'Require >=0.100 s per sample, bitwise stock oracle and matched work. '
                     'A shape advances if all three pairs win in the batch and with queue setup and retirement charged. '
                     'Model throughput needs its own trial.')
+    if split:
+        stock = validation.committed(RESULT, ('prefill_rolling_moe_stock_v1',))
+        census = validation.committed(bank.RESULT, ('dflash2_prefill_rolling_census_model_v2',))
+        require(stock['stage'] == 'closed' and stock['ownership_closed'] and not stock['active']
+                and stock['asset'] == asset and stock['archives'] == archives
+                and stock['native_source_commit'] == parent['native_source_commit']
+                and stock['decision']['6640']['faster_each_pair']
+                and not stock['decision']['211']['faster_each_pair']
+                and census['stage'] == 'closed' and census['passed'] and census['ownership_closed']
+                and census['decision']['geometry_verified'], 'require closed matched stock and near-capacity geometry')
+        row.update(stock_evidence=bank.signature(stock), census_evidence=bank.signature(census),
+                   plan='Trace the same one-slot bank in demand, final-piece and earlier release. '
+                        'Both lookahead arms have the same copy-only queue and next-reader wait. '
+                        'After one dequantization, all arms execute 8192 fused rows and 211 fallback rows '
+                        'per expert in the same order with the same scratch. Only the overlap arms '
+                        'move the next H2D. Compare three independent, counterbalanced process blocks. '
+                        'Every clean arm needs a >=0.100 s batch, bitwise demand output, matching work '
+                        'and quiet validation. Report early versus demand and early versus final-piece '
+                        'separately, with all three repeats and queue setup and retirement charged. '
+                        'The split component advances only if every early interval wins both comparisons '
+                        'with and without those queue costs. Whole-model speed requires separate evidence.')
     return row, parent, overlay, allowed
 
 
@@ -184,7 +215,7 @@ def build(row, parent, overlay, allowed):
               compile_inputs=len(receipt['compiled']), link_inputs=len(receipt['linked'])))
 
 
-def run(row, stage):
+def run(row, stage, *, split=False):
     expected = 'built' if stage == 'traced' else 'trace-passed'
     require(row['stage'] == expected and bank.sha(ROOT / 'record.json') == row['build_receipt_sha256'], 'prior gate changed')
     receipt = bank.previous.read(ROOT / 'record.json')
@@ -204,7 +235,7 @@ def run(row, stage):
             require(results[-1]['passed'], 'fixture case failed: ' + case['label'])
         row['stage'] = 'trace-passed' if traced else 'closed'
         if not traced:
-            row['decision'] = decisions(results)
+            row['decision'] = split_decision(results) if split else decisions(results)
     except Exception as error:
         row.update(stage='failed', error=str(error))
         raise
@@ -236,6 +267,28 @@ def decisions(results):
     return result
 
 
+def split_decision(results):
+    def total(sample):
+        return sample['wall_s'] + sample['setup_s'] + sample['retire_s']
+
+    require(len(results) == 9 and all(r['rows'] == SPLIT_ROWS for r in results), 'missing split comparison blocks')
+    blocks = []
+    for i in range(0, len(results), 3):
+        block = {r['arm']: r for r in results[i:i+3]}
+        require(block.keys() == {'stock', 'final-piece', 'overlap'} and all(r['passed'] for r in block.values()),
+                'missing a verified split process arm')
+        blocks.append(block)
+    comparisons = {}
+    for arm in ('stock', 'final-piece'):
+        batch = [b['overlap']['wall_s'] / b[arm]['wall_s'] for b in blocks]
+        whole = [total(b['overlap']) / total(b[arm]) for b in blocks]
+        comparisons[arm] = dict(batch_ratios=batch, including_queue_ratios=whole,
+                                batch_geomean=statistics.geometric_mean(batch),
+                                including_queue_geomean=statistics.geometric_mean(whole),
+                                faster_each_pair=all(r < 1 for r in (*batch, *whole)))
+    return dict(earlier_over=comparisons, candidate_eligible=all(v['faster_each_pair'] for v in comparisons.values()))
+
+
 def run_case(case, row, owner, target, traced):
     root = target / case['label']
     root.mkdir(mode=0o700)
@@ -257,14 +310,19 @@ def run_case(case, row, owner, target, traced):
         require(Path(proof['loader']).resolve() == Path(row['probe']['loader']['path']).resolve(), 'native UR loader differs')
         result = LINE.fullmatch(out.read_text().strip())
         require(result, 'missing exact math and dispatch receipt')
-        rows, ahead, copies, size, gu, down, group = map(int, result.groups()[:-3])
+        values = result.groups()
+        rows, ahead, copies, size, gu, down, group = map(int, values[:7])
         count = 8 if traced else 512
         fused = count if case['rows'] >= 2334 else 0
-        lookahead = int(case['arm'] == 'overlap')
+        lookahead = int(case['arm'] != 'stock')
         require((rows, ahead, copies, size, gu, down, group) ==
                 (case['rows'], lookahead, count, count * PAYLOAD, fused, fused, lookahead),
                 'measured math work or copy engine changed')
-        wall, setup, retire = map(float, result.groups()[-3:])
+        if case['rows'] == SPLIT_ROWS:
+            require(values[10:] == ('2', str(int(case['arm'] == 'final-piece'))), 'split issue point differs')
+        else:
+            require(values[10:] == (None, None), 'unexpected split issue metadata')
+        wall, setup, retire = map(float, values[7:10])
         warning = root / 'validation.log'
         require(0 < wall < LIMITS['wall'] and 0 <= setup < LIMITS['wall'] and
                 0 <= retire < LIMITS['wall'] and
@@ -311,7 +369,12 @@ def check_trace(root, row, stderr, count, lookahead):
 
 
 if __name__ == '__main__':
-    action, = sys.argv[1:]
+    arguments = sys.argv[1:]
+    split = bool(arguments and arguments[0] == 'split')
+    if split:
+        KEY, ROOT = SPLIT_KEY, B / SPLIT_KEY.replace('_', '-')
+        arguments.pop(0)
+    action, = arguments
     require(sys.executable == basis.reference.model.PYTHON and action in ('prepare', 'build', 'traced', 'clean'),
             'use the pinned Python and one declared campaign stage')
     with (B / 'owned-v0141-measurement.lock').open('a+') as lock:
@@ -319,7 +382,7 @@ if __name__ == '__main__':
         checked.guards.no_model_owners([])
         committed = validation.committed(RESULT)
         revision = (validation.git('rev-parse', 'HEAD').decode().strip() if action == 'prepare' else committed[KEY]['source_commit'])
-        planned, parent, overlay, allowed = campaign(revision)
+        planned, parent, overlay, allowed = campaign(revision, split=split)
         if action == 'prepare':
             require(KEY not in committed and not ROOT.exists(), 'fresh experiment only')
             save(dict(planned, stage='prepared', active=False, ownership_closed=True))
@@ -330,4 +393,4 @@ if __name__ == '__main__':
             if action == 'build':
                 build(row, parent, overlay, allowed)
             else:
-                run(row, action)
+                run(row, action, split=split)
