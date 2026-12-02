@@ -923993,10 +923993,45 @@
       "total_cap": 83886080
     },
     "scope": "Check sparse grouped projections, invalid rows and DMA guards with the verifier copy stream API, GPU Q8_1 and synthetic activations.",
-    "stage": "prepared",
-    "passed": false,
-    "complete": false,
+    "stage": "closed",
+    "passed": true,
+    "complete": true,
     "ownership_closed": true,
-    "active": false
+    "active": false,
+    "outcome": {
+      "host_probe_accepted": true,
+      "native_exit_code": 0,
+      "validation": {
+        "pid": 3426202,
+        "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "threads_before": 1,
+        "preinit": 37,
+        "config_enabled": true,
+        "first_init": true,
+        "dispatch_result": 46,
+        "output_untouched": true,
+        "retained_reference_until_exit": true,
+        "runtime_teardown_qualified": false
+      },
+      "providers": {
+        "initialized_ELFs": 33,
+        "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+        "required_providers_verified": true,
+        "source": "glibc constructors;not speed or hardware utilization"
+      },
+      "cases": 4,
+      "ownership_closed": true,
+      "fresh_faults": [],
+      "boot_unchanged": true,
+      "driver_after": {
+        "pci": "/sys/bus/pci/devices/0000:05:00.0",
+        "driver": "xe",
+        "vendor": "0x8086",
+        "device": "0xe20c",
+        "kernel": "7.0.0-38-generic",
+        "devcoredump": false
+      },
+      "passed": true
+    }
   }
 }
