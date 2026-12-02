@@ -16977,6 +16977,20 @@ committed three-pair screen. Finish the original order for the measured
 spread and retain the phase-specific results. All four process owners
 close normally with no fresh Xe faults.
 
+The final pair closes the six-process campaign. Code output, reasoning,
+draft counts and expert work agree in all three pairs. Cooperative code
+TG is 4.49%, 26.97% and 5.80% higher. The largest gain uses the slow
+13.074 tok/s scalar sample. The other two scalar rates are 15.974 and
+15.979 tok/s. Prose TG ratios are 0.8415, 0.8563 and 1.0235. The second pair
+matches work, while the final cooperative run emits 9,845 tokens versus
+8,618 in its scalar control. Across pairs, the code and prose TG
+geometric-mean ratios are 1.1197 and 0.9035. Median prefill time and TTFT
+both pass preservation. The sustained speed screen fails and scalar KV
+remains selected. Both draft arms confirm the strong class. Weak-draft
+qualification remains open. All six owners close normally with matching
+model assets and no fresh Xe faults. Retain the width observer image for
+the GDN component comparisons.
+
 Both closed campaigns have no remaining raw-output consumer. Later graph
 controllers read the compact width comparison from Git and both model routes
 retain their checked clocks and cases in the compact results. The original
