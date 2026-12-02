@@ -13142,6 +13142,25 @@ requests are slower. Keep the schedule opt-in pending sustained DFlash2,
 agent and device-lifetime checks. The separate two-slot clean comparison
 determines whether changing slot reuse advances beyond the one-slot schedule.
 
+The next build measures DFlash2 verifier width on the repaired JIT
+reference. Keep that image and the ordinary direct-I/O fallback, and
+rebuild the optional upload image from Git when its sustained and lifetime
+checks are scheduled. The retirement audit recovers source `51b1840e2`
+and controller `bcddc41bd`, verifies all 1,328 source inputs, 1,476 compiler
+inputs, 139 fresh objects, 30 link inputs and 11 executables. The device
+fixture and all six timed owners closed. The context receipts and their
+four case directories remain for a separate inventory check.
+
+| State root | Selected paths | Entries | Regular bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-prefill-rolling-upload-native-v1` | `build`, `cache`, `device`, `owned`, `ownership.json`, `source`, `tmp` | 2,104 | 223,980,124 | `aa7f0aa874da7a3f1950bb3b421c504256f1c381fd5fea06142962a6ec6e1fdd` |
+| `dflash2-prefill-rolling-upload-speed-v1` | `0`–`5`, `host` | 845 | 90,389,827 | `c38051d250798c12d0237602378c783b31c4c6e4d2835717cebcffaf44be512e` |
+
+The selected paths have been removed. Only `record.json` remains in each
+root. In the order above their verified SHA-256 values are
+`f09a281457419c93229d15e87077f2e22ad185e850ebc3d8e114667bd18fcb07`
+and `59690b644ef67b600931fcc6429ecc74d93f33878cae789fb4e5af5b2ca8c169`.
+
 The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
 inputs and all 11 final executables. The models' supervised sessions are
@@ -16677,7 +16696,9 @@ to the verifier and its clock header for the graph bracket and to the generator
 for the independent request-wide observer. All other native inputs and the
 compiler recipe must match the measured JIT build. Wait for the serialized
 GPU comparison and retained-build review before creating this generation.
-Keep the build through both attribution brackets and retire it when they close.
+Keep the ordinary direct-I/O fallback and measured repaired JIT reference
+intact. The width observer is the temporary third generation for both
+attribution brackets. Retire it when they close.
 Require matching work and positions, all 196 start/end readings and both
 local wall and sustained decode overhead within a factor of 1.10 before
 using the graph intervals for attribution. Keep a failed comparison as a
