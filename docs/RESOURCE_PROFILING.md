@@ -68,6 +68,16 @@ capability enumeration without changing permissions, then separately qualify
 activation/collection and interpretation. Conversely, enumeration does not prove
 collection works. Preserve API failures and stop before unqualified model runs.
 
+The December 3 host inventory finds VTune 2026.6.0 and its
+`gpu-hotspots` characterization presets for global memory accesses
+and extended compute. Xe observation policy is 1 and
+`perf_event_paranoid` is 4. The exposed Xe PMU events cover engine ticks,
+frequency and C6 residency. Verify collection on an isolated known-work
+fixture before attributing GDDR traffic or execution-unit activity.
+For a VTune characterization check, disable
+`dump-compute-task-binaries` and use the existing safe runtime envelope.
+[Intel GPU analysis setup](https://www.intel.com/content/www/us/en/docs/vtune-profiler/user-guide/2025-1/set-up-system-gpu-analysis.html) · [Intel GPU Hotspots characterization](https://www.intel.com/content/www/us/en/docs/vtune-profiler/user-guide/2026-1/gpu-compute-media-hotspots-analysis.html)
+
 Keep numerical/lifetime/fault gates, physical262144 and RESTORE requirements.
 Serialize builds/tests/GPU/cleanup, fix provider controls before native exec,
 and follow [artifact retention](ARTIFACT_RETENTION.md). Commit compact evidence
