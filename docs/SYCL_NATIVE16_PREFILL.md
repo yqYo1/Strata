@@ -14703,9 +14703,9 @@ The sealed `record.json` remains at SHA-256
 `ed163a77e916d0d98800d46ba62927f31bf2326f13bb7ae783839260b79747dd`.
 All 23 executables in the two retained generations match before and after
 retirement. The completed GDN model comparison keeps the reference graph.
-Verify recovery of the measured source and recipe before retiring its
-temporary build. The next MoE staging build uses the retained dual-image
-reference and the committed GDN decision.
+Its temporary build is retired after verifying the measured source and
+recipe. The next MoE staging build uses the retained dual-image reference
+and the committed GDN decision.
 
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.
@@ -17135,7 +17135,7 @@ including the measured `strata` SHA-256
 `3089d0424b9f143e1c6b971879271557d8019c821386de6b78178fa264b7f1ec`.
 The build, admission, clocks and speed receipts are closed. Their source
 and results are recoverable from Git. The next build reads the committed
-decision. The following deletion selection covers each complete named root
+decision. The following deletion record covers each complete named root
 under the shared Strata state directory, including its receipt. Each
 inventory hashes sorted relative paths, entry kinds, regular byte counts,
 and file hashes or symlink targets.
@@ -17148,8 +17148,10 @@ and file hashes or symlink targets.
 | `dflash2-decode-gdn-model-clocks-v1` | 1 | 161,206 | `7153a47646803a5890f20205b377ed55279afd64a07135e44049e95a0d79fb35` |
 | `dflash2-decode-gdn-model-speed-v1` | 437 | 91,055,417 | `d525eb4ee2ba7fe217175e4307ca48ca01dea3f66f22ac3e2ba5923c26210e63` |
 
-Remove these roots under the measurement lock after rechecking the inventory
-and retained fallback identities.
+Removed all five roots under the measurement lock after rechecking the
+inventory. Verified all 23 executables in the two retained generations
+before and after removal. The finished child branch and worktree were
+retired after checking the original source and result on pushed feature/sycl.
 
 The GDN and KV comparisons have no remaining raw-output consumer. Future
 model work reads their committed timings, work checks and eligibility
