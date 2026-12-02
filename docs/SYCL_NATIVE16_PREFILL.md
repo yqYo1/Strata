@@ -16930,6 +16930,23 @@ payload before passing its activations and expert IDs to the CPU pool.
 Measure the preceding GPU segment and host publication separately before
 selecting a scheduling or kernel change for width four.
 
+For a decode-only comparison of expert transfers, use the fused CPU pool
+time at the actual number of routed rows and distinct packed bytes. A sum
+of individual expert timings can overestimate a parallel pool call and
+favor extra copies. HeteroMoE balances the CPU branch against GPU work and
+PCIe transfers at much larger batch sizes. Use its cost model as a design
+reference and calibrate the inputs on the captured width-one to width-four
+routes here. [HeteroMoE preprint](https://arxiv.org/abs/2611.40668v1)
+
+The matched code run averages 23.07 CPU jobs per layer from 1,133,707 jobs,
+1,024 windows and 48 layers. Dividing the total pool wall time by the job
+count gives 76.9 µs per job across the parallel pool. One 2 MiB transfer
+takes 0.323–0.333 ms at the separate bulk H2D rate of 6.292–6.485 GB/s.
+Compare zero and one extra staged expert on captured layers where the CPU
+branch is late. Measure the change in fused pool completion, transfer
+overlap, GPU execution and scheduling together. Require work and output
+parity and a lower completion interval before a live placement trial.
+
 Use the existing width observer image to sample width-four windows 9–12
 of native request 5. Run the original 96K code input and its four warmups
 in both processes with the original model, prefill route, input checksum,
