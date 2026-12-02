@@ -14547,6 +14547,16 @@ It joins successful UR launches to their measured Level Zero module
 formats, including the separate JIT state checks. An available or created
 kernel alone does not satisfy the route check.
 
+The prepared build checks 1,328 project source files and four reversible
+prefill overlays. Keep the validated ordinary build `968e71988` and the
+measured repaired JIT build `6d2326c53` through the dual-image route checks.
+The ordinary build is the fallback. The repaired JIT is the JIT-only
+packaging control and the original two-pass state reference. The dual-image
+build is the temporary third generation for this comparison. Review it at
+the first failed gate or after its speed, context and sustained decode
+checks. Retire the comparison generation that has no remaining consumer
+before the next full build.
+
 The [same-executable speed controller](../bench/dflash2_prefill_dual_aot_speed.py)
 requires the closed smoke and retained-page fixtures for each image on the
 exact build. It runs three counterbalanced pairs of fresh processes, each
@@ -17057,13 +17067,25 @@ geometric-mean ratios are 1.1197 and 0.9035. Median prefill time and TTFT
 both pass preservation. The sustained speed screen fails and scalar KV
 remains selected. Both draft arms confirm the strong class. Weak-draft
 qualification remains open. All six owners close normally with matching
-model assets and no fresh Xe faults. Retain the width observer image for
-the GDN component comparisons.
+model assets and no fresh Xe faults. The GDN component comparisons used
+the width observer runtime archive.
 
 Both closed campaigns have no remaining raw-output consumer. Later graph
 controllers read the compact width comparison from Git and both model routes
 retain their checked clocks and cases in the compact results. The original
-timing receipts and the shared width observer image remain available.
+timing receipts remain available.
+
+The width observer at `7c3c01b25` served the closed request clocks,
+graph intervals, KV resolver, and both GDN component comparisons. The next
+paired prefill build uses the retained ordinary and repaired JIT builds.
+Their executable hashes match the retained receipts. Recovery of the width
+observer matches 1,327 source files, 1,475 compiler inputs, 139 fresh
+objects, 30 link inputs and all 11 executables. Removed `build`, `cache`,
+`owned`, `ownership.json`, `source` and `tmp` under
+`dflash2-decode-width-native-v1`, leaving the verified `record.json`.
+The 1,523 regular files accounted for 223,712,282 bytes with inventory
+SHA-256 `497426dd59c1603bf2a72a4a909666ff6c8190f0d702612896a2d484cb4889e0`.
+All 22 executables across the two retained builds match before and after.
 
 | State root | Paths selected for retirement | Entries | Regular bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |
