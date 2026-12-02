@@ -2614,6 +2614,25 @@ measure local completion. For larger gains, compare persistent expert
 reuse and CPU/GPU scheduling independently with the same prefill layout.
 [Width and expert counts](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json).
 
+The separate 33,287-input prose replay at `b28a9372b` uses the recorded
+stock residency and verifies all 4,668,262 CPU jobs. Keep the first half of
+its 6,485 windows for selection and score the last 3,243, including 661
+width-four windows. For each layer, select a non-resident expert with the
+most routed rows, require at least two, and break ties by first routing
+occurrence. Retaining the last selected expert from that layer would serve
+66 of 661 layer-17 copies from its retained slot. Rank layers by the
+training half's saved bytes and start the held-out half with empty slots.
+Across the 16 selected layers, reuse saves 2,619 of 10,572 copies and
+5.860 of 23.461 GB. The staging policy moves 0.410% of the held-out CPU
+jobs. As a separate placement, pinning the 16 most frequent training
+misses across all widths moves 22,094 of 2,581,636 held-out CPU jobs
+(0.856%) after a 31.283 MB initial load. Both calculations fit the byte
+capacity of the verifier's existing 16 staging slots. They use the
+recorded routing and leave allocation ownership, GPU service and request
+time for actual measurements. Keep the one-layer joined-time trial and
+prioritize larger reductions in CPU work before expanding staging.
+[Captured prose route](https://github.com/yqYo1/Strata/commit/b28a9372bc1943812a87d170402435cc1c7425f0).
+
 The [native placement controller](../bench/dflash2_decode_stock_global_restore.py)
 uses the exact capture decision and reconstructs the selected profile before
 preparing it. Preserve the stock control's 1,256 physical slots, slot widths
