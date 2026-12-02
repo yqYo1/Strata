@@ -74,7 +74,10 @@ struct Dispatch {
     bool operator==(const Dispatch&) const = default;
 };
 
-void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
+enum class Schedule { stock, after_dequant, final_piece };
+
+void run(Schedule schedule, std::size_t rows, const char* path, std::size_t count) {
+    const bool ahead = schedule != Schedule::stock;
     const LayerWeights weights(path);
     // The production compatibility upload checks the shared runtime context.
     const auto runtime = sb::runtime_for();
@@ -97,14 +100,24 @@ void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
     Buffer<std::uint32_t> status(runtime, 1);
     sb::Allocation host(runtime, std::max(gu_weights.bytes(), rows * width * sizeof(float) + 2 * guard), sb::MemoryKind::Host);
     std::vector<float> golden(rows * width);
-    std::array<sycl::event, experts> uploads, last_readers;
+    std::array<sycl::event, experts> uploads, release_events;
     sycl::event initialized;
     strata::prefill::Gemm gemm;
     std::vector<std::int32_t> ids(rows * 10);
     for (std::size_t i = 0; i < ids.size(); ++i) ids[i] = std::int32_t(i % 10);
     const auto routes = Routes::build_split_accum(rows, ids.data(), ids.size());
-    require(routes->jobs().size() == 10 && routes->jobs()[0].rows == int64_t(rows) &&
-            routes->jobs()[1].rows == int64_t(rows), "unexpected split fixture route");
+    const std::size_t max_piece = Routes::max_job_rows;
+    const std::size_t pieces = (rows + max_piece - 1) / max_piece;
+    require(routes->jobs().size() == 10 * pieces, "unexpected fixture job count");
+    for (std::size_t expert = 0; expert < 2; ++expert) {
+        for (std::size_t piece = 0; piece < pieces; ++piece) {
+            const std::size_t offset = piece * max_piece;
+            const auto& job = routes->jobs()[expert * pieces + piece];
+            require(job.expert == int32_t(expert) && job.expert_row == int32_t(offset) &&
+                    job.rows == int32_t(std::min(rows - offset, max_piece)),
+                    "unexpected fixture piece geometry");
+        }
+    }
     const auto wait = [&] {
         if (copy) drain(*runtime, *copy);
         else runtime->wait();
@@ -141,7 +154,9 @@ void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
         runtime->wait(queue.memset(status.data(), 0, sizeof(std::uint32_t)));
         initialized = queue.ext_oneapi_submit_barrier();
     };
-    const auto batch = [&](bool overlap) {
+    const auto batch = [&](Schedule policy) {
+        const bool overlap = policy != Schedule::stock;
+        const std::size_t issue_piece = policy == Schedule::final_piece ? pieces - 1 : 0;
         Dispatch issued;
         ExpertBankSlots slots(1);
         const auto upload = [&](std::size_t expert, const sycl::event* after_reader) {
@@ -169,22 +184,28 @@ void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
             strata::kernels::iq_dequant_gu_f16(22, bank.data(), bank.data() + tensor_bytes[0], ff, width, gu_weights.data(), &queue);
             strata::kernels::iq_dequant_f16(20, bank.data() + 2 * tensor_bytes[0], width * ff, down_weights.data(), &queue);
             const bool prefetch = overlap && e + 1 < count;
-            if (prefetch) {
-                last_readers[e] = queue.ext_oneapi_submit_barrier();
-                upload(e + 1, &last_readers[e]);
-            }
-            if (gemm.try_gu_swiglu16(x.data(), gu_weights.data(), hidden.data(), rows)) ++issued.fused_gu;
-            else {
-                gemm.f16_out16(x.data(), gu_weights.data(), gu.data(), rows, 2 * ff, width, true);
-                ops::swiglu(gu.data(), hidden.data(), rows, &queue);
-            }
-            const auto index = e % 2;
-            if (gemm.try_down_scatter16_split(*routes, index, hidden.data(), down_weights.data(), source.data(),
-                    original.data(), job_weights.data(), primary.data(), tail.data(), primary_rows, status.data())) ++issued.fused_down;
-            else {
-                gemm.f16_out16(hidden.data(), down_weights.data(), down.data(), rows, width, ff, true);
-                ops::moe_accumulate_split(*routes, index, down.data(), source.data(), original.data(),
-                    job_weights.data(), primary.data(), tail.data(), primary_rows, status.data(), &queue);
+            for (std::size_t piece = 0; piece < pieces; ++piece) {
+                if (prefetch && piece == issue_piece) {
+                    // The early marker follows both packed readers. The late
+                    // marker also follows the projections of earlier pieces.
+                    release_events[e] = queue.ext_oneapi_submit_barrier();
+                    upload(e + 1, &release_events[e]);
+                }
+                const std::size_t index = (e % 2) * pieces + piece;
+                const auto& job = routes->jobs()[index];
+                const auto* input = x.data() + std::size_t(job.expert_row) * width;
+                if (gemm.try_gu_swiglu16(input, gu_weights.data(), hidden.data(), job.rows)) ++issued.fused_gu;
+                else {
+                    gemm.f16_out16(input, gu_weights.data(), gu.data(), job.rows, 2 * ff, width, true);
+                    ops::swiglu(gu.data(), hidden.data(), job.rows, &queue);
+                }
+                if (gemm.try_down_scatter16_split(*routes, index, hidden.data(), down_weights.data(), source.data(),
+                        original.data(), job_weights.data(), primary.data(), tail.data(), primary_rows, status.data())) ++issued.fused_down;
+                else {
+                    gemm.f16_out16(hidden.data(), down_weights.data(), down.data(), job.rows, width, ff, true);
+                    ops::moe_accumulate_split(*routes, index, down.data(), source.data(), original.data(),
+                        job_weights.data(), primary.data(), tail.data(), primary_rows, status.data(), &queue);
+                }
             }
             if (prefetch) queue.ext_oneapi_submit_barrier({uploads[e + 1]});
         }
@@ -197,13 +218,16 @@ void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
     };
 
     reset();
-    const auto reference = batch(false);
+    const auto reference = batch(Schedule::stock);
     read_accumulator(golden.data());
     reset();
     const auto begin = Clock::now();
-    const auto measured = batch(ahead);
+    const auto measured = batch(schedule);
     const double wall = std::chrono::duration<double>(Clock::now() - begin).count();
     require(measured == reference && measured.uploads == count, "paired dispatch differs");
+    if (pieces > 1)
+        require(measured.fused_gu == count && measured.fused_down == count,
+                "split case needs one wide fused piece and one short fallback per expert");
     read_accumulator(host.as<float>());
     require(std::memcmp(host.data(), golden.data(), rows * width * sizeof(float)) == 0 &&
             std::all_of(golden.begin(), golden.end(), [](float v) { return std::isfinite(v); }),
@@ -229,18 +253,24 @@ void run(bool ahead, std::size_t rows, const char* path, std::size_t count) {
     std::cout << "rolling MoE PASS rows=" << rows << " lookahead=" << ahead << " uploads=" << measured.uploads
               << " bytes=" << payload * measured.uploads << " fused_gu=" << measured.fused_gu
               << " fused_down=" << measured.fused_down << " copy_group=" << group
-              << " wall_s=" << wall << " setup_s=" << setup_s << " retire_s=" << retire_s << '\n';
+              << " wall_s=" << wall << " setup_s=" << setup_s << " retire_s=" << retire_s;
+    if (pieces > 1) std::cout << " pieces=" << pieces << " final_piece_issue=" << (schedule == Schedule::final_piece);
+    std::cout << '\n';
 }
 } // namespace
 
 int main(int argc, char** argv) try {
-    require(argc == 5, "usage: prefill_rolling_moe stock|overlap 211|6640 GGUF_SHARD traced|clean");
+    require(argc == 5, "usage: prefill_rolling_moe stock|overlap|final-piece 211|6640|8403 GGUF_SHARD traced|clean");
     const std::string_view arm(argv[1]), rows(argv[2]);
-    require(arm == "stock" || arm == "overlap", "unexpected comparison arm");
-    require(rows == "211" || rows == "6640", "expected a measured representative row count");
+    require(arm == "stock" || arm == "overlap" || arm == "final-piece", "unexpected comparison arm");
+    require(rows == "211" || rows == "6640" || rows == "8403", "unexpected fixture row count");
+    require(arm != "final-piece" || rows == "8403", "final-piece issue requires split work");
     const std::string_view mode(argv[4]);
     require(mode == "traced" || mode == "clean", "unexpected measurement mode");
-    run(arm == "overlap", rows == "211" ? 211 : 6640, argv[3], mode == "traced" ? 8 : experts);
+    const auto policy = arm == "stock" ? Schedule::stock :
+        arm == "overlap" ? Schedule::after_dequant : Schedule::final_piece;
+    const std::size_t row_count = rows == "211" ? 211 : rows == "6640" ? 6640 : 8403;
+    run(policy, row_count, argv[3], mode == "traced" ? 8 : experts);
     return 0;
 } catch (const std::exception& e) {
     std::cerr << "rolling MoE FAIL: " << e.what() << '\n';
