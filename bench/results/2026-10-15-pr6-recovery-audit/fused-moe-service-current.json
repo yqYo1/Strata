@@ -912098,5 +912098,176 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_decode_gdn_window4_v1": {
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "7c3c01b254226c10e450b090d2270a0e3c9718bb",
+    "native_build_sha256": "6947d34b97ac9ff5242289eac118725a07f5eeecec8e241ff338824a9baadf13",
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "source_commit": "ab842d48ee5b985fdeda857a04c7143d037033c0",
+    "candidate_commit": "73aeb06c2dbbb84df9de1c046e8c41d69637c7ad",
+    "fixture_patch_commit": "32a30f9c6d916c2a5cd9bd5b8ff5e9f5f54245a6",
+    "controller_sha256": "b3e0cedb94788d1edac77773234267be7cb37e3d7b2a2c36e109017f5250b546",
+    "graph_evidence_sha256": "87fc5f820c6052c72a18f1a2730c3bcb40aefd2e78245fceb0e371c6cbd253c4",
+    "overlay_sha256": {
+      "bench/sycl/gdn_columns.cpp": "50dbcf400e35db6ace4d038c387e4ae6bd8d3325dd044b1f907ef75d90d3db22",
+      "src/kernels/sycl/fused_gdn.cpp": "90b7feba3e1ee8037a276febdb92340a2ec664cf313ba6a0cd9fccc6a0c25743",
+      "include/strata/kernels/fused_gdn.hpp": "09115fd8a14615adfccbee7dba837b1e62a989eab6a461f0b7326b799a12853c"
+    },
+    "compile_database_sha256": "9dde06b4b2a51ebd7abc83efc38187294c40e6acccd9ef507dd645de8b4ca038",
+    "commands": [
+      [
+        "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/include",
+        "-DSTRATA_CPU_SERVICE_PROFILE=1",
+        "-DSTRATA_ENABLE_SYCL=1",
+        "-DSTRATA_VERSION=\"0.1.38\"",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include/strata/sycl/compat",
+        "-fsycl-id-queries-range=size_t",
+        "-Wno-error=deprecated-declarations",
+        "--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-fsycl",
+        "-fsycl-id-queries-range=size_t",
+        "-MD",
+        "-MF",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/gdn_columns.o.d",
+        "-o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/gdn_columns.o",
+        "-c",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/bench/sycl/gdn_columns.cpp"
+      ],
+      [
+        "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/include",
+        "-DSTRATA_CPU_SERVICE_PROFILE=1",
+        "-DSTRATA_ENABLE_SYCL=1",
+        "-DSTRATA_VERSION=\"0.1.38\"",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include/strata/sycl/compat",
+        "-fsycl-id-queries-range=size_t",
+        "-Wno-error=deprecated-declarations",
+        "--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-fsycl",
+        "-fsycl-id-queries-range=size_t",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-MD",
+        "-MF",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/fused_gdn.o.d",
+        "-o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/fused_gdn.o",
+        "-c",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/src/kernels/sycl/fused_gdn.cpp"
+      ],
+      [
+        "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-v",
+        "-fsycl-id-queries-range=size_t",
+        "-Wno-error=deprecated-declarations",
+        "--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-O3",
+        "-DNDEBUG",
+        "-Wl,-t",
+        "-fsycl",
+        "-fsycl-id-queries-range=size_t",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/gdn_columns.o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/fused_gdn.o",
+        "-o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/sycl_gdn_columns_bench",
+        "libstrata_sycl_runtime.a"
+      ]
+    ],
+    "plan": {
+      "stages": [
+        "smoke",
+        "0",
+        "1",
+        "2"
+      ],
+      "arguments": {
+        "0": [
+          "--decode-window4-bench",
+          "0"
+        ],
+        "1": [
+          "--decode-window4-bench",
+          "1"
+        ],
+        "2": [
+          "--decode-window4-bench",
+          "2"
+        ],
+        "smoke": [
+          "--decode-window4-smoke"
+        ]
+      },
+      "layers": 36,
+      "sweeps": 128,
+      "pairs": 5,
+      "budget": {
+        "wall": 540,
+        "cpu": 650,
+        "rss_cap": 4294967296,
+        "text_cap": 25165824,
+        "file_cap": 33554432,
+        "total_cap": 67108864
+      },
+      "smoke_budget": {
+        "wall": 60,
+        "cpu": 90,
+        "rss_cap": 4294967296,
+        "text_cap": 25165824,
+        "file_cap": 33554432,
+        "total_cap": 67108864
+      },
+      "scope": "Use the exact width-four reference and the independent column schedule on the same ordered queue. Keep FP32 input/output and a read-only state. Compare direct dispatch with 36 distinct state slices at the verifier stride, with convolution-history guards and reused output scratch.",
+      "gates": "Require the traced four-row smoke with bitwise output, unchanged state and guards, and four pre-dispatch refusals. Check all layer outputs and state outside each process timing. In each independent clean process use one warm pair and five timed pairs, reversing within-process order and the first arm across processes. Require a 100 ms batch floor, 100 timer ticks and an empty marker gap at most 1% of each device interval.",
+      "decision": "Require a lower paired median wall-time ratio and at least three wall-time wins in each process. Record both clocks. A pass allows a separate native graph comparison.",
+      "stop": "Stop on the first invalid timing, numerical, runtime, ownership or Xe result. Preserve samples."
+    },
+    "parent_environment_sha256": "58850b980d697be158da8f73a6d7992da2f1fc6b87b951a12277a9d30de89406",
+    "archives": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/libstrata_sycl_runtime.a": "73f0d359dc1077b974e813ac0041b1ad98748f215cb839b610d87498d9dbc9a9"
+    },
+    "stage": "prepared",
+    "processes": [],
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "model_speed_qualified": false
   }
 }
