@@ -16389,9 +16389,14 @@ for request five in the wall-only arm, and `5:1` selects it for the device
 arm. Width two uses `:2`. The legacy request syntax still selects width
 four. The [envelope reader](../bench/sycl/decode_segment_envelopes.py)
 requires completed samples at the same positions and verifies the actual
-width on both arms. The next build projects this observer onto a verified
-decode source and preserves the running JIT/AOT images. Validate the
-four-window bracket before using graph start/end data.
+width on both arms. The [width observer build](../bench/dflash2_decode_width_build.py)
+recovers the repaired JIT image used at `d1bc81cb5`. It pins reversible changes
+to the verifier and its clock header for the graph bracket and to the generator
+for the independent request-wide observer. All other native inputs and the
+compiler recipe must match the measured JIT build. Wait for the serialized
+GPU comparison and retained-build review before creating this generation.
+Keep the build through both attribution brackets and retire it when they close.
+Validate the four-window bracket before using graph start/end data.
 
 For request-wide attribution, the opt-in DFlash2 decode timing footer
 groups the existing verifier interval by executed width. The interval uses
