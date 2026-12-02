@@ -2009,7 +2009,15 @@ bool Verifier::capture_commit(std::string& err, VerifyInput input) {
         if (graph) cudaGraphDestroy(graph);
         return false;
     }
-    const cudaError_t status = ce == cudaSuccess ? cudaGraphInstantiate(&exec, graph, 0) : ce;
+    cudaError_t status = ce;
+    if (ce == cudaSuccess) {
+#ifdef STRATA_ENABLE_SYCL
+        if (segment_clocks::observe_gdn_commit())
+            status = strata::sycl_backend::compat::graph_instantiate_profiled(&exec, graph);
+        else
+#endif
+            status = cudaGraphInstantiate(&exec, graph, 0);
+    }
     if (status != cudaSuccess) {
         if (graph) cudaGraphDestroy(graph);
         err = std::string("verify: commit capture: ") + cudaGetErrorString(status);
@@ -2063,6 +2071,11 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const bool sample_window = segment_request && !decode_t4 &&
         decode_clock_geometry(input, T, split_, lb_, le_, g.n_layers) && segment_request->sample_next_window();
     const bool sample_segments = sample_window && segment_clocks::configuration().device;
+    const auto predecessor = last_pos0_;
+    const auto kept = pos0 - predecessor;
+    const bool sample_commit = sample_segments && segment_clocks::observe_gdn_commit() &&
+        commit_pending_ && last_input_ == VerifyInput::decode && kept >= 1 && kept <= last_t_ &&
+        !is_qsa_layer(g, lb_);
     const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
     if (!service::measure(service::capture_setup, [&] {
             return capture(T, err, input) && capture_commit(err, input);
@@ -2369,7 +2382,12 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #endif
     if (copy_status != cudaSuccess) { err = std::string("verify: copies: ") + cudaGetErrorString(copy_status); return false; }
 #ifdef STRATA_ENABLE_SYCL
-    if (sample_segments) segment_request->emit(pos0, g.qsa_interval);
+    if (sample_segments) {
+        if (sample_commit)
+            segment_request->emit_gdn_commit(predecessor, int(kept), pos0, commit_done_,
+                                             use_decode_gdn_state_commit(input));
+        segment_request->emit(pos0, g.qsa_interval);
+    }
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     if (decode_t4 && decode_t4_audit_) {
         std::fprintf(stderr, "DECODE_T4 mode=%s position=%lld layers=%lld split=%d pool_ready=%d early=%d\n",

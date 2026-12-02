@@ -33,6 +33,15 @@ inline Config configuration() {
     return config;
 }
 
+inline bool observe_gdn_commit() {
+    static const bool enabled = [] {
+        const char* value = std::getenv("STRATA_SYCL_DECODE_GDN_COMMIT_CLOCKS");
+        const auto cfg = configuration();
+        return cfg.device && cfg.request && value && std::strcmp(value, "1") == 0;
+    }();
+    return enabled;
+}
+
 // The 48-layer, unsplit verifier has 49 sequential layer segments.
 // Segment i contains the previous layer's post and the incoming layer's pre.
 constexpr unsigned layers = 48;
@@ -74,6 +83,25 @@ public:
 
     void record_pool(unsigned segment, std::int64_t elapsed_ns) {
         samples_->at(segment).pool_callback_ns = elapsed_ns;
+    }
+
+    // Called after the ordinary wait for the first reader on the same stream.
+    // Its dependency also orders the preceding commit completion event.
+    void emit_gdn_commit(std::int64_t predecessor, int kept, std::int64_t position,
+                         cudaEvent_t completion, bool state_only) const {
+        compat::GraphEnvelopeTimestamps commit{};
+        const auto status = compat::graph_completion_timestamps(completion, &commit);
+        const auto& reader = samples_->front();
+        const auto& d = reader.device;
+        std::fprintf(stderr,
+            "strata decode GDN commit: request=%" PRIu64 " window=%u predecessor=%" PRId64
+            " kept=%d pos=%" PRId64 " state_only=%d status=%d fields=%u submit=%" PRIu64
+            " start=%" PRIu64 " end=%" PRIu64 " resolution_ns=%" PRIu64
+            " reader_status=%d reader_fields=%u reader_submit=%" PRIu64
+            " reader_start=%" PRIu64 " reader_end=%" PRIu64 " reader_resolution_ns=%" PRIu64 "\n",
+            id_, windows_, predecessor, kept, position, int(state_only), int(status),
+            commit.available_fields, commit.submit, commit.start, commit.end, commit.timer_resolution,
+            reader.status, d.available_fields, d.submit, d.start, d.end, d.timer_resolution);
     }
 
     void emit_window(std::int64_t position, std::int64_t elapsed_ns, int width) const {

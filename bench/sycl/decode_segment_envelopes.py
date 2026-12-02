@@ -13,6 +13,11 @@ FIELDS = ('request', 'window', 'pos', 'qsa_interval', 'segment', 'status', 'fiel
           'submit', 'start', 'end', 'resolution_ns', 'host_wait_ns', 'pool_callback_ns')
 WINDOWS = 4
 SEGMENTS = 49
+GDN_PREFIX = 'strata decode GDN commit: '
+GDN_FIELDS = ('request', 'window', 'predecessor', 'kept', 'pos', 'state_only',
+              'status', 'fields', 'submit', 'start', 'end', 'resolution_ns',
+              'reader_status', 'reader_fields', 'reader_submit', 'reader_start',
+              'reader_end', 'reader_resolution_ns')
 
 
 def segment_values(line):
@@ -116,6 +121,54 @@ def paired_envelopes(profile, control, request, *, width=4):
     return result
 
 
+def gdn_commit_transitions(lines, request, *, state_only):
+    """Bind each predecessor commit to the completed segment reading its state."""
+    segments, commits = [], []
+    for line in lines:
+        if line.startswith(PREFIX):
+            segment = segment_values(line)
+            if not segment['segment']:
+                segments.append(segment)
+        elif line.startswith(GDN_PREFIX):
+            pairs = [part.split('=', 1) for part in line[len(GDN_PREFIX):].split()]
+            if any(len(pair) != 2 for pair in pairs) or tuple(pair[0] for pair in pairs) != GDN_FIELDS:
+                raise ValueError('malformed predecessor commit clocks')
+            commits.append({key: int(value) for key, value in pairs})
+    if len(commits) != WINDOWS or len(segments) != WINDOWS:
+        raise ValueError('expected four completed commit-to-reader pairs')
+
+    intervals = []
+    previous_reader_end = 0
+    for index, (commit, reader) in enumerate(zip(commits, segments, strict=True), start=9):
+        key = (request, index, commit['pos'])
+        if ((commit['request'], commit['window']) != (request, index)
+                or key != (reader['request'], reader['window'], reader['pos'])
+                or reader['qsa_interval'] != 4
+                or commit['state_only'] != int(state_only)
+                or commit['predecessor'] < 0 or not 1 <= commit['kept'] <= 4
+                or commit['predecessor'] + commit['kept'] != commit['pos']):
+            raise ValueError('unexpected request, mode or accepted-prefix extent')
+        timestamp_fields = ('status', 'fields', 'submit', 'start', 'end', 'resolution_ns')
+        if any(commit[f'reader_{field}'] != reader[field] for field in timestamp_fields):
+            raise ValueError('the predecessor was joined to another reader')
+        start, end = commit['start'], commit['end']
+        resolution = commit['resolution_ns']
+        if (commit['status'] or reader['status'] or commit['fields'] != 7 or reader['fields'] != 7
+                or not 0 < start < end <= reader['start'] < reader['end']
+                or start < previous_reader_end
+                or not 0 < resolution == reader['resolution_ns'] <= min(end - start, reader['end'] - reader['start'])):
+            raise ValueError('invalid device commit/reader envelope or timebase')
+        sub, reader_sub = commit['submit'], reader['submit']
+        residual = (max(0, end - max(start, reader_sub))
+                    if 0 < sub <= start and sub <= reader_sub <= reader['start'] else None)
+        intervals.append(dict(predecessor=commit['predecessor'], kept=commit['kept'], position=commit['pos'],
+                              commit_ns=end - start, gap_ns=reader['start'] - end,
+                              first_reader_segment_ns=reader['end'] - reader['start'],
+                              commit_after_estimated_reader_submit_ns=residual))
+        previous_reader_end = reader['end']
+    return intervals
+
+
 def check_reader():
     lines = []
     for i in range(WINDOWS * SEGMENTS):
@@ -155,6 +208,34 @@ def check_reader():
         except ValueError:
             continue
         raise ValueError('missing or mixed executed width accepted')
+
+    transition_lines = []
+    for i in range(WINDOWS):
+        clock, pos = 1000 * (1 + i), 100 + i * 4
+        reader_submit = clock - 20 if i else 0
+        transition_lines.extend((
+            f'{GDN_PREFIX}request=5 window={9 + i} predecessor={pos - 4} kept=4 pos={pos} '
+            f'state_only=1 status=0 fields=7 submit={clock - 100} start={clock - 50} '
+            f'end={clock + 10} resolution_ns=1 reader_status=0 reader_fields=7 reader_submit={reader_submit} '
+            f'reader_start={clock + 30} reader_end={clock + 60} reader_resolution_ns=1',
+            f'{PREFIX}request=5 window={9 + i} pos={pos} qsa_interval=4 segment=0 status=0 fields=7 '
+            f'submit={reader_submit} start={clock + 30} end={clock + 60} resolution_ns=1 '
+            'host_wait_ns=75 pool_callback_ns=0',
+        ))
+    intervals = gdn_commit_transitions(transition_lines, 5, state_only=True)
+    if [item['commit_after_estimated_reader_submit_ns'] for item in intervals] != [None, 30, 30, 30]:
+        raise ValueError('GDN submission timing eligibility')
+    if any((item['commit_ns'], item['gap_ns'], item['first_reader_segment_ns']) != (60, 20, 30)
+           for item in intervals):
+        raise ValueError('GDN commit and reader interval accounting')
+    for damaged in (transition_lines[:-1],
+                    [transition_lines[0].replace('kept=4', 'kept=2'), *transition_lines[1:]],
+                    [transition_lines[0].replace('reader_start=1030', 'reader_start=1031'), *transition_lines[1:]]):
+        try:
+            gdn_commit_transitions(damaged, 5, state_only=True)
+        except ValueError:
+            continue
+        raise ValueError('unjoined GDN commit timestamp accepted')
 
 
 def main():
