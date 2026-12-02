@@ -16754,6 +16754,40 @@ completed device segments in each sampled window and the existing 10%
 local and whole-decode timing gates. Use the result to locate GPU work,
 host waits and visible graph gaps within these windows.
 
+The [closed width-four graph comparison](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+records both matched processes under `dflash2_decode_width_4_graphs_v1`.
+Both produce 3,195 tokens with the same output, expert work and draft
+acceptance. Across the four matching positions, local time ratios range
+from 0.967 to 1.091. The whole-decode ratio is 1.00451. All 196 device
+start/end intervals qualify. Both owners close normally with unchanged
+model assets and no fresh Xe faults.
+
+| Width-four timing across the four sampled windows | Mean ms per window |
+| --- | ---: |
+| Sum of 49 GPU graph envelopes | 95.20 |
+| Elapsed time between those envelopes | 99.13 |
+| Combined span | 194.33 |
+| GDN post to QSA pre envelopes, included in the GPU sum | 51.00 |
+
+The GDN-to-QSA measurements include the previous layer's post work. The
+inter-graph intervals include CPU experts and may include resident GPU work.
+Use these intervals to choose what to shorten. Physical device bandwidth
+and arithmetic utilization remain unmeasured. In the separate request-wide
+code run, the top-level caller spends 79.53 ms of thread CPU time in the
+80.01 ms layer completion interval, averaged over its 1,024 windows.
+
+Revalidate the cooperative KV resolver on this JIT image as a decode-only
+candidate. It addresses KV resolution inside QSA pre and previously gave a
+5.889% paired code decode gain with matched work. The earlier prefill and
+TTFT preservation gate failed and remains recorded. The resolver source,
+header, eligibility predicate and invocation match those of the earlier
+model run byte for byte. Start with both short admission arms and require
+the same prompt path, scalar fallback and actual cooperative calls at
+widths two and four. Use the fixed copy-group cap of zero and retain the
+per-layer expert layout. Follow with a committed long comparison before
+adoption. Width-one and width-two graph attribution remains available for
+the separate prose workload.
+
 The observed and final-control prose requests each produce 8,618 tokens
 and accept 3,442 of 4,864 drafts. The first control produces 8,472 tokens
 and accepts 3,173 of 4,611. The observed prose run places 64.2% of its
