@@ -62,6 +62,15 @@ def routes(text, samples, arm):
     return checked
 
 
+def check_reference_workloads(evidence, root):
+    requests = {sample['workload']: [sample['request_sha256'], sample['read_tokens']]
+                for sample in evidence['samples'] if 'workload' in sample}
+    saved = bank.previous.read(root / 'record.json')['workload_reference']
+    require(saved['commit'] == build.EVIDENCE and requests == saved['requests'],
+            'the 96K code or prose body differs from the original JIT request')
+    return evidence
+
+
 def decision(processes):
     result = clocks.decision(processes)
     observed = processes[1]['routes']
@@ -105,13 +114,7 @@ def experiment():
         return values
 
     def read_complete_suite(root, workload_id):
-        evidence = previous_reader(root, workload_id)
-        requests = {sample['workload']: [sample['request_sha256'], sample['read_tokens']]
-                    for sample in evidence['samples'] if 'workload' in sample}
-        saved = bank.previous.read(ROOT / 'record.json')['workload_reference']
-        require(saved['commit'] == build.EVIDENCE and requests == saved['requests'],
-                'the 96K code or prose body differs from the original JIT request')
-        return evidence
+        return check_reference_workloads(previous_reader(root, workload_id), ROOT)
 
     ctx.pins = pins
     ctx.evidence_reader.read_complete_suite = read_complete_suite

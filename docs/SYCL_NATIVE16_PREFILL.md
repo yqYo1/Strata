@@ -16390,11 +16390,14 @@ submissions per window, with 4.785 ms of submit time and 7.226 ms of final
 compute wait for code, and 3.895 ms and 8.714 ms for prose. Investigate the
 final graph span and caller delays with the existing bounded T4 segment
 observer. The narrower graph widths need their own timing evidence.
-For the first narrow-width graph check, use the existing segment observer
-on one selected width in each paired process. `wall:5:1` selects width one
-for request five in the wall-only arm, and `5:1` selects it for the device
-arm. Width two uses `:2`. The legacy request syntax still selects width
-four. The [envelope reader](../bench/sycl/decode_segment_envelopes.py)
+The [narrow-width graph comparison](../bench/dflash2_decode_width_graphs.py)
+uses the second 96K request, varied prose, after the four warmups and the
+original code request. Require at least 12 observed windows of the selected
+width from the request-wide comparison on the same image. Use one independent
+wall/device pair per width, with opposite order across the two widths.
+`wall:6:1` selects width one in the wall-only arm, and `6:1` selects it for
+the device arm. Width two uses `:2`. The legacy request syntax selects
+width four. The [envelope reader](../bench/sycl/decode_segment_envelopes.py)
 requires completed samples at the same positions and verifies the actual
 width on both arms. The [width observer build](../bench/dflash2_decode_width_build.py)
 recovers the repaired JIT image used at `d1bc81cb5`. It pins reversible changes
@@ -16403,7 +16406,10 @@ for the independent request-wide observer. All other native inputs and the
 compiler recipe must match the measured JIT build. Wait for the serialized
 GPU comparison and retained-build review before creating this generation.
 Keep the build through both attribution brackets and retire it when they close.
-Validate the four-window bracket before using graph start/end data.
+Require matching work and positions, all 196 start/end readings and both
+local wall and sustained decode overhead within a factor of 1.10 before
+using the graph intervals for attribution. Keep a failed comparison as a
+diagnostic only. Four sampled windows do not establish workload-wide speed.
 
 For request-wide attribution, the opt-in DFlash2 decode timing footer
 groups the existing verifier interval by executed width. The interval uses
