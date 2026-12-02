@@ -904515,13 +904515,19 @@
     "lifetime_evidence_sha256": "6e2c6530760548b91f306ee90d3cdaf7d271eb3645bc767bf96832b67362bd8f",
     "observer_parent_build_sha256": "ec2f426ba461e764c548585a749dae6e554ecf352c9fac8b980b73f0b58b700a",
     "continuation_control_commit": "d1bc81cb5b941b671aca961ccbe6bd762a239935",
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Independent request-total and bounded graph observers on the measured DFlash2 JIT source.",
     "retention": "Retain through the matched request and graph brackets. Retire after attribution closes.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/CMakeCache.txt": "5fbabec047134fe013813342ce13c7d04607dfb8e8b1af59ac61f77e5f089015",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/build.ninja": "cb9f1d177b314017a687070a97fb76544987bd3be23bed0d45672e5dc498ca60",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/compile_commands.json": "9dde06b4b2a51ebd7abc83efc38187294c40e6acccd9ef507dd645de8b4ca038",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/CMakeFiles/rules.ninja": "24a87add37a1faefa41a97046969563d6c798dd993be4cb28845ca1e7ec4a9a2"
+    },
     "controller_sources": {
       "files": 544,
       "sha256": "04f120f9d4e1d805f898f74467aec25f55a993f08c435679ea979026944636dc"
