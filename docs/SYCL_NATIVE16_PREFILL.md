@@ -17286,6 +17286,16 @@ completion and restoration start. Both processes pass the postconditions
 with no fresh Xe fault. Use matched caller clocks to separate draft, verify
 and commit, with stock and blend comparisons evaluated separately.
 
+The [passive conditions bracket](../bench/dflash2_decode_conditions.py)
+uses the verified 96K code input on the dual-image executable with JIT
+prefill and stock expert placement. Compare three independent processes
+with the reader enabled only in the middle. Check both adjacent controls
+for matching route, output, reasoning, draft and expert work and at most
+a 1.05x timing difference in either direction. Sample CPU activity,
+GPU clocks and throttle flags, and host pressure every two seconds. Keep
+prefill and generation intervals separate. This qualifies the reader
+before any placement comparison uses it to screen operating conditions.
+
 On the two blend processes, crediting every verified row as an output
 at the measured duration gives 10.55–17.40 tok/s for code and
 10.28–13.19 tok/s for prose. Even at that yield, 70 tok/s permits only

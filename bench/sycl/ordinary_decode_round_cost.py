@@ -161,6 +161,10 @@ def inputs(ctx, row, plan):
         profiling = ctx.native_profile(row, plan)
         if profiling is not None:
             native['native_profile'] = profiling
+    if hasattr(ctx, 'resource_collection'):
+        collection = ctx.resource_collection(row, plan)
+        if collection is not None:
+            native['resource_collection'] = collection
     return {'config.json': ctx.configuration(row, plan), 'plan.json': native}
 
 
