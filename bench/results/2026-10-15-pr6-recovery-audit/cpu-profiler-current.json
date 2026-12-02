@@ -42019,9 +42019,83 @@
       "9f538f5fd47cdeac9ceb6d79925aaebaa0615b60107bed23e249b8d9eb9a7ac7",
       "ad878cf15cc511fc4c0b080e61006217c61cf7c2edb5880160c07cc44d5d9f86"
     ],
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "8ff95cac54d6c07348b7654fc2ba6c2f1e7b05ee",
-    "outcomes": [],
+    "outcomes": [
+      {
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 35,
+          "sha256": "dcbba06f4b62a036ac17ddee3fa23ca7d0c317162c535877f3177465738656df"
+        },
+        "native_exit_code": 0,
+        "coverage": {
+          "cases": 2,
+          "query_counts": [
+            1,
+            3
+          ],
+          "exact_prefix33_bits": true,
+          "exact_FP32_state": true,
+          "extended_boundary_checks": true
+        },
+        "validation": {
+          "pid": 2001319,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "capture_raw_ns": [
+          4562541134564578,
+          4562547275947304
+        ],
+        "trace": {
+          "modules": 4,
+          "calls_by_format": {
+            "native": 2,
+            "spirv": 2
+          },
+          "kernels": 8,
+          "unnamed": 0,
+          "host_calls": 12,
+          "formats": {
+            "_ZTSZZN6strata7kernels17prefill_aot_imageL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS9_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlRN4sycl3_V17handlerEE_clESP_EUlNSN_7nd_itemILi1EEEE_": [
+              "native"
+            ],
+            "_ZTSZZN6strata7kernels17prefill_aot_imageL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS9_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlvE_clEvEUlN4sycl3_V17nd_itemILi1EEEE_": [
+              "native"
+            ]
+          },
+          "other_prefix_formats": [],
+          "sha256": "e7d36bfa2b01f7e89bb596093bb702842966bf5ff18d63d97bfcb8f3ee4f9d57",
+          "bytes": 1861,
+          "selected_image": "aot",
+          "selected_launches": {
+            "_ZTSZZN6strata7kernels17prefill_aot_imageL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS9_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlRN4sycl3_V17handlerEE_clESP_EUlNSN_7nd_itemILi1EEEE_": 27,
+            "_ZTSZZN6strata7kernels17prefill_aot_imageL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS9_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlvE_clEvEUlN4sycl3_V17nd_itemILi1EEEE_": 27
+          },
+          "independent_prefix_kernels": 6
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "budgets": {
       "wall": 120,
       "cpu": 120,
@@ -42032,8 +42106,8 @@
     },
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "scope": "Bounded smoke on aot in the dual-image prefill fixture. Join successful UR launches with Level Zero module identities.",
     "launch": {
       "argv": [
