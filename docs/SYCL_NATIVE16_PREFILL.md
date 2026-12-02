@@ -14547,6 +14547,16 @@ It joins successful UR launches to their measured Level Zero module
 formats, including the separate JIT state checks. An available or created
 kernel alone does not satisfy the route check.
 
+The [same-image speed controller](../bench/dflash2_prefill_dual_aot_speed.py)
+requires the closed smoke and retained-page fixtures for each image on the
+exact build. It runs three counterbalanced pairs of fresh processes, each
+with the four standard warmups and two exact 253,919-token requests.
+Both arms verify the ordered-exp route and selected image in each completed
+prefill pass. The paired launch environment differs only by the image
+selector and private process paths. Apply the existing two-pass timing
+criteria to first prefill, client TTFT, launch-to-output and warmed timing.
+Advance to a separate sustained decode comparison after the speed screen.
+
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.
 The current primary build reaches the mode 10 fallback with 8,192-row

@@ -27,18 +27,24 @@ PLAN = dict(previous.PLAN, read=sweep.READ, requests_per_process=bracket.RUNS,
              'ratio <=1.005. These are advancement gates. Report sustained decode and adoption separately.')
 
 
-def baseline():
-    reference = speed.baseline(sweep)
-    native = bank.previous.read(build.ROOT / 'record.json')
-    require(build.legacy.retained.closed(native, 'built'), 'complete the exact repaired B570 AOT build')
-    build.context().check(native)
-    digest = bank.signature(build.legacy.builder.compact(native))
+def workload_reference(reference, native):
     trace = basis.validation.committed(bank.RESULT, (attribution.KEY,))
     require(bank.signature(trace) == native['projection']['attribution']['sha256']
             and trace['binary'] == native['base_binary'] == reference['binary']
             and trace['native_build_sha256'] == native['base_build_sha256'] == reference['native_build_sha256']
             and trace['request_hashes'] == {str(sweep.READ): list(sweep.WIRES[:bracket.RUNS])},
             'use the same repaired route, attribution and committed two-pass bodies')
+    return dict(module_bracket_sha256=bank.signature(trace), request_hashes=trace['request_hashes'],
+                frozen_prefill_work=trace['frozen_work'], frozen_warmup=trace['frozen_warmup']), trace
+
+
+def baseline():
+    reference = speed.baseline(sweep)
+    native = bank.previous.read(build.ROOT / 'record.json')
+    require(build.legacy.retained.closed(native, 'built'), 'complete the exact repaired B570 AOT build')
+    build.context().check(native)
+    digest = bank.signature(build.legacy.builder.compact(native))
+    workload, trace = workload_reference(reference, native)
 
     proofs = {}
     for case, key in (('smoke', checked.SMOKE), ('suffix', checked.SUFFIX)):
@@ -62,9 +68,7 @@ def baseline():
     arms = {'control': {key: reference[key] for key in keys},
             'aot': dict(binary=native['binaries']['strata'], native_source_commit=native['native_source_commit'],
                         native_build_sha256=digest)}
-    return dict(reference, arms=arms, fixture_sha256=proofs,
-                module_bracket_sha256=bank.signature(trace), request_hashes=trace['request_hashes'],
-                frozen_prefill_work=trace['frozen_work'], frozen_warmup=trace['frozen_warmup'])
+    return dict(reference, **workload, arms=arms, fixture_sha256=proofs)
 
 
 def environment(row, plan):
@@ -85,15 +89,19 @@ def decision(processes):
     return dict(result, subsequent_preserved=preserved, candidate_eligible=result['first_use_gain'] and preserved)
 
 
-def experiment():
+def experiment(variant=None):
+    variant = variant or sys.modules[__name__]
     ctx = basis.core.source.device.load_module('two_pass_qsa_aot_speed', previous.__file__)
-    ctx.KEY, ctx.ROOT, ctx.THIS, ctx.PLAN = KEY, ROOT, THIS, PLAN
+    ctx.KEY, ctx.ROOT, ctx.THIS, ctx.PLAN = variant.KEY, variant.ROOT, variant.THIS, variant.PLAN
     ctx.READ, ctx.RUNS, ctx.BUDGET = sweep.READ, bracket.RUNS, attribution.BUDGET
-    ctx.baseline, ctx.environment, ctx.benchmark_command, ctx.decision = baseline, environment, command, decision
+    ctx.baseline, ctx.environment, ctx.benchmark_command, ctx.decision = (
+        variant.baseline, variant.environment, command, decision)
+    ctx.PAIRED_ENV_SELECTOR = getattr(variant, 'PAIRED_ENV_SELECTOR', None)
     ctx.prefill_work = bracket.comparable_route
-    ctx.request_route = lambda text, plan: bracket.request_route(sweep, text, plan)
+    ctx.request_route = getattr(variant, 'request_route', lambda text, plan: bracket.request_route(sweep, text, plan))
     ctx.pins = sweep.sweep.adapters.pin_reader(ctx.pins,
-        (previous.THIS, build.THIS, checked.THIS, attribution.THIS, bracket.THIS, speed.THIS, sweep.THIS))
+        (previous.THIS, build.THIS, checked.THIS, attribution.THIS, bracket.THIS, speed.THIS, sweep.THIS, THIS,
+         *getattr(variant, 'EXTRA_SOURCES', ())))
     base_after = ctx.after_execution
 
     def inputs(row, plan):
@@ -103,7 +111,7 @@ def experiment():
 
     def observe_gate(outcome, request, stage, timestamp):
         if stage == 'begin':
-            row = bank.previous.read(ROOT / 'record.json')
+            row = bank.previous.read(ctx.ROOT / 'record.json')
             plan = row['plans'][outcome['index']]
             sweep.check_pending_wire(Path(plan['root']), request, sweep.WIRES[request])
             if request == 0:
@@ -120,17 +128,21 @@ def experiment():
     return ctx
 
 
-if __name__ == '__main__':
-    action, = sys.argv[1:]
+def main(action, variant=None):
     require(sys.executable == basis.reference.model.PYTHON and
             action in ('prepare', 'host', *map(str, range(len(previous.ORDER)))), 'use pinned Python and one planned stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         build.legacy.builder.guards.no_model_owners([])
-        ctx = experiment()
+        ctx = experiment(variant)
         if action == 'prepare':
             ctx.prepare()
         elif action == 'host':
             basis.comparison.host(ctx)
         else:
             ctx.run(int(action))
+
+
+if __name__ == '__main__':
+    action, = sys.argv[1:]
+    main(action)
