@@ -17161,6 +17161,17 @@ An eligible submit timestamp supplies an estimate of the queued portion.
 The measured route completes commit before the next draft. Any asynchronous
 overlap experiment needs a separate comparison.
 
+An extra FP32 GDN matrix snapshot across 36 layers requires 108 MiB
+at 48 value heads and 128 by 128 elements per head. Four snapshots
+require 432 MiB. The 96K wall control at `2b9eddfaf` reports 158.8 MiB
+free after capturing the width-three graph during decode, so four full
+snapshots exceed the available memory on that route. A compact layout
+storing one 16-head key, one 48-head update vector and one decay per
+value head for each of four rows would use 4.53 MiB across the layers.
+Before testing that layout, check that the verifier produces the same
+FP32 update, preserves it through commit, and saves more time than its
+new global-memory writes and reads cost.
+
 The [clean speed comparison](../bench/dflash2_decode_gdn_model_speed.py)
 uses the same image, the original 96K thinking-on requests, four ordinary
 warmups and three counterbalanced pairs. It keeps synchronous commit and
