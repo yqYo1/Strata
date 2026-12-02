@@ -16844,6 +16844,16 @@ the 512-work-item fused GDN verifier. Its prefill GDN column setting does
 not select a decode kernel. The envelope above includes both operations,
 so their separate costs remain open.
 
+The request-wide code sample emits 3,195 tokens in 198.962 s. Its 645
+width-four windows spend 137.465 s in the measured verifier interval.
+At the observed draft yield and fixed outside work, removing that interval
+entirely leaves 61.496 s and gives an optimistic 51.95 tok/s. The 70 tok/s
+budget is 45.643 s. Keep the other widths, draft work and work outside
+verification in the performance model. Each millisecond recovered in
+every width-four window saves 0.645 s per request under the same assumptions.
+See the [request-wide evidence](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+under `dflash2_decode_width_clocks_v1`.
+
 The [decode GDN fixture](../bench/sycl/gdn_columns.cpp) isolates a read-only
 width-four recurrence using the fork's own column schedule. The candidate
 uses 192 work-groups of 128 lanes, reduces work-group barriers per row and
@@ -16851,6 +16861,18 @@ adds a separate FP32 gated RMS dispatch on the same ordered queue. The
 prefill instantiations retain their existing state updates. Production
 decode continues to call the fused reference. The matching model call is
 an unsplit decode group with `tb=0` and `te=4`.
+
+Each 36-layer sweep reads 108 MiB of logical FP32 recurrence state from
+device allocations. The three FMAs and one multiply per state element
+and token account for 0.793 GFLOP before scalar reductions and
+normalization. The split epilogue adds 6.75 MiB of logical scratch reads
+and writes per sweep. At the published 380 GB/s, streaming the state once
+would take 0.298 ms for those bytes alone. The candidate trades smaller
+barrier groups for another dispatch and this scratch traffic. Divide
+each fixture batch interval by its 128 sweeps before comparing with the
+model cost. Physical traffic, actual FP32 throughput and the contribution
+of host submission inside the queue interval remain to be measured.
+[Intel Arc B570 specifications](https://www.intel.com/content/www/us/en/products/sku/241676/intel-arc-b570-graphics/specifications.html)
 
 Run the bounded `--decode-window4-smoke` before timing. It checks all four
 FP32 outputs bitwise, both input states and buffer guards, and rejection of
