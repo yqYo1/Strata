@@ -16817,6 +16817,16 @@ TG samples, and any variation in prose output. The original failed speed
 screen remains archived. Physical context, RESTORE and agent checks still
 need evidence for the candidate.
 
+The first long scalar process completes both workloads and closes without
+a new Xe fault. The V1 route reader rejects its clean log because the
+short admission reader requires a traced marker. The [failed V1
+receipt](https://github.com/yqYo1/Strata/commit/aec57ca43) preserves both
+samples. V2 validates long prefill with the existing route reader and checks
+finalized decode captures within each measured request, with scalar prompt
+captures in the four warmups. Offline replay of the V1 log checks all three
+intervals and rejects mismatched selectors or missing capture records. Start
+the counterbalanced comparison again on the same executable and inputs.
+
 Both closed campaigns have no remaining raw-output consumer. Later graph
 controllers read the compact width comparison from Git and both model routes
 retain their checked clocks and cases in the compact results. The original

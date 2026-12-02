@@ -1,6 +1,7 @@
 """Time the decode-only KV resolver on the repaired prefill JIT image."""
 
 from pathlib import Path
+import re
 import statistics
 import sys
 
@@ -10,15 +11,16 @@ import dflash2_decode_width_clocks as widths
 
 bank, primary, require, validation = kv.bank, kv.primary, kv.require, kv.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_kv_repaired_speed_v1'
+KEY = 'dflash2_decode_kv_repaired_speed_v2'
 ADMISSION = 'dflash2_decode_kv_repaired_admission_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 ORDER = ('scalar', 'cooperative', 'cooperative', 'scalar', 'scalar', 'cooperative')
 PLAN = dict(primary.PLAN, order=list(ORDER),
     scope='Three counterbalanced pairs on the repaired JIT width image. Use the closed 96K code and prose '
           'requests, four ordinary warmups and stock per-layer placement. Change only the decode KV selector.',
-    coverage='Reconcile finalized capture dispatch at prompt and decode widths one, two and four. '
-             'Preserve fresh prompt work and the actual long-prefill route. Keep per-step tracing and clocks off.',
+    coverage='Reconcile the four warmups and both actual long-prefill routes with the request footers. '
+             'Check scalar prompt captures in the warmup prelude and decode widths one, two and four '
+             'within each long request. Keep per-step tracing and clocks off.',
     acceptance='Require identical code generation work in every pair. Retain prose output and draft variation, '
                'and require answer-eligible sustained output for both workloads. Each needs at least two TG wins '
                'and a geometric mean rate gain, with median paired prompt time and TTFT ratios at most one. '
@@ -54,7 +56,28 @@ def environment(row, plan):
 
 def routes(text, samples, arm):
     report = widths.routes(text, samples, 'clean-before')
-    return dict(report, kv_captures=kv.repaired_short_routes(text, cooperative=arm == 'cooperative'))
+    headers = list(re.finditer(primary.footer.HEADER, text, re.M))
+    require(len(headers) == len(samples) == 4 + len(primary.WORKLOADS)
+            and all('workload' not in s for s in samples[:4]), 'require the four original warmups')
+
+    def captures(frame):
+        # One QSA layer per four layers on the fixed 48-layer verifier.
+        finalized = [dict(phase=phase, width=int(width), reference_calls=12)
+                     for phase, width in kv.FINALIZED_CAPTURE.findall(frame)]
+        return kv.kv_routes(frame, cooperative=arm == 'cooperative', captures=finalized)
+
+    warmup = captures(text[:headers[3].end()])
+    require(any(row['phase'] == 'prompt' for row in warmup), 'require scalar prompt capture in the warmups')
+    timed = {}
+    for i in range(4, len(samples)):
+        finalized = captures(text[headers[i - 1].end():headers[i].start()])
+        require(all(row['phase'] == 'decode' for row in finalized)
+                and {1, 2, 4} <= {row['width'] for row in finalized},
+                'the long request must capture the scalar fallback and both decode KV widths')
+        timed[samples[i]['workload']] = finalized
+    require(tuple(timed) == primary.WORKLOADS and kv.PREFIX not in text[headers[-1].end():],
+            'unexpected resolver capture scope')
+    return dict(report, kv_captures=dict(warmup=warmup, **timed))
 
 
 def decision(processes):
