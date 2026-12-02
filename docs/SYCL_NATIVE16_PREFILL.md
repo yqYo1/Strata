@@ -16410,8 +16410,15 @@ groups the existing verifier interval by executed width. The interval uses
 the same start and end as the total verifier clock and includes the local
 draft-acceptance bookkeeping. The [clock reader](../bench/dflash2_primary_decode_clocks.py)
 checks that the width bins sum to the actual window count, verifier rows,
-and printed verifier time before attributing the request's cost. This
-accounting and the four-window graph bracket answer separate questions.
+and printed verifier time before attributing the request's cost. The
+[width clock comparison](../bench/dflash2_decode_width_clocks.py) runs
+clean, clocks, clean on the exact 96K thinking-on inputs. Keep graph event
+sampling disabled in these requests. Use width shares only when native work
+matches and both decode-time ratios are within a factor of 1.10. Report how
+much of the 70 tok/s gap remains if all width-one and width-two verification
+time is removed while holding draft yield and other work fixed. This is a
+bound on the value of a narrow-width optimization. The four-window graph
+bracket separately locates work and waits inside a selected width.
 
 The largest publication-through-completion median saving in the
 `dflash2_decode_combine_stock_v1` component result is 0.036 ms per
