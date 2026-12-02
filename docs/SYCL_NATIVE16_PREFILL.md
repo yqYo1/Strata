@@ -14583,6 +14583,44 @@ Both arms verify the ordered-exp route and selected image in each completed
 prefill pass. The paired launch environment differs only by the image
 selector and private process paths. Apply the existing two-pass timing
 criteria to first prefill, client TTFT, launch-to-output and warmed timing.
+
+All three pairs close on the same executable with matching request bodies,
+expert work and draft counts. The AOT image saves 3.540, 4.359 and 9.541
+seconds on the first prompt and 0.191, 0.122 and 0.040 seconds on the second.
+All six native owners exit normally without a fresh Xe fault. The final
+JIT first prompt takes 270.902 seconds versus 264.936 and 265.069 seconds
+in the other processes. Median first PP is 957.94 tok/s for JIT and 971.52
+tok/s for AOT. Median second PP is 994.48 tok/s for JIT and 994.96 tok/s for
+AOT. The first prefill-time, first TTFT and launch-to-output geometric mean
+ratios are 0.978277, 0.978291 and 0.969870. The second prefill-time and TTFT
+ratios are 0.999539 and 0.999550, with every pair within the preservation
+limit. The speed screen advances both images to context and recovery. At
+this input length the highest observed PP is 995.06 tok/s. Serving adoption
+and sustained decode qualification remain open.
+
+Partition launch-to-first-output with the client monotonic clocks. From
+launch to the first long output, sum the interval to API health, the four
+warmup request intervals, the remaining gaps and the first long TTFT. These
+disjoint intervals reconstruct the controller's full clock. The table
+reports JIT time minus AOT time in seconds.
+
+| Pair | Launch to API health | Warmup requests | Gaps | First long TTFT | Total |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 8.898 | 0.946 | 0.052 | 3.540 | 13.436 |
+| 2 | 0.018 | 1.491 | 0.275 | 4.361 | 6.145 |
+| 3 | 5.977 | 0.870 | -0.006 | 9.544 | 16.386 |
+
+The API-health marker precedes all warmups. Keep startup variation and
+the measured long-request improvement separate when interpreting the
+aggregate. Use the committed whole-launch gate for the speed decision.
+
+Context and continuation use the closed speed record and exact build. The
+closed campaign has no remaining raw-capture consumer. Removed `0` through
+`5` and `host` under `dflash2-prefill-dual-aot-speed-v1` with the measurement
+lock held. The speed record and engine hashes match after removal.
+The 436 files accounted for 90,389,634 bytes with inventory SHA-256
+`0861feb564410fa01b207837b587b268baf9cfa7c886d48b87c477924d0c0d44`.
+
 After the speed screen passes, the [context controller](../bench/dflash2_prefill_dual_aot_context.py)
 runs the ordinary, physical 262,144-slot fill, parked RAM RESTORE and STOP
 cases under each selection. Check the exact state and work against the
