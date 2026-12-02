@@ -12902,11 +12902,11 @@ The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
 inputs and all 11 final executables. The models' supervised sessions are
 empty and their useful geometry and the original callback failure are
-committed. The following files are approved for retirement after the
-evidence and build inputs are reachable from the pushed primary branch.
+committed. Retired the following files after verifying that the evidence
+and build inputs are reachable from pushed primary `8a14a714d`.
 Inventories hash sorted path, size, content hash and file type records.
-The three sealed `record.json` receipts and both measured serving images
-are retained.
+All three sealed `record.json` files and both measured serving images
+match their hashes after retirement.
 
 | Directory | Selected paths | Entries | Regular bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |
