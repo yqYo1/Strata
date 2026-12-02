@@ -16954,6 +16954,28 @@ code throughput and different generation work. Select the candidate by
 routed rows and branch time in decode, and require a checked private
 host-layer view. Qualify changes to copy launch ordering separately.
 
+The fixed-work descriptor at `cd60b5041` preserves eight batches from the
+held-out DFlash2 capture. Applying the old routing-order 1/16 rule to these
+batches selects nine jobs, all with one routed row. Seven of the eight
+batches have a job covering two or three rows, including all four width-four
+batches. The two layer formats use 2,176,000 and 2,329,600 bytes per copy,
+or 0.336–0.370 ms at the earlier bulk H2D rates, before submission and
+contention. This descriptor identifies cases for a bounded placement replay
+and contains no per-expert critical-path clock.
+
+Start with one width-four miss in the native local decode path. Keep the
+prompt route and the inline verifier graph in both arms. Compare zero
+staged jobs with one staged job chosen by routed row count, retaining
+routing order for ties. With inline projection, the copy may overlap the
+CPU pool and the already submitted resident graph. The copied expert
+projection starts after CPU return, copy retirement and the resident
+graph. Charge its cost directly to layer completion. Observe the times
+from plan publication through CPU return, copy retirement, resident-graph
+completion and the joined layer output. Advance only where the same
+routed work gives a shorter joined interval repeatedly and the output meets
+the reference numerical contract. The earlier separate early PCIe graph
+requires its own finite-DMA qualification.
+
 Use the existing width observer image to sample width-four windows 9–12
 of native request 5. Run the original 96K code input and its four warmups
 in both processes with the original model, prefill route, input checksum,
