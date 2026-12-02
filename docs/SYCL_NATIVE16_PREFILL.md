@@ -14583,6 +14583,28 @@ Both arms verify the ordered-exp route and selected image in each completed
 prefill pass. The paired launch environment differs only by the image
 selector and private process paths. Apply the existing two-pass timing
 criteria to first prefill, client TTFT, launch-to-output and warmed timing.
+
+The first two pairs close on the same executable with matching request
+bodies, expert work and draft counts. The AOT image saves 3.540 and 4.359
+seconds on the first prompt and 0.191 and 0.122 seconds on the second.
+All four native owners exit normally without a fresh Xe fault. The final
+counterbalanced pair remains part of the original speed decision.
+
+Partition launch-to-first-output with the client monotonic clocks. From
+launch to the first long output, sum the interval to API health, the four
+warmup request intervals, the remaining gaps and the first long TTFT. These
+disjoint intervals reconstruct the controller's full clock. The table
+reports JIT time minus AOT time in seconds.
+
+| Pair | Launch to API health | Warmup requests | Gaps | First long TTFT | Total |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 8.898 | 0.946 | 0.052 | 3.540 | 13.436 |
+| 2 | 0.018 | 1.491 | 0.275 | 4.361 | 6.145 |
+
+The API-health marker precedes all warmups. Keep startup variation and
+the measured long-request improvement separate when interpreting the
+aggregate. Use the committed whole-launch gate for the speed decision.
+
 After the speed screen passes, the [context controller](../bench/dflash2_prefill_dual_aot_context.py)
 runs the ordinary, physical 262,144-slot fill, parked RAM RESTORE and STOP
 cases under each selection. Check the exact state and work against the
