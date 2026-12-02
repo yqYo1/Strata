@@ -14,10 +14,11 @@ import dflash2_v2_model as model
 from ab_engine import PROMPTS
 from check_dflash2_model import request_ids
 from engine_once import native_environment
+from run_q6_columns import validation_log
 
 
 bank, builder, validation, source, require = build.bank, build.builder, build.validation, build.source, build.require
-KEY = 'dflash2_decode_gdn_model_admission_v1'
+KEY = 'dflash2_decode_gdn_model_admission_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ORDER = ('fixture', '0', '1')
@@ -39,6 +40,8 @@ STATE = re.compile(r'^strata serve: STATE_HASH L=.*$', re.M)
 PLAN = dict(order=list(ORDER), prefill_image='control', requests=[[74, 24], [82, 32]],
             scope='One graph fixture and two independent native processes. Check actual submitted commits, '
                   'continued prefix extent, final active state and draft work on the same frozen requests.',
+            trace='Require one qualified pre-main null-platform rejection in the traced fixture. '
+                  'Require zero traced errors in the untraced native cases.',
             stop='Stop on invalid scope, graph routing, state parity, provider, validation or ownership. '
                  'This admission is separate from context/recovery and sustained timing.')
 
@@ -99,7 +102,8 @@ def inputs(revision):
     requests = fixed_requests(Path(ref['configuration']['tokenizer']))
     controls = source.pin(bank.P, (THIS, build.THIS, prior.THIS, fixtures.THIS, model.THIS,
                                    *model.SOURCES, 'bench/sycl/decode_profile_generation.py',
-                                   'tools/ab_engine.py', *bank.basis.POLICIES))['source_sha256']
+                                   'tools/ab_engine.py', 'tools/sycl/run_q6_columns.py',
+                                   *bank.basis.POLICIES))['source_sha256']
     require(bank.stage.hashed(dict(source.blobs(bank.P, revision, controls))) == controls,
             'admission controller or request input changed')
     cases, environments = {}, {}
@@ -223,10 +227,10 @@ def run(row, label, env, ref):
         require(model.owner_module.closed(entry) and entry['exit_code'] == 0, 'native process did not exit normally')
         text = stderr.read_text()
         warnings = path / 'validation.log'
-        outcome['validation'] = validation.preload_evidence(text, entry['pid'])
-        require(outcome['validation']['loader'] == ref['native_validation_probe']['loader']['path']
-                and (not warnings.exists() or warnings.stat().st_size == 0)
-                and not re.search(r'^strata mtp: .*loaded|UR_RESULT_ERROR_|ZE_RESULT_ERROR_|teardown uncertain', text, re.M),
+        outcome['validation'] = validation_log(
+            text, entry['pid'], ref['native_validation_probe']['loader']['path'], traced=label == 'fixture')
+        require((not warnings.exists() or warnings.stat().st_size == 0)
+                and not re.search(r'^strata mtp: .*loaded|teardown uncertain', text, re.M),
                 'unexpected validation, teardown or drafter')
         outcome['providers'] = bank.device.loaded_providers(text, dict(
             environment=env, native_validation_probe=ref['native_validation_probe'], runtime_manifest=ref['runtime_manifest']))

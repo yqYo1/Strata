@@ -17127,6 +17127,13 @@ active state, draft acceptance and output. The last commit may include rows
 beyond the emitted-token cap, which remain part of the state check.
 The controller pins the absolute expert ranking path and file digest from
 the measured launch.
+V1 closed after the fixture exited normally with eight completed launch clocks,
+graph retirement and recapture, and no fresh Xe fault. Its generic trace gate
+rejected the intentional pre-main null-platform query from the UR validation
+preload. V2 uses the existing trace reducer to require exactly that one checked
+rejection before main in the fixture and reject other diagnostic lines.
+The two model cases retain parameter validation and keep API tracing disabled.
+The original V1 outcome remains under `dflash2_decode_gdn_model_admission_v1`.
 The [clock comparison](../bench/dflash2_decode_gdn_model_clocks.py) measures
 commit through its first ordered state reader in a separate diagnostic
 bracket. For the 96K code request after the four original warmups,
