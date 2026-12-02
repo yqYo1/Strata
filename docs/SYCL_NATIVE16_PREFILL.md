@@ -17114,7 +17114,9 @@ the device arms enable the existing segment clocks and
 graph and the first verifier segment that reads its state. Both modes keep
 the measured effective `STRATA_COMMIT_SYNC=1`. The host reads both events
 after the existing verifier drain, including for synchronous commits.
-Bind four prior commits to their actual reader positions and accepted counts.
+Bind four prior commits by recording the submitted accepted row count and
+checking that the reader starts at that exact position. Discard the record
+when retiring the dense verifier state.
 Compare each arm with
 its wall-only control, with matched work and local and whole-request timing
 ratios within a factor of 1.10. Require the same accepted-prefix transitions
