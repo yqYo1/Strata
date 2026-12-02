@@ -12938,6 +12938,28 @@ selects the repaired JIT for this work. Keep the ordinary primary build as
 fallback. The AOT generation has been retired after exact source and recipe
 recovery.
 
+The split replay passes all three traced arms and all nine clean processes.
+Each 512-upload clean batch matches the stock oracle bitwise, guard and final
+packed slot checks, and actual fused and fallback counts. With queue setup
+and retirement charged, early release takes 0.970279 times the stock duration
+and 0.922476 times final-piece issue across the counterbalanced blocks.
+Early release saves 65.9–68.6 µs per upload versus stock and 179.8–187.1 µs
+versus final-piece issue. Use the stock comparison to budget the model gain.
+Applying that stock saving to all 10,751 optimistic extra predecessors gives
+0.709–0.737 s. Even adding the earlier 0.402–0.461 s scenario gives
+1.111–1.198 s against the 1.2365 s gap. The actual eligible predecessor
+distribution and exposed model savings remain to be measured.
+
+Advance to a bounded production candidate with a stock control and ordered
+publication. The request owner and its checked drain are constructed in
+`src/prefill/layer_major.inc` on the measured JIT revision. The staged source
+is either the owned slab or a borrowed immutable layer span. Carry any
+pending copy through that drain before resetting slots, releasing borrowed
+storage or restoring decode placement. Exercise STOP between submission and
+the next reader, and an injected post-submission failure, before measuring
+clean 253,919-token pairs. Keep queue lifetime, dispatch and performance
+evidence separate.
+
 The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
 inputs and all 11 final executables. The models' supervised sessions are

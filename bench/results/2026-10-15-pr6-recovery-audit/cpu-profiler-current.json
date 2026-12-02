@@ -39465,7 +39465,7 @@
     "plan": "Trace the same one-slot bank in demand, final-piece and earlier release. Both lookahead arms have the same copy-only queue and next-reader wait. After one dequantization, all arms execute 8192 fused rows and 211 fallback rows per expert in the same order with the same scratch. Only the overlap arms move the next H2D. Compare three independent, counterbalanced process blocks. Every clean arm needs a >=0.100 s batch, bitwise demand output, matching work and quiet validation. Report early versus demand and early versus final-piece separately, with all three repeats and queue setup and retirement charged. Report absolute savings per checked upload for the model opportunity budget. The split component advances only if every early interval wins both comparisons with and without those queue costs. Whole-model speed requires separate evidence.",
     "stock_evidence": "54d3ea1954e6e98addf4394b1cb72dce962189872fa440b204e3742a18eba60f",
     "census_evidence": "4f0568d52b265012e06e473fc469ec0e762e2557974212f8a9bed749546b44de",
-    "stage": "trace-passed",
+    "stage": "closed",
     "active": false,
     "ownership_closed": true,
     "binary": {
@@ -39547,6 +39547,315 @@
         "setup_s": 0.000218529,
         "retire_s": 2.672e-05,
         "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
+    "decision": {
+      "earlier_over": {
+        "stock": {
+          "batch_ratios": [
+            0.9694043558945329,
+            0.9703728567250137,
+            0.9707124490613508
+          ],
+          "including_queue_ratios": [
+            0.9695578360558467,
+            0.9704576320252102,
+            0.9708209405723397
+          ],
+          "batch_geomean": 0.970163062226955,
+          "including_queue_geomean": 0.9702786575945235,
+          "saved_us_per_upload": [
+            68.91582617187495,
+            66.81659375000004,
+            66.1699550781247
+          ],
+          "including_queue_saved_us_per_upload": [
+            68.57101953124979,
+            66.62629687500002,
+            65.92580468749946
+          ],
+          "faster_each_pair": true
+        },
+        "final-piece": {
+          "batch_ratios": [
+            0.9219434935894797,
+            0.9212460978299795,
+            0.9242091768997628
+          ],
+          "including_queue_ratios": [
+            0.9219421776589642,
+            0.9212576110259287,
+            0.9242298205024669
+          ],
+          "batch_geomean": 0.9224653893296373,
+          "including_queue_geomean": 0.9224756614228279,
+          "saved_us_per_upload": [
+            184.87114843749978,
+            187.08097070312513,
+            179.85177539062494
+          ],
+          "including_queue_saved_us_per_upload": [
+            184.90623437499931,
+            187.0701308593751,
+            179.82150390624977
+          ],
+          "faster_each_pair": true
+        }
+      },
+      "candidate_eligible": true
+    },
+    "clean_results": [
+      {
+        "label": "clean-8403-0",
+        "rows": 8403,
+        "arm": "stock",
+        "pieces": 2,
+        "final_piece_copies": 0,
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 1.153265572,
+        "setup_s": 1.5078e-05,
+        "retire_s": 1.11e-07,
+        "copy_group": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-8403-1",
+        "rows": 8403,
+        "arm": "final-piece",
+        "pieces": 2,
+        "final_piece_copies": 511,
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 1.212634697,
+        "setup_s": 0.000196038,
+        "retire_s": 1.3656e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-8403-2",
+        "rows": 8403,
+        "arm": "overlap",
+        "pieces": 2,
+        "final_piece_copies": 0,
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 1.117980669,
+        "setup_s": 0.000173516,
+        "retire_s": 1.8214e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-8403-3",
+        "rows": 8403,
+        "arm": "overlap",
+        "pieces": 2,
+        "final_piece_copies": 0,
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 1.120477539,
+        "setup_s": 9.5639e-05,
+        "retire_s": 1.7262e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-8403-4",
+        "rows": 8403,
+        "arm": "stock",
+        "pieces": 2,
+        "final_piece_copies": 0,
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 1.154687635,
+        "setup_s": 1.5358e-05,
+        "retire_s": 1.11e-07,
+        "copy_group": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-8403-5",
+        "rows": 8403,
+        "arm": "final-piece",
+        "pieces": 2,
+        "final_piece_copies": 511,
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 1.216262996,
+        "setup_s": 9.5128e-05,
+        "retire_s": 1.2223e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-8403-6",
+        "rows": 8403,
+        "arm": "final-piece",
+        "pieces": 2,
+        "final_piece_copies": 511,
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 1.214977028,
+        "setup_s": 0.000105729,
+        "retire_s": 2.0739e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-8403-7",
+        "rows": 8403,
+        "arm": "overlap",
+        "pieces": 2,
+        "final_piece_copies": 0,
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 1.122892919,
+        "setup_s": 0.000128572,
+        "retire_s": 1.3395e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "clean-8403-8",
+        "rows": 8403,
+        "arm": "stock",
+        "pieces": 2,
+        "final_piece_copies": 0,
+        "host_probe_accepted": true,
+        "copies": 512,
+        "bytes": 1009254400,
+        "fused_gu": 512,
+        "fused_down": 512,
+        "wall_s": 1.156771936,
+        "setup_s": 1.6922e-05,
+        "retire_s": 4e-08,
+        "copy_group": 0,
         "ownership_closed": true,
         "fresh_faults": [],
         "boot_unchanged": true,
