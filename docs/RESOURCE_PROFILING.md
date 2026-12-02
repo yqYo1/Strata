@@ -229,6 +229,14 @@ decode-only implementation. The transfer-adding trial has separate inputs.
 Provider execution counts, VRAM traffic and elapsed-time savings require
 runtime observation.
 
+The first ordered pair closes at `040cdb72c` with zero copy and separate
+replay activity. Code matches prefill geometry, output, draft accounting
+and expert work. Prose changes generated work and fails the same-work
+gate for that pair. A single out-of-band `smaps_rollup` read overlapped
+the first separate prose request; its timing effect is unmeasured.
+Continue the original reversed pair and keep the resource observation
+outside the remaining timed requests.
+
 A decode-only omission needs the effective request-level PCIe share.
 The server accepts a `pcie_frac` override and assigns it to the expert
 dispatcher after parsing each request. Include the selected copy policy
