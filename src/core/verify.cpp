@@ -12,7 +12,6 @@
 #include "strata/sycl/decode_service_profile.hpp"
 #include "strata/core/expert_cache.hpp"
 #include "strata/kernels/dflash2.hpp"
-#include "strata/kernels/fused_gdn.hpp"
 #include "strata/kernels/kv_stream.hpp"
 #include "strata/kernels/kv_stream_copy_groups.hpp"
 #include "../kernels/sycl/q6_dpas_component.hpp"
@@ -357,7 +356,6 @@ bool Verifier::retire_prefill_dense(std::string& err) {
     if(cudaStreamSynchronize(cs_)!=cudaSuccess) cleanup_fail_stop("verify dense compute drain");
     if(cudaStreamSynchronize(copy_)!=cudaSuccess) cleanup_fail_stop("verify dense copy/callback drain");
     dense_retired_=true;head_recapture_checked_=true;
-    commit_clock_kept_ = 0;
     auto destroy=[](cudaGraphExec_t& e) { if(e) {
         if(cudaGraphExecDestroy(e)!=cudaSuccess) cleanup_fail_stop("verify dense graph retirement");
         e=nullptr;
@@ -366,7 +364,7 @@ bool Verifier::retire_prefill_dense(std::string& err) {
     window_graphs_.clear(destroy);
     pcie_launched_=false;pcie_copy_recorded_=false;pcie_status_=cudaSuccess;
     work_launched_=false; work_status_=cudaSuccess; reached_.store(0);
-    // wait_commit completed. The commit graphs do not borrow the packed dense bank.
+    // wait_commit completed. commit_exec_ contains state copies only.
     return true;
 #endif
 }
@@ -380,13 +378,12 @@ bool Verifier::retire_prefill_canonical_commit(std::string& err) {
     using strata::sycl_backend::cleanup_fail_stop;
     const OnDevice on_device(device_);
     if(cudaStreamSynchronize(cs_)!=cudaSuccess) cleanup_fail_stop("canonical commit owner drain");
-    for (auto* exec : {&commit_exec_, &decode_commit_exec_}) {
-        if (!*exec) continue;
-        if (cudaGraphExecDestroy(*exec) != cudaSuccess) cleanup_fail_stop("canonical norm-bearing commit graph retirement");
-        *exec = nullptr;
+    if(commit_exec_) {
+        if(cudaGraphExecDestroy(commit_exec_)!=cudaSuccess) cleanup_fail_stop("canonical norm-bearing commit graph retirement");
+        commit_exec_=nullptr;
     }
-    // The session keeps its snapshots, commit event and state storage.
-    // capture_commit rebuilds each graph against restored canonical weights.
+    // State snapshots, commit event, KV/GDN/QSA/PLE storage stay alive. Normal
+    // capture_commit rebuilds this graph against restored canonical norm refs.
     return true;
 #endif
 }
@@ -444,7 +441,8 @@ bool Verifier::retire_prefill_head(const NativeHead& head,std::string& err) {
     window_graphs_.clear(destroy);
     pcie_launched_=false;pcie_copy_recorded_=false;pcie_status_=cudaSuccess;
     work_launched_=false;work_status_=cudaSuccess;reached_.store(0);
-    // The drained commit graphs have no output-head operands.
+    // commit_exec_ contains only state commit operations, no output head. Its
+    // event has completed; keeping it avoids destroying session-owned storage.
     return true;
 #endif
 }
@@ -516,7 +514,6 @@ Verifier::~Verifier() {
         if(pcie_copy_ready_)checked(cudaEventDestroy(pcie_copy_ready_));
         if(pcie_done_)checked(cudaEventDestroy(pcie_done_));
         if(commit_exec_)checked(cudaGraphExecDestroy(commit_exec_));
-        if(decode_commit_exec_)checked(cudaGraphExecDestroy(decode_commit_exec_));
         if(layer_done_)checked(cudaEventDestroy(layer_done_));
         if(work_done_)checked(cudaEventDestroy(work_done_));
         if(commit_done_)checked(cudaEventDestroy(commit_done_));
@@ -606,21 +603,6 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
     ss_ = &ss;
     hits_ = hits;
 #ifdef STRATA_ENABLE_SYCL
-    if (const char* value = std::getenv("STRATA_SYCL_DECODE_GDN_STATE_COMMIT")) {
-        if (std::strcmp(value, "0") != 0 && std::strcmp(value, "1") != 0) {
-            err = "verify: STRATA_SYCL_DECODE_GDN_STATE_COMMIT must be 0 or 1";
-            return false;
-        }
-        if (value[0] == '1') {
-            if (tap_req_.empty() || next_ || lb_ != 0 || (le_ >= 0 && le_ != g.n_layers) ||
-                max_t != 4 || g.n_layers != 48 || g.ssm_k_heads != 16 || g.ssm_v_heads != 48 ||
-                g.ssm_state_size != 128 || g.ssm_conv_channels != (2 * 16 + 48) * 128) {
-                err = "verify: state-only GDN commit requires the full spec4 DFlash2 target geometry";
-                return false;
-            }
-            decode_gdn_state_commit_ = true;
-        }
-    }
     const char* kv_coalesced = std::getenv("STRATA_SYCL_DECODE_KV_COALESCED");
     if (kv_coalesced && std::strcmp(kv_coalesced, "0") != 0 && std::strcmp(kv_coalesced, "1") != 0) {
         err = "verify: STRATA_SYCL_DECODE_KV_COALESCED must be 0 or 1"; return false;
@@ -1937,14 +1919,8 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
 }
 
 
-bool Verifier::capture_commit(std::string& err, bool state_only) {
-#ifdef STRATA_ENABLE_SYCL
-    cudaGraphExec_t& exec = state_only ? decode_commit_exec_ : commit_exec_;
-#else
-    (void) state_only;
-    cudaGraphExec_t& exec = commit_exec_;
-#endif
-    if (exec != nullptr) return true;
+bool Verifier::capture_commit(std::string& err) {
+    if (commit_exec_ != nullptr) return true;
     using namespace strata::kernels;
     const ModelGeometry& g = *g_;
     SessionState& ss = *ss_;
@@ -1972,18 +1948,9 @@ bool Verifier::capture_commit(std::string& err, bool state_only) {
                 float* conv = state + (uint64_t) g.ssm_state_size * g.ssm_v_heads * g.ssm_state_size;
                 const float* qkv = qkv_L_ + (size_t) gdn_index * MT * C;
                 gdn_conv_commit(conv, qkv, (int) C, commit_, cs_);
-                const float* h = h_L_ + (size_t) gdn_index * MT * C;
-                const float* gate = gate_L_ + (size_t) gdn_index * MT * HV;
-                const float* beta = beta_L_ + (size_t) gdn_index * MT * HV;
-#ifdef STRATA_ENABLE_SYCL
-                if (state_only) {
-                    gdn_decode_commit_state(state, h, gate, beta, (int) MT, commit_, cs_);
-                } else
-#endif
-                {
-                    gdn_step_norm_multi(state, h, (int) C, gate, beta, z_, (const float*) wnm->data, EPS, y_dummy_,
+                gdn_step_norm_multi(state, h_L_ + (size_t) gdn_index * MT * C, (int) C, gate_L_ + (size_t) gdn_index * MT * HV,
+                                    beta_L_ + (size_t) gdn_index * MT * HV, z_, (const float*) wnm->data, EPS, y_dummy_,
                                     (int) g.ssm_k_heads, (int) HV, (int) MT, commit_, cs_);
-                }
                 ++gdn_index;
             } else {
                 const QsaState& st = ss.qsa_states[qsa_index];
@@ -2009,24 +1976,12 @@ bool Verifier::capture_commit(std::string& err, bool state_only) {
         if (graph) cudaGraphDestroy(graph);
         return false;
     }
-    cudaError_t status = ce;
-    if (ce == cudaSuccess) {
-#ifdef STRATA_ENABLE_SYCL
-        if (segment_clocks::observe_gdn_commit())
-            status = strata::sycl_backend::compat::graph_instantiate_profiled(&exec, graph);
-        else
-#endif
-            status = cudaGraphInstantiate(&exec, graph, 0);
-    }
-    if (status != cudaSuccess) {
+    if (ce != cudaSuccess || cudaGraphInstantiate(&commit_exec_, graph, 0) != cudaSuccess) {
         if (graph) cudaGraphDestroy(graph);
-        err = std::string("verify: commit capture: ") + cudaGetErrorString(status);
+        err = std::string("verify: commit capture: ") + cudaGetErrorString(ce);
         return false;
     }
     cudaGraphDestroy(graph);
-#ifdef STRATA_ENABLE_SYCL
-    if (state_only) std::fprintf(stderr, "strata verify: captured decode GDN state-only commit\n");
-#endif
     return true;
 }
 
@@ -2044,8 +1999,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     if (released_.load()) { err = "verify: an earlier window failed or was released; restart the engine"; return false; }
     const ModelGeometry& g = *g_;
     SessionState& ss = *ss_;
-    const int64_t context_end = ss.qsa_states[ss.qsa_primary()].max_cells;
-    if (pos0 + T > context_end) { err = "verify: the window runs past the context"; return false; }
+    if (pos0 + T > ss.qsa_states[ss.qsa_primary()].max_cells) { err = "verify: the window runs past the context"; return false; }
     // Publish the participating chain before capture. Later stages are preparing,
     // not rescue targets until their own flags have been staged and work can spin.
     for (Verifier* v = this; v; v = v->next_) {
@@ -2072,23 +2026,13 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const bool sample_window = segment_request && !decode_t4 &&
         decode_clock_geometry(input, T, split_, lb_, le_, g.n_layers) && segment_request->sample_next_window();
     const bool sample_segments = sample_window && segment_clocks::configuration().device;
-    const auto predecessor = last_pos0_;
-    const bool predecessor_state_only = last_gdn_state_commit_;
-    const int kept = commit_clock_kept_;
-    const bool sample_commit = sample_segments && segment_clocks::observe_gdn_commit() &&
-        last_input_ == VerifyInput::decode && kept > 0 && pos0 - predecessor == kept &&
-        !is_qsa_layer(g, lb_);
-    commit_clock_kept_ = 0;
     const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
-    // The physical-context diagnostic reaches the final slot through this
-    // verifier even when the request has no output tokens.
-    const bool state_only = use_decode_gdn_state_commit(input, pos0 + T == context_end);
     if (!service::measure(service::capture_setup, [&] {
-            return capture(T, err, input) && capture_commit(err, state_only);
+            return capture(T, err, input) && capture_commit(err);
         })) return false;
     service::Part stage_service(service::staging);
 #else
-    if (!capture(T, err, input) || !capture_commit(err, false)) return false;
+    if (!capture(T, err, input) || !capture_commit(err)) return false;
 #endif
     VDBG("captured; staging\n");
     const Clock::time_point t0 = Clock::now();
@@ -2123,7 +2067,6 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     last_t_ = T;
 #ifdef STRATA_ENABLE_SYCL
     last_input_ = input; // Fixed until all callbacks and this window have drained.
-    last_gdn_state_commit_ = state_only;
 #endif
     last_pos0_ = pos0;
     for (int t = 0; t < T; ++t) last_tokens_[t] = tokens[t];
@@ -2389,9 +2332,6 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #endif
     if (copy_status != cudaSuccess) { err = std::string("verify: copies: ") + cudaGetErrorString(copy_status); return false; }
 #ifdef STRATA_ENABLE_SYCL
-    if (sample_commit)
-        segment_request->emit_gdn_commit(predecessor, kept, pos0, commit_done_,
-                                         predecessor_state_only);
     if (sample_segments) segment_request->emit(pos0, g.qsa_interval);
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     if (decode_t4 && decode_t4_audit_) {
@@ -2775,10 +2715,8 @@ bool Verifier::commit(int n_keep, std::string& err) {
     for (int t = 0; t < max_t_; ++t) h_commit_[2 + t] = t < n_keep ? (int32_t) (last_pos0_ + t) : -1;
     std::atomic_thread_fence(std::memory_order_seq_cst);
 #ifdef STRATA_ENABLE_SYCL
-    const bool state_only = last_gdn_state_commit_;
-    const auto exec = state_only ? decode_commit_exec_ : commit_exec_;
     const cudaError_t le = strata::sycl_backend::compat::graph_launch_with_completion(
-        exec, cs_, commit_done_);
+        commit_exec_, cs_, commit_done_);
 #else
     const cudaError_t le = cudaGraphLaunch(commit_exec_, cs_);
 #endif
@@ -2801,17 +2739,6 @@ bool Verifier::commit(int n_keep, std::string& err) {
             ss_->ple_prev[0] = ss_->ple_prev[1];
             ss_->ple_prev[1] = last_tokens_[t];
         }
-#ifdef STRATA_ENABLE_SYCL
-    commit_clock_kept_ = n_keep;
-    static const bool audit_commit = [] {
-        const char* value = std::getenv("STRATA_SYCL_DECODE_GDN_COMMIT_AUDIT");
-        return value && std::strcmp(value, "1") == 0;
-    }();
-    if (audit_commit)
-        std::fprintf(stderr, "strata verify: GDN commit phase=%s update=%s pos=%lld width=%d keep=%d\n",
-                     last_input_ == VerifyInput::prompt ? "prompt" : "decode",
-                     state_only ? "state-only" : "reference", (long long) last_pos0_, last_t_, n_keep);
-#endif
     ms_commit += ms_since(t0);
     return next_ == nullptr || next_->commit(n_keep, err);
 }

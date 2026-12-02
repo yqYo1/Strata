@@ -16930,52 +16930,6 @@ payload before passing its activations and expert IDs to the CPU pool.
 Measure the preceding GPU segment and host publication separately before
 selecting a scheduling or kernel change for width four.
 
-For a decode-only comparison of expert transfers, use the fused CPU pool
-time at the actual number of routed rows and distinct packed bytes. A sum
-of individual expert timings can overestimate a parallel pool call and
-favor extra copies. HeteroMoE balances the CPU branch against GPU work and
-PCIe transfers at much larger batch sizes. Use its cost model as a design
-reference and calibrate the inputs on the captured width-one to width-four
-routes here. [HeteroMoE preprint](https://arxiv.org/abs/2611.40668v1)
-
-The matched code run averages 23.07 CPU jobs per layer from 1,133,707 jobs,
-1,024 windows and 48 layers. Dividing the total pool wall time by the job
-count gives 76.9 µs per job across the parallel pool. One 2 MiB transfer
-takes 0.323–0.333 ms at the separate bulk H2D rate of 6.292–6.485 GB/s.
-Compare zero and one extra staged expert on captured layers where the CPU
-branch is late. Measure the change in fused pool completion, transfer
-overlap, GPU execution and scheduling together. Require work and output
-parity and a lower completion interval before a live placement trial.
-Reuse the [native expert resolver](../src/core/expert_source.cpp) and the
-verifier's bounded DMA staging and checked copy retirement. The existing
-PCIe fraction selects the last misses in routing order after rounding down
-the count. The closed 33K MTP comparison with a fixed 1/16 share had lower
-code throughput and different generation work. Select the candidate by
-routed rows and branch time in decode, and require a checked private
-host-layer view. Qualify changes to copy launch ordering separately.
-
-The fixed-work descriptor at `cd60b5041` preserves eight batches from the
-held-out DFlash2 capture. Applying the old routing-order 1/16 rule to these
-batches selects nine jobs, all with one routed row. Seven of the eight
-batches have a job covering two or three rows, including all four width-four
-batches. The two layer formats use 2,176,000 and 2,329,600 bytes per copy,
-or 0.336–0.370 ms at the earlier bulk H2D rates, before submission and
-contention. This descriptor identifies cases for a bounded placement replay
-and contains no per-expert critical-path clock.
-
-Start with one width-four miss in the native local decode path. Keep the
-prompt route and the inline verifier graph in both arms. Compare zero
-staged jobs with one staged job chosen by routed row count, retaining
-routing order for ties. With inline projection, the copy may overlap the
-CPU pool and the already submitted resident graph. The copied expert
-projection starts after CPU return, copy retirement and the resident
-graph. Charge its cost directly to layer completion. Observe the times
-from plan publication through CPU return, copy retirement, resident-graph
-completion and the joined layer output. Advance only where the same
-routed work gives a shorter joined interval repeatedly and the output meets
-the reference numerical contract. The earlier separate early PCIe graph
-requires its own finite-DMA qualification.
-
 Use the existing width observer image to sample width-four windows 9–12
 of native request 5. Run the original 96K code input and its four warmups
 in both processes with the original model, prefill route, input checksum,
@@ -17137,120 +17091,26 @@ first real reader and measure overlap with drafting before comparing clean
 generation rates. The 0.83–0.90 ms fixture savings do not determine how much
 time is exposed in a model request.
 
-The production-path candidate uses `STRATA_SYCL_DECODE_GDN_STATE_COMMIT=1`
-at startup for the unsplit single-card DFlash2 spec4 route. Its decode graph
-uses the component's state-only GDN update. Prompt commits and verifier
-windows that reach the final physical slot use the reference graph. Both
-graphs use the existing ordered stream, commit event and staged
-prefix length. The canonical-weight lease drains and retires both before
-releasing their norm operands. The output-head lease drains both and retains
-their session operands. The coherent rebuild verifies 13 executables and 142
-fresh objects against the recorded inputs.
+The [closed GDN model comparison](https://github.com/yqYo1/Strata/commit/8d5035436eae57cf5b7785f86e6deaf1bc90d3a9)
+runs six independent processes with the same JIT prefill, synchronous commit,
+and thinking-enabled 96K code and prose bodies. Each pair matches input,
+output, reasoning, expert work and drafts. All processes exit normally,
+verify the model assets and record no fresh Xe fault.
 
-The [build controller](../bench/dflash2_decode_gdn_model_build.py) recovers
-the 1,328 measured dual-image sources from the original repaired JIT and
-AOT source projections. It verifies the compiler recipe against the
-committed dual-image build result and checks the retained executable hash.
-Source recovery uses the sealed receipts of the older builds.
-It projects the
-verifier, clock reader interface and fixture changes, plus the two
-state-update entrypoint definitions from the measured component. It verifies the unchanged
-normalized compile database and requires fresh compiler dependencies for
-every linked translation unit that sees the verifier header. The build
-waits for the current dual-image continuation to close. Review the comparison
-builds against their remaining consumers before starting the next generation.
+| Workload | Reference decode tok/s | State-only decode tok/s | Paired geometric-mean TG change |
+| --- | --- | --- | ---: |
+| 96,204-input code | 15.875 / 15.726 / 15.988 | 15.893 / 15.487 / 15.996 | −0.455% |
+| 96,274-input prose | 11.210 / 11.041 / 11.333 | 11.322 / 10.886 / 11.294 | −0.252% |
 
-The [admission controller](../bench/dflash2_decode_gdn_model_admission.py)
-runs the existing verifier retirement fixture with the candidate build.
-It replays prompt and decode in turn, retires both graphs under the
-canonical lease and repeats with new graph handles. Read the completion
-clock after each synchronous commit before any further wait or copy.
-Two independent native processes then send the same 74- and 82-token
-requests with thinking enabled,
-parameter validation active and the JIT prefill image fixed. The diagnostic
-log records submitted graph, phase, width and accepted prefix after
-successful launch. Both processes must reproduce the committed position,
-active state, draft acceptance and output. The last commit may include rows
-beyond the emitted-token cap, which remain part of the state check.
-The controller pins the absolute expert ranking path and file digest from
-the measured launch.
-V1 closed after the fixture exited normally with eight completed launch clocks,
-graph retirement and recapture, and no fresh Xe fault. Its generic trace gate
-rejected the intentional pre-main null-platform query from the UR validation
-preload. V2 uses the existing trace reducer to require exactly that one checked
-rejection before main in the fixture and reject other diagnostic lines.
-The two model cases retain parameter validation and keep API tracing disabled.
-The original V1 outcome remains under `dflash2_decode_gdn_model_admission_v1`.
-V2 passes all eight fixture launch clocks and the graph retirement and recapture
-check. Both native arms match final active state, output, accepted-prefix
-positions and all submitted commit extents. Each request exercises seven
-width-four decode windows. The 74-token and 82-token requests accept 19 of 21
-and 23 of 23 drafts respectively. All owners close normally with no fresh Xe
-fault. Use this receipt to admit the model clock comparison.
-The [clock comparison](../bench/dflash2_decode_gdn_model_clocks.py) measures
-commit through its first ordered state reader in a separate diagnostic
-bracket. For the 96K code request after the four original warmups,
-the device arms enable the existing segment clocks and
-`STRATA_SYCL_DECODE_GDN_COMMIT_CLOCKS=1`. Profile the already ordered commit
-graph and the first verifier segment that reads its state. Both modes keep
-the measured effective `STRATA_COMMIT_SYNC=1`. The host reads both events
-after the existing verifier drain, including for synchronous commits.
-Bind four prior commits by recording the submitted accepted row count and
-checking that the reader starts at that exact position. Discard the record
-when retiring the dense verifier state.
-Compare each arm with
-its wall-only control, with matched work and local and whole-request timing
-ratios within a factor of 1.10. Require the same accepted-prefix transitions
-for cross-mode attribution. Keep the
-commit interval, the following gap, and the reader segment separate.
-An eligible submit timestamp supplies an estimate of the queued portion.
-The measured route completes commit before the next draft. Any asynchronous
-overlap experiment needs a separate comparison.
-
-All four diagnostic processes close normally with matching output, reasoning,
-expert work and 2,173 of 2,248 accepted drafts across 3,195 output tokens.
-No fresh Xe fault occurs. The state-only device samples shorten the update
-by 0.775–0.820 ms at the same four accepted-prefix transitions. The interval
-through the next reader ends earlier at two positions and later at two.
-The reference pair's whole-request timing ratio is 0.752. Both pairs exceed
-the local observer tolerance, so the decision rejects cross-mode attribution.
-The source-only Luna investigation runs during part of the final wall arm
-with a quota of 5% of one logical CPU. Keep its activity separate from the
-clean speed campaign. The result is under
-`dflash2_decode_gdn_model_clocks_v1` in the
-[compact result](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json).
-
-Retired `dflash2-decode-gdn-model-clocks-v1/{0,1,2,3,host}` after the
-closed result at `8d99597c1`. The clean speed plan uses the native build
-and short admission, and the Luna task uses its own pinned source and
-summary. The five paths held 292 files and 60,398,879 bytes. The inventory
-hash over sorted relative paths, sizes and SHA-256 values is
-`80add2ef9fce40d23563fb1cc516ffdf2890babee472ee696c74d0307da0c049`.
-The retained `record.json` has SHA-256
-`908c35e27ba85cee5e68e389b785cc826d9ac6d7c5717e26843d2b5a0e11f394`.
-
-An extra FP32 GDN matrix snapshot across 36 layers requires 108 MiB
-at 48 value heads and 128 by 128 elements per head. Four snapshots
-require 432 MiB. The 96K wall control at `2b9eddfaf` reports 158.8 MiB
-free after capturing the width-three graph during decode, so four full
-snapshots exceed the available memory on that route. A compact layout
-can use the normalized keys and gate values already retained in
-`h_L_` and `gate_L_` through commit. Storing just the 48-head FP32
-update vector for each of four rows adds 3.375 MiB across the layers.
-Writing every row and reading it once at full acceptance adds 6.75 MiB
-of logical traffic per window. Verify original row order and FP32
-rounding, prove the stored prefix belongs to the current window, and
-charge that traffic when comparing against recomputing the update.
-
-The [clean speed comparison](../bench/dflash2_decode_gdn_model_speed.py)
-uses the same image, the original 96K thinking-on requests, four ordinary
-warmups and three counterbalanced pairs. It keeps synchronous commit and
-changes only the decode commit selector. For each workload, require comparable work, at least two
-TG wins and a geometric mean speed ratio above one. Use median paired
-prefill-time and TTFT ratios at most one for phase preservation. Keep
-individual timings and observed draft classes. Agent, weak-draft
-coverage and final-slot, RESTORE and STOP checks remain part of route
-qualification.
+The table follows pairing order. Prefill time and TTFT preservation also
+fail on both workloads. Keep the reference commit graph. The state-only
+component remains numerically qualified within its own fixture. The full
+original commit preserves phase admission, the ineligible diagnostic clocks,
+the six-process speed receipts and all native/controller sources. The
+active result retains the decision and individual long-request timings.
+Recover the measured inputs for build retirement after the original result
+is reachable from pushed feature/sycl. Weak-draft and agent-session
+qualification remain separate.
 
 The GDN and KV comparisons have no remaining raw-output consumer. Future
 model work reads their committed timings, work checks and eligibility

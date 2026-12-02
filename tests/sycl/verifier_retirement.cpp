@@ -202,47 +202,6 @@ struct VerifierRetirementTestAccess {
                     throw std::runtime_error("phase graph owner survived retirement");
             }
     }
-    static void prepare_commit_phases(Verifier& v) {
-        if (cudaMallocHost(reinterpret_cast<void**>(&v.h_commit_), (2 + v.max_t_) * sizeof(int32_t)) != cudaSuccess ||
-            cudaEventCreateWithFlags(&v.commit_done_, cudaEventDisableTiming) != cudaSuccess)
-            throw std::runtime_error("commit phase test owner admission");
-        v.decode_gdn_state_commit_ = true;
-    }
-    static void record_commit_phases(Verifier& v, uint8_t reference, uint8_t decode) {
-        auto* result = v.staging_;
-        const auto record = [&](cudaGraphExec_t& exec, uint8_t tag) {
-            cudaGraph_t graph = nullptr;
-            if (cudaStreamBeginCapture(v.cs_, cudaStreamCaptureModeThreadLocal) != cudaSuccess)
-                throw std::runtime_error("commit phase test begin capture");
-            v.cs_->single_task([=] { *result = tag; });
-            if (cudaStreamEndCapture(v.cs_, &graph) != cudaSuccess ||
-                sycl_backend::compat::graph_instantiate_profiled(&exec, graph) != cudaSuccess ||
-                cudaGraphDestroy(graph) != cudaSuccess)
-                throw std::runtime_error("commit phase test graph finalization");
-        };
-        record(v.commit_exec_, reference);
-        record(v.decode_commit_exec_, decode);
-    }
-    static void select_commit_phase(Verifier& v, VerifyInput input, bool reaches_context_end) {
-        v.last_input_ = input;
-        v.last_gdn_state_commit_ = v.use_decode_gdn_state_commit(input, reaches_context_end);
-    }
-    static sycl_backend::compat::GraphEnvelopeTimestamps commit_clock(Verifier& v, int kept) {
-        sycl_backend::compat::GraphEnvelopeTimestamps clock{};
-        if (v.commit_clock_kept_ != kept ||
-            sycl_backend::compat::graph_completion_timestamps(v.commit_done_, &clock) != cudaSuccess)
-            throw std::runtime_error("synchronous commit completion clock unavailable");
-        return clock;
-    }
-    static void retire_commit_phases(Verifier& v) {
-        // Model the existing exclusive dense lease without loading model weights.
-        v.dense_retired_ = true;
-        std::string error;
-        const bool retired = v.retire_prefill_canonical_commit(error);
-        v.dense_retired_ = false;
-        if (!retired || v.commit_exec_ || v.decode_commit_exec_)
-            throw std::runtime_error("commit phase graph survived retirement: " + error);
-    }
     static void poison(Verifier& v) {
         // The existing runtime fixture uses this host-only failure mechanism.
         // No invalid device address, stalled kernel or device fault is induced.
@@ -534,35 +493,6 @@ void phase_cache_case() {
     std::puts("phase_cache_fixture_status=PASS windows=16 captures=12 phase_roundtrip=2 retire_recapture=1 guards=PASS");
 }
 
-void commit_phase_case() {
-    using Input = strata::core::VerifyInput;
-    V verifier;
-    Access::prepare(verifier);
-    Access::prepare_commit_phases(verifier);
-    V::set_commit_async(false);
-    const std::array cases{std::pair{Input::prompt, false}, std::pair{Input::decode, false},
-                           std::pair{Input::decode, true}, std::pair{Input::decode, false}};
-    uint64_t previous_end = 0;
-    for (uint8_t base : std::array<uint8_t, 2>{0x30, 0x40}) {
-        if (base == 0x40) Access::retire_commit_phases(verifier);
-        Access::record_commit_phases(verifier, base, base + 1);
-        for (auto [input, at_capacity] : cases) {
-            Access::select_commit_phase(verifier, input, at_capacity);
-            std::string error;
-            if (!verifier.commit(1, error)) throw std::runtime_error(error);
-            const auto clock = Access::commit_clock(verifier, 1);
-            need(clock.available_fields == 7 && clock.start > 0 && clock.start >= previous_end &&
-                 clock.end > clock.start && clock.timer_resolution > 0 &&
-                 clock.end - clock.start >= clock.timer_resolution, "invalid synchronous commit clock");
-            previous_end = clock.end;
-            uint8_t result = 0;
-            check(cudaMemcpy(&result, Access::stage(verifier), 1, cudaMemcpyDeviceToHost));
-            need(result == base + (input == Input::decode && !at_capacity), "commit launched the wrong phase graph");
-        }
-    }
-    std::puts("commit_phase_fixture_status=PASS launches=8 clocks=8 retire_recapture=1");
-}
-
 [[noreturn]] void child(const std::string& mode, int fd) {
     marker_fd = fd;
     need(std::atexit([] { (void)write(marker_fd, "X", 1); }) == 0, "atexit hook");
@@ -745,10 +675,6 @@ int main(int argc, char** argv) {
             std::puts("phase_fixture_status=PASS cases=1");
             return 0;
         }
-        if (argc == 2 && std::string(argv[1]) == "--commit-phase") {
-            commit_phase_case();
-            return 0;
-        }
         if (argc == 2 && std::string(argv[1]) == "--query-profile") {
             isolated("profile", "R", 0);
             std::puts("query_profile_fixture_status=PASS cases=1");
@@ -764,7 +690,7 @@ int main(int argc, char** argv) {
             std::puts("early_fixture_status=PASS cases=6");
             return 0;
         }
-        need(argc == 1, "usage: sycl_verifier_retirement_test [--early|--query-profile|--phase-cache|--commit-phase]");
+        need(argc == 1, "usage: sycl_verifier_retirement_test [--early|--query-profile|--phase-cache]");
         // The coordinator initializes no SYCL runtime before fork+exec.
         isolated("success", "S", 0);
         isolated("large", "L", 0);

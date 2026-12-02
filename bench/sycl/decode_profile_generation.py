@@ -83,9 +83,8 @@ def environment(row, plan):
     return dict(env, **{state.KV: '0', state.GATHER: '0'})
 
 
-def check_profile_startup(log, arm, *, path=None):
-    if path is None:
-        path = clock.PROJECT / profile.PROFILES[RANK[arm]]
+def check_profile_startup(log, arm):
+    path = clock.PROJECT / profile.PROFILES[RANK[arm]]
     require(log.splitlines().count(f'strata generate: profile {path}: 24576 ranked pairs, built for 24576 slots') == 1
             and log.count('strata generate: profile ') == 1
             and log.count('pre-filled 1256 of 1256 slots from the profile; slot 0 verified') == 1
