@@ -14643,7 +14643,11 @@ refill, zero cancelled output/state publication and the original short
 retry. Stop the experiment if those checks fail. Keep the executable,
 settings and request bodies fixed. The revised JIT run measures only STOP
 and binds the three completed cases to their original committed receipt.
-The AOT run covers all four cases.
+The revised JIT case passes with exactly one 131,072-row pass, zero
+cancelled outputs and a fresh 82-token retry that reproduces all 16
+outputs and the reference state. Cache refill, all 15 model asset hashes,
+normal owner closure and the Xe check pass. The combined JIT evidence is
+eligible for the sustained comparison once the AOT run passes all four cases.
 
 The [continuation controller](../bench/dflash2_prefill_dual_aot_continuation.py)
 uses the same binary and original thinking-enabled 96K code and prose
