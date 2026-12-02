@@ -14584,11 +14584,19 @@ prefill pass. The paired launch environment differs only by the image
 selector and private process paths. Apply the existing two-pass timing
 criteria to first prefill, client TTFT, launch-to-output and warmed timing.
 
-The first two pairs close on the same executable with matching request
-bodies, expert work and draft counts. The AOT image saves 3.540 and 4.359
-seconds on the first prompt and 0.191 and 0.122 seconds on the second.
-All four native owners exit normally without a fresh Xe fault. The final
-counterbalanced pair remains part of the original speed decision.
+All three pairs close on the same executable with matching request bodies,
+expert work and draft counts. The AOT image saves 3.540, 4.359 and 9.541
+seconds on the first prompt and 0.191, 0.122 and 0.040 seconds on the second.
+All six native owners exit normally without a fresh Xe fault. The final
+JIT first prompt takes 270.902 seconds versus 264.936 and 265.069 seconds
+in the other processes. Median first PP is 957.94 tok/s for JIT and 971.52
+tok/s for AOT. Median second PP is 994.48 tok/s for JIT and 994.96 tok/s for
+AOT. The first prefill-time, first TTFT and launch-to-output geometric mean
+ratios are 0.978277, 0.978291 and 0.969870. The second prefill-time and TTFT
+ratios are 0.999539 and 0.999550, with every pair within the preservation
+limit. The speed screen advances both images to context and recovery. At
+this input length the highest observed PP is 995.06 tok/s. Serving adoption
+and sustained decode qualification remain open.
 
 Partition launch-to-first-output with the client monotonic clocks. From
 launch to the first long output, sum the interval to API health, the four
@@ -14600,6 +14608,7 @@ reports JIT time minus AOT time in seconds.
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1 | 8.898 | 0.946 | 0.052 | 3.540 | 13.436 |
 | 2 | 0.018 | 1.491 | 0.275 | 4.361 | 6.145 |
+| 3 | 5.977 | 0.870 | -0.006 | 9.544 | 16.386 |
 
 The API-health marker precedes all warmups. Keep startup variation and
 the measured long-request improvement separate when interpreting the
