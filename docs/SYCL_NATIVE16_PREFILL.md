@@ -16968,6 +16968,23 @@ first real reader and measure overlap with drafting before comparing clean
 generation rates. The 0.83–0.90 ms fixture savings do not determine how much
 time is exposed in a model request.
 
+The GDN and KV comparisons have no remaining raw-output consumer. Future
+model work reads their committed timings, work checks and eligibility
+decisions. The V1 fixture never produced an executable. The V2 fixture's
+recovery matches the Git projection, 701 compiler inputs, 25 link inputs
+and final executable. The KV inventory matches all six closed process
+outcomes to Git and verifies the retained engine hash.
+
+| State root | Selected paths | Regular files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-decode-gdn-commit-v1` | Contents of `fixture-build` except `record.json` | 7 | 129,240 | `b7432255583719698985b8c74e2fab749e80d75f19892c2f7e95c263340d988e` |
+| `dflash2-decode-gdn-commit-v2` | `smoke`, `graph-smoke`, `0`–`2`, and contents of `fixture-build` except `record.json` | 54 | 2,946,474 | `c86203c929ff5faeca34cec4fc2bad317265fca1967c4182ed87d28a0a3fe350` |
+| `dflash2-decode-kv-repaired-speed-v2` | `0`–`5` and `host` | 439 | 90,917,718 | `59592b7fceb716bdd422075bfd2b97fddd3a01a2a43aa499727f7a5816244da9` |
+
+All listed paths were removed under the measurement lock. The three run
+records and both GDN build receipts remain verified. The retained engine
+hashes matched before and after cleanup.
+
 Revalidate the cooperative KV resolver on this JIT image as a decode-only
 candidate. It addresses KV resolution inside QSA pre and previously gave a
 5.889% paired code decode gain with matched work. The earlier prefill and
