@@ -77,12 +77,16 @@ struct Dispatch {
 struct Replay {
     Dispatch dispatch;
     std::size_t final_piece_copies = 0;
+    std::size_t copies_before_current_readers = 0;
 };
 
-enum class Schedule { stock, after_dequant, final_piece };
+enum class Schedule { stock, after_dequant, final_piece, alternate_slots };
 
-void run(Schedule schedule, std::size_t rows, const char* path, std::size_t count) {
+void run(Schedule schedule, std::size_t rows, const char* path, std::size_t count, bool paired_backing) {
     const bool ahead = schedule != Schedule::stock;
+    const std::size_t backing_slots = paired_backing ? 2 : 1;
+    require(count >= backing_slots && count <= experts && (schedule != Schedule::alternate_slots || paired_backing),
+            "invalid packed bank or expert count");
     const LayerWeights weights(path);
     // The production compatibility upload checks the shared runtime context.
     const auto runtime = sb::runtime_for();
@@ -97,13 +101,14 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
 
     const auto primary_rows = rows / 2;
     const auto tail_rows = rows - primary_rows;
-    Buffer<std::uint8_t> bank(runtime, payload);
+    Buffer<std::uint8_t> bank(runtime, backing_slots * payload);
     Buffer<std::uint16_t> x(runtime, rows * width), gu_weights(runtime, 2 * ff * width),
         down_weights(runtime, width * ff), gu(runtime, rows * 2 * ff), hidden(runtime, rows * ff), down(runtime, rows * width);
     Buffer<float> primary(runtime, primary_rows * width), tail(runtime, tail_rows * width), job_weights(runtime, rows * 10);
     Buffer<std::int32_t> source(runtime, rows * 10), original(runtime, rows * 10);
     Buffer<std::uint32_t> status(runtime, 1);
-    sb::Allocation host(runtime, std::max(gu_weights.bytes(), rows * width * sizeof(float) + 2 * guard), sb::MemoryKind::Host);
+    sb::Allocation host(runtime, std::max({bank.bytes(), gu_weights.bytes(), rows * width * sizeof(float) + 2 * guard}),
+                        sb::MemoryKind::Host);
     std::vector<float> golden(rows * width);
     std::array<sycl::event, experts> uploads, release_events;
     sycl::event initialized;
@@ -161,21 +166,28 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
     };
     const auto batch = [&](Schedule policy) {
         const bool overlap = policy != Schedule::stock;
+        const bool alternating = policy == Schedule::alternate_slots;
         const std::size_t issue_piece = policy == Schedule::final_piece ? pieces - 1 : 0;
         Replay replay;
         auto& issued = replay.dispatch;
         ExpertBankSlots slots(1);
+        const auto packed = [&](std::size_t expert) {
+            return bank.data() + (alternating ? expert % 2 : 0) * payload;
+        };
         const auto upload = [&](std::size_t expert, const sycl::event* after_reader) {
             require(expert < experts, "expert source offset");
-            sb::validate_device_span(bank.data(), payload, queue);
-            sb::validate_spans({{bank.data(), payload}}, {{weights.expert(0), experts * payload}}, 1);
+            auto* destination = packed(expert);
+            sb::validate_device_span(destination, payload, queue);
+            sb::validate_spans({{destination, payload}}, {{weights.expert(0), experts * payload}}, 1);
+            // Both schedules charge the same accepted-ticket checks. The
+            // fixture chooses each ticket's destination with packed().
             const auto ticket = slots.begin(static_cast<std::int32_t>(expert));
             require(ticket.upload && !ticket.permanent && ticket.slot == 0, "unexpected rolling ticket");
             if (after_reader) {
                 runtime->check();
-                uploads[expert] = copy->upload(bank.data(), weights.expert(expert), payload, *after_reader);
+                uploads[expert] = copy->upload(destination, weights.expert(expert), payload, *after_reader);
             } else {
-                require(cudaMemcpyAsync(bank.data(), weights.expert(expert), payload,
+                require(cudaMemcpyAsync(destination, weights.expert(expert), payload,
                                         cudaMemcpyHostToDevice, &queue) == cudaSuccess, "stock expert upload");
             }
             slots.queued(ticket);
@@ -187,15 +199,22 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
         }
         for (std::size_t e = 0; e < count; ++e) {
             if (!overlap) upload(e, nullptr);
-            strata::kernels::iq_dequant_gu_f16(22, bank.data(), bank.data() + tensor_bytes[0], ff, width, gu_weights.data(), &queue);
-            strata::kernels::iq_dequant_f16(20, bank.data() + 2 * tensor_bytes[0], width * ff, down_weights.data(), &queue);
             const bool prefetch = overlap && e + 1 < count;
+            if (prefetch && alternating) {
+                // Expert e + 1 uses the other slot. Its previous reader
+                // belongs to e - 1, or the slot is still unoccupied for e=0.
+                upload(e + 1, e ? &release_events[e - 1] : &initialized);
+                ++replay.copies_before_current_readers;
+            }
+            const auto* blob = packed(e);
+            strata::kernels::iq_dequant_gu_f16(22, blob, blob + tensor_bytes[0], ff, width, gu_weights.data(), &queue);
+            strata::kernels::iq_dequant_f16(20, blob + 2 * tensor_bytes[0], width * ff, down_weights.data(), &queue);
             for (std::size_t piece = 0; piece < pieces; ++piece) {
                 if (prefetch && piece == issue_piece) {
                     // The early marker follows both packed readers. The late
                     // marker also follows the projections of earlier pieces.
                     release_events[e] = queue.ext_oneapi_submit_barrier();
-                    upload(e + 1, &release_events[e]);
+                    if (!alternating) upload(e + 1, &release_events[e]);
                     replay.final_piece_copies += piece != 0;
                 }
                 const std::size_t index = (e % 2) * pieces + piece;
@@ -233,6 +252,9 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
     const double wall = std::chrono::duration<double>(Clock::now() - begin).count();
     const auto& issued = measured.dispatch;
     require(issued == reference.dispatch && issued.uploads == count, "paired dispatch differs");
+    const std::size_t used_slots = schedule == Schedule::alternate_slots ? 2 : 1;
+    const auto expected_before_readers = used_slots == 2 ? count - 1 : 0;
+    require(measured.copies_before_current_readers == expected_before_readers, "actual two-slot issue placement differs");
     if (pieces > 1) {
         require(issued.fused_gu == count && issued.fused_down == count,
                 "split case needs one wide fused piece and one short fallback per expert");
@@ -254,8 +276,17 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
     };
     guards(bank); guards(x); guards(gu_weights); guards(down_weights); guards(gu); guards(hidden); guards(down);
     guards(primary); guards(tail); guards(job_weights); guards(source); guards(original); guards(status);
-    runtime->wait(queue.memcpy(host.data(), bank.data(), payload));
-    require(std::memcmp(host.data(), weights.expert(count - 1), payload) == 0, "final packed slot differs");
+    for (std::size_t slot = 0; slot < used_slots; ++slot) {
+        const std::size_t expert = slot + (count - 1 - slot) / used_slots * used_slots;
+        runtime->wait(queue.memcpy(host.data(), bank.data() + slot * payload, payload));
+        require(std::memcmp(host.data(), weights.expert(expert), payload) == 0, "final packed slot differs");
+    }
+    if (paired_backing && used_slots == 1) {
+        runtime->wait(queue.memcpy(host.data(), bank.data() + payload, payload));
+        const auto* unused = host.as<std::uint8_t>();
+        require(std::all_of(unused, unused + payload, [](std::uint8_t v) { return v == 0xa5; }),
+                "one-slot arm changed the second slot");
+    }
     const auto group = copy ? copy->config().ordinal : 0;
     const auto retire_begin = Clock::now();
     copy.reset(); // Both checked drains completed and the slot has been verified.
@@ -268,21 +299,29 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
     if (pieces > 1)
         std::cout << " pieces=" << pieces << " final_piece_copies=" << measured.final_piece_copies;
     std::cout << '\n';
+    if (paired_backing)
+        std::cerr << "rolling MoE slots: backing=" << backing_slots << " used=" << used_slots
+                  << " before_current_readers=" << measured.copies_before_current_readers << '\n';
 }
 } // namespace
 
 int main(int argc, char** argv) try {
-    require(argc == 5, "usage: prefill_rolling_moe stock|overlap|final-piece 211|6640|8403 GGUF_SHARD traced|clean");
+    require(argc == 5, "usage: prefill_rolling_moe stock|overlap|final-piece|stock-paired|one-slot|two-slot "
+                       "211|6640|8403 GGUF_SHARD traced|clean");
     const std::string_view arm(argv[1]), rows(argv[2]);
-    require(arm == "stock" || arm == "overlap" || arm == "final-piece", "unexpected comparison arm");
+    const bool paired_backing = arm == "stock-paired" || arm == "one-slot" || arm == "two-slot";
+    const bool stock = arm == "stock" || arm == "stock-paired";
+    require(stock || arm == "overlap" || arm == "final-piece" || paired_backing, "unexpected comparison arm");
     require(rows == "211" || rows == "6640" || rows == "8403", "unexpected fixture row count");
     require(arm != "final-piece" || rows == "8403", "final-piece issue requires split work");
     const std::string_view mode(argv[4]);
     require(mode == "traced" || mode == "clean", "unexpected measurement mode");
-    const auto policy = arm == "stock" ? Schedule::stock :
-        arm == "overlap" ? Schedule::after_dequant : Schedule::final_piece;
+    auto policy = Schedule::after_dequant;
+    if (stock) policy = Schedule::stock;
+    else if (arm == "final-piece") policy = Schedule::final_piece;
+    else if (arm == "two-slot") policy = Schedule::alternate_slots;
     const std::size_t row_count = rows == "211" ? 211 : rows == "6640" ? 6640 : 8403;
-    run(policy, row_count, argv[3], mode == "traced" ? 8 : experts);
+    run(policy, row_count, argv[3], mode == "traced" ? 8 : experts, paired_backing);
     return 0;
 } catch (const std::exception& e) {
     std::cerr << "rolling MoE FAIL: " << e.what() << '\n';

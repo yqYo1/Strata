@@ -13027,6 +13027,16 @@ for a representative layer if needed, since the retained predecessor bins
 lose order. Keep one rolling slot as the control and retain the same backing
 across both arms.
 
+The [slot fixture](../bench/dflash2_prefill_rolling_slots.py) uses one
+two-slot allocation for demand, one-slot lookahead and two-slot lookahead.
+It uses the original layer-2 weights and matching 211, 6,640 and 8,403-row
+workloads. The alternating arm issues the next upload before the current
+packed readers, after the earlier readers of its destination. Trace both
+destinations and check output, copy bytes, final slot contents and guards.
+The host replay checks all three trace policies, rejects a wrong destination
+or changed work, and verifies eligibility separately against both controls.
+Measure whole-window time and queue costs separately from model timing.
+
 The parked case fills all 262,144 slots and its RAM snapshot verifies.
 Following a separate short request, it restores 253,918 tokens, reads
 three new tokens and generates one. The final short request also generates
