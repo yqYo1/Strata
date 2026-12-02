@@ -16788,6 +16788,23 @@ per-layer expert layout. Follow with a committed long comparison before
 adoption. Width-one and width-two graph attribution remains available for
 the separate prose workload.
 
+The [short comparison](https://github.com/yqYo1/Strata/commit/0d738572e)
+passes both arms on the measured JIT width image. Both generate the same
+32 token IDs and accept 23 of 23 drafts. Each captured QSA layer uses the
+scalar resolver during prompt processing and width-one decode. Cooperative
+calls replace all 12 scalar calls at each of decode widths two and four.
+Both native owners close normally with quiet validation and no fresh Xe fault.
+
+The [sustained comparison](../bench/dflash2_decode_kv_repaired_speed.py)
+uses that executable and the original 96,204-token code and 96,274-token
+prose requests. Keep four ordinary warmups and the stock per-layer layout
+in both arms. Compare three independent pairs in scalar-first, cooperative-first,
+scalar-first order. The frontend checks pass. Measure with the per-step clocks
+and trace disabled. Retain matching code work, individual prefill, TTFT and
+TG samples, and any variation in prose output. The original failed speed
+screen remains archived. Physical context, RESTORE and agent checks still
+need evidence for the candidate.
+
 Both closed campaigns have no remaining raw-output consumer. Later graph
 controllers read the compact width comparison from Git and both model routes
 retain their checked clocks and cases in the compact results. The original
