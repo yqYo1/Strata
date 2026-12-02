@@ -12935,7 +12935,8 @@ The controller requires all three counterbalanced repetitions against both
 comparators before a component advance. It shares the retained JIT archives
 and runs under the serialized measurement lock. The completed JIT/AOT pair
 selects the repaired JIT for this work. Keep the ordinary primary build as
-fallback and retire the AOT generation after exact source and recipe recovery.
+fallback. The AOT generation has been retired after exact source and recipe
+recovery.
 
 The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
@@ -13156,12 +13157,13 @@ and full-context result in history.
 The exact retirement audit recovers the AOT build at `249222b49` from
 the pushed primary history. Its recipe verifies 1,328 source inputs,
 1,476 compiler inputs, 141 fresh objects and all 12 final targets.
-Select `build`, `cache`, `owned`, `ownership.json`, `source` and
-`tmp` under `dflash2-prefill-two-pass-aot-native-v1` for retirement.
+Retired `build`, `cache`, `owned`, `ownership.json`, `source` and
+`tmp` under `dflash2-prefill-two-pass-aot-native-v1`.
 The inventory is 226,937,434 regular bytes in 2,103 entries, with
 SHA-256 `671c67f3c14471c29b56f98f5faff6a27311e765a298daba55ebefa5940616f1`.
-The local `record.json` remains provenance. The MoE comparison and two-pass
-JIT screens use the repaired image and their sealed runtime receipts.
+The remaining `record.json`, repaired JIT and ordinary fallback hashes
+match the recorded identities. The MoE comparison and two-pass JIT screens
+use the repaired image and their sealed runtime receipts.
 The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
 `two-pass` for the seed-1, thinking-on 96K prose case. It verifies the
 repaired JIT's own context, RESTORE and STOP receipts and the runtime from the
