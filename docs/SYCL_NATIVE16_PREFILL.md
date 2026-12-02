@@ -17126,9 +17126,30 @@ component remains numerically qualified within its own fixture. The full
 original commit preserves phase admission, the ineligible diagnostic clocks,
 the six-process speed receipts and all native/controller sources. The
 active result retains the decision and individual long-request timings.
-Recover the measured inputs for build retirement after the original result
-is reachable from pushed feature/sycl. Weak-draft and agent-session
-qualification remain separate.
+Weak-draft and agent-session qualification remain separate.
+
+The original result and native revision are ancestors of pushed
+`feature/sycl` at `c835a6256`. Recovery matches the archived recipe,
+1,328 source files, 1,477 compiler inputs, 142 objects and 13 executables,
+including the measured `strata` SHA-256
+`3089d0424b9f143e1c6b971879271557d8019c821386de6b78178fa264b7f1ec`.
+The build, admission, clocks and speed receipts are closed. Their source
+and results are recoverable from Git. The next build reads the committed
+decision. The following deletion selection covers each complete named root
+under the shared Strata state directory, including its receipt. Each
+inventory hashes sorted relative paths, entry kinds, regular byte counts,
+and file hashes or symlink targets.
+
+| Selected state root | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-gdn-model-native-v1` | 1,532 | 248,240,242 | `a0c8a9a758fb5a3dcfe7215a5427e7e6bf3957591b4baddaec93c24934737779` |
+| `dflash2-decode-gdn-model-admission-v1` | 7 | 140,146 | `2f663d315b0e40bf4160005f9ee22ffcedcc8cd97681071e428eb7e0382f8c19` |
+| `dflash2-decode-gdn-model-admission-v2` | 99 | 23,251,702 | `467c0b2b3ea6933e2c35839e95220949cd91fa1bb2e78228a6618130e0bd7219` |
+| `dflash2-decode-gdn-model-clocks-v1` | 1 | 161,206 | `7153a47646803a5890f20205b377ed55279afd64a07135e44049e95a0d79fb35` |
+| `dflash2-decode-gdn-model-speed-v1` | 437 | 91,055,417 | `d525eb4ee2ba7fe217175e4307ca48ca01dea3f66f22ac3e2ba5923c26210e63` |
+
+Remove these roots under the measurement lock after rechecking the inventory
+and retained fallback identities.
 
 The GDN and KV comparisons have no remaining raw-output consumer. Future
 model work reads their committed timings, work checks and eligibility
