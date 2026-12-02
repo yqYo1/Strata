@@ -12972,6 +12972,17 @@ the next reader, and an injected post-submission failure, before measuring
 clean 253,919-token pairs. Keep queue lifetime, dispatch and performance
 evidence separate.
 
+The candidate at `51b1840e2` enables `STRATA_SYCL_PREFILL_ROLLING_UPLOAD=1`
+for a two-piece expert on the relocated private partial-bank path. Only
+the rolling slot is reused. The copy waits after both packed readers,
+and the next packed reader waits for the copy. The outer lease also drains
+copies whose submission returned ambiguously. The [build controller](../bench/dflash2_prefill_rolling_upload_build.py)
+projects those changes onto the exact retained JIT source and prepares a
+full rebuild. Its small Arc fixture covers readable contents and guarded
+padding for normal, early-return and post-submit exception cases. Qualify
+the executed model route, full context and STOP separately. The source
+recipe is pinned before any build or device run.
+
 The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
 inputs and all 11 final executables. The models' supervised sessions are
