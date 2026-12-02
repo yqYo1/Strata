@@ -13411,9 +13411,9 @@ Enable live reuse with periodic and parked checkpoints disabled. Check
 each agent turn's executed prefill route, DFlash2 tail and expert work.
 Retain follow-up TTFT, TG and prefix reuse per process, including variable
 trajectories. Use the actual fresh extent for the nominal 32K request.
-Confirm these readers on the retained image before retiring the repaired
-JIT executable. Its sealed continuation and build receipts remain needed
-for historical reconstruction.
+The launch checks on the retained image allow the repaired JIT executable
+to retire. Keep its sealed continuation and build receipts for source
+recovery and historical reference.
 
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
@@ -14695,12 +14695,16 @@ It verifies 1,475 compiler inputs, 30 link inputs, 139 objects and all
 11 executables. The older JIT's comparison consumers have moved to the
 dual-image executable. Keep the ordinary fallback and dual-image builds.
 
-Select `build`, `cache`, `owned`, `ownership.json`, `source` and `tmp`
-under `dflash2-prefill-owned-kv-stage-native-v1` for retirement. The audited
-inventory has 1,523 file or link entries and 223,774,758 regular bytes.
+Removed `build`, `cache`, `owned`, `ownership.json`, `source` and `tmp`
+under `dflash2-prefill-owned-kv-stage-native-v1` with the measurement lock held.
+The audited inventory has 1,523 file or link entries and 223,774,758 regular bytes.
 Its SHA-256 is `ea325a429a6c19ebde87e395ab211e0a6fc8bece997d5e5c2003bee3ad61c40f`.
 The sealed `record.json` remains at SHA-256
 `ed163a77e916d0d98800d46ba62927f31bf2326f13bb7ae783839260b79747dd`.
+All 23 executables in the two retained generations match before and after
+retirement. The GDN build is the next temporary comparison generation.
+Keep it through its short state checks and matched DFlash2 speed decision,
+with review at the first failed gate or comparison closure.
 
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.
