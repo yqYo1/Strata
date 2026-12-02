@@ -14684,9 +14684,23 @@ Weak-draft and agent-session coverage remain pending.
 
 The AOT image fails decode preservation. Use the dual-image executable with
 JIT selected for the next DFlash2 comparisons. The near-capacity prefill
-and physical-context proofs remain scoped to their original plans. Retain
-the repaired JIT generation through source recovery and migration of its
-remaining benchmark readers.
+and physical-context proofs remain scoped to their original plans.
+
+The next sampled-prose, agent and conditions readers admit the dual-image
+JIT build when access to the older JIT build is denied. The GDN recipe
+recovers all 1,328 base files and six overlays using the older sealed
+receipts. The retirement audit recovers the repaired JIT's 1,327
+source files and original recipe at `e0bd49f9d35ae457b397e5921a6b2f218a49f4ec`.
+It verifies 1,475 compiler inputs, 30 link inputs, 139 objects and all
+11 executables. The older JIT's comparison consumers have moved to the
+dual-image executable. Keep the ordinary fallback and dual-image builds.
+
+Select `build`, `cache`, `owned`, `ownership.json`, `source` and `tmp`
+under `dflash2-prefill-owned-kv-stage-native-v1` for retirement. The audited
+inventory has 1,523 file or link entries and 223,774,758 regular bytes.
+Its SHA-256 is `ea325a429a6c19ebde87e395ab211e0a6fc8bece997d5e5c2003bee3ad61c40f`.
+The sealed `record.json` remains at SHA-256
+`ed163a77e916d0d98800d46ba62927f31bf2326f13bb7ae783839260b79747dd`.
 
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.
