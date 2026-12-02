@@ -14702,9 +14702,10 @@ Its SHA-256 is `ea325a429a6c19ebde87e395ab211e0a6fc8bece997d5e5c2003bee3ad61c40f
 The sealed `record.json` remains at SHA-256
 `ed163a77e916d0d98800d46ba62927f31bf2326f13bb7ae783839260b79747dd`.
 All 23 executables in the two retained generations match before and after
-retirement. The GDN build is the next temporary comparison generation.
-Keep it through its short state checks and matched DFlash2 speed decision,
-with review at the first failed gate or comparison closure.
+retirement. The completed GDN model comparison keeps the reference graph.
+Verify recovery of the measured source and recipe before retiring its
+temporary build. The next MoE staging build uses the retained dual-image
+reference and the committed GDN decision.
 
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.
