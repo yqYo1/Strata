@@ -906612,9 +906612,9 @@
     "expert_manifest_sha256": "d9ac2dfa3ee63c55c9c6a6db26f72da0cec0ee41733f007e5cbbbba71617aa5d",
     "measured_width_windows": 645,
     "width_comparison_sha256": "1267500c126bf9e81438770371a90d099019a6e7d2518189b4bf32494a319dd7",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "b712864b03657de3e87b1b937c09d58c0314634a",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -906729,6 +906729,16 @@
       ],
       "limits": "Treat graph elapsed time, inter-graph gaps, host waits and pool callback as overlapping views. Validate submit times independently. No engine speed or resource saturation claim."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 842,
       "sha256": "c37776116d7e92f20f8c218c5a4908432cb0ad546031957df50e4408a2a6f123"
