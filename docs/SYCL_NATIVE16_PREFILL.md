@@ -12912,7 +12912,7 @@ are retained.
 | --- | --- | ---: | ---: | --- |
 | `dflash2-prefill-rolling-census-native-v2` | `build`, `cache`, `host`, `owned`, `ownership.json`, `source`, `tmp` | 1,530 | 223,855,785 | `17559ae3805b89be78e36c37f6c355c6c1063629611ce134d0d6bb474e893065` |
 | `dflash2-prefill-rolling-census-model-v1` | `0`, `host` | 72 | 15,103,704 | `b03b8072ef8304912bd865e3f54bc9d405e403d38f2296db917e245cb20db955` |
-| `dflash2-prefill-rolling-census-model-v2` | `0`, `host` | 76 | 15,232,762 | `d2922db01c7769fd571137cf7ecb3c73d9844891ddaed1c1e53f23ef062325de` |
+| `dflash2-prefill-rolling-census-model-v2` | `0`, `host` | 76 | 15,232,762 | `d2922db01c7769fd571137cf7ecb3c73d9844891ddaed1c1e53f23eb062325de` |
 
 The stock comparison consumes the committed V3 result at `fec60498c` and
 the retained native parent archives. The three closed fixture generations
