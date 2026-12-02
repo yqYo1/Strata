@@ -16,6 +16,8 @@ KEY = 'dflash2_primary_decode_clocks_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 ORDER = ('clean-before', 'clocks', 'clean-after')
 TIMING = re.compile(footer.TIMING, re.M)
+WIDTH_PREFIX = 'strata decode verify width: '
+WIDTH_ROW = re.compile(r'request=(\d+) width=([1-4]) windows=([1-9]\d*) verify_ms=(\d+\.\d{6})')
 LIMIT, TARGET = adaptive.LIMIT, 70
 EXPERT_LAYOUT = 'tests/data/native_experts/iq3_s.txt'
 WORK = (*primary.continuation.WORK_FIELDS, 'request_sha256', 'output_sha256', 'reasoning_sha256')
@@ -44,11 +46,30 @@ def baseline():
     return dict(selected, expert_manifest_sha256=bank.sha(expected))
 
 
+def width_timing(frame, request, phases):
+    matches = [WIDTH_ROW.fullmatch(line[len(WIDTH_PREFIX):]) for line in frame.splitlines()
+               if line.startswith(WIDTH_PREFIX)]
+    require(matches and all(matches), 'missing or malformed verifier width timing')
+    bins = {}
+    for match in matches:
+        request_id, width, count = map(int, match.groups()[:3])
+        require(request_id == request and width not in bins, 'foreign or duplicate verifier width timing')
+        bins[width] = dict(windows=count, verify_ms=float(match[4]))
+    windows = phases['windows']
+    clock = sum(b['verify_ms'] for b in bins.values())
+    require(sum(b['windows'] for b in bins.values()) == windows
+            and sum(w * b['windows'] for w, b in bins.items()) == phases['target_rows']
+            and abs(clock / windows - phases['wall_ms_per_window']['verify']) <= .00501,
+            'verifier width clocks do not reconcile with executed work')
+    return {str(width): timing for width, timing in bins.items()}
+
+
 def routes(text, samples, arm):
     observing = arm == 'clocks'
+    width_evidence = WIDTH_PREFIX in text
     headers = list(re.finditer(footer.HEADER, text, re.M))
     timings = list(TIMING.finditer(text))
-    require(arm in ORDER and len(headers) == len(samples)
+    require(arm in ORDER and (observing or not width_evidence) and len(headers) == len(samples)
             and len(timings) == text.count('strata decode timing:') == (len(samples) if observing else 0),
             'unexpected native request or decode timing coverage')
     captured = caller.extract(text, list(range(1, len(samples) + 1)) if observing else ())
@@ -77,6 +98,8 @@ def routes(text, samples, arm):
                                    remaining_after_draft_ms_per_window=budget - ms['draft'],
                                    packed_weight_bounds_bytes=weights,
                                    logical_weight_GBps_at_70=[w * TARGET / emitted / 1e9 for w in weights])
+        if width_evidence:
+            row['decode_clocks']['verify_by_width'] = width_timing(text[timing.end():header.start()], i + 1, phases)
         row['caller_decode_service'] = caller.compact(service)
     return checked
 

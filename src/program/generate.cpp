@@ -7147,6 +7147,11 @@ int main(int argc, char** argv) {
             } cpu_census_detach{drive.d, cpu_census.get()};
             double dt_run = 0, dt_commit = 0, dt_draft = 0;
             int64_t dec_windows = 0, dec_T = 0;
+#ifdef STRATA_ENABLE_SYCL
+            struct WidthTime { int64_t windows = 0; double verify_ms = 0; };
+            std::array<WidthTime, strata::kernels::kVerifyMaxT + 1> verify_widths{};
+            const bool count_verify_widths = dec_timing && use_df2;
+#endif
             const int64_t decode_hits0 = drive.d.cache_hits;
             // CS-T: the RAM and file tiers of this request (the mmap source; 0 with the arena)
             const int64_t ram0 = src.ram_reads(), files0 = src.file_reads();
@@ -7278,7 +7283,15 @@ int main(int argc, char** argv) {
                 {
                     const Clock::time_point tw3 = Clock::now();
                     auto msd = [](Clock::time_point a0, Clock::time_point b0) { return std::chrono::duration<double, std::milli>(b0 - a0).count(); };
-                    dt_run += msd(tw0, tw1); dt_commit += msd(tw1, tw2); dt_draft += msd(tw2, tw3);
+                    const double verify_ms = msd(tw0, tw1);
+                    dt_run += verify_ms; dt_commit += msd(tw1, tw2); dt_draft += msd(tw2, tw3);
+#ifdef STRATA_ENABLE_SYCL
+                    if (count_verify_widths) {
+                        auto& timing = verify_widths.at(size_t(T));
+                        ++timing.windows;
+                        timing.verify_ms += verify_ms;
+                    }
+#endif
                     ++dec_windows; dec_T += T;
                 }
                 if (adapt_thr.joinable()) adapt_thr.join();
@@ -7402,6 +7415,16 @@ int main(int argc, char** argv) {
                              (d1.entries - ds0.entries) / (w * L), (d1.hits - ds0.hits) / (w * L), (d1.pcie - ds0.pcie) / (w * L));
                 const std::string pr = ver.profile_report();
                 if (!pr.empty()) std::fprintf(stderr, "strata decode GPU stages (ms/window):%s\n", pr.c_str());
+#ifdef STRATA_ENABLE_SYCL
+                if (count_verify_widths) {
+                    for (size_t width = 1; width < verify_widths.size(); ++width) {
+                        const auto& timing = verify_widths[width];
+                        if (timing.windows == 0) continue;
+                        std::fprintf(stderr, "strata decode verify width: request=%llu width=%zu windows=%lld verify_ms=%.6f\n",
+                                     (unsigned long long)census_request, width, (long long)timing.windows, timing.verify_ms);
+                    }
+                }
+#endif
             }
             if (!cancelled) {
                 // a prompt stopped halfway leaves the session somewhere between two chunks: nothing to continue from

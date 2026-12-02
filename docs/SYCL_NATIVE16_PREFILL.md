@@ -16391,8 +16391,15 @@ four. The [envelope reader](../bench/sycl/decode_segment_envelopes.py)
 requires completed samples at the same positions and verifies the actual
 width on both arms. The next build projects this observer onto a verified
 decode source and preserves the running JIT/AOT images. Validate the
-four-window bracket before using graph start/end data. Request-wide
-time by width needs separate accounting from these sampled envelopes.
+four-window bracket before using graph start/end data.
+
+For request-wide attribution, the opt-in DFlash2 decode timing footer
+groups the existing verifier interval by executed width. The interval uses
+the same start and end as the total verifier clock and includes the local
+draft-acceptance bookkeeping. The [clock reader](../bench/dflash2_primary_decode_clocks.py)
+checks that the width bins sum to the actual window count, verifier rows,
+and printed verifier time before attributing the request's cost. This
+accounting and the four-window graph bracket answer separate questions.
 
 The largest publication-through-completion median saving in the
 `dflash2_decode_combine_stock_v1` component result is 0.036 ms per
