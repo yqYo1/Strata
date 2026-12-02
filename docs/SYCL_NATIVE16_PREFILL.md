@@ -14557,6 +14557,24 @@ the first failed gate or after its speed, context and sustained decode
 checks. Retire the comparison generation that has no remaining consumer
 before the next full build.
 
+The build closes all 12 targets with 1,476 compiler inputs, 141 objects and
+30 link inputs. The four Arc fixtures use the same numerical executable.
+Each smoke test matches the FP32 state and BF16 output bitwise for one and
+three queries. The suffix tests exercise 14 retained-page transitions and
+reject four invalid extents per image. The JIT calls come from SPIR-V
+modules, and the AOT calls come from BMG native modules. Each image has
+54 selected launches in smoke and 56 in suffix. All four native owners
+close normally with quiet validation and no fresh Xe fault. The
+[fixture results](../bench/results/2026-10-15-pr6-recovery-audit/cpu-profiler-current.json)
+pin the actual image mapping, checked work and original build identity.
+
+The speed reader consumes these committed results. The `trace` subdirectory
+in each of `dflash2-prefill-dual-aot-{jit,aot}-{smoke,suffix}-v1` was retired
+under the measurement lock. The four run records and executable hashes
+match after removal. The 24 files accounted for 8,406,490 bytes with
+inventory SHA-256
+`887d08dc242518fda6a2addcd9de0a09e28e667aff807f3c7b6ddacbb6236149`.
+
 The [same-executable speed controller](../bench/dflash2_prefill_dual_aot_speed.py)
 requires the closed smoke and retained-page fixtures for each image on the
 exact build. It runs three counterbalanced pairs of fresh processes, each
