@@ -42181,9 +42181,81 @@
       "08c03341c4322c704eace4cd4b863f527f9f05b131b9a1b73d6fad19bedcde31"
     ],
     "smoke_evidence_sha256": "b131536b3bacd7a6b8d50855d2fbdf13477b6d49b503fa40e2d6ca7884e5b22a",
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "97d0bd643e4b5e639e27f53e2dc44a4eab657e5a",
-    "outcomes": [],
+    "outcomes": [
+      {
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 35,
+          "sha256": "dcbba06f4b62a036ac17ddee3fa23ca7d0c317162c535877f3177465738656df"
+        },
+        "native_exit_code": 0,
+        "coverage": {
+          "cases": 1,
+          "transitions": 14,
+          "rejected_extents": 4
+        },
+        "validation": {
+          "pid": 2012593,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "capture_raw_ns": [
+          4562764805830637,
+          4562770619339421
+        ],
+        "trace": {
+          "modules": 3,
+          "calls_by_format": {
+            "spirv": 3
+          },
+          "kernels": 4,
+          "unnamed": 0,
+          "host_calls": 7,
+          "formats": {
+            "_ZTSZN6strata7kernelsL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS8_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElEUlN4sycl3_V17nd_itemILi1EEEE_": [
+              "spirv"
+            ],
+            "_ZTSZZN6strata7kernelsL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS8_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlRN4sycl3_V17handlerEE_clESO_EUlNSM_7nd_itemILi1EEEE_": [
+              "spirv"
+            ],
+            "_ZTSZZN6strata7kernelsL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS8_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlvE_clEvEUlN4sycl3_V17nd_itemILi1EEEE_": [
+              "spirv"
+            ]
+          },
+          "other_prefix_formats": [],
+          "sha256": "06140c26537a5872b5bd5fbb0c17e3dc841fa402cb853314f94592501ce0851e",
+          "bytes": 1151,
+          "selected_image": "jit",
+          "selected_launches": {
+            "_ZTSZN6strata7kernelsL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS8_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElEUlN4sycl3_V17nd_itemILi1EEEE_": 8,
+            "_ZTSZZN6strata7kernelsL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS8_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlRN4sycl3_V17handlerEE_clESO_EUlNSM_7nd_itemILi1EEEE_": 28,
+            "_ZTSZZN6strata7kernelsL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS8_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlvE_clEvEUlN4sycl3_V17nd_itemILi1EEEE_": 20
+          },
+          "independent_prefix_kernels": 0
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "budgets": {
       "wall": 120,
       "cpu": 120,
@@ -42194,8 +42266,8 @@
     },
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "scope": "Bounded suffix on jit in the dual-image prefill fixture. Join successful UR launches with Level Zero module identities.",
     "launch": {
       "argv": [
