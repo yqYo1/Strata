@@ -2752,7 +2752,8 @@ bool Verifier::commit(int n_keep, std::string& err) {
     for (int t = 0; t < max_t_; ++t) h_commit_[2 + t] = t < n_keep ? (int32_t) (last_pos0_ + t) : -1;
     std::atomic_thread_fence(std::memory_order_seq_cst);
 #ifdef STRATA_ENABLE_SYCL
-    const auto exec = use_decode_gdn_state_commit(last_input_) ? decode_commit_exec_ : commit_exec_;
+    const bool state_only = use_decode_gdn_state_commit(last_input_);
+    const auto exec = state_only ? decode_commit_exec_ : commit_exec_;
     const cudaError_t le = strata::sycl_backend::compat::graph_launch_with_completion(
         exec, cs_, commit_done_);
 #else
@@ -2777,6 +2778,16 @@ bool Verifier::commit(int n_keep, std::string& err) {
             ss_->ple_prev[0] = ss_->ple_prev[1];
             ss_->ple_prev[1] = last_tokens_[t];
         }
+#ifdef STRATA_ENABLE_SYCL
+    static const bool audit_commit = [] {
+        const char* value = std::getenv("STRATA_SYCL_DECODE_GDN_COMMIT_AUDIT");
+        return value && std::strcmp(value, "1") == 0;
+    }();
+    if (audit_commit)
+        std::fprintf(stderr, "strata verify: GDN commit phase=%s update=%s pos=%lld width=%d keep=%d\n",
+                     last_input_ == VerifyInput::prompt ? "prompt" : "decode",
+                     state_only ? "state-only" : "reference", (long long) last_pos0_, last_t_, n_keep);
+#endif
     ms_commit += ms_since(t0);
     return next_ == nullptr || next_->commit(n_keep, err);
 }
