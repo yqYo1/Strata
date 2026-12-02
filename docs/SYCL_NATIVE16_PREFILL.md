@@ -13048,6 +13048,22 @@ queue's service time separately. The brackets include marker and dependency
 costs, and the two queue totals can overlap. Use marker-free whole-window
 timing with queue setup and retirement for the speed decision.
 
+All nine traced processes pass with matched math, 15,769,600 requested bytes
+and no fresh Xe fault. Each clock covers seven successor windows. The
+readiness intervals below are milliseconds on the compute queue.
+
+| Expert rows | Demand | One slot | Two slots |
+| ---: | ---: | ---: | ---: |
+| 211 | 2.774 | 0.892 | 0.992 |
+| 6,640 | 2.166 | 0.050 | 0.050 |
+| 8,403 | 2.188 | 0.048 | 0.049 |
+
+The copy-only queue records 2.192–2.212 ms of service across the same seven
+successors in both lookahead arms. The large-shape readiness brackets differ
+by less than one microsecond between the two lookahead schedules. These
+instrumented observations were collected between the second and third
+matched model pairs. Use the clean fixture timings for selection.
+
 The parked case fills all 262,144 slots and its RAM snapshot verifies.
 Following a separate short request, it restores 253,918 tokens, reads
 three new tokens and generates one. The final short request also generates
