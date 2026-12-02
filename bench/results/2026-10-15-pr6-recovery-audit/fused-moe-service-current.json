@@ -901112,6 +901112,31 @@
         "bytes": 16098896
       }
     },
+    "device_result": {
+      "binary": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rolling-upload-native-v1/build/sycl_expert_bank_test",
+        "sha256": "76f0df21ebb27c4c76544922bcb65d0e66e220abeb6b2a20dc828d1af538e104",
+        "bytes": 561144
+      },
+      "host_probe_accepted": true,
+      "checks": [
+        "ordered reader",
+        "cancel before reader",
+        "post-submit exception"
+      ],
+      "ownership_closed": true,
+      "fresh_faults": [],
+      "boot_unchanged": true,
+      "driver_after": {
+        "pci": "/sys/bus/pci/devices/0000:05:00.0",
+        "driver": "xe",
+        "vendor": "0x8086",
+        "device": "0xe20c",
+        "kernel": "7.0.0-38-generic",
+        "devcoredump": false
+      },
+      "passed": true
+    },
     "controller_sources": {
       "files": 550,
       "sha256": "a561c98c1e06aa855748dab213892a8f186346e4462679def97c966248a441c6"

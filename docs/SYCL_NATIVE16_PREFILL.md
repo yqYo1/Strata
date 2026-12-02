@@ -12983,6 +12983,16 @@ padding for normal, early-return and post-submit exception cases. Qualify
 the executed model route, full context and STOP separately. The source
 recipe is pinned before any build or device run.
 
+The full SYCL build closes with all 11 targets. The Arc fixture passes
+ordered reader, cancel before reader and accepted-copy exception with
+quiet validation and no fresh Xe fault. The independent UR trace includes
+three wrapped copy-only queue creations. The [model context controller](../bench/dflash2_prefill_rolling_upload_context.py)
+uses the same recorded executable and checks the four repaired-JIT
+boundary cases against their original work and state. Require an actual
+early copy on each long case and the restored decode layout on the
+short handoff. The three device cases exercise the narrow failure
+interval, and the server STOP case closes the first physical pass.
+
 The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
 inputs and all 11 final executables. The models' supervised sessions are
