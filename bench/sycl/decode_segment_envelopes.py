@@ -13,7 +13,8 @@ FIELDS = ('request', 'window', 'pos', 'qsa_interval', 'segment', 'status', 'fiel
           'submit', 'start', 'end', 'resolution_ns', 'host_wait_ns', 'pool_callback_ns')
 EXPERT_PREFIX = 'strata decode expert layer: '
 EXPERT_FIELDS = ('request', 'window', 'pos', 'layer', 'ready_to_next_ns', 'pool_callback_ns',
-                 'copy_retirement_ns', 'copied_blobs', 'copied_bytes', 'resident_ready_at_pool_return')
+                 'copy_retirement_ns', 'copied_blobs', 'copied_bytes', 'route_fingerprint',
+                 'staged_expert', 'staged_rows', 'resident_ready_at_pool_return')
 WINDOWS = 4
 SEGMENTS = 49
 
@@ -118,9 +119,12 @@ def expert_layer_samples(lines, request, layer, walls):
         joined, pool, drain = (sample[name] for name in ('ready_to_next_ns', 'pool_callback_ns',
                                                         'copy_retirement_ns'))
         blobs, copied = sample['copied_blobs'], sample['copied_bytes']
+        expert, rows = sample['staged_expert'], sample['staged_rows']
+        valid_copy = ((blobs, copied, expert, rows) == (0, 0, -1, 0)
+                      or (blobs == 1 and copied > 0 and 0 <= expert < 512 and 2 <= rows <= 4))
         if ((sample['request'], sample['window'], sample['layer']) != (request, 9 + len(samples), layer)
                 or position not in walls or not 0 < pool <= pool + drain <= joined <= walls[position]
-                or min(blobs, copied) < 0 or bool(blobs) != bool(copied)
+                or not valid_copy or not 0 <= sample['route_fingerprint'] < 1 << 64
                 or sample['resident_ready_at_pool_return'] not in (0, 1)):
             raise ValueError('invalid expert layer timing or copy evidence')
         samples.append(sample)
@@ -148,8 +152,9 @@ def paired_envelopes(profile, control, request, *, width=4, expert_layer=None):
     result = dict(windows=windows, profiled_window_ns=observed, wall_control_ns=wall,
                   local_overhead=compare_windows(observed, wall))
     if expert_layer is not None:
+        work_fields = ('pos', 'copied_blobs', 'copied_bytes', 'route_fingerprint', 'staged_expert', 'staged_rows')
         for device, control_sample in zip(device_experts, wall_experts, strict=True):
-            if any(device[field] != control_sample[field] for field in ('pos', 'copied_blobs', 'copied_bytes')):
+            if any(device[field] != control_sample[field] for field in work_fields):
                 raise ValueError('expert layer copy work differs across observer arms')
         result['expert_layer'] = dict(device=device_experts, wall=wall_experts)
     if width != 4:
@@ -201,7 +206,8 @@ def check_reader():
         raise ValueError('missing or mixed executed width accepted')
     expert = [f'{EXPERT_PREFIX}request=5 window={9+i} pos={90+i} layer=17 ready_to_next_ns=100 '
               'pool_callback_ns=60 copy_retirement_ns=10 copied_blobs=1 copied_bytes=2329600 '
-              'resident_ready_at_pool_return=1' for i in range(WINDOWS)]
+              'route_fingerprint=3 staged_expert=289 staged_rows=2 resident_ready_at_pool_return=1'
+              for i in range(WINDOWS)]
     if len(expert_layer_samples(expert, 5, 17, expected)) != WINDOWS:
         raise ValueError('missing expert layer samples')
     for malformed in (expert[:-1], [*expert[:-1], expert[-1].replace('copied_blobs=1', 'copied_blobs=0')],

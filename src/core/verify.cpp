@@ -11,6 +11,7 @@
 #include "strata/sycl/decode_segment_clocks.hpp"
 #include "strata/sycl/decode_service_profile.hpp"
 #include "strata/core/expert_cache.hpp"
+#include "strata/core/pinned.hpp"
 #include "strata/kernels/dflash2.hpp"
 #include "strata/kernels/kv_stream.hpp"
 #include "strata/kernels/kv_stream_copy_groups.hpp"
@@ -2307,11 +2308,25 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #ifdef STRATA_ENABLE_SYCL
         // DMA callbacks and staging sources must finish before the next graph
         // consumes them or the next CPU layer can reuse its transient storage.
-        const auto retire_start = time_expert ? Clock::now() : Clock::time_point{};
         if (time_expert) {
             expert_clock.copied_blobs = pending_copy_blobs_;
             expert_clock.copied_bytes = pending_copy_bytes_;
+            const auto* routed_ids = h_ids_ + static_cast<size_t>(tb) * ss.k;
+            const int64_t entries = n * ss.k;
+            expert_clock.route_fingerprint = fnv1a64(reinterpret_cast<const uint8_t*>(routed_ids),
+                                                     static_cast<uint64_t>(entries) * sizeof(*routed_ids));
+            if (expert_clock.copied_blobs == 1 && sink_.counts[2] == 1) {
+                const int first = sink_.start2[0], end = sink_.start2[1];
+                if (0 <= first && first < end && end == sink_.counts[1] && end <= entries) {
+                    const int row = sink_.dst[first];
+                    if (0 <= row && row < entries) {
+                        expert_clock.staged_expert = routed_ids[row];
+                        expert_clock.staged_rows = end - first;
+                    }
+                }
+            }
         }
+        const auto retire_start = time_expert ? Clock::now() : Clock::time_point{};
         if (!service::measure(service::expert_retirement, [&] { return finish_expert_copies(err); })) return false;
         if (time_expert)
             expert_clock.copy_retirement_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
