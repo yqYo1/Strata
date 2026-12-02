@@ -16946,6 +16946,13 @@ Compare zero and one extra staged expert on captured layers where the CPU
 branch is late. Measure the change in fused pool completion, transfer
 overlap, GPU execution and scheduling together. Require work and output
 parity and a lower completion interval before a live placement trial.
+Reuse the [native expert resolver](../src/core/expert_source.cpp) and the
+verifier's bounded DMA staging and checked copy retirement. The existing
+PCIe fraction selects the last misses in routing order after rounding down
+the count. The closed 33K MTP comparison with a fixed 1/16 share had lower
+code throughput and different generation work. Select the candidate by
+routed rows and branch time in decode, and require a checked private
+host-layer view. Qualify changes to copy launch ordering separately.
 
 Use the existing width observer image to sample width-four windows 9–12
 of native request 5. Run the original 96K code input and its four warmups
