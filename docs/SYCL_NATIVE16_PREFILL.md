@@ -14614,6 +14614,13 @@ The API-health marker precedes all warmups. Keep startup variation and
 the measured long-request improvement separate when interpreting the
 aggregate. Use the committed whole-launch gate for the speed decision.
 
+Context and continuation use the closed speed record and exact build. The
+closed campaign has no remaining raw-capture consumer. Removed `0` through
+`5` and `host` under `dflash2-prefill-dual-aot-speed-v1` with the measurement
+lock held. The speed record and engine hashes match after removal.
+The 436 files accounted for 90,389,634 bytes with inventory SHA-256
+`0861feb564410fa01b207837b587b268baf9cfa7c886d48b87c477924d0c0d44`.
+
 After the speed screen passes, the [context controller](../bench/dflash2_prefill_dual_aot_context.py)
 runs the ordinary, physical 262,144-slot fill, parked RAM RESTORE and STOP
 cases under each selection. Check the exact state and work against the
