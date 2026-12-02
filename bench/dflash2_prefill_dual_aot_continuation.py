@@ -32,23 +32,26 @@ def request_identities(samples):
 
 def baseline():
     native, speed, digest, speed_sha = timing.measured_build()
+    original = context.failed_control()
+    require(context.same_build(original, native, digest, speed_sha), 'require the original JIT context build')
     proofs = {}
     for arm in timing.IMAGES:
         row = basis.validation.committed(bank.RESULT, (context.case_key(arm),))
         outcomes = row['outcomes']
-        require(context.closed(row, 'closed') and row['binary'] == native['binaries']['strata']
-                and row['diagnostic'] == native['binaries']['strata_full_context_diagnostic']
-                and row['build_sha256'] == digest and row['dual_speed_sha256'] == speed_sha
-                and row['selected_prefill_image'] == arm and tuple(outcomes) == context.ORDER
-                and all(item['passed'] and item['ownership_closed'] and item['native_exit_code'] == 0
-                        and not item['fresh_faults'] and item['selected_prefill_image'] == arm
-                        for item in outcomes.values()), 'require same-build physical context and recovery for both images')
+        require(context.closed(row, 'closed') and context.same_build(row, native, digest, speed_sha)
+                and row['selected_prefill_image'] == arm and tuple(outcomes) == context.case_order(arm)
+                and row['stop_send_after_rows'] == context.STOP_SEND_ROWS
+                and all(context.passed_case(item, arm) for item in outcomes.values()),
+                'require same-build physical context and recovery for both images')
+        if arm == 'control':
+            require(row['original_context_sha256'] == bank.signature(original), 'original JIT context proof changed')
+            outcomes = dict(original['outcomes'], **outcomes)
         full = [outcomes[name]['requests']['fill'] for name in ('fresh', 'parked')]
         cap = context.reference.physical.CAPACITY
         require(all(int(case['state']['L']) == case['prompt'] == cap and case['generated'] == 0 for case in full)
                 and outcomes['parked']['requests']['restore-full']['snapshot']['result'] == 'PASS'
                 and outcomes['stop']['cancelled']['retry_from_zero'], 'require a consumed final slot and recovered state')
-        proofs[arm] = bank.signature(row)
+        proofs[arm] = bank.signature([original, row]) if arm == 'control' else bank.signature(row)
 
     prior = basis.validation.committed(bank.RESULT, (REFERENCE,))
     workloads = [request_identities(p['evidence']['samples']) for p in prior['processes']]
