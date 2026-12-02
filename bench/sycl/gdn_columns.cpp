@@ -16,6 +16,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <sycl/ext/oneapi/experimental/graph.hpp>
 
 namespace {
 namespace sb = strata::sycl_backend;
@@ -454,13 +455,130 @@ void decode_commit_smoke() {
   std::cout << "{\"kind\":\"decode_commit_smoke\",\"keep_cases\":" << tokens + 3
             << ",\"rejected\":" << rejected << ",\"bitwise_state\":true,\"guards\":true,\"status\":\"PASS\"}\n";
 }
+
+void decode_commit_graph(int process, bool smoke) {
+  namespace ex = sycl::ext::oneapi::experimental;
+  constexpr int tokens = 4, rounds = 5, repeats = 256;
+  const int layers = smoke ? 2 : 36;
+  Case c(tokens, 0);
+  auto &queue = rt->compute();
+  Buffer<int32_t> keep(1);
+  Buffer<float> output(tokens * V), reference(size_t(layers) * ST), candidate(size_t(layers) * ST);
+  Buffer<float> reference_read(layers), candidate_read(layers);
+  std::vector<float> initial(size_t(layers) * ST);
+  for (int layer = 0; layer < layers; ++layer)
+    std::copy(c.initial.begin(), c.initial.end(), initial.begin() + size_t(layer) * ST);
+  reference.set(initial);
+  candidate.set(initial);
+  keep.set({1});
+  std::unique_ptr<Buffer<float>> direct_reference;
+  if (smoke) {
+    direct_reference = std::make_unique<Buffer<float>>(initial.size());
+    direct_reference->set(initial);
+  }
+
+  const auto submit = [&](bool state_only, float *state) {
+    if (state_only)
+      strata::kernels::gdn_decode_commit_state(state, c.H.data(), c.G.data(), c.B.data(), tokens, keep.data(), &queue);
+    else
+      strata::kernels::gdn_step_norm_multi(state, c.H.data(), C, c.G.data(), c.B.data(), c.Z.data(),
+          c.N.data(), 1e-6f, output.data(), 16, HV, tokens, keep.data(), &queue);
+  };
+  const auto capture = [&](bool state_only, float *states) {
+    ex::command_graph<ex::graph_state::modifiable> graph(queue.get_context(), queue.get_device());
+    graph.begin_recording(queue);
+    try {
+      for (int layer = 0; layer < layers; ++layer) submit(state_only, states + size_t(layer) * ST);
+    } catch (...) {
+      sb::checked_cleanup([&] { graph.end_recording(queue); }, [] {}, "GDN commit capture retirement");
+      throw;
+    }
+    graph.end_recording(queue);
+    need(graph.get_nodes().size() == size_t(layers), "unexpected GDN commit graph topology");
+    return graph.finalize();
+  };
+  const auto fused_graph = capture(false, reference.data());
+  const auto state_graph = capture(true, candidate.data());
+  const auto replay = [&](bool state_only, bool read_state, int replays) {
+    const auto &graph = state_only ? state_graph : fused_graph;
+    const float *state = (state_only ? candidate : reference).data();
+    auto *read = (state_only ? candidate_read : reference_read).data();
+    const auto started = Clock::now();
+    for (int rep = 0; rep < replays; ++rep) {
+      auto completion = queue.submit([&](sycl::handler &h) { h.ext_oneapi_graph(graph); });
+      if (read_state)
+        completion = queue.parallel_for(sycl::range<1>(layers), [=](sycl::id<1> i) {
+          read[i[0]] = state[i[0] * ST + i[0]];
+        });
+      rt->wait(completion);
+    }
+    return std::chrono::duration<double, std::milli>(Clock::now() - started).count();
+  };
+
+  double clock_ms = 0;
+  for (int i = 0; i < 16; ++i) {
+    const auto first = Clock::now();
+    const auto last = Clock::now();
+    clock_ms = std::max(clock_ms, std::chrono::duration<double, std::milli>(last - first).count());
+  }
+  if (!smoke) std::cout << "{\"kind\":\"decode_commit_clock\",\"process\":" << process
+                        << ",\"clock_pair_ms\":" << clock_ms << "}\n";
+
+  try {
+    for (int accepted : {1, 2, 4}) {
+      keep.set({accepted});
+      for (bool read_state : {false, true}) {
+        for (int round = -1; round < (smoke ? 0 : rounds); ++round) {
+          for (int slot = 0; slot < 2; ++slot) {
+            const bool state_only = (process + round + 1 + slot) % 2 != 0;
+            const double elapsed = replay(state_only, read_state, smoke ? 1 : repeats);
+            if (smoke) continue;
+            need(std::isfinite(elapsed) && elapsed >= 100 && elapsed >= 100 * clock_ms,
+                 "short or invalid GDN commit replay batch");
+            std::cout << "{\"kind\":\"decode_commit_sample\",\"process\":" << process << ",\"round\":" << round
+                      << ",\"accepted\":" << accepted << ",\"endpoint\":\"" << (read_state ? "reader" : "commit")
+                      << "\",\"schedule\":\"" << (state_only ? "state" : "fused") << "\",\"layers\":" << layers
+                      << ",\"replays\":" << repeats << ",\"wall_ms\":" << elapsed << "}\n";
+          }
+        }
+        const auto state = reference.get();
+        const auto changed = candidate.get();
+        need(std::memcmp(state.data(), changed.data(), state.size() * sizeof(float)) == 0 &&
+             std::all_of(changed.begin() + Pad, changed.end() - Pad, [](float v) { return std::isfinite(v); }),
+             "graph commit state differs or is nonfinite");
+        if (smoke) {
+          for (int layer = 0; layer < layers; ++layer) submit(false, direct_reference->data() + size_t(layer) * ST);
+          rt->wait();
+          const auto expected = direct_reference->get();
+          need(std::memcmp(expected.data(), changed.data(), expected.size() * sizeof(float)) == 0,
+               "graph replay differs from the current accepted prefix on the direct path");
+        }
+        if (read_state) {
+          equal(reference_read, candidate_read);
+          const auto read = candidate_read.get();
+          for (size_t layer = 0; layer < size_t(layers); ++layer)
+            need(read[Pad + layer] == changed[Pad + layer * ST + layer], "dependent reader saw stale state");
+        }
+      }
+      keep.immutable({accepted});
+    }
+    c.immutable();
+    output.get();
+  } catch (...) {
+    sb::checked_cleanup([&] { rt->wait(); }, [] {}, "GDN commit graph completion");
+    throw;
+  }
+  std::cout << "{\"kind\":\"decode_commit_graph_validation\",\"layers\":" << layers
+               << ",\"bitwise_state\":true,\"dependent_reader\":true,\"guards\":true,\"status\":\"PASS\"}\n";
+}
 } // namespace
 int main(int argc, char **argv) {
   try {
     std::cout << std::setprecision(12);
     need(argc >= 2, "use --smoke|--validate|--bench PROCESS|--context PARTITIONS|"
                     "--barriers3-smoke|--barriers3-validate|--barriers3-context|--barriers3-bench PROCESS|"
-                    "--decode-window4-smoke|--decode-window4-bench PROCESS|--decode-commit-smoke");
+                    "--decode-window4-smoke|--decode-window4-bench PROCESS|--decode-commit-smoke|"
+                    "--decode-commit-graph-smoke|--decode-commit-graph PROCESS");
     admission("before-runtime");
     rt = sb::runtime_for();
     admission("runtime-ready");
@@ -479,6 +597,12 @@ int main(int argc, char **argv) {
       decode_window4_benchmark(0, true);
     else if (mode == "--decode-commit-smoke" && argc == 2)
       decode_commit_smoke();
+    else if (mode == "--decode-commit-graph-smoke" && argc == 2)
+      decode_commit_graph(0, true);
+    else if (mode == "--decode-commit-graph" && argc == 3) {
+      const int process = std::stoi(argv[2]); need(process >= 0 && process < 3, "process ordinal");
+      decode_commit_graph(process, false);
+    }
     else if (mode == "--decode-window4-bench" && argc == 3) {
       const int process = std::stoi(argv[2]); need(process >= 0 && process < 3, "process ordinal");
       decode_window4_benchmark(process, false);
