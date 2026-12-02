@@ -13091,6 +13091,26 @@ record each crossing of 1,000 tok/s independently. Replay on the original
 two JIT log windows checks parsing, missing or unexpected receipts and
 impossible copy counts. The comparison requires all four server cases first.
 
+The [completed model comparison](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+records all six processes under `dflash2_prefill_rolling_upload_speed_v1`.
+Each request reads 253,919 tokens with zero prefix reuse and produces 24
+tokens. All owners close normally, all 15 model asset hashes match and no
+new Xe faults are recorded. The rolling arm advances 1,119 copies on the
+first request and 1,127 on the warmed request in every process.
+
+| Pair | First prefill seconds saved | Warm prefill seconds saved | Warm TTFT seconds saved |
+| ---: | ---: | ---: | ---: |
+| 1 | 0.0803 | 0.1965 | 0.203 |
+| 2 | −0.1794 | 0.0974 | 0.085 |
+| 3 | −1.6672 | 0.1254 | 0.132 |
+
+The warm time ratio is 0.999452 across the three pairs and the repeated
+gain gate passes. The best sample is 995.7 tok/s, or 1.0975 seconds short
+of the 1,000 tok/s time budget at this length. Two of the three first
+requests are slower. Keep the schedule opt-in pending sustained DFlash2,
+agent and device-lifetime checks. The separate two-slot clean comparison
+determines whether changing slot reuse advances beyond the one-slot schedule.
+
 The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
 inputs and all 11 final executables. The models' supervised sessions are
