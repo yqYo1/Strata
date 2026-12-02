@@ -871,6 +871,15 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
 #endif
         compute_drain = cudaStreamSynchronize(m.cs);
         copy_drain = m.copy == m.cs ? compute_drain : cudaStreamSynchronize(m.copy);
+#if defined(STRATA_SYCL_PREFILL_NATIVE_COPY)
+        if (window_context && window_context->rolling_upload) {
+            try { window_context->rolling_upload->wait(); }
+            catch (...) {
+                std::fprintf(stderr, "prefill layer-major: rolling copy queue drain failed\n");
+                return false;
+            }
+        }
+#endif
         if (profile) profile->add(LmProfile::wrapper_drain, profile_drain_start);
         return compute_drain == cudaSuccess && copy_drain == cudaSuccess;
     };
@@ -1569,6 +1578,11 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
                 (unsigned long long)window_context->batched_upload_windows,
                 (unsigned long long)window_context->batched_upload_experts,
                 (unsigned long long)window_context->batched_upload_commands);
+#if defined(STRATA_SYCL_PREFILL_NATIVE_COPY)
+        if (window_context->rolling_uploads)
+            std::fprintf(stderr, "strata MoE rolling expert upload: copies=%llu queue=copy-only final_drain=checked\n",
+                (unsigned long long)window_context->rolling_uploads);
+#endif
         if (window_context->scratch_mixed)
             std::fprintf(stderr, "strata MoE prefill gather: vec8_jobs=%llu vec8_rows=%llu scalar_jobs=%llu min_rows=%lld\n",
                 (unsigned long long)window_context->vec8_gather_jobs,
