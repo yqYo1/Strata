@@ -39,6 +39,9 @@ bool qsa_bf16_prefix_kvvec4_batch(const uint16_t *q, const QsaAttnPools &pools,
     const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
     int64_t live_cells, const QsaBf16PackedScratch &scratch, void *stream);
+// The optional Arc build selects either image from its startup environment.
+bool prefill_qsa_bf16_ordered_exp_selects_aot();
+
 // Experimental cached-Q/KVvec4 route: parallel exp2, ascending FP32 sum.
 // All SIMD16 lanes execute each indexed exchange; no tree-sum reassociation,
 // extra workgroup barrier, local memory or CPU arithmetic is introduced.

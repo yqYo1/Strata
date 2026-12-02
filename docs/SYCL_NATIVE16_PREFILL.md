@@ -14515,6 +14515,28 @@ combined early-PLE build gated. The code cases confirm strong acceptance.
 Each prose acceptance is 69–71%, above the weak-case band. Agent-session
 coverage remains pending.
 
+Recheck the prefill-only AOT gain using a single executable with both
+ordered-exp implementations. A build with `STRATA_SYCL_QSA_PREFILL_PREFIX_AOT`
+enabled uses a separate kernel namespace for the B570 device image and keeps
+the JIT implementation available. Set `STRATA_SYCL_PREFILL_QSA_AOT` to `0`
+or `1` before launch. Leaving it unset retains the current build-specific
+selection. Both whole-prefix and retained-page prefill call the same
+selector, and no decode function calls it.
+
+First use paired, bounded fixtures with exact BF16 outputs, FP32 state
+checks and live UR kernel-to-module association in both processes. Check
+the packed-prefix and nonempty retained-page paths. The launch case with
+AOT disabled must execute the JIT kernels even when the B570 image is
+registered. Use the JIT-only build as a control for packaging both images.
+Check the source and runtime identities and require quiet
+validation and normal ownership closure. Follow with same-executable
+first-use and warmed-request timing, then sustained DFlash2 to distinguish
+prefill selection effects from the earlier comparison of separate builds.
+Use independent processes and the qualified environment. Keep the original
+failed decode-preservation result. Separate namespace scopes supply distinct
+source identities, with actual module selection still subject to the
+fixture. [SYCL 2020, section 5.2](https://registry.khronos.org/SYCL/specs/sycl-2020/html/sycl-2020.html)
+
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.
 The current primary build reaches the mode 10 fallback with 8,192-row

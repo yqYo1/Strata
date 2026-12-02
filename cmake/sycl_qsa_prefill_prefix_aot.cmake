@@ -1,5 +1,5 @@
-# Build only the ordered-exp prefill entrypoints for BMG. Keep the remaining
-# exports in the original JIT target, using the same kernel source.
+# Build the ordered-exp prefill image for BMG. Use the same kernel source
+# and retain the JIT path for a matched comparison in the resulting binary.
 if(STRATA_PORTABLE OR STRATA_SYCL_DEVICE_ARCH)
   message(FATAL_ERROR "QSA BF16 prefix AOT requires a local build with the shared SYCL target unset")
 endif()
