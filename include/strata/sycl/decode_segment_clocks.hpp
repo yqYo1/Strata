@@ -11,7 +11,7 @@
 
 namespace strata::sycl_backend::decode_segment_clocks {
 
-struct Config { std::uint64_t request; bool device; };
+struct Config { std::uint64_t request; bool device; int width = 4; };
 inline Config configuration() {
     static const auto config = []() -> Config {
         const char* text = std::getenv("STRATA_SYCL_DECODE_SEGMENT_CLOCK_REQUEST");
@@ -21,14 +21,19 @@ inline Config configuration() {
         std::uint64_t value = 0;
         const char* end = text + std::strlen(text);
         auto parsed = std::from_chars(text, end, value);
-        if (parsed.ec == std::errc{} && parsed.ptr == end) return {value, value != 0 && !wall_only};
-        std::fprintf(stderr, "strata decode segment clocks: invalid request id\n");
+        const bool explicit_width = end - parsed.ptr == 2 && parsed.ptr[0] == ':' &&
+            parsed.ptr[1] >= '1' && parsed.ptr[1] <= '4';
+        if (parsed.ec == std::errc{} && (parsed.ptr == end || explicit_width)) {
+            const int width = explicit_width ? parsed.ptr[1] - '0' : 4;
+            return {value, value != 0 && !wall_only, width};
+        }
+        std::fprintf(stderr, "strata decode segment clocks: invalid request or width\n");
         return {};
     }();
     return config;
 }
 
-// The 48-layer, unsplit T4 verifier has 49 sequential layer segments.
+// The 48-layer, unsplit verifier has 49 sequential layer segments.
 // Segment i contains the previous layer's post and the incoming layer's pre.
 constexpr unsigned layers = 48;
 struct Sample {
@@ -71,9 +76,12 @@ public:
         samples_->at(segment).pool_callback_ns = elapsed_ns;
     }
 
-    void emit_window(std::int64_t position, std::int64_t elapsed_ns) const {
+    void emit_window(std::int64_t position, std::int64_t elapsed_ns, int width) const {
+        char width_field[24] = {};
+        if (width != 4) std::snprintf(width_field, sizeof(width_field), " width=%d", width);
         std::fprintf(stderr, "strata decode sample: request=%" PRIu64 " window=%u pos=%" PRId64
-            " device=%d wall_ns=%" PRId64 "\n", id_, windows_, position, int(configuration().device), elapsed_ns);
+            " device=%d wall_ns=%" PRId64 "%s\n", id_, windows_, position, int(configuration().device),
+            elapsed_ns, width_field);
     }
 
     // Called after the sampled window's existing compute and copy drains.

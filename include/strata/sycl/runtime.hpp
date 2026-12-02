@@ -66,6 +66,14 @@ void validate_host_span(const void *pointer, size_t bytes,
 std::shared_ptr<Runtime> runtime_for_device_span(const void *pointer, size_t bytes,
                                                const sycl::queue &queue);
 
+struct DeviceAllocationFootprint {
+  size_t count;
+  size_t requested_bytes;
+};
+
+// Snapshot the registered application-owned device spans for diagnostics.
+DeviceAllocationFootprint registered_device_allocations();
+
 enum class MemoryKind { Device, Host };
 
 // The engine uses one runtime per device so its arenas and launches share a

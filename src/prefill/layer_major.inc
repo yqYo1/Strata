@@ -52,7 +52,8 @@ bool Prefill::run(const int64_t* tokens, int64_t n, int64_t pos0, std::string& e
     return run_impl(tokens, n, pos0, err);
 }
 
-bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, std::string& err) try {
+bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, std::string& err,
+                             bool require_aliased_mode16) try {
     err.clear();
 #if !defined(STRATA_ENABLE_SYCL)
     err = "prefill layer-major: candidate requires the SYCL engine";
@@ -141,6 +142,12 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     }
     const bool qsa16_on = native16::qsa::requested();
     const auto qsa_math = native16::qsa::attention_math();
+    static const bool overlay_qsa_prefix = [] {
+        const char* value = std::getenv("STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY");
+        if (!value || std::strcmp(value, "0") == 0) return false;
+        if (std::strcmp(value, "1") == 0) return true;
+        throw std::invalid_argument("STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY requires 0 or 1");
+    }();
     if (qsa_math != native16::qsa::AttentionMath::existing && !qsa16_on) {
         err = "prefill BF16 QSA math requires STRATA_SYCL_PREFILL_NATIVE16_QSA=1"; return false;
     }
@@ -343,13 +350,17 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     // diagnostic per [logical cell,KV head]. Reserve cumulatively with the
     // expert cache and residual plan before submitting this request's work.
     const auto qsa_page = strata::kernels::qsa_real_shapes().page_size;
-    const uint64_t prefix_cells = detail::layer_major_mul(
-        (pos0 + n + qsa_page - 1) / qsa_page, qsa_page);
+    const auto prefix_cells_at = [&](int64_t end) {
+        return detail::layer_major_mul((end + qsa_page - 1) / qsa_page, qsa_page);
+    };
+    const auto prefix_bytes_at = [&](int64_t end) {
+        constexpr uint64_t bytes_per_cell = 2 * 2 * 256 * 2 + 2 * 4;
+        return qsa_prefix_on ? detail::layer_major_mul(prefix_cells_at(end), bytes_per_cell) : 0;
+    };
+    const uint64_t prefix_cells = prefix_cells_at(pos0 + n);
     const uint64_t prefix_tensor_bytes = qsa_prefix_on ?
         detail::layer_major_mul(detail::layer_major_mul(prefix_cells, 2 * 256), 2) : 0;
-    const uint64_t prefix_flag_bytes = qsa_prefix_on ? detail::layer_major_mul(prefix_cells, 2 * 4) : 0;
-    const uint64_t prefix_bytes = detail::layer_major_add(
-        detail::layer_major_mul(prefix_tensor_bytes, 2), prefix_flag_bytes);
+    const uint64_t prefix_bytes = prefix_bytes_at(pos0 + n);
     // Half/head scratch borrows attn_h only BEFORE gate overwrites it. Qf is
     // still a gate INPUT and must not be reused. Only sticky status is additional.
     const uint64_t score_status_bytes = score_gemm_on ? 256 : 0;
@@ -375,53 +386,77 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     // bank. Mode 16 may admit up to 131072 rows with its requested bank
     // capacity and relocated job buffers. Charge the whole extra allocation
     // against admission of the GPU residual.
-    bool split_accumulator_on = false;
-    bool relocated_job_buffers_on = false;
-    uint64_t split_accumulator_bytes = 0;
-    detail::MoeAccumPlan split_accumulator_plan;
-    if (split_accumulator_requested && n > detail::ExpertBankPlan::window_rows + m.T &&
-        n <= (long_window_requested ? detail::MoeAccumPlan::long_prefill_maximum_rows :
-                                      detail::MoeAccumPlan::split_maximum_rows) &&
-        residual_dtype == detail::LayerMajorResidualDtype::bf16) {
-        try {
-            const bool relocate = long_window_requested || relocated_job_buffers_requested;
-            auto split = relocate ? detail::MoeAccumPlan::make_long_prefill_scratch(n,
-                detail::layer_major_mul(uint64_t(m.T), D * 4), m.region_bytes) :
-                detail::MoeAccumPlan::make_split_scratch(n,
-                    detail::layer_major_mul(uint64_t(m.T), D * 4), m.region_bytes);
-            const auto extra = relocate ? split.extra_bytes : split.accumulator_tail_allocation_bytes();
-            if (extra <= max_alloc) {
-                int64_t split_slots = requested_slots;
-                if (!long_window_requested && (split_slots == 0 || split_slots > 128))
-                    split_slots = 128;
-                auto candidate = detail::ExpertBankPlan::make(n, m.T, D, stride, free_gpu,
-                    detail::layer_major_add(other_reserved, extra), gpu_headroom, max_alloc,
-                    requested_gpu_rows,
-                    residual_dtype, split_slots, true);
-                if (candidate.staged() && candidate.residual.gpu_rows == n) {
-                    bank_plan = std::move(candidate);
-                    split_accumulator_on = true;
-                    relocated_job_buffers_on = relocate;
-                    split_accumulator_bytes = extra;
-                    split_accumulator_plan = split;
-                }
-            }
-        } catch (const std::invalid_argument&) {
-            // Pure preflight only: no allocation or model mutation has begun.
-            // Preserve the ordinary placement/window plan on a capacity miss.
-        }
+    const detail::SplitPrefillBudget split_budget{
+        .chunk = m.T,
+        .width = D,
+        .requested_gpu_rows = requested_gpu_rows,
+        .requested_slots = requested_slots,
+        .stride = stride,
+        .free_gpu = free_gpu,
+        .headroom = gpu_headroom,
+        .max_alloc = max_alloc,
+        .region_bytes = m.region_bytes,
+        .status_bytes = score_status_bytes,
+        .dtype = residual_dtype,
+        .requested = split_accumulator_requested,
+        .mode16 = long_window_requested,
+        .relocate = long_window_requested || relocated_job_buffers_requested,
+        // Mode 16 drains attention before FFN zeros the accumulator tail.
+        // QSA begins every layer with an empty packed prefix.
+        .overlay_allowed = overlay_qsa_prefix &&
+            qsa_math == native16::qsa::AttentionMath::bf16_prefix_ordered_exp &&
+            !on_stage_chunk && (!on_layer || on_layer.target<Dflash2PrefillTaps::LayerTap>()),
+    };
+    auto split = split_budget.plan(n, prefix_bytes);
+    const bool split_accumulator_on = split.has_value();
+    const bool relocated_job_buffers_on = split && split->relocated;
+    const bool prefix_in_accumulator_tail = split && split->overlay;
+    const uint64_t split_accumulator_bytes = split ? split->extra : 0;
+    const auto split_accumulator_plan = split ? split->accumulator : detail::MoeAccumPlan{};
+    if (split) bank_plan = std::move(split->bank);
+    if (require_aliased_mode16 && !prefix_in_accumulator_tail) {
+        err = "prefill two-pass: aliased mode16 no longer fits before the pass";
+        return false;
     }
-    static const bool sweep_host_residual = [] {
+    enum class Sweep { off, host_spill, two_mode16 };
+    static const Sweep sweep = [] {
         const char* value = std::getenv("STRATA_SYCL_PREFILL_SPLIT_HOST_RESIDUAL");
-        if (!value || !std::strcmp(value, "0")) return false;
-        if (!std::strcmp(value, "1")) return true;
-        throw std::invalid_argument("STRATA_SYCL_PREFILL_SPLIT_HOST_RESIDUAL requires 0 or 1");
+        if (!value || !std::strcmp(value, "0")) return Sweep::off;
+        if (!std::strcmp(value, "1")) return Sweep::host_spill;
+        if (!std::strcmp(value, "2")) return Sweep::two_mode16;
+        throw std::invalid_argument("STRATA_SYCL_PREFILL_SPLIT_HOST_RESIDUAL requires 0, 1 or 2");
     }();
     const char* profile_switch = std::getenv("STRATA_PREFILL_LAYER_MAJOR_PROFILE");
     const bool profile_requested = profile_switch && std::strcmp(profile_switch, "1") == 0;
-    if (sweep_host_residual && bank_plan.residual.host_bytes && n > detail::prefill_sweep_limit &&
+    // Price both passes from the initial free-memory snapshot. Each actual
+    // pass rechecks its absolute prefix and placement before allocating.
+    // Once any layer has changed state, a missed admission cannot fall back
+    // to the full request or publish a completed prefill.
+    constexpr auto first_pass_rows = detail::MoeAccumPlan::long_prefill_maximum_rows;
+    if (sweep == Sweep::two_mode16 && n > first_pass_rows && long_window_requested &&
+        split_budget.overlay_allowed && requested_gpu_rows == -1 && !command_profile_on && !profile_requested) {
+        const auto passes = split_budget.plan_pair(pos0, n, ss.max_cells, prefix_bytes_at);
+        std::fprintf(stderr, "strata prefill two-pass: active=%d start=%lld first=%lld second=%lld\n",
+                     int(passes.has_value()), (long long)pos0, (long long)first_pass_rows,
+                     (long long)(n - first_pass_rows));
+        if (passes) {
+            const bool ok = detail::run_prefill_sweep_pair(*passes, [&] { return should_stop && should_stop(); },
+                [&](const detail::PrefillSweepRange& pass) {
+                    if (std::getenv("STRATA_TRACE"))
+                        std::fprintf(stderr, "strata prefill two-pass begin: start=%lld rows=%lld\n",
+                                     (long long)pass.pos0, (long long)pass.rows);
+                    return run_layer_major(tokens + (pass.pos0 - pos0), pass.rows, pass.pos0, err, true);
+                }, err);
+            if (ok) stats_.ms_total = old_stats.ms_total + ms_since(started);
+            return ok;
+        }
+    }
+    // The DFlash2 tap stores each layer's contribution by absolute token
+    // position. Its owner and tail range span all recursive sweeps.
+    if (sweep == Sweep::host_spill && bank_plan.residual.host_bytes && n > detail::prefill_sweep_limit &&
         requested_gpu_rows == -1 && native16_on && window_on && m.T == detail::prefill_sweep_chunk &&
-        !on_stage_chunk && !on_layer && !command_profile_on && !profile_requested) {
+        !on_stage_chunk && (!on_layer || on_layer.target<Dflash2PrefillTaps::LayerTap>()) &&
+        !command_profile_on && !profile_requested) {
         // Whole-input bounds and tokens are checked above. No workspace,
         // callback or GPU lease has been acquired for the outer plan.
         // Each call retires its own 48-layer pass. Its rows are <= the
@@ -472,7 +507,8 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         for (int64_t l = 0; l < g.n_layers; ++l)
             (void)detail::ExpertBankLayout::packed(cache_bytes, layout.blob_bytes(l));
     const uint64_t gpu_reserved = detail::layer_major_add(cache_bytes,
-        detail::layer_major_add(other_reserved, split_accumulator_bytes));
+        detail::layer_major_add(prefix_in_accumulator_tail ? score_status_bytes : other_reserved,
+                                split_accumulator_bytes));
     // Keep residual placement fixed for the first comparison. Admit an owned
     // FP16 mixed bank only from the remaining budget, retaining 512 MiB.
     int64_t accumulation_rows = 0;
@@ -524,12 +560,14 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         PrefillMoePrefixStorage::bytes <= max_alloc && fixed_gpu <= free_gpu &&
         PrefillMoePrefixStorage::bytes <= free_gpu - fixed_gpu;
     const char* source_view_option = std::getenv("STRATA_SYCL_PREFILL_EXPERT_SOURCE_VIEW");
-    if (source_view_option && std::strcmp(source_view_option, "0") != 0 &&
-        std::strcmp(source_view_option, "1") != 0) {
-        err = "prefill expert source view: expected0 or1"; return false;
+    const bool full_bank_view = source_view_option && std::strcmp(source_view_option, "full") == 0;
+    const bool source_view_requested = full_bank_view ||
+        (source_view_option && std::strcmp(source_view_option, "1") == 0);
+    if (source_view_option && !source_view_requested && std::strcmp(source_view_option, "0") != 0) {
+        err = "prefill expert source view: expected 0, 1 or full"; return false;
     }
-    const bool source_view_requested = source_view_option && std::strcmp(source_view_option, "1") == 0;
-    bool source_view_on = source_view_requested && bank_plan.staged();
+    bool source_view_on = source_view_requested &&
+        (bank_plan.staged() || (full_bank_view && native16_on && window_on));
     // Only a provider promising immutable resident HOST storage can bypass
     // repacking. File/transient/custom providers return an empty capability.
     // The caller owns m.src throughout Prefill::run; no close/reload/layout
@@ -551,7 +589,8 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     }
     const bool prefix_expert_upload_admitted = prefix_expert_upload_requested != PrefillPrefixExpertUpload::off &&
         prefix_router_admitted && prefix_router_requested == PrefillMoePrefixRouter::early &&
-        source_view_on && !expert_upload_staging_requested() && !detail::prefill_fullfit_eager_requested();
+        bank_plan.staged() && source_view_on &&
+        !expert_upload_staging_requested() && !detail::prefill_fullfit_eager_requested();
     const bool prefix_host_usm_requested = prefill_prefix_expert_host_usm_requested();
     const auto prefix_copy_requested = prefill_prefix_copy_requested();
     const bool prefix_host_usm_admitted = prefix_host_usm_requested && prefix_expert_upload_admitted &&
@@ -895,15 +934,12 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         std::fprintf(stderr, "strata QSA score prefill: gemm_fp16=1 arena=attn_h workspace_bytes=%llu independent_status_bytes=%llu sticky_status=1\n",
             (unsigned long long)score_workspace_bytes, (unsigned long long)score_status_bytes);
     }
-    if (prefix_bytes) {
-        uint8_t* storage = nullptr;
-        if (cudaMalloc(reinterpret_cast<void**>(&storage), size_t(prefix_bytes)) != cudaSuccess) {
+    uint8_t* prefix_buffer = nullptr;
+    if (prefix_bytes && !prefix_in_accumulator_tail) {
+        if (cudaMalloc(reinterpret_cast<void**>(&prefix_buffer), size_t(prefix_bytes)) != cudaSuccess) {
             err = "prefill BF16 QSA prefix allocation failed before model work"; return false;
         }
-        prefix_storage.reset(storage);
-        m.qsa_prefix = {reinterpret_cast<uint16_t*>(storage),
-                        reinterpret_cast<uint16_t*>(storage + prefix_tensor_bytes),
-                        reinterpret_cast<int32_t*>(storage + 2 * prefix_tensor_bytes)};
+        prefix_storage.reset(prefix_buffer);
     }
     if (qsa_math != native16::qsa::AttentionMath::existing)
         std::fprintf(stderr, "strata prefill: QSA BF16 operands, FP32 online state/accumulation; "
@@ -1004,7 +1040,16 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
                 }
             }
         }
+        if (prefix_in_accumulator_tail) prefix_buffer = p;
     }
+    if (prefix_buffer)
+        m.qsa_prefix = {reinterpret_cast<uint16_t*>(prefix_buffer),
+                        reinterpret_cast<uint16_t*>(prefix_buffer + prefix_tensor_bytes),
+                        reinterpret_cast<int32_t*>(prefix_buffer + 2 * prefix_tensor_bytes)};
+    if (overlay_qsa_prefix)
+        std::fprintf(stderr, "strata prefill QSA prefix overlay: active=%d shared_bytes=%llu\n",
+                     int(prefix_in_accumulator_tail),
+                     (unsigned long long)(prefix_in_accumulator_tail ? prefix_bytes : 0));
     m.layer_major_fp16_stage = reinterpret_cast<uint16_t*>(fp16_stage.get());
     m.layer_major_active = true;
     m.native16_active = native16_on;
@@ -1198,11 +1243,17 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         // Legacy source_copy observer measures preparation in either arm; the
         // explicit source marker above distinguishes copying from a view.
         sycl_backend::cpu_wait_profile::Host source_copy_profile(sycl_backend::cpu_wait_profile::source_copy);
+        const uint8_t* layer_upload = upload.get();
+        uint64_t layer_upload_stride = stride;
         if (source_view_on) {
             const auto& view = source_views[size_t(layer)];
-            window_context->expert_slab = view.data;
-            window_context->expert_slab_bytes = view.bytes;
-            window_context->expert_source_stride = view.stride;
+            layer_upload = view.data;
+            layer_upload_stride = view.stride;
+            if (bank_plan.staged()) {
+                window_context->expert_slab = view.data;
+                window_context->expert_slab_bytes = view.bytes;
+                window_context->expert_source_stride = view.stride;
+            }
         } else {
             // copy_blob may call blob(), whose pointer need only survive until
             // the next blob() call. Keep the original ownership boundary.
@@ -1219,7 +1270,12 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         if (profile) profile->begin(LmProfile::upload, m.cs);
         sycl_backend::cpu_wait_profile::Host upload_cpu_profile(sycl_backend::cpu_wait_profile::upload_submit);
         for (int32_t e = 0; !bank_plan.staged() && e < NE; ++e) {
-            if (!layer_cache.fill_slot(e, upload.get() + size_t(e) * size_t(stride), m.copy, err, int64_t(bytes)))
+            if (source_view_on && (e % 32) == 0 && should_stop && should_stop()) {
+                err = "cancelled";
+                return false;
+            }
+            if (!layer_cache.fill_slot(e, layer_upload + size_t(e) * size_t(layer_upload_stride),
+                                       m.copy, err, int64_t(bytes)))
                 return false;
             ++stats_.experts_streamed;
         }

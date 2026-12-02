@@ -83,8 +83,8 @@ bool decode_q6_c5_head_enabled() {
 }
 
 bool decode_clock_geometry(VerifyInput input, int width, bool split, int64_t first, int64_t end, int64_t layers) {
-    return input == VerifyInput::decode && width == 4 && !split && first == 0 &&
-           end == layers && layers == segment_clocks::layers;
+    return input == VerifyInput::decode && !split && first == 0 && end == layers &&
+           layers == segment_clocks::layers && width == segment_clocks::configuration().width;
 }
 using CacheReader = std::optional<detail::CacheScratchState::Reader>;
 bool enter_cache_reader(const VerifyHits& hits, CacheReader& guard, std::string& err) {
@@ -2456,7 +2456,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #ifdef STRATA_ENABLE_SYCL
     if (sample_window) {
         segment_request->emit_window(pos0,
-            std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - window_start).count());
+            std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - window_start).count(), T);
     }
 #endif
     return true;

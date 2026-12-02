@@ -16,16 +16,17 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-11-30 00:57:46 UTC / November 30 09:57:46 JST. Fetched main and matched the advertised revision and release tag. |
+| Last actual check | 2026-12-02 00:29:56 UTC / December 2 09:29:56 JST. Fetched main, matched the advertised SHA and confirmed the published release. |
 | Observed upstream | `8db8753d55850a1e36cf61db19faf8f08fa90f30`, ten commits after v0.2.23 |
 | Published release at that check | v0.2.23 |
-| Next check at the approximate 48-hour cadence | 2026-12-02 00:57 UTC / December 2 09:57 JST |
+| Next check at the approximate 48-hour cadence | 2026-12-04 00:30 UTC / December 4 09:30 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
 
-The ten commits after v0.2.23 affect Inkling2 native scheduling, CUDA
+This check matched the preceding main and release observations from
+November 30. The ten commits after v0.2.23 affect Inkling2 native scheduling, CUDA
 inference, generated settings and the Inkling2 version strings. The oldest-
 first prefill gate in `e473dc980` lives in the Inkling2 multi-slot serve loop
 and keeps a zero backend default. Its CUDA implementation requests 128

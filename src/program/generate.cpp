@@ -25,6 +25,7 @@
 #include "strata/core/cpu_work_census.hpp"
 #ifdef STRATA_ENABLE_SYCL
 #include "strata/sycl/decode_service_profile.hpp"
+#include "strata/sycl/runtime.hpp"
 #include "strata/sycl/decode_segment_clocks.hpp"
 #include "strata/core/dflash2.hpp"
 #include "strata/prefill/dflash2_taps.hpp"
@@ -3692,11 +3693,23 @@ int main(int argc, char** argv) {
 #ifdef STRATA_ENABLE_SYCL
     std::unique_ptr<strata::core::Dflash2Drafter> df2;
     strata::prefill::Dflash2PrefillTaps df2_taps;
+    const char* df2_allocations_env = std::getenv("STRATA_SYCL_DFLASH2_ALLOCATION_FOOTPRINT");
+    const bool df2_allocations = use_df2 && !multi_gpu && df2_allocations_env &&
+        std::strcmp(df2_allocations_env, "1") == 0;
+    auto mark_df2_allocations = [&](const char* phase, int64_t prompt, int64_t read_from) {
+        if (!df2_allocations) return;
+        const auto footprint = strata::sycl_backend::registered_device_allocations();
+        std::fprintf(stderr, "strata DFlash2 allocation footprint: phase=%s prompt=%lld read_from=%lld "
+                     "device_allocations=%zu requested_device_bytes=%zu\n", phase, (long long) prompt,
+                     (long long) read_from, footprint.count, footprint.requested_bytes);
+    };
     auto df2_begin_prompt = [&](int64_t n, int64_t resume, std::string& why) {
         if (!use_df2) return true;
+        mark_df2_allocations("before-reset", n, resume);
         // Long prefill does not retain unused decode-only draft weights. Short
         // input keeps the ring/log for the existing decode-window layout.
         if (n - resume > std::max<int64_t>(o.short_read, 0)) df2.reset();
+        mark_df2_allocations("after-reset", n, resume);
         return df2_taps.begin(n, 0, why);
     };
     const strata::prefill::Dflash2PrefillTaps::LayerTap df2_layer_tap{df2_taps};
@@ -3744,6 +3757,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "strata DFlash2: eager, prompt_tail_rows=%lld cold_prefix=%d vram_bytes=%llu\n",
                      (long long) df2_taps.captured_rows(), int(cold), (unsigned long long) df2->vram_bytes());
         df2_taps.release();
+        mark_df2_allocations("after-activation", static_cast<int64_t>(ids.size()), resume);
         return true;
     };
     auto df2_after_window = [&](strata::core::Verifier& verifier, const int32_t* window,
@@ -6250,12 +6264,21 @@ int main(int argc, char** argv) {
             stop_req.store(false);   // a STOP that arrived between requests is stale
             err.clear();
             const bool geni = line.rfind("GENI ", 0) == 0;
-            if (!geni && line.rfind("GEN ", 0) != 0) {
+#ifdef STRATA_SYCL_FULL_CONTEXT_DIAGNOSTIC
+            const char* terminal_ids = strata::program::full_context_diagnostic::server_prompt_ids(line);
+            if (terminal_ids && (!use_df2 || !cache_scratch_lease_enabled || !loan_audit || !trace)) {
+                std::printf("ERR CONSUME_FULL requires the traced, audited DFlash2 cache loan\n");
+                continue;
+            }
+#else
+            constexpr const char* terminal_ids = nullptr;
+#endif
+            if (!terminal_ids && !geni && line.rfind("GEN ", 0) != 0) {
                 std::printf("ERR expected: GEN <max_new> <id,id,...> or GENI <max_new> <file> <id,id,...>\n");
                 continue;
             }
             char* endp = nullptr;
-            const long long max_new = std::strtoll(line.c_str() + (geni ? 5 : 4), &endp, 10);
+            const long long max_new = terminal_ids ? 0 : std::strtoll(line.c_str() + (geni ? 5 : 4), &endp, 10);
             // optional sampling keys between max_new and the ids: temperature=F, top_p=F, top_k=N, min_p=F,
             // penalty_last_n=N, penalty_repeat=F, penalty_freq=F, penalty_present=F, seed=N (text requests
             // only).  Absent keys keep today's behavior: greedy, no penalties.
@@ -6309,11 +6332,19 @@ int main(int argc, char** argv) {
             }
             std::vector<int64_t> ids;
             std::string pe;
-            if (max_new < 1 || endp == nullptr || (geni && emb_path.empty()) || !parse_i64_list(endp, ids, pe)) {
+            const char* id_list = terminal_ids ? terminal_ids : endp;
+            if ((!terminal_ids && max_new < 1) || !id_list || (geni && emb_path.empty()) ||
+                !parse_i64_list(id_list, ids, pe)) {
                 std::printf("ERR bad request: %s\n", pe.empty() ? "max_new" : pe.c_str());
                 continue;
             }
             const int64_t n = (int64_t) ids.size();
+#ifdef STRATA_SYCL_FULL_CONTEXT_DIAGNOSTIC
+            if (terminal_ids && !strata::program::full_context_diagnostic::request(o.max_context, ids.size(), max_new)) {
+                std::printf("ERR CONSUME_FULL requires exactly 262144 input tokens and physical context\n");
+                continue;
+            }
+#endif
             req_imgs.clear();
             if (geni && !o.vision) { std::printf("ERR this engine was started without --vision\n"); continue; }
             if (geni || !mrope_identity) {
@@ -6406,7 +6437,7 @@ int main(int argc, char** argv) {
                 mrope_identity = !geni;
             }
             sp.embd_rows = geni ? row_ptr.data() : nullptr;
-            if (n + max_new + 8 > o.max_context) {
+            if (!terminal_ids && n + max_new + 8 > o.max_context) {
                 std::printf("ERR prompt (%lld tokens) + max_new (%lld) exceeds the context (%lld)\n", (long long) n,
                             (long long) max_new, (long long) o.max_context);
                 continue;
@@ -6459,6 +6490,13 @@ int main(int argc, char** argv) {
                     }
             }
             const auto parked = conversations.best(ids, req_imgs, want_cvec);
+#ifdef STRATA_SYCL_FULL_CONTEXT_DIAGNOSTIC
+            if (terminal_ids && !strata::program::full_context_diagnostic::can_borrow_after_prefix(
+                    std::max(resume, parked.tokens), o.short_read, std::getenv("STRATA_CKPT_REREAD") == nullptr)) {
+                std::printf("ERR CONSUME_FULL reused prefix leaves no batched loan before the verifier\n");
+                continue;
+            }
+#endif
             std::optional<strata::core::SavedConversation> incoming;
             if (parked.tokens > resume) incoming.emplace(conversations.take(parked.index));
             // Reject the entire image before parking/overwriting the outgoing
@@ -6988,10 +7026,26 @@ int main(int argc, char** argv) {
                     return 1;
                 }
             }
+#ifdef STRATA_SYCL_FULL_CONTEXT_DIAGNOSTIC
+            // Observe the real loan before refill clears its generation.
+            uint64_t terminal_generation = 0;
+            if (terminal_ids && !cancelled && at == n - 1 && pf_parts.size() == 1) {
+                const auto& part = pf_parts.front();
+                if (part.cache == &xcache && part.lease && !part.lent.empty() && !xcache.decode_ready())
+                    terminal_generation = part.lease.generation();
+            }
+#endif
             if (!refill(err)) {
                 std::printf("ERR refilling a lent slot failed: %s\n", err.c_str());
                 return 1;
             }
+#ifdef STRATA_SYCL_FULL_CONTEXT_DIAGNOSTIC
+            if (terminal_ids && (!terminal_generation || !xcache.decode_ready() ||
+                                 pf_parts.front().lease || !pf_parts.front().lent.empty())) {
+                std::printf("ERR CONSUME_FULL did not return a checked prefill loan\n");
+                return 1;
+            }
+#endif
             tr("prompt done (slots refilled)");
 #ifdef STRATA_ENABLE_SYCL
             if (use_df2) {
@@ -7093,13 +7147,18 @@ int main(int argc, char** argv) {
             } cpu_census_detach{drive.d, cpu_census.get()};
             double dt_run = 0, dt_commit = 0, dt_draft = 0;
             int64_t dec_windows = 0, dec_T = 0;
+#ifdef STRATA_ENABLE_SYCL
+            struct WidthTime { int64_t windows = 0; double verify_ms = 0; };
+            std::array<WidthTime, strata::kernels::kVerifyMaxT + 1> verify_widths{};
+            const bool count_verify_widths = dec_timing && use_df2;
+#endif
             const int64_t decode_hits0 = drive.d.cache_hits;
             // CS-T: the RAM and file tiers of this request (the mmap source; 0 with the arena)
             const int64_t ram0 = src.ram_reads(), files0 = src.file_reads();
             const uint64_t file_bytes0 = src.file_read_bytes();
             const int64_t decode_look0 = drive.d.cache_hits + drive.d.cache_admitted + drive.d.cache_refused;
             if (cancelled) finish = "cancel";
-            while (!cancelled && produced_n < max_new) {
+            while (!cancelled && (produced_n < max_new || (terminal_ids && first_window))) {
                 int T = S_mtp;
                 if (req_spec_min_p > 0.0) {
                     T = 1;
@@ -7132,6 +7191,13 @@ int main(int argc, char** argv) {
                 const Clock::time_point round0 = Clock::now();
                 if (p + T > o.max_context) break;
                 window[0] = x;
+#ifdef STRATA_SYCL_FULL_CONTEXT_DIAGNOSTIC
+                if (terminal_ids && !strata::program::full_context_diagnostic::last_window(
+                        first_window, n, p, T, x, ids.back(), produced_n)) {
+                    std::printf("ERR CONSUME_FULL invalid terminal verifier window\n");
+                    return 1;
+                }
+#endif
                 for (int i = 1; i < T; ++i) window[(size_t) i] = from_sfx ? sbuf[(size_t) i - 1] : drafts[(size_t) i - 1];
                 drive.d.layers = 0;
                 drive.d.experts = 0;
@@ -7217,7 +7283,15 @@ int main(int argc, char** argv) {
                 {
                     const Clock::time_point tw3 = Clock::now();
                     auto msd = [](Clock::time_point a0, Clock::time_point b0) { return std::chrono::duration<double, std::milli>(b0 - a0).count(); };
-                    dt_run += msd(tw0, tw1); dt_commit += msd(tw1, tw2); dt_draft += msd(tw2, tw3);
+                    const double verify_ms = msd(tw0, tw1);
+                    dt_run += verify_ms; dt_commit += msd(tw1, tw2); dt_draft += msd(tw2, tw3);
+#ifdef STRATA_ENABLE_SYCL
+                    if (count_verify_widths) {
+                        auto& timing = verify_widths.at(size_t(T));
+                        ++timing.windows;
+                        timing.verify_ms += verify_ms;
+                    }
+#endif
                     ++dec_windows; dec_T += T;
                 }
                 if (adapt_thr.joinable()) adapt_thr.join();
@@ -7247,6 +7321,23 @@ int main(int argc, char** argv) {
             if (observe_handoff_memory && dec_windows > 0 && !cancelled && std::strcmp(finish, "cancel") != 0 &&
                 !mark_df2_handoff_memory("after-decode", n, read_from)) return 1;
             decode_service.finish(!cancelled && std::strcmp(finish, "cancel") != 0);
+            if (!cancelled && std::strcmp(finish, "cancel") != 0)
+                mark_df2_allocations("after-decode", n, read_from);
+#endif
+#ifdef STRATA_SYCL_FULL_CONTEXT_DIAGNOSTIC
+            if (terminal_ids) {
+                if (first_window || p != n || dec_windows != 1 || dec_T != 1 || produced_n || draft_offered ||
+                    consumed.size() != ids.size() || consumed.back() != ids.back() ||
+                    stop_req.load() || !apply_pending(true, err)) {
+                    std::printf("ERR CONSUME_FULL incomplete final commit or refill: %s\n", err.c_str());
+                    return 1;
+                }
+                if (cudaDeviceSynchronize() != cudaSuccess)
+                    strata::sycl_backend::cleanup_fail_stop("terminal server request device drain uncertain");
+                std::printf("FULL_CONTEXT_SERVER consumed_position=%zu output_tokens=0 window_width=1 "
+                            "commit_count=1 commit_wait=PASS refill_drain=PASS generation=%llu\n",
+                            consumed.size(), (unsigned long long) terminal_generation);
+            }
 #endif
 #ifdef STRATA_CPU_SERVICE_PROFILE
             if (!strata::kernels::cpu::service::write_delta(stderr,census_request,cpu_service_begin,pool.service_snapshot())) {
@@ -7324,6 +7415,16 @@ int main(int argc, char** argv) {
                              (d1.entries - ds0.entries) / (w * L), (d1.hits - ds0.hits) / (w * L), (d1.pcie - ds0.pcie) / (w * L));
                 const std::string pr = ver.profile_report();
                 if (!pr.empty()) std::fprintf(stderr, "strata decode GPU stages (ms/window):%s\n", pr.c_str());
+#ifdef STRATA_ENABLE_SYCL
+                if (count_verify_widths) {
+                    for (size_t width = 1; width < verify_widths.size(); ++width) {
+                        const auto& timing = verify_widths[width];
+                        if (timing.windows == 0) continue;
+                        std::fprintf(stderr, "strata decode verify width: request=%llu width=%zu windows=%lld verify_ms=%.6f\n",
+                                     (unsigned long long)census_request, width, (long long)timing.windows, timing.verify_ms);
+                    }
+                }
+#endif
             }
             if (!cancelled) {
                 // a prompt stopped halfway leaves the session somewhere between two chunks: nothing to continue from

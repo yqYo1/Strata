@@ -84,18 +84,36 @@ def summarize(lines, request):
     return result
 
 
-def paired_envelopes(profile, control, request):
+def checked_window_walls(lines, request, device, width):
+    if width == 4:
+        return window_walls(lines, request, device)
+
+    def without_width_field():
+        for line in lines:
+            if line.startswith('strata decode sample: '):
+                line, separator, executed = line.rstrip().rpartition(' width=')
+                if not separator or executed != str(width):
+                    raise ValueError('sampled verifier width differs')
+            yield line
+
+    return window_walls(without_width_field(), request, device)
+
+
+def paired_envelopes(profile, control, request, *, width=4):
     """Bind four same-position wall samples before reporting device envelopes."""
     with profile.open() as stream:
         windows = summarize(stream, request)
         stream.seek(0)
-        observed = window_walls(stream, request, True)
+        observed = checked_window_walls(stream, request, True, width)
     with control.open() as stream:
-        wall = window_walls(stream, request, False)
+        wall = checked_window_walls(stream, request, False, width)
     if list(observed) != [sample['position'] for sample in windows]:
         raise ValueError('device and wall evidence use different positions')
-    return dict(windows=windows, profiled_window_ns=observed, wall_control_ns=wall,
-                local_overhead=compare_windows(observed, wall))
+    result = dict(windows=windows, profiled_window_ns=observed, wall_control_ns=wall,
+                  local_overhead=compare_windows(observed, wall))
+    if width != 4:
+        result['width'] = width
+    return result
 
 
 def check_reader():
@@ -125,6 +143,18 @@ def check_reader():
         except ValueError:
             continue
         raise ValueError('damaged start/end evidence passed')
+    legacy = [f'strata decode sample: request=5 window={9+i} pos={90+i} device=0 wall_ns=1000'
+              for i in range(WINDOWS)]
+    expected = checked_window_walls(legacy, 5, False, 4)
+    narrow = [line + ' width=2' for line in legacy]
+    if checked_window_walls(narrow, 5, False, 2) != expected:
+        raise ValueError('narrow sample timing differs')
+    for malformed in (legacy, [*narrow[:-1], legacy[-1] + ' width=1']):
+        try:
+            checked_window_walls(malformed, 5, False, 2)
+        except ValueError:
+            continue
+        raise ValueError('missing or mixed executed width accepted')
 
 
 def main():
@@ -133,12 +163,13 @@ def main():
     parser.add_argument('profile', nargs='?', type=Path)
     parser.add_argument('control', nargs='?', type=Path)
     parser.add_argument('request', nargs='?', type=int)
+    parser.add_argument('--width', type=int, choices=(1, 2, 3, 4), default=4)
     args = parser.parse_args()
     if args.check_reader and args.profile is None:
         check_reader()
         print('checked envelope, submit validity, gaps and damaged segment records')
     elif not args.check_reader and args.profile and args.control and args.request and args.request > 0:
-        print(json.dumps(paired_envelopes(args.profile, args.control, args.request), indent=2))
+        print(json.dumps(paired_envelopes(args.profile, args.control, args.request, width=args.width), indent=2))
     else:
         parser.error('use --check-reader or PROFILE CONTROL REQUEST')
 

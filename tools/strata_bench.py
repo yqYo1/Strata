@@ -61,12 +61,16 @@ SCHEMA = 2
 CHAT_MAX_TOKENS = 100
 LONG_MAX_TOKENS = 24
 PREFILL_TOKEN_BOUNDS = (32768, 131072)
+PREFILL_CONTEXT_RESERVE = LONG_MAX_TOKENS + 256
+PREFILL_EXACT_MAX_TOKENS = 262144 - PREFILL_CONTEXT_RESERVE
 
 
-def validate_prefill_tokens(value, *, short_diagnostic=False):
+def validate_prefill_tokens(value, *, short_diagnostic=False, exact=False):
     lower = 1024 if short_diagnostic else PREFILL_TOKEN_BOUNDS[0]
-    if type(value) is not int or not lower <= value <= PREFILL_TOKEN_BOUNDS[1]:
-        raise ValueError(f'prefill minimum must be an integer from {lower} through 131072')
+    upper = PREFILL_EXACT_MAX_TOKENS if exact else PREFILL_TOKEN_BOUNDS[1]
+    if type(value) is not int or not lower <= value <= upper:
+        mode = 'exact count' if exact else 'minimum'
+        raise ValueError(f'prefill {mode} must be an integer from {lower} through {upper}')
     return value
 
 
@@ -160,11 +164,11 @@ def chat_body(messages, max_tokens, think=False, tools=None, request_overrides=N
 
 
 def chat(base: str, key: str, messages: list, max_tokens: int, think: bool = False, tools=None, timeout: float = 3600,
-         request_overrides=None) -> dict:
+         request_overrides=None, *, payload=None) -> dict:
     """One streamed chat request -> {first, total, text, usage, timings, err}.  `first` is the seconds to the first
     non-empty content or reasoning piece (keep-alives and empty deltas ignored)."""
-    body = chat_body(messages, max_tokens, think, tools, request_overrides)
-    payload = json.dumps(body).encode()
+    if payload is None:
+        payload = json.dumps(chat_body(messages, max_tokens, think, tools, request_overrides)).encode()
     req = urllib.request.Request(base + "/v1/chat/completions", data=payload,
                                  headers={"Content-Type": "application/json",
                                           **({"Authorization": "Bearer " + key} if key else {})})
@@ -231,7 +235,8 @@ def count_chat_tokens(base, key, messages, timeout):
 def count_chat_body_tokens(base, key, body, timeout):
     """Count a final wire body without dropping its template overrides or output cap."""
     req = urllib.request.Request(base+'/v1/chat/completions/count_tokens',
-        data=json.dumps(body).encode(), headers={'Content-Type': 'application/json',
+        data=body if isinstance(body, bytes) else json.dumps(body).encode(),
+        headers={'Content-Type': 'application/json',
             **({'Authorization': 'Bearer '+key} if key else {})})
     with urllib.request.urlopen(req, timeout=timeout) as reply:
         value = json.load(reply).get('input_tokens')
@@ -459,7 +464,7 @@ def prefill_eligibility(raw, row, minimum, context):
     generated=usage.get("completion_tokens")
     if type(generated) is not int or not 1<=generated<=LONG_MAX_TOKENS:
         errors.append("completion usage outside 1..24")
-    if type(context) is not int or type(prompt) is not int or prompt+LONG_MAX_TOKENS+256>context:
+    if type(context) is not int or type(prompt) is not int or prompt+PREFILL_CONTEXT_RESERVE>context:
         errors.append("actual prompt lacks verified context/output headroom")
     if type(read) is int and type(prompt) is int and read>prompt:
         errors.append("reported read count exceeds reported prompt count")
@@ -500,7 +505,7 @@ class Suite:
                  generation_max_tokens=long_generation.MAX_OUTPUT_TOKENS, characterize_prefill=False,
                  prefill_exact_tokens=None, generation_input_case=long_generation.STANDARD_INPUT_CASE,
                  short_prefill_diagnostic=False, generation_sampling="greedy", generation_seed=None,
-                 prefill_corpus=None, prefill_repeat_body=False):
+                 prefill_corpus=None, prefill_repeat_body=False, warmup_only=False, standard_warmup=False):
         self.base, self.key, self.ctx, self.runs, self.think, self.log = base, key, ctx, runs, think, log
         self.prefill_only, self.prefill_tokens = prefill_only, prefill_tokens
         self.prefill_exact_tokens = prefill_exact_tokens
@@ -524,7 +529,7 @@ class Suite:
             raise ValueError('short prefill diagnostic requires exact input below32768 in its prefill-only scope')
         self.frozen_prefill_hashes = {}
         if prefill_exact_tokens is not None:
-            validate_prefill_tokens(prefill_exact_tokens, short_diagnostic=short_prefill_diagnostic)
+            validate_prefill_tokens(prefill_exact_tokens, short_diagnostic=short_prefill_diagnostic, exact=True)
             if not prefill_only or characterize_prefill:
                 raise ValueError('exact prefill needs its own prefill-only scope')
             self.prefill_tokens = prefill_exact_tokens
@@ -536,13 +541,17 @@ class Suite:
         self.request_gate=request_gate
         if prefill_only and (want_clients or want_long or want_long_generation or long_generation_only or quick):
             raise ValueError("prefill-only cannot be combined with other suite scopes")
-        validate_prefill_tokens(prefill_tokens, short_diagnostic=short_prefill_diagnostic)
+        validate_prefill_tokens(prefill_tokens, short_diagnostic=short_prefill_diagnostic,
+                                exact=prefill_tokens == prefill_exact_tokens)
         if prefill_only:
             self.think = True
         self.clients, self.want_long = want_clients, want_long
         self.quick = quick
         self.want_long_generation = want_long_generation
         self.long_generation_only = long_generation_only
+        if warmup_only and not long_generation_only:
+            raise ValueError('warmup-only requires long-generation-only')
+        self.warmup_only = warmup_only
         if generation_workload is not None and (generation_workload not in long_generation.WORKLOADS or
                                                not long_generation_only or prefill_only):
             raise ValueError("a long-generation workload selection requires --long-generation-only")
@@ -568,28 +577,38 @@ class Suite:
                 raise ValueError("the methods dossier uses the varied-prose workload")
             self.generation_workload = "varied-prose"
         self.generation_input_case = generation_input_case
+        near_capacity = generation_input_case == long_generation.NEAR_CAPACITY_INPUT_CASE
+        if standard_warmup and not (near_capacity or prefill_exact_tokens is not None):
+            raise ValueError('standard-warmup selection requires exact prefill or near-capacity long generation')
+        self.standard_warmup = standard_warmup
+        self.chat_only_warmup = near_capacity and not standard_warmup
         self.frozen_generation_inputs = {}
         self.journal = journal
-        self.fail_fast_engine_error = (fail_fast_engine_error or prefill_only or
+        self.fail_fast_engine_error = (fail_fast_engine_error or prefill_only or warmup_only or
                                        generation_input_case in long_generation.COUNTED_INPUTS)
         self.workload_id = validate_workload_id(workload_id) if workload_id is not None else None
         self.nonce = self.workload_id if self.workload_id is not None else str(int(time.time()))
         self.tokens_per_word, self.overhead = 1.1, 40
         self.out: dict = {"chat": {}, "prompts": {}, "agent": {}, "clients": {}, "skipped": {}, "failures": []}
 
-    def request(self, phase, run, turn, messages, max_tokens, think=False, **kwargs):
+    def request(self, phase, run, turn, messages, max_tokens, think=False, *, payload=None, **kwargs):
         # Defensive guard also covers callers that catch the terminal exception.
         if self.fail_fast_engine_error and self.out.get("terminal_failure"):
             raise EngineRequestError(self.out["terminal_failure"]["error"])
         request_index = None
-        gated = self.request_gate is not None and (phase == 'prefill-only' or
+        gated = self.request_gate is not None and (self.warmup_only or phase == 'prefill-only' or
             phase.startswith(('prefill-scaling/', 'long-generation/')))
         gate_begun = False
+        if payload is not None:
+            frozen = self.frozen_generation_inputs.get((phase, run), {})
+            if hashlib.sha256(payload).hexdigest() != frozen.get('body_sha256'):
+                raise EngineRequestError('streaming body differs from the count-verified request')
+            kwargs["payload"] = payload
         if self.journal:
-            payload = json.dumps(chat_body(messages, max_tokens, think, kwargs.get("tools"),
-                                           kwargs.get("request_overrides"))).encode()
+            wire = payload if payload is not None else json.dumps(chat_body(
+                messages, max_tokens, think, kwargs.get("tools"), kwargs.get("request_overrides"))).encode()
             request_index = self.journal.append("start", phase, run, turn,
-                request_sha256=hashlib.sha256(payload).hexdigest(), max_tokens=max_tokens, thinking=think,
+                request_sha256=hashlib.sha256(wire).hexdigest(), max_tokens=max_tokens, thinking=think,
                 **({"gate_required": True} if gated else {}),
                 **({"input_case": self.generation_input_case,
                     "target_input_tokens": long_generation.COUNTED_INPUTS[self.generation_input_case][1]}
@@ -681,6 +700,8 @@ class Suite:
                 calibration='Count-only preflight,at most32calls/120seconds perbody;all bodies frozen before timed inference,no inference calibration or post-timing repair.',
                 timing_frontend_state='post-count-preflight',
                 limits='Exact rendered/read prompt counts do not prove physical engine rows,route or context capacity.')
+            if self.standard_warmup:
+                plan['warmup'] = 'standard'
             if self.prefill_repeat_body:
                 plan['freshness'] = 'One fixed body repeated; actual reuse must be zero on every request.'
             if self.prefill_corpus_hashes:
@@ -712,14 +733,16 @@ class Suite:
         plan=self.prefill_plan()
         cohort={**plan,"requests":[],"complete":False,"eligible_runs":0}
         self.out["prefill_only"]=cohort
-        required=plan["construction_target_tokens"]+LONG_MAX_TOKENS+256
+        required=plan["construction_target_tokens"]+PREFILL_CONTEXT_RESERVE
         if type(self.ctx) is not int or self.ctx < required:
             reason=f"prefill-only needs known context >= {required}, got {self.ctx!r}; no body repair"
             self.out["terminal_failure"]={"phase":"prefill-only/setup","error":reason}
             self.fail("prefill-only/setup",{"err":reason})
             raise EngineRequestError(reason)
-        # Only the existing bounded short chat warmup; no calibration requests.
-        self.request("warm-up/chat",None,None,[{"role":"user","content":PROMPTS[0]}],24,True)
+        if self.standard_warmup:
+            self.warm_up()
+        else:
+            self.request("warm-up/chat",None,None,[{"role":"user","content":PROMPTS[0]}],24,True)
         label=f"{self.prefill_tokens}-"+("exact" if self.prefill_exact_tokens is not None else "minimum")
         self.out["prompts"][label]=cohort
         frozen = []
@@ -771,16 +794,20 @@ class Suite:
             return {}
         version, target, minimum, upper = lg.COUNTED_INPUTS[self.generation_input_case]
         dossier = self.generation_input_case == lg.DOSSIER_INPUT_CASE
+        exact = self.generation_input_case == lg.NEAR_CAPACITY_INPUT_CASE
         selected = [self.generation_workload] if self.generation_workload else list(lg.WORKLOADS)
         return {"long_generation_input": dict(case=self.generation_input_case, version=version,
             target_input_tokens=target, minimum_input_tokens=minimum, maximum_selector_input_tokens=upper,
+            **({"warmup": "chat-only" if self.chat_only_warmup else "standard"} if exact else {}),
             context_reserve=lg.CONTEXT_RESERVE, max_tokens=self.generation_max_tokens,
             workload=self.workload_identity(), selected_workloads=selected,
             instructions_sha256={name: hashlib.sha256((lg.DOSSIER_TASK if dossier else lg.WORKLOADS[name]["instruction"]).encode()).hexdigest()
                                  for name in selected},
-            count_preflight="One bounded count-only request of the final nonce-tagged wire body per generation;outside TTFT.",
+            count_preflight=("Bounded exact construction and count of the final serialized payload outside TTFT."
+                             if exact else "One bounded count-only request of the final nonce-tagged wire body per generation;outside TTFT."),
             construction=("Generated synthetic technical dossier with fixed records and a source reconciliation task."
-                          if dossier else "Approximate target from the standard word-list calibration;no body repair after counting or timing."),
+                          if dossier else "Trim the standard word list to the exact count with the task and sampler fixed."
+                          if exact else "Approximate target from the standard word-list calibration;no body repair after counting or timing."),
             native_evidence=("Verify the engine route and same-request continued decode from the owned native log."
                              if dossier else "Actual per-arm route/placement and same-request continued decode require the owned native log;client counts alone do not qualify split admission."))}
 
@@ -798,14 +825,29 @@ class Suite:
                 self.frozen_generation_inputs.get((phase, run)), self.generation_input_case, maximum, self.ctx)
         return lg.sample_eligibility(raw, sample, maximum=maximum, context=self.ctx)
 
+    def exact_generation_payload(self, name, tag, filler, target, maximum, overrides):
+        lg = long_generation
+        started = time.monotonic()
+
+        def candidate(cut, padding=0):
+            messages = lg.word_list_messages(name, tag, filler[:cut] + ' a' * padding)
+            payload = json.dumps(chat_body(messages, maximum, lg.THINKING, request_overrides=overrides)).encode()
+            return messages, payload
+
+        def count(body, timeout):
+            return count_chat_body_tokens(self.base, self.key, body[1], timeout)
+
+        return prefill_scaling.fit_exact_payload(target, len(filler), candidate, count, started=started)
+
     def run_long_generation(self):
         lg = long_generation
         counted = self.generation_input_case in lg.COUNTED_INPUTS
         dossier = self.generation_input_case == lg.DOSSIER_INPUT_CASE
+        exact = self.generation_input_case == lg.NEAR_CAPACITY_INPUT_CASE
         _, target, minimum, upper = lg.COUNTED_INPUTS.get(
             self.generation_input_case, (None, lg.TARGET_INPUT_TOKENS, lg.MIN_INPUT_TOKENS, None))
         maximum = self.generation_max_tokens
-        required = target + maximum + 512
+        required = target + maximum + lg.PREFLIGHT_CONTEXT_RESERVE
         known_context = type(self.ctx) is int and self.ctx > 0
         if (known_context and self.ctx < required) or ((counted or maximum != lg.MAX_OUTPUT_TOKENS) and not known_context):
             self.out["skipped"]["long-generation"] = f"context {self.ctx} is below {required}"
@@ -831,23 +873,27 @@ class Suite:
                 if dossier:
                     messages = lg.methods_dossier_messages(run, self.nonce)
                 else:
-                    words = max(50, int((target - self.overhead) / self.tokens_per_word))
+                    words = target * 5 // 4 if exact else max(50, int((target - self.overhead) / self.tokens_per_word))
                     filler = long_prompt(words).split("\n", 1)[1].rsplit("\n\n", 1)[0]
-                    tag = (f"long-generation-split-v1 {name} run {run} {self.nonce}" if counted
+                    tag = (f"long-generation-near-capacity-v1 {name} run {run} {self.nonce}" if exact
+                           else f"long-generation-split-v1 {name} run {run} {self.nonce}" if counted
                            else f"long-generation-v{lg.WORKLOAD_VERSION} {name} run {run}")
-                    messages = [{"role": "system", "content": "Follow the final task. The background word list is "
-                                 "irrelevant reference data. Do not summarize it. Complete the task in detail."},
-                                {"role": "user", "content": f"[{tag}]\n<background>\n{filler}\n</background>"
-                                 f"\n\nTask:\n{lg.WORKLOADS[name]['instruction']}"}]
+                    messages = lg.word_list_messages(name, tag, filler)
                 overrides = {"chat_template_kwargs": {"enable_thinking": lg.THINKING}, "reasoning_budget_tokens": 0}
                 overrides.update(lg.sampling_request(self.generation_sampling, run))
                 phase = "long-generation/" + name
+                payload = None
                 if counted:
-                    body = chat_body(messages, maximum, lg.THINKING, request_overrides=overrides)
-                    proof = dict(input_case=self.generation_input_case,
-                        body_sha256=hashlib.sha256(json.dumps(body).encode()).hexdigest())
+                    proof = dict(input_case=self.generation_input_case)
                     try:
-                        proof["counted_input_tokens"] = count_chat_body_tokens(self.base, self.key, body, 30)
+                        if exact:
+                            (messages, payload), fitting = self.exact_generation_payload(
+                                name, tag, filler, target, maximum, overrides)
+                            proof.update(fitting, body_sha256=hashlib.sha256(payload).hexdigest())
+                        else:
+                            body = chat_body(messages, maximum, lg.THINKING, request_overrides=overrides)
+                            proof["body_sha256"] = hashlib.sha256(json.dumps(body).encode()).hexdigest()
+                            proof["counted_input_tokens"] = count_chat_body_tokens(self.base, self.key, body, 30)
                         tokens = proof["counted_input_tokens"]
                         if not (minimum <= tokens <= upper and tokens + maximum + lg.CONTEXT_RESERVE <= self.ctx):
                             raise ValueError("counted input is outside selector or context bounds")
@@ -861,7 +907,8 @@ class Suite:
                     self.frozen_generation_inputs[(phase, run)] = proof
                     if self.journal:
                         self.journal.append("count-preflight", phase, run, proof=proof)
-                raw = self.request(phase, run, None, messages, maximum, lg.THINKING, request_overrides=overrides)
+                raw = self.request(phase, run, None, messages, maximum, lg.THINKING,
+                                   request_overrides=overrides, **({"payload": payload} if exact else {}))
                 d = digest(raw)
                 d.update(self.generation_eligibility(raw, d, maximum, phase, run), run=run, order=len(order),
                          output_sha256=hashlib.sha256(raw["text"].encode()).hexdigest(),
@@ -937,8 +984,9 @@ class Suite:
     def warm_up(self):
         self.log("warming up (not measured) ...")
         self.request("warm-up/chat", None, None, [{"role": "user", "content": PROMPTS[0]}], 24, self.think)
-        self.calibrate()
-        self.request("warm-up/prompt", None, None, self.prompt_for(1024, -1), 8, self.think)
+        if not self.chat_only_warmup:
+            self.calibrate()
+            self.request("warm-up/prompt", None, None, self.prompt_for(1024, -1), 8, self.think)
 
     def run_chat(self):
         self.log(f"chat: {len(PROMPTS)} short questions x {self.runs} runs, up to {CHAT_MAX_TOKENS} new tokens")
@@ -1129,6 +1177,8 @@ class Suite:
         if self.prefill_only:
             return self.run_prefill_only()
         self.warm_up()
+        if self.warmup_only:
+            return self.out
         if self.long_generation_only:
             self.run_long_generation()
             return self.out
@@ -1690,12 +1740,16 @@ def parse_arguments(argv=None):
     ap.add_argument("--long", action="store_true", help="also a prompt of about 32,768 tokens")
     ap.add_argument("--long-generation", action="store_true", help="also two 32K-input, >=1K-output MTP workloads (thinking on, up to 16K output)")
     ap.add_argument("--long-generation-only", action="store_true", help="run only the new long-generation workloads and warm-up")
+    ap.add_argument('--warmup-only', action='store_true',
+                    help='run only the selected long-generation warmup history (requires --long-generation-only)')
+    ap.add_argument('--standard-warmup', action='store_true',
+                    help='use the four regular warmups for exact prefill or near-capacity long generation')
     ap.add_argument("--long-generation-speed-only", action="store_true", help="allow valid zero-draft throughput baselines; keep agreement eligibility separate (requires --long-generation-only)")
     ap.add_argument("--long-generation-workload", choices=tuple(long_generation.WORKLOADS),
                     help="select one diagnostic workload with --long-generation-only; does not qualify the MTP pair")
     ap.add_argument("--long-generation-input-case", choices=long_generation.INPUT_CASES,
                     default=long_generation.STANDARD_INPUT_CASE,
-                    help="standard-v5-33k (default), split-v1-96k or methods-v1-33k. Counted inputs require --long-generation-only.")
+                    help="prompt case (default standard-v5-33k). Counted inputs require --long-generation-only.")
     ap.add_argument("--long-generation-max-tokens", type=int, choices=long_generation.OUTPUT_TOKEN_CHOICES,
                     help="finite output budget including thinking (default 16384); use the same budget in both arms")
     ap.add_argument("--long-generation-sampling", choices=long_generation.SAMPLING_PROFILES,
@@ -1707,7 +1761,7 @@ def parse_arguments(argv=None):
                     help='characterize six short/long input lengths with thinking, total prefill time and TTFT; separate first long request, then ordered warmed rounds')
     ap.add_argument("--prefill-tokens", type=prefill_token_argument, default=None, help="minimum ACTUAL prompt/read tokens for --prefill-only, 32768..131072 (default 65536)")
     ap.add_argument('--prefill-exact-tokens',type=int,
-                    help='opt-in exact prompt/read count,32768..131072;count-only preflight requires this fork server extension;implies --prefill-only')
+                    help=f'exact prompt/read count, 32768..{PREFILL_EXACT_MAX_TOKENS}. Uses the fork server count-only extension and implies --prefill-only.')
     ap.add_argument('--prefill-corpus', type=Path, action='append', metavar='FILE',
                     help='UTF-8 text for exact prefill. Repeat to cycle through files in order across runs.')
     ap.add_argument('--prefill-repeat-body', action='store_true',
@@ -1716,7 +1770,7 @@ def parse_arguments(argv=None):
     ap.add_argument('--prefill-short-diagnostic',action='store_true',
                     help='allow exact1024..32767 inputs for length diagnostics;does not qualify long-input speed')
     ap.add_argument('--profile-request-gates',action='store_true',
-                    help='diagnostic only: wait for owner acknowledgement around prefill-only or long-generation-only requests')
+                    help='diagnostic only: wait for owner acknowledgement around prefill, generation or warmup-only requests')
     ap.add_argument('--profile-startup-gate',action='store_true',
                     help='diagnostic only: admit the initialized model before any warmup;requires --profile-request-gates')
     ap.add_argument("--think", action="store_true", help="leave thinking on (the default suite turns it off)")
@@ -1736,7 +1790,7 @@ def parse_arguments(argv=None):
         ap.error('--prefill-short-diagnostic requires --prefill-exact-tokens below32768')
     if a.prefill_exact_tokens is not None:
         try:
-            validate_prefill_tokens(a.prefill_exact_tokens, short_diagnostic=a.prefill_short_diagnostic)
+            validate_prefill_tokens(a.prefill_exact_tokens, short_diagnostic=a.prefill_short_diagnostic, exact=True)
         except ValueError as error:
             ap.error(str(error))
         if a.prefill_tokens is not None or a.prefill_scaling:
@@ -1748,12 +1802,19 @@ def parse_arguments(argv=None):
             ap.error('--prefill-scaling selects its own lengths; do not combine with --prefill-only/--prefill-tokens')
         a.prefill_only = True
     a.mode = 'prefill-scaling' if a.prefill_scaling else 'prefill-only' if a.prefill_only else 'suite'
+    if a.warmup_only:
+        if not a.long_generation_only:
+            ap.error('--warmup-only requires --long-generation-only')
+        a.mode = 'warmup-only'
     if a.long_generation_workload and not a.long_generation_only:
         ap.error("--long-generation-workload requires --long-generation-only")
     if a.long_generation_speed_only and not a.long_generation_only:
         ap.error("--long-generation-speed-only requires --long-generation-only")
     if a.long_generation_input_case != long_generation.STANDARD_INPUT_CASE and not a.long_generation_only:
         ap.error("counted --long-generation-input-case requires --long-generation-only")
+    if a.standard_warmup and not (a.prefill_exact_tokens is not None or
+                                  a.long_generation_input_case == long_generation.NEAR_CAPACITY_INPUT_CASE):
+        ap.error('--standard-warmup requires exact prefill or near-capacity long generation')
     if a.long_generation_input_case == long_generation.DOSSIER_INPUT_CASE and a.long_generation_workload not in (None, "varied-prose"):
         ap.error("the methods dossier uses the varied-prose workload")
     if a.long_generation_max_tokens is not None and not (a.long_generation or a.long_generation_only):
@@ -1869,7 +1930,8 @@ def main(argv=None) -> int:
                       generation_input_case=a.long_generation_input_case,
                       characterize_prefill=a.prefill_scaling, prefill_exact_tokens=a.prefill_exact_tokens,
                       short_prefill_diagnostic=a.prefill_short_diagnostic, prefill_corpus=corpus,
-                      prefill_repeat_body=a.prefill_repeat_body,
+                      prefill_repeat_body=a.prefill_repeat_body, warmup_only=a.warmup_only,
+                      standard_warmup=a.standard_warmup,
                       request_gate=profile_request_gate if a.profile_request_gates else None)
         journal.append("identity", "suite", source=client_fingerprint(), **suite.generation_case_metadata(),
                        **suite.generation_sampling_metadata(),
@@ -1884,7 +1946,8 @@ def main(argv=None) -> int:
         slots = pre.get("parallel_slots") or 1
         if a.clients and a.clients > slots:
             say(f"Note: the server runs {slots} request(s) at a time (--batch), so {a.clients} clients will partly wait their turn.")
-        say("Running prefill-only diagnostic ..." if a.prefill_only else "Running the suite (long generation may take much longer than the standard suite) ..."
+        say("Running warmup-only diagnostic ..." if a.warmup_only else
+            "Running prefill-only diagnostic ..." if a.prefill_only else "Running the suite (long generation may take much longer than the standard suite) ..."
             if suite.want_long_generation else "Running the suite (about 3-10 minutes) ...")
         try:
             terminal_error = None
@@ -1915,6 +1978,8 @@ def main(argv=None) -> int:
                                                     '--prefill-scaling' if a.prefill_scaling else f"--prefill-exact-tokens {a.prefill_exact_tokens}" if a.prefill_exact_tokens is not None else f"--prefill-only --prefill-tokens {a.prefill_tokens}" if a.prefill_only else "",
                                                     '--prefill-short-diagnostic' if a.prefill_short_diagnostic else '',
                                                     '--prefill-repeat-body' if a.prefill_repeat_body else '',
+                                                    '--warmup-only' if a.warmup_only else '',
+                                                    '--standard-warmup' if a.standard_warmup else '',
                                                     f"--workload-id {a.workload_id}" if a.workload_id is not None else "",
                                                     "--fail-fast-engine-error" if a.fail_fast_engine_error else "", f"--runs {a.runs}" if a.runs != 3 else "",
                                                     "--long-generation-only" if a.long_generation_only else
@@ -1934,7 +1999,7 @@ def main(argv=None) -> int:
                    "complete": terminal_error is None}
             if startup_health_monotonic_ns is not None:
                 res["startup_health_monotonic_ns"] = startup_health_monotonic_ns
-            if a.prefill_only:
+            if a.prefill_only or a.warmup_only:
                 res["qualified"]=False
             if terminal_error is not None:
                 res.update(terminal="failed", qualified=False, terminal_failure=out["terminal_failure"])

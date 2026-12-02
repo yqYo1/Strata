@@ -30,11 +30,17 @@ def command(plan):
             '--out', str(root / 'bench')]
 
 
-def read_complete_suite(root, workload_id, *, workloads=WORKLOADS):
+def read_complete_suite(root, workload_id, *, workloads=WORKLOADS,
+                        input_case=INPUT_CASE, maximum_output=MAX_OUTPUT, standard_warmup=False):
     path, = (root / 'bench').glob('*/results.json')
     result = clock.build.previous.read(path)
     params, identity, out = result['params'], result['comparison_identity'], result['results']
     client = suite.official.d.client
+    version, target, minimum, upper = client.long_generation.COUNTED_INPUTS[input_case]
+    near_capacity = input_case == client.long_generation.NEAR_CAPACITY_INPUT_CASE
+    require(near_capacity or not standard_warmup, 'standard warmup override requires near-capacity input')
+    warmup = ('standard' if standard_warmup else 'chat-only') if near_capacity else None
+    chat_only = warmup == 'chat-only'
     journal = client.verify_request_journal(path.parent)
     workload = dict(workload_id=workload_id, nonce=workload_id, nonce_policy='fixed-id')
     require(result['complete'] and not out['failures'] and not out['skipped']
@@ -42,38 +48,48 @@ def read_complete_suite(root, workload_id, *, workloads=WORKLOADS):
             and params['long_generation'] and not params['long_generation_speed_only']
             and result['machine']['context'] == identity['context'] == 262144
             and identity['workload'] == params['workload'] == workload
-            and identity['long_generation_version'] == 'split-v1'
+            and identity['long_generation_version'] == version
             and identity['client'] == client.client_fingerprint()
             and journal['valid'] and journal['complete'] and not journal['pending'],
             'incomplete split continuation or changed benchmark identity')
     cohort = out['long_generation']
     geometry = cohort['long_generation_input']
     require(cohort['complete'] and cohort['thinking'] and not cohort['speed_only']
-            and cohort['diagnostic_subset'] == (len(workloads) == 1) and cohort['workload_version'] == 'split-v1'
-            and cohort['reasoning_budget_tokens'] == 0 and cohort['max_tokens'] == MAX_OUTPUT
+            and cohort['diagnostic_subset'] == (len(workloads) == 1) and cohort['workload_version'] == version
+            and cohort['reasoning_budget_tokens'] == 0 and cohort['max_tokens'] == maximum_output
             and geometry == params['long_generation_input'] == identity['long_generation_input']
-            and geometry['case'] == INPUT_CASE and cohort['selected_workloads'] == list(workloads),
+            and (geometry['case'], geometry['version'], geometry['max_tokens']) == (input_case, version, maximum_output)
+            and (geometry['target_input_tokens'], geometry['minimum_input_tokens'],
+                 geometry['maximum_selector_input_tokens']) == (target, minimum, upper)
+            and geometry.get('warmup') == warmup
+            and upper + maximum_output + client.long_generation.PREFLIGHT_CONTEXT_RESERVE <= identity['context']
+            and cohort['selected_workloads'] == list(workloads),
             'split-input geometry, thinking or generation workload differs')
-    rows = suite.gen.collect_samples(cohort, MAX_OUTPUT)
+    rows = suite.gen.collect_samples(cohort, maximum_output)
     require([(s['workload'], s['run'], s['order']) for s in rows] ==
             [(name, 0, i) for i, name in enumerate(workloads)] and all(s['controller_eligible'] for s in rows),
             'the selected sustained generation samples must qualify')
     events = [json.loads(line) for line in (path.parent / 'requests.jsonl').read_text().splitlines()]
     requests = [e for e in events if e['kind'] in ('start', 'result')]
-    suite.gen.warmup_reconciliation(requests, workloads, MAX_OUTPUT)
+    suite.gen.warmup_reconciliation(requests, workloads, maximum_output, chat_only=chat_only)
     preflight = [e for e in events if e['kind'] == 'count-preflight']
     require(len(preflight) == len(workloads), 'require one count preflight for each split request')
     samples = [dict(e['sample'], phase=e['phase'], run=e['run'], turn=e['turn'])
                for e in requests if e['kind'] == 'result']
-    for row, sample, checked in zip(rows, samples[-len(workloads):], preflight, strict=True):
+    starts = [e for e in requests if e['kind'] == 'start' and e['phase'].startswith('long-generation/')]
+    for row, start, sample, checked in zip(rows, starts, samples[-len(workloads):], preflight, strict=True):
         proof = checked['proof']
         require(checked['phase'] == sample['phase'] == 'long-generation/' + row['workload']
-                and checked['run'] == sample['run'] == 0 and proof['input_case'] == row['input_case'] == INPUT_CASE
+                and checked['run'] == sample['run'] == 0 and proof['input_case'] == row['input_case'] == input_case
+                and checked['index'] + 1 == start['index']
+                and start['input_case'] == input_case and start['target_input_tokens'] == target
                 and proof['body_sha256'] == row['count_preflight_body_sha256'] == row['request_sha256']
+                == start['request_sha256']
                 and proof['counted_input_tokens'] == row['counted_input_tokens'] == row['read_tokens']
-                and 90114 <= row['read_tokens'] <= 117489
+                and minimum <= row['read_tokens'] <= upper
                 and row['timing_frontend_state'] == 'post-count-preflight'
-                and all(row[k] == sample[k] for k in (*WORK_FIELDS, 'request_sha256', 'decode_ms', 'prompt_ms')),
+                and all(row[k] == sample[k] for k in (*WORK_FIELDS, 'request_sha256', 'decode_ms', 'prompt_ms',
+                                                     'ttft_s', 'total_s')),
                 'counted inputs, actual requests or journal clocks differ')
         clock.model.basis.comparison.require_valid_client_ttft(sample)
         sample.update(row)

@@ -226,6 +226,14 @@ CpuTopology detect_cpu_topology(bool skip_first, PoolAffinity affinity) {
             topo.host_core = topo.worker_cores.front();
             topo.worker_cores.erase(topo.worker_cores.begin());
         }
+        if (affinity == PoolAffinity::WorkerSmt) {
+            const auto host = std::find_if(all_cpus.begin(), all_cpus.end(),
+                [&](const CoreLinux& cpu) { return cpu.cpu == topo.host_core; });
+            for (const auto& cl : all_cpus) {
+                const bool on_host = host != all_cpus.end() && cl.pkg == host->pkg && cl.core == host->core;
+                if (cl.is_sibling && !on_host) topo.worker_cores.push_back(cl.cpu);
+            }
+        }
         return topo;
     }
 

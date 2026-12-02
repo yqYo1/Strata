@@ -40,8 +40,9 @@ def reference():
     return prior, seed
 
 
-def verify_kv(text, rows, expected):
-    positions = range(0, rows, upload.capacity.CHUNK)
+def verify_kv(text, rows, expected=None, *, start=0):
+    end = start + rows
+    positions = range(start, end, upload.capacity.CHUNK)
     planned = []
     for layer in range(3, 48, 4):
         loaded, kept, _ = kv.expected_prefix(positions, layer, reuse=layer not in TAPPED_QSA_LAYERS)
@@ -58,23 +59,28 @@ def verify_kv(text, rows, expected):
             mirrors.append(tuple(map(int, match.groups())))
     require(actual == planned and len(mirrors) == 12 * len(positions),
             'per-layer KV staging or mirror coverage changed')
-    required_chunks = [(min(upload.capacity.CHUNK, rows - pos), pos) for pos in positions]
+    required_chunks = [(min(upload.capacity.CHUNK, end - pos), pos) for pos in positions]
     require([(m[0], m[1]) for m in mirrors] == required_chunks * 12,
             'KV host mirror skipped or reordered an input chunk')
     result = dict(reloaded_pages=sum(p[1] for p in actual), reused_pages=sum(p[2] for p in actual),
                   mirror_D2H_calls=sum(m[3] for m in mirrors), mirror_D2H_bytes=sum(m[4] for m in mirrors))
-    require(all(expected[k] == v for k, v in result.items()), 'KV staging or host publication counts changed')
+    require(expected is None or all(expected[k] == v for k, v in result.items()),
+            'KV staging or host publication counts changed')
     return result
 
 
-def experiment():
+def experiment(*, additional_full_cases=(), case_environment=None):
     ctx = upload.experiment()
-    ctx.ROOT, ctx.KEY, ctx.ORDER = ROOT, KEY, ORDER
+    ctx.ROOT, ctx.KEY, ctx.ORDER = ROOT, KEY, (*ORDER, *additional_full_cases)
     old_environment, make_case = ctx.environment, ctx.make_case
 
-    def environment(row, case):
+    def reference_environment(row, case):
         return dict(old_environment(row, case), STRATA_COMMIT_SYNC='1', STRATA_WATCHDOG_S='240',
                     STRATA_PREFILL_RELEASE_MTP_EXPERTS='0', STRATA_SYCL_DECODE_Q6_DPAS_HEAD='1')
+
+    def environment(row, case):
+        env = reference_environment(row, case)
+        return env if case_environment is None else case_environment(env, case)
 
     def inputs(revision):
         prior, seed = reference()
@@ -96,8 +102,9 @@ def experiment():
             pins[name] = bank.sha(bank.P / name)
         measured = bank.previous.historic(checks.primary.PREFILL, 'dflash2_snapshot_direct_prefill_v1')
         profile = measured['ranking_profile']
-        path = Path(profile['old_path'])
-        name = path.relative_to(bank.P).as_posix()
+        name = 'data/expert-profile.bin'
+        path = bank.P / name
+        require(Path(profile['old_path']).parts[-2:] == Path(name).parts, 'ranking history path changed')
         args = list(seed['draft_arguments'])
         index = args.index('--expert-profile') + 1
         require(args[index] == profile['path'] and bank.sha(path) == profile['sha256']
@@ -119,16 +126,24 @@ def experiment():
     def cases(row, prior):
         launch = dict(row, configuration=dict(row['configuration'], args=row['draft_arguments']))
         result = []
-        for old, name in zip(prior['cases'], ORDER, strict=True):
+        originals = {case['name']: case for case in prior['cases']}
+        require(tuple(originals) == ORDER and len(originals) == len(prior['cases']),
+                'historical standalone cases changed')
+        for name in ctx.ORDER:
+            old_name = 'full-copy' if name in additional_full_cases else name
+            old = originals[old_name]
             case = make_case(launch, name)
             path = Path(case['fixture']['path'])
             relocated = {old['fixture']['path']: str(path),
                          row['ranking_paths']['reference']: row['ranking_paths']['primary']}
-            require(old['name'] == name and case['fixture']['sha256'] == old['fixture']['sha256']
+            require(case['fixture']['sha256'] == old['fixture']['sha256']
                     and path.read_bytes() == ctx.token_bytes(case['tokens'])
                     and case['command'][1:] == [relocated.get(a, a) for a in old['command'][1:]]
-                    and bank.signature(environment(row, dict(case, root=old['root']))) == old['environment_sha256'],
+                    and bank.signature(reference_environment(row, dict(case, root=old['root'])))
+                    == old['environment_sha256'],
                     'frozen standalone argument, token or runtime recipe changed')
+            if case_environment is not None:
+                case['environment_sha256'] = bank.signature(environment(row, case))
             result.append(case)
         return result
 

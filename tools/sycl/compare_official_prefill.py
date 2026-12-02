@@ -30,6 +30,7 @@ ARMS = (1, 0, 0, 1, 1, 0)
 ORDER = [(read, arm) for pair in range(3) for read in READS for arm in ARMS[2*pair:2*pair+2]]
 require, digest, write = entry.require, entry.digest, entry.write
 TARGET_BYTES, DRAFT_BYTES, MAP_BYTES = 521472000, 223227900, 425196
+EXPERT_COPY_FOOTER = re.compile(rb'^strata serve: SYCL_EXPERT_COPY [^\n]+\n', re.M)
 
 
 def compact(row):
@@ -63,6 +64,21 @@ def fingerprint(value):
 def require_quiet_validation(root):
     path = root / 'validation.log'
     require(not path.exists() or path.stat().st_size == 0, 'validation warning/error')
+
+
+def read_request_log(path, start, wait_for_copy):
+    # The server can finish the SSE response as soon as it reads native DONE.
+    # The native copy footer follows DONE. Wait at the paused gate, after the
+    # request clocks stop, and bind the end offset to this exact byte snapshot.
+    deadline = time.monotonic() + 5
+    with path.open('rb') as stream:
+        stream.seek(start)
+        raw = stream.read()
+        while wait_for_copy and not EXPERT_COPY_FOOTER.search(raw):
+            require(time.monotonic() < deadline, 'native expert-copy footer deadline before continue')
+            time.sleep(.01)
+            raw += stream.read()
+    return raw
 
 
 def require_valid_client_ttft(sample):
@@ -189,19 +205,23 @@ def current(row):
     return files, manifest
 
 
-def host(experiment=None):
+def host(experiment=None, *, frontend=None, additional_checks=None):
     """Reuse frontend checks with an explicit campaign policy, never global mutation."""
     policy = experiment or sys.modules[__name__]
     row = json.loads((policy.ROOT / 'record.json').read_text())
     _, manifest = policy.current(row)
+    project = P if frontend is None else frontend
+    sources = row['sources'] if frontend is None else row['frontend']['sources']
+    probe = shared.python_runtime.SOURCE if frontend is None else project / 'tools/sycl/benchmark_runtime.py'
     require(row['stage'] == 'prepared' and not (policy.ROOT / 'host').exists(), 'fresh host probes only')
     owner = build.supervision.Owner(policy.ROOT / 'host')
     env = policy.environment(row, row['plans'][0])
     reports = []
     try:
         for role, target in (('benchmark', 'tools/strata_bench.py'), ('server', 'serve/server.py')):
-            command = [manifest['selected']['path'], str(shared.python_runtime.SOURCE), 'probe', str(P / target), row['template']['path']]
-            run, out, err = owner.run(role, command, env, P, wall=45, cpu=30, rss_cap=512 << 20,
+            command = [manifest['selected']['path'], str(probe), 'probe',
+                       str(project / target), row['template']['path']]
+            run, out, err = owner.run(role, command, env, project, wall=45, cpu=30, rss_cap=512 << 20,
                 text_cap=512 << 10, file_cap=2 << 20, total_cap=8 << 20)
             require(build.supervision.closed(run) and run['exit_code'] == 0 and err.stat().st_size == 0, 'host probe failed')
             result = json.loads(out.read_text())
@@ -209,11 +229,13 @@ def host(experiment=None):
             allowed = {v['realpath'] for v in manifest['inventory']['files'].values()}
             for name in [*result['modules'], *result['code_maps']]:
                 path = Path(name).resolve()
-                if path.is_relative_to(P):
-                    require(str(path.relative_to(P)) in row['sources'], 'unfrozen project import')
+                if path.is_relative_to(project):
+                    require(str(path.relative_to(project)) in sources, 'unfrozen project import')
                 else:
                     require(str(path) in allowed, 'host provider differs')
             reports.append(dict(role=role, passed=True))
+        if additional_checks is not None:
+            reports.extend(additional_checks(owner, row, env, manifest['selected']['path']))
         row.update(host_passed=True, stage='ready', host_results=reports)
     except BaseException as error:
         row.update(stage='failed', error=repr(error))
@@ -522,6 +544,8 @@ def run(index, experiment=None):
         write(root / 'execution.json', dict(outcome, active=bool(owner and owner.active), commands=owner.commands if owner else []))
     def interact(io, command):
         identity = None
+        native_log = root / 'engine.stderr'
+        wait_for_copy = False
         for request in range(policy.RUNS):
             offsets = {}
             for stage in ('begin', 'end'):
@@ -555,9 +579,16 @@ def run(index, experiment=None):
                     {v['realpath'] for v in manifest['inventory']['files'].values()}, plan['command'][2:])
                 require_quiet_validation(root)
                 outcome.update(model_executed=True, native_identity=claim)
-                offsets[stage] = (root / 'engine.stderr').stat().st_size
-                if stage == 'end':
-                    text = (root / 'engine.stderr').read_bytes()[offsets['begin']:offsets['end']].decode()
+                if stage == 'begin':
+                    offsets['begin'] = native_log.stat().st_size
+                    if request == 0:
+                        # Support earlier engines that did not emit this footer.
+                        with native_log.open('rb') as stream:
+                            wait_for_copy = bool(EXPERT_COPY_FOOTER.search(stream.read(offsets['begin'])))
+                else:
+                    raw = read_request_log(native_log, offsets['begin'], wait_for_copy)
+                    offsets['end'] = offsets['begin'] + len(raw)
+                    text = raw.decode()
                     live_routes.append(policy.request_route(text, plan) if hasattr(policy, 'request_route') else
                                        policy.route(text, plan['read'], plan['heads']))
                     outcome['request_routes_checked_before_continue'] = len(live_routes)

@@ -53,7 +53,7 @@ def overlay(payload):
     return projected
 
 
-def retained_build_inputs(revision, controllers):
+def retained_build_inputs(revision, controllers, *, historical_controls=False):
     reference = retained.baseline()
     base = bank.previous.read(primary.ROOT / 'record.json')
     foundation = base['foundation']
@@ -67,9 +67,15 @@ def retained_build_inputs(revision, controllers):
         root, files = Path(dependency['root']), dependency['source_sha256']
         require(bank.stage.hashed(dict(source.blobs(root, dependency['revision'], files))) == files
                 and all(bank.sha(root / p) == h for p, h in files.items()), 'retained dependency changed: ' + str(root))
-    controls = source.pin(bank.P, controllers)['source_sha256']
-    require(bank.stage.hashed(dict(source.blobs(bank.P, revision, controls))) == controls,
-            'commit the exact controller and build helpers')
+    if historical_controls:
+        names = source.git(bank.P, 'ls-tree', '-r', '--name-only', '-z', revision, '--', *controllers)
+        paths = names.decode().rstrip('\0').split('\0')
+        require(paths and all(paths), 'missing retained build controller sources')
+        controls = bank.stage.hashed(dict(source.blobs(bank.P, revision, paths)))
+    else:
+        controls = source.pin(bank.P, controllers)['source_sha256']
+        require(bank.stage.hashed(dict(source.blobs(bank.P, revision, controls))) == controls,
+                'commit the exact controller and build helpers')
 
     payload = dict(source.blobs(bank.P, BASE, base['source_files']))
     require(bank.stage.hashed(payload) == base['source_files'], 'the retained engine source changed')
