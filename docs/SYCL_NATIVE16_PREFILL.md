@@ -13399,22 +13399,21 @@ SHA-256 `671c67f3c14471c29b56f98f5faff6a27311e765a298daba55ebefa5940616f1`.
 The remaining `record.json`, repaired JIT and ordinary fallback hashes
 match the recorded identities. The MoE comparison and two-pass JIT screens
 use the repaired image and their sealed runtime receipts.
-The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
-`two-pass` for the seed-1, thinking-on 96K prose case. It verifies the
-repaired JIT's own context, RESTORE and STOP receipts and the runtime from the
-closed 96K JIT process. This screen can run after retirement of the AOT image.
-The single process screens the 40 percent draft-acceptance band. Repeated
-measurements of an eligible input establish the weak case of a pair.
-Keep the sealed JIT continuation record for its runtime template and model
-asset manifest through the sampled screen and width attribution.
-The [agent controller](../bench/dflash2_seeded_qsa_agent.py) also accepts
-`two-pass` for three independent standard sessions on the same repaired
-JIT image. It uses that image's own context and continuation receipts.
+The next [sampled prose screen](../bench/dflash2_sampled_continuation.py)
+uses `dual-jit` on the dual-image executable, after its continuation closes.
+It keeps the seed-1, thinking-on 96K prose request and verifies actual fresh
+extent, JIT selection, physical context, RESTORE and STOP receipts. One
+process screens the 40 percent draft-acceptance band. An eligible input
+needs repeated independent measurements to establish the weak case.
+The [agent controller](../bench/dflash2_seeded_qsa_agent.py) uses `dual-jit`
+for three independent standard sessions on the same executable and proof.
 Enable live reuse with periodic and parked checkpoints disabled. Check
 each agent turn's executed prefill route, DFlash2 tail and expert work.
 Retain follow-up TTFT, TG and prefix reuse per process, including variable
 trajectories. Use the actual fresh extent for the nominal 32K request.
-Host admission is pending on the repaired JIT.
+Confirm these readers on the retained image before retiring the repaired
+JIT executable. Its sealed continuation and build receipts remain needed
+for historical reconstruction.
 
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256

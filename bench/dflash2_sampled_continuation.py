@@ -5,6 +5,7 @@ import sys
 
 sys.dont_write_bytecode = True
 import dflash2_primary_continuation as primary
+import dflash2_prefill_dual_aot_continuation as dual
 
 
 bank, basis, require = primary.bank, primary.basis, primary.require
@@ -12,6 +13,7 @@ continuation = primary.continuation
 client = continuation.suite.official.d.client
 KEY = 'dflash2_sampled_continuation_v1'
 TWO_PASS_KEY = 'dflash2_two_pass_sampled_continuation_v1'
+DUAL_JIT_KEY = 'dflash2_dual_jit_sampled_continuation_v1'
 THIS = str(Path(__file__).resolve().relative_to(bank.P))
 ORDER = ('sampled-prose',)
 WORKLOADS = ('varied-prose',)
@@ -29,6 +31,11 @@ TWO_PASS_PLAN = dict(PLAN,
           'near-capacity JIT/AOT pair. Keep thinking and the same four warmups, providers and decode settings.',
     admission='Use the repaired JIT image, its own full-context, RESTORE and STOP receipts, and the '
               'settings from the sealed 96K JIT continuation. The sampled draft class has its own evidence.')
+DUAL_JIT_PLAN = dict(PLAN,
+    scope='Screen the fixed seed-1 thinking-on 96K prose workload on the current dual-image executable '
+          'with its JIT prefill selection, four warmups and measured expert placement.',
+    admission='Use the same-build physical context, RESTORE and STOP receipts and the closed JIT launch '
+              'settings. Match the original fresh input extent and verify the executed JIT route.')
 
 
 def command(plan):
@@ -86,10 +93,11 @@ def two_pass_baseline(context, widths):
                 jit_continuation_commit=widths.build.EVIDENCE)
 
 
-def experiment(*, two_pass=False):
-    ctx = primary.experiment()
+def experiment(mode='primary'):
+    require(mode in ('primary', 'two-pass', 'dual-jit'), 'choose a sampled reference')
+    ctx = dual.jit_experiment() if mode == 'dual-jit' else primary.experiment()
     controllers = (THIS,)
-    if two_pass:
+    if mode == 'two-pass':
         import dflash2_decode_width_clocks as widths
         import dflash2_prefill_owned_kv_stage_context as context
 
@@ -98,6 +106,8 @@ def experiment(*, two_pass=False):
                         context.physical.THIS, context.aligned.THIS, context.admission.THIS,
                         context.repaired.THIS)
         key, plan = TWO_PASS_KEY, TWO_PASS_PLAN
+    elif mode == 'dual-jit':
+        key, plan = DUAL_JIT_KEY, DUAL_JIT_PLAN
     else:
         key, plan = KEY, PLAN
     base_pins = ctx.pins
@@ -105,6 +115,22 @@ def experiment(*, two_pass=False):
     ctx.command, ctx.protocol = command, plan
     ctx.routes = lambda log, samples, _arm: primary.routes(log, samples, 'dflash2', workloads=WORKLOADS)
     ctx.evidence_reader.read_complete_suite, ctx.evidence_reader.decide = read_complete_suite, decision
+    if mode == 'dual-jit':
+        base_reader = ctx.evidence_reader.read_complete_suite
+
+        def routes(log, samples, _arm):
+            record = bank.previous.read(ctx.ROOT / 'record.json')
+            return dual.jit_routes(log, samples, WORKLOADS, record['expert_ranking'])
+
+        def read_dual(root, workload_id):
+            evidence = base_reader(root, workload_id)
+            record = bank.previous.read(ctx.ROOT / 'record.json')
+            sample, = [s for s in evidence['samples'] if s.get('workload') == WORKLOADS[0]]
+            require(sample['read_tokens'] == record['request_identities'][WORKLOADS[0]][1],
+                    'actual sampled input extent changed')
+            return evidence
+
+        ctx.routes, ctx.evidence_reader.read_complete_suite = routes, read_dual
 
     def pins(revision):
         values = base_pins(revision)
@@ -120,7 +146,5 @@ def experiment(*, two_pass=False):
 
 
 if __name__ == '__main__':
-    two_pass = len(sys.argv) > 1 and sys.argv[1] == 'two-pass'
-    if two_pass:
-        del sys.argv[1]
-    primary.clock.main(experiment(two_pass=two_pass))
+    mode = sys.argv.pop(1) if sys.argv[1:2] in (['two-pass'], ['dual-jit']) else 'primary'
+    primary.clock.main(experiment(mode))

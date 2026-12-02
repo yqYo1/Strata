@@ -2,7 +2,6 @@
 
 import json
 from pathlib import Path
-import re
 import sys
 
 sys.dont_write_bytecode = True
@@ -34,25 +33,6 @@ PLAN = dict(order=list(ORDER), request=WORKLOAD, seconds=SECONDS, interval=INTER
                    'and pressure are sampled signals, and physical bandwidth and causal attribution remain open.',
             stop='Stop on identity, ownership, validation, route, collector coverage or driver failure. '
                  'Keep each eligible workload sample and all speed ratios.')
-
-
-def baseline():
-    ref = bank.previous.read(prior.ROOT / 'record.json')
-    require(prior.context.closed(ref, 'closed') and prior.experiment().compact(ref)
-            == basis.validation.committed(bank.RESULT, (prior.KEY,)), 'finish the closed dual-image cohort')
-    base = prior.baseline()
-    require(all(ref[k] == v for k, v in base.items())
-            and bank.signature(prior.experiment().environment(ref, ref['plans'][0]))
-                == ref['plans'][0]['environment_sha256'],
-            'require the measured JIT executable, request and environment')
-    args = base['validated_dflash2_args']
-    require(args.count('--expert-profile') == 1, 'require the measured expert ranking')
-    ranking = Path(args[args.index('--expert-profile') + 1])
-    digest = ref['sources']['data/expert-profile.bin']
-    require(ranking.is_absolute() and bank.sha(ranking) == digest,
-            'the frozen expert ranking changed')
-    return dict(base, comparison_sha256=bank.signature(prior.experiment().compact(ref)),
-                expert_ranking=str(ranking), expert_ranking_sha256=digest)
 
 
 def summarize(root, sample):
@@ -114,23 +94,12 @@ def decision(processes):
                 physical_saturation_qualified=False, adopted=False)
 
 
-def checked_route(text, samples, ranking):
-    profiles = primary.continuation.standard.profiles
-    checked = primary.routes(text, samples, 'dflash2', workloads=(WORKLOAD,),
-                             profile_check=lambda log: profiles.check_profile_startup(log, 'original', path=ranking))
-    headers = list(re.finditer(primary.footer.HEADER, text, re.M))
-    prior.timing.check_image(text[headers[-2].end():headers[-1].start()], 'control', 1)
-    return checked
-
-
 def experiment():
-    measured = prior.experiment()
-    ctx = primary.experiment()
-    base_environment, base_pins = measured.environment, measured.pins
+    ctx = prior.jit_experiment()
+    base_pins = ctx.pins
     ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
-    ctx.protocol, ctx.baseline = PLAN, baseline
+    ctx.protocol = PLAN
     ctx.command = lambda plan: [*primary.continuation.command(plan), '--long-generation-workload', WORKLOAD]
-    ctx.environment = lambda row, plan: base_environment(row, dict(plan, arm='control'))
 
     def pins(revision):
         values = base_pins(revision)
@@ -161,7 +130,7 @@ def experiment():
 
     def routes(text, samples, _arm):
         ranking = bank.previous.read(ROOT / 'record.json')['expert_ranking']
-        return checked_route(text, samples, ranking)
+        return prior.jit_routes(text, samples, (WORKLOAD,), ranking)
 
     ctx.pins, ctx.resource_collection, ctx.routes = pins, collection, routes
     ctx.evidence_reader.read_complete_suite, ctx.evidence_reader.decide = read_complete, decision
