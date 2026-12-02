@@ -14654,12 +14654,12 @@ The AOT STOP stops after one 131,072-row pass and reproduces the short
 retry. Model asset verification, normal owner closure and the Xe check
 pass. This admits the exact binary to the sustained comparison.
 
-Retire the closed context case directories listed below. The sustained
-comparison reads committed compact results. It needs the measured
-executables and no case-local capture or compiler cache. The three
-external records and the original failed STOP remain verifiable. The
-inventory hashes sorted relative names, types, regular file sizes and
-content hashes or symlink targets.
+Retired the closed context case directories listed below under the
+measurement lock. The sustained comparison reads committed compact
+results and uses the measured executables. The three external records
+and both executable hashes match after removal. The original failed STOP
+remains in Git. The inventory hashes sorted relative names, types,
+regular file sizes and content hashes or symlink targets.
 
 | State root | Case directories | Files | Bytes | Inventory SHA-256 | Retained record SHA-256 |
 | --- | --- | ---: | ---: | --- | --- |
