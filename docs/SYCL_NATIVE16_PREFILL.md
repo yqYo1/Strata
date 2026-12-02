@@ -14667,11 +14667,26 @@ regular file sizes and content hashes or symlink targets.
 | `dflash2-prefill-dual-aot-context-aot-v2` | `ordinary`, `fresh`, `parked`, `stop` | 222 | 50120756 | `741b514ce15406492ef7c124eebb33ebe357d6dffb975ea7e7faca501ff5251c` | `4650f3b908d5d6d5a3c9822f26589ed3c46d2338d97b6ce854d456adee173945` |
 
 The [continuation controller](../bench/dflash2_prefill_dual_aot_continuation.py)
-uses the same binary and original thinking-enabled 96K code and prose
-requests for three counterbalanced pairs. Match prefill and decode work
-before qualifying decode preservation. Keep per-workload decode, prefill
-and client TTFT ratios and the observed draft classes. Agent-session and
-weak-draft evidence remain separate requirements.
+closes three counterbalanced pairs on the same binary with the original
+thinking-enabled 96K code and prose requests. All six processes exit normally
+with all 15 final model asset hashes verified and no fresh Xe faults.
+The decision is under `dflash2_prefill_dual_aot_continuation_v1` in the
+[compact result](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json).
+
+The code workload matches input, output, reasoning, draft and expert work in
+all three pairs. AOT/JIT decode-rate ratios are 0.5655, 1.0060 and 0.5707
+(geometric mean 0.6873). The median paired prefill-time and TTFT ratios are
+0.9771 and 0.9777. Prose decode rates in the first two matched pairs are
+11.354/8.779 and 11.328/10.860 tok/s (JIT/AOT). The third pair reports
+11.153/11.277 tok/s with 9,453/8,618 generated tokens. Keep it as a
+workload timing observation. Both images confirm the strong-draft case.
+Weak-draft and agent-session coverage remain pending.
+
+The AOT image fails decode preservation. Use the dual-image executable with
+JIT selected for the next DFlash2 comparisons. The near-capacity prefill
+and physical-context proofs remain scoped to their original plans. Retain
+the repaired JIT generation through source recovery and migration of its
+remaining benchmark readers.
 
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.
