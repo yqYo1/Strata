@@ -13015,6 +13015,11 @@ three new tokens and generates one. The final short request also generates
 16 tokens. The two long passes use 1,032 and 950 rolling copies. The native
 owner closes normally with quiet validation and no fresh Xe fault.
 
+STOP cancels the 253,919-token request after 131,072 rows, with 998 early
+copies and zero output tokens. The next 82-token request starts from zero
+and generates 16 tokens. All four server checks pass on the pinned build.
+The final asset recheck passes and every owner closes without a new Xe fault.
+
 The source review confirms the ordering of both packed readers, the copy
 and the next packed reader. The device fixture still needs coverage with
 two packed readers and an accepted submission that fails to return its event.
