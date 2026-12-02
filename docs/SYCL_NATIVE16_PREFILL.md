@@ -14547,6 +14547,16 @@ It joins successful UR launches to their measured Level Zero module
 formats, including the separate JIT state checks. An available or created
 kernel alone does not satisfy the route check.
 
+The prepared build checks 1,328 project source files and four reversible
+prefill overlays. Keep the validated ordinary build `968e71988` and the
+measured repaired JIT build `6d2326c53` through the dual-image route checks.
+The ordinary build is the fallback. The repaired JIT is the JIT-only
+packaging control and the original two-pass state reference. The dual-image
+build is the temporary third generation for this comparison. Review it at
+the first failed gate or after its speed, context and sustained decode
+checks. Retire the comparison generation that has no remaining consumer
+before the next full build.
+
 The [same-executable speed controller](../bench/dflash2_prefill_dual_aot_speed.py)
 requires the closed smoke and retained-page fixtures for each image on the
 exact build. It runs three counterbalanced pairs of fresh processes, each
@@ -16943,6 +16953,48 @@ including its declaring header. The compiler owner closes without a GPU
 launch. V2 includes that header from the retained source and keeps the
 accepted-prefix kernels, replay bodies, sample order and gates.
 
+V2 closes the direct and graph smoke checks and three independent timing
+processes on Arc. Eleven accepted-length cases match the reference FP32 state
+bitwise and four invalid inputs are rejected. Graph replay matches the direct
+reference after each accepted-length change, including the dependent reader.
+All 90 paired timing comparisons favor the state-only graph. The three
+process medians per entry below are summarized by their median. Each row
+measures one replay across 36 layers.
+
+| Kept tokens | Commit ms, fused / state-only | First reader ms, fused / state-only | Paired reader time ratio |
+| ---: | ---: | ---: | ---: |
+| 1 | 1.730 / 0.908 | 1.740 / 0.915 | 0.5244 |
+| 2 | 1.784 / 0.956 | 1.796 / 0.964 | 0.5370 |
+| 4 | 1.932 / 1.037 | 1.943 / 1.045 | 0.5379 |
+
+The reader ratios are geometric means of the three paired process median
+ratios. All five GPU processes close normally with no fresh Xe fault. The
+result under `dflash2_decode_gdn_commit_v2` advances all three tested lengths
+to production-path investigation. `Verifier::capture_commit` currently shares
+one graph across phases. For a model trial, give decode an explicit selection
+and keep the existing prompt and final-slot graph available. Verify that both
+graphs retire before backing state changes. Attribute the commit through its
+first real reader and measure overlap with drafting before comparing clean
+generation rates. The 0.83–0.90 ms fixture savings do not determine how much
+time is exposed in a model request.
+
+The GDN and KV comparisons have no remaining raw-output consumer. Future
+model work reads their committed timings, work checks and eligibility
+decisions. The V1 fixture never produced an executable. The V2 fixture's
+recovery matches the Git projection, 701 compiler inputs, 25 link inputs
+and final executable. The KV inventory matches all six closed process
+outcomes to Git and verifies the retained engine hash.
+
+| State root | Selected paths | Regular files | Bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-decode-gdn-commit-v1` | Contents of `fixture-build` except `record.json` | 7 | 129,240 | `b7432255583719698985b8c74e2fab749e80d75f19892c2f7e95c263340d988e` |
+| `dflash2-decode-gdn-commit-v2` | `smoke`, `graph-smoke`, `0`–`2`, and contents of `fixture-build` except `record.json` | 54 | 2,946,474 | `c86203c929ff5faeca34cec4fc2bad317265fca1967c4182ed87d28a0a3fe350` |
+| `dflash2-decode-kv-repaired-speed-v2` | `0`–`5` and `host` | 439 | 90,917,718 | `59592b7fceb716bdd422075bfd2b97fddd3a01a2a43aa499727f7a5816244da9` |
+
+All listed paths were removed under the measurement lock. The three run
+records and both GDN build receipts remain verified. The retained engine
+hashes matched before and after cleanup.
+
 Revalidate the cooperative KV resolver on this JIT image as a decode-only
 candidate. It addresses KV resolution inside QSA pre and previously gave a
 5.889% paired code decode gain with matched work. The earlier prefill and
@@ -17015,13 +17067,25 @@ geometric-mean ratios are 1.1197 and 0.9035. Median prefill time and TTFT
 both pass preservation. The sustained speed screen fails and scalar KV
 remains selected. Both draft arms confirm the strong class. Weak-draft
 qualification remains open. All six owners close normally with matching
-model assets and no fresh Xe faults. Retain the width observer image for
-the GDN component comparisons.
+model assets and no fresh Xe faults. The GDN component comparisons used
+the width observer runtime archive.
 
 Both closed campaigns have no remaining raw-output consumer. Later graph
 controllers read the compact width comparison from Git and both model routes
 retain their checked clocks and cases in the compact results. The original
-timing receipts and the shared width observer image remain available.
+timing receipts remain available.
+
+The width observer at `7c3c01b25` served the closed request clocks,
+graph intervals, KV resolver, and both GDN component comparisons. The next
+paired prefill build uses the retained ordinary and repaired JIT builds.
+Their executable hashes match the retained receipts. Recovery of the width
+observer matches 1,327 source files, 1,475 compiler inputs, 139 fresh
+objects, 30 link inputs and all 11 executables. Removed `build`, `cache`,
+`owned`, `ownership.json`, `source` and `tmp` under
+`dflash2-decode-width-native-v1`, leaving the verified `record.json`.
+The 1,523 regular files accounted for 223,712,282 bytes with inventory
+SHA-256 `497426dd59c1603bf2a72a4a909666ff6c8190f0d702612896a2d484cb4889e0`.
+All 22 executables across the two retained builds match before and after.
 
 | State root | Paths selected for retirement | Entries | Regular bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |

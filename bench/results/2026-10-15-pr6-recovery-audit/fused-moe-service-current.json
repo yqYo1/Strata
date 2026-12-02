@@ -913072,5 +913072,3292 @@
     "passed": false,
     "model_speed_qualified": false,
     "error": "RuntimeError('fixture build failed: /home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v1/fixture-build/bench/sycl/gdn_columns.cpp:493:11: error: no member named \\'checked_cleanup\\' in namespace \\'strata::sycl_backend\\'\\n  493 |       sb::checked_cleanup([&] { graph.end_recording(queue); }, [] {}, \"GDN commit capture retirement\");\\n      |           ^~~~~~~~~~~~~~~\\n/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v1/fixture-build/bench/sycl/gdn_columns.cpp:568:9: error: no member named \\'checked_cleanup\\' in namespace \\'strata::sycl_backend\\'\\n  568 |     sb::checked_cleanup([&] { rt->wait(); }, [] {}, \"GDN commit graph completion\");\\n      |         ^~~~~~~~~~~~~~~\\n2 errors generated.\\n')"
+  },
+  "dflash2_decode_gdn_commit_v2": {
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "7c3c01b254226c10e450b090d2270a0e3c9718bb",
+    "native_build_sha256": "6947d34b97ac9ff5242289eac118725a07f5eeecec8e241ff338824a9baadf13",
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "source_commit": "2014fcd64a5baa5cafc53793436ec12657149d60",
+    "candidate_commit": "e14711e0914f6a4a90ece973e42ddeb96e0063d8",
+    "fixture_patch_commit": "ee0dc0956d386b458964367ff50ed838a73e32a7",
+    "controller_sha256": "b3e0cedb94788d1edac77773234267be7cb37e3d7b2a2c36e109017f5250b546",
+    "graph_evidence_sha256": "87fc5f820c6052c72a18f1a2730c3bcb40aefd2e78245fceb0e371c6cbd253c4",
+    "overlay_sha256": {
+      "bench/sycl/gdn_columns.cpp": "fd6f09c390f523dee92e36caa6c0618731ddd4e347757b5d8b0e3c6d5afc3fcc",
+      "src/kernels/sycl/fused_gdn.cpp": "c8fe854fb58bcecd4c079713b045fe50bf17d86758c569bb29a42528b8954243",
+      "include/strata/kernels/fused_gdn.hpp": "1dad5e72501edcba909b7de73c2e4272de7ab131f4a04fbca6b62f4c15b0619e"
+    },
+    "compile_database_sha256": "9dde06b4b2a51ebd7abc83efc38187294c40e6acccd9ef507dd645de8b4ca038",
+    "commands": [
+      [
+        "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/include",
+        "-DSTRATA_CPU_SERVICE_PROFILE=1",
+        "-DSTRATA_ENABLE_SYCL=1",
+        "-DSTRATA_VERSION=\"0.1.38\"",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include/strata/sycl/compat",
+        "-fsycl-id-queries-range=size_t",
+        "-Wno-error=deprecated-declarations",
+        "--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-fsycl",
+        "-fsycl-id-queries-range=size_t",
+        "-MD",
+        "-MF",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/gdn_columns.o.d",
+        "-o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/gdn_columns.o",
+        "-c",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/bench/sycl/gdn_columns.cpp"
+      ],
+      [
+        "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/include",
+        "-DSTRATA_CPU_SERVICE_PROFILE=1",
+        "-DSTRATA_ENABLE_SYCL=1",
+        "-DSTRATA_VERSION=\"0.1.38\"",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include/strata/sycl/compat",
+        "-fsycl-id-queries-range=size_t",
+        "-Wno-error=deprecated-declarations",
+        "--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-fsycl",
+        "-fsycl-id-queries-range=size_t",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-MD",
+        "-MF",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/fused_gdn.o.d",
+        "-o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/fused_gdn.o",
+        "-c",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/src/kernels/sycl/fused_gdn.cpp"
+      ],
+      [
+        "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-v",
+        "-fsycl-id-queries-range=size_t",
+        "-Wno-error=deprecated-declarations",
+        "--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-O3",
+        "-DNDEBUG",
+        "-Wl,-t",
+        "-fsycl",
+        "-fsycl-id-queries-range=size_t",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/gdn_columns.o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/fused_gdn.o",
+        "-o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/sycl_gdn_columns_bench",
+        "libstrata_sycl_runtime.a"
+      ]
+    ],
+    "plan": {
+      "stages": [
+        "smoke",
+        "graph-smoke",
+        "0",
+        "1",
+        "2"
+      ],
+      "arguments": {
+        "0": [
+          "--decode-commit-graph",
+          "0"
+        ],
+        "1": [
+          "--decode-commit-graph",
+          "1"
+        ],
+        "2": [
+          "--decode-commit-graph",
+          "2"
+        ],
+        "smoke": [
+          "--decode-commit-smoke"
+        ],
+        "graph-smoke": [
+          "--decode-commit-graph-smoke"
+        ]
+      },
+      "accepted": [
+        1,
+        2,
+        4
+      ],
+      "endpoints": [
+        "commit",
+        "reader"
+      ],
+      "layers": 36,
+      "replays": 256,
+      "rounds": 5,
+      "budget": {
+        "wall": 540,
+        "cpu": 650,
+        "rss_cap": 4294967296,
+        "text_cap": 25165824,
+        "file_cap": 33554432,
+        "total_cap": 67108864
+      },
+      "smoke_budget": {
+        "wall": 60,
+        "cpu": 90,
+        "rss_cap": 4294967296,
+        "text_cap": 25165824,
+        "file_cap": 33554432,
+        "total_cap": 67108864
+      },
+      "scope": "Replay one fixed graph per arm over 36 disjoint GDN state slices. Load the identical accepted prefix through the ordered queue before each cell.",
+      "gates": "Trace the direct and two-layer graph smoke cases before timing. Match full FP32 state, guard buffers and the first ordered reader. Change the accepted length between pairs of cases and confirm it against a direct reference. Give each cell one warm pair and five alternating timing pairs. Require 100 ms and at least 100 times the empty wall clock.",
+      "decision": "For each accepted length, require at least three of five wall-time wins and a lower paired median in every process at both endpoints. Limits apply to the isolated graph. Model commit exposure, overlap with drafting, and model adoption need separate evidence.",
+      "stop": "Stop on the first invalid sample, runtime, correctness, ownership or Xe result.",
+      "retention": "Keep this fixture through the replay decision. Retire its build and routine output after preserving useful samples and recovering the source and recipe from Git."
+    },
+    "parent_environment_sha256": "58850b980d697be158da8f73a6d7992da2f1fc6b87b951a12277a9d30de89406",
+    "archives": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/libstrata_sycl_runtime.a": "73f0d359dc1077b974e813ac0041b1ad98748f215cb839b610d87498d9dbc9a9"
+    },
+    "graph_controller_sha256": "bd3837014bae797c2d70444b56661263a28f236696eabc0abee96a855fd3e4d4",
+    "stage": "closed",
+    "processes": [
+      {
+        "stage": "smoke",
+        "mode": "smoke",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/sycl_gdn_columns_bench",
+          "--decode-commit-smoke"
+        ],
+        "environment_sha256": "1d9e75dc1a551d8f39f93192e0d98736182ddc3fc69ebf5ceb5c1145eb60b4ea",
+        "ownership_closed": true,
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "setup_ms": {
+          "kind": "decode_commit_smoke",
+          "keep_cases": 11,
+          "rejected": 4,
+          "bitwise_state": true,
+          "guards": true,
+          "status": "PASS"
+        },
+        "samples": [],
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 1911152,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 1911152,
+          "start_ticks": 456055656,
+          "sid": 1911152,
+          "pgid": 1911152
+        },
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "stage": "graph-smoke",
+        "mode": "graph-smoke",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/sycl_gdn_columns_bench",
+          "--decode-commit-graph-smoke"
+        ],
+        "environment_sha256": "f6a6419906a4ce5b723e66520dcaa5dfe0fd933261f5dd489515b0b36919f96b",
+        "ownership_closed": true,
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "setup_ms": {
+          "kind": "decode_commit_graph_validation",
+          "layers": 2,
+          "bitwise_state": true,
+          "dependent_reader": true,
+          "guards": true,
+          "status": "PASS"
+        },
+        "samples": [],
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 1913587,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 1913587,
+          "start_ticks": 456061137,
+          "sid": 1913587,
+          "pgid": 1913587
+        },
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "stage": "0",
+        "mode": "0",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/sycl_gdn_columns_bench",
+          "--decode-commit-graph",
+          "0"
+        ],
+        "environment_sha256": "6cb87c0e5e4a8a1855ac9440064c917c7dd4888cb3df66b1e35525a229621297",
+        "ownership_closed": true,
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "setup_ms": {
+          "bitwise_state": true,
+          "guards": true,
+          "status": "PASS",
+          "kind": "decode_commit_graph_validation",
+          "dependent_reader": true,
+          "layers": 36,
+          "clock_pair_ms": 3e-05
+        },
+        "samples": [
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 446.221806
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 239.458052
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 232.513939
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 442.922529
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 449.654771
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 232.344013
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 232.374179
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 443.223607
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 447.886953
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 232.40341
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 231.893261
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 446.8989
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 497.571226
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 240.193521
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.037527
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 444.896581
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 450.614235
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.549023
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.314758
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 445.083307
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 451.030485
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.140931
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.068531
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 449.195104
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 456.190158
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.533739
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 252.477412
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 456.412841
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 456.436605
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 253.125052
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.472753
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 457.028437
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 461.544935
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.507703
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.601582
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 456.548683
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 459.421815
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.723839
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.631059
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 466.776019
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 459.43778
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 255.08901
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.550381
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 459.632469
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 465.801181
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.797734
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.939299
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 459.573392
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 493.801802
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 265.08699
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 274.860009
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 494.074397
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 494.250308
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 274.515667
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 265.379583
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 493.745731
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 500.156176
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 264.925807
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 264.981824
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 498.52938
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 497.757683
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 277.001309
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 267.566592
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 497.302519
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 505.562361
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 267.805189
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 267.629432
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 502.882268
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 497.142403
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 267.651746
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 273.317698
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 0,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 497.118597
+          }
+        ],
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 1916382,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 1916382,
+          "start_ticks": 456067982,
+          "sid": 1916382,
+          "pgid": 1916382
+        },
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "stage": "1",
+        "mode": "1",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/sycl_gdn_columns_bench",
+          "--decode-commit-graph",
+          "1"
+        ],
+        "environment_sha256": "69de39494407b1ccb06f205b212abcd34ae6a32a15d8feac59f96e7c5e80d8f3",
+        "ownership_closed": true,
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "setup_ms": {
+          "bitwise_state": true,
+          "guards": true,
+          "status": "PASS",
+          "kind": "decode_commit_graph_validation",
+          "dependent_reader": true,
+          "layers": 36,
+          "clock_pair_ms": 7e-05
+        },
+        "samples": [
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 235.430081
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 449.928347
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 442.738184
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 231.910786
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 240.14667
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 442.298042
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 442.535486
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 241.472125
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 231.964594
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 442.585393
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 448.831774
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 231.759781
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 254.767406
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 450.688793
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 445.433112
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.078865
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 233.992412
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 449.343002
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 445.158239
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.119939
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 242.860887
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 445.457787
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 451.236375
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.772577
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.674485
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 463.988153
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 456.668449
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.756827
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.328785
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 462.415818
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 456.28831
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 252.066827
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 245.658996
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 456.521764
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 463.277946
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.541395
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.926232
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 465.750069
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 459.726418
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.991738
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 253.338631
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 459.703265
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 459.699261
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 252.901658
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 247.257877
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 459.668725
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 464.241014
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 247.509628
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 265.225615
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 509.295343
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 494.346346
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 265.314338
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 272.829684
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 494.234875
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 502.505622
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 265.471195
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 265.3734
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 500.997525
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 494.632821
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 265.949958
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 271.95137
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 504.276679
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 503.564485
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 267.296999
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 267.368424
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 501.764205
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 497.26539
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 267.331407
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 276.726661
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 497.152567
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 499.792562
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 1,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 273.363225
+          }
+        ],
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 1920190,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 1920190,
+          "start_ticks": 456076225,
+          "sid": 1920190,
+          "pgid": 1920190
+        },
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "stage": "2",
+        "mode": "2",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/sycl_gdn_columns_bench",
+          "--decode-commit-graph",
+          "2"
+        ],
+        "environment_sha256": "2c90238be5aa5980d38fa88290fe9b7efef634d6e6860121514dbb526cec8d97",
+        "ownership_closed": true,
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "setup_ms": {
+          "bitwise_state": true,
+          "guards": true,
+          "status": "PASS",
+          "kind": "decode_commit_graph_validation",
+          "dependent_reader": true,
+          "layers": 36,
+          "clock_pair_ms": 3e-05
+        },
+        "samples": [
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 444.820001
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 233.362667
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 239.353269
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 442.790172
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 442.664694
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 241.464721
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 232.290268
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 442.43436
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 449.359898
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 235.173374
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 231.752828
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 447.576946
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 465.253316
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.420213
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 242.861601
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 445.427595
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 444.920963
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 242.774082
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.373458
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 445.216877
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 452.026453
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.547704
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 234.469696
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 1,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 445.301615
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 455.98603
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.292904
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 247.032792
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 462.297291
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 456.270987
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 250.44117
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.699079
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 456.544617
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 460.599594
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.552565
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 244.638397
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 456.579546
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 460.007077
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.545383
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.636344
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 466.483841
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 460.75239
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 254.620002
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.921558
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 459.945756
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 465.684294
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.746051
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 246.658696
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 2,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 459.618645
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 519.028184
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 310.032383
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 273.197946
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 494.236033
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 500.635741
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 266.346181
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 265.265634
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 493.814682
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 499.80552
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 264.97132
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 265.064848
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "commit",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 499.752762
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 499.418583
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": -1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 272.768884
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 267.620727
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 0,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 497.352985
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 500.556023
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 1,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 267.641753
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 267.556
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 2,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 503.101492
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 497.403265
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 3,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 276.041556
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "state",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 267.632216
+          },
+          {
+            "kind": "decode_commit_sample",
+            "process": 2,
+            "round": 4,
+            "accepted": 4,
+            "endpoint": "reader",
+            "schedule": "fused",
+            "layers": 36,
+            "replays": 256,
+            "wall_ms": 497.467509
+          }
+        ],
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 1923734,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 1923734,
+          "start_ticks": 456084049,
+          "sid": 1923734,
+          "pgid": 1923734
+        },
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
+    "active": false,
+    "ownership_closed": true,
+    "complete": true,
+    "passed": true,
+    "model_speed_qualified": false,
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/sycl_gdn_columns_bench",
+      "sha256": "ae83e21f78f168b1174ca283466299d118810cfba2fe5139d414de977d201de6"
+    },
+    "build_receipt_sha256": "aedab0046f69b4710b753c72b31e21ae660d07dc35898e15a90831b9e2ac38b5",
+    "compiled_inputs": 701,
+    "linked_inputs": 25,
+    "decision": {
+      "cells": [
+        {
+          "accepted": 1,
+          "endpoint": "commit",
+          "processes": [
+            {
+              "stage": "0",
+              "time_ratio_median": 0.5188942308875676,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "1",
+              "time_ratio_median": 0.5241126292660996,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "2",
+              "time_ratio_median": 0.5250276402583198,
+              "faster_pairs": 5
+            }
+          ],
+          "faster": true
+        },
+        {
+          "accepted": 1,
+          "endpoint": "reader",
+          "processes": [
+            {
+              "stage": "0",
+              "time_ratio_median": 0.5210843326555937,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "1",
+              "time_ratio_median": 0.5255084516482915,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "2",
+              "time_ratio_median": 0.5265413106574967,
+              "faster_pairs": 5
+            }
+          ],
+          "faster": true
+        },
+        {
+          "accepted": 2,
+          "endpoint": "commit",
+          "processes": [
+            {
+              "stage": "0",
+              "time_ratio_median": 0.5357623208826561,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "1",
+              "time_ratio_median": 0.5359617629287983,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "2",
+              "time_ratio_median": 0.535806737606244,
+              "faster_pairs": 5
+            }
+          ],
+          "faster": true
+        },
+        {
+          "accepted": 2,
+          "endpoint": "reader",
+          "processes": [
+            {
+              "stage": "0",
+              "time_ratio_median": 0.5364076683625237,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "1",
+              "time_ratio_median": 0.5379045028569216,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "2",
+              "time_ratio_median": 0.5366594647177553,
+              "faster_pairs": 5
+            }
+          ],
+          "faster": true
+        },
+        {
+          "accepted": 4,
+          "endpoint": "commit",
+          "processes": [
+            {
+              "stage": "0",
+              "time_ratio_median": 0.5374822835683415,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "1",
+              "time_ratio_median": 0.5366972774185329,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "2",
+              "time_ratio_median": 0.5320159133424714,
+              "faster_pairs": 5
+            }
+          ],
+          "faster": true
+        },
+        {
+          "accepted": 4,
+          "endpoint": "reader",
+          "processes": [
+            {
+              "stage": "0",
+              "time_ratio_median": 0.5380358670574118,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "1",
+              "time_ratio_median": 0.5376030835365397,
+              "faster_pairs": 5
+            },
+            {
+              "stage": "2",
+              "time_ratio_median": 0.5379893383147561,
+              "faster_pairs": 5
+            }
+          ],
+          "faster": true
+        }
+      ],
+      "eligible_accepted_lengths": [
+        1,
+        2,
+        4
+      ],
+      "model_speed_qualified": false
+    }
+  },
+  "dflash2_prefill_dual_aot_native_v1": {
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "external_inputs": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/adaptive-payload-audit-model-v2/external-inputs.json",
+      "sha256": "146c394792d6c6a632735c1019e1b1d7184b223a18a882d6318b70924e883c4b"
+    },
+    "build_tools": {
+      "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
+      "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb"
+    },
+    "source_commit": "e7aea22a977283fef46d42e8540484bc3e2d3758",
+    "native_source_commit": "8daac5da910e72b3ecbffe01cf08ec005099fe60",
+    "native_base_commit": "6d2326c53b6934f5d93e60d26bc966911cdca3f9",
+    "base_binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-owned-kv-stage-native-v1/build/strata",
+      "sha256": "75c7c52ab5793dce71ff3d199b9bf8307425bb418b8ec4cd6ddf13ec7714e13d",
+      "bytes": 26700864
+    },
+    "base_build_sha256": "ec2f426ba461e764c548585a749dae6e554ecf352c9fac8b980b73f0b58b700a",
+    "recipe": {
+      "configure": [
+        "/usr/bin/cmake",
+        "-S",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/source",
+        "-B",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build",
+        "-G",
+        "Ninja",
+        "-DCMAKE_CXX_COMPILER=/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+        "-DMKL_DIR=/opt/intel/oneapi/mkl/2026.1/lib/cmake/mkl",
+        "-DSTRATA_BUILD_CONVERSATION_TESTS:BOOL=ON",
+        "-DSTRATA_BUILD_PREFILL_HOST_TESTS:BOOL=ON",
+        "-DSTRATA_BUILD_TESTS:BOOL=OFF",
+        "-DSTRATA_CPU_ARCH:STRING=znver3",
+        "-DSTRATA_ENABLE_CUDA:BOOL=OFF",
+        "-DSTRATA_ENABLE_HIP:BOOL=OFF",
+        "-DSTRATA_ENABLE_SYCL:BOOL=ON",
+        "-DSTRATA_GGML_DIR:PATH=/home/yayoi/ghq/github.com/ggml-org/llama.cpp/.worktree/dep-ggml-3cf-xe-e32-20261011",
+        "-DSTRATA_MMQ_KQUANTS:BOOL=OFF",
+        "-DSTRATA_NATIVE_EXPERTS:BOOL=ON",
+        "-DSTRATA_ORCA_Q4KS_MMQ:BOOL=OFF",
+        "-DSTRATA_PORTABLE:BOOL=OFF",
+        "-DSTRATA_PREFILL_MMQ:BOOL=OFF",
+        "-DSTRATA_SYCL_AOT_DOUBLE_GRF:BOOL=OFF",
+        "-DSTRATA_SYCL_TESTS:BOOL=ON",
+        "-DSTRATA_WERROR:BOOL=ON",
+        "-DSTRATA_SYCL_VLLM_XE2_NATIVE16=ON",
+        "-DSTRATA_SYCL_DEVICE_ARCH=",
+        "-DSYCL_TLA_SOURCE_DIR=/home/yayoi/ghq/github.com/intel/sycl-tla/.worktree/strata-native16-87f",
+        "-DCMAKE_CXX_FLAGS=-fsycl-id-queries-range=size_t -Wno-error=deprecated-declarations --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-t",
+        "-DSTRATA_CPU_SERVICE_PROFILE:BOOL=ON",
+        "-DSTRATA_SYCL_PREFILL_NATIVE_COPY=ON",
+        "-DSTRATA_SYCL_QSA_PREFILL_PREFIX_AOT:BOOL=ON"
+      ],
+      "targets": [
+        "strata",
+        "prefill_moe_routes_test",
+        "prefill_moe_workspace_test",
+        "sycl_expert_bank_test",
+        "sycl_moe_down_scatter_bench",
+        "sycl_native16_paired_gemm_bench",
+        "strata_full_context_diagnostic",
+        "full_context_diagnostic_host_test",
+        "sycl_conversation_transfer_test",
+        "sycl_conversation_snapshot_test",
+        "sycl_dflash2_test",
+        "sycl_qsa_bf16_prefix_ordered_exp_test"
+      ],
+      "environment": {
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/home/yayoi",
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib:/opt/intel/oneapi/umf/1.2/lib:/opt/intel/oneapi/mkl/2026.1/lib",
+        "ONEAPI_DEVICE_SELECTOR": "level_zero:gpu",
+        "UR_ADAPTERS_FORCE_LOAD": "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+        "UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD": "1",
+        "NEOReadDebugKeys": "1",
+        "EnableDirectSubmission": "0",
+        "STRATA_SYCL_PREFILL_SAME_QUEUE": "1",
+        "STRATA_SYCL_VERIFY_NATIVE_CAPTURE": "0",
+        "SYCL_CACHE_PERSISTENT": "0",
+        "ZES_ENABLE_SYSMAN": "0",
+        "UR_ENABLE_LAYERS": "UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION",
+        "UR_LOG_TRACING": "level:info;flush:info;output:stderr",
+        "UR_LOG_VALIDATION": "level:warning;flush:warning;output:stderr",
+        "UR_LOG_LOADER": "level:warning;flush:warning;output:stderr",
+        "UR_LOG_LEVEL_ZERO": "level:warning;flush:warning;output:stderr",
+        "TMPDIR": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/tmp",
+        "XDG_CACHE_HOME": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/cache",
+        "STRATA_IQ_SINGLE_EXACT": "0",
+        "STRATA_IQ3_PAIR": "1",
+        "STRATA_IQ3_PAIR_AUDIT": "1",
+        "STRATA_CPU_SERVICE": "0",
+        "STRATA_SYCL_DECODE_Q6_COLUMNS": "1",
+        "STRATA_SYCL_DECODE_Q6_CENTERING": "0",
+        "STRATA_SYCL_DECODE_SERVICE_PROFILE": "0",
+        "STRATA_SYCL_DECODE_Q6_NATIVE_HALF": "0",
+        "STRATA_SYCL_Q6_ROUTE_AUDIT": "0",
+        "STRATA_SYCL_DECODE_Q6_DPAS_HEAD": "0",
+        "STRATA_SYCL_DECODE_Q6_DPAS_DENSE": "0",
+        "STRATA_PREFILL_HEAD_HOST_BACKING": "0",
+        "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
+      }
+    },
+    "projection": {
+      "specialization_commit": "2a41321fa6c0ae4286c8df749870bd043ae3d1de",
+      "repaired_source_sha256": "ca463f3a9e6d5ce35be892733eea5c35dc934f600934e2bdc72fbcbb1f854a97",
+      "overlays": {
+        "cmake/sycl_backend.cmake": "f5d435bbec5998f4fcd3d640467d7c372bd082450b97f1098cdf6c7be852b455",
+        "cmake/sycl_qsa_prefill_prefix_aot.cmake": "550e75c6b24db8401696488707ce2df63713f2ca82ef33fa33e13b14522e482f",
+        "src/kernels/sycl/qsa_bf16_prefix.cpp": "9ed8a20834727eef9e55890842914e29eb9b5d611141c004e604d81f73734d67"
+      },
+      "attribution": {
+        "key": "dflash2_prefill_module_only_model_v2",
+        "sha256": "fe773b366ae20683c67b7f02b9dbcff60d9fab8376f2290078b99396c5285869",
+        "first_longest_module": {
+          "duration_ns": 3397251291,
+          "start_from_request_ns": 15950509652,
+          "format": "spirv",
+          "input_bytes": 1,
+          "kernel_names": [
+            {
+              "name": "_ZTSZZN6strata7kernelsL17prefix_batch_implILi33ELb0ELb0ELb1ELb1ELb1ELb1ELb0EEEbPKtRKNS0_12QsaAttnPoolsEPKiS8_lRKNS0_9QsaShapesEPtlRKNS0_19QsaPromptBf16BoundsElRKNS0_20QsaBf16PackedScratchEPvNS0_19QsaPrefixStateProbeElENKUlRN4sycl3_V17handlerEE_clESO_EUlNSM_7nd_itemILi1EEEE_",
+              "truncated": false
+            }
+          ],
+          "distinct_kernel_names": 1
+        },
+        "first_qsa_ms": 3943.543292,
+        "clean_first_gap_ms": [
+          11376.099999999977,
+          10631.5
+        ]
+      },
+      "extra_aot_finalizations": [
+        [
+          "strata_qsa_prefill_prefix_image",
+          "CMakeFiles/strata_qsa_prefill_prefix_aot.dir/src/kernels/sycl/qsa_bf16_prefix.cpp.o",
+          "strata_qsa_prefill_prefix_image.o",
+          "strata_qsa_prefill_prefix_host.o"
+        ]
+      ],
+      "dual_image_overlays": {
+        "cmake/sycl_qsa_prefill_prefix_aot.cmake": "1ca402ac4e774ef690be1d2e264bbda10eae70714db2f3219683aee0ca0e6514",
+        "src/kernels/sycl/qsa_bf16_prefix.cpp": "3013c83fce269817819cf303aa5a47dfb831b5f4a74e56fb465228ff871521e3",
+        "include/strata/kernels/qsa_bf16_prefix.hpp": "eb1d88f282251126440fabaa12f7871e69b498f669537b8a38182baac3a88c1c",
+        "src/prefill/layer_major.inc": "e12fae79b92877fd074f9d79071eb7d6a464dc28213d1c3f41e876e469744d7f"
+      },
+      "measured_aot_build_sha256": "b33ee7c6b4205dee1e843044134efa18a3567e46e89bc2f1f5cbf3e66d2634cd",
+      "speed_sha256": "8d58cfc50a26a2153c9ce6e9c672096d6a87c1ae8c6425311b853fe998c3c6e3",
+      "sustained_sha256": "2858cef0599e68da9d538ff2565ad5a2ce33cde7998bc14c6f66b0b9b2722f35"
+    },
+    "stage": "built",
+    "active": false,
+    "passed": true,
+    "complete": true,
+    "ownership_closed": true,
+    "scope": "Keep both B570 AOT and JIT ordered-exp prefill images on the measured two-pass source.",
+    "retention": "Keep through paired prefix and retained-page fixtures. Review at the first failed gate or when selecting the matched same-image prefill and decode comparisons.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/CMakeCache.txt": "f27234ff32b5f9d18343bbc07568d3e7e8e7e88f94381c8e1106e25a8aab91be",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/build.ninja": "89d3ecd7e7243c46677f925238f9f3cdb3650dbe81b3da94824b89ae615f27e2",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/compile_commands.json": "2058f9f76901cee94a887ec8dec11cdcde6d22abfdd68a43ef849b0ffa476aae",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/CMakeFiles/rules.ninja": "0dea96d2d71fedcc076e697c750f1da3491b12160ba093b866e59567f76c4000"
+    },
+    "binaries": {
+      "strata": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/strata",
+        "sha256": "f77b3b66cc365997529327640d1e0712e015b661a98295179c3a77288c31162b",
+        "bytes": 26898848
+      },
+      "prefill_moe_routes_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/prefill_moe_routes_test",
+        "sha256": "cdbb62855a8aaeaff881fa7853f544996f5b99bab5708d500ee9e85e89768616",
+        "bytes": 111336
+      },
+      "prefill_moe_workspace_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/prefill_moe_workspace_test",
+        "sha256": "b7c6244dad5135c3f869f69449fd80368084e3c7fd4d4099be706a2d77c4f3f2",
+        "bytes": 67448
+      },
+      "sycl_expert_bank_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/sycl_expert_bank_test",
+        "sha256": "4ca025770018107249afc524b00190d7cfa56539fd517736734400c3447ed936",
+        "bytes": 542648
+      },
+      "sycl_moe_down_scatter_bench": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/sycl_moe_down_scatter_bench",
+        "sha256": "9053bb318d0673a7e6faee05eee6c7745d0195af27cdb7ce5fc371f34ecbc8ba",
+        "bytes": 14485976
+      },
+      "sycl_native16_paired_gemm_bench": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/sycl_native16_paired_gemm_bench",
+        "sha256": "9c85f60da4d823971d63d8101a7f04f1526d07e4769c471fe2bc63f730513a96",
+        "bytes": 14426616
+      },
+      "strata_full_context_diagnostic": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/strata_full_context_diagnostic",
+        "sha256": "12c78ed18bb0904e55e5b42057a287301e0c2f26317078c4be21987583c74e3f",
+        "bytes": 26907312
+      },
+      "full_context_diagnostic_host_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/full_context_diagnostic_host_test",
+        "sha256": "f8a4d914d3ba1dbd687f4a2528c6eb970253581570aa8706b4b9ffebeba92f0b",
+        "bytes": 95904
+      },
+      "sycl_conversation_transfer_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/sycl_conversation_transfer_test",
+        "sha256": "caefc90ecbd4318dbbbc994de3616cc0a603f38d5d223484ce67e427d268c7ce",
+        "bytes": 209336
+      },
+      "sycl_conversation_snapshot_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/sycl_conversation_snapshot_test",
+        "sha256": "f136e7cc3b4678b989b3f6edc6db6e0363cf70c73662622bf7efb20c0e6e54fc",
+        "bytes": 14406240
+      },
+      "sycl_dflash2_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/sycl_dflash2_test",
+        "sha256": "aafdfb07dc27cda5ec1e90a7b03eeb0387de2b324aa21570c32d58674a874f35",
+        "bytes": 16268584
+      },
+      "sycl_qsa_bf16_prefix_ordered_exp_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+        "sha256": "05f318f39b1fc237bc275bc469457e7122d4e5d666b8fac86f782b20bc375c00",
+        "bytes": 1830912
+      }
+    },
+    "controller_sources": {
+      "files": 6,
+      "sha256": "2d86b59747bbec8f31fb94076079610cd5036d230e0949086508ff34b775bccf"
+    },
+    "source_files": {
+      "files": 1328,
+      "sha256": "3e8c26a381d50d628e74c60b323f840005fba871b44617732ebf894da86947b4"
+    },
+    "foundation_sha256": "18ad20d96078ec3748509af556a90c78bf3fa05666d662179ace9db27dd5b736",
+    "actual_inputs": {
+      "compiled": {
+        "files": 1476,
+        "sha256": "d767b518cb9e6c834797fca2d57c40062a957937f41b6024a74aa683940665d9"
+      },
+      "generated": {
+        "files": 1,
+        "sha256": "b34ac23624c79f7491ef0f245a3e9077e3af57f651222b4db940aa0d96385c86"
+      },
+      "links": {
+        "files": 30,
+        "sha256": "aa037df9a9963d78817d68cec3c5e6921ddd9d32a5121362c1706acb194a9346"
+      },
+      "objects": {
+        "files": 141,
+        "sha256": "5bcefce0ced8a1e3b839b908dfb7aef3b18cae9a592be8d873d138bd926a9fdd"
+      },
+      "produced": {
+        "files": 154,
+        "sha256": "db8fed63ac91ae27e17115c959baef0a8fc4ad80a523520caeda0e4ade479840"
+      },
+      "Gemm_includers": {
+        "files": 6,
+        "sha256": "8702c9ae9caa4c3887660b5c82f6c08f435b3fe6c72e0d4d1352749f4444f854"
+      },
+      "class_definition_includers": {
+        "files": 3,
+        "sha256": "03ad93b5e79818e9fdc4041b4609427fad4a7a1307714974ee7b8dfd29e742b1"
+      },
+      "AOT_finalization_recipe_sha256": "d6bfcb00ee7ba29b0e155a9916ce56e02f41c47645f1d8658c33a76fbef3eeb7",
+      "temporary_generated_link_objects": 68,
+      "temporary_generated_link_paths_sha256": "f7f9bb90c598dee752ed7fd041a4dd4d65e30f41737ee03033869e8a567e3f80",
+      "temporary_link_scope": "Missing ld-trace objects must be .o outputs inside this owned compiler TMPDIR;no missing external file is accepted. Temporary object bytes are not retained.",
+      "translation_units": 135,
+      "fresh_objects": 141,
+      "partial_archive_reuse": false,
+      "uncovered": 0,
+      "additional_AOT_finalizations": {
+        "files": 1,
+        "sha256": "b68b1a8aa4722740a5ea3c7908b2232b29d2c9a21790b36d949fbd73010b4098"
+      }
+    }
   }
 }
