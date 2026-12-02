@@ -324,6 +324,8 @@ void barriers3_benchmark(int process) {
 
 void decode_window4_benchmark(int process, bool smoke) {
   constexpr int tokens = 4, layers = 36, rounds = 5, repeats = 128;
+  // The verifier stores three convolution-history rows after each recurrence state.
+  constexpr size_t state_stride = ST + 3 * C;
   Case c(tokens);
   auto &queue = rt->compute();
   auto &reference = *c.trials[0], &candidate = *c.trials[1];
@@ -349,30 +351,34 @@ void decode_window4_benchmark(int process, bool smoke) {
   if (smoke) {
     int rejected = 0;
     std::array<float, 128> host_gamma{};
-    for (int mode = 0; mode < 3; ++mode) {
+    for (int mode = 0; mode < 4; ++mode) {
       try {
-        strata::kernels::gdn_decode_window4_columns(candidate.state.data(), c.H.data(),
+        const float *state = candidate.state.data() + (mode == 3 ? 2 * Pad : 0);
+        strata::kernels::gdn_decode_window4_columns(state, c.H.data(),
             c.G.data(), c.B.data(), c.Z.data(), mode == 0 ? host_gamma.data() : c.N.data(),
             mode == 1 ? NAN : 1e-6f, mode == 2 ? candidate.state.data() : candidate.y.data(), &queue);
       } catch (const std::invalid_argument &) {
         ++rejected;
       }
     }
-    need(rejected == 3, "invalid decoder pointer, epsilon or alias accepted");
+    need(rejected == 4, "invalid decoder pointer, extent, epsilon or alias accepted");
     candidate.state.immutable(c.initial);
     equal(reference.y, candidate.y);
     c.immutable();
-    std::cout << "{\"kind\":\"decode_window4_smoke\",\"rejected\":3,\"state_read_only\":true,"
+    std::cout << "{\"kind\":\"decode_window4_smoke\",\"rejected\":4,\"state_read_only\":true,"
                  "\"bitwise_output\":true,\"guards\":true,\"status\":\"PASS\"}\n";
     return;
   }
 
   // Rotate the state across the 36 GDN layers. All inputs and the two FP32
   // output buffers are resident before the timing samples begin.
-  Buffer<float> states(size_t(layers) * ST);
-  std::vector<float> original_state(size_t(layers) * ST);
-  for (int layer = 0; layer < layers; ++layer)
-    std::copy(c.initial.begin(), c.initial.end(), original_state.begin() + size_t(layer) * ST);
+  Buffer<float> states(size_t(layers) * state_stride);
+  std::vector<float> original_state(size_t(layers) * state_stride, sentinel<float>());
+  for (int layer = 0; layer < layers; ++layer) {
+    const float scale = 1.f + float(layer) / 64.f;
+    std::transform(c.initial.begin(), c.initial.end(), original_state.begin() + size_t(layer) * state_stride,
+                   [scale](float value) { return value * scale; });
+  }
   states.set(original_state);
   using namespace sycl::info::event_profiling;
   const auto resolution = queue.get_device().get_info<sycl::info::device::profiling_timer_resolution>();
@@ -395,7 +401,7 @@ void decode_window4_benchmark(int process, bool smoke) {
       const auto begin = queue.ext_oneapi_submit_barrier();
       for (int rep = 0; rep < repeats; ++rep)
         for (int layer = 0; layer < layers; ++layer)
-          verify(columns, states.data() + size_t(layer) * ST, destination);
+          verify(columns, states.data() + size_t(layer) * state_stride, destination);
       const auto end = queue.ext_oneapi_submit_barrier();
       rt->wait(end);
       const double wall_ms = std::chrono::duration<double, std::milli>(Clock::now() - wall_start).count();
@@ -409,9 +415,30 @@ void decode_window4_benchmark(int process, bool smoke) {
     }
   }
   equal(reference.y, candidate.y);
+  // Keep the timed output scratch shared, as it is in the verifier. Validate
+  // every distinct state slice separately after measuring the batches.
+  std::vector<float> prior_output;
+  for (int layer = 0; layer < layers; ++layer) {
+    auto *state = states.data() + size_t(layer) * state_stride;
+    verify(false, state, reference.y.data());
+    verify(true, state, candidate.y.data());
+    rt->wait();
+    auto expected = reference.y.get();
+    auto actual = candidate.y.get();
+    need(std::memcmp(actual.data(), expected.data(), actual.size() * sizeof(float)) == 0,
+         "width-four recurrence differs for a verifier state slice");
+    need(std::all_of(expected.begin() + Pad, expected.end() - Pad, [](float x) {
+      return std::isfinite(x) && x != sentinel<float>();
+    }), "missing or nonfinite state-slice output");
+    need(prior_output.empty() ||
+         std::memcmp(prior_output.data(), expected.data(), expected.size() * sizeof(float)) != 0,
+         "distinct state slices produced indistinguishable output");
+    prior_output.swap(expected);
+  }
   states.immutable(original_state);
   c.immutable();
-  std::cout << "{\"kind\":\"decode_window4_validation\",\"state_read_only\":true,\"bitwise_output\":true,"
+  std::cout << "{\"kind\":\"decode_window4_validation\",\"state_slices\":" << layers
+            << ",\"state_read_only\":true,\"bitwise_output\":true,"
                "\"guards\":true,\"status\":\"PASS\"}\n";
 }
 
