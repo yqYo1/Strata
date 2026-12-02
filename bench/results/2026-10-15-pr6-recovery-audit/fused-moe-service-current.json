@@ -926427,9 +926427,9 @@
         96274
       ]
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "8d99597c1167bfacf7782e9fc8d7947344123094",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -926698,6 +926698,16 @@
       "decision": "Require matched work on both workloads, at least two TG wins in each workload, and a TG geometric mean ratio above one. Require median candidate/reference prefill and client TTFT time ratios at most one. Keep each workload and each metric separately.",
       "stop": "Stop on source, runtime, route, ownership, output eligibility or driver fault. Keep measured differences without speed exclusion. Agent and physical context qualification and any remaining weak-draft coverage are separate."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 842,
       "sha256": "79655a6264577d48b33146f18c743900e5a5df9d403e28a8906c8da39f5110c3"
