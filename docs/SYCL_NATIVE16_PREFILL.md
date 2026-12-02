@@ -17098,7 +17098,8 @@ windows that reach the final physical slot use the reference graph. Both
 graphs use the existing ordered stream, commit event and staged
 prefix length. The canonical-weight lease drains and retires both before
 releasing their norm operands. The output-head lease drains both and retains
-their session operands. The candidate is pending a coherent native rebuild.
+their session operands. The coherent rebuild verifies 13 executables and 142
+fresh objects against the recorded inputs.
 
 The [build controller](../bench/dflash2_decode_gdn_model_build.py) recovers
 the 1,328 measured dual-image sources from the original repaired JIT and
@@ -17134,6 +17135,12 @@ preload. V2 uses the existing trace reducer to require exactly that one checked
 rejection before main in the fixture and reject other diagnostic lines.
 The two model cases retain parameter validation and keep API tracing disabled.
 The original V1 outcome remains under `dflash2_decode_gdn_model_admission_v1`.
+V2 passes all eight fixture launch clocks and the graph retirement and recapture
+check. Both native arms match final active state, output, accepted-prefix
+positions and all submitted commit extents. Each request exercises seven
+width-four decode windows. The 74-token and 82-token requests accept 19 of 21
+and 23 of 23 drafts respectively. All owners close normally with no fresh Xe
+fault. Use this receipt to admit the model clock comparison.
 The [clock comparison](../bench/dflash2_decode_gdn_model_clocks.py) measures
 commit through its first ordered state reader in a separate diagnostic
 bracket. For the 96K code request after the four original warmups,
