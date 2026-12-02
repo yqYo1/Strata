@@ -1,193 +1,148 @@
-"""Measure the cost of recording and replaying the empty PCIe expert projection."""
+"""Measure the exact retained JIT route with zero copied expert groups."""
 
-import fcntl
-import json
-import math
 from pathlib import Path
 import re
 import statistics
 import sys
 
 sys.dont_write_bytecode = True
-import prefill_kv_gather_speed as speed
-import decode_footer as footer
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import dflash2_prefill_dual_aot_continuation as retained
 
-bank, basis, require = speed.bank, speed.basis, speed.require
-KEY = 'decode_empty_pcie_v1'
-THIS = str(Path(__file__).resolve().relative_to(bank.P))
-READ, RUNS = 65537, 3
+bank, primary, require = retained.bank, retained.primary, retained.require
+THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
+KEY = 'dflash2_decode_empty_pcie_v2'
+ROOT = bank.B / KEY.replace('_', '-')
 ORDER = ('inline', 'separate', 'separate', 'inline')
+WORKLOADS = primary.WORKLOADS
+FOOTER_READER = Path(primary.footer.__file__).resolve().relative_to(bank.P).as_posix()
 SELECTOR = 'STRATA_SYCL_VERIFY_PCIE_EARLY'
 EARLY = 'strata serve: SYCL_PCIE_EARLY '
 ZERO_EARLY = EARLY + 'launches=0 groups=0 ready_at_pool_return=0 pending_at_pool_return=0'
-START = 'strata verify: early PCIe expert graph enabled mode=0 audit=0'
-CAPTURE = r'^strata verify: capture ([14]) tokens (\d+\.\d+) ms, free VRAM \d+\.\d+ MiB$'
-PLAN = dict(order=list(ORDER), input_tokens=READ, requests_per_process=RUNS,
-    mechanism='At pcie-frac 0 the inline verifier records and replays a grouped projection with count zero. '
-              'Separating it adds a capture but the empty graph never launches.',
-    fixed='Same retained native ELF, ordinary-Arena copy and shared/hit overlap in both arms, host expert pool, '
-          'placement, original 65K bodies, scalar gather, KV reload and spec4. Only the early selector differs.',
-    scope='Require zero expert copies and no early replay before the first measured request and throughout. '
-          'Keep native 24-output decode time with thinking, graph capture time, prompt time and client TTFT. '
-          'Charge capture to the actual request clock and retain its own logged time for attribution.',
-    gate='Candidate must reduce median subsequent native decode ms in both ordered pairs with matched work. '
-         'First use and PP/TTFT are separate. This screens the graph arrangement for a decode-only implementation; '
-         'the selector also covers prompt verification and cannot qualify independent prefill or sustained TG.',
-    stop='First source, ownership, validation, fresh fault, output-budget, clock or work mismatch. '
-         'Keep the independent processes and individual samples. No speed-based exclusion.',
-    retention='Keep compact matching counters, individual clocks and the exact original input/engine identities. '
-              'Review temporary logs and the controller at this comparison closure.')
+STARTUP = 'strata verify: early PCIe expert graph enabled mode=0 audit=0'
+WORK_FIELDS = (*primary.continuation.WORK_FIELDS, 'request_sha256', 'output_sha256', 'reasoning_sha256')
+PREFILL_FIELDS = ('residual_gpu_rows', 'direct_pieces', 'kv', 'bank_h2d_requested_bytes')
+PLAN = dict(
+    order=list(ORDER), input_case=primary.continuation.INPUT_CASE, workloads=list(WORKLOADS),
+    scope='Use the exact retained dual-image binary with the JIT prefill image. Use four normal warmups and '
+          'the two fixed 96K code and prose bodies, with thinking and at least 1024 generated tokens each.',
+    mechanism='Keep the original inline zero-group projection in the reference. Capture it separately in '
+              'the candidate, and verify that the separate graph never executes with zero copied groups.',
+    evidence='Keep the same profile, copy capability, overlap, input, output, draft and CPU expert work. '
+             'Verify zero copies and early launches in every applicable request. Charge graph capture, '
+             'submission and completion to the actual request clocks.',
+    gate='Require matching work and faster sustained decode in both ordered pairs for a workload to justify '
+         'a phase-specific trial. Record the prefill and TTFT effects separately. The existing selector '
+         'also affects prompt graphs. It cannot qualify adoption by itself.',
+    stop='Stop for runtime, route, identity, input, ownership or fault failures. Preserve all eligible '
+         'timings and the original failed gates.',
+)
 
 
-def native_requests(text, separate):
-    """Bind zero-copy and zero-replay footers directly to their native request."""
-    require('strata verify: ordinary-Arena copy enabled mode=0 ' in text
-            and ('strata verify: early PCIe expert graph enabled ' in text) == separate
-            and (START in text) == separate, 'unexpected verifier setup')
-    heads = list(re.finditer(footer.HEADER, text, re.M))
-    require(heads and text.count('strata serve: SYCL_EXPERT_COPY ') == len(heads)
-            and text.count(EARLY) == len(heads) * int(separate), 'missing or extra expert summary')
-    requests, previous = [], 0
-    for h in heads:
-        following = text[h.end() + 1:].split('\n', 2)
-        copy = re.fullmatch(footer.COPY, following[0])
-        require(copy and not any(map(int, copy.groups()[:6])) and
-                (not separate or len(following) > 1 and following[1] == ZERO_EARLY),
-                'PCIe work differs from the zero-group plan')
-        jobs, entries = map(int, copy.groups()[6:])
-        require(0 < jobs <= entries, 'invalid native CPU expert counts')
-        position = tuple(map(int, h.groups()))
-        rounded_ms = re.search(r' generated in (\d+) ms ', h.group())
-        require(rounded_ms, 'missing native decode duration')
-        frame = text[previous:h.start()]
-        captures = [(int(width), float(ms)) for width, ms in re.findall(CAPTURE, frame, re.M)]
-        phases = tuple(map(int, re.findall(r'^strata verify: phase=decode tokens=([14]) ', frame, re.M)))
-        requests.append(dict(request=position, cpu_jobs=jobs, cpu_entries=entries,
-            reported_decode_ms=int(rounded_ms[1]), captures=captures, decode_capture_widths=phases))
-        previous = h.end()
-    return requests
+def baseline():
+    row = retained.closed_jit_baseline()
+    args = row['validated_dflash2_args']
+    for name, value in (('--pcie-frac', '0'), ('--spec', '4')):
+        require(args.count(name) == 1 and args[args.index(name) + 1] == value,
+                'unexpected verifier argument ' + name)
+    require('--no-spec-split' in args, 'require an unsplit verifier')
+    return row
 
 
-def compare(processes):
-    # Each process is admitted independently against the first process before
-    # it is saved. Keep the last outcome even if a comparison is ineligible.
-    if len(processes) != len(ORDER) or any(p.get('variant') != arm or not p.get('passed')
-            for p, arm in zip(processes, ORDER)):
-        return dict(eligible=False, reason='need two complete matched pairs', adopted=False)
+def routes(text, samples, arm):
+    require(arm in ORDER, 'unexpected zero-copy arm')
+    separate = arm == 'separate'
+    setup = [line for line in text.splitlines() if line.startswith('strata verify: early PCIe expert graph enabled ')]
+    copies_enabled = text.count('strata verify: ordinary-Arena copy enabled mode=0 ')
+    require(copies_enabled > 0 and setup == ([STARTUP] * copies_enabled if separate else []),
+            'unexpected copy capability or graph selection')
+    headers = list(re.finditer(primary.footer.HEADER, text, re.M))
+    require(len(headers) == len(samples) == 4 + len(WORKLOADS)
+            and text.count(EARLY) == len(headers) * int(separate),
+            'incomplete zero-copy request coverage')
+    for i, header in enumerate(headers):
+        end = headers[i + 1].start() if i + 1 < len(headers) else len(text)
+        lines = text[header.end():end].lstrip('\n').splitlines()
+        require(lines, 'missing expert footer')
+        copy = re.fullmatch(primary.footer.COPY, lines[0])
+        require(copy and not any(map(int, copy.groups()[:6]))
+                and (not separate or (len(lines) > 1 and lines[1] == ZERO_EARLY)),
+                'a request copied expert weights or launched the separate graph')
 
-    def times(process, warmed):
-        samples = process['samples'][1:] if warmed else process['samples'][:1]
-        return {key: statistics.median(s[key] for s in samples)
-                for key in ('decode_ms', 'capture_total_ms', 'prompt_ms', 'ttft_s')}
+    row = bank.previous.read(ROOT / 'record.json')
+    return retained.jit_routes(text, samples, WORKLOADS, row['expert_ranking'])
 
-    ratios = {scope: [] for scope in ('first', 'warm')}
-    for start in (0, 2):
-        pair = {p['variant']: p for p in processes[start:start + 2]}
-        for scope, values in ratios.items():
-            a, b = (times(pair[k], scope == 'warm') for k in ('inline', 'separate'))
-            values.append({key: b[key] / a[key] for key in a})
-    return dict(eligible=True, separate_over_inline=ratios,
-        repeated_short_decode_gain=all(v['decode_ms'] < 1 for v in ratios['warm']),
-        sustained_decode_qualified=False, adopted=False)
+
+def decision(processes):
+    require(tuple(p['arm'] for p in processes) == ORDER
+            and all(p['passed'] and p['complete'] and p['ownership_closed']
+                    and p['native_exit_code'] == 0 and not p['fresh_faults'] for p in processes)
+            and len({(p['native_identity']['pid'], p['native_identity']['start_ticks'])
+                     for p in processes}) == len(ORDER), 'require four independent closed processes')
+    results = {}
+    for workload in WORKLOADS:
+        pairs = []
+        for inline, separate in ((processes[0], processes[1]), (processes[3], processes[2])):
+            left, right = [next(s for s in p['evidence']['samples'] if s.get('workload') == workload)
+                           for p in (inline, separate)]
+            old, new = inline['routes'][workload], separate['routes'][workload]
+            prefill_matches = all(left[k] == right[k] for k in ('request_sha256', 'read_tokens', 'reused_tokens'))
+            prefill_matches &= all(old[k] == new[k] for k in PREFILL_FIELDS)
+            decode_matches = all(left[k] == right[k] for k in WORK_FIELDS)
+            decode_matches &= old['expert_work'] == new['expert_work']
+            pairs.append(dict(prefill_matches=prefill_matches, decode_matches=decode_matches,
+                              decode_ratio=separate['evidence']['decode_rates'][workload] /
+                                           inline['evidence']['decode_rates'][workload],
+                              prompt_time_ratio=right['prompt_ms'] / left['prompt_ms'],
+                              ttft_ratio=right['ttft_s'] / left['ttft_s']))
+        results[workload] = dict(
+            pairs=pairs,
+            median_prompt_ratio=statistics.median(p['prompt_time_ratio'] for p in pairs),
+            median_ttft_ratio=statistics.median(p['ttft_ratio'] for p in pairs),
+            repeated_decode_gain=all(p['prefill_matches'] and p['decode_matches']
+                                     and p['decode_ratio'] > 1 for p in pairs),
+        )
+    return dict(workloads=results, eligible_for_decode_only_trial=[
+        name for name, entry in results.items() if entry['repeated_decode_gain']],
+        adopted=False)
 
 
 def experiment():
-    baseline = speed.experiment(READ)
-    ctx = basis.core.source.device.load_module('decode_empty_pcie', basis.core.__file__)
-    ctx.THIS, ctx.KEY, ctx.ROOT = THIS, KEY, bank.B / 'decode-empty-pcie-v1'
-    ctx.READS, ctx.ORDER = (READ,) * len(ORDER), [(READ, 1)] * len(ORDER)
-    ctx.RUNS, ctx.CLEAN_FAST = RUNS, True
-    ctx.basis, ctx.check_sample = baseline.basis, baseline.check_sample
-    ctx.decision = compare
-    old_pins, old_save, old_current = ctx.pins, ctx.save, ctx.current
-
-    def pins(revision):
-        values = old_pins(revision)
-        require(({THIS, speed.THIS, str(Path(footer.__file__).relative_to(bank.P))} |
-                 set(baseline.pins(revision))) <= values.keys(), 'uncommitted experiment or inherited input')
-        return values
+    ctx = retained.jit_experiment()
+    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER, ctx.protocol = ROOT, KEY, THIS, ORDER, PLAN
+    ctx.baseline, ctx.routes, ctx.evidence_reader.decide = baseline, routes, decision
+    old_env, old_current, old_read = ctx.environment, ctx.current, ctx.evidence_reader.read_complete_suite
 
     def environment(row, plan):
-        args = row['configuration']['args']
-        require(args.count('--pcie-frac') == 1 and args[args.index('--pcie-frac') + 1] == '0'
-                and args.count('--spec') == 1 and args[args.index('--spec') + 1] == '4'
-                and '--no-spec-split' in args, 'need the fixed unsplit width-four pcie0 configuration')
-        env = baseline.environment(row, dict(plan, index=0))
-        require(env.get('STRATA_SYCL_VERIFY_NATIVE_CAPTURE') == '0', 'need the qualified capture path')
-        env.update(STRATA_SYCL_VERIFY_ARENA_COPY='1', STRATA_SYCL_VERIFY_OVERLAP='1',
-                   STRATA_SYCL_VERIFY_PCIE_EARLY_AUDIT='0')
-        env[SELECTOR] = str(int(ORDER[plan['index']] == 'separate'))
-        return env
-
-    def route(text, plan):
-        return baseline.request_route(text, dict(plan, index=0))
-
-    def begin_gate(outcome, request, stage, _now):
-        if stage == 'begin' and request == 0:
-            index = outcome['index']
-            log = (ctx.ROOT / str(index) / 'engine.stderr').read_text()
-            warmup, = native_requests(log, ORDER[index] == 'separate')
-            require(0 < warmup['request'][2] < READ, 'short warmup did not qualify the no-copy path')
-
-    def after_execution(outcome, row, plan):
-        baseline.after_execution(outcome, row, plan)
-        root = Path(plan['root'])
-        result, = (root / 'bench').glob('*/results.json')
-        requests = json.loads(result.read_text())['results']['prefill_only']['requests']
-        warmup, *native = native_requests((root / 'engine.stderr').read_text(), plan['variant'] == 'separate')
-        require(0 < warmup['request'][2] < READ and len(native) == RUNS, 'unexpected warmup or sample count')
-        work = []
-        for sample, measured, observed in zip(outcome['samples'], requests, native, strict=True):
-            clock = measured['decode_ms']
-            fields = ('actual_prompt_tokens', 'actual_reused_tokens', 'actual_read_tokens', 'generated_tokens',
-                      'drafts_accepted', 'drafts_offered')
-            require(tuple(measured[k] for k in fields) == observed['request'] and
-                    measured['request_sha256'] == sample['request_sha256'] and measured['decode_tps_source'] == 'engine'
-                    and type(clock) in (int, float) and math.isfinite(clock) and clock >= 100
-                    and abs(clock - observed['reported_decode_ms']) <= .55,
-                    'native/API work or decode clock differs')
-            captures = observed['captures']
-            require(observed['decode_capture_widths'] == (1, 4) and [w for w, _ in captures] == [1, 4]
-                    and all(math.isfinite(ms) and ms > 0 for _, ms in captures), 'changed native capture path')
-            sample.update(decode_ms=clock, capture_ms_by_width=dict(captures),
-                          capture_total_ms=sum(ms for _, ms in captures))
-            work.append(dict(cpu_jobs=observed['cpu_jobs'], cpu_entries=observed['cpu_entries']))
-        require(not row['processes'] or work == row['processes'][0]['cpu_expert_work'], 'CPU expert work changed')
-        identity = (outcome['native_identity']['pid'], outcome['native_identity']['start_ticks'])
-        require(all(identity != (p['native_identity']['pid'], p['native_identity']['start_ticks'])
-                    for p in row['processes']), 'need an independent native process')
-        outcome.update(variant=plan['variant'], cpu_expert_work=work,
-                       zero_expert_copy=True, empty_pcie_launches=0 if plan['variant'] == 'separate' else None)
-
-    def save(row):
-        if row['stage'] == 'prepared':
-            for plan, variant in zip(row['plans'], ORDER, strict=True):
-                plan['variant'] = variant
-            row['budgets']['total_cap'] = 64 << 20
-            row.update(plan=PLAN, whole_bytes=len(ORDER) * (64 << 20) + (8 << 20))
-        old_save(row)
+        env = old_env(row, plan)
+        require(plan['arm'] in ORDER and env.get(SELECTOR) == '0'
+                and env.get('STRATA_SYCL_VERIFY_NATIVE_CAPTURE') == '0'
+                and env.get('STRATA_SYCL_VERIFY_OVERLAP', '1') == '1'
+                and not any(key in env for key in ('STRATA_SYCL_DECODE_STAGE_EXPERT_LAYER',
+                                                   'STRATA_SYCL_DECODE_SEGMENT_CLOCK_REQUEST')),
+                'unexpected inherited verifier policy')
+        return dict(env, **{SELECTOR: str(int(plan['arm'] == 'separate')),
+                            'STRATA_SYCL_VERIFY_ARENA_COPY': '1',
+                            'STRATA_SYCL_VERIFY_PCIE_EARLY_AUDIT': '0'})
 
     def current(row):
-        require(row['plan'] == PLAN and [(p['index'], p['variant']) for p in row['plans']]
-                == list(enumerate(ORDER)), 'frozen comparison changed')
+        configs = [{k: v.replace(p['root'], '<process>') for k, v in environment(row, p).items() if k != SELECTOR}
+                   for p in row['plans']]
+        require(len(configs) == len(ORDER) and all(e == configs[0] for e in configs),
+                'another startup setting differs between arms')
         return old_current(row)
 
-    ctx.pins, ctx.environment, ctx.save, ctx.current = pins, environment, save, current
-    ctx.request_route, ctx.observe_gate, ctx.after_execution = route, begin_gate, after_execution
+    def read_complete(path, workload_id):
+        evidence = old_read(path, workload_id)
+        frozen = bank.previous.read(ROOT / 'record.json')['request_identities']
+        require(retained.request_identities(evidence['samples']) == frozen, 'the frozen input differs')
+        return evidence
+
+    ctx.environment, ctx.current = environment, current
+    ctx.evidence_reader.read_complete_suite = read_complete
+    ctx.pins = retained.previous.context.pin_reader(ctx.pins, (THIS, retained.THIS, FOOTER_READER))
     return ctx
 
 
 if __name__ == '__main__':
-    action, = sys.argv[1:]
-    require(sys.executable == basis.reference.model.PYTHON and
-            (action in ('prepare', 'host') or action in map(str, range(len(ORDER)))), 'invalid comparison stage')
-    with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        bank.builder.guards.no_model_owners([])
-        ctx = experiment()
-        if action == 'prepare':
-            ctx.prepare()
-        elif action == 'host':
-            basis.comparison.host(ctx)
-        else:
-            basis.comparison.run(int(action), ctx)
+    primary.clock.main(experiment())

@@ -208,11 +208,16 @@ epilogue use the full width-dependent scratch geometry.
 | 96K prose | 5,177 | 10,041 | 1,242,480 | 37.015 GB |
 
 The counts use all 48 layers and `10 × 640 × 4 × 3` clear bytes per
-verified row per layer. Use the existing separate-launch control in
-`bench/sycl/decode_empty_pcie.py` as the basis for a same-image screen
-before considering a decode-only capture change. Keep this comparison
-separate from staging non-resident experts. Provider execution counts,
-VRAM traffic and elapsed-time savings require runtime observation.
+verified row per layer. The [same-image comparison](../bench/sycl/decode_empty_pcie.py)
+uses the retained dual-image executable in JIT mode and the two original
+96K workloads with thinking. Two opposite-order pairs compare inline
+capture with the existing separate-launch selector. Verify zero copies
+and zero separate replays through every request, and require matched
+work before screening decode. Keep PP and TTFT measurements because the
+selector also changes prompt capture. A repeatable decode gain advances a
+decode-only implementation. The transfer-adding trial has separate inputs.
+Provider execution counts, VRAM traffic and elapsed-time savings require
+runtime observation.
 
 In the retained Arc verifier at `968e71988`, a QSA layer scores blocks and
 then launches one 256-thread selection workgroup per query. With a step at
