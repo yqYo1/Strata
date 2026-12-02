@@ -357,6 +357,7 @@ bool Verifier::retire_prefill_dense(std::string& err) {
     if(cudaStreamSynchronize(cs_)!=cudaSuccess) cleanup_fail_stop("verify dense compute drain");
     if(cudaStreamSynchronize(copy_)!=cudaSuccess) cleanup_fail_stop("verify dense copy/callback drain");
     dense_retired_=true;head_recapture_checked_=true;
+    commit_clock_kept_ = 0;
     auto destroy=[](cudaGraphExec_t& e) { if(e) {
         if(cudaGraphExecDestroy(e)!=cudaSuccess) cleanup_fail_stop("verify dense graph retirement");
         e=nullptr;
@@ -2073,11 +2074,11 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const bool sample_segments = sample_window && segment_clocks::configuration().device;
     const auto predecessor = last_pos0_;
     const bool predecessor_state_only = last_gdn_state_commit_;
-    const auto kept = pos0 - predecessor;
+    const int kept = commit_clock_kept_;
     const bool sample_commit = sample_segments && segment_clocks::observe_gdn_commit() &&
-        commit_clock_available_ && last_input_ == VerifyInput::decode && kept >= 1 && kept <= last_t_ &&
+        last_input_ == VerifyInput::decode && kept > 0 && pos0 - predecessor == kept &&
         !is_qsa_layer(g, lb_);
-    commit_clock_available_ = false;
+    commit_clock_kept_ = 0;
     const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
     // The physical-context diagnostic reaches the final slot through this
     // verifier even when the request has no output tokens.
@@ -2389,7 +2390,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     if (copy_status != cudaSuccess) { err = std::string("verify: copies: ") + cudaGetErrorString(copy_status); return false; }
 #ifdef STRATA_ENABLE_SYCL
     if (sample_commit)
-        segment_request->emit_gdn_commit(predecessor, int(kept), pos0, commit_done_,
+        segment_request->emit_gdn_commit(predecessor, kept, pos0, commit_done_,
                                          predecessor_state_only);
     if (sample_segments) segment_request->emit(pos0, g.qsa_interval);
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
@@ -2801,7 +2802,7 @@ bool Verifier::commit(int n_keep, std::string& err) {
             ss_->ple_prev[1] = last_tokens_[t];
         }
 #ifdef STRATA_ENABLE_SYCL
-    commit_clock_available_ = true;
+    commit_clock_kept_ = n_keep;
     static const bool audit_commit = [] {
         const char* value = std::getenv("STRATA_SYCL_DECODE_GDN_COMMIT_AUDIT");
         return value && std::strcmp(value, "1") == 0;
