@@ -326,6 +326,7 @@ private:
     bool early_pcie_ = false, early_pcie_audit_ = false, pcie_launched_ = false, pcie_copy_recorded_ = false;
     cudaError_t pcie_status_ = cudaSuccess;
     EarlyPcieStats early_pcie_stats_;
+    int64_t decode_stage_expert_layer_ = -1;
     cudaEvent_t layer_done_ = nullptr;
     cudaEvent_t work_done_ = nullptr;
     bool overlap_gpu_ = true, work_launched_ = false;

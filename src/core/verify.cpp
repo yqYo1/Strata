@@ -15,6 +15,7 @@
 #include "strata/kernels/kv_stream.hpp"
 #include "strata/kernels/kv_stream_copy_groups.hpp"
 #include "../kernels/sycl/q6_dpas_component.hpp"
+#include <charconv>
 #include <optional>
 #endif
 #include "strata/core/on_device.hpp"
@@ -874,6 +875,24 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
     early_pcie_ = early && std::strcmp(early, "1") == 0;
     const char* audit = std::getenv("STRATA_SYCL_VERIFY_PCIE_EARLY_AUDIT");
     early_pcie_audit_ = audit && std::strcmp(audit, "1") == 0;
+    if (const char* text = std::getenv("STRATA_SYCL_DECODE_STAGE_EXPERT_LAYER")) {
+        const std::string_view value(text);
+        const char* end = value.data() + value.size();
+        const auto parsed = std::from_chars(value.data(), end, decode_stage_expert_layer_);
+        if (parsed.ec != std::errc{} || parsed.ptr != end ||
+            decode_stage_expert_layer_ < 0 || decode_stage_expert_layer_ >= g.n_layers) {
+            err = "verify: STRATA_SYCL_DECODE_STAGE_EXPERT_LAYER must name a valid zero-based layer";
+            return false;
+        }
+        if (tap_req_.empty() || max_t != 4 || g.n_embd != 2560 || ss.k != 10 ||
+            !overlap_gpu_ || early_pcie_ || !sink_.host_layer_copy || sink_.pcie_mode != 0 ||
+            !strata::kernels::cpu::expert_layout().native || decode_t4_schedule_ != DecodeT4Schedule::stock) {
+            err = "verify: staged decode expert requires DFlash2 spec4, native Arena copies and stock overlap";
+            return false;
+        }
+        std::fprintf(stderr, "strata verify: single staged decode expert layer=%lld\n",
+                     static_cast<long long>(decode_stage_expert_layer_));
+    }
     if (early_pcie_) {
         if (!overlap_gpu_ || !sink_.host_layer_copy || !strata::kernels::cpu::expert_layout().native ||
             sink_.pcie_mode != 0) {
@@ -2097,6 +2116,14 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const int G = groups_[T] > 0 ? groups_[T] : 1;
     const int gtb[2] = {0, (T + 1) / 2}, gte[2] = {G == 2 ? (T + 1) / 2 : T, T};
     const int64_t steps = (le_ - lb_) * G;
+#ifdef STRATA_ENABLE_SYCL
+    struct StagedDecodeExpertScope {
+        int64_t* layer;
+        ~StagedDecodeExpertScope() { if (layer) *layer = -1; }
+    } staged_expert{input == VerifyInput::decode && T == 4 && G == 1 &&
+                    decode_stage_expert_layer_ >= 0 ? &sink_.decode_stage_expert_layer : nullptr};
+    if (staged_expert.layer) *staged_expert.layer = decode_stage_expert_layer_;
+#endif
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     struct DecodeT4Pair {
         Verifier* verifier;
