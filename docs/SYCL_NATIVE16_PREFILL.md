@@ -13083,6 +13083,18 @@ of newly eligible predecessors before estimating its model benefit.
 Keep 8,403 rows eligible for that targeted follow-up and use the measured
 one-slot schedule for the existing model comparison.
 
+The [grouped comparison](../bench/dflash2_prefill_rolling_groups.py)
+holds 32 packed slots and groups of 16 contiguous experts fixed. It
+compares synchronous ordering on the compute queue, serialized ordering
+on the copy queue, and issuing the next group before the current group's
+packed readers. Each half is reusable only after both dequant readers of
+its last expert. The traced case stages 35 experts to cover a partial
+group and destination reuse. Repeated clean cases verify fixed bytes,
+bitwise math, the final packed slots and checked retirement. This tests
+copy overlap separately from command coalescing and uses the same amount
+of backing as the smallest measured relocated production bank. Expert
+gaps, production cancellation and model timing need separate evidence.
+
 The two-slot fixture has completed its current comparisons. Its retirement
 audit recovers source `7488b97c6` and build recipe `6ca313484`, matches all
 701 compiler and 38 linker inputs, and verifies closure of both build
