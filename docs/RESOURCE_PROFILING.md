@@ -219,6 +219,12 @@ decode-only implementation. The transfer-adding trial has separate inputs.
 Provider execution counts, VRAM traffic and elapsed-time savings require
 runtime observation.
 
+The qualified 96K code caller ledger charges 0.205 s to 49,152
+copy-retirement calls across 198.961 s of decode. Removing the entire
+measured retirement interval would save about 0.10% of that request's
+decode time. Keep the checked copy retirement in both arms so the
+comparison isolates the empty graph commands.
+
 In the retained Arc verifier at `968e71988`, a QSA layer scores blocks and
 then launches one 256-thread selection workgroup per query. With a step at
 96,204 cells, the selection path visits 24,052 scores in each of 32 threshold
