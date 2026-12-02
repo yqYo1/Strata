@@ -1936,12 +1936,11 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
 }
 
 
-bool Verifier::capture_commit(std::string& err, VerifyInput input) {
+bool Verifier::capture_commit(std::string& err, bool state_only) {
 #ifdef STRATA_ENABLE_SYCL
-    const bool state_only = use_decode_gdn_state_commit(input);
     cudaGraphExec_t& exec = state_only ? decode_commit_exec_ : commit_exec_;
 #else
-    (void) input;
+    (void) state_only;
     cudaGraphExec_t& exec = commit_exec_;
 #endif
     if (exec != nullptr) return true;
@@ -2044,7 +2043,8 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     if (released_.load()) { err = "verify: an earlier window failed or was released; restart the engine"; return false; }
     const ModelGeometry& g = *g_;
     SessionState& ss = *ss_;
-    if (pos0 + T > ss.qsa_states[ss.qsa_primary()].max_cells) { err = "verify: the window runs past the context"; return false; }
+    const int64_t context_end = ss.qsa_states[ss.qsa_primary()].max_cells;
+    if (pos0 + T > context_end) { err = "verify: the window runs past the context"; return false; }
     // Publish the participating chain before capture. Later stages are preparing,
     // not rescue targets until their own flags have been staged and work can spin.
     for (Verifier* v = this; v; v = v->next_) {
@@ -2072,17 +2072,21 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         decode_clock_geometry(input, T, split_, lb_, le_, g.n_layers) && segment_request->sample_next_window();
     const bool sample_segments = sample_window && segment_clocks::configuration().device;
     const auto predecessor = last_pos0_;
+    const bool predecessor_state_only = last_gdn_state_commit_;
     const auto kept = pos0 - predecessor;
     const bool sample_commit = sample_segments && segment_clocks::observe_gdn_commit() &&
         commit_pending_ && last_input_ == VerifyInput::decode && kept >= 1 && kept <= last_t_ &&
         !is_qsa_layer(g, lb_);
     const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
+    // The physical-context diagnostic reaches the final slot through this
+    // verifier even when the request has no output tokens.
+    const bool state_only = use_decode_gdn_state_commit(input, pos0 + T == context_end);
     if (!service::measure(service::capture_setup, [&] {
-            return capture(T, err, input) && capture_commit(err, input);
+            return capture(T, err, input) && capture_commit(err, state_only);
         })) return false;
     service::Part stage_service(service::staging);
 #else
-    if (!capture(T, err, input) || !capture_commit(err, input)) return false;
+    if (!capture(T, err, input) || !capture_commit(err, false)) return false;
 #endif
     VDBG("captured; staging\n");
     const Clock::time_point t0 = Clock::now();
@@ -2117,6 +2121,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     last_t_ = T;
 #ifdef STRATA_ENABLE_SYCL
     last_input_ = input; // Fixed until all callbacks and this window have drained.
+    last_gdn_state_commit_ = state_only;
 #endif
     last_pos0_ = pos0;
     for (int t = 0; t < T; ++t) last_tokens_[t] = tokens[t];
@@ -2384,7 +2389,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #ifdef STRATA_ENABLE_SYCL
     if (sample_commit)
         segment_request->emit_gdn_commit(predecessor, int(kept), pos0, commit_done_,
-                                         use_decode_gdn_state_commit(input));
+                                         predecessor_state_only);
     if (sample_segments) segment_request->emit(pos0, g.qsa_interval);
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     if (decode_t4 && decode_t4_audit_) {
@@ -2768,7 +2773,7 @@ bool Verifier::commit(int n_keep, std::string& err) {
     for (int t = 0; t < max_t_; ++t) h_commit_[2 + t] = t < n_keep ? (int32_t) (last_pos0_ + t) : -1;
     std::atomic_thread_fence(std::memory_order_seq_cst);
 #ifdef STRATA_ENABLE_SYCL
-    const bool state_only = use_decode_gdn_state_commit(last_input_);
+    const bool state_only = last_gdn_state_commit_;
     const auto exec = state_only ? decode_commit_exec_ : commit_exec_;
     const cudaError_t le = strata::sycl_backend::compat::graph_launch_with_completion(
         exec, cs_, commit_done_);

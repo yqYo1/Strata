@@ -223,7 +223,10 @@ struct VerifierRetirementTestAccess {
         record(v.commit_exec_, reference);
         record(v.decode_commit_exec_, decode);
     }
-    static void select_commit_phase(Verifier& v, VerifyInput input) { v.last_input_ = input; }
+    static void select_commit_phase(Verifier& v, VerifyInput input, bool reaches_context_end) {
+        v.last_input_ = input;
+        v.last_gdn_state_commit_ = v.use_decode_gdn_state_commit(input, reaches_context_end);
+    }
     static void retire_commit_phases(Verifier& v) {
         // Model the existing exclusive dense lease without loading model weights.
         v.dense_retired_ = true;
@@ -529,17 +532,19 @@ void commit_phase_case() {
     V verifier;
     Access::prepare(verifier);
     Access::prepare_commit_phases(verifier);
+    const std::array cases{std::pair{Input::prompt, false}, std::pair{Input::decode, false},
+                           std::pair{Input::decode, true}, std::pair{Input::decode, false}};
     for (uint8_t base : std::array<uint8_t, 2>{0x30, 0x40}) {
         if (base == 0x40) Access::retire_commit_phases(verifier);
         Access::record_commit_phases(verifier, base, base + 1);
-        for (auto input : {Input::prompt, Input::decode, Input::prompt, Input::decode}) {
-            Access::select_commit_phase(verifier, input);
+        for (auto [input, at_capacity] : cases) {
+            Access::select_commit_phase(verifier, input, at_capacity);
             std::string error;
             if (!verifier.commit(1, error) || !verifier.wait_commit(error))
                 throw std::runtime_error(error);
             uint8_t result = 0;
             check(cudaMemcpy(&result, Access::stage(verifier), 1, cudaMemcpyDeviceToHost));
-            need(result == base + (input == Input::decode), "commit launched the wrong phase graph");
+            need(result == base + (input == Input::decode && !at_capacity), "commit launched the wrong phase graph");
         }
     }
     std::puts("commit_phase_fixture_status=PASS launches=8 retire_recapture=1");
