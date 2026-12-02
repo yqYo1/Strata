@@ -1612,9 +1612,17 @@ host-owned counts after the checked drain for each completed window.
 Accumulate the whole prompt and its final 8,192 rows by layer, with
 absolute positions formed from the pass start and the window's local
 row. Read the counts before the window resets its route owner. Each
-48-layer, 512-expert 32-bit histogram occupies 98,304 bytes. Check
-that each layer counts ten entries per processed row, including the
-final prompt tail.
+48-layer, 512-expert 32-bit histogram occupies 98,304 bytes. Start
+with fresh requests and bind the range to the planned batched rows.
+The final prompt token can go through the separate verifier, so use
+the observed prefill extent when checking ten entries per covered row.
+For a window that straddles the 8,192-row cutoff, use `offsets()` and
+`source_rows()` on the same route owner. Rows are ascending within
+each expert's span. Find the cutoff with a lower bound in that span
+and count the remaining entries. Full-window counts suffice only
+when the whole window lies inside the range. Reject missing, repeated
+or out-of-range windows before ranking; a reused prefix has no such
+fresh routing evidence.
 [Existing prefill grouping and drain](../src/prefill/moe_window.inc)
 
 Use each request's prompt counts to select a frozen rank before reading
