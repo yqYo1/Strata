@@ -12950,6 +12950,18 @@ Applying that stock saving to all 10,751 optimistic extra predecessors gives
 1.111–1.198 s against the 1.2365 s gap. The actual eligible predecessor
 distribution and exposed model savings remain to be measured.
 
+The split replay recovery check matches the pinned recipe, 701 compiler
+inputs, 38 linker inputs, fixture hash and all 14 closed command receipts.
+The measured comparison is reachable on `feature/sycl` at `192a62bb8`.
+The verified retirement inventory under
+`prefill-rolling-moe-split-release-v1` covers `bench`, `cache`, `clean`,
+`execution.json`, `owned`, `prefill_rolling_moe`, `rolling_moe.o`,
+`rolling_moe.o.d`, `tmp` and `traced`. It records 34,592,092 regular bytes
+in 168 entries with SHA-256
+`9a4aa7163f39396bd52b2ae051bc0baf5c9afc4103588a9488974774056be756`.
+The listed paths have been removed and the remaining build receipt matches
+its original hash.
+
 Advance to a bounded production candidate with a stock control and ordered
 publication. The request owner and its checked drain are constructed in
 `src/prefill/layer_major.inc` on the measured JIT revision. The staged source
