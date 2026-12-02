@@ -29,7 +29,7 @@ OVERLAYS = {
 FIXTURE = 'sycl_mmvq_test'
 FIXTURE_OBJECT = Path(f'CMakeFiles/{FIXTURE}.dir/tests/sycl/mmvq.cpp.o')
 GRAPH_READER = 'bench/sycl/decode_segment_envelopes.py'
-GDN_COMPARISON = bank.B / 'dflash2-decode-gdn-model-speed-v1' / 'record.json'
+GDN_COMPARISON = 'dflash2_decode_gdn_model_speed_v1'
 
 
 def archived(module):
@@ -130,9 +130,9 @@ def main(action):
         builder.KEY, builder.ROOT, builder.TARGETS = KEY, ROOT, (*legacy.TARGETS, FIXTURE)
         builder.check, builder.save = check, legacy.save
         if action == 'prepare':
-            gdn = bank.previous.read(GDN_COMPARISON)
+            gdn = validation.committed(bank.RESULT, (GDN_COMPARISON,))
             require(gdn['stage'] in ('closed', 'failed') and gdn['ownership_closed'] and not gdn['active'],
-                    'finish the existing GDN comparison before preparing another generation')
+                    'finish and commit the GDN comparison before preparing another generation')
             legacy.prepare(scope='Compare single-expert staging on the measured retained JIT prefill route.',
                            retention='Keep through the sparse-tail safety check and the matched layer decision.')
         else:
