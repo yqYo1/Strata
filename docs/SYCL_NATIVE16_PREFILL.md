@@ -16937,6 +16937,18 @@ provide no timing for CPU service or device traffic. The different outputs
 and absence of per-window clocks leave the prose difference unattributed.
 Keep the original pair order and record all separate workload outcomes.
 
+The reversed V2 pair closes with matching request, output and reasoning
+hashes, draft counts and expert work for both workloads. Scalar and
+cooperative code TG are 13.074 and 16.600 tok/s, with TTFT at 103.637 and
+102.605 s. The corresponding prose rates are 11.300 and 9.676 tok/s, with
+TTFT at 93.590 and 93.861 s. The two scalar code requests also match work
+and take 200.011 and 244.385 s in decode. The 44.374 s spread limits the
+precision of the paired code gain. Both completed prose pairs favor
+scalar, so the candidate can no longer reach two prose wins in the
+committed three-pair screen. Finish the original order for the measured
+spread and retain the phase-specific results. All four process owners
+close normally with no fresh Xe faults.
+
 Both closed campaigns have no remaining raw-output consumer. Later graph
 controllers read the compact width comparison from Git and both model routes
 retain their checked clocks and cases in the compact results. The original
