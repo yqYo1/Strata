@@ -13014,6 +13014,19 @@ with zero permanent hits. This covers the observed relocated route. For a
 wider upload schedule, hold the backing size, math and copy bytes fixed
 while comparing exposed waits. Test coalescing separately from slot reuse.
 
+The five passes leave 5,171 unused expert IDs across 240 layer routes.
+There can be at most 5,411 contiguous occupied spans, since each absent ID
+can separate at most one additional span. With tight source strides and
+16-slot batches, the existing group rule would issue at most 12,429 copy
+commands for the 117,709 blobs. The first 253,919-token demand sample has
+35,255 uploads across 96 layer routes and a looser cap of 15,321 commands.
+The earlier 128-slot coalescing comparison cut command count by 77% and did
+not pass its paired time gate. For the two-slot comparison, check equal
+bytes and measure copy-to-reader waits. Capture the ordered 512 expert counts
+for a representative layer if needed, since the retained predecessor bins
+lose order. Keep one rolling slot as the control and retain the same backing
+across both arms.
+
 The parked case fills all 262,144 slots and its RAM snapshot verifies.
 Following a separate short request, it restores 253,918 tokens, reads
 three new tokens and generates one. The final short request also generates
