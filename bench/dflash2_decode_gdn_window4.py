@@ -160,7 +160,7 @@ def experiment():
 
     def run(row, parent, stage, mode):
         return device_case(row, parent, stage, mode, arguments=ARGS[stage],
-                           limits=SMOKE_LIMITS if stage == 'smoke' else LIMITS)
+                           limits=SMOKE_LIMITS if stage.endswith('smoke') else LIMITS)
 
     ctx.device_case = run
     return ctx

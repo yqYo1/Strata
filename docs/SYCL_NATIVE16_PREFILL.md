@@ -16855,16 +16855,19 @@ per-window storage. Its queue contract keeps the accepted length immutable
 until completion. The width-four column comparison builds from its original
 commit and measures read-only verification separately.
 
-Use `--decode-commit-smoke` to compare the entire persistent state against
-the fused path at all allowed accepted lengths, plus zero and clamped limits.
-Test admission failure for invalid extents, overlap and an unregistered
-length pointer. Subsequent timing must compare state commits with the same
-accepted prefix and measure both graph completion and the exposed interval
-at the next state consumer before a model trial. The request-wide caller
-reports about 2.0 ms per window in commit and stream output; asynchronous GPU
-work can remain in flight. This interval does not establish the saving from
-removing the unused output. The verification and production commit dispatch
-continue to use their currently measured paths.
+The [commit controller](../bench/dflash2_decode_gdn_commit.py) first compares
+the entire persistent state against the fused path at all allowed accepted
+lengths, zero and clamped limits. It tests invalid extents, overlap and an
+unregistered length pointer. The traced two-layer graph check compares
+length changes on replay against the direct reference. The clean comparison
+uses 36 disjoint state slices, accepted lengths one, two and four, and
+counterbalanced pairs of 256 replays. Compare graph completion and completion
+after a small ordered state reader in separate cells. Both endpoints require
+repeated improvement for a length to advance. The request-wide caller reports
+about 2.0 ms per window in commit and stream output. Asynchronous GPU work can
+remain in flight, so a model trial still needs the actual next-consumer interval
+and overlap with the drafter. The replay does not include the other commit nodes
+or model work between the commit and the next state reader.
 
 Revalidate the cooperative KV resolver on this JIT image as a decode-only
 candidate. It addresses KV resolution inside QSA pre and previously gave a

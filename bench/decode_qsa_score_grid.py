@@ -196,7 +196,8 @@ def device_case(row, parent, stage, mode, *, arguments=None, limits=None):
                LD_DEBUG='libs', UR_LOG_VALIDATION='level:warning;flush:warning;output:file,' + str(case / 'validation.log'))
     env.pop('UR_LOG_TRACING', None)
     env['UR_ENABLE_LAYERS'] = 'UR_LAYER_PARAMETER_VALIDATION'
-    if stage == 'smoke':
+    traced = stage.endswith('smoke')
+    if traced:
         env['UR_ENABLE_LAYERS'] = 'UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION'
         env['UR_LOG_TRACING'] = 'level:info;flush:info;output:stderr'
     require(all(env[k] == v for k, v in (('UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD', '1'),
@@ -216,7 +217,7 @@ def device_case(row, parent, stage, mode, *, arguments=None, limits=None):
         warning = case / 'validation.log'
         require(runtime_proof['loader'] == probe['loader']['path']
                 and (not warning.exists() or warning.stat().st_size == 0)
-                and (stage != 'smoke' or 'urEnqueue' in errors), 'runtime or API validation differs')
+                and (not traced or 'urEnqueue' in errors), 'runtime or API validation differs')
         result['providers'] = bank.device.loaded_providers(errors, dict(row, environment=env))
         result['setup_ms'], samples, device = observations(out.read_text(), mode)
         result['device_samples' if mode == 'profile' else 'samples'] = device if mode == 'profile' else samples
