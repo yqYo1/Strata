@@ -80,10 +80,24 @@ struct Replay {
     std::size_t copies_before_current_readers = 0;
 };
 
+struct ReadyMarkers {
+    sycl::event before, after;
+};
+
+std::uint64_t ready_interval_ns(const ReadyMarkers& markers) {
+    using namespace sycl::info::event_profiling;
+    const auto begin = markers.before.get_profiling_info<command_end>();
+    const auto end = markers.after.get_profiling_info<command_start>();
+    require(begin > 0 && end >= begin, "invalid ready interval on the compute queue");
+    return end - begin;
+}
+
 enum class Schedule { stock, after_dequant, final_piece, alternate_slots };
 
-void run(Schedule schedule, std::size_t rows, const char* path, std::size_t count, bool paired_backing) {
+void run(Schedule schedule, std::size_t rows, const char* path, std::size_t count,
+         bool paired_backing, bool trace) {
     const bool ahead = schedule != Schedule::stock;
+    const bool observe_ready = paired_backing && trace;
     const std::size_t backing_slots = paired_backing ? 2 : 1;
     require(count >= backing_slots && count <= experts && (schedule != Schedule::alternate_slots || paired_backing),
             "invalid packed bank or expert count");
@@ -91,6 +105,7 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
     // The production compatibility upload checks the shared runtime context.
     const auto runtime = sb::runtime_for();
     auto& queue = runtime->compute();
+    require(queue.is_in_order(), "packed readers and readiness markers require an ordered compute queue");
     const auto setup_begin = Clock::now();
     std::optional<CopyQueue> copy;
     if (ahead) copy.emplace(*runtime);
@@ -111,6 +126,11 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
                         sb::MemoryKind::Host);
     std::vector<float> golden(rows * width);
     std::array<sycl::event, experts> uploads, release_events;
+    std::optional<std::array<ReadyMarkers, experts>> ready_markers;
+    if (observe_ready) {
+        require(queue.has_property<sycl::property::queue::enable_profiling>(), "ready markers need profiling");
+        ready_markers.emplace();
+    }
     sycl::event initialized;
     strata::prefill::Gemm gemm;
     std::vector<std::int32_t> ids(rows * 10);
@@ -164,7 +184,8 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
         runtime->wait(queue.memset(status.data(), 0, sizeof(std::uint32_t)));
         initialized = queue.ext_oneapi_submit_barrier();
     };
-    const auto batch = [&](Schedule policy) {
+    const auto marker = [&] { return queue.single_task([] {}); };
+    const auto batch = [&]<bool Observe>(Schedule policy) {
         const bool overlap = policy != Schedule::stock;
         const bool alternating = policy == Schedule::alternate_slots;
         const std::size_t issue_piece = policy == Schedule::final_piece ? pieces - 1 : 0;
@@ -198,7 +219,15 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
             queue.ext_oneapi_submit_barrier({uploads[0]});
         }
         for (std::size_t e = 0; e < count; ++e) {
-            if (!overlap) upload(e, nullptr);
+            if (!overlap) {
+                if constexpr (Observe) {
+                    if (e != 0) (*ready_markers)[e].before = marker();
+                }
+                upload(e, nullptr);
+                if constexpr (Observe) {
+                    if (e != 0) (*ready_markers)[e].after = marker();
+                }
+            }
             const bool prefetch = overlap && e + 1 < count;
             if (prefetch && alternating) {
                 // Expert e + 1 uses the other slot. Its previous reader
@@ -233,7 +262,11 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
                         job_weights.data(), primary.data(), tail.data(), primary_rows, status.data(), &queue);
                 }
             }
-            if (prefetch) queue.ext_oneapi_submit_barrier({uploads[e + 1]});
+            if (prefetch) {
+                if constexpr (Observe) (*ready_markers)[e + 1].before = marker();
+                queue.ext_oneapi_submit_barrier({uploads[e + 1]});
+                if constexpr (Observe) (*ready_markers)[e + 1].after = marker();
+            }
         }
         wait();
         return replay;
@@ -244,11 +277,18 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
     };
 
     reset();
-    const auto reference = batch(Schedule::stock);
+    const auto reference = batch.template operator()<false>(Schedule::stock);
     read_accumulator(golden.data());
     reset();
+    std::uint64_t empty_gate_ns = 0;
+    if (observe_ready) {
+        const ReadyMarkers empty{marker(), marker()};
+        runtime->wait(empty.after);
+        empty_gate_ns = ready_interval_ns(empty);
+    }
     const auto begin = Clock::now();
-    const auto measured = batch(schedule);
+    const auto measured = observe_ready ? batch.template operator()<true>(schedule) :
+                                          batch.template operator()<false>(schedule);
     const double wall = std::chrono::duration<double>(Clock::now() - begin).count();
     const auto& issued = measured.dispatch;
     require(issued == reference.dispatch && issued.uploads == count, "paired dispatch differs");
@@ -287,6 +327,24 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
         require(std::all_of(unused, unused + payload, [](std::uint8_t v) { return v == 0xa5; }),
                 "one-slot arm changed the second slot");
     }
+    if (observe_ready) {
+        using namespace sycl::info::event_profiling;
+        std::uint64_t ready_ns = 0, copy_ns = 0;
+        for (std::size_t e = 1; e < count; ++e) {
+            ready_ns += ready_interval_ns((*ready_markers)[e]);
+            if (ahead) {
+                const auto start = uploads[e].get_profiling_info<command_start>();
+                const auto end = uploads[e].get_profiling_info<command_end>();
+                require(start > 0 && end > start, "invalid service interval on the copy queue");
+                copy_ns += end - start;
+            }
+        }
+        std::cerr << "rolling MoE ready: windows=" << count - 1 << " marker_only_ns=" << empty_gate_ns
+                  << " gate_ns=" << ready_ns << " copy_service_ns=";
+        if (ahead) std::cerr << copy_ns;
+        else std::cerr << "unobserved";
+        std::cerr << '\n';
+    }
     const auto group = copy ? copy->config().ordinal : 0;
     const auto retire_begin = Clock::now();
     copy.reset(); // Both checked drains completed and the slot has been verified.
@@ -321,7 +379,8 @@ int main(int argc, char** argv) try {
     else if (arm == "final-piece") policy = Schedule::final_piece;
     else if (arm == "two-slot") policy = Schedule::alternate_slots;
     const std::size_t row_count = rows == "211" ? 211 : rows == "6640" ? 6640 : 8403;
-    run(policy, row_count, argv[3], mode == "traced" ? 8 : experts, paired_backing);
+    const bool trace = mode == "traced";
+    run(policy, row_count, argv[3], trace ? 8 : experts, paired_backing, trace);
     return 0;
 } catch (const std::exception& e) {
     std::cerr << "rolling MoE FAIL: " << e.what() << '\n';

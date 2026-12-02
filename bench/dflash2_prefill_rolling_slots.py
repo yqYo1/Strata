@@ -21,6 +21,8 @@ TRACE_ORDER = ('stock', 'one-slot', 'two-slot')
 CLEAN_BLOCKS = (('stock', 'one-slot', 'two-slot'), ('two-slot', 'stock', 'one-slot'), ('one-slot', 'two-slot', 'stock'))
 CLEAN_ORDER = tuple(arm for block in CLEAN_BLOCKS for arm in block)
 SLOT_LINE = re.compile(r'^rolling MoE slots: backing=(\d+) used=(\d+) before_current_readers=(\d+)$', re.M)
+READY_LINE = re.compile(r'^rolling MoE ready: windows=(\d+) marker_only_ns=(\d+) gate_ns=(\d+) '
+                        r'copy_service_ns=(\d+|unobserved)$', re.M)
 
 
 def verify_trace(root, row, stderr, count, lookahead):
@@ -84,6 +86,24 @@ def decisions(results):
     return dict(shapes=by_shape, eligible_rows=eligible, model_qualified=False)
 
 
+def ready_clocks(stderr, result, traced):
+    lines = READY_LINE.findall(stderr)
+    if not traced:
+        require(not lines and 'rolling MoE ready:' not in stderr, 'clean timing contained ready markers')
+        return None
+    (windows, marker, gate, service), = lines
+    windows, marker, gate = int(windows), int(marker), int(gate)
+    service = None if service == 'unobserved' else int(service)
+    budget_ns = result['wall_s'] * 1e9
+    require(windows == result['copies'] - 1 and 0 <= marker < original.LIMITS['wall'] * 1e9
+            and 0 < gate <= budget_ns, 'incomplete compute readiness intervals')
+    if result['arm'] == 'stock':
+        require(service is None, 'stock has no separate copy event')
+    else:
+        require(service is not None and 0 < service <= budget_ns, 'incomplete copy queue intervals')
+    return dict(windows=windows, empty_marker_ns=marker, compute_gate_ns=gate, copy_service_ns=service)
+
+
 def experiment():
     ctx = basis.core.source.device.load_module('prefill_rolling_two_slots', original.__file__)
     ctx.ROOT, ctx.KEY = ROOT, KEY
@@ -103,6 +123,9 @@ def experiment():
                 require((backing, used, ahead) == (2, expected_slots, expected_ahead),
                         'the observed slot policy differs')
                 observed.update(backing_slots=backing, used_slots=used, copies_before_current_readers=ahead)
+                clocks = ready_clocks(stderr, observed, traced)
+                if clocks is not None:
+                    observed['ready_clocks'] = clocks
             except Exception as error:
                 observed.update(passed=False, error=str(error))
                 print(case['label'], 'slot checks failed:', error, flush=True)
@@ -130,7 +153,8 @@ def campaign(ctx, revision):
     row['plan'] = ('Use the original layer-2 weights and kernel shapes of 211, 6,640 and 8,403 rows. '
                    'Hold two slots of backing, H2D bytes, copy count and all arithmetic fixed. In the '
                    'alternating arm, issue the next copy before the current packed readers have been submitted. '
-                   'Verify destinations and both final slots with separate traces, then run three clean blocks '
+                   'Use traces for the destinations, both final slots and same-queue readiness intervals. '
+                   'Record the empty marker interval and copy service separately. Run three marker-free blocks '
                    'per shape. Require equal work, bitwise output, guarded storage and quiet validation. Advance '
                    'a shape if all three comparisons against each control gain with and without queue costs.')
     return row, parent, overlay, allowed
