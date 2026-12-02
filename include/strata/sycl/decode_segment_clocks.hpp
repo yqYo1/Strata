@@ -11,14 +11,7 @@
 
 namespace strata::sycl_backend::decode_segment_clocks {
 
-constexpr unsigned layers = 48;
-
-struct Config {
-    std::uint64_t request;
-    bool device;
-    int width = 4;
-    int expert_layer = -1;
-};
+struct Config { std::uint64_t request; bool device; int width = 4; };
 inline Config configuration() {
     static const auto config = []() -> Config {
         const char* text = std::getenv("STRATA_SYCL_DECODE_SEGMENT_CLOCK_REQUEST");
@@ -32,17 +25,7 @@ inline Config configuration() {
             parsed.ptr[1] >= '1' && parsed.ptr[1] <= '4';
         if (parsed.ec == std::errc{} && (parsed.ptr == end || explicit_width)) {
             const int width = explicit_width ? parsed.ptr[1] - '0' : 4;
-            int layer = -1;
-            if (const char* setting = std::getenv("STRATA_SYCL_DECODE_EXPERT_CLOCK_LAYER")) {
-                const char* layer_end = setting + std::strlen(setting);
-                const auto layer_parsed = std::from_chars(setting, layer_end, layer);
-                if (layer_parsed.ec != std::errc{} || layer_parsed.ptr != layer_end ||
-                    value == 0 || width != 4 || layer < 0 || layer >= static_cast<int>(layers)) {
-                    std::fprintf(stderr, "strata decode segment clocks: invalid width-four expert clock layer\n");
-                    return {};
-                }
-            }
-            return {value, value != 0 && !wall_only, width, layer};
+            return {value, value != 0 && !wall_only, width};
         }
         std::fprintf(stderr, "strata decode segment clocks: invalid request or width\n");
         return {};
@@ -52,6 +35,24 @@ inline Config configuration() {
 
 // The 48-layer, unsplit verifier has 49 sequential layer segments.
 // Segment i contains the previous layer's post and the incoming layer's pre.
+constexpr unsigned layers = 48;
+
+inline int configured_expert_layer() {
+    static const int selected = [] {
+        const char* text = std::getenv("STRATA_SYCL_DECODE_EXPERT_CLOCK_LAYER");
+        if (!text) return -1;
+        const char* end = text + std::strlen(text);
+        int layer = -1;
+        const auto parsed = std::from_chars(text, end, layer);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || layer < 0 || layer >= static_cast<int>(layers)) {
+            std::fprintf(stderr, "strata decode segment clocks: invalid width-four expert clock layer\n");
+            return -1;
+        }
+        return layer;
+    }();
+    return selected;
+}
+
 struct Sample {
     compat::GraphEnvelopeTimestamps device;
     std::int64_t host_wait_ns;

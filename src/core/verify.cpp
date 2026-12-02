@@ -886,10 +886,16 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
         }
         if (tap_req_.empty() || max_t != 4 || g.n_embd != 2560 || ss.k != 10 ||
             !overlap_gpu_ || early_pcie_ || !sink_.host_layer_copy || sink_.pcie_mode != 0 ||
-            !strata::kernels::cpu::expert_layout().native || decode_t4_schedule_ != DecodeT4Schedule::stock) {
+            !strata::kernels::cpu::expert_layout().native) {
             err = "verify: staged decode expert requires DFlash2 spec4, native Arena copies and stock overlap";
             return false;
         }
+#ifdef STRATA_DECODE_EXPERT_SCHEDULE
+        if (decode_t4_schedule_ != DecodeT4Schedule::stock) {
+            err = "verify: staged decode expert requires the stock width-four schedule";
+            return false;
+        }
+#endif
         std::fprintf(stderr, "strata verify: single staged decode expert layer=%lld\n",
                      static_cast<long long>(decode_stage_expert_layer_));
     }
@@ -2016,6 +2022,14 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     if (T < 1 || T > max_t_) { err = "verify: window size out of range"; return false; }
     if (!valid_verify_input(input)) { err = "verify: input phase out of range"; return false; }
     if (released_.load()) { err = "verify: an earlier window failed or was released; restart the engine"; return false; }
+#ifdef STRATA_ENABLE_SYCL
+    struct StagedDecodeExpertScope {
+        int64_t* layer;
+        ~StagedDecodeExpertScope() { if (layer) *layer = -1; }
+    } staged_expert{input == VerifyInput::decode && T == 4 && !split_ &&
+                    decode_stage_expert_layer_ >= 0 ? &sink_.decode_stage_expert_layer : nullptr};
+    if (staged_expert.layer) *staged_expert.layer = decode_stage_expert_layer_;
+#endif
     const ModelGeometry& g = *g_;
     SessionState& ss = *ss_;
     if (pos0 + T > ss.qsa_states[ss.qsa_primary()].max_cells) { err = "verify: the window runs past the context"; return false; }
@@ -2045,10 +2059,10 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const bool sample_window = segment_request && !decode_t4 &&
         decode_clock_geometry(input, T, split_, lb_, le_, g.n_layers) && segment_request->sample_next_window();
     const bool sample_segments = sample_window && segment_clocks::configuration().device;
-    const int expert_clock_layer = sample_window ? segment_clocks::configuration().expert_layer : -1;
+    const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
+    const int expert_clock_layer = sample_window && T == 4 ? segment_clocks::configured_expert_layer() : -1;
     segment_clocks::ExpertLayerSample expert_clock;
     Clock::time_point expert_layer_ready;
-    const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
     if (!service::measure(service::capture_setup, [&] {
             return capture(T, err, input) && capture_commit(err);
         })) return false;
@@ -2119,14 +2133,6 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const int G = groups_[T] > 0 ? groups_[T] : 1;
     const int gtb[2] = {0, (T + 1) / 2}, gte[2] = {G == 2 ? (T + 1) / 2 : T, T};
     const int64_t steps = (le_ - lb_) * G;
-#ifdef STRATA_ENABLE_SYCL
-    struct StagedDecodeExpertScope {
-        int64_t* layer;
-        ~StagedDecodeExpertScope() { if (layer) *layer = -1; }
-    } staged_expert{input == VerifyInput::decode && T == 4 && G == 1 &&
-                    decode_stage_expert_layer_ >= 0 ? &sink_.decode_stage_expert_layer : nullptr};
-    if (staged_expert.layer) *staged_expert.layer = decode_stage_expert_layer_;
-#endif
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     struct DecodeT4Pair {
         Verifier* verifier;
@@ -2383,8 +2389,8 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #endif
     if (copy_status != cudaSuccess) { err = std::string("verify: copies: ") + cudaGetErrorString(copy_status); return false; }
 #ifdef STRATA_ENABLE_SYCL
-    if (sample_segments) segment_request->emit(pos0, g.qsa_interval);
     if (expert_clock_layer >= 0) segment_request->emit_expert_layer(pos0, expert_clock_layer, expert_clock);
+    if (sample_segments) segment_request->emit(pos0, g.qsa_interval);
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     if (decode_t4 && decode_t4_audit_) {
         std::fprintf(stderr, "DECODE_T4 mode=%s position=%lld layers=%lld split=%d pool_ready=%d early=%d\n",
