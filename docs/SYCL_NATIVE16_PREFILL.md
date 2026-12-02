@@ -16383,6 +16383,16 @@ submissions per window, with 4.785 ms of submit time and 7.226 ms of final
 compute wait for code, and 3.895 ms and 8.714 ms for prose. Investigate the
 final graph span and caller delays with the existing bounded T4 segment
 observer. The narrower graph widths need their own timing evidence.
+For the first narrow-width graph check, use the existing segment observer
+on one selected width in each paired process. `wall:5:1` selects width one
+for request five in the wall-only arm, and `5:1` selects it for the device
+arm. Width two uses `:2`. The legacy request syntax still selects width
+four. The [envelope reader](../bench/sycl/decode_segment_envelopes.py)
+requires completed samples at the same positions and verifies the actual
+width on both arms. The next build projects this observer onto a verified
+decode source and preserves the running JIT/AOT images. Validate the
+four-window bracket before using graph start/end data. Request-wide
+time by width needs separate accounting from these sampled envelopes.
 
 The largest publication-through-completion median saving in the
 `dflash2_decode_combine_stock_v1` component result is 0.036 ms per
