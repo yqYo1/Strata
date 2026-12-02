@@ -156,7 +156,8 @@ private:
     struct FirstPleRead;
     bool run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::string& err,
                   FirstPleRead* first_ple = nullptr);
-    bool run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, std::string& err);
+    bool run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, std::string& err,
+                         bool require_aliased_mode16 = false);
 #if defined(STRATA_ENABLE_SYCL)
     bool run_moe_window(int64_t layer, int64_t first_row, int64_t rows, std::string& err);
     bool run_prefill_moe_prefix_router(int64_t layer, int64_t rows, std::string& err);

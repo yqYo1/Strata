@@ -1,5 +1,6 @@
 #include "strata/prefill/layer_major_plan.hpp"
 #include "strata/prefill/draft_uploads.hpp"
+#include "strata/prefill/expert_bank_plan.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -21,7 +22,83 @@ template<class F> static void rejected(F f, const char* message) {
     check(threw, message);
 }
 
+static void check_two_mode16_passes() {
+    constexpr int64_t capacity = 262144, first_rows = 131072, batched_rows = capacity - 1;
+    constexpr uint64_t first_budget = 4036232192ull, second_budget = 4036201472ull;
+    const auto prefix_bytes = [](int64_t end) { return uint64_t((end + 3) / 4) * 4 * 2056; };
+    const SplitPrefillBudget budget{
+        .chunk = 8192, .width = 10240, .requested_gpu_rows = -1, .requested_slots = 32,
+        .stride = 2662400, .free_gpu = first_budget, .headroom = 512ull << 20,
+        .max_alloc = 10132807680ull, .region_bytes = 1180698624ull, .status_bytes = 256,
+        .dtype = LayerMajorResidualDtype::bf16, .requested = true, .mode16 = true,
+        .relocate = true, .overlay_allowed = true,
+    };
+
+    const auto passes = budget.plan_pair(0, batched_rows, capacity, prefix_bytes);
+    check(passes && (*passes)[0].pos0 == 0 && (*passes)[0].rows == first_rows &&
+          (*passes)[1].pos0 == first_rows && (*passes)[1].rows == 131071,
+          "full context keeps the last slot for the verifier and both mode16 passes fit");
+    const auto resumed = budget.plan_pair(8225, 253918, capacity, prefix_bytes);
+    check(resumed && (*resumed)[0].pos0 == 8225 && (*resumed)[1].pos0 == 139297 &&
+          (*resumed)[1].rows == 122846 && (*resumed)[1].pos0 + (*resumed)[1].rows == batched_rows,
+          "a resumed prompt preserves the absolute unaligned position at both cuts");
+    check(!budget.plan_pair(8227, 253918, capacity, prefix_bytes),
+          "an absolute context overrun is refused at preflight");
+    check(!budget.plan_pair(0, 221184, capacity, prefix_bytes),
+          "a second pass outside the split workspace's row range is refused");
+    check(!budget.plan_pair(0, 221185, capacity, prefix_bytes),
+          "a second prefix that crosses the accumulator payload is refused");
+
+    auto limited = budget;
+    limited.free_gpu = first_budget - 1;
+    check(!limited.plan_pair(0, batched_rows, capacity, prefix_bytes),
+          "one byte below the first pass budget refuses the pair");
+    limited = budget;
+    limited.max_alloc = uint64_t(first_rows) * 20480 - 1;
+    check(!limited.plan_pair(0, batched_rows, capacity, prefix_bytes),
+          "total free VRAM cannot replace an insufficient single-allocation limit");
+    limited = budget;
+    limited.requested_gpu_rows = first_rows;
+    check(!limited.plan_pair(0, batched_rows, capacity, prefix_bytes),
+          "explicit residual placement does not select automatic two-pass scheduling");
+
+    std::string err;
+    int completed = 0;
+    const auto complete = [&](const PrefillSweepRange& pass) {
+        check(pass.pos0 == int64_t(completed) * first_rows, "mode16 passes execute in position order");
+        ++completed;
+        return true;
+    };
+    check(!run_prefill_sweep_pair(*passes, [] { return true; }, complete, err) &&
+          completed == 0 && err == "cancelled", "STOP before the first pass launches no work");
+    err.clear();
+    check(!run_prefill_sweep_pair(*passes, [&] { return completed == 1; }, complete, err) &&
+          completed == 1 && err == "cancelled", "STOP between passes leaves the second pass untouched");
+
+    completed = 0;
+    err.clear();
+    int admissions = 0;
+    const auto recheck = [&](const PrefillSweepRange& pass) {
+        auto live = budget;
+        live.free_gpu = admissions++ == 0 ? first_budget : second_budget - 1;
+        const auto placement = live.plan(pass.rows, prefix_bytes(pass.pos0 + pass.rows));
+        if (!placement || !placement->overlay) {
+            err = "simulated second-pass capacity change";
+            return false;
+        }
+        return complete(pass);
+    };
+    check(!run_prefill_sweep_pair(*passes, [] { return false; }, recheck, err) &&
+          admissions == 2 && completed == 1 && err == "simulated second-pass capacity change",
+          "a failed live admission ends the pair without launching fallback work");
+    completed = 0;
+    err.clear();
+    check(run_prefill_sweep_pair(*passes, [] { return false; }, complete, err) &&
+          completed == 2 && err.empty(), "both accepted passes complete in order");
+}
+
 int main() {
+    check_two_mode16_passes();
     static_assert(prefill_next_sweep_rows(98304) == 98304);
     static_assert(prefill_next_sweep_rows(98305) == 81920);
     static_assert(prefill_next_sweep_rows(106497) == 98304);

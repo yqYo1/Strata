@@ -3,7 +3,10 @@
 // Authored for Strata; repository LICENSE applies. CPU planning only.
 // These decisions establish no USM owner, queue ordering or completed transfer.
 #include "strata/prefill/layer_major_plan.hpp"
+#include "strata/prefill/moe_accum_plan.hpp"
 #include <array>
+#include <optional>
+#include <string>
 
 namespace strata::prefill::detail {
 
@@ -70,6 +73,79 @@ struct ExpertBankPlan {
 
     bool staged() const { return selection == Selection::staged; }
 };
+
+struct SplitPrefillPlacement {
+    ExpertBankPlan bank;
+    MoeAccumPlan accumulator;
+    uint64_t extra;
+    bool relocated;
+    bool overlay;
+};
+
+struct PrefillSweepRange {
+    int64_t pos0, rows;
+};
+
+// Per-pass arithmetic only. The caller supplies the live allocation limits
+// and proves the phase and callback ownership before allowing an overlay.
+struct SplitPrefillBudget {
+    int64_t chunk, width, requested_gpu_rows, requested_slots;
+    uint64_t stride, free_gpu, headroom, max_alloc, region_bytes, status_bytes;
+    LayerMajorResidualDtype dtype;
+    bool requested, mode16, relocate, overlay_allowed;
+
+    std::optional<SplitPrefillPlacement> plan(int64_t rows, uint64_t prefix) const {
+        const auto maximum = mode16 ? MoeAccumPlan::long_prefill_maximum_rows :
+                                      MoeAccumPlan::split_maximum_rows;
+        if (!requested || chunk != MoeAccumPlan::chunk || width != 10240 ||
+            rows <= ExpertBankPlan::window_rows + chunk ||
+            rows > maximum || dtype != LayerMajorResidualDtype::bf16 || prefix > max_alloc)
+            return std::nullopt;
+
+        try {
+            const auto legacy_r = layer_major_mul(uint64_t(chunk), uint64_t(width) * 4);
+            auto accumulator = relocate ? MoeAccumPlan::make_long_prefill_scratch(rows, legacy_r, region_bytes) :
+                                          MoeAccumPlan::make_split_scratch(rows, legacy_r, region_bytes);
+            const auto extra = relocate ? accumulator.extra_bytes : accumulator.accumulator_tail_allocation_bytes();
+            if (extra > max_alloc) return std::nullopt;
+            const int64_t slots = !mode16 && (requested_slots == 0 || requested_slots > 128) ?
+                128 : requested_slots;
+            const bool overlay = overlay_allowed && mode16 && prefix && prefix <= accumulator.accumulator_tail_bytes();
+            const auto reserved = layer_major_add(overlay ? 0 : prefix, status_bytes);
+            const auto bank = ExpertBankPlan::make(rows, chunk, width, stride, free_gpu,
+                layer_major_add(reserved, extra), headroom, max_alloc, requested_gpu_rows, dtype, slots, true);
+            if (bank.staged() && bank.residual.gpu_rows == rows)
+                return SplitPrefillPlacement{bank, accumulator, extra, relocate, overlay};
+        } catch (const std::invalid_argument&) {
+            // A failed capacity or layout check has no model side effects.
+        }
+        return std::nullopt;
+    }
+
+    template <class PrefixBytesAt>
+    std::optional<std::array<PrefillSweepRange, 2>> plan_pair(
+        int64_t pos0, int64_t rows, int64_t capacity, const PrefixBytesAt& prefix_bytes_at) const {
+        constexpr int64_t first_rows = MoeAccumPlan::long_prefill_maximum_rows;
+        if (!mode16 || !overlay_allowed || requested_gpu_rows != -1 || pos0 < 0 || pos0 > capacity ||
+            rows <= first_rows || rows > capacity - pos0 || rows - first_rows > first_rows)
+            return std::nullopt;
+        const auto first = plan(first_rows, prefix_bytes_at(pos0 + first_rows));
+        const auto second = plan(rows - first_rows, prefix_bytes_at(pos0 + rows));
+        if (!first || !second || !first->overlay || !second->overlay) return std::nullopt;
+        return std::array<PrefillSweepRange, 2>{{{pos0, first_rows},
+                                               {pos0 + first_rows, rows - first_rows}}};
+    }
+};
+
+template <class Stop, class Run>
+bool run_prefill_sweep_pair(const std::array<PrefillSweepRange, 2>& passes,
+                            const Stop& stop, const Run& run, std::string& err) {
+    for (const auto& pass : passes) {
+        if (stop()) { err = "cancelled"; return false; }
+        if (!run(pass)) return false;
+    }
+    return true;
+}
 
 // A private view of an existing allocation; no allocation, ownership or drain.
 // Rebind only after all readers of the preceding layer have checked retirement.

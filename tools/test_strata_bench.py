@@ -122,7 +122,7 @@ class BenchmarkTest(unittest.TestCase):
             self.assertTrue(args.prefill_only and args.think and args.prefill_short_diagnostic)
         for argv in (['--prefill-exact-tokens', '1286'],
                 ['--prefill-exact-tokens', '1023', '--prefill-short-diagnostic'],
-                ['--prefill-exact-tokens', '131073'], ['--prefill-short-diagnostic'],
+                ['--prefill-short-diagnostic'],
                 ['--prefill-only', '--prefill-tokens', '1286'],
                 ['--prefill-exact-tokens', '32768', '--prefill-short-diagnostic'],
                 ['--prefill-exact-tokens', '1286', '--prefill-short-diagnostic', '--long']):
@@ -142,9 +142,10 @@ class BenchmarkTest(unittest.TestCase):
             bench.Suite('http://localhost', '', 131072, 2, True,
                 prefill_only=True, prefill_exact_tokens=1286)
 
-    def exact_suite(self, target=32768, runs=2):
+    def exact_suite(self, target=32768, runs=2, *, standard_warmup=False):
         return bench.Suite('http://localhost','',65536,runs,True,log=lambda _:None,
-            prefill_only=True,prefill_exact_tokens=target,workload_id='exact-fixture')
+            prefill_only=True,prefill_exact_tokens=target,workload_id='exact-fixture',
+            standard_warmup=standard_warmup)
 
     @staticmethod
     def counted_chars(messages, timeout):
@@ -223,6 +224,33 @@ class BenchmarkTest(unittest.TestCase):
         for proof in result['count_preflight']:
             self.assertEqual(proof['counted_input_tokens'],32768)
 
+    def test_standard_warmup_preserves_exact_prefill_bodies(self):
+        args = bench.parse_arguments(['--prefill-exact-tokens', '32768', '--standard-warmup'])
+        self.assertTrue(args.standard_warmup)
+        hashes = []
+        for standard in (False, True):
+            suite = self.exact_suite(standard_warmup=standard)
+            exact_reply = self.exact_reply(suite)
+
+            def reply(*args):
+                cap = args[3]
+                return exact_reply(*args) if cap == bench.LONG_MAX_TOKENS else response(generated=cap)
+
+            with patch.object(bench, 'count_chat_tokens', side_effect=self.count_endpoint), \
+                    patch.object(bench, 'chat', side_effect=reply), \
+                    patch.object(suite, 'request', wraps=suite.request) as request:
+                suite.run()
+            plan = suite.out['prefill_only']
+            self.assertTrue(plan['complete'])
+            expected = ['warm-up/chat']
+            if standard:
+                expected += ['calibration', 'calibration', 'warm-up/prompt']
+            self.assertEqual([call.args[0] for call in request.call_args_list],
+                             expected + ['prefill-only'] * 2)
+            self.assertEqual(plan.get('warmup'), 'standard' if standard else None)
+            hashes.append(suite.frozen_prefill_hashes)
+        self.assertEqual(*hashes)
+
     def test_repeated_exact_prefill_requires_the_same_body_and_zero_kv_reuse(self):
         args = bench.parse_arguments(['--prefill-exact-tokens', '32768', '--prefill-repeat-body', '--runs', '2'])
         self.assertTrue(args.prefill_repeat_body)
@@ -287,6 +315,37 @@ class BenchmarkTest(unittest.TestCase):
             with patch('sys.stderr',io.StringIO()),self.assertRaises(SystemExit) as stopped:
                 bench.main(['--prefill-exact-tokens','32768',*tail])
             self.assertEqual(stopped.exception.code,2)
+
+    def test_near_capacity_exact_prefill_keeps_count_and_context_headroom(self):
+        args = bench.parse_arguments(['--prefill-exact-tokens', '253919', '--runs', '1'])
+        options = dict(prefill_only=args.prefill_only, prefill_tokens=args.prefill_tokens,
+                       prefill_exact_tokens=args.prefill_exact_tokens, log=lambda _: None)
+        required = 253919 + 24 + 256
+        too_small = bench.Suite('http://localhost', '', required - 1, 1, False, **options)
+        with patch.object(bench, 'chat') as chat, patch.object(bench, 'count_chat_tokens') as count:
+            with self.assertRaisesRegex(bench.EngineRequestError, f'known context >= {required}'):
+                too_small.run_prefill_only()
+            chat.assert_not_called()
+            count.assert_not_called()
+
+        suite = bench.Suite('http://localhost', '', 262144, 1, False, **options)
+        with patch.object(bench, 'count_chat_tokens', side_effect=self.count_endpoint) as count, \
+             patch.object(bench, 'chat', side_effect=self.exact_reply(suite)) as chat:
+            suite.run_prefill_only()
+        result = suite.out['prefill_only']
+        self.assertTrue(result['complete'])
+        self.assertEqual(result['requests'][0]['actual_read_tokens'], 253919)
+        self.assertEqual(result['count_preflight'][0]['counted_input_tokens'], 253919)
+        self.assertLessEqual(count.call_count, 32)
+        self.assertEqual(chat.call_count, 2)
+
+    def test_exact_and_minimum_prefill_limits_remain_distinct(self):
+        self.assertEqual(bench.parse_arguments(['--prefill-exact-tokens', '261864']).prefill_exact_tokens, 261864)
+        for arguments in (['--prefill-exact-tokens', '261865'],
+                          ['--prefill-only', '--prefill-tokens', '131073']):
+            with patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit) as stopped:
+                bench.parse_arguments(arguments)
+            self.assertEqual(stopped.exception.code, 2)
 
     def test_ttft_stops_at_reasoning_and_ignores_empty_stream_events(self):
         events = [dict(choices=[dict(delta=dict(role='assistant'))]),
@@ -444,6 +503,135 @@ class BenchmarkTest(unittest.TestCase):
                 want_long_generation=True,long_generation_only=True,generation_max_tokens=32768)
             with patch.object(bench,'chat') as chat:suite.run_long_generation()
             chat.assert_not_called();self.assertIn('long-generation',suite.out['skipped'])
+
+    def test_near_capacity_generation_counts_and_streams_the_same_bytes(self):
+        target = lg.NEAR_CAPACITY_INPUT_TOKENS
+        cap = lg.NEAR_CAPACITY_OUTPUT_TOKENS
+        accepted_payloads, streamed_payloads = [], []
+
+        def open_request(request, timeout):
+            body = json.loads(request.data)
+            self.assertEqual(body['max_tokens'], cap)
+            self.assertEqual(body['seed'], 11)
+            self.assertTrue(body['chat_template_kwargs']['enable_thinking'])
+            if request.full_url.endswith('/count_tokens'):
+                self.assertLessEqual(timeout, 30)
+                background = body['messages'][1]['content'].split('<background>\n')[1].split('\n</background>')[0]
+                count = target - 8 + len(background)
+                if count == target:
+                    accepted_payloads.append(request.data)
+                return io.BytesIO(json.dumps({'input_tokens': count}).encode())
+            self.assertEqual(request.data, accepted_payloads[-1])
+            streamed_payloads.append(request.data)
+            raw = response()
+            raw['usage']['prompt_tokens'] = raw['timings']['prompt_n'] = target
+            line = dict(usage=raw['usage'], timings=raw['timings'], choices=[dict(
+                finish_reason='stop', delta=dict(content=raw['text'], reasoning_content=raw['reasoning_text']))])
+            return io.BytesIO(('data: ' + json.dumps(line) + '\n\ndata: [DONE]\n\n').encode())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            journal_root = Path(tmp)
+            suite = bench.Suite('http://localhost', '', 262144, 1, True, log=lambda _: None,
+                want_long_generation=True, long_generation_only=True, generation_max_tokens=cap,
+                generation_input_case=lg.NEAR_CAPACITY_INPUT_CASE, generation_sampling='qwen-thinking',
+                generation_seed=11, workload_id='near-capacity-control',
+                journal=bench.RequestJournal(journal_root, lambda text: text))
+            with patch.object(bench, 'long_prompt', return_value='header\n' + 'q' * 32 + '\n\nquestion'), \
+                    patch.object(bench.urllib.request, 'urlopen', side_effect=open_request):
+                suite.run_long_generation()
+            self.assertEqual(accepted_payloads, streamed_payloads)
+            self.assertEqual(len(streamed_payloads), 2)
+            self.assertNotEqual(streamed_payloads[0], streamed_payloads[1])
+            events = [json.loads(line) for line in (journal_root / 'requests.jsonl').read_text().splitlines()]
+            for i, payload in enumerate(streamed_payloads):
+                proof, start, result = events[i * 3:(i + 1) * 3]
+                digest = hashlib.sha256(payload).hexdigest()
+                self.assertEqual(proof['proof']['counted_input_tokens'], target)
+                self.assertEqual(proof['proof']['body_sha256'], digest)
+                self.assertEqual(start['request_sha256'], digest)
+                self.assertEqual(result['sample']['request_sha256'], digest)
+                self.assertTrue(result['sample']['eligible'])
+                self.assertEqual(result['sample']['usage_generated_tokens'], 1152)
+
+    def test_near_capacity_generation_admission_rejects_unfit_context_or_no_exact_count(self):
+        case = lg.NEAR_CAPACITY_INPUT_CASE
+        cap = lg.NEAR_CAPACITY_OUTPUT_TOKENS
+        cli = ['--long-generation-input-case', case, '--long-generation-max-tokens', str(cap)]
+        with self.assertRaises(SystemExit):
+            bench.parse_arguments(['--long-generation', *cli])
+        args = bench.parse_arguments(['--long-generation-only', *cli])
+        self.assertEqual((args.long_generation_input_case, args.long_generation_max_tokens), (case, cap))
+        self.assertEqual(bench.parse_arguments([]).long_generation_max_tokens, lg.MAX_OUTPUT_TOKENS)
+
+        options = dict(want_long_generation=True, long_generation_only=True,
+                       generation_max_tokens=cap, generation_input_case=case, log=lambda _: None)
+        required = lg.NEAR_CAPACITY_INPUT_TOKENS + cap + lg.PREFLIGHT_CONTEXT_RESERVE
+        for context in (None, required - 1):
+            suite = bench.Suite('http://localhost', '', context, 1, True, **options)
+            with patch.object(bench, 'count_chat_body_tokens') as count, patch.object(bench, 'chat') as chat:
+                suite.run_long_generation()
+            count.assert_not_called()
+            chat.assert_not_called()
+        suite = bench.Suite('http://localhost', '', required, 1, True, **options)
+        with patch.object(bench, 'long_prompt', return_value='header\nlimited\n\nquestion'), \
+                patch.object(bench, 'count_chat_body_tokens', return_value=lg.NEAR_CAPACITY_INPUT_TOKENS - 1), \
+                patch.object(bench, 'chat') as chat:
+            with self.assertRaisesRegex(bench.EngineRequestError, 'exact count'):
+                suite.run_long_generation()
+        chat.assert_not_called()
+
+    def test_near_capacity_generation_selects_the_recorded_warmup_history(self):
+        for case, standard in ((lg.NEAR_CAPACITY_INPUT_CASE, False), (lg.NEAR_CAPACITY_INPUT_CASE, True),
+                               (lg.SPLIT_INPUT_CASE, False), (lg.STANDARD_INPUT_CASE, False)):
+            with self.subTest(case=case, standard_warmup=standard):
+                suite = bench.Suite('http://localhost', '', 262144, 1, True, log=lambda _: None,
+                    want_long_generation=True, long_generation_only=True, generation_input_case=case,
+                    standard_warmup=standard)
+                with patch.object(suite, 'request') as request, patch.object(suite, 'calibrate') as calibrate, \
+                        patch.object(suite, 'run_long_generation'):
+                    suite.run()
+                phases = [call.args[0] for call in request.call_args_list]
+                if case == lg.NEAR_CAPACITY_INPUT_CASE and not standard:
+                    self.assertEqual(phases, ['warm-up/chat'])
+                    calibrate.assert_not_called()
+                else:
+                    self.assertEqual(phases, ['warm-up/chat', 'warm-up/prompt'])
+                    calibrate.assert_called_once()
+                if case == lg.NEAR_CAPACITY_INPUT_CASE:
+                    expected = 'standard' if standard else 'chat-only'
+                    self.assertEqual(suite.generation_case_metadata()['long_generation_input']['warmup'], expected)
+        options = ['--long-generation-only', '--standard-warmup']
+        self.assertTrue(bench.parse_arguments(
+            [*options, '--long-generation-input-case', lg.NEAR_CAPACITY_INPUT_CASE]).standard_warmup)
+        with patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit):
+            bench.parse_arguments(options)
+
+    def test_warmup_only_gates_every_request_without_entering_generation(self):
+        with patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit):
+            bench.parse_arguments(['--warmup-only'])
+        args = bench.parse_arguments(['--long-generation-only', '--warmup-only', '--profile-request-gates'])
+        self.assertEqual(args.mode, 'warmup-only')
+        for case, requests in (
+            (lg.NEAR_CAPACITY_INPUT_CASE, [('warm-up/chat', None)]),
+            (lg.SPLIT_INPUT_CASE, [('warm-up/chat', None), ('calibration', 200),
+                                  ('calibration', 800), ('warm-up/prompt', None)]),
+        ):
+            with self.subTest(case=case):
+                events = []
+                def reply(*args, **kwargs):
+                    events.append(('http-complete',))
+                    return response(generated=24)
+                suite = bench.Suite('http://localhost', '', 262144, 1, True, log=lambda _: None,
+                    want_long_generation=True, long_generation_only=True, generation_input_case=case,
+                    warmup_only=True, request_gate=lambda *event: events.append(event))
+                with patch.object(bench, 'chat', side_effect=reply), patch.object(suite, 'run_long_generation') as long_run:
+                    out = suite.run()
+                long_run.assert_not_called()
+                self.assertNotIn('long_generation', out)
+                expected = []
+                for phase, run in requests:
+                    expected.extend([('begin', phase, run), ('http-complete',), ('end', phase, run)])
+                self.assertEqual(events, expected)
 
     def test_different_output_budgets_cannot_be_compared(self):
         metric={'median':10,'min':10,'max':10,'n':3}
@@ -912,6 +1100,38 @@ class MethodsDossierTest(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('STRATA_BENCH_REAL_PACK'), 'optional pinned real tokenizer fixture')
 class RealPackExactCounts(unittest.TestCase):
+    def check_continuation_body(self, base, service, openai_to_messages):
+        class CountedBodyReady(Exception):
+            pass
+
+        for workload in lg.WORKLOADS:
+            with self.subTest(workload=workload):
+                suite = bench.Suite(base, '', 262144, 1, True, log=lambda _: None,
+                    want_long_generation=True, long_generation_only=True,
+                    generation_input_case=lg.NEAR_CAPACITY_INPUT_CASE,
+                    generation_max_tokens=lg.NEAR_CAPACITY_OUTPUT_TOKENS, generation_workload=workload,
+                    workload_id='dflash2_prefill_mode16_continuation_v1')
+                with patch.object(bench, 'chat', side_effect=CountedBodyReady) as chat:
+                    with self.assertRaises(CountedBodyReady):
+                        suite.run_long_generation()
+                chat.assert_called_once()
+                wire = chat.call_args.kwargs['payload']
+                body = json.loads(wire)
+                proof = suite.frozen_generation_inputs[('long-generation/' + workload, 0)]
+                normalized, tools, kwargs = openai_to_messages(service.with_shared(body, 'openai'))
+                ids = service.encode_prompt(normalized, tools, kwargs, store=False)
+                digest = hashlib.sha256(wire).hexdigest()
+                self.assertEqual(len(ids), lg.NEAR_CAPACITY_INPUT_TOKENS)
+                self.assertEqual(proof['counted_input_tokens'], len(ids))
+                self.assertEqual(proof['body_sha256'], digest)
+                self.assertLessEqual(proof['count_requests'], 32)
+                self.assertEqual(body['max_tokens'], lg.NEAR_CAPACITY_OUTPUT_TOKENS)
+                self.assertEqual(body['chat_template_kwargs'], {'enable_thinking': True})
+                self.assertLessEqual(len(ids) + body['max_tokens'] + lg.PREFLIGHT_CONTEXT_RESERVE, 262144)
+                print('EXACT_REAL_PACK ' + json.dumps(dict(workload=workload, rendered_input_tokens=len(ids),
+                    count_requests=proof['count_requests'], body_sha256=digest,
+                    native_engine_executed=False, physical_engine_rows_qualified=False)), flush=True)
+
     def test_boundary_bodies_with_real_tokenizer_without_inference(self):
         import threading
         import strata_tokenizer as ST
@@ -930,7 +1150,7 @@ class RealPackExactCounts(unittest.TestCase):
             tokens[index]=text
         tok=ST.Tokenizer(tokens,(folder/'merges.txt').read_text().split('\n'),
                          json.loads((folder/'token_type.json').read_text()))
-        engine=MockEngine(tok,'ok',max_context=131072)
+        engine=MockEngine(tok,'ok',max_context=262144)
         service=Service(engine,tok,ChatTemplate(folder/'chat_template.jinja'))
         service.host_names=host_names_for('127.0.0.1',service.allowed_hosts,service.trusted_origins)
         httpd=Server(('127.0.0.1',0),make_handler(service))
@@ -939,8 +1159,8 @@ class RealPackExactCounts(unittest.TestCase):
         base=f'http://127.0.0.1:{httpd.server_address[1]}'
         try:
             with patch.object(engine,'generate',side_effect=AssertionError('count-only test must never infer')):
-                for index,target in enumerate([73729,73730,81921,81922]):
-                    suite=bench.Suite(base,'',131072,1,True,log=lambda _:None,prefill_only=True,
+                for index,target in enumerate([73729,73730,81921,81922,253919]):
+                    suite=bench.Suite(base,'',262144,1,True,log=lambda _:None,prefill_only=True,
                         prefill_exact_tokens=target,workload_id='real-pack-exact')
                     messages,proof=bench.prefill_scaling.exact_prompt(suite,index,
                         lambda messages,timeout:bench.count_chat_tokens(base,'',messages,timeout))
@@ -955,6 +1175,7 @@ class RealPackExactCounts(unittest.TestCase):
                         body_sha256=hashlib.sha256(json.dumps(body).encode()).hexdigest(),
                         token_ids_sha256=hashlib.sha256(json.dumps(ids,separators=(',',':')).encode()).hexdigest(),
                         native_engine_executed=False,physical_engine_rows_qualified=False)),flush=True)
+                self.check_continuation_body(base, service, openai_to_messages)
         finally:
             httpd.shutdown();httpd.server_close();worker.join(3)
         self.assertFalse(worker.is_alive())

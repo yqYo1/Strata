@@ -70,6 +70,7 @@ enum class PoolAffinity {
     Auto,      ///< Hybrid: prioritize physical P-cores, then SMT, then E-cores (defaults to P-core count)
     PCores,    ///< Restrict workers strictly to Performance cores and their SMT siblings
     All,       ///< The default: one worker per physical core in the OS's order, without hybrid distinction
+    WorkerSmt, ///< Linux homogeneous CPU experiment: add siblings on worker cores and reserve the caller core
 };
 
 struct CpuTopology {

@@ -1,22 +1,22 @@
 {
   "schema": "strata-upstream-status-v3",
-  "queried_utc": "2026-11-30T00:57:46+00:00",
+  "queried_utc": "2026-12-02T00:29:56+00:00",
   "sole_upstream": "Niko1221/Strata",
   "skill": ".claude/skills/strata-upstream-sync/SKILL.md",
   "previous_observation": {
-    "queried_utc": "2026-11-28T01:07:37+00:00",
-    "observed_sha": "4560d03793482ef367294cfbd86a4df8d5679e72",
-    "status_commit": "9d0416dd9b6f2bb055721c8cbc80d3d807629b7b"
+    "queried_utc": "2026-11-30T00:57:46+00:00",
+    "observed_sha": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
+    "status_commit": "ae43b40a3d5ee9fc3cfbe68cc4035558d923e369"
   },
   "observed_sha": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
-  "changed_since_previous_observation": true,
+  "changed_since_previous_observation": false,
   "source_fetched": true,
   "fetch_command": "git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main",
   "remote_check": {
     "command": "git ls-remote --symref origin HEAD refs/heads/main 'refs/tags/v*'",
     "observed_sha": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
     "matches_fetched_origin_main": true,
-    "checked_utc": "2026-11-30T00:57:46+00:00",
+    "checked_utc": "2026-12-02T00:29:56+00:00",
     "tag": "v0.2.23",
     "tag_object": "3cc9d598dcf98b7e7efd3cc706d818c97fceb292",
     "peeled_tag_commit": "4560d03793482ef367294cfbd86a4df8d5679e72",
@@ -145,7 +145,7 @@
   "current_engine_source_commit": "59411e1de2edcf76739205b54ca2cfd7a6681339",
   "current_engine_sha256": "1b56f94c7434cc332ada4092bf6bb69b677bde1df10c049867e7c0884462c5d2",
   "current_engine_changed_by_check": false,
-  "next_check_utc": "2026-12-02T00:57:46+00:00",
+  "next_check_utc": "2026-12-04T00:29:56+00:00",
   "pending": "Continue the cumulative non-inference ledger through 8db8753d5 and reconcile the named shared feature and Arc component scopes. The partial functional import remains scoped to 146df3c4 and incremental host-verified ports. Measure the unmodified upstream at default and hardware-tuned settings before considering inference adoption.",
   "legacy_upstream_clone_root": "Preserved the existing main checkout at 99f3dbd0b. Only remote-tracking refs were advanced.",
   "function_review": {

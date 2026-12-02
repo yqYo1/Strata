@@ -143,6 +143,25 @@ For split-prefill continuation checks, select the separate input case:
   --long-generation-input-case split-v1-96k --workload-id split-continuation-v1
 ```
 
+For the near-capacity continuation with a 262,144-token engine context, use
+the fork's count-only endpoint to freeze an exact 249,857-token request with
+space for reasoning and a visible answer.
+
+```sh
+./bench.sh --url http://127.0.0.1:18096 --long-generation-only --think \
+  --long-generation-input-case near-capacity-v1-249857 \
+  --long-generation-max-tokens 11520 --workload-id near-capacity-v1
+```
+
+Use the same workload ID, sampler and seed in every arm. The bounded count
+preflight sends the final accepted bytes to the streaming endpoint and
+requires the server to report the exact fresh input count. Confirm both
+prefill passes in the native log. The 11,520 cap includes thinking, and
+eligible samples still require at least 1,024 actual completion tokens.
+Add `--standard-warmup` to exercise the same exact request after the four
+regular warmup requests. This choice is recorded with the comparison
+identity. The command above uses only the short chat warmup.
+
 This leaves the standard v4 33K case unchanged. The new case targets approximately
 98,304 input tokens using the same word-list calibration and generation tasks.
 It requires the fork's count-only endpoint. Before each timed request, it counts
@@ -217,14 +236,20 @@ For the length characterization, with a qualified server configured for at least
 
 For a boundary diagnostic, `--prefill-exact-tokens 81922` selects an independent
 prefill-only run with exactly81922 prompt/read tokens. It requires this fork's
-`/v1/chat/completions/count_tokens` extension; `--prefill-tokens` keeps its
-existing minimum-count meaning. Count-only preflight preserves the varied word
+`/v1/chat/completions/count_tokens` extension. Exact long-input requests accept
+32,768 through 261,864 tokens. For example, `--prefill-exact-tokens 253919`
+needs a server context of at least 254,199 to leave 24 output tokens and
+256 extra slots. `--prefill-tokens` keeps its existing minimum-count range.
+Count-only preflight preserves the varied word
 list, nonce and question, limits padding to32 words, and allows at most32 count
 requests/120seconds per body. Every final body is frozen before timed long
 inference; count mismatch, changed body or nonzero reuse fails the sample.
 Preflight does not generate tokens, but warms tokenizer piece caches: report
 TTFT as **post-count-preflight** and retain the count-call total, construction
 time and final body hash. Keep first long GPU use separate from later requests.
+Exact prefill uses one short chat warmup by default. Add
+`--standard-warmup` to run the four ordinary warmups before count-only
+preflight. Record the warmup history when comparing timing or VRAM admission.
 Exact prompt/read counts do not establish physical engine rows, route or
 context admission. Verify those from the engine under exclusive ownership;
 use separate fresh processes when comparing allocation/window boundaries.

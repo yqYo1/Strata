@@ -4,12 +4,23 @@
 #include <cstdio>
 #include <initializer_list>
 #include <limits>
+#include <string>
 #include <vector>
 
 int main() {
     namespace d = strata::program::full_context_diagnostic;
     int cases = 0;
     auto check = [&](bool ok) { ++cases; return ok; };
+    const std::string terminal_request = "CONSUME_FULL 42,43";
+    if (!check(d::server_prompt_ids(terminal_request) == terminal_request.c_str() + sizeof("CONSUME_FULL ") - 1)) return 1;
+    if (!check(!d::server_prompt_ids("GEN 0 42,43") && !d::server_prompt_ids("CONSUME_FULL"))) return 1;
+    if (!check(!d::server_prompt_ids(terminal_request + '\0' + "ignored"))) return 1;
+    if (!check(d::can_borrow_after_prefix(0, 16, true) &&
+               d::can_borrow_after_prefix(262126, 16, true))) return 1;
+    if (!check(!d::can_borrow_after_prefix(262127, 16, true) &&
+               d::can_borrow_after_prefix(262127, 16, false))) return 1;
+    if (!check(!d::can_borrow_after_prefix(-1, 0, false) &&
+               !d::can_borrow_after_prefix(262143, 0, false))) return 1;
     for (const auto context : {int64_t(-1), int64_t(0), int64_t(262143), int64_t(262144),
                                int64_t(262145), std::numeric_limits<int64_t>::max()}) {
         for (const size_t prompt : {size_t(0), size_t(262143), size_t(262144), size_t(262145),

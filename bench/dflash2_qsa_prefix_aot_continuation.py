@@ -6,6 +6,8 @@ import statistics
 import sys
 
 import dflash2_primary_continuation as primary
+import dflash2_prefill_owned_kv_stage_context as two_pass_context
+import dflash2_prefill_two_pass_aot_speed as two_pass_timing
 import dflash2_qsa_prefix_aot_context as context
 import dflash2_seeded_qsa_127k_qualification as ordered
 
@@ -14,6 +16,7 @@ bank, basis, require = primary.bank, primary.basis, primary.require
 clock, retained, qualified = primary.clock, primary.retained, context.qualified
 KEY = 'dflash2_qsa_prefix_aot_continuation_v1'
 ORDERED_KEY = 'dflash2_seeded_qsa_127k_continuation_v2'
+TWO_PASS_KEY = 'dflash2_prefill_two_pass_aot_continuation_v1'
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ORDER = qualified.timing.ORDER
 ARMS = ('control', 'aot')
@@ -37,6 +40,45 @@ ORDERED_PLAN = dict(PLAN,
     prior_attempt='f37169c1c',
     admission='Recover historical build controllers from their pinned Git revisions. Check live measured '
               'build inputs and executable identities and the separately pinned current measurement sources.')
+TWO_PASS_PLAN = dict(PLAN,
+    scope='Run the fixed thinking-enabled 96K code and prose workloads on the repaired JIT image '
+          'and the B570 AOT image measured at 253,919 input tokens. Use the primary 96K mode16 '
+          'route with Attention input copies, DFlash2 and four standard warmups in both arms.',
+    admission='Require the exact full-slot, RAM RESTORE and STOP campaign on the candidate. '
+              'Check both build identities and their shared runtime before decoding.')
+
+
+def two_pass_baseline(arm):
+    correctness = basis.validation.committed(bank.RESULT, (two_pass_context.AOT_KEY,))
+    require(retained.closed(correctness, 'closed')
+            and tuple(correctness['outcomes']) == two_pass_context.ORDER
+            and all(case['passed'] and case['ownership_closed'] and case['native_exit_code'] == 0
+                    and not case['fresh_faults'] for case in correctness['outcomes'].values()),
+            'complete the AOT full-context, RESTORE and STOP campaign before continuation')
+    native, donor, identity = two_pass_context.experiment(aot=True).runtime()
+    speed = basis.validation.committed(bank.RESULT, (two_pass_timing.KEY,))
+    image = speed['arms']['aot']
+    jit = basis.validation.committed(bank.RESULT, (two_pass_context.KEY,))
+    require(image == dict(binary=native['binaries']['strata'], native_source_commit=native['native_source_commit'],
+                          native_build_sha256=identity)
+            and speed['arms']['control'] == dict(binary=jit['binary'], native_source_commit=jit['native_source_commit'],
+                                                 native_build_sha256=jit['build_sha256'])
+            and correctness['binary'] == image['binary'] and correctness['build_sha256'] == identity
+            and correctness['diagnostic'] == native['binaries']['strata_full_context_diagnostic']
+            and correctness['aot_speed_sha256'] == donor['aot_speed_sha256'] == bank.signature(speed)
+            and correctness['jit_context_sha256'] == donor['jit_context_sha256'] == bank.signature(jit),
+            'the context campaign must qualify the measured candidate')
+
+    local = bank.previous.read(two_pass_timing.ROOT / 'record.json')
+    require(two_pass_timing.basis.compact(local) == speed
+            and all(p['kv_arm'] == 'retain' for p in local['plans']),
+            'reuse the measured serving inputs, model assets and KV retention')
+    fields = ('configuration', 'environment_template', 'ordinary_control', 'model_assets', 'dflash2_assets',
+              'validated_dflash2_args', 'python_contract', 'python_selected', 'boot', 'driver',
+              'runtime_manifest', 'native_validation_probe', 'template')
+    result = {key: local[key] for key in fields}
+    return dict(result | speed['arms'][arm], selected_arm='retain',
+                comparison_speed_sha256=bank.signature(speed), two_pass_context_sha256=bank.signature(correctness))
 
 
 def baseline(arm):
@@ -155,16 +197,27 @@ def ordered_baseline(arm):
                 physical_context_sha256=bank.signature(physical), live_restore_sha256=bank.signature(restore))
 
 
-def experiment(arm, *, ordered_exp=False):
+def selection(ordered_exp, two_pass):
+    if two_pass:
+        require(not ordered_exp, 'choose one AOT continuation campaign')
+        return TWO_PASS_KEY, TWO_PASS_PLAN, two_pass_baseline
+    if ordered_exp:
+        return ORDERED_KEY, ORDERED_PLAN, ordered_baseline
+    return KEY, PLAN, baseline
+
+
+def experiment(arm, *, ordered_exp=False, two_pass=False):
     ctx = primary.experiment()
-    campaign, plan = (ORDERED_KEY, ORDERED_PLAN) if ordered_exp else (KEY, PLAN)
+    campaign, plan, baseline_for_arm = selection(ordered_exp, two_pass)
     prefix, version = campaign.rsplit('_', 1)
     ctx.KEY = f'{prefix}_{arm}_{version}'
     ctx.ROOT = bank.B / ctx.KEY.replace('_', '-')
     ctx.THIS = THIS
     ctx.protocol = dict(plan, order=list(ctx.ORDER), pair_order=list(ORDER), arm=arm)
-    ctx.baseline = lambda: ordered_baseline(arm) if ordered_exp else baseline(arm)
+    ctx.baseline = lambda: baseline_for_arm(arm)
     controllers = (THIS, context.THIS, context.restore.THIS, context.physical.THIS, *qualified.CONTROLLERS)
+    if two_pass:
+        controllers += (two_pass_context.THIS, two_pass_timing.THIS, two_pass_timing.build.THIS)
     if ordered_exp:
         controllers += (*ordered.CHECK_INPUTS, ordered.restore.THIS, ordered.capacity.THIS)
         base_environment, check_routes = ctx.environment, ctx.routes
@@ -247,9 +300,9 @@ def decision(rows):
                 candidate_sustained_70=rows['aot']['decision']['sustained_70_all_samples'], adopted=False)
 
 
-def main(action, item=None, *, ordered_exp=False):
-    contexts = {arm: experiment(arm, ordered_exp=ordered_exp) for arm in ARMS}
-    campaign, plan = (ORDERED_KEY, ORDERED_PLAN) if ordered_exp else (KEY, PLAN)
+def main(action, item=None, *, ordered_exp=False, two_pass=False):
+    contexts = {arm: experiment(arm, ordered_exp=ordered_exp, two_pass=two_pass) for arm in ARMS}
+    campaign, plan, _ = selection(ordered_exp, two_pass)
     require(sys.executable == basis.reference.model.PYTHON, 'use the pinned interpreter')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -280,5 +333,5 @@ def main(action, item=None, *, ordered_exp=False):
 
 if __name__ == '__main__':
     arguments = sys.argv[1:]
-    ordered_exp = arguments[:1] == ['ordered-exp']
-    main(*(arguments[1:] if ordered_exp else arguments), ordered_exp=ordered_exp)
+    mode = arguments.pop(0) if arguments and arguments[0] in ('ordered-exp', 'two-pass') else None
+    main(*arguments, ordered_exp=mode == 'ordered-exp', two_pass=mode == 'two-pass')

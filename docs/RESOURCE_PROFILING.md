@@ -1406,6 +1406,44 @@ six-thread 256 MiB checksum-read calibration reached 24.03 GB/s of requested
 payload. Expert and cache reuse, partial reads and the packed kernel's access
 pattern determine actual DRAM traffic.
 
+The 48-layer retained pack has 50,292,326,400 expert bytes. Every blob in
+its manifest is already a multiple of the cache's 256-byte slot alignment,
+so removing slot padding would save zero bytes. If every logical visit in
+this capture reached DRAM, the separate 39.30 GB/s six-core streaming rate
+would allow 561.43 MB per output at 70 tok/s, a 21.93% reduction from
+719.14 MB. At 42.27 GB/s on three cores the corresponding budget is
+603.86 MB, a 16.03% reduction. These are full-visit payload bounds that
+exclude decompression work and other memory users. Measure physical traffic
+or fixed-work elapsed time before crediting a compressed layout with a gain.
+
+Splitting the same packed-weight visits by projection assigns
+1,748,634,496,000 logical bytes to Gate/Up and 1,207,766,476,800 to Down.
+Use the quantization block sizes for the 2,560×640 tensors and check the
+sum against each layer's packed blob size. At 70 tok/s, one full visit
+per job would require 29.77 GB/s for Gate/Up and 20.57 GB/s for Down.
+These are conditional logical byte rates from the same 4,111-output
+capture. They do not estimate actual cache reuse.
+
+With six fully available CPU cores, moving all Down work to the GPU
+would still leave 105.6 CPU ms per emitted token in Gate/Up and hidden
+quantization, or an optimistic CPU ceiling of about 56.8 tok/s on this
+workload. Removing Gate/Up instead would leave 50.8–50.9 CPU ms per token.
+If Down and hidden quantization stay fixed, at least 66.9% of the measured
+Gate/Up CPU time must go to leave CPU room for 70 tok/s. These bounds assume
+the same generated work, no extra CPU cost and perfect core availability.
+
+The 1,812,670 routed CPU entries give a single-boundary activation payload
+of `entries × 640 × bytes_per_value`. At 70 tok/s it is 39.5 MB/s for two
+bytes per value or 79.0 MB/s for four. At the independent 6.29 GB/s bulk
+copy rate, payload-only time would be 0.090 or 0.179 ms per emitted token.
+CPU Gate/Up with GPU Down sends that intermediate to the device and saves
+CPU Down service. GPU Gate/Up with CPU Down sends it to the host and saves
+CPU Gate/Up service. Neither estimate includes the dependent handoff,
+layout conversions, result return, GPU service or selection cost. Before
+any equal-VRAM comparison, measure the actual layer handoff and qualifying
+device format/width coverage. Increasing the CPU budget alone cannot
+remove the GPU dependency chain.
+
 In both worker observations, 1,154,781 jobs (79.64%) handle a single token.
 The three largest Gate/Up bins are single-token IQ3_XXS, IQ2_S and IQ3_S,
 each with IQ4_NL Down. Together their Gate/Up work is 40.31–40.32% of total
@@ -1479,6 +1517,32 @@ full-expert counting and placement comparison priority. Revisit the split
 only with an execution design and measurements that can price the Down
 handoff, synchronization and GPU work. Physical DRAM and PCIe traffic and
 model latency are unmeasured in this replay.
+
+For a CPU-service sensitivity against ranked full residence, let `G` be the
+Gate/Up jobs avoided and `D` the new CPU Down jobs. At positive marginal CPU
+costs `C_GU` and `C_D`, a split only saves CPU service when
+`C_GU / C_D > D / G`, before charging the handoff. These are the thresholds
+for the same held-out prose requests and expert byte budgets.
+
+| Full-expert quota | Gate/Up jobs avoided | Down jobs added | Break-even ratio |
+| --- | ---: | ---: | ---: |
+| Three quarters | 60,656 | 117,525 | 1.938 |
+| Half | 110,676 | 240,566 | 2.174 |
+| One quarter | 164,150 | 463,762 | 2.825 |
+| Gate/Up only | 212,051 | 808,096 | 3.811 |
+
+The separate code capture at `6bbd3e3e1` averages 298.6 μs of Gate/Up and
+143.4 μs of Down CPU service per job, a ratio of 2.082. Applying those means
+as a sensitivity gives a 1.26 CPU-second saving for the three-quarter
+quota and an increase for the other splits. The three-quarter quota also
+requests 0.552 GiB (about 0.094 s at the independent bulk-copy rate) of
+intermediate readback. The CPU sums and the isolated copy do not predict
+elapsed time. Prose-specific marginal cost, dependent transfer latency and
+GPU service could change the result. Gate/Up-only residence removes 33.50%
+of the stock CPU Gate/Up jobs on this replay. Counts alone cannot establish
+the 66.9% CPU time saving needed in the separate code budget. Keep full
+experts as the measured baseline and isolate per-miss work and verifier
+critical-path costs before adding a split-residency trial.
 
 The earlier `f6e3af5fa` replay offers the smaller runtime comparison. After
 256 windows it projects a 3.27% suffix CPU-job reduction with 96 in-layer
@@ -1601,13 +1665,17 @@ bytes, with the original loan extent and all other allocations held fixed.
 | 268,211,200 (first 256 MiB replay slice) | 15,977,472 | −98,338,816 |
 
 The 256 MiB slice would exhaust the measured long-prefill margin under this
-model. Add 128 MiB to the same held-out [capacity replay](../bench/dflash2_decode_extra_capacity_replay.py)
-to measure the saved CPU work within the smaller envelope. Run that replay
-separately from the active GPU comparison. First measure the smaller KV pool
-with unchanged expert placement, including KV misses, sustained TG, TTFT,
-and physical context. Consider extra startup residency only after the pool's
-actual headroom and long-prefill route pass. A larger decode-only allocation
-requires its own lifetime, transfer and memory-admission checks.
+model. The matching 128 MiB [capacity replay](../bench/dflash2_decode_extra_capacity_replay.py)
+adds 70 ranked experts in 133,529,600 bytes. On the held-out half of the
+original prose trace it saves 87,691 of 2,581,636 CPU jobs (3.40%) and
+167,777,766,400 of 5,266,123,776,000 logical weight bytes (3.19%).
+The compact result is `dflash2_decode_extra_capacity_same_budget_replay_v1`.
+The smaller KV and two roughly 94 MiB expert additions have since been
+measured. Both the uniform and ranked additions miss their sustained
+decode gates. Keep the 20,480-cell and 1,256-expert production layout.
+The larger replay cap remains a fixed-route workload estimate. Before
+another capacity trial, require new evidence of graph-backed decode
+headroom and a reason to expect fewer jobs per emitted token.
 
 Recovered all 1,327 build inputs and the relocated recipe at `212cc99cb`,
 including 1,475 compiler inputs, 139 objects and all 11 executable hashes.
@@ -1924,6 +1992,40 @@ this repeated eight-job shape, with actual worker assignments recorded in the
 separate observed runs. Keep reducing routed CPU work and measuring verifier
 service before choosing a larger locality rewrite. Physical DRAM traffic, the
 last worker's completion latency and model speed need separate evidence.
+
+The Ryzen 5 5600X exposes six sibling pairs. The serving pool uses one
+logical CPU on each of five worker cores and reserves the sixth core for
+the caller. The fixed CPU replay compares five workers against seven
+and ten using the same worker cores. The seven-worker case adds siblings
+on the first two worker cores, and the ten-worker case adds all five.
+Keep the caller's expert participation and reserve its sibling from other
+workers. Use the same four captured verifier windows, with IQ3_XXS, IQ3_S
+and IQ2_S Gate/Up and IQ4_NL Down. The first two formats' eight batches
+have the original selection hash. The four added IQ2_S batches bring the
+total to 300 expert jobs, including 266 for one token. This covers the
+three largest measured single-token Gate/Up bins. Keep the decode pair
+settings and verify affinity and exact outputs. Each process times the
+complete mixed-format replay first, then the four batches of each format
+in separate cells. Record five whole-pass, Gate/Up and Down samples per
+cell in three independently ordered process blocks. The mixed-format pass
+still determines whether a worker count advances. The separate cells
+identify a format whose response differs from the aggregate. A repeated
+whole-pass gain warrants a separate serving comparison with the GPU and
+prefill active.
+[Replay controller](../bench/sycl/cpu_roofline/fixed_replay.py).
+
+The repaired near-capacity executable at `1efd0750d` uses the
+`968e71988` pool source and header in its projection. Its measured
+configuration uses five workers and the default physical-core affinity.
+Its decode IQ2/IQ3 pair selectors match the SMT fixture. The current
+fixture selects `PoolAffinity::WorkerSmt` from `74d296414` directly.
+The [closed SMT replay](../bench/results/2026-10-15-pr6-recovery-audit/cpu-fixed-expert-smt-current.json)
+passes the output, placement, work and timer checks. The three whole-pass
+time ratios against five workers are 1.058, 1.026 and 0.853 for seven
+workers, and 1.131, 1.129 and 0.953 for ten. Each mapping is slower in two
+blocks and fails the repeated improvement gate. Keep five workers with
+the computing caller. GPU overlap, physical RAM traffic and model speed
+need separate live measurements.
 
 The [fixed replay](../bench/sycl/cpu_roofline/fixed_replay.py) also compares
 `STRATA_IQ_SINGLE_EXACT=0` and `iq3s` through `--iq3s-single`. The latter
@@ -3732,6 +3834,433 @@ those controls. Both observations pass their 10% overhead gate. Prioritize
 the CPU expert work and the GPU dependency chain over the resident query
 wrappers. The measured intervals still leave physical memory traffic and
 GPU resource saturation unresolved.
+
+The opt-in resident epilogue candidate at `c15d9f05a` combines the SwiGLU
+and Q8_1 packing submissions only in native width-four decode resident
+segments. The current resident-row census puts 70.36% of one captured
+prose workload's width-four layers at zero to three resident rows. The
+candidate keeps scratch size, allocation ownership, group sizes and the
+stock prompt and PCIe selections. It reuses the existing Q8_1 block
+encoding and rounds in the same expression order. Separate compilation
+and fusion can still affect the numerical result.
+
+The source review led to `c9f371f71`, which preserves the existing generic
+quantizer body byte-for-byte and restricts the opt-in decode call to IQ2_S
+Gate/Up, IQ4_NL Down and FF=640, the graph fixture's actual shape. The research
+report's FF=768 proposal remains outside this comparison. The implementation
+and fixture use this fork's own kernel and scratch contract.
+
+The [component controller](https://github.com/yqYo1/Strata/blob/c53555f8c/bench/dflash2_resident_swiglu_q81.py) recovers
+the exact retained primary sources and recipe. It overlays the matching
+header, kernel and fixture preimages and adds only the explicit SYCL test
+target from `d7830d745`. The model dispatcher stays at the original primary
+source. A coherent build regenerates all header-dependent objects and
+preserves the existing validated fallback.
+
+First run 133 eager bitwise cases with parameter validation and tracing.
+They check packed bytes, Down outputs and scratch/output guards across seven
+format pairs, sparse and full 40-row plans, two-to-four rows per expert and
+a zero activation. Replayed graph parity checks 48 distinct layer weight
+addresses with the intended quantized format pair at zero to five and ten
+resident rows. Three independent timing processes compare five pairs of
+completed host-observed graph replays per shape with equal repeat counts.
+Each batch must reach 10 ms and the empty host clock plus idle wait must
+cost at most 1% of the measured batch. For advancement require a lower
+median fused/separate ratio at each positive row count and preservation
+at zero in every process. Actual dispatch and model clocks have separate
+gates.
+
+The component at source `c9f371f71` passes all 133 eager bitwise cases and
+all seven graph parity cases. Three independent timing processes provide all
+105 eligible pairs, and all five fixture processes close normally with
+quiet validation and no fresh Xe fault. These are completed graph replay
+times for the isolated epilogue fixture on Arc B570.
+
+| Resident rows | Fused/separate median-time ratio range across processes |
+| ---: | ---: |
+| 0 | 0.98945–0.99704 |
+| 1 | 0.99166–1.00296 |
+| 2 | 0.99358–1.00374 |
+| 3 | 0.99386–0.99464 |
+| 4 | 0.99521–0.99675 |
+| 5 | 0.99587–0.99598 |
+| 10 | 0.99741–0.99832 |
+
+One process is slower at one and two resident rows. The declared performance
+gate fails and this version closes at the component stage. Keep the exact
+source projection, five process identities and 105 paired samples in the
+Git record. The separate `dflash2_resident_swiglu_q81_component_v1` result
+provides the individual timings and original decision.
+
+After committing the closed result at `0c4643811`, verify the 1,327 Git
+sources, original recipe, 1,476 compiler inputs, 30 linker inputs and final
+executables. The five closed process records and all 105 paired timings
+match the original captures. Retired `build,cache,component,owned,
+ownership.json,source,tmp` under `dflash2-resident-swiglu-q81-native-v1`
+with the measurement lock held. The 1,566 files total 265,727,078 bytes.
+The sorted file inventory SHA-256 is
+`843400a6d59a542f4d82f36cbf5af029e16f74d8e6d5e3276be91afbcd331fd3`.
+The root receipt remains at SHA-256
+`c9d0625094a802a91ed21b158a682f60fad8954ee8c706f33b485452c1e4136b`.
+
+### Resident decode Gate/Up launch grid
+
+For the IQ2_S/IQ4_NL width-four resident shape, the Gate/Up SPMD kernel
+launches one 128-item workgroup for each of 1,280 output rows and each of
+40 group slots. The device count exits unused workgroups after launch.
+The ESIMD Gate/Up shortcut rejects entry capacities above 16. The earlier
+zero-row epilogue control takes about 3.0–3.2 ms for 48 completed graph
+calls even with no routed expert arithmetic. The clock covers the complete
+fixture, including Down, and does not attribute time to individual kernels.
+
+The isolated source at `0cf646c97` adds a resident-decode-only Gate/Up
+entry with grids of 2, 4 and 8 groups. Each workgroup traverses its assigned
+expert groups in strides, preserving the per-expert reduction order and
+the local-memory barrier before reuse. The corresponding Gate/Up launch
+counts are 2,560, 5,120 and 10,240 workgroups. The IQ3_S pack has 15 of its
+48 layers in this exact format pair. Keep the original dispatcher selected
+while checking the component on the recovered primary build.
+
+First check the new entry in 54 eager and 21 graph parity comparisons.
+Compare all live scratch bytes, Down outputs and allocation canaries,
+including empty and sparse plans, mixed group sizes and 39/40 groups.
+The replay cases change the published plan within a single capture.
+For each grid, measure three independent processes against the original
+40-slot launch at 0, 1, 2, 3, 4, 5 and 10 rows. Use the same 48 layer
+addresses, five alternating pairs per shape and an equal repeat count
+within each pair. Require at least 10 ms per batch and at most 1% idle
+timer overhead. To advance a fixed grid, require a lower median for each
+0–5-row shape and preservation at 10 in every process. Preserve each
+grid's outcome. Actual dispatch coverage, larger-shape throughput,
+graph startup cost and model performance need their own checks.
+
+Replay the sealed prose route at `b28a9372b` using the original
+resident mask and expert manifest. In its 985 width-four windows, the
+15 IQ2_S/IQ4_NL layers contribute 14,775 calls. There are 4,429 zero-group
+calls, 5,774 calls with multiple rows for one expert, and only five with
+more than ten distinct resident groups. A further distinction matters
+for the actual dispatch: 533 calls have more than ten resident rows.
+The singleton and empty timing shapes cover 8,964 exact calls. Among
+multi-row calls the most frequent shapes are group sizes `[2,1]`, `[2]`
+and `[2,1,1]` with 856, 776 and 453 calls. If a bounded grid advances,
+time those shapes before using singleton replay measurements to price
+the model path. These counts describe one captured route.
+
+The closed `dflash2_resident_gate_grid_component_v1` comparison uses
+`0cf646c97` on the coherent primary fixture build. All 54 eager and 21
+capture-replay comparisons match exactly. All nine timing processes
+close with 315 eligible pairs and no fresh Xe fault. All three grids
+pass the predeclared gate. Each range below covers the three independent
+process medians for that grid and shape, as bounded/stock wall time.
+
+| Grid | Empty | 1 row | 5 rows | 10 rows |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 0.439–0.440 | 0.655–0.663 | 0.805–0.805 | 0.842–0.857 |
+| 4 | 0.467–0.484 | 0.657–0.672 | 0.833–0.833 | 0.861–0.867 |
+| 8 | 0.527–0.538 | 0.677–0.703 | 0.848–0.848 | 0.896–0.901 |
+
+The trace has 4,429/2,582/1,201/494/190/68/0 calls at the seven measured
+row counts (0/1/2/3/4/5/10), with at most one row per expert.
+For each process, divide the median paired saved batch time by replay count
+and 48 layer calls, then weight by those counts. The sums are 307–309 ms
+for grid 2, 297–303 ms for grid 4 and 265–278 ms for grid 8 over the 985
+captured width-four windows. This is a fixture-work estimate before
+whole-model scheduling, CPU overlap and bank contention. Multi-row calls
+are unpriced. The next comparison should include the common multi-row
+shapes and the observed tail at 12 groups or 27 rows. Keep the production
+dispatch unchanged through that comparison.
+
+At the `52bbe459a` result boundary, the original fixture source is reachable
+from the pushed primary branch through `ed8ccbce8`. The retirement check
+recovers recipe source `d7c750461`, verifies 1,476 compiler inputs, the linked
+files and executables, and reconciles every raw timing and owner receipt with
+the committed comparison. Retired `build`, `cache`, `component`, `owned`,
+`ownership.json`, `source` and `tmp` under `dflash2-resident-gate-grid-native-v1`
+with the measurement lock held. The 1,605 files occupied 288,989,706 bytes
+with sorted inventory
+SHA-256 `9a975a8734ac02a99b7b1bdbb993aeb1a396450dfd2dfd9b47ab9929fd95cd17`.
+Retain the compact root receipt at SHA-256
+`2df9e9a6da5a71268b16b3947eb04d13638e7daba95043ee128a42fba9b61dee`.
+
+The mixed-row fixture at `7882d70a4` adds six frequently observed plans
+and two tail plans from the same immutable route. Each expert receives
+distinct token indices within a group. It preserves the tested kernel
+source, 48 independent layer addresses and the active model dispatcher.
+Require 54 eager and 24 capture-replay exact comparisons, then run three
+independent processes per grid with five alternating pairs per shape and
+the same timing floor and idle-overhead cap. Require a strictly lower
+paired median at each of the six frequent shapes and preservation at the
+12-group and 27-row tails in each process. This component runs before any
+model routing change. Confirm decode separately from the dedicated prefill
+path during a subsequent model comparison.
+
+The first mixed-row comparison closes `dflash2_resident_gate_grid_shapes_component_v1`
+with 54 eager and 24 replay exact matches. The first timing process stops
+on grid 4, shape `[2,1]`, pair 0 with four replays. Completed batches are
+25.802200 ms stock and 19.370440 ms bounded. The seven empty checks have a
+maximum of 0.251914 ms, or 1.3005% of the shorter batch. The 1% limit
+rejects the pair and no timing result is eligible. Both process sessions
+close and the fault checks report no fresh Xe fault. Retain this outcome.
+For a new comparison, raise the completed-batch floor and leave the
+paired plan, workgroup candidates and 1% overhead limit in place.
+
+The first mixed-row source is recoverable from pushed `feature/sycl` at
+`6b826bcf7`. Retirement verified recipe `b3d8e9c04`, 1,476 compiler inputs,
+the linked files and executable, both process receipts and the failed timing
+line. The SHA-256 of the failed process's stdout is
+`360b03614440f462f001864f1bc0f1804f407a90b0192a80c9dbc470e5923514`.
+Retired `build`, `cache`, `component`, `owned`, `ownership.json`, `source`
+and `tmp` under `dflash2-resident-gate-grid-shapes-native-v1`. The 1,541 files
+occupied 250,787,878 bytes with sorted inventory SHA-256
+`253f386fa811d76211f7617cdffa3f8c75c76379d1ef8e83619c718b4fd6f133`.
+Retain `record.json` at SHA-256
+`6bdcfeb2ab00a7320fc71dc912cecda94ee5f718465ae9a463e36e3bcb12f41b`.
+
+The retry at fixture source `0ebf5dce1` takes a 100 ms batch floor in
+its committed command. Calibrate completed batches to 125 ms to allow for
+clock recovery within the same process. Each measured pair still has to
+clear 100 ms and its seven empty checks stay subject to the 1% cap. Repeat
+all 78 parity checks and keep the same eight shapes, five alternating
+pairs and independent process order. Preserve the first ineligible timing
+line on any new clock failure. The production implementation and speed
+selection criteria are identical to the original mixed-row plan.
+
+The longer-batch comparison at `dflash2_resident_gate_grid_shapes_component_v2`
+passes 54 eager and 24 replay exact checks. All nine timing processes
+close normally with 360 eligible pairs, a shortest measured batch of
+136.111014 ms, at most 0.004912% relative idle-clock cost and no fresh Xe
+faults. All three grids meet the predeclared speed criteria. Ranges are
+the paired bounded/stock medians across three independent processes.
+
+| Grid | `[2,1]` | `[2]` | 12-group tail | 27-row tail |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 0.750–0.752 | 0.698–0.702 | 0.903–0.903 | 0.925–0.925 |
+| 4 | 0.750–0.752 | 0.698–0.711 | 0.896–0.897 | 0.915–0.917 |
+| 8 | 0.777–0.778 | 0.725–0.745 | 0.917–0.919 | 0.934–0.934 |
+
+Weighting paired deltas by the 2,803 matching multi-row calls adds about
+94/91/83 ms of isolated savings for grids 2/4/8 to the corresponding
+empty and singleton estimates. Across the 985 captured width-four windows,
+the combined ranges are about 401–403, 387–395 and 347–361 ms. The estimate
+covers 11,767 of 14,775 calls for IQ2_S/IQ4_NL and prices fixture work before
+overlap. Select grid 2 for one model comparison, including measured
+dispatch, capture cost and exposed caller time. Keep the existing prompt,
+single-token and PCIe projection paths. No model speed is inferred from
+these fixture intervals.
+
+The model selector at `4d70f1229` is a separate diff in `Verifier::record_window`.
+Applying and reversing that diff on exact source `968e71988` preserves its
+other verifier code byte for byte. Use one executable with
+`STRATA_SYCL_DFLASH2_RESIDENT_GATE_GRID=0` or `2` set at process launch.
+Compare captured eligible and bounded call counts. Selection is restricted
+to the unsplit four-token DFlash2 decode resident graph with IQ2_S/IQ4_NL,
+2560 input and 640 intermediate dimensions. The selector remains a model
+comparison candidate until native route, teardown and sustained timing
+checks pass.
+
+The model build at `278e1a27b` verifies 1,476 compiler inputs and the
+engine SHA-256 `80b1737097011722a8c05ce11681cf454b690d6a5b3c8590f7878f37a0e0dfa7`.
+The short comparison uses the same 82 thinking-enabled inputs and 32
+outputs in both processes. The output-ID hashes match, and both accept
+23 of 23 drafts. The finalized width-four decode graph reports 15 eligible
+layers with zero bounded calls in the stock arm and 15 in the candidate.
+Prompt widths one and four and decode widths one and two stay on their
+existing paths. Both owners close normally with quiet parameter validation
+and no fresh Xe fault. See `dflash2_resident_gate_grid_admission_v1`.
+
+The closed short checks have no raw-output consumer after reconciliation
+against `25d5e48a0`. Retired `0` and `2` under
+`dflash2-resident-gate-grid-admission-v1`. The 92 files totaled 23,132,596 bytes
+with sorted inventory SHA-256
+`e6aed6c570f2240ea890642b21e2f8a71fa80c99f548df1aacc4f21ffcac1dda`.
+Keep `record.json` at SHA-256
+`2e97cd7f433d1b96c608e7215c1776698e2e32ab4d30c9907c1e04a17627ec8a`.
+
+The clean model diagnostic uses the pinned 96,204-input regular-code body
+from the split-prefill continuation suite and two independent process
+pairs in the order `0,2,2,0`. Require the same executable and the actual
+finalized dispatch in both arms. Record first long-request prefill, client
+TTFT, graph capture times and sustained decode independently. Assess the
+relative decode times with matched input, route, draft and expert work.
+Any repeated gain leaves the broader adoption gates open.
+
+The four-process comparison closes at `f3dc50a9e`. Each process reads
+96,204 fresh tokens and emits 3,195 including thinking, with 2,173 of 2,248
+drafts accepted. Output and reasoning hashes, expert work and the prefill
+route match across both pairs. All four owners close normally with no fresh
+Xe fault. Rates are stock followed by the two-group candidate.
+
+| Process pair | Prefill (tok/s) | Client TTFT (s) | Decode (tok/s) |
+| --- | ---: | ---: | ---: |
+| Stock then candidate | 912.099 / 909.393 | 106.948 / 107.136 | 14.949 / 15.034 |
+| Candidate then stock | 911.959 / 913.567 | 107.079 / 106.647 | 14.861 / 15.013 |
+
+Decode-time ratios are 0.994406 and 0.989929, with a geometric mean of
+0.992165. The diagnostic repeatability gate passes. The prefill and TTFT
+changes have mixed directions. Keep the exact grid executable for the next
+matched serving check with the pinned agent session and a separate sustained
+workload targeting weak draft acceptance. Complete the physical-context and
+live RESTORE checks before the separate prefill preservation check. Review
+this generation at the next failed gate or the adoption decision before
+building the empty-resident variant. The default route remains stock.
+
+The [same-build qualification controller](https://github.com/yqYo1/Strata/blob/4034b06d6/bench/dflash2_resident_gate_grid_qualification.py)
+binds the successful diagnostic to the existing physical-context and live
+RESTORE fixtures. The host transfer and extent checks, 16 Arc DFlash2 tap
+cases and 113 Arc snapshot checks pass at `ea8c5c70b`. The standalone
+16,385-input handoff at `51cc61361` batches 16,384 rows, matches all four
+reference output IDs and closes without a fresh Xe fault. The full test
+at `da4f4c414` consumes all 262,144 tokens with zero output. It batches
+122,880 rows in VRAM and 139,263 in host RAM in mode 2, then commits the
+last slot with checked wait and drain. Native ownership and final model
+hashes pass with no fresh Xe fault.
+
+Live RESTORE closes on the same executable at `99042eadb`. After a switch
+to an unrelated 33-token conversation, the two processes restore 32,769
+or 253,919 cached tokens and read 8,209 fresh tokens. The final extents are
+40,978 and 262,128. Both cases match the pinned snapshot and state
+checks, generate one output token, close normally without a fresh Xe
+fault, and match the final model asset hashes. These are correctness
+checks with validation enabled.
+
+The [same-binary agent comparison](https://github.com/yqYo1/Strata/commit/4034b06d6)
+closes all six independent processes with matched work, normal exits and zero
+fresh Xe faults. Stock and two-group follow-up medians are 12.656 / 12.052,
+12.483 / 12.262 and 12.517 / 12.358 tok/s in the three planned pairs. The
+paired geometric candidate-to-stock ratios are 0.973841 for follow-up decode,
+1.001504 for agent prefill time and 1.001065 for follow-up TTFT. The candidate
+fails the agent preservation gate. Keep the stock route. The nominal 32K
+prompt reads 32,089 tokens in each process and remains a shorter diagnostic.
+The 96K diagnostic improvement, the full physical fill and both live RESTORE
+checks remain valid at their original scopes. The original candidate source
+is preserved in the primary history at `3570b9d5b`.
+
+The retirement audit on pushed `3570b9d5b` recovered 1,327 original native
+files and the exact projected recipe, matched 1,476 compiler inputs and all
+12 targets, and compared the six closed process receipts with `4034b06d6`.
+The resolved comparison has no next binary or raw-output consumer. Keep the
+primary fallback and both compact root records. The inventoried paths below
+were hash-checked again, removed and verified absent. The six closed experiment
+controllers are recoverable from `4034b06d6`.
+
+| Root | Paths | Files | Bytes | Sorted inventory SHA-256 | Retained record SHA-256 |
+| --- | --- | ---: | ---: | --- | --- |
+| `dflash2-resident-gate-grid-model-native-v1` | `build`, `cache`, `owned`, `ownership.json`, `source`, `tmp` | 1525 | 235696789 | `d0efffaa696f21703a6968f43dd7a3d2d34c71fe93d91b25225524923721ee15` | `0687e9f2b67b7b8c4ba8af0f889dfd8a84cf8fedc6220b720a971cf6517cb1a3` |
+| `dflash2-resident-gate-grid-agent-v1` | `0` through `5`, `host` | 436 | 91055786 | `83a7353da6f9a61830b9d53d623119a46b1ebd21bb9403a5ad47b3a0bc1c490a` | `60b1ba48fc2cc370215afc50260c225768e5872a313499dc006f92907e956ab6` |
+
+Reconciled the four native and client receipts with `f3dc50a9e` and checked
+terminal ownership. The next qualification consumes the exact build and the
+committed result. Retired `0`, `1`, `2`, `3` and `host` under
+`dflash2-resident-gate-grid-continuation-v1`. The 292 files totaled 60,387,275
+bytes with sorted inventory SHA-256
+`75043658e42cef03701e0175a3d1fce4b4fb12d0e4825ebdf510b144f7e43552`.
+Retain `record.json` at SHA-256
+`211941f99adf233c0ec854bb9e87aae636cfc5616a92ae6d202a26f691efa008`.
+
+The mixed-row fixture at `5c1311d72` has ended. Its original source is
+reachable from pushed `feature/sycl` at `5b8233b75`. Recover recipe
+`d89c348ad` and verify the 1,476 compiler inputs, linked files, executable
+and all 360 eligible pairs against the original receipts. Retired `build`,
+`cache`, `component`, `owned`, `ownership.json`, `source` and `tmp` under
+`dflash2-resident-gate-grid-shapes-native-v2`. The 1,605 files occupied
+289,211,373 bytes with sorted inventory SHA-256
+`3937f00e229ed0cdf9a5b33fe06782857719af301c185c65559e59d650a5507d`.
+Preserve `record.json` at SHA-256
+`5c07ab4a7021384ec410df570d2cfd7425ea7b00d28b8ad1755b35c5f9b0b68f`.
+
+On retained model source `968e71988`, the CPU expert planner writes the
+resident group and entry counts before calling `Verifier::publish_plan`.
+That callback directly enters `Verifier::launch_work` on the publishing
+host thread for the SYCL overlap route. The no-callback path fills both
+counts with zero before its fallback call. This resolves the availability
+of the count for an independent empty-plan experiment without a new device
+readback. A separate capture could omit the expert projection when both
+counts are zero while preserving the shared expert, device plan copy, and
+existing completion event. Compare total capture/setup cost, graph memory,
+and caller-wall time after CPU overlap before preferring that approach to
+the fixed grid. Keep the normal graph for nonempty plans and verify every
+graph is retired before changing the published storage generation.
+
+Replay the same sealed prose route and unchanged stock resident masks over
+all 6,485 windows. Count each target layer once per window. Empty/all
+resident plans in the earlier and later halves are shown separately.
+
+| Verifier width | Earlier half | Later half |
+| ---: | ---: | ---: |
+| 1 | 38,570 / 74,976 | 30,840 / 46,608 |
+| 2 | 20,849 / 46,800 | 26,103 / 48,576 |
+| 3 | 5,715 / 18,288 | 12,097 / 28,752 |
+| 4 | 3,681 / 15,552 | 8,427 / 31,728 |
+
+Across formats, 146,282 of 311,280 plans are empty in this request. Width
+four alone contributes 12,108 empty plans, including the 4,429 in the
+IQ2_S/IQ4_NL slice. The count supports evaluating a format-independent
+empty branch separately from the fixed-grid kernel. It measures routing
+incidence. Capture cost, CPU overlap and saved model time remain open.
+On this captured request, emitting the observed 11,783 tokens at 70 tok/s
+would take 168.33 seconds versus the observed 1,151.62 seconds. With all
+other work fixed, the first width-four trial's 4,429 empty calls would need
+to save 222.0 ms of elapsed time apiece to close that gap. Even extending
+to all 146,282 empty plans would require 6.72 ms per call. Widths one and
+two account for 116,362 empty plans and would need 8.45 ms each if they
+alone covered the gap. These are required savings for this observed trace;
+the capture time includes its observer and the counts cover a single route.
+Use the isolated width-four trial to decide whether the bypass gives a
+repeatable decode gain. Use the width clocks and graph spans to decide
+which narrow verifier work and waits to attack next. Those graph gaps can
+include the resident and shared graphs plus CPU work. Price the bypass from
+its own matched comparison before attributing a gap to empty resident work.
+
+The retained-source audit resolves the event-wrapper gap for a separate
+empty-plan trial. `Verifier::launch_work` binds `work_done_` to the chosen
+graph's submission event. The compatibility submitter tracks prior work per
+executable, while both graph variants and the following layer use the same
+explicit in-order queue. An unsuccessful launch is checked before the next
+layer. `cudaGraphExecDestroy` waits for the handle's last event, and verifier
+head detach drains its owner queues before clearing graph families. A new
+family would need to participate in both normal and partial-capture cleanup.
+
+The planner publishes the resident group count in `counts[0]`, total GPU
+entries in `counts[1]`, and staged groups in `counts[2]`. Require all three
+zero for the first trial. With a zero GPU-entry count, the mapped combine
+reads only CPU parts and shared output, and the ordinary add exits before
+reading the resident output. Keep the plan copy and shared expert execution.
+Use an empty–nonempty–empty replay sequence on the same allocation to test
+stale-row exclusion and checked retirement before timing. Direct wall-clock
+evidence and graph-memory charges remain required.
+
+Run the first empty-plan comparison on the retained width-four decode
+path, restricted to the 15 IQ2_S/IQ4_NL layers used by the grid trial.
+The control submits the existing resident graph. The candidate captures
+an additional shared-and-plan-copy graph and selects it only for the
+three zero counts. Keep the stock graph for all other plans. Use the same
+host publication, completion event and combine in both arms. Alternate
+empty, nonempty and empty plans on the same storage, including a nonempty
+plan with staged work. Compare checked outputs after completion, test
+partial-capture cleanup, and measure both the completed replay interval
+and the extra capture time and allocation. The primary long route has
+reported zero free MiB at width-four capture, so verify actual allocation
+and replay headroom before any model trial. Charge extra capture against
+the savings across the 4,429 observed empty calls, with overlap measured
+separately. Any trial combining the empty graph with the bounded grid
+depends on the two isolated results.
+
+The candidate's first checks use stock projections on nonempty plans.
+The exact retained-engine source is `1fbd9f250`, with the build and initial
+fixture recipe at `e6976df47` on `perf/sycl-empty-resident`. Selection,
+publication and real-queue retirement are the first gates. Short real-model
+admission compares outputs and verifies completed width-four graph submissions
+and bypass counts with the audit enabled in both arms. The short-admission
+controller is pinned at `aa24f0229`. Start building after the sweep's last
+named executable consumer closes and the extra build slot is available.
+The sustained controller on the same branch compares two clean and two
+audited pairs on the pinned 96,204-token thinking-on code workload. Bound
+the audit's warmup contribution by the completed warmup outputs and the
+15 eligible layers before crediting bypasses to sustained decode. Compare
+audit-on and audit-off for each selector, check matched work, and retain
+prefill, TTFT, graph setup and decode clocks separately. Confirm a repeated
+clean decode gain before broader model qualification.
+[Sustained comparison controller](https://github.com/yqYo1/Strata/commit/c8f8fed7e).
 
 ### Decode worker instrumentation on the a347 build
 
