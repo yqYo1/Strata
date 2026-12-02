@@ -27,8 +27,8 @@ PLAN = dict(primary.PLAN, order=list(ORDER), sampling=SAMPLING,
 TWO_PASS_PLAN = dict(PLAN,
     scope='Screen the fixed seed-1 96K prose workload on the exact repaired JIT reference used in the '
           'near-capacity JIT/AOT pair. Keep thinking and the same four warmups, providers and decode settings.',
-    admission='Use the same exact JIT image, model assets and repaired two-pass context receipts required by '
-              'the paired sustained comparison. The sampled draft class has its own workload evidence.')
+    admission='Use the repaired JIT image, its own full-context, RESTORE and STOP receipts, and the '
+              'settings from the sealed 96K JIT continuation. The sampled draft class has its own evidence.')
 
 
 def command(plan):
@@ -64,14 +64,41 @@ def decision(processes):
                 comparison_qualified=False, adopted=False)
 
 
-def experiment(*, two_pass=False):
-    if two_pass:
-        import dflash2_qsa_prefix_aot_continuation as paired
+def two_pass_baseline(context, widths):
+    reference, runtime = widths.jit_workload_reference()
+    physical = context.experiment()
+    native, _, identity = physical.runtime()
+    cases = basis.validation.committed(bank.RESULT, (context.KEY,))
+    require(primary.retained.closed(cases, 'closed')
+            and cases == physical.compact(bank.previous.read(context.ROOT / 'record.json'))
+            and cases['binary'] == native['binaries']['strata'] == reference['binary']
+            and cases['diagnostic'] == native['binaries']['strata_full_context_diagnostic']
+            and cases['build_sha256'] == identity == reference['native_build_sha256']
+            and cases['native_source_commit'] == native['native_source_commit'] == reference['native_source_commit']
+            and tuple(cases['outcomes']) == context.ORDER
+            and all(case['complete'] and case['passed'] and case['ownership_closed']
+                    and case['native_exit_code'] == 0 and not case['fresh_faults']
+                    for case in cases['outcomes'].values())
+            and all(native[key] == runtime[key] for key in ('driver', 'native_validation_probe')),
+            'require the repaired JIT continuation and its same-build physical context, RESTORE and STOP')
+    return dict(runtime, binary=reference['binary'], native_source_commit=reference['native_source_commit'],
+                native_build_sha256=identity, jit_context_sha256=bank.signature(cases),
+                jit_continuation_commit=widths.build.EVIDENCE)
 
-        ctx = paired.experiment('control', two_pass=True)
+
+def experiment(*, two_pass=False):
+    ctx = primary.experiment()
+    controllers = (THIS,)
+    if two_pass:
+        import dflash2_decode_width_clocks as widths
+        import dflash2_prefill_owned_kv_stage_context as context
+
+        ctx.baseline = lambda: two_pass_baseline(context, widths)
+        controllers += (widths.THIS, widths.build.THIS, widths.clocks.THIS, context.THIS,
+                        context.physical.THIS, context.aligned.THIS, context.admission.THIS,
+                        context.repaired.THIS)
         key, plan = TWO_PASS_KEY, TWO_PASS_PLAN
     else:
-        ctx = primary.experiment()
         key, plan = KEY, PLAN
     base_pins = ctx.pins
     ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = bank.B / key.replace('_', '-'), key, THIS, ORDER
@@ -81,10 +108,11 @@ def experiment(*, two_pass=False):
 
     def pins(revision):
         values = base_pins(revision)
-        file = bank.P / THIS
-        require(file.read_bytes() == basis.validation.git('show', revision + ':' + THIS),
-                'commit the sampled continuation controller before using it')
-        values[THIS] = bank.sha(file)
+        for name in controllers:
+            file = bank.P / name
+            require(file.read_bytes() == basis.validation.git('show', revision + ':' + name),
+                    'commit the sampled continuation input: ' + name)
+            values[name] = bank.sha(file)
         return values
 
     ctx.pins = pins

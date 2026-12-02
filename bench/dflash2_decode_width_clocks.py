@@ -19,7 +19,7 @@ RUNTIME = ('configuration', 'environment_template', 'ordinary_control', 'model_a
 WORKLOADS = clocks.primary.WORKLOADS
 
 
-def baseline():
+def jit_workload_reference():
     reference = bank.previous.historic(build.EVIDENCE, build.CONTINUATION)
     local = bank.previous.read(REFERENCE_ROOT / 'record.json')
     require(all(local[k] == reference[k] for k in RUNTIME if k not in ('environment_template', 'model_assets'))
@@ -28,21 +28,26 @@ def baseline():
             and local['plans'][0] == reference['plans'][0]
             and local['processes'][0] == reference['processes'][0],
             'recover the exact closed 96K JIT workloads and runtime settings')
+    runtime = {k: local[k] for k in RUNTIME}
+    plan = reference['plans'][0]
+    require(bank.signature(clocks.primary.curve.environment(runtime, plan)) == plan['environment_sha256']
+            and clocks.primary.continuation.command(plan) == plan['command'],
+            'the clean launch would change the original workload or settings')
+    return reference, runtime
+
+
+def baseline():
+    reference, runtime = jit_workload_reference()
     native = bank.previous.read(build.ROOT / 'record.json')
     require(build.parent.observer.parent.overlay.reference.closed(native, 'built')
             and native['observer_parent_build_sha256'] == reference['native_build_sha256']
             and all(native[k] == reference[k] for k in ('driver', 'native_validation_probe')),
             'the attribution image must derive from the measured 96K JIT build')
     build.context().check(native)
-    runtime = {k: local[k] for k in RUNTIME}
     args = runtime['validated_dflash2_args']
     manifest = Path(args[args.index('--pack') + 1]) / 'native_experts.txt'
     expected = bank.P / clocks.EXPERT_LAYOUT
     require(manifest.read_bytes() == expected.read_bytes(), 'the model expert layout changed')
-    plan = reference['plans'][0]
-    require(bank.signature(clocks.primary.curve.environment(runtime, plan)) == plan['environment_sha256']
-            and clocks.primary.continuation.command(plan) == plan['command'],
-            'the clean launch would change the original workload or settings')
     requests = {sample['workload']: [sample['request_sha256'], sample['read_tokens']]
                 for sample in reference['processes'][0]['evidence']['samples'] if 'workload' in sample}
     require(tuple(requests) == WORKLOADS, 'require both original thinking-on workloads')

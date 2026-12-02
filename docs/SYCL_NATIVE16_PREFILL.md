@@ -13108,10 +13108,13 @@ At 96,274 prose input tokens, JIT produces 9,679 tokens at 11.74 tok/s and
 AOT produces 8,618 at 11.41 tok/s. The prose pair fails the matched decode
 work gate. Keep both workload rates and continue the precommitted repeat order.
 The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
-`two-pass` to use the same repaired JIT reference and context receipts for
-the seed-1, thinking-on 96K prose case. This is a separate one-process screen
-for the 40 percent draft-acceptance band. Repeated measurements of an
-eligible input are needed before treating it as the weak case of a pair.
+`two-pass` for the seed-1, thinking-on 96K prose case. It verifies the
+repaired JIT's own context, RESTORE and STOP receipts and the runtime from the
+closed 96K JIT process. This screen can run after retirement of the AOT image.
+The single process screens the 40 percent draft-acceptance band. Repeated
+measurements of an eligible input establish the weak case of a pair.
+Keep the sealed JIT continuation record for its runtime template and model
+asset manifest through the sampled screen and width attribution.
 
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
