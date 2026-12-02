@@ -231,11 +231,18 @@ std::vector<uint8_t> quantize(const std::vector<float> &x) {
 }
 void grouped(Format f, int n, int ff, bool scale_edges = false,
              const Format *down_format = nullptr, bool ordinary_copy = false,
-             int window = 3) {
+             int window = 3, int staged_tail_rows = 0) {
+  const bool staged_tail = staged_tail_rows != 0;
+  if (staged_tail)
+    check(ordinary_copy && window == 4 && staged_tail_rows >= 2 &&
+              staged_tail_rows <= window,
+          "invalid staged tail shape");
   const int T = ordinary_copy ? window : 3;
   const int E = ordinary_copy ? T * 10 : 15;
-  const int G = ordinary_copy ? std::min(16, E) : 3;
-  const int active_groups = ordinary_copy ? G : 2;
+  const int G = staged_tail ? E : (ordinary_copy ? std::min(16, E) : 3);
+  const int active_groups = staged_tail ? 1 : (ordinary_copy ? G : 2);
+  // The verifier appends copied expert entries after the resident entries.
+  const int first_entry = staged_tail ? E - staged_tail_rows : 0;
   const int filled = ordinary_copy ? E : 13;
   const Format down = down_format ? *down_format : f;
   const auto L = native_expert_layout(f.type, down.type, n, ff);
@@ -287,19 +294,23 @@ void grouped(Format f, int n, int ff, bool scale_edges = false,
   Buffer<unsigned long long> pointers(G);
   std::vector<unsigned long long> host_pointers(G, 0);
   std::vector<int32_t> host_starts(G + 1, filled);
+  const auto group_weights = [&](int group) {
+    return staged_tail || group % 2 != 0 ? other_weights : b0.data();
+  };
   for (int group = 0; group < active_groups; ++group) {
-    host_pointers[group] = reinterpret_cast<unsigned long long>(
-        group % 2 ? other_weights : b0.data());
-    host_starts[group] = ordinary_copy ? filled * group / active_groups
-                                     : (group == 0 ? 0 : 2);
+    host_pointers[group] =
+        reinterpret_cast<unsigned long long>(group_weights(group));
+    host_starts[group] =
+        ordinary_copy ? first_entry + (filled - first_entry) * group / active_groups
+                      : (group == 0 ? 0 : 2);
   }
   pointers.upload(host_pointers);
   Buffer<int32_t> starts(G + 1), count(1), dst(E), token(E);
   starts.upload(host_starts);
   count.upload({active_groups});
   std::vector<int32_t> destinations(E, -1), tokens(E, -1);
-  for (int e = 0; e < filled; ++e) {
-    destinations[e] = (e * 7) % E;
+  for (int e = first_entry; e < filled; ++e) {
+    destinations[e] = staged_tail && e == E - 1 ? e : (e * 7) % E;
     tokens[e] = e % T;
   }
   dst.upload(destinations);
@@ -317,10 +328,10 @@ void grouped(Format f, int n, int ff, bool scale_edges = false,
   auto *q = &runtime->compute();
   native_quantize_q8_1(input.data(), xq.data(), n, T, q);
   std::vector<float> expected(size_t(E) * n + 1, -777);
-  for (int entry = 0; entry < filled; ++entry) {
+  for (int entry = first_entry; entry < filled; ++entry) {
     const int group = int(std::upper_bound(host_starts.begin(), host_starts.end(), entry)
                           - host_starts.begin()) - 1;
-    auto p = group % 2 ? other_weights : b0.data();
+    auto p = group_weights(group);
     auto x = xq.data() + size_t(tokens[entry]) * native_q8_1_bytes(n);
     native_mmvq(f.type, p, x, gate.data(), n, ff, 1, q);
     native_mmvq(f.type, p + L.up_off, x, up.data(), n, ff, 1, q);
@@ -359,11 +370,13 @@ void grouped(Format f, int n, int ff, bool scale_edges = false,
           "group scratch canary");
   }
   auto invalid = tokens;
-  invalid[1] = -1;
-  invalid[5] = E;
+  const int negative_token_entry = staged_tail ? first_entry : 1;
+  const int out_of_range_token_entry = staged_tail ? E - 1 : 5;
+  invalid[negative_token_entry] = -1;
+  invalid[out_of_range_token_entry] = E;
   token.upload(invalid);
   auto zeroed = expected;
-  for (int entry : {1, 5})
+  for (int entry : {negative_token_entry, out_of_range_token_entry})
     std::fill_n(zeroed.begin() + size_t(destinations[entry]) * n, n, 0.f);
   for (bool old : {false, true}) {
     iq_set_old_kernels(old);
@@ -398,9 +411,14 @@ void grouped(Format f, int n, int ff, bool scale_edges = false,
                       [](uint8_t v) { return v == 0x5c; }) &&
           std::all_of(copied.end() - copy_guard, copied.end(),
                       [](uint8_t v) { return v == 0x5c; }), "ordinary host copy outer guards");
-    std::cout << "arena_grouped gu=" << f.type << " down=" << down.type
-              << " window=" << T << " groups=" << active_groups << " entries=" << filled
-              << " separate_projection=PASS finite=PASS payload=PASS guards=PASS\n";
+    if (staged_tail)
+      std::cout << "arena_staged_tail gu=" << f.type << " down=" << down.type
+                << " window=" << T << " first_entry=" << first_entry
+                << " rows=" << staged_tail_rows << " capacity=" << E;
+    else
+      std::cout << "arena_grouped gu=" << f.type << " down=" << down.type
+                << " window=" << T << " groups=" << active_groups << " entries=" << filled;
+    std::cout << " separate_projection=PASS finite=PASS payload=PASS guards=PASS\n";
   }
   std::cout << "native grouped type " << f.type << " " << n << "x" << ff
             << (scale_edges ? " FP16 scale edges" : "")
@@ -646,6 +664,16 @@ int main(int argc, char **argv) {
             grouped(gu, 2560, 640, false, &down, true, window);
       runtime->wait();
       std::cout << "arena_grouped_fixture cases=16 status=PASS\n";
+      return 0;
+    }
+    if (argc == 2 && std::string(argv[1]) == "--arena-staged-tail") {
+      runtime = sycl_backend::runtime_for();
+      native_mmvq_set_multi_exact(true);
+      for (const auto gu : {formats[11], formats[10]})
+        for (int rows : {2, 3})
+          grouped(gu, 2560, 640, false, &formats[7], true, 4, rows);
+      runtime->wait();
+      std::cout << "arena_staged_tail_fixture cases=4 status=PASS\n";
       return 0;
     }
 #ifdef STRATA_SYCL_GGML_ORACLE
