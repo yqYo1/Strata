@@ -923938,5 +923938,65 @@
         "sha256": "2e88a3d0b1d8d15a976298528d2fe58c350102bb6eb062cc8e9a97d5492c3090"
       }
     }
+  },
+  "dflash2_decode_staged_expert_check_v1": {
+    "build_sha256": "12e9b56fe06705a9a5b2f2f89ccf390cec43748a64828223963e09160e9a6284",
+    "native_source_commit": "708b91984f575737f4339659b74a54a16e03419f",
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "source_commit": "59a23665caa24758fce62efd917436c6424b365c",
+    "controller_sha256": "a31a45259a8d087cc6661a15e3e399da4098d07c89f05bbb56be7d4e8c9a9da8",
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-staged-expert-native-v1/build/sycl_mmvq_test",
+      "sha256": "7531d2857ce4f14a31e977cc90e1d9757e8cb2c17b45bdfbfe0ba59780b9cb43",
+      "bytes": 12881240
+    },
+    "argv": [
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-staged-expert-native-v1/build/sycl_mmvq_test",
+      "--arena-staged-tail"
+    ],
+    "environment_sha256": "d49fbb3ba3863477b69887abd49cef54c02b3cf4dff1e6a835756c4317dba274",
+    "expected_cases": [
+      "arena_staged_tail gu=18 down=20 window=4 first_entry=38 rows=2 capacity=40 separate_projection=PASS finite=PASS payload=PASS guards=PASS",
+      "arena_staged_tail gu=18 down=20 window=4 first_entry=37 rows=3 capacity=40 separate_projection=PASS finite=PASS payload=PASS guards=PASS",
+      "arena_staged_tail gu=21 down=20 window=4 first_entry=38 rows=2 capacity=40 separate_projection=PASS finite=PASS payload=PASS guards=PASS",
+      "arena_staged_tail gu=21 down=20 window=4 first_entry=37 rows=3 capacity=40 separate_projection=PASS finite=PASS payload=PASS guards=PASS"
+    ],
+    "budget": {
+      "wall": 180,
+      "cpu": 360,
+      "rss_cap": 4294967296,
+      "text_cap": 33554432,
+      "file_cap": 67108864,
+      "total_cap": 83886080
+    },
+    "scope": "Check sparse grouped projections, invalid rows and DMA guards with the verifier copy stream API, GPU Q8_1 and synthetic activations.",
+    "stage": "prepared",
+    "passed": false,
+    "complete": false,
+    "ownership_closed": true,
+    "active": false
   }
 }
