@@ -68,15 +68,49 @@ def project(payload):
     return delta
 
 
+def archived_build(module):
+    row = bank.previous.read(module.ROOT / 'record.json')
+    receipt = builder.compact(row)
+    require(parent.legacy.retained.closed(row, 'built')
+            and receipt == validation.committed(bank.RESULT, (module.KEY,)),
+            'require the original committed build receipt: ' + module.KEY)
+    return row, bank.signature(receipt)
+
+
+def recover_dual_source(measured):
+    previous = parent.previous
+    repaired, repaired_sha = archived_build(previous.repaired)
+    aot, aot_sha = archived_build(previous)
+    require(aot['base_binary'] == repaired['binaries']['strata']
+            and aot['base_build_sha256'] == repaired_sha
+            and measured['projection']['measured_aot_build_sha256'] == aot_sha
+            and measured['base_binary'] == repaired['binaries']['strata']
+            and measured['base_build_sha256'] == repaired_sha, 'dual-image build ancestry changed')
+    fields, payload, native, _ = previous.repaired.inputs(repaired['source_commit'])
+    require(bank.stage.hashed(payload) == fields['source_files'] == repaired['source_files']
+            and fields['recipe'] == repaired['recipe'], 'recover the exact repaired source and recipe')
+    original = previous.projected_source(payload)
+    require(bank.stage.hashed(original) == aot['source_files']
+            and previous.observed_build(repaired) == aot['projection']['attribution'],
+            'recover the original AOT source and its build proof')
+    merge = previous.repaired.observer.parent.overlay.merge_delta
+    projected = {path: merge(original[path], path, parent.PATCH + '^', parent.PATCH) for path in parent.OVERLAYS}
+    require(bank.stage.hashed(projected) == parent.OVERLAYS
+            and all(merge(patched, name, parent.PATCH, parent.PATCH + '^') == original[name]
+                    for name, patched in projected.items()), 'recover the four reversible dual-image overlays')
+    recovered = original | projected
+    require(bank.stage.hashed(recovered) == measured['source_files']
+            and bank.stage.hashed(dict(source.blobs(bank.P, measured['source_commit'],
+                                                   measured['controller_sources'])))
+                == measured['controller_sources'], 'dual-image source or original controller proof differs')
+    return recovered, native
+
+
 def inputs(revision):
-    measured = bank.previous.read(parent.ROOT / 'record.json')
-    identity = builder.compact(measured)
-    require(parent.legacy.retained.closed(measured, 'built')
-            and identity == validation.committed(bank.RESULT, (parent.KEY,)),
-            'recover the completed dual-image build receipt')
-    inherited, payload, native, _ = parent.inputs(measured['source_commit'])
-    require(bank.stage.hashed(payload) == measured['source_files']
-            and inherited['recipe'] == measured['recipe'], 'recover the exact dual-image source and recipe')
+    measured, identity = archived_build(parent)
+    binary = measured['binaries']['strata']
+    require(bank.sha(binary['path']) == binary['sha256'], 'the measured dual-image executable changed')
+    payload, native = recover_dual_source(measured)
 
     component = bank.previous.historic(COMPONENT, COMPONENT_KEY)
     require(component == validation.committed(bank.RESULT, (COMPONENT_KEY,))
@@ -87,7 +121,7 @@ def inputs(revision):
         require((bank.P / name).read_bytes() == validation.git('show', OVERLAY + ':' + name),
                 'the committed verifier overlay changed: ' + name)
 
-    controls = source.pin(bank.P, (THIS, *inherited['controller_sources'], 'bench/sycl', 'tools/sycl',
+    controls = source.pin(bank.P, (THIS, *measured['controller_sources'], 'bench/sycl', 'tools/sycl',
                                    *bank.basis.POLICIES))['source_sha256']
     require(bank.stage.hashed(dict(source.blobs(bank.P, revision, controls))) == controls,
             'commit the exact build inputs')
@@ -101,7 +135,7 @@ def inputs(revision):
     fields = {key: measured[key] for key in ('driver', 'foundation', 'external_inputs', 'build_tools')}
     fields.update(native_source_commit=OVERLAY, source_commit=revision, controller_sources=controls,
                   source_files=measured['source_files'] | hashes, base_binary=measured['binaries']['strata'],
-                  base_build_sha256=bank.signature(identity), component_evidence_sha256=bank.signature(component),
+                  base_build_sha256=identity, component_evidence_sha256=bank.signature(component),
                   recipe=dict(configure=configure, targets=[*recipe['targets'], FIXTURE],
                               environment={k: v.replace(old, str(ROOT)) for k, v in recipe['environment'].items()}),
                   projection=dict(measured['projection'], gdn_kernel_commit=KERNEL, gdn_overlays=hashes,

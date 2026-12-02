@@ -17086,7 +17086,11 @@ releasing their norm operands. The output-head lease drains both and retains
 their session operands. The candidate is pending a coherent native rebuild.
 
 The [build controller](../bench/dflash2_decode_gdn_model_build.py) recovers
-the 1,328 measured dual-image sources and compiler recipe. It projects the
+the 1,328 measured dual-image sources from the original repaired JIT and
+AOT source projections. It verifies the compiler recipe against the
+committed dual-image build result and checks the retained executable hash.
+Source recovery uses the sealed receipts of the older builds.
+It projects the
 verifier, clock reader interface and fixture changes, plus the two
 state-update entrypoint definitions from the measured component. It verifies the unchanged
 normalized compile database and requires fresh compiler dependencies for
