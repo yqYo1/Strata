@@ -13083,6 +13083,18 @@ of newly eligible predecessors before estimating its model benefit.
 Keep 8,403 rows eligible for that targeted follow-up and use the measured
 one-slot schedule for the existing model comparison.
 
+The two-slot fixture has completed its current comparisons. Its retirement
+audit recovers source `7488b97c6` and build recipe `6ca313484`, matches all
+701 compiler and 38 linker inputs, and verifies closure of both build
+commands and all 36 runs. The selected paths under
+`prefill-rolling-moe-two-slots-v1` are `bench`, `cache`, `clean`,
+`execution.json`, `owned`, `prefill_rolling_moe`, `rolling_moe.o`,
+`rolling_moe.o.d`, `tmp` and `traced`. The inventory has 453 entries and
+71,287,092 regular bytes, with SHA-256
+`de4da783ab7c2a81ca275dcc678ae0158e36dd658eefb1b7cd652ddb8793eb5b`.
+The ten paths are removed. The remaining build receipt `record.json` has SHA-256
+`5c6ec97ce5e5c66e7646591ff4e7983080ba33ceeb3c95ce47d8e1be045516e0`.
+
 The parked case fills all 262,144 slots and its RAM snapshot verifies.
 Following a separate short request, it restores 253,918 tokens, reads
 three new tokens and generates one. The final short request also generates
@@ -13129,6 +13141,25 @@ of the 1,000 tok/s time budget at this length. Two of the three first
 requests are slower. Keep the schedule opt-in pending sustained DFlash2,
 agent and device-lifetime checks. The separate two-slot clean comparison
 determines whether changing slot reuse advances beyond the one-slot schedule.
+
+The next build measures DFlash2 verifier width on the repaired JIT
+reference. Keep that image and the ordinary direct-I/O fallback, and
+rebuild the optional upload image from Git when its sustained and lifetime
+checks are scheduled. The retirement audit recovers source `51b1840e2`
+and controller `bcddc41bd`, verifies all 1,328 source inputs, 1,476 compiler
+inputs, 139 fresh objects, 30 link inputs and 11 executables. The device
+fixture and all six timed owners closed. The context receipts and their
+four case directories remain for a separate inventory check.
+
+| State root | Selected paths | Entries | Regular bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-prefill-rolling-upload-native-v1` | `build`, `cache`, `device`, `owned`, `ownership.json`, `source`, `tmp` | 2,104 | 223,980,124 | `aa7f0aa874da7a3f1950bb3b421c504256f1c381fd5fea06142962a6ec6e1fdd` |
+| `dflash2-prefill-rolling-upload-speed-v1` | `0`–`5`, `host` | 845 | 90,389,827 | `c38051d250798c12d0237602378c783b31c4c6e4d2835717cebcffaf44be512e` |
+
+The selected paths have been removed. Only `record.json` remains in each
+root. In the order above their verified SHA-256 values are
+`f09a281457419c93229d15e87077f2e22ad185e850ebc3d8e114667bd18fcb07`
+and `59690b644ef67b600931fcc6429ecc74d93f33878cae789fb4e5af5b2ca8c169`.
 
 The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
@@ -16665,7 +16696,9 @@ to the verifier and its clock header for the graph bracket and to the generator
 for the independent request-wide observer. All other native inputs and the
 compiler recipe must match the measured JIT build. Wait for the serialized
 GPU comparison and retained-build review before creating this generation.
-Keep the build through both attribution brackets and retire it when they close.
+Keep the ordinary direct-I/O fallback and measured repaired JIT reference
+intact. The width observer is the temporary third generation for both
+attribution brackets. Retire it when they close.
 Require matching work and positions, all 196 start/end readings and both
 local wall and sustained decode overhead within a factor of 1.10 before
 using the graph intervals for attribution. Keep a failed comparison as a
@@ -16685,6 +16718,98 @@ much of the 70 tok/s gap remains if all width-one and width-two verification
 time is removed while holding draft yield and other work fixed. This is a
 bound on the value of a narrow-width optimization. The four-window graph
 bracket separately locates work and waits inside a selected width.
+
+The [closed request-wide comparison](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+records the three independent processes under `dflash2_decode_width_clocks_v1`.
+All owners closed normally, with unchanged model assets and no fresh Xe fault.
+The code workload generated 3,195 tokens and accepted 2,173 of 2,248 drafts
+in every process, with the same output, reasoning and expert work. The two
+clean rates were 16.10 and 16.13 tok/s. The observed run took 0.27% and 0.46%
+longer than the two controls and passed the attribution gate.
+
+| Code verifier width | Windows | Mean verification ms | Share of verification time |
+| ---: | ---: | ---: | ---: |
+| 1 | 170 | 96.15 | 8.7% |
+| 2 | 105 | 140.52 | 7.9% |
+| 3 | 104 | 184.40 | 10.2% |
+| 4 | 645 | 213.12 | 73.2% |
+
+The observed code request takes 194.30 ms per window at a 44.57 ms budget
+for 70 tok/s. Eliminating the entire width-one and width-two verification
+interval would leave about 119.36 ms per window to remove. The caller spends
+80.05 ms waiting for GPU layer completion and 85.10 ms in the CPU expert
+pool. Perfect overlap of these intervals would give 27.31 tok/s at the
+observed yield, with other costs fixed. The source waits for each router
+payload before passing its activations and expert IDs to the CPU pool.
+Measure the preceding GPU segment and host publication separately before
+selecting a scheduling or kernel change for width four.
+
+Use the existing width observer image to sample width-four windows 9–12
+of native request 5. Run the original 96K code input and its four warmups
+in both processes with the original model, prefill route, input checksum,
+generation cap and thinking. The code-only runner limits measurement work
+to that verified request. Compare wall-only first and device clocks second.
+Require matching output and expert work, matching window positions, all 49
+completed device segments in each sampled window and the existing 10%
+local and whole-decode timing gates. Use the result to locate GPU work,
+host waits and visible graph gaps within these windows.
+
+The [closed width-four graph comparison](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+records both matched processes under `dflash2_decode_width_4_graphs_v1`.
+Both produce 3,195 tokens with the same output, expert work and draft
+acceptance. Across the four matching positions, local time ratios range
+from 0.967 to 1.091. The whole-decode ratio is 1.00451. All 196 device
+start/end intervals qualify. Both owners close normally with unchanged
+model assets and no fresh Xe faults.
+
+| Width-four timing across the four sampled windows | Mean ms per window |
+| --- | ---: |
+| Sum of 49 GPU graph envelopes | 95.20 |
+| Elapsed time between those envelopes | 99.13 |
+| Combined span | 194.33 |
+| GDN post to QSA pre envelopes, included in the GPU sum | 51.00 |
+
+The GDN-to-QSA measurements include the previous layer's post work. The
+inter-graph intervals include CPU experts and may include resident GPU work.
+Use these intervals to choose what to shorten. Physical device bandwidth
+and arithmetic utilization remain unmeasured. In the separate request-wide
+code run, the top-level caller spends 79.53 ms of thread CPU time in the
+80.01 ms layer completion interval, averaged over its 1,024 windows.
+
+Revalidate the cooperative KV resolver on this JIT image as a decode-only
+candidate. It addresses KV resolution inside QSA pre and previously gave a
+5.889% paired code decode gain with matched work. The earlier prefill and
+TTFT preservation gate failed and remains recorded. The resolver source,
+header, eligibility predicate and invocation match those of the earlier
+model run byte for byte. Start with both short admission arms and require
+the same prompt path, scalar fallback and actual cooperative calls at
+widths two and four. Use the fixed copy-group cap of zero and retain the
+per-layer expert layout. Follow with a committed long comparison before
+adoption. Width-one and width-two graph attribution remains available for
+the separate prose workload.
+
+Both closed campaigns have no remaining raw-output consumer. Later graph
+controllers read the compact width comparison from Git and both model routes
+retain their checked clocks and cases in the compact results. The original
+timing receipts and the shared width observer image remain available.
+
+| State root | Paths selected for retirement | Entries | Regular bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-decode-width-clocks-v1` | `0`, `1`, `2`, `host` | 425 | 45,412,875 | `3a3be40305c825b14165b157d85e02db23d1fb99151518aefe1657fce089d8a8` |
+| `dflash2-decode-width-4-graphs-v1` | `0`, `1`, `host` | 285 | 30,181,561 | `c086e187d437c989cc1e051597df4440283a186097c7ae22d9f716ce9d660d2c` |
+
+The listed paths were removed under the measurement lock. Only `record.json`
+remains in each root, with verified SHA-256 values, in the order above,
+`24eb169a0e434cc75edf99aa7442a399989d49675857c56c9749378168b0291b`
+and `573716cc88ca989078bb6f23839117755a6a676f6f7ff4ced8eade4bdccebfac`.
+
+The observed and final-control prose requests each produce 8,618 tokens
+and accept 3,442 of 4,864 drafts. The first control produces 8,472 tokens
+and accepts 3,173 of 4,611. The observed prose run places 64.2% of its
+verification time in widths one and two. Retain that breakdown as a
+single-run observation because the three-arm work gate fails. Two bounded
+Orca source researchers overlap part of the final prose run after the code
+sample, with a CPU quota of 5% of one logical processor each.
 
 The largest publication-through-completion median saving in the
 `dflash2_decode_combine_stock_v1` component result is 0.036 ms per
