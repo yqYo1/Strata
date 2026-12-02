@@ -13125,6 +13125,13 @@ The second AOT process also closes normally. It repeats the code output and
 draft counts at 969.4 PP and 16.02 TG. With the same prose body and image it
 produces 8,315 tokens at 11.17 tok/s. Keep this within-image workload spread
 alongside the cross-image difference before evaluating the second JIT pair.
+The second JIT process closes with 942.1 PP and 102.305 s TTFT for code.
+The paired AOT saves 2.885 s TTFT with equal prefill, output, draft and expert
+work. Code TG is 16.011 versus 16.016 tok/s. The prose pair has equal
+prefill work and different generation work. The JIT's 8,618-token prose
+result matches the first AOT's output, reasoning, draft and expert work.
+Keep that cross-pair match as diagnostic evidence and preserve the frozen
+three-pair order for the decision.
 The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
 `two-pass` for the seed-1, thinking-on 96K prose case. It verifies the
 repaired JIT's own context, RESTORE and STOP receipts and the runtime from the
