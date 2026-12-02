@@ -2633,6 +2633,17 @@ are unsuitable as an additive budget. Keep resident reuse and reduced
 weight traffic ahead of blanket miss streaming. Actual DRAM traffic
 depends on the measured access pattern and cache reuse.
 
+MatMoE shares an activation lookup table across routed experts and both
+Gate/Up projections. Its CPU timings use recalibrated bit-plane weights
+on a Raspberry Pi 5. On Zen 3, the existing CPU path already quantizes
+each verifier row once for all experts. A same-byte IQ3_S experiment
+could share an exact subset table at that preparation point. Charge
+construction once per row and codebook/sign translation on every use.
+Expanded four-bit IQ3_S storage costs 21.8% more weight payload and
+belongs outside this comparison. Advance a table only after matched
+fixed-work replay on the current packed layout.
+[MatMoE system implementation](https://arxiv.org/html/2611.01704v1#S4.SS5) · [IQ3_S layout evidence](SYCL_NATIVE16_PREFILL.md#decode-and-resource-evidence)
+
 The width-four clock capture on the same 96K code task records 645
 width-four windows out of 1,024, with 3,195 outputs and 1,133,707 CPU
 expert jobs. The native pack lists 2,329,600 bytes per layer-17 expert
