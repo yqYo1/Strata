@@ -17174,6 +17174,15 @@ clean speed campaign. The result is under
 `dflash2_decode_gdn_model_clocks_v1` in the
 [compact result](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json).
 
+Retire `dflash2-decode-gdn-model-clocks-v1/{0,1,2,3,host}` after the
+closed result at `8d99597c1`. The clean speed plan uses the native build
+and short admission, and the Luna task uses its own pinned source and
+summary. The five paths hold 292 files and 60,398,879 bytes. The inventory
+hash over sorted relative paths, sizes and SHA-256 values is
+`80add2ef9fce40d23563fb1cc516ffdf2890babee472ee696c74d0307da0c049`.
+The retained `record.json` has SHA-256
+`908c35e27ba85cee5e68e389b785cc826d9ac6d7c5717e26843d2b5a0e11f394`.
+
 An extra FP32 GDN matrix snapshot across 36 layers requires 108 MiB
 at 48 value heads and 128 by 128 elements per head. Four snapshots
 require 432 MiB. The 96K wall control at `2b9eddfaf` reports 158.8 MiB
