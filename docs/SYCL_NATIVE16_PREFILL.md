@@ -16893,6 +16893,17 @@ wall-time wins out of five with a paired median gain in each process before
 opening a separate native graph comparison. The direct fixture cannot
 establish a model-level gain.
 
+The component comparison closes after the traced smoke and all three
+independent timing processes. Across 36 layers, fused and column median
+wall times in ms are 1.337/2.547, 1.331/2.531 and 1.330/2.582. The paired
+candidate/reference wall ratios are 1.903, 1.902 and 1.943, with zero wins
+in 15 pairs. The queue ratios agree within 0.001. Output, state, guards
+and smoke rejection checks pass. All owners close normally with no fresh
+Xe fault. Keep the fused verifier. The column candidate fails the speed
+gate and does not advance to a model graph trial. The exact samples and
+decision are recorded under `dflash2_decode_gdn_window4_v1` in the compact
+result.
+
 The separate GDN commit candidate targets the accepted-prefix write in
 `Verifier::capture_commit`. The reference computes a normalized output
 into `y_dummy_` and nothing reads it. The [state-only kernel](../src/kernels/sycl/fused_gdn.cpp)
