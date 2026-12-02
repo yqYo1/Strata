@@ -4197,6 +4197,19 @@ four alone contributes 12,108 empty plans, including the 4,429 in the
 IQ2_S/IQ4_NL slice. The count supports evaluating a format-independent
 empty branch separately from the fixed-grid kernel. It measures routing
 incidence. Capture cost, CPU overlap and saved model time remain open.
+On this captured request, emitting the observed 11,783 tokens at 70 tok/s
+would take 168.33 seconds versus the observed 1,151.62 seconds. With all
+other work fixed, the first width-four trial's 4,429 empty calls would need
+to save 222.0 ms of elapsed time apiece to close that gap. Even extending
+to all 146,282 empty plans would require 6.72 ms per call. Widths one and
+two account for 116,362 empty plans and would need 8.45 ms each if they
+alone covered the gap. These are required savings for this observed trace;
+the capture time includes its observer and the counts cover a single route.
+Use the isolated width-four trial to decide whether the bypass gives a
+repeatable decode gain. Use the width clocks and graph spans to decide
+which narrow verifier work and waits to attack next. Those graph gaps can
+include the resident and shared graphs plus CPU work. Price the bypass from
+its own matched comparison before attributing a gap to empty resident work.
 
 The retained-source audit resolves the event-wrapper gap for a separate
 empty-plan trial. `Verifier::launch_work` binds `work_done_` to the chosen
