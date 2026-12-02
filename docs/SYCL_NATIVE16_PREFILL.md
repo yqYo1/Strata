@@ -13002,6 +13002,19 @@ uploads. Applying the fixture savings to those counts would save 0.137–0.142
 seconds at this shape. That estimate assumes the same exposed savings per
 copy. The diagnostic run does not establish clean prompt speed.
 
+The same two fresh passes report zero permanent bank hits. The 96 packed
+layer receipts use one 85,196,800-byte backing allocation per pass, with
+32–56 logical slots at 1,510,400–2,662,400 bytes per slot. Two slots fit
+within that existing allocation. Establish whether a wider upload schedule
+can reuse those slots without overwriting a live reader, and compare actual
+copy counts and exposed waits before changing the bank size.
+
+The parked case fills all 262,144 slots and its RAM snapshot verifies.
+Following a separate short request, it restores 253,918 tokens, reads
+three new tokens and generates one. The final short request also generates
+16 tokens. The two long passes use 1,032 and 950 rolling copies. The native
+owner closes normally with quiet validation and no fresh Xe fault.
+
 The source review confirms the ordering of both packed readers, the copy
 and the next packed reader. The device fixture still needs coverage with
 two packed readers and an accepted submission that fails to return its event.
