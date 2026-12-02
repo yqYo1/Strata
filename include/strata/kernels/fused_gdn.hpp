@@ -32,4 +32,11 @@ void fused_gdn_step_norm(float* state, const float* q, const float* k, const flo
                          const float* beta, const float* z, const float* gamma, float eps, float* y, int h_k, int h_v,
                          void* stream);
 
+#ifdef STRATA_ENABLE_SYCL
+/// Four speculative rows on the 16-key/48-value-head verifier. The recurrent
+/// state stays read-only, and y is the intermediate and final FP32 result.
+void gdn_decode_window4_columns(const float* state, const float* h, const float* gate, const float* beta,
+                                const float* z, const float* gamma, float eps, float* y, void* stream);
+#endif
+
 }  // namespace strata::kernels

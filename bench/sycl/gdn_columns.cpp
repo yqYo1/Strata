@@ -1,6 +1,7 @@
 // Main-authored exact-math GDN scheduling fixture; repository LICENSE.
 #include "strata/kernels/f16_bits.hpp"
 #include "strata/kernels/fused_gdn.hpp"
+#include "strata/kernels/verify_kernels.hpp"
 #include "strata/prefill/kernels.hpp"
 #include "strata/sycl/runtime.hpp"
 #include <algorithm>
@@ -318,12 +319,106 @@ void barriers3_benchmark(int process) {
               << ",\"host_submit_ms\":" << s.submit_ms << ",\"status\":\"PASS\"}\n";
   }
 }
+
+void decode_window4_benchmark(int process, bool smoke) {
+  constexpr int tokens = 4, layers = 36, rounds = 5, repeats = 128;
+  Case c(tokens);
+  auto &queue = rt->compute();
+  auto &reference = *c.trials[0], &candidate = *c.trials[1];
+  const auto verify = [&](bool columns, float *state, float *output) {
+    if (columns)
+      strata::kernels::gdn_decode_window4_columns(state, c.H.data(), c.G.data(), c.B.data(),
+          c.Z.data(), c.N.data(), 1e-6f, output, &queue);
+    else
+      strata::kernels::gdn_step_norm_multi(state, c.H.data(), C, c.G.data(), c.B.data(), c.Z.data(),
+          c.N.data(), 1e-6f, output, 16, HV, tokens, nullptr, &queue);
+  };
+  verify(false, reference.state.data(), reference.y.data());
+  verify(true, candidate.state.data(), candidate.y.data());
+  rt->wait();
+  reference.state.immutable(c.initial);
+  candidate.state.immutable(c.initial);
+  equal(reference.y, candidate.y);
+  const auto output = reference.y.get();
+  need(std::all_of(output.begin() + Pad, output.end() - Pad, [](float x) {
+    return std::isfinite(x) && x != sentinel<float>();
+  }), "missing or nonfinite decoder result");
+
+  if (smoke) {
+    int rejected = 0;
+    std::array<float, 128> host_gamma{};
+    for (int mode = 0; mode < 3; ++mode) {
+      try {
+        strata::kernels::gdn_decode_window4_columns(candidate.state.data(), c.H.data(),
+            c.G.data(), c.B.data(), c.Z.data(), mode == 0 ? host_gamma.data() : c.N.data(),
+            mode == 1 ? NAN : 1e-6f, mode == 2 ? candidate.state.data() : candidate.y.data(), &queue);
+      } catch (const std::invalid_argument &) {
+        ++rejected;
+      }
+    }
+    need(rejected == 3, "invalid decoder pointer, epsilon or alias accepted");
+    candidate.state.immutable(c.initial);
+    equal(reference.y, candidate.y);
+    c.immutable();
+    std::cout << "{\"kind\":\"decode_window4_smoke\",\"rejected\":3,\"state_read_only\":true,"
+                 "\"bitwise_output\":true,\"guards\":true,\"status\":\"PASS\"}\n";
+    return;
+  }
+
+  // Rotate the state across the 36 GDN layers. All inputs and the two FP32
+  // output buffers are resident before the timing samples begin.
+  Buffer<float> states(size_t(layers) * ST);
+  std::vector<float> original_state(size_t(layers) * ST);
+  for (int layer = 0; layer < layers; ++layer)
+    std::copy(c.initial.begin(), c.initial.end(), original_state.begin() + size_t(layer) * ST);
+  states.set(original_state);
+  using namespace sycl::info::event_profiling;
+  const auto resolution = queue.get_device().get_info<sycl::info::device::profiling_timer_resolution>();
+  need(resolution > 0, "unknown device timer resolution");
+  for (int i = 0; i < 4; ++i) {
+    const auto first = queue.ext_oneapi_submit_barrier();
+    const auto last = queue.ext_oneapi_submit_barrier();
+    rt->wait(last);
+    const auto a = first.get_profiling_info<command_end>();
+    const auto b = last.get_profiling_info<command_start>();
+    need(a > 0 && b >= a, "invalid empty decode marker clock");
+    std::cout << "{\"kind\":\"timer_control\",\"process\":" << process << ",\"resolution_ns\":" << resolution
+              << ",\"empty_marker_gap_ns\":" << b - a << "}\n";
+  }
+  for (int round = -1; round < rounds; ++round) {
+    for (int slot = 0; slot < 2; ++slot) {
+      const bool columns = (process + round + 1 + slot) % 2 != 0;
+      auto *destination = (columns ? candidate : reference).y.data();
+      const auto wall_start = Clock::now();
+      const auto begin = queue.ext_oneapi_submit_barrier();
+      for (int rep = 0; rep < repeats; ++rep)
+        for (int layer = 0; layer < layers; ++layer)
+          verify(columns, states.data() + size_t(layer) * ST, destination);
+      const auto end = queue.ext_oneapi_submit_barrier();
+      rt->wait(end);
+      const double wall_ms = std::chrono::duration<double, std::milli>(Clock::now() - wall_start).count();
+      const auto a = begin.get_profiling_info<command_end>(), b = end.get_profiling_info<command_start>();
+      need(a > 0 && b >= a && b - a >= 100000000 && b - a >= 100 * resolution,
+           "invalid or short decoder batch interval");
+      std::cout << "{\"kind\":\"decode_window4_sample\",\"process\":" << process << ",\"round\":" << round
+                << ",\"schedule\":\"" << (columns ? "columns4" : "fused")
+                << "\",\"verifier_layers\":" << layers << ",\"repetitions\":" << repeats
+                << ",\"queue_interval_ms\":" << double(b - a) / 1e6 << ",\"wall_ms\":" << wall_ms << "}\n";
+    }
+  }
+  equal(reference.y, candidate.y);
+  states.immutable(original_state);
+  c.immutable();
+  std::cout << "{\"kind\":\"decode_window4_validation\",\"state_read_only\":true,\"bitwise_output\":true,"
+               "\"guards\":true,\"status\":\"PASS\"}\n";
+}
 } // namespace
 int main(int argc, char **argv) {
   try {
     std::cout << std::setprecision(12);
     need(argc >= 2, "use --smoke|--validate|--bench PROCESS|--context PARTITIONS|"
-                    "--barriers3-smoke|--barriers3-validate|--barriers3-context|--barriers3-bench PROCESS");
+                    "--barriers3-smoke|--barriers3-validate|--barriers3-context|--barriers3-bench PROCESS|"
+                    "--decode-window4-smoke|--decode-window4-bench PROCESS");
     admission("before-runtime");
     rt = sb::runtime_for();
     admission("runtime-ready");
@@ -337,6 +432,12 @@ int main(int argc, char **argv) {
     else if (mode == "--barriers3-bench" && argc == 3) {
       const int process = std::stoi(argv[2]); need(process >= 0 && process < 3, "process ordinal");
       barriers3_benchmark(process);
+    }
+    else if (mode == "--decode-window4-smoke" && argc == 2)
+      decode_window4_benchmark(0, true);
+    else if (mode == "--decode-window4-bench" && argc == 3) {
+      const int process = std::stoi(argv[2]); need(process >= 0 && process < 3, "process ordinal");
+      decode_window4_benchmark(process, false);
     }
     else if (mode == "--validate" && argc == 2)
       for (int tokens : {1, 33, 65, 129, 8191, 8192}) correctness(tokens, false);

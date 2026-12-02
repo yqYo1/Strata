@@ -16788,6 +16788,29 @@ and arithmetic utilization remain unmeasured. In the separate request-wide
 code run, the top-level caller spends 79.53 ms of thread CPU time in the
 80.01 ms layer completion interval, averaged over its 1,024 windows.
 
+The measured width-four image selects the reference QSA block scorer and
+the 512-work-item fused GDN verifier. Its prefill GDN column setting does
+not select a decode kernel. The envelope above includes both operations,
+so their separate costs remain open.
+
+The [decode GDN fixture](../bench/sycl/gdn_columns.cpp) isolates a read-only
+width-four recurrence using the fork's own column schedule. The candidate
+uses 192 work-groups of 128 lanes, reduces work-group barriers per row and
+adds a separate FP32 gated RMS dispatch on the same ordered queue. The
+prefill instantiations retain their existing state updates. Production
+decode continues to call the fused reference.
+
+Run the bounded `--decode-window4-smoke` before timing. It checks all four
+FP32 outputs bitwise, both input states and buffer guards, and rejection of
+an unregistered input, invalid epsilon and overlapping output. Then use
+three independent processes, each with a warm pair and five alternating
+pairs of 128 sweeps across 36 state slices. Measure a queue interval and
+the dispatch-through-completion wall time for each arm. Each queue interval
+must be at least 100 ms and cover at least 100 device timer ticks. Require a
+reproducible wall-time improvement before opening a separate native graph
+comparison. No compile, device correctness or timing evidence exists for
+this leaf yet. The direct fixture cannot establish a model-level gain.
+
 Revalidate the cooperative KV resolver on this JIT image as a decode-only
 candidate. It addresses KV resolution inside QSA pre and previously gave a
 5.889% paired code decode gain with matched work. The earlier prefill and
