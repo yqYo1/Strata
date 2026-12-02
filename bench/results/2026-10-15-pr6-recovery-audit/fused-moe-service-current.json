@@ -916765,9 +916765,9 @@
       "dflash2_prefill_dual_aot_aot_smoke_v1": "757164b86f3b832c044ed9273448ac67e075e831d306d96b300874b1b6370155",
       "dflash2_prefill_dual_aot_aot_suffix_v1": "ef66ba413a8e350c1aa636439201ffd318f6047c7031d98952df8c6ec9e32100"
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "8caa73c4317438057257b431e2ec00e908fa0955",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -917050,6 +917050,16 @@
       "scope": "Use one executable for all processes. Change only STRATA_SYCL_PREFILL_QSA_AOT before launch. Require committed exact-state, retained-page and launched-module checks for both images. Confirm the prefill image and ordered-exp route during each completed model pass. Charge setup and warmups to launch-to-first-output.",
       "decision": "Require two of three wins and geometric mean below one for first PP time, client TTFT and launch-to-output. For warmed PP time and TTFT require geometric mean <=1.0025 and every ratio <=1.005. These are advancement gates. Report sustained decode and adoption separately."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 838,
       "sha256": "bb93ac14c04400398b4762e767540421ad2b07d49099686c4427e45dab0d69d6"
