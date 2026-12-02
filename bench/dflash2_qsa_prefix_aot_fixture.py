@@ -118,7 +118,7 @@ def modules(root, pid, begin, end, errors, expected, *, identity=str):
                 sha256=bank.sha(trace), bytes=trace.stat().st_size)
 
 
-def execute(*, prefixes=SMOKE_PREFIXES):
+def execute(*, prefixes=SMOKE_PREFIXES, module_format='native'):
     row = bank.previous.read(ROOT / 'record.json')
     previous = probe.validation.committed(probe.pti.RESULT, (KEY,))
     require(previous == probe.compact(row) and row['stage'] == 'prepared' and not row['outcomes']
@@ -171,8 +171,8 @@ def execute(*, prefixes=SMOKE_PREFIXES):
         outcome.update(coverage=coverage(out.read_text()), validation=checked,
                        capture_raw_ns=[begin, end])
         outcome['trace'] = modules(root, item['pid'], begin, end, errors, row['expected_prefix_kernels'])
-        require(all(v == ['native'] for v in outcome['trace']['formats'].values()),
-                'the measured prefix kernel did not use a native module')
+        require(all(v == [module_format] for v in outcome['trace']['formats'].values()),
+                'the measured prefix kernel did not use a ' + module_format + ' module')
         outcome['host_probe_accepted'] = True
     except Exception as error:
         outcome['error'] = repr(error)

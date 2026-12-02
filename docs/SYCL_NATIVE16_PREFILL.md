@@ -14537,6 +14537,16 @@ failed decode-preservation result. Separate namespace scopes supply distinct
 source identities, with actual module selection still subject to the
 fixture. [SYCL 2020, section 5.2](https://registry.khronos.org/SYCL/specs/sycl-2020/html/sycl-2020.html)
 
+The [build recipe](../bench/dflash2_prefill_dual_aot_build.py) recovers the
+measured two-pass AOT source and applies only the four reversible prefill
+deltas. Keep the original compiler recipes and compile both prefix units
+and the unchanged numerical fixture. The
+[fixture controller](../bench/dflash2_prefill_dual_aot_fixture.py) covers
+full prefix and retained pages on each image in independent processes.
+It joins successful UR launches to their measured Level Zero module
+formats, including the separate JIT state checks. An available or created
+kernel alone does not satisfy the route check.
+
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.
 The current primary build reaches the mode 10 fallback with 8,192-row
