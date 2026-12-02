@@ -14635,7 +14635,7 @@ on this executable. The RESTORE case verifies a 262,144-slot RAM snapshot
 and reproduces the reference after reusing 253,918 tokens and reading three
 more. Keep the original failed result and all three passing proofs.
 
-In the next STOP plan, send STOP after the first 8,192-row publication.
+The revised STOP plan sends STOP after the first 8,192-row publication.
 This mode completes the final-layer MoE window before delivering those
 callbacks, so the client can deliver STOP while the remaining publications
 are emitted. Require all 131,072 rows, a single pass start, checked cache
@@ -14646,8 +14646,26 @@ and binds the three completed cases to their original committed receipt.
 The revised JIT case passes with exactly one 131,072-row pass, zero
 cancelled outputs and a fresh 82-token retry that reproduces all 16
 outputs and the reference state. Cache refill, all 15 model asset hashes,
-normal owner closure and the Xe check pass. The combined JIT evidence is
-eligible for the sustained comparison once the AOT run passes all four cases.
+normal owner closure and the Xe check pass. The
+[AOT qualification](https://github.com/yqYo1/Strata/commit/a36e3c6a6) passes
+all four cases on the same build and matches the JIT state and KV work.
+Both images consume the 262,144th slot and verify a full parked snapshot.
+The AOT STOP stops after one 131,072-row pass and reproduces the short
+retry. Model asset verification, normal owner closure and the Xe check
+pass. This admits the exact binary to the sustained comparison.
+
+Retire the closed context case directories listed below. The sustained
+comparison reads committed compact results. It needs the measured
+executables and no case-local capture or compiler cache. The three
+external records and the original failed STOP remain verifiable. The
+inventory hashes sorted relative names, types, regular file sizes and
+content hashes or symlink targets.
+
+| State root | Case directories | Files | Bytes | Inventory SHA-256 | Retained record SHA-256 |
+| --- | --- | ---: | ---: | --- | --- |
+| `dflash2-prefill-dual-aot-context-control-v1` | `ordinary`, `fresh`, `parked`, `stop` | 222 | 50123525 | `7eec44e1883f161a052ca903b9e85c988c39da8637f4a632e88d1d0108c81bb2` | `cd551387ebf3426f7f11f96ff8542ca37bec8bcff199922e255bc488a8a90392` |
+| `dflash2-prefill-dual-aot-context-control-v2` | `stop` | 58 | 12679452 | `aaf900fdb2e64c3033de3429d5c05f8492467ffe9ae936b4169256e0cdf4de30` | `da0f6ae9f8e6aa76bf869f6e5e124160439bffc01ab4def3d56ec1f26a7b2cd1` |
+| `dflash2-prefill-dual-aot-context-aot-v2` | `ordinary`, `fresh`, `parked`, `stop` | 222 | 50120756 | `741b514ce15406492ef7c124eebb33ebe357d6dffb975ea7e7faca501ff5251c` | `4650f3b908d5d6d5a3c9822f26589ed3c46d2338d97b6ce854d456adee173945` |
 
 The [continuation controller](../bench/dflash2_prefill_dual_aot_continuation.py)
 uses the same binary and original thinking-enabled 96K code and prose
