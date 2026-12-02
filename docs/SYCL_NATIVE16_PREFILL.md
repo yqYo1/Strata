@@ -12938,6 +12938,198 @@ selects the repaired JIT for this work. Keep the ordinary primary build as
 fallback. The AOT generation has been retired after exact source and recipe
 recovery.
 
+The split replay passes all three traced arms and all nine clean processes.
+Each 512-upload clean batch matches the stock oracle bitwise, guard and final
+packed slot checks, and actual fused and fallback counts. With queue setup
+and retirement charged, early release takes 0.970279 times the stock duration
+and 0.922476 times final-piece issue across the counterbalanced blocks.
+Early release saves 65.9–68.6 µs per upload versus stock and 179.8–187.1 µs
+versus final-piece issue. Use the stock comparison to budget the model gain.
+Applying that stock saving to all 10,751 optimistic extra predecessors gives
+0.709–0.737 s. Even adding the earlier 0.402–0.461 s scenario gives
+1.111–1.198 s against the 1.2365 s gap. The actual eligible predecessor
+distribution and exposed model savings remain to be measured.
+
+The split replay recovery check matches the pinned recipe, 701 compiler
+inputs, 38 linker inputs, fixture hash and all 14 closed command receipts.
+The measured comparison is reachable on `feature/sycl` at `192a62bb8`.
+The verified retirement inventory under
+`prefill-rolling-moe-split-release-v1` covers `bench`, `cache`, `clean`,
+`execution.json`, `owned`, `prefill_rolling_moe`, `rolling_moe.o`,
+`rolling_moe.o.d`, `tmp` and `traced`. It records 34,592,092 regular bytes
+in 168 entries with SHA-256
+`9a4aa7163f39396bd52b2ae051bc0baf5c9afc4103588a9488974774056be756`.
+The listed paths have been removed and the remaining build receipt matches
+its original hash.
+
+Advance to a bounded production candidate with a stock control and ordered
+publication. The request owner and its checked drain are constructed in
+`src/prefill/layer_major.inc` on the measured JIT revision. The staged source
+is either the owned slab or a borrowed immutable layer span. Carry any
+pending copy through that drain before resetting slots, releasing borrowed
+storage or restoring decode placement. Exercise STOP between submission and
+the next reader, and an injected post-submission failure, before measuring
+clean 253,919-token pairs. Keep queue lifetime, dispatch and performance
+evidence separate.
+
+The candidate at `51b1840e2` enables `STRATA_SYCL_PREFILL_ROLLING_UPLOAD=1`
+for a two-piece expert on the relocated private partial-bank path. Only
+the rolling slot is reused. The copy waits after both packed readers,
+and the next packed reader waits for the copy. The outer lease also drains
+copies whose submission returned ambiguously. The [build controller](../bench/dflash2_prefill_rolling_upload_build.py)
+projects those changes onto the exact retained JIT source and prepares a
+full rebuild. Its small Arc fixture covers readable contents and guarded
+padding for normal, early-return and post-submit exception cases. Qualify
+the executed model route, full context and STOP separately. The source
+recipe is pinned before any build or device run.
+
+The full SYCL build closes with all 11 targets. The Arc fixture passes
+ordered reader, cancel before reader and accepted-copy exception with
+quiet validation and no fresh Xe fault. The independent UR trace includes
+three wrapped copy-only queue creations. The [model context controller](../bench/dflash2_prefill_rolling_upload_context.py)
+uses the same recorded executable and checks the four repaired-JIT
+boundary cases against their original work and state. Require an actual
+early copy on each long case and the restored decode layout on the
+short handoff. The three device cases exercise the narrow failure
+interval, and the server STOP case closes the first physical pass.
+
+The short server cases close at `599d793f3`. The fresh case at `df9bba49f`
+processes 131,072 and 131,071 rows plus the final physical slot. It emits
+zero tokens at capacity and 16 tokens on the next separate 82-token request.
+The native owner closes with quiet validation and no fresh Xe fault. There
+are 1,032 and 1,041 early copies out of 23,678 and 23,363 total expert
+uploads. Applying the fixture savings to those counts would save 0.137–0.142
+seconds at this shape. That estimate assumes the same exposed savings per
+copy. The diagnostic run does not establish clean prompt speed.
+
+The same two fresh passes report zero permanent bank hits. The 96 packed
+layer receipts use one 85,196,800-byte backing allocation per pass, with
+32–56 logical slots at 1,510,400–2,662,400 bytes per slot. Two slots fit
+within that existing allocation. Replay of the five long passes in fresh,
+parked and STOP checks the exact sequence of a bank rebind, one mode-16
+route entry and one checked retirement for each of 240 layer invocations.
+Each route processes expert IDs in ascending contiguous runs and stages an
+expert only when its ID changes. The five passes submit 117,709 uploads
+with zero permanent hits. This covers the observed relocated route. For a
+wider upload schedule, hold the backing size, math and copy bytes fixed
+while comparing exposed waits. Test coalescing separately from slot reuse.
+
+The five passes leave 5,171 unused expert IDs across 240 layer routes.
+There can be at most 5,411 contiguous occupied spans, since each absent ID
+can separate at most one additional span. With tight source strides and
+16-slot batches, the existing group rule would issue at most 12,429 copy
+commands for the 117,709 blobs. The first 253,919-token demand sample has
+35,255 uploads across 96 layer routes and a looser cap of 15,321 commands.
+The earlier 128-slot coalescing comparison cut command count by 77% and did
+not pass its paired time gate. For the two-slot comparison, check equal
+bytes and measure copy-to-reader waits. Capture the ordered 512 expert counts
+for a representative layer if needed, since the retained predecessor bins
+lose order. Keep one rolling slot as the control and retain the same backing
+across both arms.
+
+The first matched warmed pair at `2a6592f15` advances 1,127 copies. At the
+largest recorded 2,662,400-byte blob and the measured bulk H2D rate of
+6.292 GB/s, those copies represent up to 0.477 seconds of modeled serial
+service. The demand sample needs 1.294 seconds to reach 1,000 tok/s. This
+estimate assumes bulk throughput for each blob. Queue and reader waits need
+separate measurements while expanding the eligible upload count.
+
+The [slot fixture](../bench/dflash2_prefill_rolling_slots.py) uses one
+two-slot allocation for demand, one-slot lookahead and two-slot lookahead.
+It uses the original layer-2 weights and matching 211, 6,640 and 8,403-row
+workloads. The alternating arm issues the next upload before the current
+packed readers, after the earlier readers of its destination. Trace both
+destinations and check output, copy bytes, final slot contents and guards.
+The host replay checks all three trace policies, rejects a wrong destination
+or changed work, and verifies eligibility separately against both controls.
+In the trace arms, two compute-queue markers bracket each successor's copy
+or readiness wait. Keep the back-to-back marker interval and the copy-only
+queue's service time separately. The brackets include marker and dependency
+costs, and the two queue totals can overlap. Use marker-free whole-window
+timing with queue setup and retirement for the speed decision.
+
+All nine traced processes pass with matched math, 15,769,600 requested bytes
+and no fresh Xe fault. Each clock covers seven successor windows. The
+readiness intervals below are milliseconds on the compute queue.
+
+| Expert rows | Demand | One slot | Two slots |
+| ---: | ---: | ---: | ---: |
+| 211 | 2.774 | 0.892 | 0.992 |
+| 6,640 | 2.166 | 0.050 | 0.050 |
+| 8,403 | 2.188 | 0.048 | 0.049 |
+
+The copy-only queue records 2.192–2.212 ms of service across the same seven
+successors in both lookahead arms. The large-shape readiness brackets differ
+by less than one microsecond between the two lookahead schedules. These
+instrumented observations were collected between the second and third
+matched model pairs. Use the clean fixture timings for selection.
+
+The 27 marker-free processes pass bitwise, byte-count, guarded-storage
+and ownership checks with no fresh Xe faults. Each batch submits 512
+uploads. These are geometric mean time ratios including queue setup and
+retirement. A ratio below one favors two slots.
+
+| Expert rows | Two slots / demand | Two slots / one slot | Passes every pair against both |
+| ---: | ---: | ---: | :---: |
+| 211 | 1.156657 | 0.942573 | No |
+| 6,640 | 0.954465 | 0.999334 | No |
+| 8,403 | 0.962976 | 0.998408 | Yes |
+
+For 8,403 rows the incremental saving is 0.09–6.11 µs per upload
+against one slot. Even applying the largest observed saving to all 1,127
+copies in a warmed model request gives 6.9 ms. This projection assumes
+the same eligible windows and copy count. A wider schedule needs a census
+of newly eligible predecessors before estimating its model benefit.
+Keep 8,403 rows eligible for that targeted follow-up and use the measured
+one-slot schedule for the existing model comparison.
+
+The parked case fills all 262,144 slots and its RAM snapshot verifies.
+Following a separate short request, it restores 253,918 tokens, reads
+three new tokens and generates one. The final short request also generates
+16 tokens. The two long passes use 1,032 and 950 rolling copies. The native
+owner closes normally with quiet validation and no fresh Xe fault.
+
+STOP cancels the 253,919-token request after 131,072 rows, with 998 early
+copies and zero output tokens. The next 82-token request starts from zero
+and generates 16 tokens. All four server checks pass on the pinned build.
+The final asset recheck passes and every owner closes without a new Xe fault.
+
+The source review confirms the ordering of both packed readers, the copy
+and the next packed reader. The device fixture still needs coverage with
+two packed readers and an accepted submission that fails to return its event.
+The request guard retains owners on a drain failure. Keep recovery and timing
+gates separate before selecting the route as a default.
+
+The [speed controller](../bench/dflash2_prefill_rolling_upload_speed.py)
+uses the recorded binary in both arms with only the upload selector varied.
+It fixes four ordinary warmups and the two existing 253,919-token bodies in
+each of six processes. Check the rolling receipts on both passes and match
+the other work to the repaired JIT. Record separate first and subsequent
+PP and client TTFT. Advance after three paired warmed prefill gains and
+record each crossing of 1,000 tok/s independently. Replay on the original
+two JIT log windows checks parsing, missing or unexpected receipts and
+impossible copy counts. The comparison requires all four server cases first.
+
+The [completed model comparison](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+records all six processes under `dflash2_prefill_rolling_upload_speed_v1`.
+Each request reads 253,919 tokens with zero prefix reuse and produces 24
+tokens. All owners close normally, all 15 model asset hashes match and no
+new Xe faults are recorded. The rolling arm advances 1,119 copies on the
+first request and 1,127 on the warmed request in every process.
+
+| Pair | First prefill seconds saved | Warm prefill seconds saved | Warm TTFT seconds saved |
+| ---: | ---: | ---: | ---: |
+| 1 | 0.0803 | 0.1965 | 0.203 |
+| 2 | −0.1794 | 0.0974 | 0.085 |
+| 3 | −1.6672 | 0.1254 | 0.132 |
+
+The warm time ratio is 0.999452 across the three pairs and the repeated
+gain gate passes. The best sample is 995.7 tok/s, or 1.0975 seconds short
+of the 1,000 tok/s time budget at this length. Two of the three first
+requests are slower. Keep the schedule opt-in pending sustained DFlash2,
+agent and device-lifetime checks. The separate two-slot clean comparison
+determines whether changing slot reuse advances beyond the one-slot schedule.
+
 The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
 inputs and all 11 final executables. The models' supervised sessions are

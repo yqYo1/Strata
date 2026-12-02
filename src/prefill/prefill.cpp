@@ -46,6 +46,9 @@
 #include "strata/prefill/moe_window_routes.hpp"
 #include "strata/prefill/moe_accum_plan.hpp"
 #include "strata/prefill/expert_bank_upload.hpp"
+#if defined(STRATA_SYCL_PREFILL_NATIVE_COPY)
+#include "strata/prefill/expert_rolling_upload.hpp"
+#endif
 #include "strata/prefill/moe_upload_census.hpp"
 #include "strata/core/pinned.hpp"
 #include "strata/prefill/qsa_native16.hpp"
@@ -689,6 +692,8 @@ struct MoeWindowContext {
     sycl_backend::Allocation prefix_upload_host_storage;
 #if defined(STRATA_SYCL_PREFILL_NATIVE_COPY)
     std::unique_ptr<sycl_backend::native_copy::NativeCopyList> prefix_native_copy;
+    std::unique_ptr<detail::PrefillRollingUpload> rolling_upload;
+    uint64_t rolling_uploads = 0;
 #endif
     PrefillPrefixCopy prefix_copy = PrefillPrefixCopy::sycl;
     detail::PrefillHostStageOrder prefix_stage_order = detail::PrefillHostStageOrder::all_before_copy;

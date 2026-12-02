@@ -1,6 +1,9 @@
 // Authored for Strata; repository LICENSE applies. Exercises the production
 // upload helper and ExpertCache, not model arithmetic or session rollback.
 #include "strata/prefill/expert_bank_upload.hpp"
+#if defined(STRATA_SYCL_PREFILL_NATIVE_COPY)
+#include "strata/prefill/expert_rolling_upload.hpp"
+#endif
 #include "strata/prefill/draft_uploads.hpp"
 #include "strata/sycl/checked_cleanup.hpp"
 #include "strata/sycl/command_profile.hpp"
@@ -283,6 +286,69 @@ void run_private_enqueue_failure() {
     std::cout<<"expert_bank_private_enqueue_failure attempts=1 published=0 pending_rejected=PASS checked_drain=PASS\n";
 }
 
+#if defined(STRATA_SYCL_PREFILL_NATIVE_COPY)
+enum class RollingExit { read, cancel, exception };
+
+void prefill_rolling_upload_case(RollingExit exit) {
+    constexpr size_t stride = 512, payload = 256;
+    auto runtime = sb::runtime_for();
+    auto& queue = runtime->compute();
+    std::vector<uint8_t> slab(512 * stride, 0xa5);
+    std::fill_n(slab.data(), payload, 0x19);
+    std::fill_n(slab.data() + stride, payload, 0x63);
+    std::fill_n(slab.data() + 2 * stride, payload, 0xb7);
+    std::array<uint8_t, payload> old_reader{}, new_reader{};
+    std::array<uint8_t, 2 * stride> retained{};
+    strata::core::ExpertCache cache;
+    std::string error;
+    if (!cache.open_uninitialized(2, 1, 512, stride, error)) throw std::runtime_error(error);
+    pd::PrivateExpertBank bank(cache, stride);
+    pd::ExpertBankSlots slots(2);
+    pd::PrefillRollingUpload rolling(queue);
+    unsigned drains = 0;
+    const auto submit = [&] {
+        pd::DraftUploadGuard lease([&] {
+            std::exception_ptr compute_error;
+            try { runtime->wait(); } catch (...) { compute_error = std::current_exception(); }
+            rolling.wait();
+            if (compute_error) std::rethrow_exception(compute_error);
+            ++drains;
+            return true;
+        }, [] { sb::cleanup_fail_stop("prefill rolling upload retirement"); });
+        lease.arm();
+        queue.memset(cache.device_slot(0), 0xa5, retained.size());
+        const auto permanent = pd::stage_private_expert_bank(slots, bank, slab.data(),
+            slab.size(), payload, 0, &queue, stride);
+        const auto previous = pd::stage_private_expert_bank(slots, bank, slab.data(),
+            slab.size(), payload, 1, &queue, stride);
+        need(permanent.permanent && permanent.slot == 0 && !previous.permanent && previous.slot == 1,
+            "wrong prefill rolling slot geometry");
+        queue.memcpy(old_reader.data(), bank.device_slot(previous.slot), payload);
+        rolling.enqueue(slots, bank, slab.data(), slab.size(), payload, 2, &queue, stride, previous.slot);
+        need(rolling.pending(), "no accepted prefill rolling copy");
+        if (exit == RollingExit::cancel) return;
+        if (exit == RollingExit::exception) throw Stop{};
+        const auto next = rolling.consume(2);
+        need(next.expert == 2 && next.slot == 1 && next.upload && !next.permanent && !rolling.pending(),
+            "wrong prefill rolling first reader");
+        queue.memcpy(new_reader.data(), bank.device_slot(next.slot), payload);
+    };
+    bool unwound = false;
+    try { submit(); } catch (const Stop&) { unwound = true; }
+    need(drains == 1 && unwound == (exit == RollingExit::exception) &&
+            rolling.pending() == (exit != RollingExit::read),
+        "prefill rolling exit did not retire accepted work");
+    runtime->wait(queue.memcpy(retained.data(), cache.device_slot(0), retained.size()));
+    slots.reset();
+    need(cache.slot_of(0, 2) < 0 &&
+            std::equal(slab.begin() + stride, slab.begin() + stride + payload, old_reader.begin()) &&
+            std::equal(slab.begin(), slab.begin() + stride, retained.begin()) &&
+            std::equal(slab.begin() + 2 * stride, slab.begin() + 3 * stride, retained.begin() + stride) &&
+            (exit != RollingExit::read ||
+                std::equal(slab.begin() + 2 * stride, slab.begin() + 2 * stride + payload, new_reader.begin())),
+        "prefill rolling copy changed prior reader, final bytes or guards");
+}
+#endif
 
 
 void staging_admissions() {
@@ -749,6 +815,13 @@ int main(int argc, char** argv) try {
         return 0;
     }
 #if defined(STRATA_SYCL_PREFILL_NATIVE_COPY)
+    if (argc == 2 && std::string(argv[1]) == "--rolling-upload-smoke") {
+        for (auto exit : {RollingExit::read, RollingExit::cancel, RollingExit::exception})
+            prefill_rolling_upload_case(exit);
+        std::cout << "prefill_rolling_upload_fixture PASS prior_reader=checked next_reader=checked "
+                     "cancel_and_post_submit_exception=checked private_guards=checked\n";
+        return 0;
+    }
     if (argc==2 && std::string(argv[1])=="--fullfit-host-stage-order-smoke") {
         for (auto stage_order : {pd::PrefillHostStageOrder::all_before_copy, pd::PrefillHostStageOrder::span_before_copy}) {
             const auto mode = FullfitCopyMode::native1_deferred;

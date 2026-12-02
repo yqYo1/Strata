@@ -489,6 +489,18 @@ bool Prefill::run_moe_accum_window(int64_t layer, int64_t first_row, int64_t row
     };
     // The prefill owns both scratch ranges through the checked window drain.
     if (check_scratch_once && !jobs.empty()) check_scratch();
+#if defined(STRATA_SYCL_PREFILL_NATIVE_COPY)
+    static const bool rolling_upload_requested = [] {
+        const char* value = std::getenv("STRATA_SYCL_PREFILL_ROLLING_UPLOAD");
+        if (!value || std::strcmp(value, "0") == 0) return false;
+        if (std::strcmp(value, "1") == 0) return true;
+        throw std::invalid_argument("STRATA_SYCL_PREFILL_ROLLING_UPLOAD must be 0 or 1");
+    }();
+    const bool rolling_upload_enabled = rolling_upload_requested && owner.relocated_job_buffers &&
+        owner.private_expert_bank && owner.expert_slots && !owner.expert_slots->full_fit() &&
+        !owner.expert_upload_staging && !owner.command_trace && !batch_upload &&
+        !use_prefix_upload && !eager_upload.experts;
+#endif
 #if defined(STRATA_SYCL_PREFILL_ROLLING_CENSUS)
     static const bool rolling_census_requested = [] {
         const char* value = std::getenv("STRATA_SYCL_PREFILL_MOE_ROLLING_CENSUS");
@@ -528,7 +540,12 @@ bool Prefill::run_moe_accum_window(int64_t layer, int64_t first_row, int64_t row
                     layout.blob_bytes(layer), 1, format.gu_type);
                 if (owner.private_expert_bank && owner.private_expert_bank->owner() != m.cache)
                     throw std::invalid_argument("prefill private expert bank: wrong backing cache");
-                const auto ticket = owner.private_expert_bank ?
+                const auto ticket =
+#if defined(STRATA_SYCL_PREFILL_NATIVE_COPY)
+                    owner.rolling_upload && owner.rolling_upload->pending() ?
+                    owner.rolling_upload->consume(job.expert) :
+#endif
+                    owner.private_expert_bank ?
                     detail::stage_private_expert_bank(*owner.expert_slots, *owner.private_expert_bank,
                         owner.expert_slab, owner.expert_slab_bytes, layout.blob_bytes(layer),
                         job.expert, m.cs, owner.expert_source_stride, owner.expert_upload_staging.get()) :
@@ -568,6 +585,21 @@ bool Prefill::run_moe_accum_window(int64_t layer, int64_t first_row, int64_t row
                 strata::kernels::iq_dequant_f16(format.d_type, blob + format.down_off,
                     format.n_embd * format.n_ff, m.dq_d[0], m.cs);
             }
+#if defined(STRATA_SYCL_PREFILL_NATIVE_COPY)
+            if (rolling_upload_enabled && slot == owner.expert_slots->slots() - 1 &&
+                index + 2 < jobs.size() && jobs[index + 1].expert == job.expert &&
+                jobs[index + 2].expert > job.expert) {
+                // Both packed readers have been submitted. Both pieces use
+                // the dequantized weights, so the next expert can reuse the slot.
+                hp::Host host(hp::upload_submit);
+                if (!owner.rolling_upload)
+                    owner.rolling_upload = std::make_unique<detail::PrefillRollingUpload>(queue);
+                owner.rolling_upload->enqueue(*owner.expert_slots, *owner.private_expert_bank,
+                    owner.expert_slab, owner.expert_slab_bytes, blob_bytes,
+                    jobs[index + 2].expert, m.cs, owner.expert_source_stride, slot);
+                ++owner.rolling_uploads;
+            }
+#endif
             loaded = job.expert; ++owner.dequants; ++stats_.experts_resident;
         }
         if (job.rows < 1 || job.rows > m.T || job.global_row < 0 || job.global_row > rows * K - job.rows)
@@ -628,6 +660,10 @@ bool Prefill::run_moe_accum_window(int64_t layer, int64_t first_row, int64_t row
 #endif
         ++owner.jobs;
     }
+#if defined(STRATA_SYCL_PREFILL_NATIVE_COPY)
+    if (owner.rolling_upload && owner.rolling_upload->pending())
+        throw std::logic_error("prefill rolling copy has no matching reader");
+#endif
     if (use_prefix_upload && std::any_of(eager_upload.first_upload.begin(), eager_upload.first_upload.end(),
             [](bool pending) { return pending; }))
         throw std::logic_error("prefill prefix expert upload: selected expert without a reader");
