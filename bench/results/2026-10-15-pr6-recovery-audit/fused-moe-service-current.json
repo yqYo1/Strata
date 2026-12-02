@@ -908881,9 +908881,9 @@
     },
     "expert_manifest_sha256": "d9ac2dfa3ee63c55c9c6a6db26f72da0cec0ee41733f007e5cbbbba71617aa5d",
     "cooperative_kv_admission_sha256": "05037a34435ebb98b5f05b2e08ca41aeb230388be8da99646a47826e53ba6cc0",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "49b96ffe1efb1e671dddd7005385259cf65ba8b1",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -909151,6 +909151,16 @@
       "acceptance": "Require identical code generation work in every pair. Retain prose output and draft variation, and require answer-eligible sustained output for both workloads. Each needs at least two TG wins and a geometric mean rate gain, with median paired prompt time and TTFT ratios at most one. Record the observed draft classes and every sample. Advancement permits additional qualification.",
       "limits": "Compare the first and second long requests separately in their fixed order. Capture summaries confirm graph construction. This run does not measure per-width execution time or physical bus traffic. Physical-context, RESTORE and agent checks remain separate."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 842,
       "sha256": "1d0839d7e2c6fe7c1829505e3e177748f63a6fe958970567a9facaf9219c7e63"
