@@ -913072,5 +913072,191 @@
     "passed": false,
     "model_speed_qualified": false,
     "error": "RuntimeError('fixture build failed: /home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v1/fixture-build/bench/sycl/gdn_columns.cpp:493:11: error: no member named \\'checked_cleanup\\' in namespace \\'strata::sycl_backend\\'\\n  493 |       sb::checked_cleanup([&] { graph.end_recording(queue); }, [] {}, \"GDN commit capture retirement\");\\n      |           ^~~~~~~~~~~~~~~\\n/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v1/fixture-build/bench/sycl/gdn_columns.cpp:568:9: error: no member named \\'checked_cleanup\\' in namespace \\'strata::sycl_backend\\'\\n  568 |     sb::checked_cleanup([&] { rt->wait(); }, [] {}, \"GDN commit graph completion\");\\n      |         ^~~~~~~~~~~~~~~\\n2 errors generated.\\n')"
+  },
+  "dflash2_decode_gdn_commit_v2": {
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "7c3c01b254226c10e450b090d2270a0e3c9718bb",
+    "native_build_sha256": "6947d34b97ac9ff5242289eac118725a07f5eeecec8e241ff338824a9baadf13",
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "source_commit": "2014fcd64a5baa5cafc53793436ec12657149d60",
+    "candidate_commit": "e14711e0914f6a4a90ece973e42ddeb96e0063d8",
+    "fixture_patch_commit": "ee0dc0956d386b458964367ff50ed838a73e32a7",
+    "controller_sha256": "b3e0cedb94788d1edac77773234267be7cb37e3d7b2a2c36e109017f5250b546",
+    "graph_evidence_sha256": "87fc5f820c6052c72a18f1a2730c3bcb40aefd2e78245fceb0e371c6cbd253c4",
+    "overlay_sha256": {
+      "bench/sycl/gdn_columns.cpp": "fd6f09c390f523dee92e36caa6c0618731ddd4e347757b5d8b0e3c6d5afc3fcc",
+      "src/kernels/sycl/fused_gdn.cpp": "c8fe854fb58bcecd4c079713b045fe50bf17d86758c569bb29a42528b8954243",
+      "include/strata/kernels/fused_gdn.hpp": "1dad5e72501edcba909b7de73c2e4272de7ab131f4a04fbca6b62f4c15b0619e"
+    },
+    "compile_database_sha256": "9dde06b4b2a51ebd7abc83efc38187294c40e6acccd9ef507dd645de8b4ca038",
+    "commands": [
+      [
+        "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/include",
+        "-DSTRATA_CPU_SERVICE_PROFILE=1",
+        "-DSTRATA_ENABLE_SYCL=1",
+        "-DSTRATA_VERSION=\"0.1.38\"",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include/strata/sycl/compat",
+        "-fsycl-id-queries-range=size_t",
+        "-Wno-error=deprecated-declarations",
+        "--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-fsycl",
+        "-fsycl-id-queries-range=size_t",
+        "-MD",
+        "-MF",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/gdn_columns.o.d",
+        "-o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/gdn_columns.o",
+        "-c",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/bench/sycl/gdn_columns.cpp"
+      ],
+      [
+        "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/include",
+        "-DSTRATA_CPU_SERVICE_PROFILE=1",
+        "-DSTRATA_ENABLE_SYCL=1",
+        "-DSTRATA_VERSION=\"0.1.38\"",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/source/include/strata/sycl/compat",
+        "-fsycl-id-queries-range=size_t",
+        "-Wno-error=deprecated-declarations",
+        "--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-fsycl",
+        "-fsycl-id-queries-range=size_t",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-MD",
+        "-MF",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/fused_gdn.o.d",
+        "-o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/fused_gdn.o",
+        "-c",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/src/kernels/sycl/fused_gdn.cpp"
+      ],
+      [
+        "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-v",
+        "-fsycl-id-queries-range=size_t",
+        "-Wno-error=deprecated-declarations",
+        "--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-O3",
+        "-DNDEBUG",
+        "-Wl,-t",
+        "-fsycl",
+        "-fsycl-id-queries-range=size_t",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/gdn_columns.o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/fused_gdn.o",
+        "-o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v2/fixture-build/sycl_gdn_columns_bench",
+        "libstrata_sycl_runtime.a"
+      ]
+    ],
+    "plan": {
+      "stages": [
+        "smoke",
+        "graph-smoke",
+        "0",
+        "1",
+        "2"
+      ],
+      "arguments": {
+        "0": [
+          "--decode-commit-graph",
+          "0"
+        ],
+        "1": [
+          "--decode-commit-graph",
+          "1"
+        ],
+        "2": [
+          "--decode-commit-graph",
+          "2"
+        ],
+        "smoke": [
+          "--decode-commit-smoke"
+        ],
+        "graph-smoke": [
+          "--decode-commit-graph-smoke"
+        ]
+      },
+      "accepted": [
+        1,
+        2,
+        4
+      ],
+      "endpoints": [
+        "commit",
+        "reader"
+      ],
+      "layers": 36,
+      "replays": 256,
+      "rounds": 5,
+      "budget": {
+        "wall": 540,
+        "cpu": 650,
+        "rss_cap": 4294967296,
+        "text_cap": 25165824,
+        "file_cap": 33554432,
+        "total_cap": 67108864
+      },
+      "smoke_budget": {
+        "wall": 60,
+        "cpu": 90,
+        "rss_cap": 4294967296,
+        "text_cap": 25165824,
+        "file_cap": 33554432,
+        "total_cap": 67108864
+      },
+      "scope": "Replay one fixed graph per arm over 36 disjoint GDN state slices. Load the identical accepted prefix through the ordered queue before each cell.",
+      "gates": "Trace the direct and two-layer graph smoke cases before timing. Match full FP32 state, guard buffers and the first ordered reader. Change the accepted length between pairs of cases and confirm it against a direct reference. Give each cell one warm pair and five alternating timing pairs. Require 100 ms and at least 100 times the empty wall clock.",
+      "decision": "For each accepted length, require at least three of five wall-time wins and a lower paired median in every process at both endpoints. Limits apply to the isolated graph. Model commit exposure, overlap with drafting, and model adoption need separate evidence.",
+      "stop": "Stop on the first invalid sample, runtime, correctness, ownership or Xe result.",
+      "retention": "Keep this fixture through the replay decision. Retire its build and routine output after preserving useful samples and recovering the source and recipe from Git."
+    },
+    "parent_environment_sha256": "58850b980d697be158da8f73a6d7992da2f1fc6b87b951a12277a9d30de89406",
+    "archives": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/libstrata_sycl_runtime.a": "73f0d359dc1077b974e813ac0041b1ad98748f215cb839b610d87498d9dbc9a9"
+    },
+    "graph_controller_sha256": "bd3837014bae797c2d70444b56661263a28f236696eabc0abee96a855fd3e4d4",
+    "stage": "prepared",
+    "processes": [],
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "model_speed_qualified": false
   }
 }
