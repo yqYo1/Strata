@@ -904832,9 +904832,9 @@
       }
     },
     "expert_manifest_sha256": "d9ac2dfa3ee63c55c9c6a6db26f72da0cec0ee41733f007e5cbbbba71617aa5d",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "ba01bf6db6fcceb0097897b10d29306db651607b",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -904982,6 +904982,16 @@
       "limits": "Use rounded request clocks and conserved caller regions. GPU waits and CPU service are nested inside verification. The individual region removals are optimistic and nonadditive. Packed-weight visits bound model work. Physical DRAM traffic and arithmetic ceilings need separate evidence.",
       "widths": "Require verifier width counts, target rows and rounded verifier time to reconcile. Compute width shares only for matched work with both timing ratios within the inherited 1.10 bound."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 840,
       "sha256": "1ace84f3a067112cb9846f99b75582564b1a7e5058247c94a2faceff1d344a28"
