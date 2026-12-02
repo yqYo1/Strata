@@ -12878,6 +12878,12 @@ uploads alone would require about 257 µs of exposed time saved per upload.
 The measured small-shape regression and the observed geometry do not support
 enabling last-chunk lookahead broadly. Retain stock demand and keep the
 diagnostic clocks separate from the performance CSV.
+The 4,806 copies request 9,753,216,000 bytes, of which the 784 predecessors
+with at least 6,640 rows request 1,581,363,200 bytes. At the separately
+measured bulk H2D rate of 6.292–6.485 GB/s, the 4,806 copies correspond
+to 1.504–1.550 seconds of serial service. Recovering 1.2365 seconds from
+that group alone would require exposing and hiding about 80–82 percent of
+that service. Actual bus traffic and overlap are separate measurements.
 
 The [MoE loop](../src/prefill/moe_window.inc) dequantizes gate/up and down
 once when the expert changes. Both projections for every subsequent chunk of
@@ -12892,9 +12898,14 @@ most one extra eligible upload per split expert gives an optimistic 15,557
 predecessors, including the 4,806 already seen. This is a count ceiling
 for the one-slot, earlier-reader-release hypothesis. Ticket placement,
 actual reader retirement and event costs still determine eligibility and
-speed. Before implementing scheduling, verify that the next rotating ticket
-can be predicted with the existing bank policy from the first chunk and
-check a two-piece replay against stock with identical scratch and routing.
+speed. At the optimistic 10,751 added-copy ceiling, earlier release alone
+would need 115 µs of exposed savings per added copy to cover the gap. If the
+existing fused predecessors also save the extrapolated 0.402–0.461 seconds,
+the added copies need about 72–78 µs each. Use the split fixture's measured
+absolute savings per upload to size a model trial. The measured component
+gain remains eligible under its original comparison rule. Before implementing
+scheduling, verify the next rotating ticket from the first chunk and check a
+two-piece replay against stock with identical scratch and routing.
 The route jobs are ordered by expert ID with contiguous pieces. On the
 ordinary partial demand path, after accepting the current expert's ticket,
 no ticket changes occupancy until the next distinct expert. With eager
@@ -12902,8 +12913,11 @@ mapping disabled and a layer reset completed, that next expert has no
 mapping. Its ticket uses the rolling slot exactly when the current permanent
 count has reached `slots() - 1`. Detect the next index from the validated
 expert count and the first piece, without mutating the slot map to predict
-it. Any eventual implementation still needs a checked last-reader dependency
-for the destination and a copy-completion dependency at the next reader.
+it. `ExpertBankSlots::queued` acknowledges submission. Its current fast path
+relies on the same in-order queue for overwrite and first use. A separate
+copy queue must depend on the old Down dequantization and publish the copy's
+completion to the next packed reader. Keep the host slab and destination
+bank alive until both queues drain, including cancellation and partial failures.
 
 The [split-release fixture](../bench/dflash2_prefill_rolling_moe.py) adds an
 8,192-row fused piece and a 211-row fallback piece for each packed expert.

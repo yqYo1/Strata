@@ -194,6 +194,7 @@ def campaign(revision, *, split=False):
                         'Every clean arm needs a >=0.100 s batch, bitwise demand output, matching work '
                         'and quiet validation. Report early versus demand and early versus final-piece '
                         'separately, with all three repeats and queue setup and retirement charged. '
+                        'Report absolute savings per checked upload for the model opportunity budget. '
                         'The split component advances only if every early interval wins both comparisons '
                         'with and without those queue costs. Whole-model speed requires separate evidence.')
     return row, parent, overlay, allowed
@@ -282,9 +283,14 @@ def split_decision(results):
     for arm in ('stock', 'final-piece'):
         batch = [b['overlap']['wall_s'] / b[arm]['wall_s'] for b in blocks]
         whole = [total(b['overlap']) / total(b[arm]) for b in blocks]
+        savings = [1e6 * (b[arm]['wall_s'] - b['overlap']['wall_s']) / b['overlap']['copies']
+                   for b in blocks]
+        total_savings = [1e6 * (total(b[arm]) - total(b['overlap'])) / b['overlap']['copies']
+                         for b in blocks]
         comparisons[arm] = dict(batch_ratios=batch, including_queue_ratios=whole,
                                 batch_geomean=statistics.geometric_mean(batch),
                                 including_queue_geomean=statistics.geometric_mean(whole),
+                                saved_us_per_upload=savings, including_queue_saved_us_per_upload=total_savings,
                                 faster_each_pair=all(r < 1 for r in (*batch, *whole)))
     return dict(earlier_over=comparisons, candidate_eligible=all(v['faster_each_pair'] for v in comparisons.values()))
 
