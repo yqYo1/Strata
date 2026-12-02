@@ -14704,8 +14704,9 @@ The sealed `record.json` remains at SHA-256
 All 23 executables in the two retained generations match before and after
 retirement. The completed GDN model comparison keeps the reference graph.
 Its temporary build is retired after verifying the measured source and
-recipe. The next MoE staging build uses the retained dual-image reference
-and the committed GDN decision.
+recipe. The single-expert staging comparison uses the retained dual-image
+reference and the committed GDN decision. Keep JIT and stock expert
+placement after the [staging decision](#single-expert-decode-transfer).
 
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.
@@ -18070,6 +18071,47 @@ Original V1 and older byte-only V5 failures remain unchanged. The compact result
 keeps all individual timings; full source/recipe is recoverable from its pinned
 Git evidence. Closed fixture binaries, raw traces and research transaction/source
 copies are retired. No model PP/TG/TTFT, saturation or default adoption follows.
+
+## Single-expert decode transfer
+
+Four independent processes on one binary compare stock placement and
+staging one repeated width-four CPU miss at layer 17. Each reads 96,204
+fresh tokens with thinking enabled and the same JIT prefill route. All
+four exit normally with verified model assets and no fresh Xe faults.
+The GPU copy fixture also passes all four payload, projection and guard
+cases. Source and full results remain on pushed `feature/sycl`.
+[Original comparison](https://github.com/yqYo1/Strata/commit/b75700f177d2acfc0d6dc3e06220fd49460b5a3f)
+
+| Process | PP (tok/s) | Client TTFT (s) | TG (tok/s) | Output tokens | Drafts accepted / offered |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reference | 929.388 | 103.705 | 15.977 | 3,195 | 2,173 / 2,248 |
+| Staged | 932.198 | 103.384 | 15.760 | 3,904 | 2,600 / 2,722 |
+| Staged | 934.089 | 103.179 | 15.814 | 3,904 | 2,600 / 2,722 |
+| Reference | 934.496 | 103.134 | 16.084 | 3,195 | 2,173 / 2,248 |
+
+Both staged processes complete 794 expert copies requesting
+1,849,702,400 bytes each. Output and routing repeat within each arm.
+Zero of four sampled windows in either pair match across arms, so the
+joined-layer timing fails the comparison gate. The CPU uses Q8_K and
+Q8_0 activations for IQ3_S Gate/Up and IQ4_NL Down, while the GPU
+uses Q8_1 for both. The different arithmetic gives a plausible source
+for the route difference. Keep stock placement. Next compare the
+existing inline and separate PCIe graphs with zero staged groups.
+
+Verified the measured source `708b91984`, recipe `5de47ba30`, 1,328
+native files, 538 controller inputs, 1,477 compiler inputs, 142 objects
+and all 13 executables against the final build. The retained ordinary
+and dual-image generations have 23 verified executables. The named
+roots under the shared Strata state directory are ready to retire
+after rechecking the inventory and ownership under the measurement lock.
+The digest covers sorted relative paths, file kinds, regular byte
+counts, file hashes and symlink targets.
+
+| State root | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-staged-expert-native-v1` | 1,532 | 241,090,155 | `2ef8f0ef58ec44b553a6840fe7ff101623e7b4e5194f6f475de298cd482908cd` |
+| `dflash2-decode-staged-expert-check-v1` | 10 | 5,302,884 | `46bb65da16413b3ef27b1959361fd248b31924509b6bd9adac66a449052b6c19` |
+| `dflash2-decode-staged-expert-compare-v1` | 293 | 60,423,534 | `ef2d57e0eac0adafdeab4decf9524d5b77575a2c0c1a579b68a44a10bbacd6fd` |
 
 ## Evidence pointers
 
