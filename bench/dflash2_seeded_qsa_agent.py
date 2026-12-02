@@ -1,4 +1,4 @@
-"""Compare the sealed JIT and AOT prefill images on the standard agent suite."""
+"""Measure sealed DFlash2 builds on the standard agent suite."""
 
 import fcntl
 import json
@@ -19,9 +19,11 @@ import qualify_qsa_k_model as official
 bank, basis, require = pair.bank, pair.basis, pair.require
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_seeded_qsa_agent_v1'
+TWO_PASS_KEY = 'dflash2_prefill_two_pass_agent_v1'
 RESULT_REVISION = '622d4252c60a61bbf824698da1ba78337fcfea98'
 WORKLOAD = 'dflash2_seeded_qsa_agent_v1'
 ORDER, ARMS = pair.ORDER, pair.ARMS
+JIT_ORDER = ('dflash2',) * 3
 PHASES = ('agent', 'prompt/32K')
 WORK_FIELDS = ('prompt_tokens', 'reused_tokens', 'read_tokens', 'generated_tokens',
                'drafts_accepted', 'drafts_offered')
@@ -39,6 +41,16 @@ PLAN = dict(order=list(ORDER),
              'require >=32768 actual fresh tokens for a long-prefill claim.',
     stop='Stop on the first input, runtime, ownership, validation, fault or incomplete suite failure. '
          'No speed-based exclusions or default adoption. The existing long-generation decision stays separate.')
+JIT_PLAN = dict(order=list(JIT_ORDER),
+    scope='Three independent standard bench.sh --long --think sessions on the repaired two-pass JIT build. '
+          'Use its own verified physical context and the exact serving settings from the sealed 96K JIT run. '
+          'Enable live prompt reuse and disable periodic, root, turn and parked checkpoints.',
+    evidence='Keep each of six turns, actual 32K prompt extent, routes, client TTFT and engine clocks. '
+             'Check native request, expert, prefill and DFlash2 tap evidence. Report follow-up prefix reuse, '
+             'per-process median TTFT and TG, and per-turn matches of request and executed work. Keep '
+             'variable-work sessions as descriptive evidence. Separate nominal 32K from actual fresh extent.',
+    stop='Stop on the first input, runtime, ownership, validation, fault or incomplete suite failure. '
+         'Record this build as a reference for later comparisons. No inference adoption or speed-based exclusions.')
 
 
 def baseline(arm):
@@ -119,7 +131,7 @@ def route_key(sample):
     return '32K' if sample['phase'] == 'prompt/32K' else f'agent-{sample["turn"]}'
 
 
-def routes(text, samples, arm):
+def routes(text, samples, arm, *, route_details=None):
     pair.prior.primary.continuation.standard.profiles.check_profile_startup(text, 'original')
     require(arm == 'dflash2' and text.count('strata native head DPAS: ready=1 columns=4 layout=canonical') == 1
             and not any(marker in text for marker in ('strata trace:', 'strata loan audit:', 'strata decode timing:')),
@@ -154,7 +166,10 @@ def routes(text, samples, arm):
             prefill.update(rows=int(complete['rows']),
                            expert_bank=one(frame, 'strata MoE expert bank complete: '),
                            accumulator=one(frame, 'strata MoE accumulator window: '))
-        checked[route_key(sample)] = dict(prefill=prefill, expert_work=work)
+        route = dict(prefill=prefill, expert_work=work)
+        if route_details is not None:
+            route['executed'] = route_details(frame, sample)
+        checked[route_key(sample)] = route
     require(len(checked) == 7, 'all six agent turns and the 32K request must reach native closure')
     return checked
 
@@ -199,12 +214,7 @@ def decision(rows):
                                      for p in pairs), adopted=False)
 
 
-def experiment(arm):
-    ctx = pair.experiment(arm)
-    ctx.KEY = f'{KEY[:-3]}_{arm}_v1'
-    ctx.ROOT, ctx.THIS, ctx.WORKLOAD_ID = bank.B / ctx.KEY.replace('_', '-'), THIS, WORKLOAD
-    ctx.protocol = dict(PLAN, arm=arm, order=list(ctx.ORDER), pair_order=list(ORDER))
-    ctx.baseline, ctx.command, ctx.routes = lambda: baseline(arm), command, routes
+def configure_agent(ctx):
     base_configuration = ctx.configuration
 
     def configuration(row, case):
@@ -217,10 +227,62 @@ def experiment(arm):
         return dict(cfg, args=effective)
 
     ctx.configuration = configuration
+    ctx.ROOT, ctx.THIS, ctx.WORKLOAD_ID = bank.B / ctx.KEY.replace('_', '-'), THIS, WORKLOAD
+    ctx.command = command
     ctx.evidence_reader.read_complete_suite = read_suite
-    ctx.evidence_reader.decide = lambda processes: dict(closed_sessions=len(processes), adopted=False)
     ctx.pins = pair.prior.context.pin_reader(ctx.pins, (THIS, live_cache.THIS, *official.DOCS))
     return ctx
+
+
+def experiment(arm):
+    ctx = pair.experiment(arm)
+    ctx.KEY = f'{KEY[:-3]}_{arm}_v1'
+    ctx.protocol = dict(PLAN, arm=arm, order=list(ctx.ORDER), pair_order=list(ORDER))
+    ctx.baseline, ctx.routes = lambda: baseline(arm), routes
+    ctx.evidence_reader.decide = lambda processes: dict(closed_sessions=len(processes), adopted=False)
+    return configure_agent(ctx)
+
+
+def jit_decision(processes):
+    starts = [p['native_identity']['start_ticks'] for p in processes]
+    require(tuple(p['arm'] for p in processes) == JIT_ORDER
+            and all(x < y for x, y in zip(starts, starts[1:]))
+            and all(p['passed'] and p['complete'] and p['ownership_closed']
+                    and p['native_exit_code'] == 0 and not p['fresh_faults'] for p in processes),
+            'require three independently closed JIT agent sessions')
+    sessions = []
+    work_by_request = {}
+    for process in processes:
+        samples = [s for s in process['evidence']['samples'] if s['phase'] in PHASES]
+        initial, *followups, nominal = samples
+        require(initial['turn'] == 0 and [s['turn'] for s in followups] == list(range(1, 6))
+                and nominal['phase'] == 'prompt/32K', 'agent or nominal long order differs')
+        sessions.append(dict(followup_reused_tokens=[s['reused_tokens'] for s in followups],
+                             followup_ttft_median_s=statistics.median(s['ttft_s'] for s in followups),
+                             followup_tg_median=process['evidence']['decode_rates']['agent_followup'],
+                             nominal_32k_fresh_tokens=nominal['read_tokens']))
+        for sample in samples:
+            key = route_key(sample)
+            work = dict(request=sample['request_sha256'], counts=[sample[k] for k in WORK_FIELDS],
+                        route=process['routes'][key])
+            work_by_request.setdefault(key, []).append(bank.signature(work))
+    return dict(sessions=sessions,
+                all_followups_reuse=all(all(s['followup_reused_tokens']) for s in sessions),
+                matched_work_by_request={key: len(set(values)) == 1 for key, values in work_by_request.items()},
+                all_nominal_32k_fresh=all(s['nominal_32k_fresh_tokens'] >= 32768 for s in sessions),
+                adopted=False)
+
+
+def two_pass_experiment():
+    import dflash2_sampled_continuation as sampled
+    import dflash2_seeded_qsa_agent_audit as audit
+
+    ctx = sampled.experiment(two_pass=True)
+    ctx.KEY, ctx.ORDER, ctx.protocol = TWO_PASS_KEY, JIT_ORDER, JIT_PLAN
+    ctx.routes = lambda log, samples, arm: routes(log, samples, arm, route_details=audit.signature)
+    ctx.evidence_reader.decide = jit_decision
+    ctx.pins = pair.prior.context.pin_reader(ctx.pins, (audit.THIS,))
+    return configure_agent(ctx)
 
 
 def main(action, item=None):
@@ -256,4 +318,8 @@ def main(action, item=None):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    if len(sys.argv) > 1 and sys.argv[1] == 'two-pass':
+        del sys.argv[1]
+        pair.clock.main(two_pass_experiment())
+    else:
+        main(*sys.argv[1:])

@@ -12933,9 +12933,10 @@ treating the requested arm as proof of dispatch. Production gather cost and
 mixed-model throughput remain separate measurement questions.
 The controller requires all three counterbalanced repetitions against both
 comparators before a component advance. It shares the retained JIT archives
-and runs after the current serialized model qualification permits a build.
-The exact JIT/AOT DFlash2 continuation remains the next model qualification.
-Both serving images remain in use for the continuation.
+and runs under the serialized measurement lock. The completed JIT/AOT pair
+selects the repaired JIT for this work. Keep the ordinary primary build as
+fallback. The AOT generation has been retired after exact source and recipe
+recovery.
 
 The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
@@ -13132,6 +13133,37 @@ prefill work and different generation work. The JIT's 8,618-token prose
 result matches the first AOT's output, reasoning, draft and expert work.
 Keep that cross-pair match as diagnostic evidence and preserve the frozen
 three-pair order for the decision.
+All three JIT processes close normally with verified assets and no fresh
+Xe faults. The code requests generate the same 3,195 tokens and accept
+2,173 of 2,248 drafts in each process. First prefill ranges from 938.5 to
+942.1 tok/s, TTFT from 102.305 to 102.699 s, and TG from 16.011 to
+16.126 tok/s. The second and third prose requests match output, reasoning,
+draft and expert work. Their TG is 11.347 and 11.307 tok/s. The first JIT
+prose request retains its different generated work and 11.736 tok/s.
+The last AOT process closes at `14a677b9b` with all assets verified, a
+normal native exit and no fresh Xe fault. It records 963.6 tok/s, 100.021 s
+TTFT and 15.951 tok/s for the matched code request. The six-process
+decision finds matched prefill and decode work in all code pairs. AOT
+reduces code TTFT by 2.678–3.931 s. Its paired code TG geometric mean
+ratio is 0.996490, below the predeclared 1.0 preservation threshold.
+All prose pairs match prefill work and differ in generation work. The final
+AOT prose request generates 8,732 tokens at 11.135 tok/s and accepts
+3,398 of 4,796 drafts. A throttled report-only Orca worker and its separate
+native review overlap parts of that prose run after the code sample.
+Keep the valid prose rates as descriptive evidence. The comparison does
+not establish decode preservation or the 70 tok/s target. Keep the repaired
+JIT for the next measurements and preserve the measured AOT first-use gains
+and full-context result in history.
+The exact retirement audit recovers the AOT build at `249222b49` from
+the pushed primary history. Its recipe verifies 1,328 source inputs,
+1,476 compiler inputs, 141 fresh objects and all 12 final targets.
+Retired `build`, `cache`, `owned`, `ownership.json`, `source` and
+`tmp` under `dflash2-prefill-two-pass-aot-native-v1`.
+The inventory is 226,937,434 regular bytes in 2,103 entries, with
+SHA-256 `671c67f3c14471c29b56f98f5faff6a27311e765a298daba55ebefa5940616f1`.
+The remaining `record.json`, repaired JIT and ordinary fallback hashes
+match the recorded identities. The MoE comparison and two-pass JIT screens
+use the repaired image and their sealed runtime receipts.
 The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
 `two-pass` for the seed-1, thinking-on 96K prose case. It verifies the
 repaired JIT's own context, RESTORE and STOP receipts and the runtime from the
@@ -13140,6 +13172,14 @@ The single process screens the 40 percent draft-acceptance band. Repeated
 measurements of an eligible input establish the weak case of a pair.
 Keep the sealed JIT continuation record for its runtime template and model
 asset manifest through the sampled screen and width attribution.
+The [agent controller](../bench/dflash2_seeded_qsa_agent.py) also accepts
+`two-pass` for three independent standard sessions on the same repaired
+JIT image. It uses that image's own context and continuation receipts.
+Enable live reuse with periodic and parked checkpoints disabled. Check
+each agent turn's executed prefill route, DFlash2 tail and expert work.
+Retain follow-up TTFT, TG and prefix reuse per process, including variable
+trajectories. Use the actual fresh extent for the nominal 32K request.
+Host admission is pending on the repaired JIT.
 
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
