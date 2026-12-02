@@ -1,6 +1,8 @@
 #include "strata/artifact/dequant.hpp"
 #include "strata/kernels/iq_kernels.hpp"
 #include "strata/kernels/native_mmvq.hpp"
+#include "strata/sycl/checked_cleanup.hpp"
+#include "strata/sycl/compat/cuda_runtime.h"
 #include "strata/sycl/runtime.hpp"
 #include "strata/sycl/esimd_half.hpp"
 #include <algorithm>
@@ -229,6 +231,19 @@ std::vector<uint8_t> quantize(const std::vector<float> &x) {
   }
   return out;
 }
+void upload_staged_expert(void *destination, const void *source, size_t bytes) {
+  cudaStream_t copy = nullptr;
+  check(cudaStreamCreateWithFlags(&copy, cudaStreamNonBlocking) == cudaSuccess,
+        "staged expert copy stream");
+  const auto submitted =
+      cudaMemcpyAsync(destination, source, bytes, cudaMemcpyHostToDevice, copy);
+  sycl_backend::checked_cleanup(
+      [&] { check(cudaStreamSynchronize(copy) == cudaSuccess, "staged expert copy drain"); },
+      [&] { check(cudaStreamDestroy(copy) == cudaSuccess, "staged expert copy stream release"); },
+      "staged expert fixture copy retirement");
+  check(submitted == cudaSuccess, "staged expert copy submission");
+}
+
 void grouped(Format f, int n, int ff, bool scale_edges = false,
              const Format *down_format = nullptr, bool ordinary_copy = false,
              int window = 3, int staged_tail_rows = 0) {
@@ -287,7 +302,10 @@ void grouped(Format f, int n, int ff, bool scale_edges = false,
     runtime->wait(runtime->compute().memset(b1.data(), 0x5c, b1.size()));
     // Ordinary vector storage stays owned through checked transfer completion;
     // the following compute submissions consume only the device payload.
-    runtime->wait(runtime->transfer().memcpy(other_weights, other.data(), other.size()));
+    if (staged_tail)
+      upload_staged_expert(other_weights, other.data(), other.size());
+    else
+      runtime->wait(runtime->transfer().memcpy(other_weights, other.data(), other.size()));
   } else {
     std::memcpy(other_weights, other.data(), other.size());
   }

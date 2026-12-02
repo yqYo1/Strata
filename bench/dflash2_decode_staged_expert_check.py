@@ -40,8 +40,8 @@ def inputs(revision):
     fields.update(source_commit=revision, controller_sha256=bank.signature(pins), binary=binary,
                   argv=[binary['path'], MODE], environment_sha256=bank.signature(env),
                   expected_cases=list(CASES), budget=bank.device.SMALL,
-                  scope='Check packed GPU projections, sparse destinations, invalid rows and DMA guards. '
-                        'The fixture uses GPU Q8_1 and synthetic activations.')
+                  scope='Check sparse grouped projections, invalid rows and DMA guards with the verifier '
+                        'copy stream API, GPU Q8_1 and synthetic activations.')
     return fields, env
 
 
