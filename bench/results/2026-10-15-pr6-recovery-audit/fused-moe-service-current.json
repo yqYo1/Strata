@@ -924383,6 +924383,92 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "0": {
+        "host_probe_accepted": true,
+        "responses": [
+          {
+            "prompt": 74,
+            "generated": 24,
+            "output_sha256": "da62b0fc1a692e55f3232676cd6567e293bbe098730408e3da1679685ed0366c",
+            "accepted": 19,
+            "offered": 21,
+            "finish": "length"
+          },
+          {
+            "prompt": 82,
+            "generated": 32,
+            "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+            "accepted": 23,
+            "offered": 23,
+            "finish": "length"
+          }
+        ],
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 2909443,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 37,
+          "sha256": "6a7434323eb08cd14d77b43fc469d69e56f19655b51b9e450d41e0d4adc42424",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "requests": [
+          {
+            "state": {
+              "L": "100",
+              "gdn": "8a132b496c86efc4",
+              "ple": "a35eb8e76e854a44",
+              "tail": "da8a93f34c58ad2e",
+              "pooled": "feb5daca98bdc8b9",
+              "kv": "e7a23d3c62151fa7",
+              "mtp": "14650fb0739d0383",
+              "ple_prev": "321,1330"
+            },
+            "commits_sha256": "153dfcfac194926b1ddf888d99391c88831b150cffeb438a78b5772d6e6e4d8e",
+            "windows": 27,
+            "prompt_windows": 19,
+            "decode_width_four": 7
+          },
+          {
+            "state": {
+              "L": "114",
+              "gdn": "4f5ea7ff8b50a528",
+              "ple": "658c6b4cf144dfa8",
+              "tail": "60845c54dfa17711",
+              "pooled": "cd5a74ed9881eb7e",
+              "kv": "928417f78152ab15",
+              "mtp": "14650fb0739d0383",
+              "ple_prev": "2790,1518"
+            },
+            "commits_sha256": "fd810ae4a6ca4bdfbdd8cf7342d9f3e3dabf7279193101031ea1d893cd03e863",
+            "windows": 31,
+            "prompt_windows": 21,
+            "decode_width_four": 7
+          }
+        ],
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "passed": false,
