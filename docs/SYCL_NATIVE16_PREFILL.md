@@ -13100,6 +13100,13 @@ and speed receipts. Both arms use the established 96K thinking-on route with
 Attention input copies, the same decode settings and three independent
 process pairs. This is the next sustained decode check on the two-pass image.
 The weak-draft workload and the agent-session evidence still need qualification.
+The first JIT and AOT processes close at `d1bc81cb5` and `e4ff697a2` with
+verified assets, normal exit and no fresh Xe fault. For the 96,204-token
+code input, AOT changes PP from 939.5 to 977.1 and TTFT from 102.585 to 98.654 s.
+Both produce 3,195 tokens with the same draft work and about 16.07 tok/s.
+At 96,274 prose input tokens, JIT produces 9,679 tokens at 11.74 tok/s and
+AOT produces 8,618 at 11.41 tok/s. The prose pair fails the matched decode
+work gate. Keep both workload rates and continue the precommitted repeat order.
 The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
 `two-pass` to use the same repaired JIT reference and context receipts for
 the seed-1, thinking-on 96K prose case. This is a separate one-process screen
