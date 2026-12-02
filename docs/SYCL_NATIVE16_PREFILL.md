@@ -12993,6 +12993,31 @@ early copy on each long case and the restored decode layout on the
 short handoff. The three device cases exercise the narrow failure
 interval, and the server STOP case closes the first physical pass.
 
+The short server cases close at `599d793f3`. The fresh case at `df9bba49f`
+processes 131,072 and 131,071 rows plus the final physical slot. It emits
+zero tokens at capacity and 16 tokens on the next separate 82-token request.
+The native owner closes with quiet validation and no fresh Xe fault. There
+are 1,032 and 1,041 early copies out of 23,678 and 23,363 total expert
+uploads. Applying the fixture savings to those counts would save 0.137–0.142
+seconds at this shape. That estimate assumes the same exposed savings per
+copy. The diagnostic run does not establish clean prompt speed.
+
+The source review confirms the ordering of both packed readers, the copy
+and the next packed reader. The device fixture still needs coverage with
+two packed readers and an accepted submission that fails to return its event.
+The request guard retains owners on a drain failure. Keep recovery and timing
+gates separate before selecting the route as a default.
+
+The [speed controller](../bench/dflash2_prefill_rolling_upload_speed.py)
+uses the recorded binary in both arms with only the upload selector varied.
+It fixes four ordinary warmups and the two existing 253,919-token bodies in
+each of six processes. Check the rolling receipts on both passes and match
+the other work to the repaired JIT. Record separate first and subsequent
+PP and client TTFT. Advance after three paired warmed prefill gains and
+record each crossing of 1,000 tok/s independently. Replay on the original
+two JIT log windows checks parsing, missing or unexpected receipts and
+impossible copy counts. The comparison requires all four server cases first.
+
 The diagnostic retirement audit recovers the original recipe and 1,327
 project inputs, and verifies 1,475 compiler inputs, 139 fresh objects, link
 inputs and all 11 final executables. The models' supervised sessions are
