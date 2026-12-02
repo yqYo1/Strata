@@ -277,7 +277,7 @@ private:
     Verifier* next_ = nullptr;
     void* next_user_ = nullptr;
     bool ple_stage() const { return lb_ <= 1 && 1 < le_; }   ///< holds layer 1, where the PLE block runs
-    bool capture_commit(std::string& err);
+    bool capture_commit(std::string& err, VerifyInput input);
     bool record_window(int T, cudaStream_t cs, std::string& err, VerifyInput input);
     static constexpr int kProfPer = 33;              // stamps per layer (32 left the hc-read second
                                       // half's up-stamp at slot 32 = the next layer's slot 0: D8)
@@ -313,6 +313,11 @@ private:
     // runtime barrier snapshots a freshly recorded copy event outside capture.
     VerifyWindowGraphCache<cudaGraphExec_t> window_graphs_;
     VerifyInput last_input_ = VerifyInput::decode;
+    bool decode_gdn_state_commit_ = false;
+    cudaGraphExec_t decode_commit_exec_ = nullptr;
+    bool use_decode_gdn_state_commit(VerifyInput input) const noexcept {
+        return decode_gdn_state_commit_ && input == VerifyInput::decode && !split_;
+    }
     bool decode_qsa_score_grid_ = false;
     bool decode_kv_coalesced_ = false; // immutable opt-in; qualified INT8/C2,C4 only
     bool decode_q6_columns_ = false; // immutable after init; opt-in model candidate
@@ -356,7 +361,7 @@ private:
     float* decode_t4_cpu_[2]{};
     float* decode_t4_device_[2]{};
 #endif
-    cudaGraphExec_t commit_exec_ = nullptr;
+    cudaGraphExec_t commit_exec_ = nullptr; // reference, including all prompt commits
 
     // mapped staging (host pointer, device alias)
     int32_t* h_tok_ = nullptr;   int32_t* m_tok_ = nullptr;     // T

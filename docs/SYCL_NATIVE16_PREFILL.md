@@ -17076,6 +17076,29 @@ first real reader and measure overlap with drafting before comparing clean
 generation rates. The 0.83–0.90 ms fixture savings do not determine how much
 time is exposed in a model request.
 
+The production-path candidate uses `STRATA_SYCL_DECODE_GDN_STATE_COMMIT=1`
+at startup for the unsplit single-card DFlash2 spec4 route. Its decode graph
+uses the component's state-only GDN update. Prompt commits use the reference
+graph. Both graphs use the existing ordered stream, commit event and staged
+prefix length. The canonical-weight lease drains and retires both before
+releasing their norm operands. The output-head lease drains both and retains
+their session operands. The candidate is pending a coherent native rebuild.
+
+Rebuild every consumer of the changed verifier header with the qualified
+toolchain and runtime. Run the existing verifier retirement fixture in
+`--commit-phase` mode, which replays prompt/decode in turn, retires both graphs
+under the canonical lease, then repeats with new graph handles. Run separate
+native short controls with selector 0 and 1 under parameter validation.
+Verify prompt and decode state across an accepted prefix, a rejected suffix,
+prompt/decode alternation and canonical lease recapture. Check actual graph
+submission on the candidate and short prompt selection on both arms.
+Then measure commit through its first ordered state reader in a separate
+diagnostic bracket. Base the clean comparison on the same compiled image,
+the original 96K thinking-on requests, four ordinary warmups, and three
+counterbalanced pairs. Require comparable work on both requests, a repeated
+decode gain and preserved prefill/TTFT. Record final-slot, RESTORE and STOP
+evidence before route selection.
+
 The GDN and KV comparisons have no remaining raw-output consumer. Future
 model work reads their committed timings, work checks and eligibility
 decisions. The V1 fixture never produced an executable. The V2 fixture's
