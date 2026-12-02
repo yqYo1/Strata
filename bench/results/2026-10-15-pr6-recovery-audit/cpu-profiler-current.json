@@ -42124,5 +42124,93 @@
       "files": 823,
       "sha256": "74cadcff87f9d17f52c82ee1f60ad050a6ffd49a370e2ad90262f5658c756104"
     }
+  },
+  "dflash2_prefill_dual_aot_jit_suffix_v1": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "8daac5da910e72b3ecbffe01cf08ec005099fe60",
+    "build_sha256": "7043385fa08a2f852102f30168296753c3079b1b17f638e119441d804591bdf3",
+    "fixture": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+      "sha256": "05f318f39b1fc237bc275bc469457e7122d4e5d666b8fac86f782b20bc375c00",
+      "bytes": 1830912
+    },
+    "level_zero_driver": "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+    "tools": {
+      "unitrace": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244",
+        "bytes": 513168
+      },
+      "libunitrace_tool.so": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/libunitrace_tool.so",
+        "sha256": "07d9c2ed812573fd4594f9fcfe67923b1c90bc8894a0ac951f3d76868f16464a",
+        "bytes": 1230144
+      }
+    },
+    "metadata_build_sha256": "7b09050598fe5fafa94c0d32b16677244a677689764e3076d4d9596a586b58eb",
+    "historical_descriptor_fixture_sha256": "b59f4cf01bd87d8961cd4173252015ae27201577bc1f4cb222c6b18ecfc8b85e",
+    "selected_image": "jit",
+    "fixture_case": "suffix",
+    "reference_build_sha256": "ec2f426ba461e764c548585a749dae6e554ecf352c9fac8b980b73f0b58b700a",
+    "expected_prefix_kernels": [
+      "9f538f5fd47cdeac9ceb6d79925aaebaa0615b60107bed23e249b8d9eb9a7ac7",
+      "ad878cf15cc511fc4c0b080e61006217c61cf7c2edb5880160c07cc44d5d9f86",
+      "08c03341c4322c704eace4cd4b863f527f9f05b131b9a1b73d6fad19bedcde31"
+    ],
+    "smoke_evidence_sha256": "b131536b3bacd7a6b8d50855d2fbdf13477b6d49b503fa40e2d6ca7884e5b22a",
+    "stage": "prepared",
+    "source_commit": "97d0bd643e4b5e639e27f53e2dc44a4eab657e5a",
+    "outcomes": [],
+    "budgets": {
+      "wall": 120,
+      "cpu": 120,
+      "rss_cap": 4294967296,
+      "text_cap": 16777216,
+      "file_cap": 67108864,
+      "total_cap": 134217728
+    },
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "scope": "Bounded suffix on jit in the dual-image prefill fixture. Join successful UR launches with Level Zero module identities.",
+    "launch": {
+      "argv": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "--chrome-call-logging",
+        "--chrome-event-buffer-size",
+        "128",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+        "--packed-suffix"
+      ],
+      "environment_sha256": "74beaacb186ff1e1060ade90165bc5bd659e496fbd22e655ca0b251a1e74739b"
+    },
+    "source_inputs": {
+      "files": 823,
+      "sha256": "74cadcff87f9d17f52c82ee1f60ad050a6ffd49a370e2ad90262f5658c756104"
+    }
   }
 }
