@@ -13107,6 +13107,10 @@ Both produce 3,195 tokens with the same draft work and about 16.07 tok/s.
 At 96,274 prose input tokens, JIT produces 9,679 tokens at 11.74 tok/s and
 AOT produces 8,618 at 11.41 tok/s. The prose pair fails the matched decode
 work gate. Keep both workload rates and continue the precommitted repeat order.
+The second AOT process also closes normally. It repeats the code output and
+draft counts at 969.4 PP and 16.02 TG. With the same prose body and image it
+produces 8,315 tokens at 11.17 tok/s. Keep this within-image workload spread
+alongside the cross-image difference before evaluating the second JIT pair.
 The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
 `two-pass` for the seed-1, thinking-on 96K prose case. It verifies the
 repaired JIT's own context, RESTORE and STOP receipts and the runtime from the
