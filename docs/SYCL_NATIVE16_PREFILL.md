@@ -16744,6 +16744,16 @@ payload before passing its activations and expert IDs to the CPU pool.
 Measure the preceding GPU segment and host publication separately before
 selecting a scheduling or kernel change for width four.
 
+Use the existing width observer image to sample width-four windows 9–12
+of native request 5. Run the original 96K code input and its four warmups
+in both processes with the original model, prefill route, input checksum,
+generation cap and thinking. The code-only runner limits measurement work
+to that verified request. Compare wall-only first and device clocks second.
+Require matching output and expert work, matching window positions, all 49
+completed device segments in each sampled window and the existing 10%
+local and whole-decode timing gates. Use the result to locate GPU work,
+host waits and visible graph gaps within these windows.
+
 The observed and final-control prose requests each produce 8,618 tokens
 and accept 3,442 of 4,864 drafts. The first control produces 8,472 tokens
 and accepts 3,173 of 4,611. The observed prose run places 64.2% of its
