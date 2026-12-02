@@ -14625,6 +14625,26 @@ After the speed screen passes, the [context controller](../bench/dflash2_prefill
 runs the ordinary, physical 262,144-slot fill, parked RAM RESTORE and STOP
 cases under each selection. Check the exact state and work against the
 closed repaired JIT controls and verify the selected image in each pass.
+The [original same-executable JIT STOP](https://github.com/yqYo1/Strata/commit/8196a5d54)
+failed the between-pass check. The client waited for the last first-pass
+publication before sending STOP, and the second pass entered admission. The engine
+published 131,072 rows, refilled the decode cache, cancelled with zero
+outputs and passed the following short request. The owner exited normally
+with no fresh Xe fault. The ordinary, full-slot and RAM RESTORE cases pass
+on this executable. The RESTORE case verifies a 262,144-slot RAM snapshot
+and reproduces the reference after reusing 253,918 tokens and reading three
+more. Keep the original failed result and all three passing proofs.
+
+In the next STOP plan, send STOP after the first 8,192-row publication.
+This mode completes the final-layer MoE window before delivering those
+callbacks, so the client can deliver STOP while the remaining publications
+are emitted. Require all 131,072 rows, a single pass start, checked cache
+refill, zero cancelled output/state publication and the original short
+retry. Stop the experiment if those checks fail. Keep the executable,
+settings and request bodies fixed. The revised JIT run measures only STOP
+and binds the three completed cases to their original committed receipt.
+The AOT run covers all four cases.
+
 The [continuation controller](../bench/dflash2_prefill_dual_aot_continuation.py)
 uses the same binary and original thinking-enabled 96K code and prose
 requests for three counterbalanced pairs. Match prefill and decode work

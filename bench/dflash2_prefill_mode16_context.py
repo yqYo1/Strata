@@ -206,9 +206,10 @@ def full_request(frame, arm, response, *, reuse_tapped=False):
     return result
 
 
-def exchange(native_exchange, io, arm, frozen, vocab, short):
+def exchange(native_exchange, io, arm, frozen, vocab, short, *, stop_at_rows=CUT):
     if arm != 'stop':
         return native_exchange(io, arm, frozen, vocab)
+    require(stop_at_rows in range(speed.CHUNK, CUT + 1, speed.CHUNK), 'invalid STOP publication position')
     cancel, retry = requests(arm, short)
     terminal.ready(io)
     terminal.send_checked(io, cancel, frozen[0])
@@ -216,8 +217,9 @@ def exchange(native_exchange, io, arm, frozen, vocab, short):
     require(io.line(600) == 'RESUME 0', 'STOP check requires a fresh long prompt')
     for pos in range(speed.CHUNK, CUT + 1, speed.CHUNK):
         pp = io.line(900).split()
-        require(len(pp) == 5 and pp[:3] == ['PP', str(pos), str(prompt)], 'wrong extent before STOP')
-    io.send(b'STOP\n')
+        require(len(pp) == 5 and pp[:3] == ['PP', str(pos), str(prompt)], 'wrong first-pass publication extent')
+        if pos == stop_at_rows:
+            io.send(b'STOP\n')
     require(io.line(180) == 'REUSED 0', 'publication continued after STOP')
     done = io.line(180).split()
     require(len(done) == 15 and done[:3] == ['DONE', '0', str(prompt)]
