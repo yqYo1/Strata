@@ -17108,6 +17108,27 @@ first real reader and measure overlap with drafting before comparing clean
 generation rates. The 0.83–0.90 ms fixture savings do not determine how much
 time is exposed in a model request.
 
+The [closed GDN model comparison](https://github.com/yqYo1/Strata/commit/8d5035436eae57cf5b7785f86e6deaf1bc90d3a9)
+runs six independent processes with the same JIT prefill, synchronous commit,
+and thinking-enabled 96K code and prose bodies. Each pair matches input,
+output, reasoning, expert work and drafts. All processes exit normally,
+verify the model assets and record no fresh Xe fault.
+
+| Workload | Reference decode tok/s | State-only decode tok/s | Paired geometric-mean TG change |
+| --- | --- | --- | ---: |
+| 96,204-input code | 15.875 / 15.726 / 15.988 | 15.893 / 15.487 / 15.996 | −0.455% |
+| 96,274-input prose | 11.210 / 11.041 / 11.333 | 11.322 / 10.886 / 11.294 | −0.252% |
+
+The table follows pairing order. Prefill time and TTFT preservation also
+fail on both workloads. Keep the reference commit graph. The state-only
+component remains numerically qualified within its own fixture. The full
+original commit preserves phase admission, the ineligible diagnostic clocks,
+the six-process speed receipts and all native/controller sources. The
+active result retains the decision and individual long-request timings.
+Recover the measured inputs for build retirement after the original result
+is reachable from pushed feature/sycl. Weak-draft and agent-session
+qualification remain separate.
+
 The GDN and KV comparisons have no remaining raw-output consumer. Future
 model work reads their committed timings, work checks and eligibility
 decisions. The V1 fixture never produced an executable. The V2 fixture's
