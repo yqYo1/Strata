@@ -17,13 +17,13 @@ ROOT = bank.B / KEY.replace('_', '-')
 TREE, BUILD = ROOT / 'source', ROOT / 'build'
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 BEFORE = '4e91a72e4f6efe8b5ef8031604d0f624b5fcdf4c'
-AFTER = 'a80d218855eb9423f228fb26bef32d320ed9272c'
+AFTER = '92c799c86fcb1b3c3156a830a7b62bc2e10e997d'
 OVERLAYS = {
     'include/strata/core/expert_source.hpp': 'd308694f622c0000e1b0c2f80b9610cb9bda8c2f6b164c65618eeb7edb7cc599',
     'include/strata/core/verify.hpp': 'f3a7771a66028b7141093be7150541afaf6c92a438c04b79038cb178289006a9',
-    'include/strata/sycl/decode_segment_clocks.hpp': '907db32492290e01ad38eeb24121216160b74da535d896d80dcc83cf67fe4e1b',
+    'include/strata/sycl/decode_segment_clocks.hpp': '846b01ea43c2bb8a8394933662ccad517a60111119173f9c4c277dcf7c2dfdf4',
     'src/core/expert_source.cpp': '6655ef3cddfc9b0ba9467a4aa89103c5a5d0c84eca9dc03c29d34dab88044dbe',
-    'src/core/verify.cpp': 'ce24f581241c3e6689b17478957c62a4dee88fbd2eef264ebf609babfdf93b48',
+    'src/core/verify.cpp': '26068587dc4fb23afff9db0c9916aabeed8d242057c22d8a823b9601c4c56059',
     'tests/sycl/mmvq.cpp': '1e7cb014c1863a3c15737ce9a24b9ef4cba0812b5c50bac6f543f14b6ca0f63c',
 }
 FIXTURE = 'sycl_mmvq_test'
