@@ -312,12 +312,12 @@ private:
     // Enqueued after DMA submission, on cs_ after shared/resident work. The
     // runtime barrier snapshots a freshly recorded copy event outside capture.
     VerifyWindowGraphCache<cudaGraphExec_t> window_graphs_;
-    VerifyInput last_input_ = VerifyInput::decode;
     bool decode_gdn_state_commit_ = false;
     cudaGraphExec_t decode_commit_exec_ = nullptr;
     bool use_decode_gdn_state_commit(VerifyInput input) const noexcept {
         return decode_gdn_state_commit_ && input == VerifyInput::decode && !split_;
     }
+    VerifyInput last_input_ = VerifyInput::decode;
     bool decode_qsa_score_grid_ = false;
     bool decode_kv_coalesced_ = false; // immutable opt-in; qualified INT8/C2,C4 only
     bool decode_q6_columns_ = false; // immutable after init; opt-in model candidate

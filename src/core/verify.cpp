@@ -606,12 +606,11 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
     hits_ = hits;
 #ifdef STRATA_ENABLE_SYCL
     if (const char* value = std::getenv("STRATA_SYCL_DECODE_GDN_STATE_COMMIT")) {
-        const std::string_view mode(value);
-        if (mode != "0" && mode != "1") {
+        if (std::strcmp(value, "0") != 0 && std::strcmp(value, "1") != 0) {
             err = "verify: STRATA_SYCL_DECODE_GDN_STATE_COMMIT must be 0 or 1";
             return false;
         }
-        if (mode == "1") {
+        if (value[0] == '1') {
             if (tap_req_.empty() || next_ || lb_ != 0 || (le_ >= 0 && le_ != g.n_layers) ||
                 max_t != 4 || g.n_layers != 48 || g.ssm_k_heads != 16 || g.ssm_v_heads != 48 ||
                 g.ssm_state_size != 128 || g.ssm_conv_channels != (2 * 16 + 48) * 128) {
