@@ -229,6 +229,15 @@ decode-only implementation. The transfer-adding trial has separate inputs.
 Provider execution counts, VRAM traffic and elapsed-time savings require
 runtime observation.
 
+A decode-only omission needs the effective request-level PCIe share.
+The server accepts a `pcie_frac` override and assigns it to the expert
+dispatcher after parsing each request. Include the selected copy policy
+in any captured graph identity that can survive a request. Compare
+zero-share, positive-share and zero-share requests in one process and
+check the executed graph and expert counts for each. Keep the phase's
+existing copy behavior for requests whose planner can stage an expert.
+[Serving PCIe share selection](../src/program/generate.cpp)
+
 The qualified 96K code caller ledger charges 0.205 s to 49,152
 copy-retirement calls across 198.961 s of decode. Removing the entire
 measured retirement interval would save about 0.10% of that request's
