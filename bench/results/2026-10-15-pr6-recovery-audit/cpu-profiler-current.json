@@ -39465,7 +39465,7 @@
     "plan": "Trace the same one-slot bank in demand, final-piece and earlier release. Both lookahead arms have the same copy-only queue and next-reader wait. After one dequantization, all arms execute 8192 fused rows and 211 fallback rows per expert in the same order with the same scratch. Only the overlap arms move the next H2D. Compare three independent, counterbalanced process blocks. Every clean arm needs a >=0.100 s batch, bitwise demand output, matching work and quiet validation. Report early versus demand and early versus final-piece separately, with all three repeats and queue setup and retirement charged. Report absolute savings per checked upload for the model opportunity budget. The split component advances only if every early interval wins both comparisons with and without those queue costs. Whole-model speed requires separate evidence.",
     "stock_evidence": "54d3ea1954e6e98addf4394b1cb72dce962189872fa440b204e3742a18eba60f",
     "census_evidence": "4f0568d52b265012e06e473fc469ec0e762e2557974212f8a9bed749546b44de",
-    "stage": "built",
+    "stage": "trace-passed",
     "active": false,
     "ownership_closed": true,
     "binary": {
@@ -39474,6 +39474,92 @@
     },
     "build_receipt_sha256": "3637e145d3f9693edcbac60d82f4be2b0e3ca57ce190fad1771e208c829a5da7",
     "compile_inputs": 701,
-    "link_inputs": 38
+    "link_inputs": 38,
+    "traced_results": [
+      {
+        "label": "traced-8403-0",
+        "rows": 8403,
+        "arm": "stock",
+        "pieces": 2,
+        "final_piece_copies": 0,
+        "host_probe_accepted": true,
+        "copies": 8,
+        "bytes": 15769600,
+        "fused_gu": 8,
+        "fused_down": 8,
+        "wall_s": 0.018007059,
+        "setup_s": 7.6965e-05,
+        "retire_s": 1.41e-07,
+        "copy_group": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "traced-8403-1",
+        "rows": 8403,
+        "arm": "final-piece",
+        "pieces": 2,
+        "final_piece_copies": 7,
+        "host_probe_accepted": true,
+        "copies": 8,
+        "bytes": 15769600,
+        "fused_gu": 8,
+        "fused_down": 8,
+        "wall_s": 0.01970124,
+        "setup_s": 0.000283201,
+        "retire_s": 2.8112e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "label": "traced-8403-2",
+        "rows": 8403,
+        "arm": "overlap",
+        "pieces": 2,
+        "final_piece_copies": 0,
+        "host_probe_accepted": true,
+        "copies": 8,
+        "bytes": 15769600,
+        "fused_gu": 8,
+        "fused_down": 8,
+        "wall_s": 0.018321986,
+        "setup_s": 0.000218529,
+        "retire_s": 2.672e-05,
+        "copy_group": 1,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ]
   }
 }
