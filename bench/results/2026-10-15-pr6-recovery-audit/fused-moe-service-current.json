@@ -916233,13 +916233,19 @@
       "speed_sha256": "8d58cfc50a26a2153c9ce6e9c672096d6a87c1ae8c6425311b853fe998c3c6e3",
       "sustained_sha256": "2858cef0599e68da9d538ff2565ad5a2ce33cde7998bc14c6f66b0b9b2722f35"
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Keep both B570 AOT and JIT ordered-exp prefill images on the measured two-pass source.",
     "retention": "Keep through paired prefix and retained-page fixtures. Review at the first failed gate or when selecting the matched same-image prefill and decode comparisons.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/CMakeCache.txt": "f27234ff32b5f9d18343bbc07568d3e7e8e7e88f94381c8e1106e25a8aab91be",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/build.ninja": "89d3ecd7e7243c46677f925238f9f3cdb3650dbe81b3da94824b89ae615f27e2",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/compile_commands.json": "2058f9f76901cee94a887ec8dec11cdcde6d22abfdd68a43ef849b0ffa476aae",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/CMakeFiles/rules.ninja": "0dea96d2d71fedcc076e697c750f1da3491b12160ba093b866e59567f76c4000"
+    },
     "controller_sources": {
       "files": 6,
       "sha256": "2d86b59747bbec8f31fb94076079610cd5036d230e0949086508ff34b775bccf"
