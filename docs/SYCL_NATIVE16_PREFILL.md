@@ -13147,6 +13147,14 @@ The single process screens the 40 percent draft-acceptance band. Repeated
 measurements of an eligible input establish the weak case of a pair.
 Keep the sealed JIT continuation record for its runtime template and model
 asset manifest through the sampled screen and width attribution.
+The [agent controller](../bench/dflash2_seeded_qsa_agent.py) also accepts
+`two-pass` for three independent standard sessions on the same repaired
+JIT image. It uses that image's own context and continuation receipts.
+Enable live reuse with periodic and parked checkpoints disabled. Check
+each agent turn's executed prefill route, DFlash2 tail and expert work.
+Retain follow-up TTFT, TG and prefix reuse per process, including variable
+trajectories. Use the actual fresh extent for the nominal 32K request.
+The first host admission is pending the last serialized AOT comparison.
 
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
