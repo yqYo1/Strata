@@ -40,7 +40,7 @@ LIMITS = dict(wall=100, cpu=180, rss_cap=6 << 30, text_cap=4 << 20,
 LINE = re.compile(r'rolling MoE PASS rows=(\d+) lookahead=(\d+) uploads=(\d+) bytes=(\d+) '
                   r'fused_gu=(\d+) fused_down=(\d+) copy_group=([01]) '
                   r'wall_s=([0-9.e+-]+) setup_s=([0-9.e+-]+) retire_s=([0-9.e+-]+)'
-                  r'(?: pieces=(\d+) final_piece_issue=([01]))?')
+                  r'(?: pieces=(\d+) final_piece_copies=(\d+))?')
 MATH = dict(STRATA_SYCL_PARALLEL_IQ_DEQUANT='1', STRATA_SYCL_PREFILL_NATIVE16='bf16',
             STRATA_SYCL_PREFILL_NATIVE16_BACKEND='vllm', STRATA_SYCL_PREFILL_NATIVE16_VLLM_TILE='auto',
             STRATA_SYCL_PREFILL_GU_SWIGLU='large', STRATA_SYCL_PREFILL_DOWN_SCATTER='large',
@@ -319,7 +319,9 @@ def run_case(case, row, owner, target, traced):
                 (case['rows'], lookahead, count, count * PAYLOAD, fused, fused, lookahead),
                 'measured math work or copy engine changed')
         if case['rows'] == SPLIT_ROWS:
-            require(values[10:] == ('2', str(int(case['arm'] == 'final-piece'))), 'split issue point differs')
+            late = count - 1 if case['arm'] == 'final-piece' else 0
+            require(values[10:] == ('2', str(late)), 'actual split copy placement differs')
+            observed.update(pieces=2, final_piece_copies=late)
         else:
             require(values[10:] == (None, None), 'unexpected split issue metadata')
         wall, setup, retire = map(float, values[7:10])

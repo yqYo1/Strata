@@ -74,6 +74,11 @@ struct Dispatch {
     bool operator==(const Dispatch&) const = default;
 };
 
+struct Replay {
+    Dispatch dispatch;
+    std::size_t final_piece_copies = 0;
+};
+
 enum class Schedule { stock, after_dequant, final_piece };
 
 void run(Schedule schedule, std::size_t rows, const char* path, std::size_t count) {
@@ -157,7 +162,8 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
     const auto batch = [&](Schedule policy) {
         const bool overlap = policy != Schedule::stock;
         const std::size_t issue_piece = policy == Schedule::final_piece ? pieces - 1 : 0;
-        Dispatch issued;
+        Replay replay;
+        auto& issued = replay.dispatch;
         ExpertBankSlots slots(1);
         const auto upload = [&](std::size_t expert, const sycl::event* after_reader) {
             require(expert < experts, "expert source offset");
@@ -190,6 +196,7 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
                     // marker also follows the projections of earlier pieces.
                     release_events[e] = queue.ext_oneapi_submit_barrier();
                     upload(e + 1, &release_events[e]);
+                    replay.final_piece_copies += piece != 0;
                 }
                 const std::size_t index = (e % 2) * pieces + piece;
                 const auto& job = routes->jobs()[index];
@@ -210,7 +217,7 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
             if (prefetch) queue.ext_oneapi_submit_barrier({uploads[e + 1]});
         }
         wait();
-        return issued;
+        return replay;
     };
     const auto read_accumulator = [&](float* dst) {
         queue.memcpy(dst, primary.data(), primary_rows * width * sizeof(float));
@@ -224,10 +231,14 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
     const auto begin = Clock::now();
     const auto measured = batch(schedule);
     const double wall = std::chrono::duration<double>(Clock::now() - begin).count();
-    require(measured == reference && measured.uploads == count, "paired dispatch differs");
-    if (pieces > 1)
-        require(measured.fused_gu == count && measured.fused_down == count,
+    const auto& issued = measured.dispatch;
+    require(issued == reference.dispatch && issued.uploads == count, "paired dispatch differs");
+    if (pieces > 1) {
+        require(issued.fused_gu == count && issued.fused_down == count,
                 "split case needs one wide fused piece and one short fallback per expert");
+        const auto expected_late_copies = schedule == Schedule::final_piece ? count - 1 : 0;
+        require(measured.final_piece_copies == expected_late_copies, "actual split copy placement differs");
+    }
     read_accumulator(host.as<float>());
     require(std::memcmp(host.data(), golden.data(), rows * width * sizeof(float)) == 0 &&
             std::all_of(golden.begin(), golden.end(), [](float v) { return std::isfinite(v); }),
@@ -250,11 +261,12 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
     copy.reset(); // Both checked drains completed and the slot has been verified.
     const double retire_s = std::chrono::duration<double>(Clock::now() - retire_begin).count();
     std::cout.precision(17);
-    std::cout << "rolling MoE PASS rows=" << rows << " lookahead=" << ahead << " uploads=" << measured.uploads
-              << " bytes=" << payload * measured.uploads << " fused_gu=" << measured.fused_gu
-              << " fused_down=" << measured.fused_down << " copy_group=" << group
+    std::cout << "rolling MoE PASS rows=" << rows << " lookahead=" << ahead << " uploads=" << issued.uploads
+              << " bytes=" << payload * issued.uploads << " fused_gu=" << issued.fused_gu
+              << " fused_down=" << issued.fused_down << " copy_group=" << group
               << " wall_s=" << wall << " setup_s=" << setup_s << " retire_s=" << retire_s;
-    if (pieces > 1) std::cout << " pieces=" << pieces << " final_piece_issue=" << (schedule == Schedule::final_piece);
+    if (pieces > 1)
+        std::cout << " pieces=" << pieces << " final_piece_copies=" << measured.final_piece_copies;
     std::cout << '\n';
 }
 } // namespace

@@ -12912,8 +12912,11 @@ copy-only arms wait before the next packed reader. All cases check final
 bank contents. A late marker follows the earlier piece, so host submission
 timing alone cannot start its copy during that piece. The two lookahead arms
 preserve the same math and dequantized scratch. The 8,403-row replay isolates
-this geometry with the verified real layer-2 weights and prepared input rows. It leaves
-production gather cost and mixed-model throughput for later measurement.
+this geometry with the verified real layer-2 weights and prepared input rows.
+The executable counts transfers submitted before the final piece. The
+controller checks that count and the traced copy destination rather than
+treating the requested arm as proof of dispatch. Production gather cost and
+mixed-model throughput remain separate measurement questions.
 The controller requires all three counterbalanced repetitions against both
 comparators before a component advance. It shares the retained JIT archives
 and runs after the current serialized model qualification permits a build.
