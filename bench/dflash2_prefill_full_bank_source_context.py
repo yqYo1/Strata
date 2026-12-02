@@ -142,8 +142,8 @@ def run(name):
     require(row == validation.committed(bank.RESULT, (KEY,)) and row['stage'] in ('prepared', 'running')
             and not row['active'] and row['ownership_closed'] and tuple(row['outcomes']) == prior
             and all(x['passed'] for x in row['outcomes'].values()), 'commit the plan and earlier proof')
-    plan, base, envs, _, _ = inputs(row['plan']['source_commit'], prepared=True)
-    require(plan == row['plan'], 'frozen capacity inputs changed')
+    plan, base, envs, _, _ = inputs(row['source_commit'], prepared=True)
+    require(all(row[key] == value for key, value in plan.items()), 'frozen capacity inputs changed')
     if prior:
         require(finite_row(capture('slab'), plan['vocabulary']) == row['outcomes']['slab']['logits_sha256'],
                 'pinned baseline logits changed')
