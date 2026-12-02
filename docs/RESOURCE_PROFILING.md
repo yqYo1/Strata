@@ -2633,6 +2633,17 @@ time for actual measurements. Keep the one-layer joined-time trial and
 prioritize larger reductions in CPU work before expanding staging.
 [Captured prose route](https://github.com/yqYo1/Strata/commit/b28a9372bc1943812a87d170402435cc1c7425f0).
 
+Replay the same captured request in layer and first-routing order with a
+32 MiB, whole-blob LRU cache, matching the shared L3 capacity reported by
+Linux for CPUs 0–11. This model finds zero cross-call hits over all
+4,668,262 CPU jobs. For a single layer in a width-four window, the median
+CPU expert footprint is 52.224 MB and only 2,799 of 47,280 calls fit in
+32 MiB. At width one, all 121,584 layer calls fit, with a 19.712 MB median.
+Actual cache behavior also depends on intra-kernel cache-line reuse,
+worker interleaving and other traffic. Prioritize reuse within a layer
+and reductions in its packed reads. Use attributable memory counters to
+measure physical DRAM traffic.
+
 The [native placement controller](../bench/dflash2_decode_stock_global_restore.py)
 uses the exact capture decision and reconstructs the selected profile before
 preparing it. Preserve the stock control's 1,256 physical slots, slot widths
