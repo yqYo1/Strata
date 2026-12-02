@@ -2247,6 +2247,15 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
             const auto pool_start = sample_segments || time_expert ? Clock::now() : Clock::time_point{};
 #endif
             {
+#ifdef STRATA_ENABLE_SYCL
+                // The pool invokes fetch_dma synchronously; the submitted copy
+                // borrows its data owners, never this host timing record.
+                struct ClearCopySubmissionClock {
+                    int64_t*& clock;
+                    ~ClearCopySubmissionClock() { clock = nullptr; }
+                } clear_copy_clock{expert_copy_submit_clock_};
+                expert_copy_submit_clock_ = time_expert ? &expert_clock.copy_submit_ns : nullptr;
+#endif
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
                 struct ClearPublication {
                     GpuPlanSink* sink;
@@ -2582,6 +2591,8 @@ void Verifier::fetch_dma(void* ctx, const uint8_t* const* src, int n, size_t byt
     const size_t copied = static_cast<size_t>(n) * bytes;
     if (offset > capacity || copied > capacity - offset) { invalid(); return; }
     for (int i = 0; i < n; ++i) if (!src[i]) { invalid(); return; }
+    auto* const copy_clock = v->expert_copy_submit_clock_;
+    const auto submit_start = copy_clock ? Clock::now() : Clock::time_point{};
     for (int i = 0; i < n; ++i) {
         const auto status = cudaMemcpyAsync(reinterpret_cast<uint8_t*>(stage) + size_t(i) * bytes,
                                              src[i], bytes, cudaMemcpyHostToDevice, v->copy_);
@@ -2591,6 +2602,8 @@ void Verifier::fetch_dma(void* ctx, const uint8_t* const* src, int n, size_t byt
         ++v->pending_copy_blobs_;
         v->pending_copy_bytes_ += bytes;
     }
+    if (copy_clock)
+        *copy_clock = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - submit_start).count();
     if (v->early_pcie_) {
         v->pcie_status_ = cudaEventRecord(v->pcie_copy_ready_, v->copy_);
         v->pcie_copy_recorded_ = v->pcie_status_ == cudaSuccess;

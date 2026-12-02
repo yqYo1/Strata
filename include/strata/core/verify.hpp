@@ -338,6 +338,7 @@ private:
     QueryProfile query_profile_{};
     cudaError_t query_event(cudaEvent_t event, QueryPoint point);
     uint64_t pending_copy_blobs_ = 0, pending_copy_bytes_ = 0;
+    int64_t* expert_copy_submit_clock_ = nullptr;
     bool finish_expert_copies(std::string& err);
     friend struct VerifierRetirementTestAccess;
     std::atomic<uint32_t> reached_{0};

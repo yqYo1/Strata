@@ -30,7 +30,8 @@ PLAN = dict(order=list(ORDER), workload=WORKLOAD, target_layer=LAYER, request=NA
             comparison='Compare the existing zero-copy route with one staged miss on layer 17. '
                        'Retain all four sampled windows. A window counts toward the stage decision when position '
                        'and routing fingerprint match, the candidate actually copies one expert, and the '
-                       'reference resident graph was already complete at CPU-pool return.',
+                       'reference resident graph was already complete at CPU-pool return. Record host copy '
+                       'submission inside the callback and copy retirement after it as separate clocks.',
             gate='Require at least two such windows in each of the two independent pairs. Both median '
                  'candidate/reference joined-layer times must be below one. Preserve the speed and '
                  'output observations without using them as sustained model qualification.',

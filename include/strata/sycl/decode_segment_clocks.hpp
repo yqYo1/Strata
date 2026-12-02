@@ -63,6 +63,7 @@ struct Sample {
 struct ExpertLayerSample {
     std::int64_t ready_to_next_ns = 0;
     std::int64_t pool_callback_ns = 0;
+    std::int64_t copy_submit_ns = 0;
     std::int64_t copy_retirement_ns = 0;
     std::uint64_t copied_blobs = 0;
     std::uint64_t copied_bytes = 0;
@@ -116,10 +117,10 @@ public:
     void emit_expert_layer(std::int64_t position, int layer, const ExpertLayerSample& s) const {
         std::fprintf(stderr, "strata decode expert layer: request=%" PRIu64 " window=%u pos=%" PRId64
             " layer=%d ready_to_next_ns=%" PRId64 " pool_callback_ns=%" PRId64
-            " copy_retirement_ns=%" PRId64 " copied_blobs=%" PRIu64 " copied_bytes=%" PRIu64
+            " copy_submit_ns=%" PRId64 " copy_retirement_ns=%" PRId64 " copied_blobs=%" PRIu64 " copied_bytes=%" PRIu64
             " route_fingerprint=%" PRIu64 " staged_expert=%d staged_rows=%d resident_ready_at_pool_return=%d\n",
             id_, windows_, position, layer, s.ready_to_next_ns,
-            s.pool_callback_ns, s.copy_retirement_ns, s.copied_blobs, s.copied_bytes,
+            s.pool_callback_ns, s.copy_submit_ns, s.copy_retirement_ns, s.copied_blobs, s.copied_bytes,
             s.route_fingerprint, s.staged_expert, s.staged_rows, s.resident_ready_at_pool_return);
     }
 

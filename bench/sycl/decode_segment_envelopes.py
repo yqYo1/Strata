@@ -13,7 +13,7 @@ FIELDS = ('request', 'window', 'pos', 'qsa_interval', 'segment', 'status', 'fiel
           'submit', 'start', 'end', 'resolution_ns', 'host_wait_ns', 'pool_callback_ns')
 EXPERT_PREFIX = 'strata decode expert layer: '
 EXPERT_FIELDS = ('request', 'window', 'pos', 'layer', 'ready_to_next_ns', 'pool_callback_ns',
-                 'copy_retirement_ns', 'copied_blobs', 'copied_bytes', 'route_fingerprint',
+                 'copy_submit_ns', 'copy_retirement_ns', 'copied_blobs', 'copied_bytes', 'route_fingerprint',
                  'staged_expert', 'staged_rows', 'resident_ready_at_pool_return')
 WINDOWS = 4
 SEGMENTS = 49
@@ -116,12 +116,12 @@ def expert_layer_samples(lines, request, layer, walls):
             raise ValueError('malformed expert layer sample')
         sample = {name: int(value) for name, value in pairs}
         position = sample['pos']
-        joined, pool, drain = (sample[name] for name in ('ready_to_next_ns', 'pool_callback_ns',
-                                                        'copy_retirement_ns'))
+        joined, pool, submit, drain = (sample[name] for name in ('ready_to_next_ns', 'pool_callback_ns',
+                                                                'copy_submit_ns', 'copy_retirement_ns'))
         blobs, copied = sample['copied_blobs'], sample['copied_bytes']
         expert, rows = sample['staged_expert'], sample['staged_rows']
-        valid_copy = ((blobs, copied, expert, rows) == (0, 0, -1, 0)
-                      or (blobs == 1 and copied > 0 and 0 <= expert < 512 and 2 <= rows <= 4))
+        valid_copy = ((blobs, copied, expert, rows, submit) == (0, 0, -1, 0, 0)
+                      or (blobs == 1 and copied > 0 and 0 <= expert < 512 and 2 <= rows <= 4 and 0 < submit <= pool))
         if ((sample['request'], sample['window'], sample['layer']) != (request, 9 + len(samples), layer)
                 or position not in walls or not 0 < pool <= pool + drain <= joined <= walls[position]
                 or not valid_copy or not 0 <= sample['route_fingerprint'] < 1 << 64
@@ -205,13 +205,20 @@ def check_reader():
             continue
         raise ValueError('missing or mixed executed width accepted')
     expert = [f'{EXPERT_PREFIX}request=5 window={9+i} pos={90+i} layer=17 ready_to_next_ns=100 '
-              'pool_callback_ns=60 copy_retirement_ns=10 copied_blobs=1 copied_bytes=2329600 '
+              'pool_callback_ns=60 copy_submit_ns=20 copy_retirement_ns=10 copied_blobs=1 copied_bytes=2329600 '
               'route_fingerprint=3 staged_expert=289 staged_rows=2 resident_ready_at_pool_return=1'
               for i in range(WINDOWS)]
     if len(expert_layer_samples(expert, 5, 17, expected)) != WINDOWS:
         raise ValueError('missing expert layer samples')
+    no_copy = [line.replace('copy_submit_ns=20', 'copy_submit_ns=0')
+               .replace('copied_blobs=1 copied_bytes=2329600', 'copied_blobs=0 copied_bytes=0')
+               .replace('staged_expert=289 staged_rows=2', 'staged_expert=-1 staged_rows=0') for line in expert]
+    if any(sample['copy_submit_ns'] for sample in expert_layer_samples(no_copy, 5, 17, expected)):
+        raise ValueError('unexpected copy time in the zero-copy samples')
     for malformed in (expert[:-1], [*expert[:-1], expert[-1].replace('copied_blobs=1', 'copied_blobs=0')],
-                      [*expert[:-1], expert[-1].replace('ready_to_next_ns=100', 'ready_to_next_ns=65')]):
+                      [*expert[:-1], expert[-1].replace('ready_to_next_ns=100', 'ready_to_next_ns=65')],
+                      [*expert[:-1], expert[-1].replace('copy_submit_ns=20', 'copy_submit_ns=61')],
+                      [*no_copy[:-1], no_copy[-1].replace('copy_submit_ns=0', 'copy_submit_ns=1')]):
         try:
             expert_layer_samples(malformed, 5, 17, expected)
         except ValueError:
