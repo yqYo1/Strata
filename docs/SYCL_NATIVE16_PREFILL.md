@@ -16943,6 +16943,31 @@ including its declaring header. The compiler owner closes without a GPU
 launch. V2 includes that header from the retained source and keeps the
 accepted-prefix kernels, replay bodies, sample order and gates.
 
+V2 closes the direct and graph smoke checks and three independent timing
+processes on Arc. Eleven accepted-length cases match the reference FP32 state
+bitwise and four invalid inputs are rejected. Graph replay matches the direct
+reference after each accepted-length change, including the dependent reader.
+All 90 paired timing comparisons favor the state-only graph. The three
+process medians per entry below are summarized by their median. Each row
+measures one replay across 36 layers.
+
+| Kept tokens | Commit ms, fused / state-only | First reader ms, fused / state-only | Paired reader time ratio |
+| ---: | ---: | ---: | ---: |
+| 1 | 1.730 / 0.908 | 1.740 / 0.915 | 0.5244 |
+| 2 | 1.784 / 0.956 | 1.796 / 0.964 | 0.5370 |
+| 4 | 1.932 / 1.037 | 1.943 / 1.045 | 0.5379 |
+
+The reader ratios are geometric means of the three paired process median
+ratios. All five GPU processes close normally with no fresh Xe fault. The
+result under `dflash2_decode_gdn_commit_v2` advances all three tested lengths
+to production-path investigation. `Verifier::capture_commit` currently shares
+one graph across phases. For a model trial, give decode an explicit selection
+and keep the existing prompt and final-slot graph available. Verify that both
+graphs retire before backing state changes. Attribute the commit through its
+first real reader and measure overlap with drafting before comparing clean
+generation rates. The 0.83–0.90 ms fixture savings do not determine how much
+time is exposed in a model request.
+
 Revalidate the cooperative KV resolver on this JIT image as a decode-only
 candidate. It addresses KV resolution inside QSA pre and previously gave a
 5.889% paired code decode gain with matched work. The earlier prefill and
