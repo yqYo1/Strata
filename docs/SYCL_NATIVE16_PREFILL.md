@@ -13100,6 +13100,11 @@ and speed receipts. Both arms use the established 96K thinking-on route with
 Attention input copies, the same decode settings and three independent
 process pairs. This is the next sustained decode check on the two-pass image.
 The weak-draft workload and the agent-session evidence still need qualification.
+The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
+`two-pass` to use the same repaired JIT reference and context receipts for
+the seed-1, thinking-on 96K prose case. This is a separate one-process screen
+for the 40 percent draft-acceptance band. Repeated measurements of an
+eligible input are needed before treating it as the weak case of a pair.
 
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256

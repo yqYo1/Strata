@@ -11,7 +11,7 @@ bank, basis, require = primary.bank, primary.basis, primary.require
 continuation = primary.continuation
 client = continuation.suite.official.d.client
 KEY = 'dflash2_sampled_continuation_v1'
-ROOT = bank.B / KEY.replace('_', '-')
+TWO_PASS_KEY = 'dflash2_two_pass_sampled_continuation_v1'
 THIS = str(Path(__file__).resolve().relative_to(bank.P))
 ORDER = ('sampled-prose',)
 WORKLOADS = ('varied-prose',)
@@ -24,6 +24,11 @@ PLAN = dict(primary.PLAN, order=list(ORDER), sampling=SAMPLING,
              'Screen draft acceptance against the existing 40 percent weak-case band.',
     stop='Stop on the first source, runtime, workload, route, ownership or validation failure. '
          'A successful sample only screens the workload. Qualification needs repeated independent processes.')
+TWO_PASS_PLAN = dict(PLAN,
+    scope='Screen the fixed seed-1 96K prose workload on the exact repaired JIT reference used in the '
+          'near-capacity JIT/AOT pair. Keep thinking and the same four warmups, providers and decode settings.',
+    admission='Use the same exact JIT image, model assets and repaired two-pass context receipts required by '
+              'the paired sustained comparison. The sampled draft class has its own workload evidence.')
 
 
 def command(plan):
@@ -59,11 +64,18 @@ def decision(processes):
                 comparison_qualified=False, adopted=False)
 
 
-def experiment():
-    ctx = primary.experiment()
+def experiment(*, two_pass=False):
+    if two_pass:
+        import dflash2_qsa_prefix_aot_continuation as paired
+
+        ctx = paired.experiment('control', two_pass=True)
+        key, plan = TWO_PASS_KEY, TWO_PASS_PLAN
+    else:
+        ctx = primary.experiment()
+        key, plan = KEY, PLAN
     base_pins = ctx.pins
-    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
-    ctx.command, ctx.protocol = command, PLAN
+    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = bank.B / key.replace('_', '-'), key, THIS, ORDER
+    ctx.command, ctx.protocol = command, plan
     ctx.routes = lambda log, samples, _arm: primary.routes(log, samples, 'dflash2', workloads=WORKLOADS)
     ctx.evidence_reader.read_complete_suite, ctx.evidence_reader.decide = read_complete_suite, decision
 
@@ -80,4 +92,7 @@ def experiment():
 
 
 if __name__ == '__main__':
-    primary.clock.main(experiment())
+    two_pass = len(sys.argv) > 1 and sys.argv[1] == 'two-pass'
+    if two_pass:
+        del sys.argv[1]
+    primary.clock.main(experiment(two_pass=two_pass))
