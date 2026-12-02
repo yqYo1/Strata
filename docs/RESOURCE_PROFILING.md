@@ -1601,9 +1601,11 @@ placement before decode starts. The layer-major prefill route already
 owns per-expert counts after its existing router readback. Sample those
 host-owned counts after the checked drain for each completed window.
 Accumulate the whole prompt and its final 8,192 rows by layer, with
-actual row extents across split passes. Each 48-layer, 512-expert
-32-bit histogram occupies 98,304 bytes. Check that each layer counts
-ten entries per processed row, including the final prompt tail.
+absolute positions formed from the pass start and the window's local
+row. Read the counts before the window resets its route owner. Each
+48-layer, 512-expert 32-bit histogram occupies 98,304 bytes. Check
+that each layer counts ten entries per processed row, including the
+final prompt tail.
 [Existing prefill grouping and drain](../src/prefill/moe_window.inc)
 
 Use each request's prompt counts to select a frozen rank before reading
@@ -1616,6 +1618,15 @@ a serving comparison only after a repeated reduction on both workloads.
 Charge publication at the prefill-to-decode handoff, restoration before
 the next prefill and the extra resident GPU work. Keep the deployed
 placement during this replay.
+
+The observed 96K startup lends 1,124 of 1,256 slots to prefill. The
+existing checked refill issues each lent slot's previous expert before
+publishing residency. If the replay qualifies, evaluate substitutions
+of equal-sized experts in the same layer among slots already due a
+refill. Verify the actual lent map at the request boundary. Count
+upload bytes and compare publication and restoration clocks before
+advancing to a speed test.
+[Checked refill and publication](../src/program/generate.cpp)
 
 The [layer-quota replay](../bench/dflash2_decode_layer_quota_replay.py)
 uses the same verified prose trace and holds out its second half. It keeps
