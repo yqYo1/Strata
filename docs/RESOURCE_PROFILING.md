@@ -194,6 +194,26 @@ intervals entirely removed. The calculation assumes overlap even for intervals
 whose dependencies may forbid it. Use it to prioritize cutting service time
 and increasing useful verifier yield together.
 
+The width-clock build at `7c3c01b25` retains an inline native PCIe
+projection with `--pcie-frac 0` and the separate launch disabled. Both
+96K requests report zero expert copies and staged groups. The inline
+projection still records five SYCL commands per layer: a three-plane
+scratch clear, Gate/Up, SwiGLU, quantization and Down. With count zero
+the projection kernels skip their weight reads, while the clear and
+epilogue use the full width-dependent scratch geometry.
+
+| Request in `dflash2_decode_width_clocks_v1` | Verifier windows | Verified rows | Source command count | Requested scratch clear |
+| --- | ---: | ---: | ---: | ---: |
+| 96K code | 1,024 | 3,272 | 245,760 | 12.062 GB |
+| 96K prose | 5,177 | 10,041 | 1,242,480 | 37.015 GB |
+
+The counts use all 48 layers and `10 × 640 × 4 × 3` clear bytes per
+verified row per layer. Use the existing separate-launch control in
+`bench/sycl/decode_empty_pcie.py` as the basis for a same-image screen
+before considering a decode-only capture change. Keep this comparison
+separate from staging non-resident experts. Provider execution counts,
+VRAM traffic and elapsed-time savings require runtime observation.
+
 In the retained Arc verifier at `968e71988`, a QSA layer scores blocks and
 then launches one 256-thread selection workgroup per query. With a step at
 96,204 cells, the selection path visits 24,052 scores in each of 32 threshold
