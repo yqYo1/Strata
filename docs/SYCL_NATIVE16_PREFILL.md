@@ -13064,6 +13064,25 @@ by less than one microsecond between the two lookahead schedules. These
 instrumented observations were collected between the second and third
 matched model pairs. Use the clean fixture timings for selection.
 
+The 27 marker-free processes pass bitwise, byte-count, guarded-storage
+and ownership checks with no fresh Xe faults. Each batch submits 512
+uploads. These are geometric mean time ratios including queue setup and
+retirement. A ratio below one favors two slots.
+
+| Expert rows | Two slots / demand | Two slots / one slot | Passes every pair against both |
+| ---: | ---: | ---: | :---: |
+| 211 | 1.156657 | 0.942573 | No |
+| 6,640 | 0.954465 | 0.999334 | No |
+| 8,403 | 0.962976 | 0.998408 | Yes |
+
+For 8,403 rows the incremental saving is 0.09–6.11 µs per upload
+against one slot. Even applying the largest observed saving to all 1,127
+copies in a warmed model request gives 6.9 ms. This projection assumes
+the same eligible windows and copy count. A wider schedule needs a census
+of newly eligible predecessors before estimating its model benefit.
+Keep 8,403 rows eligible for that targeted follow-up and use the measured
+one-slot schedule for the existing model comparison.
+
 The parked case fills all 262,144 slots and its RAM snapshot verifies.
 Following a separate short request, it restores 253,918 tokens, reads
 three new tokens and generates one. The final short request also generates
