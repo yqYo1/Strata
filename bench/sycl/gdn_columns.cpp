@@ -3,6 +3,7 @@
 #include "strata/kernels/fused_gdn.hpp"
 #include "strata/kernels/verify_kernels.hpp"
 #include "strata/prefill/kernels.hpp"
+#include "strata/sycl/checked_cleanup.hpp"
 #include "strata/sycl/runtime.hpp"
 #include <algorithm>
 #include <array>
