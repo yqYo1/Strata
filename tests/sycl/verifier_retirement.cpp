@@ -216,7 +216,7 @@ struct VerifierRetirementTestAccess {
                 throw std::runtime_error("commit phase test begin capture");
             v.cs_->single_task([=] { *result = tag; });
             if (cudaStreamEndCapture(v.cs_, &graph) != cudaSuccess ||
-                cudaGraphInstantiate(&exec, graph, 0) != cudaSuccess ||
+                sycl_backend::compat::graph_instantiate_profiled(&exec, graph) != cudaSuccess ||
                 cudaGraphDestroy(graph) != cudaSuccess)
                 throw std::runtime_error("commit phase test graph finalization");
         };
@@ -226,6 +226,13 @@ struct VerifierRetirementTestAccess {
     static void select_commit_phase(Verifier& v, VerifyInput input, bool reaches_context_end) {
         v.last_input_ = input;
         v.last_gdn_state_commit_ = v.use_decode_gdn_state_commit(input, reaches_context_end);
+    }
+    static sycl_backend::compat::GraphEnvelopeTimestamps commit_clock(Verifier& v, int kept) {
+        sycl_backend::compat::GraphEnvelopeTimestamps clock{};
+        if (v.commit_clock_kept_ != kept ||
+            sycl_backend::compat::graph_completion_timestamps(v.commit_done_, &clock) != cudaSuccess)
+            throw std::runtime_error("synchronous commit completion clock unavailable");
+        return clock;
     }
     static void retire_commit_phases(Verifier& v) {
         // Model the existing exclusive dense lease without loading model weights.
@@ -532,22 +539,28 @@ void commit_phase_case() {
     V verifier;
     Access::prepare(verifier);
     Access::prepare_commit_phases(verifier);
+    V::set_commit_async(false);
     const std::array cases{std::pair{Input::prompt, false}, std::pair{Input::decode, false},
                            std::pair{Input::decode, true}, std::pair{Input::decode, false}};
+    uint64_t previous_end = 0;
     for (uint8_t base : std::array<uint8_t, 2>{0x30, 0x40}) {
         if (base == 0x40) Access::retire_commit_phases(verifier);
         Access::record_commit_phases(verifier, base, base + 1);
         for (auto [input, at_capacity] : cases) {
             Access::select_commit_phase(verifier, input, at_capacity);
             std::string error;
-            if (!verifier.commit(1, error) || !verifier.wait_commit(error))
-                throw std::runtime_error(error);
+            if (!verifier.commit(1, error)) throw std::runtime_error(error);
+            const auto clock = Access::commit_clock(verifier, 1);
+            need(clock.available_fields == 7 && clock.start > 0 && clock.start >= previous_end &&
+                 clock.end > clock.start && clock.timer_resolution > 0 &&
+                 clock.end - clock.start >= clock.timer_resolution, "invalid synchronous commit clock");
+            previous_end = clock.end;
             uint8_t result = 0;
             check(cudaMemcpy(&result, Access::stage(verifier), 1, cudaMemcpyDeviceToHost));
             need(result == base + (input == Input::decode && !at_capacity), "commit launched the wrong phase graph");
         }
     }
-    std::puts("commit_phase_fixture_status=PASS launches=8 retire_recapture=1");
+    std::puts("commit_phase_fixture_status=PASS launches=8 clocks=8 retire_recapture=1");
 }
 
 [[noreturn]] void child(const std::string& mode, int fd) {
