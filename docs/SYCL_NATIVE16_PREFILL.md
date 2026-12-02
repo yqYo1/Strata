@@ -13132,6 +13132,13 @@ prefill work and different generation work. The JIT's 8,618-token prose
 result matches the first AOT's output, reasoning, draft and expert work.
 Keep that cross-pair match as diagnostic evidence and preserve the frozen
 three-pair order for the decision.
+All three JIT processes close normally with verified assets and no fresh
+Xe faults. The code requests generate the same 3,195 tokens and accept
+2,173 of 2,248 drafts in each process. First prefill ranges from 938.5 to
+942.1 tok/s, TTFT from 102.305 to 102.699 s, and TG from 16.011 to
+16.126 tok/s. The second and third prose requests match output, reasoning,
+draft and expert work. Their TG is 11.347 and 11.307 tok/s. The first JIT
+prose request retains its different generated work and 11.736 tok/s.
 The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
 `two-pass` for the seed-1, thinking-on 96K prose case. It verifies the
 repaired JIT's own context, RESTORE and STOP receipts and the runtime from the
