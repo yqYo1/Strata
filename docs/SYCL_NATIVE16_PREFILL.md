@@ -17166,11 +17166,13 @@ at 48 value heads and 128 by 128 elements per head. Four snapshots
 require 432 MiB. The 96K wall control at `2b9eddfaf` reports 158.8 MiB
 free after capturing the width-three graph during decode, so four full
 snapshots exceed the available memory on that route. A compact layout
-storing one 16-head key, one 48-head update vector and one decay per
-value head for each of four rows would use 4.53 MiB across the layers.
-Before testing that layout, check that the verifier produces the same
-FP32 update, preserves it through commit, and saves more time than its
-new global-memory writes and reads cost.
+can use the normalized keys and gate values already retained in
+`h_L_` and `gate_L_` through commit. Storing just the 48-head FP32
+update vector for each of four rows adds 3.375 MiB across the layers.
+Writing every row and reading it once at full acceptance adds 6.75 MiB
+of logical traffic per window. Verify original row order and FP32
+rounding, prove the stored prefix belongs to the current window, and
+charge that traffic when comparing against recomputing the update.
 
 The [clean speed comparison](../bench/dflash2_decode_gdn_model_speed.py)
 uses the same image, the original 96K thinking-on requests, four ordinary
