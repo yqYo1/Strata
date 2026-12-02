@@ -13,11 +13,11 @@ import dflash2_decode_gdn_window4 as window4
 
 bank, basis, require, validation = window4.bank, window4.basis, window4.require, window4.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_gdn_commit_v1'
+KEY = 'dflash2_decode_gdn_commit_v2'
 ROOT = bank.B / KEY.replace('_', '-')
-SOURCE = '759909de61d48694e6b5f89f5328b7abe9f35686'
-FIXTURE_PATCH = 'a391836ea0e397318043f439cf386a998c7c595f'
-FIXTURE_SHA256 = '335a9b0fbe9e22cca065359ec669ac206a8f0b5d9f889b2b101d4a9c2a9c4ca6'
+SOURCE = 'e14711e0914f6a4a90ece973e42ddeb96e0063d8'
+FIXTURE_PATCH = 'ee0dc0956d386b458964367ff50ed838a73e32a7'
+FIXTURE_SHA256 = 'fd6f09c390f523dee92e36caa6c0618731ddd4e347757b5d8b0e3c6d5afc3fcc'
 STAGES = ('smoke', 'graph-smoke', '0', '1', '2')
 ARGS = {stage: ['--decode-commit-graph', stage] for stage in STAGES[2:]}
 ARGS.update({'smoke': ['--decode-commit-smoke'], 'graph-smoke': ['--decode-commit-graph-smoke']})

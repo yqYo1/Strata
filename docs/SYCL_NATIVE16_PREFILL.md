@@ -16938,6 +16938,11 @@ remain in flight, so a model trial still needs the actual next-consumer interval
 and overlap with the drafter. The replay does not include the other commit nodes
 or model work between the commit and the next state reader.
 
+V1 stops at fixture compilation because it uses `checked_cleanup` without
+including its declaring header. The compiler owner closes without a GPU
+launch. V2 includes that header from the retained source and keeps the
+accepted-prefix kernels, replay bodies, sample order and gates.
+
 Revalidate the cooperative KV resolver on this JIT image as a decode-only
 candidate. It addresses KV resolution inside QSA pre and previously gave a
 5.889% paired code decode gain with matched work. The earlier prefill and
