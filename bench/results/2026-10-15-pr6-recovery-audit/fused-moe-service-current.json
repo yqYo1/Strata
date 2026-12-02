@@ -913064,12 +913064,13 @@
       "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/libstrata_sycl_runtime.a": "73f0d359dc1077b974e813ac0041b1ad98748f215cb839b610d87498d9dbc9a9"
     },
     "graph_controller_sha256": "1831aa010cdfb56ed5104e82c9c8c284caf0d98d1821416c93e576816a5e4077",
-    "stage": "prepared",
+    "stage": "failed",
     "processes": [],
     "active": false,
     "ownership_closed": true,
     "complete": false,
     "passed": false,
-    "model_speed_qualified": false
+    "model_speed_qualified": false,
+    "error": "RuntimeError('fixture build failed: /home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v1/fixture-build/bench/sycl/gdn_columns.cpp:493:11: error: no member named \\'checked_cleanup\\' in namespace \\'strata::sycl_backend\\'\\n  493 |       sb::checked_cleanup([&] { graph.end_recording(queue); }, [] {}, \"GDN commit capture retirement\");\\n      |           ^~~~~~~~~~~~~~~\\n/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-commit-v1/fixture-build/bench/sycl/gdn_columns.cpp:568:9: error: no member named \\'checked_cleanup\\' in namespace \\'strata::sycl_backend\\'\\n  568 |     sb::checked_cleanup([&] { rt->wait(); }, [] {}, \"GDN commit graph completion\");\\n      |         ^~~~~~~~~~~~~~~\\n2 errors generated.\\n')"
   }
 }
