@@ -16902,8 +16902,18 @@ receipt](https://github.com/yqYo1/Strata/commit/aec57ca43) preserves both
 samples. V2 validates long prefill with the existing route reader and checks
 finalized decode captures within each measured request, with scalar prompt
 captures in the four warmups. Offline replay of the V1 log checks all three
-intervals and rejects mismatched selectors or missing capture records. Start
-the counterbalanced comparison again on the same executable and inputs.
+intervals and rejects mismatched selectors or missing capture records.
+
+The [first V2 pair](https://github.com/yqYo1/Strata/commit/b2c071717) closes
+on the same executable and inputs with verified KV captures and no fresh
+Xe faults. Code retains the same 3,195 outputs, reasoning, draft counts and
+expert work. Scalar and cooperative rates are 15.974 and 16.692 tok/s. Prose
+produces 8,618 and 7,463 tokens, with rates of 11.407 and 9.599 tok/s.
+Prose CPU expert jobs per output are 398.108 and 397.655, while decode
+time rises from 87.666 to 104.182 ms per output. These logical job counts
+provide no timing for CPU service or device traffic. The different outputs
+and absence of per-window clocks leave the prose difference unattributed.
+Keep the original pair order and record all separate workload outcomes.
 
 Both closed campaigns have no remaining raw-output consumer. Later graph
 controllers read the compact width comparison from Git and both model routes
