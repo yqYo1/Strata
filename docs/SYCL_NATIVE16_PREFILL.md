@@ -16788,6 +16788,21 @@ per-layer expert layout. Follow with a committed long comparison before
 adoption. Width-one and width-two graph attribution remains available for
 the separate prose workload.
 
+Both closed campaigns have no remaining raw-output consumer. Later graph
+controllers read the compact width comparison from Git and both model routes
+retain their checked clocks and cases in the compact results. The original
+timing receipts and the shared width observer image remain available.
+
+| State root | Paths selected for retirement | Entries | Regular bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-decode-width-clocks-v1` | `0`, `1`, `2`, `host` | 425 | 45,412,875 | `3a3be40305c825b14165b157d85e02db23d1fb99151518aefe1657fce089d8a8` |
+| `dflash2-decode-width-4-graphs-v1` | `0`, `1`, `host` | 285 | 30,181,561 | `c086e187d437c989cc1e051597df4440283a186097c7ae22d9f716ce9d660d2c` |
+
+The listed paths were removed under the measurement lock. Only `record.json`
+remains in each root, with verified SHA-256 values, in the order above,
+`24eb169a0e434cc75edf99aa7442a399989d49675857c56c9749378168b0291b`
+and `573716cc88ca989078bb6f23839117755a6a676f6f7ff4ced8eade4bdccebfac`.
+
 The observed and final-control prose requests each produce 8,618 tokens
 and accept 3,442 of 4,864 drafts. The first control produces 8,472 tokens
 and accepts 3,173 of 4,611. The observed prose run places 64.2% of its
