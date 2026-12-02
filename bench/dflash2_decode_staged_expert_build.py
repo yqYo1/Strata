@@ -17,14 +17,14 @@ ROOT = bank.B / KEY.replace('_', '-')
 TREE, BUILD = ROOT / 'source', ROOT / 'build'
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 BEFORE = '4e91a72e4f6efe8b5ef8031604d0f624b5fcdf4c'
-AFTER = '1d0cedda53872bf78d63105ee8210f4b95877c79'
+AFTER = '708b91984f575737f4339659b74a54a16e03419f'
 OVERLAYS = {
     'include/strata/core/expert_source.hpp': 'd308694f622c0000e1b0c2f80b9610cb9bda8c2f6b164c65618eeb7edb7cc599',
     'include/strata/core/verify.hpp': '6cce8af7ed8ccf68f73c55ed8714608380ee4cd27643d1a56036df2d8c536d07',
     'include/strata/sycl/decode_segment_clocks.hpp': 'ceefacd30eea89dfd889f7dce465fe67ab728fb1a8fa33f0625f602fca69762d',
     'src/core/expert_source.cpp': '6655ef3cddfc9b0ba9467a4aa89103c5a5d0c84eca9dc03c29d34dab88044dbe',
     'src/core/verify.cpp': 'f878f2ec9acfcc203980adc5ee9309ec321ee62b3940344070a7ff8a5bfa9a2d',
-    'tests/sycl/mmvq.cpp': '1e7cb014c1863a3c15737ce9a24b9ef4cba0812b5c50bac6f543f14b6ca0f63c',
+    'tests/sycl/mmvq.cpp': 'c39873cf519577ca8c1609c6a85a2ddee6dd3d1daf7a819cd3397d604afd91da',
 }
 FIXTURE = 'sycl_mmvq_test'
 FIXTURE_OBJECT = Path(f'CMakeFiles/{FIXTURE}.dir/tests/sycl/mmvq.cpp.o')
