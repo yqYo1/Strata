@@ -13005,9 +13005,14 @@ copy. The diagnostic run does not establish clean prompt speed.
 The same two fresh passes report zero permanent bank hits. The 96 packed
 layer receipts use one 85,196,800-byte backing allocation per pass, with
 32–56 logical slots at 1,510,400–2,662,400 bytes per slot. Two slots fit
-within that existing allocation. Establish whether a wider upload schedule
-can reuse those slots without overwriting a live reader, and compare actual
-copy counts and exposed waits before changing the bank size.
+within that existing allocation. Replay of the five long passes in fresh,
+parked and STOP checks the exact sequence of a bank rebind, one mode-16
+route entry and one checked retirement for each of 240 layer invocations.
+Each route processes expert IDs in ascending contiguous runs and stages an
+expert only when its ID changes. The five passes submit 117,709 uploads
+with zero permanent hits. This covers the observed relocated route. For a
+wider upload schedule, hold the backing size, math and copy bytes fixed
+while comparing exposed waits. Test coalescing separately from slot reuse.
 
 The parked case fills all 262,144 slots and its RAM snapshot verifies.
 Following a separate short request, it restores 253,918 tokens, reads

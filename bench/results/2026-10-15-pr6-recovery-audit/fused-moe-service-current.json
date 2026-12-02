@@ -902409,9 +902409,9 @@
         ]
       }
     ],
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "4ecddee6665e6e92c2e6348ae17293e6ca2ce9ec",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -902685,6 +902685,16 @@
       "stop": "Stop on the first source, input, dispatch, work, placement, validation, fault or ownership failure.",
       "warmup": "standard"
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 856,
       "sha256": "8535e9a0ca56a7235f673584728ce30a716320805f03880122623b218a6b172e"
