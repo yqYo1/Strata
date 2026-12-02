@@ -53,6 +53,17 @@ def fixed_requests(tokenizer):
     return requests
 
 
+def measured_profile(ref):
+    args = ref['validated_dflash2_args']
+    require(args.count('--expert-profile') == 1, 'require one measured expert ranking')
+    path = Path(args[args.index('--expert-profile') + 1])
+    digest = ref['sources']['data/expert-profile.bin']
+    require(path.is_absolute() and path.is_file() and bank.sha(path) == digest
+            and bank.sha(bank.P / 'data/expert-profile.bin') == digest,
+            'the original model launch ranking changed')
+    return dict(path=str(path), sha256=digest)
+
+
 def checked_reference(row):
     ref = bank.previous.read(prior.ROOT / 'record.json')
     require(prior.experiment().compact(ref) == validation.committed(bank.RESULT, (prior.KEY,))
@@ -69,7 +80,7 @@ def checked_reference(row):
             and all(bank.sha(path) == digest for path, digest in ref['dflash2_assets'].items()),
             'provider or DFlash2 weights changed')
     model.basis.comparison.shared.models.model_pins(ref['configuration'], ref['model_assets'], full=False)
-    return ref
+    return dict(ref, expert_profile=measured_profile(ref))
 
 
 def inputs(revision):
@@ -87,7 +98,8 @@ def inputs(revision):
             'fixture and model validation providers differ')
     requests = fixed_requests(Path(ref['configuration']['tokenizer']))
     controls = source.pin(bank.P, (THIS, build.THIS, prior.THIS, fixtures.THIS, model.THIS,
-                                   *model.SOURCES, 'tools/ab_engine.py', *bank.basis.POLICIES))['source_sha256']
+                                   *model.SOURCES, 'bench/sycl/decode_profile_generation.py',
+                                   'tools/ab_engine.py', *bank.basis.POLICIES))['source_sha256']
     require(bank.stage.hashed(dict(source.blobs(bank.P, revision, controls))) == controls,
             'admission controller or request input changed')
     cases, environments = {}, {}
@@ -120,6 +132,7 @@ def inputs(revision):
     return dict(source_commit=revision, source_inputs_sha256=bank.signature(controls),
                 build_sha256=bank.signature(builder.compact(row)), native_source_commit=row['native_source_commit'],
                 runtime_manifest=ref['runtime_manifest'], boot=ref['boot'], driver=ref['driver'],
+                expert_profile=ref['expert_profile'],
                 plan=PLAN, requests=requests, cases=cases,
                 reference_launch_sha256=bank.signature(ref['plans'])), environments, ref
 
@@ -222,6 +235,8 @@ def run(row, label, env, ref):
                     'missing synthetic phase and retirement replay')
             outcome['coverage'] = FIXTURE_PASS
         else:
+            prior.primary.continuation.standard.profiles.check_profile_startup(
+                text, 'original', path=row['expert_profile']['path'])
             outcome['requests'] = inspect_requests(text, label, outcome['responses'])
             if label == ORDER[-1]:
                 control = row['outcomes'][ORDER[1]]

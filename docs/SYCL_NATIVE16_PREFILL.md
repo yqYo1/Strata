@@ -17104,26 +17104,35 @@ log records submitted graph, phase, width and accepted prefix after
 successful launch. Both processes must reproduce the committed position,
 active state, draft acceptance and output. The last commit may include rows
 beyond the emitted-token cap, which remain part of the state check.
+The controller pins the absolute expert ranking path and file digest from
+the measured launch.
 The [clock comparison](../bench/dflash2_decode_gdn_model_clocks.py) measures
 commit through its first ordered state reader in a separate diagnostic
 bracket. For the 96K code request after the four original warmups,
 the device arms enable the existing segment clocks and
 `STRATA_SYCL_DECODE_GDN_COMMIT_CLOCKS=1`. Profile the already ordered commit
-graph and the first verifier segment that reads its state. The host reads
-both events after the existing verifier drain. Bind four prior commits to
-their actual reader positions and accepted counts. Compare each arm with
+graph and the first verifier segment that reads its state. Both modes keep
+the measured effective `STRATA_COMMIT_SYNC=1`. The host reads both events
+after the existing verifier drain, including for synchronous commits.
+Bind four prior commits to their actual reader positions and accepted counts.
+Compare each arm with
 its wall-only control, with matched work and local and whole-request timing
 ratios within a factor of 1.10. Require the same accepted-prefix transitions
 for cross-mode attribution. Keep the
 commit interval, the following gap, and the reader segment separate.
-An eligible submit timestamp supplies an estimate of the queued portion;
-the DFlash2 drafter overlap and clean request speed need independent evidence.
+An eligible submit timestamp supplies an estimate of the queued portion.
+The measured route completes commit before the next draft. Any asynchronous
+overlap experiment needs a separate comparison.
 
-Base the clean comparison on the same compiled image,
-the original 96K thinking-on requests, four ordinary warmups, and three
-counterbalanced pairs. Require comparable work on both requests, a repeated
-decode gain and preserved prefill/TTFT. Record final-slot, RESTORE and STOP
-evidence before route selection.
+The [clean speed comparison](../bench/dflash2_decode_gdn_model_speed.py)
+uses the same image, the original 96K thinking-on requests, four ordinary
+warmups and three counterbalanced pairs. It keeps synchronous commit and
+changes only the decode commit selector. For each workload, require comparable work, at least two
+TG wins and a geometric mean speed ratio above one. Use median paired
+prefill-time and TTFT ratios at most one for phase preservation. Keep
+individual timings and observed draft classes. Agent, weak-draft
+coverage and final-slot, RESTORE and STOP checks remain part of route
+qualification.
 
 The GDN and KV comparisons have no remaining raw-output consumer. Future
 model work reads their committed timings, work checks and eligibility
