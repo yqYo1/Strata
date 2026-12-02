@@ -12861,6 +12861,44 @@ for expecting the full improvement. The host replay confirms the parser and
 provides first-request geometry. The fresh V2 campaign checks both positions
 and normal closure before a scheduling decision.
 
+V2 passes both 253,919-token requests. The native process exits normally,
+all owners close, all 15 model assets rehash, and no fresh Xe fault is
+reported. The first request's 96 census lines match the original capture
+byte-for-byte. Their SHA-256 is
+`aca14491ba6fcc5b0d1cbc4f775f3ccb94da1158d39ed11986fdf8fab5627fe1`.
+
+| Request position | Rotating uploads | After both fused ops | At least 4,096 / 6,000 / 6,640 rows | Exact large-fixture matches |
+| --- | ---: | ---: | ---: | ---: |
+| First | 31,313 | 4,775 | 2,696 / 1,190 / 785 | 0 |
+| Subsequent | 31,412 | 4,806 | 2,719 / 1,201 / 784 | 2 |
+
+Applying the large-fixture saving to all 4,806 subsequent fused predecessors
+would give 0.402–0.461 seconds. Reaching the 1.2365-second gap with those
+uploads alone would require about 257 µs of exposed time saved per upload.
+The measured small-shape regression and the observed geometry do not support
+enabling last-chunk lookahead broadly. Retain stock demand and keep the
+diagnostic clocks separate from the performance CSV.
+
+The [MoE loop](../src/prefill/moe_window.inc) dequantizes gate/up and down
+once when the expert changes. Both projections for every subsequent chunk of
+that expert read the same dequantized scratch. A retiring packed slot can
+therefore become available before the first chunk's gather and projections,
+including when the final chunk is small. Preserve original dequantized
+scratch lifetimes and accumulation order. The first request records 24,325
+and 21,701 jobs versus 18,670 and 16,585 dequantizations. The subsequent
+request records 24,369 and 21,736 versus 18,739 and 16,615. The 10,751
+subsequent extra chunks bound the number of split expert runs. Counting at
+most one extra eligible upload per split expert gives an optimistic 15,557
+predecessors, including the 4,806 already seen. This is a count ceiling
+for the one-slot, earlier-reader-release hypothesis. Ticket placement,
+actual reader retirement and event costs still determine eligibility and
+speed. Before implementing scheduling, verify that the next rotating ticket
+can be predicted with the existing bank policy from the first chunk and
+check a two-piece replay against stock with identical scratch and routing.
+The exact JIT/AOT DFlash2 continuation remains the next model qualification.
+Keep the sealed diagnostic artifacts through the source/recipe retirement
+audit. Both serving images remain in use for the continuation.
+
 The stock comparison consumes the committed V3 result at `fec60498c` and
 the retained native parent archives. The three closed fixture generations
 have no remaining consumer. The recovery audit reconstructs 1,327 native
