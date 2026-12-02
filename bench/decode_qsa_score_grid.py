@@ -180,7 +180,7 @@ def observations(text, mode):
     return {str(k): v for k, v in setup.items()}, timings, device
 
 
-def device_case(row, parent, stage, mode):
+def device_case(row, parent, stage, mode, *, arguments=None, limits=None):
     build_record = BUILD / 'record.json'
     proof = bank.previous.read(build_record)
     require(sha(build_record) == row['build_receipt_sha256'] and proof['binary'] == row['binary']
@@ -196,7 +196,8 @@ def device_case(row, parent, stage, mode):
                LD_DEBUG='libs', UR_LOG_VALIDATION='level:warning;flush:warning;output:file,' + str(case / 'validation.log'))
     env.pop('UR_LOG_TRACING', None)
     env['UR_ENABLE_LAYERS'] = 'UR_LAYER_PARAMETER_VALIDATION'
-    if stage == 'smoke':
+    traced = stage.endswith('smoke')
+    if traced:
         env['UR_ENABLE_LAYERS'] = 'UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION'
         env['UR_LOG_TRACING'] = 'level:info;flush:info;output:stderr'
     require(all(env[k] == v for k, v in (('UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD', '1'),
@@ -205,10 +206,10 @@ def device_case(row, parent, stage, mode):
         ['journalctl', '-k', '-b', '-n', '0', '--show-cursor', '--no-pager'], text=True, timeout=15).splitlines()
         if line.startswith('-- cursor: ')]
     owner = bank.builder.ownership.Owner(case / 'owned', lambda: write(case / 'ownership.json', owner.commands))
-    command = [row['binary']['path'], mode]
+    command = [row['binary']['path'], *(arguments if arguments is not None else (mode,))]
     result = dict(stage=stage, mode=mode, command=command, environment_sha256=bank.signature(env), ownership_closed=False)
     try:
-        entry, out, err = owner.run(stage, command, env, case, **LIMITS)
+        entry, out, err = owner.run(stage, command, env, case, **(LIMITS if limits is None else limits))
         errors = err.read_text()
         require(bank.builder.ownership.closed(entry) and entry['exit_code'] == 0,
                 'fixture execution failed: ' + errors[-1200:])
@@ -216,7 +217,7 @@ def device_case(row, parent, stage, mode):
         warning = case / 'validation.log'
         require(runtime_proof['loader'] == probe['loader']['path']
                 and (not warning.exists() or warning.stat().st_size == 0)
-                and (stage != 'smoke' or 'urEnqueue' in errors), 'runtime or API validation differs')
+                and (not traced or 'urEnqueue' in errors), 'runtime or API validation differs')
         result['providers'] = bank.device.loaded_providers(errors, dict(row, environment=env))
         result['setup_ms'], samples, device = observations(out.read_text(), mode)
         result['device_samples' if mode == 'profile' else 'samples'] = device if mode == 'profile' else samples

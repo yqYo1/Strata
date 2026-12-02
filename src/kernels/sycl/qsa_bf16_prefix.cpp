@@ -10,7 +10,9 @@
 #include "strata/sycl/launch.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <stdexcept>
+#include <string_view>
 #include <type_traits>
 #include <cstddef>
 #include <sycl/ext/oneapi/bfloat16.hpp>
@@ -68,6 +70,10 @@ bool matrix_available(const sycl::device &device, size_t local_payload) {
 }
 } // namespace
 
+#ifdef STRATA_QSA_ORDERED_EXP_ONLY
+// Keep separately compiled pack and attention kernels distinct from JIT kernels.
+namespace prefill_aot_image {
+#endif
 template<int ScoreStride, bool TilePacked = false, bool SubgroupSoftmax = false,
          bool CacheQueries = false, bool VectorK4 = false, bool VectorV4 = false,
          bool OrderedExp = false, bool CaptureState = false>
@@ -453,6 +459,9 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   sycl_backend::finish(stream, event);
   return true;
 }
+#ifdef STRATA_QSA_ORDERED_EXP_ONLY
+} // namespace prefill_aot_image
+#endif
 
 #ifndef STRATA_QSA_ORDERED_EXP_ONLY
 bool qsa_bf16_prefix_batch(const uint16_t *query, const QsaAttnPools &pools,
@@ -492,19 +501,53 @@ bool qsa_bf16_prefix_kvvec4_batch(const uint16_t *query, const QsaAttnPools &poo
 }
 #endif
 
-#ifndef STRATA_QSA_ORDERED_EXP_EXTERNAL
+#if defined(STRATA_QSA_ORDERED_EXP_ONLY)
+bool prefill_qsa_bf16_ordered_exp_aot_suffix(const uint16_t *query, const QsaAttnPools &pools,
+    const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
+    uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
+    int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages, void *stream) {
+  return prefill_aot_image::prefix_batch_impl<Cells + 1, false, false, true, true, true, true>(query,
+      pools, ids, steps, cap, shape, output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
+}
+#else
+#ifdef STRATA_QSA_ORDERED_EXP_EXTERNAL
+bool prefill_qsa_bf16_ordered_exp_aot_suffix(const uint16_t *query, const QsaAttnPools &pools,
+    const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
+    uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
+    int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages, void *stream);
+#endif
+
+bool prefill_qsa_bf16_ordered_exp_selects_aot() {
+#ifdef STRATA_QSA_ORDERED_EXP_EXTERNAL
+  static const bool enabled = [] {
+    const char *value = std::getenv("STRATA_SYCL_PREFILL_QSA_AOT");
+    if (!value || std::string_view(value) == "1") return true;
+    if (std::string_view(value) == "0") return false;
+    throw std::invalid_argument("STRATA_SYCL_PREFILL_QSA_AOT must be 0 or 1");
+  }();
+  return enabled;
+#else
+  return false;
+#endif
+}
+
 // Parallel exponentials with an order-preserving scalar FP32 gather-sum.
 bool qsa_bf16_prefix_ordered_exp_batch(const uint16_t *query, const QsaAttnPools &pools,
     const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
     int64_t live_cells, const QsaBf16PackedScratch &scratch, void *stream) {
-  return prefix_batch_impl<Cells + 1, false, false, true, true, true, true>(query,
-      pools, ids, steps, cap, shape, output, queries, bounds, live_cells, scratch, stream);
+  return prefill_qsa_bf16_ordered_exp_suffix(query, pools, ids, steps, cap, shape,
+      output, queries, bounds, live_cells, scratch, 0, stream);
 }
 bool prefill_qsa_bf16_ordered_exp_suffix(const uint16_t *query, const QsaAttnPools &pools,
     const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
     int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages, void *stream) {
+#ifdef STRATA_QSA_ORDERED_EXP_EXTERNAL
+  if (prefill_qsa_bf16_ordered_exp_selects_aot())
+    return prefill_qsa_bf16_ordered_exp_aot_suffix(query, pools, ids, steps, cap, shape,
+        output, queries, bounds, live_cells, scratch, retained_pages, stream);
+#endif
   return prefix_batch_impl<Cells + 1, false, false, true, true, true, true>(query,
       pools, ids, steps, cap, shape, output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
 }

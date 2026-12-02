@@ -13083,6 +13083,18 @@ of newly eligible predecessors before estimating its model benefit.
 Keep 8,403 rows eligible for that targeted follow-up and use the measured
 one-slot schedule for the existing model comparison.
 
+The [grouped comparison](../bench/dflash2_prefill_rolling_groups.py)
+holds 32 packed slots and groups of 16 contiguous experts fixed. It
+compares synchronous ordering on the compute queue, serialized ordering
+on the copy queue, and issuing the next group before the current group's
+packed readers. Each half is reusable only after both dequant readers of
+its last expert. The traced case stages 35 experts to cover a partial
+group and destination reuse. Repeated clean cases verify fixed bytes,
+bitwise math, the final packed slots and checked retirement. This tests
+copy overlap separately from command coalescing and uses the same amount
+of backing as the smallest measured relocated production bank. Expert
+gaps, production cancellation and model timing need separate evidence.
+
 The two-slot fixture has completed its current comparisons. Its retirement
 audit recovers source `7488b97c6` and build recipe `6ca313484`, matches all
 701 compiler and 38 linker inputs, and verifies closure of both build
@@ -14502,6 +14514,57 @@ between launches of the same control binary. The compact decision
 combined early-PLE build gated. The code cases confirm strong acceptance.
 Each prose acceptance is 69–71%, above the weak-case band. Agent-session
 coverage remains pending.
+
+Recheck the prefill-only AOT gain using a single executable with both
+ordered-exp implementations. A build with `STRATA_SYCL_QSA_PREFILL_PREFIX_AOT`
+enabled uses a separate kernel namespace for the B570 device image and keeps
+the JIT implementation available. Set `STRATA_SYCL_PREFILL_QSA_AOT` to `0`
+or `1` before launch. Leaving it unset retains the current build-specific
+selection. Both whole-prefix and retained-page prefill call the same
+selector, and no decode function calls it.
+
+First use paired, bounded fixtures with exact BF16 outputs, FP32 state
+checks and live UR kernel-to-module association in both processes. Check
+the packed-prefix and nonempty retained-page paths. The launch case with
+AOT disabled must execute the JIT kernels even when the B570 image is
+registered. Use the JIT-only build as a control for packaging both images.
+Check the source and runtime identities and require quiet
+validation and normal ownership closure. Follow with same-executable
+first-use and warmed-request timing, then sustained DFlash2 to distinguish
+prefill selection effects from the earlier comparison of separate builds.
+Use independent processes and the qualified environment. Keep the original
+failed decode-preservation result. Separate namespace scopes supply distinct
+source identities, with actual module selection still subject to the
+fixture. [SYCL 2020, section 5.2](https://registry.khronos.org/SYCL/specs/sycl-2020/html/sycl-2020.html)
+
+The [build recipe](../bench/dflash2_prefill_dual_aot_build.py) recovers the
+measured two-pass AOT source and applies only the four reversible prefill
+deltas. Keep the original compiler recipes and compile both prefix units
+and the unchanged numerical fixture. The
+[fixture controller](../bench/dflash2_prefill_dual_aot_fixture.py) covers
+full prefix and retained pages on each image in independent processes.
+It joins successful UR launches to their measured Level Zero module
+formats, including the separate JIT state checks. An available or created
+kernel alone does not satisfy the route check.
+
+The [same-executable speed controller](../bench/dflash2_prefill_dual_aot_speed.py)
+requires the closed smoke and retained-page fixtures for each image on the
+exact build. It runs three counterbalanced pairs of fresh processes, each
+with the four standard warmups and two exact 253,919-token requests.
+Both arms verify the ordered-exp route and selected image in each completed
+prefill pass. The paired launch environment differs only by the image
+selector and private process paths. Apply the existing two-pass timing
+criteria to first prefill, client TTFT, launch-to-output and warmed timing.
+After the speed screen passes, the [context controller](../bench/dflash2_prefill_dual_aot_context.py)
+runs the ordinary, physical 262,144-slot fill, parked RAM RESTORE and STOP
+cases under each selection. Check the exact state and work against the
+closed repaired JIT controls and verify the selected image in each pass.
+The [continuation controller](../bench/dflash2_prefill_dual_aot_continuation.py)
+uses the same binary and original thinking-enabled 96K code and prose
+requests for three counterbalanced pairs. Match prefill and decode work
+before qualifying decode preservation. Keep per-workload decode, prefill
+and client TTFT ratios and the observed draft classes. Agent-session and
+weak-draft evidence remain separate requirements.
 
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.
@@ -16776,6 +16839,110 @@ and arithmetic utilization remain unmeasured. In the separate request-wide
 code run, the top-level caller spends 79.53 ms of thread CPU time in the
 80.01 ms layer completion interval, averaged over its 1,024 windows.
 
+The measured width-four image selects the reference QSA block scorer and
+the 512-work-item fused GDN verifier. Its prefill GDN column setting does
+not select a decode kernel. The envelope above includes both operations,
+so their separate costs remain open.
+
+The request-wide code sample emits 3,195 tokens in 198.962 s. Its 645
+width-four windows spend 137.465 s in the measured verifier interval.
+At the observed draft yield and fixed outside work, removing that interval
+entirely leaves 61.496 s and gives an optimistic 51.95 tok/s. The 70 tok/s
+budget is 45.643 s. Keep the other widths, draft work and work outside
+verification in the performance model. Each millisecond recovered in
+every width-four window saves 0.645 s per request under the same assumptions.
+See the [request-wide evidence](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+under `dflash2_decode_width_clocks_v1`.
+
+The [decode GDN fixture](../bench/sycl/gdn_columns.cpp) isolates a read-only
+width-four recurrence using the fork's own column schedule. The candidate
+uses 192 work-groups of 128 lanes, reduces work-group barriers per row and
+adds a separate FP32 gated RMS dispatch on the same ordered queue. The
+prefill instantiations retain their existing state updates. Production
+decode continues to call the fused reference. The matching model call is
+an unsplit decode group with `tb=0` and `te=4`.
+
+Each 36-layer sweep reads 108 MiB of logical FP32 recurrence state from
+device allocations. The three FMAs and one multiply per state element
+and token account for 0.793 GFLOP before scalar reductions and
+normalization. The split epilogue adds 6.75 MiB of logical scratch reads
+and writes per sweep. At the published 380 GB/s, streaming the state once
+would take 0.298 ms for those bytes alone. The candidate trades smaller
+barrier groups for another dispatch and this scratch traffic. Divide
+each fixture batch interval by its 128 sweeps before comparing with the
+model cost. Physical traffic, actual FP32 throughput and the contribution
+of host submission inside the queue interval remain to be measured.
+[Intel Arc B570 specifications](https://www.intel.com/content/www/us/en/products/sku/241676/intel-arc-b570-graphics/specifications.html)
+
+Run the bounded `--decode-window4-smoke` before timing. It checks all four
+FP32 outputs bitwise, both input states and buffer guards, and rejection of
+an unregistered input, an out-of-allocation state span, invalid epsilon
+and overlapping output. Then use three independent processes, each with
+a warm pair and five alternating
+pairs of 128 sweeps across 36 distinct state slices at the production stride.
+Keep the timed output scratch shared. Check each slice's outputs, immutable
+state and convolution-history guards outside the timed batches. The
+fixture delta composes reversibly onto the original read-only kernel
+campaign. Measure a queue interval and the dispatch-through-completion
+wall time for each arm. Each queue interval
+must be at least 100 ms, cover at least 100 device timer ticks and be at
+least 100 times the empty marker gap. The
+[controller](../bench/dflash2_decode_gdn_window4.py) uses the measured width
+build's strict compiler recipes and runtime archive. It requires three
+wall-time wins out of five with a paired median gain in each process before
+opening a separate native graph comparison. The direct fixture cannot
+establish a model-level gain.
+
+The component comparison closes after the traced smoke and all three
+independent timing processes. Across 36 layers, fused and column median
+wall times in ms are 1.337/2.547, 1.331/2.531 and 1.330/2.582. The paired
+candidate/reference wall ratios are 1.903, 1.902 and 1.943, with zero wins
+in 15 pairs. The queue ratios agree within 0.001. Output, state, guards
+and smoke rejection checks pass. All owners close normally with no fresh
+Xe fault. Keep the fused verifier. The column candidate fails the speed
+gate and does not advance to a model graph trial. The exact samples and
+decision are recorded under `dflash2_decode_gdn_window4_v1` in the compact
+result.
+
+The closed column fixture has no remaining executable or raw-output consumer.
+The next state-commit comparison uses the width observer's runtime archive
+and builds its own fixture. Recovery matches the original controller, exact
+Git projection, 700 compiler inputs, 25 link inputs and final executable.
+Removed `0`, `1`, `2`, `smoke` and the contents of `fixture-build` except its
+exact `record.json` under `dflash2-decode-gdn-window4-v1`. The 43 regular files
+accounted for 2,079,788 bytes and inventory SHA-256
+`a9b5c50eabc8388d99338f99e5ab51ca70f2dfebeda8512f9ce8d6eb25039e91`.
+The three retained engine executable hashes and the runtime archive match
+their records.
+
+The separate GDN commit candidate targets the accepted-prefix write in
+`Verifier::capture_commit`. The reference computes a normalized output
+into `y_dummy_` and nothing reads it. The [state-only kernel](../src/kernels/sycl/fused_gdn.cpp)
+repeats the key projection and FP32 state updates in the original order.
+It skips the query projection, gated RMS and output stores and uses no new
+per-window storage. Its queue contract keeps the accepted length immutable
+until completion. The width-four column comparison builds from its original
+commit and measures read-only verification separately.
+
+The [commit controller](../bench/dflash2_decode_gdn_commit.py) first compares
+the entire persistent state against the fused path at all allowed accepted
+lengths, zero and clamped limits. It tests invalid extents, overlap and an
+unregistered length pointer. The traced two-layer graph check compares
+length changes on replay against the direct reference. The clean comparison
+uses 36 disjoint state slices, accepted lengths one, two and four, and
+counterbalanced pairs of 256 replays. Compare graph completion and completion
+after a small ordered state reader in separate cells. Both endpoints require
+repeated improvement for a length to advance. The request-wide caller reports
+about 2.0 ms per window in commit and stream output. Asynchronous GPU work can
+remain in flight, so a model trial still needs the actual next-consumer interval
+and overlap with the drafter. The replay does not include the other commit nodes
+or model work between the commit and the next state reader.
+
+V1 stops at fixture compilation because it uses `checked_cleanup` without
+including its declaring header. The compiler owner closes without a GPU
+launch. V2 includes that header from the retained source and keeps the
+accepted-prefix kernels, replay bodies, sample order and gates.
+
 Revalidate the cooperative KV resolver on this JIT image as a decode-only
 candidate. It addresses KV resolution inside QSA pre and previously gave a
 5.889% paired code decode gain with matched work. The earlier prefill and
@@ -16787,6 +16954,69 @@ widths two and four. Use the fixed copy-group cap of zero and retain the
 per-layer expert layout. Follow with a committed long comparison before
 adoption. Width-one and width-two graph attribution remains available for
 the separate prose workload.
+
+The [short comparison](https://github.com/yqYo1/Strata/commit/0d738572e)
+passes both arms on the measured JIT width image. Both generate the same
+32 token IDs and accept 23 of 23 drafts. Each captured QSA layer uses the
+scalar resolver during prompt processing and width-one decode. Cooperative
+calls replace all 12 scalar calls at each of decode widths two and four.
+Both native owners close normally with quiet validation and no fresh Xe fault.
+
+The [sustained comparison](../bench/dflash2_decode_kv_repaired_speed.py)
+uses that executable and the original 96,204-token code and 96,274-token
+prose requests. Keep four ordinary warmups and the stock per-layer layout
+in both arms. Compare three independent pairs in scalar-first, cooperative-first,
+scalar-first order. The frontend checks pass. Measure with the per-step clocks
+and trace disabled. Retain matching code work, individual prefill, TTFT and
+TG samples, and any variation in prose output. The original failed speed
+screen remains archived. Physical context, RESTORE and agent checks still
+need evidence for the candidate.
+
+The first long scalar process completes both workloads and closes without
+a new Xe fault. The V1 route reader rejects its clean log because the
+short admission reader requires a traced marker. The [failed V1
+receipt](https://github.com/yqYo1/Strata/commit/aec57ca43) preserves both
+samples. V2 validates long prefill with the existing route reader and checks
+finalized decode captures within each measured request, with scalar prompt
+captures in the four warmups. Offline replay of the V1 log checks all three
+intervals and rejects mismatched selectors or missing capture records.
+
+The [first V2 pair](https://github.com/yqYo1/Strata/commit/b2c071717) closes
+on the same executable and inputs with verified KV captures and no fresh
+Xe faults. Code retains the same 3,195 outputs, reasoning, draft counts and
+expert work. Scalar and cooperative rates are 15.974 and 16.692 tok/s. Prose
+produces 8,618 and 7,463 tokens, with rates of 11.407 and 9.599 tok/s.
+Prose CPU expert jobs per output are 398.108 and 397.655, while decode
+time rises from 87.666 to 104.182 ms per output. These logical job counts
+provide no timing for CPU service or device traffic. The different outputs
+and absence of per-window clocks leave the prose difference unattributed.
+Keep the original pair order and record all separate workload outcomes.
+
+The reversed V2 pair closes with matching request, output and reasoning
+hashes, draft counts and expert work for both workloads. Scalar and
+cooperative code TG are 13.074 and 16.600 tok/s, with TTFT at 103.637 and
+102.605 s. The corresponding prose rates are 11.300 and 9.676 tok/s, with
+TTFT at 93.590 and 93.861 s. The two scalar code requests also match work
+and take 200.011 and 244.385 s in decode. The 44.374 s spread limits the
+precision of the paired code gain. Both completed prose pairs favor
+scalar, so the candidate can no longer reach two prose wins in the
+committed three-pair screen. Finish the original order for the measured
+spread and retain the phase-specific results. All four process owners
+close normally with no fresh Xe faults.
+
+The final pair closes the six-process campaign. Code output, reasoning,
+draft counts and expert work agree in all three pairs. Cooperative code
+TG is 4.49%, 26.97% and 5.80% higher. The largest gain uses the slow
+13.074 tok/s scalar sample. The other two scalar rates are 15.974 and
+15.979 tok/s. Prose TG ratios are 0.8415, 0.8563 and 1.0235. The second pair
+matches work, while the final cooperative run emits 9,845 tokens versus
+8,618 in its scalar control. Across pairs, the code and prose TG
+geometric-mean ratios are 1.1197 and 0.9035. Median prefill time and TTFT
+both pass preservation. The sustained speed screen fails and scalar KV
+remains selected. Both draft arms confirm the strong class. Weak-draft
+qualification remains open. All six owners close normally with matching
+model assets and no fresh Xe faults. Retain the width observer image for
+the GDN component comparisons.
 
 Both closed campaigns have no remaining raw-output consumer. Later graph
 controllers read the compact width comparison from Git and both model routes

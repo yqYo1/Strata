@@ -76,6 +76,7 @@ struct Dispatch {
 
 struct Replay {
     Dispatch dispatch;
+    std::size_t group_copies = 0;
     std::size_t final_piece_copies = 0;
     std::size_t copies_before_current_readers = 0;
 };
@@ -92,13 +93,16 @@ std::uint64_t ready_interval_ns(const ReadyMarkers& markers) {
     return end - begin;
 }
 
-enum class Schedule { stock, after_dequant, final_piece, alternate_slots };
+enum class Schedule { stock, after_dequant, final_piece, alternate_slots, group_compute, group_serial, group_lookahead };
+constexpr std::size_t group_slots = 16;
 
 void run(Schedule schedule, std::size_t rows, const char* path, std::size_t count,
          bool paired_backing, bool trace) {
-    const bool ahead = schedule != Schedule::stock;
-    const bool observe_ready = paired_backing && trace;
-    const std::size_t backing_slots = paired_backing ? 2 : 1;
+    const bool pipeline = schedule == Schedule::group_lookahead;
+    const bool grouped = schedule == Schedule::group_compute || schedule == Schedule::group_serial || pipeline;
+    const bool ahead = schedule != Schedule::stock && schedule != Schedule::group_compute;
+    const bool observe_ready = (paired_backing || grouped) && trace;
+    const std::size_t backing_slots = grouped ? 2 * group_slots : (paired_backing ? 2 : 1);
     require(count >= backing_slots && count <= experts && (schedule != Schedule::alternate_slots || paired_backing),
             "invalid packed bank or expert count");
     const LayerWeights weights(path);
@@ -185,6 +189,27 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
         initialized = queue.ext_oneapi_submit_barrier();
     };
     const auto marker = [&] { return queue.single_task([] {}); };
+    const auto dequantize = [&](const std::uint8_t* blob) {
+        strata::kernels::iq_dequant_gu_f16(22, blob, blob + tensor_bytes[0], ff, width, gu_weights.data(), &queue);
+        strata::kernels::iq_dequant_f16(20, blob + 2 * tensor_bytes[0], width * ff, down_weights.data(), &queue);
+    };
+    const auto project = [&](std::size_t expert, std::size_t piece, Dispatch& dispatch) {
+        const std::size_t index = (expert % 2) * pieces + piece;
+        const auto& job = routes->jobs()[index];
+        const auto* input = x.data() + std::size_t(job.expert_row) * width;
+        if (gemm.try_gu_swiglu16(input, gu_weights.data(), hidden.data(), job.rows)) ++dispatch.fused_gu;
+        else {
+            gemm.f16_out16(input, gu_weights.data(), gu.data(), job.rows, 2 * ff, width, true);
+            ops::swiglu(gu.data(), hidden.data(), job.rows, &queue);
+        }
+        if (gemm.try_down_scatter16_split(*routes, index, hidden.data(), down_weights.data(), source.data(),
+                original.data(), job_weights.data(), primary.data(), tail.data(), primary_rows, status.data())) ++dispatch.fused_down;
+        else {
+            gemm.f16_out16(hidden.data(), down_weights.data(), down.data(), job.rows, width, ff, true);
+            ops::moe_accumulate_split(*routes, index, down.data(), source.data(), original.data(),
+                job_weights.data(), primary.data(), tail.data(), primary_rows, status.data(), &queue);
+        }
+    };
     const auto batch = [&]<bool Observe>(Schedule policy) {
         const bool overlap = policy != Schedule::stock;
         const bool alternating = policy == Schedule::alternate_slots;
@@ -235,9 +260,7 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
                 upload(e + 1, e ? &release_events[e - 1] : &initialized);
                 ++replay.copies_before_current_readers;
             }
-            const auto* blob = packed(e);
-            strata::kernels::iq_dequant_gu_f16(22, blob, blob + tensor_bytes[0], ff, width, gu_weights.data(), &queue);
-            strata::kernels::iq_dequant_f16(20, blob + 2 * tensor_bytes[0], width * ff, down_weights.data(), &queue);
+            dequantize(packed(e));
             for (std::size_t piece = 0; piece < pieces; ++piece) {
                 if (prefetch && piece == issue_piece) {
                     // The early marker follows both packed readers. The late
@@ -246,26 +269,61 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
                     if (!alternating) upload(e + 1, &release_events[e]);
                     replay.final_piece_copies += piece != 0;
                 }
-                const std::size_t index = (e % 2) * pieces + piece;
-                const auto& job = routes->jobs()[index];
-                const auto* input = x.data() + std::size_t(job.expert_row) * width;
-                if (gemm.try_gu_swiglu16(input, gu_weights.data(), hidden.data(), job.rows)) ++issued.fused_gu;
-                else {
-                    gemm.f16_out16(input, gu_weights.data(), gu.data(), job.rows, 2 * ff, width, true);
-                    ops::swiglu(gu.data(), hidden.data(), job.rows, &queue);
-                }
-                if (gemm.try_down_scatter16_split(*routes, index, hidden.data(), down_weights.data(), source.data(),
-                        original.data(), job_weights.data(), primary.data(), tail.data(), primary_rows, status.data())) ++issued.fused_down;
-                else {
-                    gemm.f16_out16(hidden.data(), down_weights.data(), down.data(), job.rows, width, ff, true);
-                    ops::moe_accumulate_split(*routes, index, down.data(), source.data(), original.data(),
-                        job_weights.data(), primary.data(), tail.data(), primary_rows, status.data(), &queue);
-                }
+                project(e, piece, issued);
             }
             if (prefetch) {
                 if constexpr (Observe) (*ready_markers)[e + 1].before = marker();
                 queue.ext_oneapi_submit_barrier({uploads[e + 1]});
                 if constexpr (Observe) (*ready_markers)[e + 1].after = marker();
+            }
+        }
+        wait();
+        return replay;
+    };
+    const auto groups = [&]<bool Observe>() {
+        Replay replay;
+        std::array<sycl::event, 2> retired{initialized, initialized};
+        const auto packed = [&](std::size_t expert) {
+            return bank.data() + expert % backing_slots * payload;
+        };
+        const auto upload = [&](std::size_t first) {
+            const std::size_t bytes = std::min(group_slots, count - first) * payload;
+            auto* destination = packed(first);
+            sb::validate_device_span(destination, bytes, queue);
+            sb::validate_spans({{destination, bytes}}, {{weights.expert(0), experts * payload}}, 1);
+            if (ahead) {
+                runtime->check();
+                const auto dependency = pipeline ? retired[first / group_slots % retired.size()] :
+                    queue.ext_oneapi_submit_barrier();
+                uploads[first] = copy->upload(destination, weights.expert(first), bytes, dependency);
+            } else {
+                require(cudaMemcpyAsync(destination, weights.expert(first), bytes, cudaMemcpyHostToDevice,
+                                        &queue) == cudaSuccess, "serial group upload");
+            }
+            replay.dispatch.uploads += bytes / payload;
+            ++replay.group_copies;
+        };
+        if (pipeline) upload(0);
+        for (std::size_t first = 0; first < count; first += group_slots) {
+            if constexpr (Observe) {
+                if (first) (*ready_markers)[first].before = marker();
+            }
+            if (!pipeline) upload(first);
+            if (ahead) queue.ext_oneapi_submit_barrier({uploads[first]});
+            if constexpr (Observe) {
+                if (first) (*ready_markers)[first].after = marker();
+            }
+            const auto end = std::min(count, first + group_slots);
+            if (pipeline && end < count) {
+                // The other group is unoccupied or its final packed reader has retired.
+                upload(end);
+                ++replay.copies_before_current_readers;
+            }
+            for (std::size_t e = first; e < end; ++e) {
+                dequantize(packed(e));
+                if (pipeline && e + 1 == end && end + group_slots < count)
+                    retired[first / group_slots % retired.size()] = queue.ext_oneapi_submit_barrier();
+                for (std::size_t piece = 0; piece < pieces; ++piece) project(e, piece, replay.dispatch);
             }
         }
         wait();
@@ -287,14 +345,19 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
         empty_gate_ns = ready_interval_ns(empty);
     }
     const auto begin = Clock::now();
-    const auto measured = observe_ready ? batch.template operator()<true>(schedule) :
-                                          batch.template operator()<false>(schedule);
+    const auto measured = grouped ?
+        (observe_ready ? groups.template operator()<true>() : groups.template operator()<false>()) :
+        (observe_ready ? batch.template operator()<true>(schedule) : batch.template operator()<false>(schedule));
     const double wall = std::chrono::duration<double>(Clock::now() - begin).count();
     const auto& issued = measured.dispatch;
     require(issued == reference.dispatch && issued.uploads == count, "paired dispatch differs");
-    const std::size_t used_slots = schedule == Schedule::alternate_slots ? 2 : 1;
-    const auto expected_before_readers = used_slots == 2 ? count - 1 : 0;
-    require(measured.copies_before_current_readers == expected_before_readers, "actual two-slot issue placement differs");
+    const std::size_t used_slots = (grouped || schedule == Schedule::alternate_slots) ? backing_slots : 1;
+    const std::size_t window_slots = grouped ? group_slots : 1;
+    const std::size_t successors = (count - 1) / window_slots;
+    if (grouped) require(measured.group_copies == successors + 1, "actual copy count differs");
+    const auto expected_before_readers = (schedule == Schedule::alternate_slots || schedule == Schedule::group_lookahead)
+        ? successors : 0;
+    require(measured.copies_before_current_readers == expected_before_readers, "actual ahead issue count differs");
     if (pieces > 1) {
         require(issued.fused_gu == count && issued.fused_down == count,
                 "split case needs one wide fused piece and one short fallback per expert");
@@ -330,7 +393,7 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
     if (observe_ready) {
         using namespace sycl::info::event_profiling;
         std::uint64_t ready_ns = 0, copy_ns = 0;
-        for (std::size_t e = 1; e < count; ++e) {
+        for (std::size_t e = window_slots; e < count; e += window_slots) {
             ready_ns += ready_interval_ns((*ready_markers)[e]);
             if (ahead) {
                 const auto start = uploads[e].get_profiling_info<command_start>();
@@ -339,7 +402,7 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
                 copy_ns += end - start;
             }
         }
-        std::cerr << "rolling MoE ready: windows=" << count - 1 << " marker_only_ns=" << empty_gate_ns
+        std::cerr << "rolling MoE ready: windows=" << successors << " marker_only_ns=" << empty_gate_ns
                   << " gate_ns=" << ready_ns << " copy_service_ns=";
         if (ahead) std::cerr << copy_ns;
         else std::cerr << "unobserved";
@@ -360,16 +423,21 @@ void run(Schedule schedule, std::size_t rows, const char* path, std::size_t coun
     if (paired_backing)
         std::cerr << "rolling MoE slots: backing=" << backing_slots << " used=" << used_slots
                   << " before_current_readers=" << measured.copies_before_current_readers << '\n';
+    if (grouped)
+        std::cerr << "rolling MoE groups: backing=" << backing_slots << " copy_commands=" << measured.group_copies
+                  << " before_current_readers=" << measured.copies_before_current_readers << '\n';
 }
 } // namespace
 
 int main(int argc, char** argv) try {
-    require(argc == 5, "usage: prefill_rolling_moe stock|overlap|final-piece|stock-paired|one-slot|two-slot "
+    require(argc == 5, "usage: prefill_rolling_moe stock|overlap|final-piece|stock-paired|one-slot|two-slot|"
+                       "group-compute|group-serial|group-lookahead "
                        "211|6640|8403 GGUF_SHARD traced|clean");
     const std::string_view arm(argv[1]), rows(argv[2]);
     const bool paired_backing = arm == "stock-paired" || arm == "one-slot" || arm == "two-slot";
     const bool stock = arm == "stock" || arm == "stock-paired";
-    require(stock || arm == "overlap" || arm == "final-piece" || paired_backing, "unexpected comparison arm");
+    const bool grouped = arm == "group-compute" || arm == "group-serial" || arm == "group-lookahead";
+    require(stock || arm == "overlap" || arm == "final-piece" || paired_backing || grouped, "unexpected comparison arm");
     require(rows == "211" || rows == "6640" || rows == "8403", "unexpected fixture row count");
     require(arm != "final-piece" || rows == "8403", "final-piece issue requires split work");
     const std::string_view mode(argv[4]);
@@ -378,9 +446,12 @@ int main(int argc, char** argv) try {
     if (stock) policy = Schedule::stock;
     else if (arm == "final-piece") policy = Schedule::final_piece;
     else if (arm == "two-slot") policy = Schedule::alternate_slots;
+    else if (arm == "group-compute") policy = Schedule::group_compute;
+    else if (arm == "group-serial") policy = Schedule::group_serial;
+    else if (arm == "group-lookahead") policy = Schedule::group_lookahead;
     const std::size_t row_count = rows == "211" ? 211 : rows == "6640" ? 6640 : 8403;
     const bool trace = mode == "traced";
-    run(policy, row_count, argv[3], trace ? 8 : experts, paired_backing, trace);
+    run(policy, row_count, argv[3], trace ? (grouped ? 2 * group_slots + 3 : 8) : experts, paired_backing, trace);
     return 0;
 } catch (const std::exception& e) {
     std::cerr << "rolling MoE FAIL: " << e.what() << '\n';

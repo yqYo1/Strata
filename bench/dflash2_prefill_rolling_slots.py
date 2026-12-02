@@ -55,11 +55,11 @@ def verify_trace(root, row, stderr, count, lookahead):
             and readbacks == [(compute, slot) for slot in slots], 'wrong queue or packed destination in traced replay')
 
 
-def compare_slots(blocks, control):
+def compare_slots(blocks, control, candidate_arm='two-slot'):
     ratios, whole, savings = [], [], []
     work = ('copies', 'bytes', 'fused_gu', 'fused_down', 'backing_slots')
     for block in blocks:
-        baseline, candidate = block[control], block['two-slot']
+        baseline, candidate = block[control], block[candidate_arm]
         require(all(baseline[k] == candidate[k] for k in work), 'paired math or transfer work differs')
         baseline_total = baseline['wall_s'] + baseline['setup_s'] + baseline['retire_s']
         candidate_total = candidate['wall_s'] + candidate['setup_s'] + candidate['retire_s']

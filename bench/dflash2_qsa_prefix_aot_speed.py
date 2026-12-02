@@ -23,6 +23,7 @@ SUPERVISOR = 'tools/sycl/engine_once.py'
 ORDER = ('control', 'aot', 'aot', 'control', 'control', 'aot')
 HEADS = wait.speed.HEADS
 BUDGET = dict(reference.BUDGET, file_cap=64 << 20, total_cap=160 << 20)
+PAIRED_ENV_SELECTOR = None
 environment, request_route = wait.curve.environment, wait.curve.route
 benchmark_command = reference.command
 PLAN = {
@@ -136,9 +137,9 @@ def current(row):
                 and files.keys() == case['generated'].keys()
                 and all(bank.previous.read(root / n) == value and bank.sha(root / n) == case['generated'][n]
                         for n, value in files.items()), 'actual launch, generated files or environment differ')
-        normalized.append((dict(files['config.json'], log='<process>'),
-                           {k: v.replace(str(root), '<process>') for k, v in env.items()}))
-    require(all(v == normalized[0] for v in normalized), 'configuration differs beyond the native image')
+        shared_env = {k: v.replace(str(root), '<process>') for k, v in env.items() if k != PAIRED_ENV_SELECTOR}
+        normalized.append((dict(files['config.json'], log='<process>'), shared_env))
+    require(all(v == normalized[0] for v in normalized), 'configuration differs beyond the declared comparison')
     contract, manifest = basis.core.frontend.python_manifest()
     require(contract == row['python_contract'] and manifest['selected'] == row['python_selected'],
             'the Python providers changed')

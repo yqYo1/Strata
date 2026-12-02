@@ -318,9 +318,9 @@ def run_case(case, row, owner, target, traced):
         require(result, 'missing exact math and dispatch receipt')
         values = result.groups()
         rows, ahead, copies, size, gu, down, group = map(int, values[:7])
-        count = 8 if traced else 512
+        count = case.get('expert_count', 8 if traced else 512)
         fused = count if case['rows'] >= 2334 else 0
-        lookahead = int(case['arm'] != 'stock')
+        lookahead = int(case.get('copy_only', case['arm'] != 'stock'))
         require((rows, ahead, copies, size, gu, down, group) ==
                 (case['rows'], lookahead, count, count * PAYLOAD, fused, fused, lookahead),
                 'measured math work or copy engine changed')

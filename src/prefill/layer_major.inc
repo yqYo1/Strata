@@ -973,6 +973,9 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         qsa_math == native16::qsa::AttentionMath::bf16_prefix_ordered_exp ||
         qsa_math == native16::qsa::AttentionMath::bf16_prefix_cached_subgroup)
         std::fprintf(stderr, "strata prefill: QSA cached_query=1 grf_policy=default source=qualified-component\n");
+    if (qsa_math == native16::qsa::AttentionMath::bf16_prefix_ordered_exp)
+        std::fprintf(stderr, "strata prefill: QSA ordered_exp selected_image=%s\n",
+            strata::kernels::prefill_qsa_bf16_ordered_exp_selects_aot() ? "bmg-aot" : "jit");
     if (qsa_math == native16::qsa::AttentionMath::bf16_prefix_kvec4 ||
         qsa_math == native16::qsa::AttentionMath::bf16_prefix_kvvec4 ||
         qsa_math == native16::qsa::AttentionMath::bf16_prefix_ordered_exp ||
