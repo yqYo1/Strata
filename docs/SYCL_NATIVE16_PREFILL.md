@@ -13153,6 +13153,15 @@ Keep the valid prose rates as descriptive evidence. The comparison does
 not establish decode preservation or the 70 tok/s target. Keep the repaired
 JIT for the next measurements and preserve the measured AOT first-use gains
 and full-context result in history.
+The exact retirement audit recovers the AOT build at `249222b49` from
+the pushed primary history. Its recipe verifies 1,328 source inputs,
+1,476 compiler inputs, 141 fresh objects and all 12 final targets.
+Select `build`, `cache`, `owned`, `ownership.json`, `source` and
+`tmp` under `dflash2-prefill-two-pass-aot-native-v1` for retirement.
+The inventory is 226,937,434 regular bytes in 2,103 entries, with
+SHA-256 `671c67f3c14471c29b56f98f5faff6a27311e765a298daba55ebefa5940616f1`.
+The local `record.json` remains provenance. The MoE comparison and two-pass
+JIT screens use the repaired image and their sealed runtime receipts.
 The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
 `two-pass` for the seed-1, thinking-on 96K prose case. It verifies the
 repaired JIT's own context, RESTORE and STOP receipts and the runtime from the
