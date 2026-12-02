@@ -912262,7 +912262,7 @@
     "archives": {
       "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-width-native-v1/build/libstrata_sycl_runtime.a": "73f0d359dc1077b974e813ac0041b1ad98748f215cb839b610d87498d9dbc9a9"
     },
-    "stage": "smoke",
+    "stage": "0",
     "processes": [
       {
         "stage": "smoke",
@@ -912301,6 +912301,184 @@
           "start_ticks": 455953958,
           "sid": 1866601,
           "pgid": 1866601
+        },
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "stage": "0",
+        "mode": "0",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gdn-window4-v1/fixture-build/sycl_gdn_columns_bench",
+          "--decode-window4-bench",
+          "0"
+        ],
+        "environment_sha256": "1f2ecd4a8dcb6144d663e70bce07e0ad585d38dfcab8b36628750a09cc2bc3f5",
+        "ownership_closed": true,
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "setup_ms": {
+          "resolution_ns": 52,
+          "empty_marker_gaps_ns": [
+            49062,
+            5208,
+            5208,
+            5208
+          ]
+        },
+        "samples": [
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": -1,
+            "schedule": "fused",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 173.923958,
+            "wall_ms": 174.089469
+          },
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": -1,
+            "schedule": "columns4",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 326.311146,
+            "wall_ms": 326.566912
+          },
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": 0,
+            "schedule": "columns4",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 324.448334,
+            "wall_ms": 324.700161
+          },
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": 0,
+            "schedule": "fused",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 179.196667,
+            "wall_ms": 179.359153
+          },
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": 1,
+            "schedule": "fused",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 170.6075,
+            "wall_ms": 170.77241
+          },
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": 1,
+            "schedule": "columns4",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 324.638334,
+            "wall_ms": 324.89628
+          },
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": 2,
+            "schedule": "columns4",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 325.772812,
+            "wall_ms": 326.029481
+          },
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": 2,
+            "schedule": "fused",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 171.009063,
+            "wall_ms": 171.168234
+          },
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": 3,
+            "schedule": "fused",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 182.781667,
+            "wall_ms": 182.948316
+          },
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": 3,
+            "schedule": "columns4",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 327.685521,
+            "wall_ms": 327.940006
+          },
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": 4,
+            "schedule": "columns4",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 333.114375,
+            "wall_ms": 333.368398
+          },
+          {
+            "kind": "decode_window4_sample",
+            "process": 0,
+            "round": 4,
+            "schedule": "fused",
+            "verifier_layers": 36,
+            "repetitions": 128,
+            "queue_interval_ms": 170.3325,
+            "wall_ms": 170.494107
+          }
+        ],
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 1870178,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 1870178,
+          "start_ticks": 455962685,
+          "sid": 1870178,
+          "pgid": 1870178
         },
         "fresh_faults": [],
         "boot_unchanged": true,
