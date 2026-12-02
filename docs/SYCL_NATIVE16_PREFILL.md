@@ -13083,6 +13083,18 @@ of newly eligible predecessors before estimating its model benefit.
 Keep 8,403 rows eligible for that targeted follow-up and use the measured
 one-slot schedule for the existing model comparison.
 
+The two-slot fixture has completed its current comparisons. Its retirement
+audit recovers source `7488b97c6` and build recipe `6ca313484`, matches all
+701 compiler and 38 linker inputs, and verifies closure of both build
+commands and all 36 runs. The selected paths under
+`prefill-rolling-moe-two-slots-v1` are `bench`, `cache`, `clean`,
+`execution.json`, `owned`, `prefill_rolling_moe`, `rolling_moe.o`,
+`rolling_moe.o.d`, `tmp` and `traced`. The inventory has 453 entries and
+71,287,092 regular bytes, with SHA-256
+`de4da783ab7c2a81ca275dcc678ae0158e36dd658eefb1b7cd652ddb8793eb5b`.
+The ten paths are removed. The remaining build receipt `record.json` has SHA-256
+`5c6ec97ce5e5c66e7646591ff4e7983080ba33ceeb3c95ce47d8e1be045516e0`.
+
 The parked case fills all 262,144 slots and its RAM snapshot verifies.
 Following a separate short request, it restores 253,918 tokens, reads
 three new tokens and generates one. The final short request also generates
