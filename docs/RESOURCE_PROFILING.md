@@ -2594,6 +2594,26 @@ alongside CPU kernel time and GPU verifier time.
 [96K replay](https://github.com/yqYo1/Strata/commit/a7c068890dec4f57c71dc7cd7ccb58039463b9bb)
 · [RAM calibration](../bench/results/2026-10-15-pr6-recovery-audit/cpu-roofline-current.json).
 
+The width-four clock capture on the same 96K code task records 645
+width-four windows out of 1,024, with 3,195 outputs and 1,133,707 CPU
+expert jobs. The native pack lists 2,329,600 bytes per layer-17 expert
+and 98,227,200 bytes for one expert in each of the 48 layers. Assume
+every width-four window has an eligible miss in each selected layer.
+
+| One staged miss per eligible layer and width-four window | Requested H2D per request | Isolated copy time at 6.292–6.485 GB/s | Maximum share of CPU jobs moved |
+| --- | ---: | ---: | ---: |
+| Layer 17 only | 1.503 GB | 0.232–0.239 s | 0.057% |
+| All 48 layers | 63.357 GB | 9.770–10.069 s | 2.731% |
+
+At 70 tok/s the request has 45.643 seconds to decode. The all-layer
+example averages 1.388 GB/s across that interval. Without overlap, its
+isolated copies would occupy 21.4–22.1% of the interval, before submission
+and GPU projection. Actual eligibility, transfer time and CPU completion
+depend on the routed jobs and overlap. Use the one-layer comparison to
+measure local completion. For larger gains, compare persistent expert
+reuse and CPU/GPU scheduling independently with the same prefill layout.
+[Width and expert counts](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json).
+
 The [native placement controller](../bench/dflash2_decode_stock_global_restore.py)
 uses the exact capture decision and reconstructs the selected profile before
 preparing it. Preserve the stock control's 1,256 physical slots, slot widths
