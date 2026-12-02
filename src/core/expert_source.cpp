@@ -1929,12 +1929,8 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
         GpuPlanSink& P = *d.plan;
         const uint64_t bb = lay.blob_bytes(d.layers);
 #ifdef STRATA_ENABLE_SYCL
-        int64_t staged_entry = -1;
-        const bool stage_decode_expert = d.layers == P.decode_stage_expert_layer &&
-            n_tok == 4 && d.native_gu_phase == NativeGuPhase::Decode &&
-            d.pcie_num == 0 && !d.peer && d.remote_count == 0;
         ResidentExpertLayer host_layer;
-        if ((d.pcie_num > 0 || stage_decode_expert) && P.host_layer_copy && P.pcie_mode == 0 &&
+        if (d.pcie_num > 0 && P.host_layer_copy && P.pcie_mode == 0 &&
             P.publish && P.fetch && P.staging && P.staging_cap > 0) {
             const auto view = d.src->resident_layer(d.layers);
             // Only the audited private Arena publishes this stable view.
@@ -1943,20 +1939,6 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
             if (view.experts == d.n_expert && view.stride == bb) {
                 auto checked = ResidentExpertLayer::make(view.data, view.bytes, 0, d.n_expert, bb);
                 if (checked.data && checked.bytes == view.bytes) host_layer = checked;
-            }
-        }
-        if (stage_decode_expert && host_layer.data) {
-            int rows[kMaxWindowEntries] = {};
-            for (int64_t i = 0; i < n; ++i) ++rows[first_of[i]];
-            int best_rows = 1;
-            for (int q = 0; q < nd; ++q) {
-                const int64_t i0 = distinct[q];
-                const int32_t e = ids[i0];
-                if (e >= 0 && e < d.n_expert && rows[i0] > best_rows &&
-                    d.host_res[(size_t) d.layers * (size_t) d.n_expert + (size_t) e] < 0) {
-                    staged_entry = i0;
-                    best_rows = rows[i0];
-                }
             }
         }
         const bool pcie_ok = d.pcie_num > 0 && (host_layer.data || d.src->pcie_layer(d.layers));
@@ -1981,15 +1963,8 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
                 } else if (d.peer != nullptr && d.peer->has(d.layers, e)) {
                     kd = 2;                        // multi-GPU: the second GPU computes it
                 } else {
-#ifdef STRATA_ENABLE_SYCL
-                    const bool staged_decode_miss = i0 == staged_entry;
-#else
-                    constexpr bool staged_decode_miss = false;
-#endif
-                    if ((staged_decode_miss || miss_rank >= nmiss - m) &&
-                        fetches < P.staging_cap && fetches < 64) {
-                        const uint8_t* src = !staged_decode_miss && d.src->pinned(d.layers, e)
-                            ? d.src->blob(d.layers, e) : nullptr;
+                    if (miss_rank >= nmiss - m && fetches < P.staging_cap && fetches < 64) {
+                        const uint8_t* src = d.src->pinned(d.layers, e) ? d.src->blob(d.layers, e) : nullptr;
 #ifdef STRATA_ENABLE_SYCL
                         if (!src && host_layer.data) {
                             src = host_layer.data + uint64_t(e) * host_layer.stride;

@@ -18101,11 +18101,12 @@ existing inline and separate PCIe graphs with zero staged groups.
 Verified the measured source `708b91984`, recipe `5de47ba30`, 1,328
 native files, 538 controller inputs, 1,477 compiler inputs, 142 objects
 and all 13 executables against the final build. The retained ordinary
-and dual-image generations have 23 verified executables. The named
-roots under the shared Strata state directory are ready to retire
-after rechecking the inventory and ownership under the measurement lock.
-The digest covers sorted relative paths, file kinds, regular byte
-counts, file hashes and symlink targets.
+and dual-image generations have 23 verified executables. Removed the
+three named roots under the measurement lock, after checking ownership
+and the inventory. All 23 retained executable hashes match after
+removal. The digest covers sorted relative paths, file kinds, regular
+byte counts, file hashes and symlink targets. The active result keeps
+the decision and individual long-request measurements.
 
 | State root | Files and links | Regular bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |

@@ -36,41 +36,11 @@ inline Config configuration() {
 // The 48-layer, unsplit verifier has 49 sequential layer segments.
 // Segment i contains the previous layer's post and the incoming layer's pre.
 constexpr unsigned layers = 48;
-
-inline int configured_expert_layer() {
-    static const int selected = [] {
-        const char* text = std::getenv("STRATA_SYCL_DECODE_EXPERT_CLOCK_LAYER");
-        if (!text) return -1;
-        const char* end = text + std::strlen(text);
-        int layer = -1;
-        const auto parsed = std::from_chars(text, end, layer);
-        if (parsed.ec != std::errc{} || parsed.ptr != end || layer < 0 || layer >= static_cast<int>(layers)) {
-            std::fprintf(stderr, "strata decode segment clocks: invalid width-four expert clock layer\n");
-            return -1;
-        }
-        return layer;
-    }();
-    return selected;
-}
-
 struct Sample {
     compat::GraphEnvelopeTimestamps device;
     std::int64_t host_wait_ns;
     std::int64_t pool_callback_ns;
     int status;
-};
-
-struct ExpertLayerSample {
-    std::int64_t ready_to_next_ns = 0;
-    std::int64_t pool_callback_ns = 0;
-    std::int64_t copy_submit_ns = 0;
-    std::int64_t copy_retirement_ns = 0;
-    std::uint64_t copied_blobs = 0;
-    std::uint64_t copied_bytes = 0;
-    std::uint64_t route_fingerprint = 0;
-    int staged_expert = -1;
-    int staged_rows = 0;
-    int resident_ready_at_pool_return = -1;
 };
 
 class Request;
@@ -112,16 +82,6 @@ public:
         std::fprintf(stderr, "strata decode sample: request=%" PRIu64 " window=%u pos=%" PRId64
             " device=%d wall_ns=%" PRId64 "%s\n", id_, windows_, position, int(configuration().device),
             elapsed_ns, width_field);
-    }
-
-    void emit_expert_layer(std::int64_t position, int layer, const ExpertLayerSample& s) const {
-        std::fprintf(stderr, "strata decode expert layer: request=%" PRIu64 " window=%u pos=%" PRId64
-            " layer=%d ready_to_next_ns=%" PRId64 " pool_callback_ns=%" PRId64
-            " copy_submit_ns=%" PRId64 " copy_retirement_ns=%" PRId64 " copied_blobs=%" PRIu64 " copied_bytes=%" PRIu64
-            " route_fingerprint=%" PRIu64 " staged_expert=%d staged_rows=%d resident_ready_at_pool_return=%d\n",
-            id_, windows_, position, layer, s.ready_to_next_ns,
-            s.pool_callback_ns, s.copy_submit_ns, s.copy_retirement_ns, s.copied_blobs, s.copied_bytes,
-            s.route_fingerprint, s.staged_expert, s.staged_rows, s.resident_ready_at_pool_return);
     }
 
     // Called after the sampled window's existing compute and copy drains.

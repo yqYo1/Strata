@@ -326,7 +326,6 @@ private:
     bool early_pcie_ = false, early_pcie_audit_ = false, pcie_launched_ = false, pcie_copy_recorded_ = false;
     cudaError_t pcie_status_ = cudaSuccess;
     EarlyPcieStats early_pcie_stats_;
-    int64_t decode_stage_expert_layer_ = -1;
     cudaEvent_t layer_done_ = nullptr;
     cudaEvent_t work_done_ = nullptr;
     bool overlap_gpu_ = true, work_launched_ = false;
@@ -338,7 +337,6 @@ private:
     QueryProfile query_profile_{};
     cudaError_t query_event(cudaEvent_t event, QueryPoint point);
     uint64_t pending_copy_blobs_ = 0, pending_copy_bytes_ = 0;
-    int64_t* expert_copy_submit_clock_ = nullptr;
     bool finish_expert_copies(std::string& err);
     friend struct VerifierRetirementTestAccess;
     std::atomic<uint32_t> reached_{0};

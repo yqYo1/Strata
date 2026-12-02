@@ -11,12 +11,10 @@
 #include "strata/sycl/decode_segment_clocks.hpp"
 #include "strata/sycl/decode_service_profile.hpp"
 #include "strata/core/expert_cache.hpp"
-#include "strata/core/pinned.hpp"
 #include "strata/kernels/dflash2.hpp"
 #include "strata/kernels/kv_stream.hpp"
 #include "strata/kernels/kv_stream_copy_groups.hpp"
 #include "../kernels/sycl/q6_dpas_component.hpp"
-#include <charconv>
 #include <optional>
 #endif
 #include "strata/core/on_device.hpp"
@@ -876,30 +874,6 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
     early_pcie_ = early && std::strcmp(early, "1") == 0;
     const char* audit = std::getenv("STRATA_SYCL_VERIFY_PCIE_EARLY_AUDIT");
     early_pcie_audit_ = audit && std::strcmp(audit, "1") == 0;
-    if (const char* text = std::getenv("STRATA_SYCL_DECODE_STAGE_EXPERT_LAYER")) {
-        const std::string_view value(text);
-        const char* end = value.data() + value.size();
-        const auto parsed = std::from_chars(value.data(), end, decode_stage_expert_layer_);
-        if (parsed.ec != std::errc{} || parsed.ptr != end ||
-            decode_stage_expert_layer_ < 0 || decode_stage_expert_layer_ >= g.n_layers) {
-            err = "verify: STRATA_SYCL_DECODE_STAGE_EXPERT_LAYER must name a valid zero-based layer";
-            return false;
-        }
-        if (tap_req_.empty() || max_t != 4 || g.n_embd != 2560 || ss.k != 10 ||
-            !overlap_gpu_ || early_pcie_ || !sink_.host_layer_copy || sink_.pcie_mode != 0 ||
-            !strata::kernels::cpu::expert_layout().native) {
-            err = "verify: staged decode expert requires DFlash2 spec4, native Arena copies and stock overlap";
-            return false;
-        }
-#ifdef STRATA_DECODE_EXPERT_SCHEDULE
-        if (decode_t4_schedule_ != DecodeT4Schedule::stock) {
-            err = "verify: staged decode expert requires the stock width-four schedule";
-            return false;
-        }
-#endif
-        std::fprintf(stderr, "strata verify: single staged decode expert layer=%lld\n",
-                     static_cast<long long>(decode_stage_expert_layer_));
-    }
     if (early_pcie_) {
         if (!overlap_gpu_ || !sink_.host_layer_copy || !strata::kernels::cpu::expert_layout().native ||
             sink_.pcie_mode != 0) {
@@ -2023,14 +1997,6 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     if (T < 1 || T > max_t_) { err = "verify: window size out of range"; return false; }
     if (!valid_verify_input(input)) { err = "verify: input phase out of range"; return false; }
     if (released_.load()) { err = "verify: an earlier window failed or was released; restart the engine"; return false; }
-#ifdef STRATA_ENABLE_SYCL
-    struct StagedDecodeExpertScope {
-        int64_t* layer;
-        ~StagedDecodeExpertScope() { if (layer) *layer = -1; }
-    } staged_expert{input == VerifyInput::decode && T == 4 && !split_ &&
-                    decode_stage_expert_layer_ >= 0 ? &sink_.decode_stage_expert_layer : nullptr};
-    if (staged_expert.layer) *staged_expert.layer = decode_stage_expert_layer_;
-#endif
     const ModelGeometry& g = *g_;
     SessionState& ss = *ss_;
     if (pos0 + T > ss.qsa_states[ss.qsa_primary()].max_cells) { err = "verify: the window runs past the context"; return false; }
@@ -2061,9 +2027,6 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         decode_clock_geometry(input, T, split_, lb_, le_, g.n_layers) && segment_request->sample_next_window();
     const bool sample_segments = sample_window && segment_clocks::configuration().device;
     const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
-    const int expert_clock_layer = sample_window && T == 4 ? segment_clocks::configured_expert_layer() : -1;
-    segment_clocks::ExpertLayerSample expert_clock;
-    Clock::time_point expert_layer_ready;
     if (!service::measure(service::capture_setup, [&] {
             return capture(T, err, input) && capture_commit(err);
         })) return false;
@@ -2208,13 +2171,6 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #endif
         const Clock::time_point b = Clock::now();
 #ifdef STRATA_ENABLE_SYCL
-        const bool time_expert = l == expert_clock_layer;
-        if (time_expert) expert_layer_ready = b;
-        // The next completed segment includes this layer's post and the next
-        // router payload. No extra wait is added to the measured dependency.
-        if (expert_clock_layer >= 0 && l == expert_clock_layer + 1)
-            expert_clock.ready_to_next_ns =
-                std::chrono::duration_cast<std::chrono::nanoseconds>(b - expert_layer_ready).count();
         if (sample_segments) {
             segment_request->record(static_cast<unsigned>(k), layer_done_,
                 std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count());
@@ -2244,14 +2200,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         if (pool != nullptr) {
 #ifdef STRATA_ENABLE_SYCL
             service::Part pool_service(service::cpu_pool);
-            // The pool invokes fetch_dma synchronously. Only the copy's data
-            // owners need to stay alive after the pool callback returns.
-            struct ClearCopySubmissionClock {
-                int64_t*& clock;
-                ~ClearCopySubmissionClock() { clock = nullptr; }
-            } clear_copy_clock{expert_copy_submit_clock_};
-            expert_copy_submit_clock_ = time_expert ? &expert_clock.copy_submit_ns : nullptr;
-            const auto pool_start = sample_segments || time_expert ? Clock::now() : Clock::time_point{};
+            const auto pool_start = sample_segments ? Clock::now() : Clock::time_point{};
 #endif
             {
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
@@ -2265,18 +2214,15 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
                      h_ymiss_ + (size_t) tb * ss.k * g.n_embd, l);
             }
 #ifdef STRATA_ENABLE_SYCL
-            if (sample_segments || time_expert) {
-                const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                    Clock::now() - pool_start).count();
-                if (sample_segments) segment_request->record_pool(static_cast<unsigned>(k), ns);
-                if (time_expert) expert_clock.pool_callback_ns = ns;
+            if (sample_segments) {
+                segment_request->record_pool(static_cast<unsigned>(k),
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - pool_start).count());
             }
 #endif
         }
 #ifdef STRATA_ENABLE_SYCL
         if (overlap_gpu_ && work_launched_ && work_status_ == cudaSuccess) {
             const auto status = query_event(work_done_, QueryPoint::resident_pool_return);
-            if (time_expert) expert_clock.resident_ready_at_pool_return = int(status == cudaSuccess);
             if (status == cudaSuccess) ++work_ready_at_pool_return;
             else if (status == cudaErrorNotReady) ++work_pending_at_pool_return;
             else work_status_ = status;
@@ -2315,29 +2261,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #ifdef STRATA_ENABLE_SYCL
         // DMA callbacks and staging sources must finish before the next graph
         // consumes them or the next CPU layer can reuse its transient storage.
-        if (time_expert) {
-            expert_clock.copied_blobs = pending_copy_blobs_;
-            expert_clock.copied_bytes = pending_copy_bytes_;
-            const auto* routed_ids = h_ids_ + static_cast<size_t>(tb) * ss.k;
-            const int64_t entries = n * ss.k;
-            expert_clock.route_fingerprint = fnv1a64(reinterpret_cast<const uint8_t*>(routed_ids),
-                                                     static_cast<uint64_t>(entries) * sizeof(*routed_ids));
-            if (expert_clock.copied_blobs == 1 && sink_.counts[2] == 1) {
-                const int first = sink_.start2[0], end = sink_.start2[1];
-                if (0 <= first && first < end && end == sink_.counts[1] && end <= entries) {
-                    const int row = sink_.dst[first];
-                    if (0 <= row && row < entries) {
-                        expert_clock.staged_expert = routed_ids[row];
-                        expert_clock.staged_rows = end - first;
-                    }
-                }
-            }
-        }
-        const auto retire_start = time_expert ? Clock::now() : Clock::time_point{};
         if (!service::measure(service::expert_retirement, [&] { return finish_expert_copies(err); })) return false;
-        if (time_expert)
-            expert_clock.copy_retirement_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                Clock::now() - retire_start).count();
         if (early_pcie_ && sink_.counts[2] > 0 && !pcie_launched_ && pcie_status_ == cudaSuccess)
             pcie_status_ = cudaErrorInvalidValue;
         if (pcie_status_ != cudaSuccess) {
@@ -2392,9 +2316,6 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #ifdef STRATA_ENABLE_SYCL
     const auto final_wait_start = sample_segments ? Clock::now() : Clock::time_point{};
     const cudaError_t se = service::measure(service::final_compute_wait, [&] { return cudaStreamSynchronize(cs_); });
-    if (expert_clock_layer >= 0 && expert_clock_layer == le_ - 1 && se == cudaSuccess)
-        expert_clock.ready_to_next_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
-            Clock::now() - expert_layer_ready).count();
     if (sample_segments && se == cudaSuccess) {
         segment_request->record(segment_clocks::layers, layer_done_,
             std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - final_wait_start).count());
@@ -2411,7 +2332,6 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #endif
     if (copy_status != cudaSuccess) { err = std::string("verify: copies: ") + cudaGetErrorString(copy_status); return false; }
 #ifdef STRATA_ENABLE_SYCL
-    if (expert_clock_layer >= 0) segment_request->emit_expert_layer(pos0, expert_clock_layer, expert_clock);
     if (sample_segments) segment_request->emit(pos0, g.qsa_interval);
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     if (decode_t4 && decode_t4_audit_) {
@@ -2589,8 +2509,6 @@ void Verifier::fetch_dma(void* ctx, const uint8_t* const* src, int n, size_t byt
     const size_t copied = static_cast<size_t>(n) * bytes;
     if (offset > capacity || copied > capacity - offset) { invalid(); return; }
     for (int i = 0; i < n; ++i) if (!src[i]) { invalid(); return; }
-    auto* const copy_clock = v->expert_copy_submit_clock_;
-    const auto submit_start = copy_clock ? Clock::now() : Clock::time_point{};
     for (int i = 0; i < n; ++i) {
         const auto status = cudaMemcpyAsync(reinterpret_cast<uint8_t*>(stage) + size_t(i) * bytes,
                                              src[i], bytes, cudaMemcpyHostToDevice, v->copy_);
@@ -2600,8 +2518,6 @@ void Verifier::fetch_dma(void* ctx, const uint8_t* const* src, int n, size_t byt
         ++v->pending_copy_blobs_;
         v->pending_copy_bytes_ += bytes;
     }
-    if (copy_clock)
-        *copy_clock = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - submit_start).count();
     if (v->early_pcie_) {
         v->pcie_status_ = cudaEventRecord(v->pcie_copy_ready_, v->copy_);
         v->pcie_copy_recorded_ = v->pcie_status_ == cudaSuccess;
