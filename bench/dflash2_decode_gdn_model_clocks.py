@@ -126,6 +126,8 @@ def experiment():
         env = base_env(row, plan)
         require(plan['arm'] in ORDER and not any(k in env for k in (*SELECTORS, prior.timing.PAIRED_ENV_SELECTOR)),
                 'another commit, segment or image observer is enabled')
+        require(env.get('STRATA_SYCL_VERIFY_NATIVE_CAPTURE') == '0' and 'STRATA_COMMIT_SYNC' not in env,
+                'commit clocks require the measured ordinary capture and asynchronous commit')
         device = plan['arm'].endswith('-device')
         env.update({prior.timing.PAIRED_ENV_SELECTOR: '0',
                     admission.SELECTOR: str(int(plan['arm'].startswith('state-only-'))),
