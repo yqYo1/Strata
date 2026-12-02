@@ -15,7 +15,9 @@ bank, basis, require, validation = window4.bank, window4.basis, window4.require,
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_decode_gdn_commit_v1'
 ROOT = bank.B / KEY.replace('_', '-')
-SOURCE = 'a391836ea0e397318043f439cf386a998c7c595f'
+SOURCE = '759909de61d48694e6b5f89f5328b7abe9f35686'
+FIXTURE_PATCH = 'a391836ea0e397318043f439cf386a998c7c595f'
+FIXTURE_SHA256 = '335a9b0fbe9e22cca065359ec669ac206a8f0b5d9f889b2b101d4a9c2a9c4ca6'
 STAGES = ('smoke', 'graph-smoke', '0', '1', '2')
 ARGS = {stage: ['--decode-commit-graph', stage] for stage in STAGES[2:]}
 ARGS.update({'smoke': ['--decode-commit-smoke'], 'graph-smoke': ['--decode-commit-graph-smoke']})
@@ -100,6 +102,7 @@ def experiment():
     ctx = basis.core.source.device.load_module('gdn_commit_fixture', window4.__file__)
     ctx.ROOT, ctx.KEY, ctx.BUILD = ROOT, KEY, ROOT / 'fixture-build'
     ctx.STAGES, ctx.ARGS, ctx.PLAN, ctx.CANDIDATE = STAGES, ARGS, PLAN, SOURCE
+    ctx.FIXTURE_PATCH, ctx.PROJECTED_FIXTURE_SHA256 = FIXTURE_PATCH, FIXTURE_SHA256
     ctx.observations, ctx.decision = observations, decision
     previous_inputs = ctx.inputs
 
