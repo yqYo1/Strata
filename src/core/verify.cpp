@@ -2244,18 +2244,16 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         if (pool != nullptr) {
 #ifdef STRATA_ENABLE_SYCL
             service::Part pool_service(service::cpu_pool);
+            // The pool invokes fetch_dma synchronously. Only the copy's data
+            // owners need to stay alive after the pool callback returns.
+            struct ClearCopySubmissionClock {
+                int64_t*& clock;
+                ~ClearCopySubmissionClock() { clock = nullptr; }
+            } clear_copy_clock{expert_copy_submit_clock_};
+            expert_copy_submit_clock_ = time_expert ? &expert_clock.copy_submit_ns : nullptr;
             const auto pool_start = sample_segments || time_expert ? Clock::now() : Clock::time_point{};
 #endif
             {
-#ifdef STRATA_ENABLE_SYCL
-                // The pool invokes fetch_dma synchronously; the submitted copy
-                // borrows its data owners, never this host timing record.
-                struct ClearCopySubmissionClock {
-                    int64_t*& clock;
-                    ~ClearCopySubmissionClock() { clock = nullptr; }
-                } clear_copy_clock{expert_copy_submit_clock_};
-                expert_copy_submit_clock_ = time_expert ? &expert_clock.copy_submit_ns : nullptr;
-#endif
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
                 struct ClearPublication {
                     GpuPlanSink* sink;
