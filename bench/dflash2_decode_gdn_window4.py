@@ -12,6 +12,7 @@ import sys
 sys.dont_write_bytecode = True
 import decode_qsa_score_grid as component
 import dflash2_decode_width_graphs as graphs
+import official_model_sources
 
 
 bank, basis, require = graphs.bank, graphs.basis, graphs.require
@@ -23,11 +24,14 @@ BUILD = ROOT / 'fixture-build'
 TARGET = 'sycl_gdn_columns_bench'
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 HARNESS = Path(component.__file__).resolve().relative_to(bank.P).as_posix()
+MERGE_HELPER = Path(official_model_sources.__file__).resolve().relative_to(bank.P).as_posix()
 FIXTURE = 'bench/sycl/gdn_columns.cpp'
 KERNEL = 'src/kernels/sycl/fused_gdn.cpp'
 HEADER = 'include/strata/kernels/fused_gdn.hpp'
 PREIMAGE = '606782a68'
 CANDIDATE = '73aeb06c2dbbb84df9de1c046e8c41d69637c7ad'
+FIXTURE_PATCH = '32a30f9c6d916c2a5cd9bd5b8ff5e9f5f54245a6'
+PROJECTED_FIXTURE_SHA256 = '50dbcf400e35db6ace4d038c387e4ae6bd8d3325dd044b1f907ef75d90d3db22'
 STAGES = ('smoke', '0', '1', '2')
 ARGS = {stage: ['--decode-window4-bench', stage] for stage in STAGES[1:]}
 ARGS['smoke'] = ['--decode-window4-smoke']
@@ -37,9 +41,11 @@ LAYERS, REPEATS, PAIRS = 36, 128, 5
 PLAN = dict(stages=list(STAGES), arguments=ARGS, layers=LAYERS, sweeps=REPEATS, pairs=PAIRS,
             budget=LIMITS, smoke_budget=SMOKE_LIMITS,
             scope='Use the exact width-four reference and the independent column schedule on the same ordered '
-                  'queue. Keep FP32 input/output and a read-only state. Compare direct dispatch with 36 state slices.',
-            gates='Require the traced four-row smoke with bitwise output, unchanged state and guards, and three '
-                  'pre-dispatch refusals. In each independent clean process use one warm pair and five timed '
+                  'queue. Keep FP32 input/output and a read-only state. Compare direct dispatch with 36 distinct '
+                  'state slices at the verifier stride, with convolution-history guards and reused output scratch.',
+            gates='Require the traced four-row smoke with bitwise output, unchanged state and guards, and four '
+                  'pre-dispatch refusals. Check all layer outputs and state outside each process timing. '
+                  'In each independent clean process use one warm pair and five timed '
                   'pairs, reversing within-process order and the first arm across processes. Require a 100 ms '
                   'batch floor, 100 timer ticks and an empty marker gap at most 1% of each device interval.',
             decision='Require a lower paired median wall-time ratio and at least three wall-time wins in each '
@@ -56,7 +62,7 @@ def inputs(revision):
             and all(evidence[k] == live[k] for k in ('binary', 'native_build_sha256')), 'require the closed width-four bracket')
     parent = bank.previous.read(PARENT / 'record.json')
     pins = graph.pins(revision)
-    for name in (THIS, HARNESS, component.LINK_DRIVER):
+    for name in (THIS, HARNESS, component.LINK_DRIVER, MERGE_HELPER):
         committed = validation.git('show', revision + ':' + name)
         require(committed == (bank.P / name).read_bytes(), 'commit the exact controller input: ' + name)
         pins[name] = sha(bank.P / name)
@@ -67,6 +73,12 @@ def inputs(revision):
         require(stock.read_bytes() == validation.git('show', PREIMAGE + ':' + name)
                 and sha(stock) == parent['source_files'][name], 'the retained GDN preimage differs: ' + name)
         overlay[name] = validation.git('show', CANDIDATE + ':' + name)
+    original = overlay[FIXTURE]
+    merge = official_model_sources.merge_delta
+    overlay[FIXTURE] = merge(original, FIXTURE, FIXTURE_PATCH + '^', FIXTURE_PATCH)
+    require(bank.stage.hashed({FIXTURE: overlay[FIXTURE]})[FIXTURE] == PROJECTED_FIXTURE_SHA256
+            and merge(overlay[FIXTURE], FIXTURE, FIXTURE_PATCH, FIXTURE_PATCH + '^') == original,
+            'the fixture change must project and reverse against the original width-four source')
 
     parent_build = PARENT / 'build'
     database = parent_build / 'compile_commands.json'
@@ -98,7 +110,8 @@ def inputs(revision):
     library = str(parent_build / archive)
     fields = {k: live[k] for k in ('boot', 'driver', 'native_source_commit', 'native_build_sha256',
                                     'native_validation_probe', 'runtime_manifest')}
-    fields.update(source_commit=revision, candidate_commit=CANDIDATE, controller_sha256=bank.signature(pins),
+    fields.update(source_commit=revision, candidate_commit=CANDIDATE, fixture_patch_commit=FIXTURE_PATCH,
+                  controller_sha256=bank.signature(pins),
                   graph_evidence_sha256=bank.signature(evidence), overlay_sha256=bank.stage.hashed(overlay),
                   compile_database_sha256=sha(database), commands=commands, plan=PLAN,
                   parent_environment_sha256=bank.signature(parent['recipe']['environment']),
@@ -114,10 +127,11 @@ def observations(text, stage):
     expected = dict(kind='decode_window4_smoke' if smoke else 'decode_window4_validation',
                     state_read_only=True, bitwise_output=True, guards=True, status='PASS')
     if smoke:
-        require(rows == [dict(expected, rejected=3)], 'missing bounded GDN smoke checks')
-        return dict(rejected=3), [], []
+        require(rows == [dict(expected, rejected=4)], 'missing bounded GDN smoke checks')
+        return dict(rejected=4), [], []
 
-    require(len(rows) == 4 + 2 * (PAIRS + 1) + 1 and rows[-1] == expected, 'missing GDN clocks or correctness')
+    require(len(rows) == 4 + 2 * (PAIRS + 1) + 1 and rows[-1] == dict(expected, state_slices=LAYERS),
+            'missing GDN clocks or per-layer correctness')
     process = int(stage)
     controls, samples = rows[:4], rows[4:-1]
     tick_ns = controls[0]['resolution_ns']

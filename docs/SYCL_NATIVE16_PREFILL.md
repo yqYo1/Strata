@@ -16849,14 +16849,20 @@ width-four recurrence using the fork's own column schedule. The candidate
 uses 192 work-groups of 128 lanes, reduces work-group barriers per row and
 adds a separate FP32 gated RMS dispatch on the same ordered queue. The
 prefill instantiations retain their existing state updates. Production
-decode continues to call the fused reference.
+decode continues to call the fused reference. The matching model call is
+an unsplit decode group with `tb=0` and `te=4`.
 
 Run the bounded `--decode-window4-smoke` before timing. It checks all four
 FP32 outputs bitwise, both input states and buffer guards, and rejection of
-an unregistered input, invalid epsilon and overlapping output. Then use
-three independent processes, each with a warm pair and five alternating
-pairs of 128 sweeps across 36 state slices. Measure a queue interval and
-the dispatch-through-completion wall time for each arm. Each queue interval
+an unregistered input, an out-of-allocation state span, invalid epsilon
+and overlapping output. Then use three independent processes, each with
+a warm pair and five alternating
+pairs of 128 sweeps across 36 distinct state slices at the production stride.
+Keep the timed output scratch shared. Check each slice's outputs, immutable
+state and convolution-history guards outside the timed batches. The
+fixture delta composes reversibly onto the original read-only kernel
+campaign. Measure a queue interval and the dispatch-through-completion
+wall time for each arm. Each queue interval
 must be at least 100 ms, cover at least 100 device timer ticks and be at
 least 100 times the empty marker gap. The
 [controller](../bench/dflash2_decode_gdn_window4.py) uses the measured width
