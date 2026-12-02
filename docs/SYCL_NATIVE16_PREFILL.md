@@ -17084,6 +17084,15 @@ prefix length. The canonical-weight lease drains and retires both before
 releasing their norm operands. The output-head lease drains both and retains
 their session operands. The candidate is pending a coherent native rebuild.
 
+The [build controller](../bench/dflash2_decode_gdn_model_build.py) recovers
+the 1,328 measured dual-image sources and compiler recipe. It projects the
+three verifier/fixture changes and adds the two state-update entrypoint
+definitions from the measured component. It verifies the unchanged
+normalized compile database and requires fresh compiler dependencies for
+every linked translation unit that sees the verifier header. The build
+waits for the current dual-image continuation to close. Review the comparison
+builds against their remaining consumers before starting the next generation.
+
 Rebuild every consumer of the changed verifier header with the qualified
 toolchain and runtime. Run the existing verifier retirement fixture in
 `--commit-phase` mode, which replays prompt/decode in turn, retires both graphs
