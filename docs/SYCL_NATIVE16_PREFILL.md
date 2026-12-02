@@ -17093,14 +17093,16 @@ every linked translation unit that sees the verifier header. The build
 waits for the current dual-image continuation to close. Review the comparison
 builds against their remaining consumers before starting the next generation.
 
-Rebuild every consumer of the changed verifier header with the qualified
-toolchain and runtime. Run the existing verifier retirement fixture in
-`--commit-phase` mode, which replays prompt/decode in turn, retires both graphs
-under the canonical lease, then repeats with new graph handles. Run separate
-native short controls with selector 0 and 1 under parameter validation.
-Verify prompt and decode state across an accepted prefix, a rejected suffix,
-prompt/decode alternation and canonical lease recapture. Check actual graph
-submission on the candidate and short prompt selection on both arms.
+The [admission controller](../bench/dflash2_decode_gdn_model_admission.py)
+runs the existing verifier retirement fixture with the candidate build.
+It replays prompt and decode in turn, retires both graphs under the
+canonical lease and repeats with new graph handles. Two independent native
+processes then send the same 74- and 82-token requests with thinking enabled,
+parameter validation active and the JIT prefill image fixed. The diagnostic
+log records submitted graph, phase, width and accepted prefix after
+successful launch. Both processes must reproduce the committed position,
+active state, draft acceptance and output. The last commit may include rows
+beyond the emitted-token cap, which remain part of the state check.
 Then measure commit through its first ordered state reader in a separate
 diagnostic bracket. Base the clean comparison on the same compiled image,
 the original 96K thinking-on requests, four ordinary warmups, and three
