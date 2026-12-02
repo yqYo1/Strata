@@ -378,6 +378,61 @@ void gdn_decode_window4_columns(const float *state, const float *h, const float 
   });
   finish(stream, event);
 }
+
+void gdn_decode_commit_state(float *state, const float *h, const float *gate, const float *beta,
+                             int tokens, const int32_t *keep, void *stream) {
+  constexpr int HK = 16, HV = 48, Dim = 128, WG = 4 * Dim, C = (2 * HK + HV) * Dim;
+  constexpr size_t state_bytes = size_t(HV) * Dim * Dim * sizeof(float);
+  dims(tokens > 0 && tokens <= kVerifyMaxT);
+  const std::initializer_list<Span> inputs = {
+      {h, size_t(tokens) * C * sizeof(float)}, {gate, size_t(tokens) * HV * sizeof(float)},
+      {beta, size_t(tokens) * HV * sizeof(float)}, {keep, sizeof(int32_t)}};
+  validate_spans({{state, state_bytes}}, inputs);
+  auto &queue = queue_for(stream);
+  const auto device = queue.get_device();
+  const auto subgroups = device.get_info<sycl::info::device::sub_group_sizes>();
+  dims(device.get_info<sycl::info::device::max_work_group_size>() >= WG &&
+       device.get_info<sycl::info::device::max_work_item_sizes<1>>()[0] >= WG &&
+       device.get_info<sycl::info::device::local_mem_size>() >= (Dim + WG) * sizeof(float) &&
+       std::find(subgroups.begin(), subgroups.end(), size_t(32)) != subgroups.end());
+  validate_device_span(state, state_bytes, queue);
+  for (const auto &span : inputs) validate_device_span(span.pointer, span.bytes, queue);
+
+  auto event = queue.submit([&](sycl::handler &handler) {
+    sycl::local_accessor<float, 1> key(Dim, handler), dot(WG, handler);
+    handler.parallel_for(sycl::nd_range<1>(HV * WG, WG),
+        [=](sycl::nd_item<1> it) [[sycl::reqd_sub_group_size(32)]] {
+          // Every lane reads the same immutable prefix length before barriers.
+          const int count = sycl::clamp(*keep, 0, tokens);
+          if (!count) return;
+          const int tid = it.get_local_linear_id(), head = it.get_group_linear_id();
+          const int group = tid / Dim, col = tid % Dim;
+          const size_t stride = size_t(HV) * Dim;
+          const size_t base = (size_t(group * 32) * HV + head) * Dim + col;
+          float s[32];
+          for (int r = 0; r < 32; ++r) s[r] = state[base + r * stride];
+          for (int t = 0; t < count; ++t) {
+            // The previous row's key and dot readers retire before reuse.
+            if (t) it.barrier(sycl::access::fence_space::local_space);
+            const auto *row = h + size_t(t) * C;
+            if (tid < Dim) key[tid] = row[(HK + head % HK) * Dim + tid];
+            it.barrier(sycl::access::fence_space::local_space);
+            float part = 0.f;
+            for (int r = 0; r < 32; ++r) part = sycl::fma(s[r], key[group * 32 + r], part);
+            dot[tid] = part;
+            it.barrier(sycl::access::fence_space::local_space);
+            const float projection = ((dot[col] + dot[Dim + col]) + dot[2 * Dim + col]) + dot[3 * Dim + col];
+            const float decay = sycl::exp(gate[size_t(t) * HV + head]);
+            const float delta = sycl::fma(-decay, projection, row[(2 * HK + head) * Dim + col]) *
+                                beta[size_t(t) * HV + head];
+            for (int r = 0; r < 32; ++r)
+              s[r] = sycl::fma(decay, s[r], key[group * 32 + r] * delta);
+          }
+          for (int r = 0; r < 32; ++r) state[base + r * stride] = s[r];
+        });
+  });
+  finish(stream, event);
+}
 } // namespace strata::kernels
 
 namespace strata::prefill {

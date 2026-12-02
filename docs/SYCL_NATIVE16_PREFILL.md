@@ -16846,6 +16846,26 @@ wall-time wins out of five with a paired median gain in each process before
 opening a separate native graph comparison. The direct fixture cannot
 establish a model-level gain.
 
+The separate GDN commit candidate targets the accepted-prefix write in
+`Verifier::capture_commit`. The reference computes a normalized output
+into `y_dummy_` and nothing reads it. The [state-only kernel](../src/kernels/sycl/fused_gdn.cpp)
+repeats the key projection and FP32 state updates in the original order.
+It skips the query projection, gated RMS and output stores and uses no new
+per-window storage. Its queue contract keeps the accepted length immutable
+until completion. The width-four column comparison builds from its original
+commit and measures read-only verification separately.
+
+Use `--decode-commit-smoke` to compare the entire persistent state against
+the fused path at all allowed accepted lengths, plus zero and clamped limits.
+Test admission failure for invalid extents, overlap and an unregistered
+length pointer. Subsequent timing must compare state commits with the same
+accepted prefix and measure both graph completion and the exposed interval
+at the next state consumer before a model trial. The request-wide caller
+reports about 2.0 ms per window in commit and stream output; asynchronous GPU
+work can remain in flight. This interval does not establish the saving from
+removing the unused output. The verification and production commit dispatch
+continue to use their currently measured paths.
+
 Revalidate the cooperative KV resolver on this JIT image as a decode-only
 candidate. It addresses KV resolution inside QSA pre and previously gave a
 5.889% paired code decode gain with matched work. The earlier prefill and

@@ -38,6 +38,7 @@ void admission(const char *phase) {
 template <class T> T sentinel();
 template <> float sentinel<float>() { return -731.25f; }
 template <> uint16_t sentinel<uint16_t>() { return 0x5a5a; }
+template <> int32_t sentinel<int32_t>() { return 0x5a5a5a5a; }
 template <class T> struct Buffer {
   sb::Allocation owner;
   size_t n;
@@ -412,13 +413,54 @@ void decode_window4_benchmark(int process, bool smoke) {
   std::cout << "{\"kind\":\"decode_window4_validation\",\"state_read_only\":true,\"bitwise_output\":true,"
                "\"guards\":true,\"status\":\"PASS\"}\n";
 }
+
+void decode_commit_smoke() {
+  constexpr int tokens = strata::kernels::kVerifyMaxT;
+  Case c(tokens);
+  Buffer<int32_t> keep(1);
+  auto &queue = rt->compute();
+  auto &reference = *c.trials[0], &candidate = *c.trials[1];
+  for (int count = -1; count <= tokens + 1; ++count) {
+    const std::vector<int32_t> accepted{count};
+    keep.set(accepted);
+    reference.state.set(c.initial);
+    candidate.state.set(c.initial);
+    strata::kernels::gdn_step_norm_multi(reference.state.data(), c.H.data(), C, c.G.data(), c.B.data(),
+        c.Z.data(), c.N.data(), 1e-6f, reference.y.data(), 16, HV, tokens, keep.data(), &queue);
+    strata::kernels::gdn_decode_commit_state(candidate.state.data(), c.H.data(), c.G.data(), c.B.data(),
+        tokens, keep.data(), &queue);
+    rt->wait();
+    equal(reference.state, candidate.state);
+    if (count <= 0) candidate.state.immutable(c.initial);
+    keep.immutable(accepted);
+    reference.y.get();
+  }
+
+  int rejected = 0;
+  int32_t host_keep = 1;
+  for (int mode = 0; mode < 4; ++mode) {
+    try {
+      const int rows = mode == 0 ? 0 : mode == 1 ? tokens + 1 : tokens;
+      strata::kernels::gdn_decode_commit_state(candidate.state.data(),
+          mode == 2 ? candidate.state.data() : c.H.data(), c.G.data(), c.B.data(),
+          rows, mode == 3 ? &host_keep : keep.data(), &queue);
+    } catch (const std::invalid_argument &) {
+      ++rejected;
+    }
+  }
+  need(rejected == 4, "invalid commit extent, alias or keep pointer accepted");
+  equal(reference.state, candidate.state);
+  c.immutable();
+  std::cout << "{\"kind\":\"decode_commit_smoke\",\"keep_cases\":" << tokens + 3
+            << ",\"rejected\":" << rejected << ",\"bitwise_state\":true,\"guards\":true,\"status\":\"PASS\"}\n";
+}
 } // namespace
 int main(int argc, char **argv) {
   try {
     std::cout << std::setprecision(12);
     need(argc >= 2, "use --smoke|--validate|--bench PROCESS|--context PARTITIONS|"
                     "--barriers3-smoke|--barriers3-validate|--barriers3-context|--barriers3-bench PROCESS|"
-                    "--decode-window4-smoke|--decode-window4-bench PROCESS");
+                    "--decode-window4-smoke|--decode-window4-bench PROCESS|--decode-commit-smoke");
     admission("before-runtime");
     rt = sb::runtime_for();
     admission("runtime-ready");
@@ -435,6 +477,8 @@ int main(int argc, char **argv) {
     }
     else if (mode == "--decode-window4-smoke" && argc == 2)
       decode_window4_benchmark(0, true);
+    else if (mode == "--decode-commit-smoke" && argc == 2)
+      decode_commit_smoke();
     else if (mode == "--decode-window4-bench" && argc == 3) {
       const int process = std::stoi(argv[2]); need(process >= 0 && process < 3, "process ordinal");
       decode_window4_benchmark(process, false);
