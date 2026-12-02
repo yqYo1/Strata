@@ -16904,6 +16904,17 @@ gate and does not advance to a model graph trial. The exact samples and
 decision are recorded under `dflash2_decode_gdn_window4_v1` in the compact
 result.
 
+The closed column fixture has no remaining executable or raw-output consumer.
+The next state-commit comparison uses the width observer's runtime archive
+and builds its own fixture. Recovery matches the original controller, exact
+Git projection, 700 compiler inputs, 25 link inputs and final executable.
+Removed `0`, `1`, `2`, `smoke` and the contents of `fixture-build` except its
+exact `record.json` under `dflash2-decode-gdn-window4-v1`. The 43 regular files
+accounted for 2,079,788 bytes and inventory SHA-256
+`a9b5c50eabc8388d99338f99e5ab51ca70f2dfebeda8512f9ce8d6eb25039e91`.
+The three retained engine executable hashes and the runtime archive match
+their records.
+
 The separate GDN commit candidate targets the accepted-prefix write in
 `Verifier::capture_commit`. The reference computes a normalized output
 into `y_dummy_` and nothing reads it. The [state-only kernel](../src/kernels/sycl/fused_gdn.cpp)
