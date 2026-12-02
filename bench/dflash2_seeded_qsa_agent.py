@@ -20,6 +20,7 @@ bank, basis, require = pair.bank, pair.basis, pair.require
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_seeded_qsa_agent_v1'
 TWO_PASS_KEY = 'dflash2_prefill_two_pass_agent_v1'
+DUAL_JIT_KEY = 'dflash2_prefill_dual_jit_agent_v1'
 RESULT_REVISION = '622d4252c60a61bbf824698da1ba78337fcfea98'
 WORKLOAD = 'dflash2_seeded_qsa_agent_v1'
 ORDER, ARMS = pair.ORDER, pair.ARMS
@@ -51,6 +52,10 @@ JIT_PLAN = dict(order=list(JIT_ORDER),
              'variable-work sessions as descriptive evidence. Separate nominal 32K from actual fresh extent.',
     stop='Stop on the first input, runtime, ownership, validation, fault or incomplete suite failure. '
          'Record this build as a reference for later comparisons. No inference adoption or speed-based exclusions.')
+DUAL_JIT_PLAN = dict(JIT_PLAN,
+    scope='Three independent standard bench.sh --long --think sessions on the current dual-image build '
+          'with JIT selected. Require its own physical context and recovery receipts. Keep live prefix '
+          'reuse and disable periodic, root, turn and parked checkpoints.')
 
 
 def baseline(arm):
@@ -131,8 +136,8 @@ def route_key(sample):
     return '32K' if sample['phase'] == 'prompt/32K' else f'agent-{sample["turn"]}'
 
 
-def routes(text, samples, arm, *, route_details=None):
-    pair.prior.primary.continuation.standard.profiles.check_profile_startup(text, 'original')
+def routes(text, samples, arm, *, route_details=None, ranking=None):
+    pair.prior.primary.continuation.standard.profiles.check_profile_startup(text, 'original', path=ranking)
     require(arm == 'dflash2' and text.count('strata native head DPAS: ready=1 columns=4 layout=canonical') == 1
             and not any(marker in text for marker in ('strata trace:', 'strata loan audit:', 'strata decode timing:')),
             'unexpected native head, drafter or observer')
@@ -273,13 +278,19 @@ def jit_decision(processes):
                 adopted=False)
 
 
-def two_pass_experiment():
+def jit_experiment(mode):
     import dflash2_sampled_continuation as sampled
     import dflash2_seeded_qsa_agent_audit as audit
 
-    ctx = sampled.experiment(two_pass=True)
-    ctx.KEY, ctx.ORDER, ctx.protocol = TWO_PASS_KEY, JIT_ORDER, JIT_PLAN
-    ctx.routes = lambda log, samples, arm: routes(log, samples, arm, route_details=audit.signature)
+    ctx = sampled.experiment(mode)
+    ctx.KEY, ctx.protocol = (DUAL_JIT_KEY, DUAL_JIT_PLAN) if mode == 'dual-jit' else (TWO_PASS_KEY, JIT_PLAN)
+    ctx.ORDER = JIT_ORDER
+
+    def agent_routes(log, samples, arm):
+        ranking = bank.previous.read(ctx.ROOT / 'record.json')['expert_ranking'] if mode == 'dual-jit' else None
+        return routes(log, samples, arm, route_details=audit.signature, ranking=ranking)
+
+    ctx.routes = agent_routes
     ctx.evidence_reader.decide = jit_decision
     ctx.pins = pair.prior.context.pin_reader(ctx.pins, (audit.THIS,))
     return configure_agent(ctx)
@@ -318,8 +329,7 @@ def main(action, item=None):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) > 1 and sys.argv[1] == 'two-pass':
-        del sys.argv[1]
-        pair.clock.main(two_pass_experiment())
+    if sys.argv[1:2] in (['two-pass'], ['dual-jit']):
+        pair.clock.main(jit_experiment(sys.argv.pop(1)))
     else:
         main(*sys.argv[1:])

@@ -87,22 +87,30 @@ def request_route(text, plan):
     return route
 
 
-def measured_build():
+def measured_receipts():
     result = paired.basis.validation.committed(bank.RESULT, (KEY,))
     local = bank.previous.read(ROOT / 'record.json')
     require(paired.basis.compact(local) == result and build.legacy.retained.closed(result, 'closed')
             and result['decision'] == paired.decision(result['processes'])
             and result['decision']['candidate_eligible'], 'close and pass the same-executable speed comparison')
     native = bank.previous.read(build.ROOT / 'record.json')
-    require(build.legacy.retained.closed(native, 'built'), 'retain the timed dual-image build')
-    build.context().check(native)
-    digest = bank.signature(build.builder.compact(native))
+    receipt = build.builder.compact(native)
+    require(build.legacy.retained.closed(native, 'built')
+            and receipt == paired.basis.validation.committed(bank.RESULT, (build.KEY,)),
+            'require the committed timed dual-image build')
+    digest = bank.signature(receipt)
     image = dict(binary=native['binaries']['strata'], native_source_commit=native['native_source_commit'],
                  native_build_sha256=digest)
     require(result['arms'] == dict.fromkeys(IMAGES, image) and all(
         process['binary'] == image['binary'] and process['native_source_commit'] == image['native_source_commit']
         for process in result['processes']), 'the timed arms differ from the retained dual-image build')
     return native, local, digest, bank.signature(result)
+
+
+def measured_build():
+    result = measured_receipts()
+    build.context().check(result[0])
+    return result
 
 
 if __name__ == '__main__':
