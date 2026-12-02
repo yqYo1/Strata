@@ -44323,5 +44323,30 @@
     "finding": "The bounded worker reached its time limit without a report. The original scope ended and its terminal closed.",
     "consumer": "Avoid retrying this question until the actual exposed commit interval is measured.",
     "prerequisite": "Measure completion and the first state consumer separately. Use reviewed prefix-state method metadata before selecting a new source audit."
+  },
+  "dflash2-clock-drift-methods-20261202": {
+    "classification": "decision_support",
+    "source_revision": "352c03e872d5fd695a592703d960e196af3dcb8e",
+    "policy_revision": "352c03e872d5fd695a592703d960e196af3dcb8e",
+    "worker": "Orca Codex gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_1dfd855a14f4",
+    "dispatch": "ctx_954eefdcc50a",
+    "dispatch_outcome": "succeeded",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-clock-drift-methods-20261202/report.md",
+    "report_bytes": 7392,
+    "report_sha256": "76535395fe0aa8dedc8c47f0cb69467a73a198ad48548b277b4c77456c3a4e62",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-clock-drift-methods-20261202-control/native-review/digest.json",
+    "review_sha256": "b33db70167198d301df1fe593f835c9002d3f006849a5dac5e05717ce729670f",
+    "owners_closed": true,
+    "report_admission": false,
+    "schedulable_now": false,
+    "scope": "Decision support for a future matched DFlash2 operating-point and scheduling comparison.",
+    "finding": "Screen clock/throttle state, run-queue delay and memory-pressure stalls with low-rate passive samples. Bound observer overhead in a separate off/on check.",
+    "correction": "Pressure measures stalls. CPU DRAM and Xe traffic require attributable hardware counters. No measured cause is assigned to the slow scalar run.",
+    "startup_proof": "Turn start and matching completion are recorded. No independent worker-side startup probe capture is available.",
+    "consumer": "Retrieve when selecting passive observations for a route-preserving fixed-work decode comparison.",
+    "prerequisite": "One matched fixed-work comparison on the selected layout: verify identical route, input/output/work hashes and token count; collect boundary and low-rate passive deltas; run the specified observer-off/on overhead check. The receipt does not establish the required layout or replay seam.",
+    "review_attempts": "Earlier native review launches failed directory admission and a runtime file-size limit, then timed out. The review with bounded prior metadata closed normally."
   }
 }
