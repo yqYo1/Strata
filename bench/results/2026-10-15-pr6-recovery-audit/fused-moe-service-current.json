@@ -920778,9 +920778,9 @@
         96274
       ]
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "878445b1ec125f2bfb61a571035fe21db138bcd7",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -921047,6 +921047,16 @@
       "decision": "Record every PP-time, TTFT and TG ratio by workload. Decode preservation requires equal fresh prefill work, equal decode work counts and geometric-mean AOT/control TG >= 1 for each workload. Track observed draft classes independently. Different generation work may still describe workload throughput. Agent sessions and any missing draft class need separate evidence.",
       "admission": "Require the closed dual-image near-capacity speed result and the full-slot, RAM RESTORE and STOP results on both selections of the exact build. Check the executed image in each long input."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 842,
       "sha256": "05cf8c160e6db5b8cdc468039f20335f4a824969448ae23e25db63bbcc8cf1b6"
