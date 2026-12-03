@@ -8313,6 +8313,17 @@ do not waive the answer gate or assume sampling caused the previous failure.
 
 ## Decode and resource evidence
 
+The repeated fixed-five DFlash2 comparison at `dee9af18d` closes four pairs
+on source `381aa5038`. Each process uses fresh 96K code and prose inputs
+with thinking enabled. Median decode rates are 16.02 / 20.69 tok/s for
+code and 11.37 / 14.22 tok/s for prose, in stock / candidate order. Both
+workloads improve in all four pairs. The median paired prefill and TTFT
+times increase by about 0.34% on code and 0.10–0.11% on prose, so the
+candidate fails the preservation gate and the stock selection stays in use.
+Generated lengths differ between configurations. The rates measure complete
+workloads. The [CSV](../bench/performance-records.csv) links the individual
+samples, expert work, draft acceptance and no-fault outcomes in Git.
+
 The clean width-five Q6 device comparison closes at `f282d174d`. Three
 independent processes contribute 180 eligible graph batches. The full head's
 median time per replay is 13.458 ms on generic MMVQ and 5.067 ms on canonical
