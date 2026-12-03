@@ -14980,8 +14980,10 @@ storage throughput or the cause of all startup variation.
 
 Advance the opt-in overlapped schedule to physical context, STOP,
 parked RAM RESTORE, agent sessions and sustained DFlash2. Use the exact
-timed engine and same-build full-context diagnostic on the buffered
-ordered-exp route. Verify the short decode-layout case, all 262,144
+timed engine and same-build full-context diagnostic in the
+[physical-context controller](../bench/dflash2_prefill_jit_startup_context.py).
+It keeps the buffered ordered-exp route and compares with the validated
+JIT state and KV work. Verify the short decode-layout case, all 262,144
 physical positions, the RAM snapshot and the zero-output cancellation
 before measuring sustained decode. Keep the existing native fallbacks
 while these cases are open. The 24-token cap only measures prefill.
@@ -14992,8 +14994,10 @@ Keep the two external `record.json` files for the compact receipts and
 the original V1 `0/execution.json` with SHA-256
 `98f50e803ed1f3b68ae0a704b866ad7a3c5f42778675201c9c00e9479b319cac`
 for replaying V2's failed-observer witness. The context controller uses the
-closed V2 record and the retained native build. Retire the raw timing
-paths below under the measurement lock. Each inventory covers relative
+closed V2 record and the retained native build. The raw timing paths
+below were removed under the measurement lock, totaling 1,434 entries
+and 125,195,615 regular bytes. The retained records and original witness
+matched their digests after removal. Each inventory covers relative
 paths, types, regular-file sizes and SHA-256 values, and symlink targets.
 
 | State root | Paths | Entries | Regular bytes | Inventory SHA-256 | Retained record SHA-256 |
