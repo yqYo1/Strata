@@ -1191,6 +1191,9 @@ struct Drive {
     /// blob), which is why the layer index comes from there rather than from a counter of our own.
     std::FILE* routing = nullptr;
     std::FILE* expert_inputs = nullptr;
+#ifdef STRATA_ENABLE_SYCL
+    int64_t decode_top5_omitted = 0;
+#endif
 };
 
 void drive_pool(void* user, const float* x_f, const int32_t* ids, const float* weights, int64_t n_embd, int64_t k,
@@ -1249,12 +1252,12 @@ void drive_pool(void* user, const float* x_f, const int32_t* ids, const float* w
 }
 
 /// Plan v0.3 P6: the pool for a verify window.
-void drive_pool_multi(void* user, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k, float* out,
-                      int64_t layer) {
+void drive_pool_multi_common(void* user, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k,
+                             float* out, int64_t layer, int64_t* decode_top5_omitted) {
     Drive* t = (Drive*) user;
     t->d.layers = layer;
     const Clock::time_point a = Clock::now();
-    strata::core::expert_pool_dispatch_multi(t->d, x_f, ids, n_tok, k, out);
+    strata::core::expert_pool_dispatch_multi(t->d, x_f, ids, n_tok, k, out, nullptr, decode_top5_omitted);
     t->cpu_ms += std::chrono::duration<double, std::milli>(Clock::now() - a).count();
     ++t->calls;
     // the routing trace for the serve path: the same record format drive_pool writes (layer, k, ids, weights),
@@ -1271,6 +1274,19 @@ void drive_pool_multi(void* user, const float* x_f, const int32_t* ids, int64_t 
         }
     }
 }
+
+void drive_pool_multi(void* user, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k, float* out,
+                      int64_t layer) {
+    drive_pool_multi_common(user, x_f, ids, n_tok, k, out, layer, nullptr);
+}
+
+#ifdef STRATA_ENABLE_SYCL
+void drive_pool_dflash2_decode_cpu_top5(void* user, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k,
+                                       float* out, int64_t layer) {
+    auto& drive = *static_cast<Drive*>(user);
+    drive_pool_multi_common(user, x_f, ids, n_tok, k, out, layer, &drive.decode_top5_omitted);
+}
+#endif
 
 /// Layer split: every verify stage shares one Drive (its counters, usage and failure flags); the GPU plan, the expert
 /// cache and the PCIe share the pool uses for a layer are those of the stage that runs it.
@@ -6217,6 +6233,19 @@ int main(int argc, char** argv) {
         if (!prepare_prefill_ple_prefix(ss.ple.table, use_df2 && n_stages == 1, o.prefill_strategy, "serve"))
             return 1;
 #endif
+#ifdef STRATA_ENABLE_SYCL
+        const char* cpu_top5 = std::getenv("STRATA_SYCL_DFLASH2_CPU_TOP5");
+        const bool decode_cpu_top5 = cpu_top5 && std::strcmp(cpu_top5, "1") == 0;
+        if (cpu_top5 && !decode_cpu_top5 && std::strcmp(cpu_top5, "0") != 0) {
+            std::printf("ERR STRATA_SYCL_DFLASH2_CPU_TOP5 accepts 0 or 1\n");
+            return 1;
+        }
+        if (decode_cpu_top5 && (!use_df2 || n_stages != 1 || !native_pack || g.n_expert != 512 || ss.k != 10 ||
+            o.spec > 4 || o.pcie_frac != 0.0 || drive.d.peer || drive.d.remote_count != 0 || !drive.d.usage.empty())) {
+            std::printf("ERR DFlash2 CPU top-5 requires single-card native spec4 and fixed expert placement\n");
+            return 1;
+        }
+#endif
         std::printf("READY %lld stop\n", (long long) o.max_context);   // "stop": this engine honours STOP
         std::fflush(stdout);
         std::string line;
@@ -6321,6 +6350,10 @@ int main(int argc, char** argv) {
 #ifdef STRATA_ENABLE_SYCL
             if (!ver.decode_t4_accepts_pcie_share(req_pcie_frac)) {
                 std::printf("ERR decode T4 schedule requires zero PCIe expert share\n");
+                continue;
+            }
+            if (decode_cpu_top5 && (req_pcie_frac != 0.0 || cpu_census_enabled)) {
+                std::printf("ERR DFlash2 CPU top-5 requires zero PCIe expert share and standard decode counters\n");
                 continue;
             }
 #endif
@@ -7151,6 +7184,7 @@ int main(int argc, char** argv) {
             struct WidthTime { int64_t windows = 0; double verify_ms = 0; };
             std::array<WidthTime, strata::kernels::kVerifyMaxT + 1> verify_widths{};
             const bool count_verify_widths = dec_timing && use_df2;
+            drive.decode_top5_omitted = 0;
 #endif
             const int64_t decode_hits0 = drive.d.cache_hits;
             // CS-T: the RAM and file tiers of this request (the mmap source; 0 with the arena)
@@ -7220,7 +7254,11 @@ int main(int argc, char** argv) {
                 tr("window", p, T);
                 if (cpu_census) cpu_census->begin_window((uint64_t)dec_windows + 1, p, T);
                 const Clock::time_point tw0 = Clock::now();
-                if (!ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err) || drive.d.failed) {
+                auto window_pool = win_pool_fn;
+#ifdef STRATA_ENABLE_SYCL
+                if (decode_cpu_top5 && !first_window) window_pool = &drive_pool_dflash2_decode_cpu_top5;
+#endif
+                if (!ver.run(T, window.data(), p, window_pool, win_pool_user, outv.data(), err) || drive.d.failed) {
                     std::printf("ERR %s\n", drive.d.failed && drive.d.fail ? drive.d.fail : err.c_str());
                     return 1;
                 }
@@ -7563,6 +7601,12 @@ int main(int argc, char** argv) {
                 std::snprintf(read_txt, sizeof(read_txt), "%lld of %lld", (long long) read_n, (long long) fresh);
             else
                 std::snprintf(read_txt, sizeof(read_txt), "%lld", (long long) fresh);
+#ifdef STRATA_ENABLE_SYCL
+            if (decode_cpu_top5) {
+                std::fprintf(stderr, "strata serve: DFLASH2_CPU_TOP5 omitted_entries=%lld\n",
+                             (long long) drive.decode_top5_omitted);
+            }
+#endif
             std::fprintf(stderr, "strata serve: prompt %lld tokens = %lld reused + %s read in %.0f ms (%.1f tok/s), "
                                  "%lld generated in %.0f ms (%.1f tok/s), drafts accepted %lld of %lld, %zu checkpoints%s\n",
                          (long long) n, (long long) resume, read_txt, prompt_ms,

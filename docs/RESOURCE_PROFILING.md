@@ -2918,6 +2918,12 @@ verifier route, zero the output rows of CPU experts beyond the cutoff and
 omit their jobs. This isolates CPU work from a different normalization or
 GPU scheduling change. The replay counts 61,403 code and 159,781 prose
 resident rows that this policy would retain relative to uniform top-5.
+The experiment selects `STRATA_SYCL_DFLASH2_CPU_TOP5=1` before launch. It
+starts after the first output, with fixed residency and zero PCIe expert
+share. The same binary with the selector unset is the control. Check a
+routed expert shared across rows on opposite sides of the cutoff. Check
+the resident tail entries, output guards, and refusal of prompt phase and
+nonzero PCIe share in the existing native dispatch bounds fixture.
 Require a verified fixed-work comparison first, then test output quality,
 draft yield, actual sustained speed and prefill preservation on pinned
 requests. Measure host overhead and physical RAM traffic separately from
