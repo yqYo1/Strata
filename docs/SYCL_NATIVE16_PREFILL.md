@@ -17053,9 +17053,11 @@ normalization or quantization submissions use the corresponding prefix.
 This reduces arithmetic and intermediates within those kernels. The
 same weight matrices are still read and the kernel count is unchanged.
 
-Use the shared query/drafter build above. Keep QSA query packing off and
-compare separate same-build fixture processes at settings 0 and 1 under
-the qualified Level Zero validation environment. Require identical
+Use the shared query/drafter build above. The
+[drafter admission controller](../bench/dflash2_decode_drafter_trim_admission.py)
+keeps QSA query packing off and compares separate same-build fixture
+processes at settings 0 and 1 under the qualified Level Zero validation
+environment. Require identical
 draft IDs and probability bits at every width 1–7, guard and final-slot
 checks, and the new row-count receipt under `STRATA_DF2_TIMING=1`.
 Use the fixture's deterministic nonzero Q8_0 head so candidate selection
