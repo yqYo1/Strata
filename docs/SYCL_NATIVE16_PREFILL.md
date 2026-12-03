@@ -15040,7 +15040,21 @@ unchanged model hashes and no fresh Xe fault. The 4.661 s JIT preparation
 fits within the model read. This one sustained sample misses the 40%
 weak-agreement screen. The agent result above closes the measured comparison.
 Broader sustained generation and default selection remain open. Keep the
-ordinary fallback and dual-image reference for their existing consumers.
+ordinary fallback and dual-image reference for this comparison round.
+The startup overlap image reached its planned retirement point when the
+agent preservation gate failed. The recovery check matches original
+source `be884e31c`, recipe and controls at `3cf6e102e`, 1,328 native
+files, 401 controllers, 1,479 compiler inputs, 30 linker inputs and all
+14 executables. The original artifact-cap failure is saved and its
+process is absent with an empty recorded session. Both reference builds
+match all 23 executables. Retire `build`, `cache`, `host`,
+`host_ownership.json`, `owned`, `ownership.json`, `source` and `tmp`
+from `dflash2-prefill-jit-startup-native-v1`. The 2,109-entry inventory
+covers 259,890,219 regular bytes and has SHA-256
+`df5997dfb37db5b6c02bc8fb24a83d81037f605b0453182f8b3a3e6b4d4238e1`.
+Keep its sealed `record.json` for recovering that measured source and
+recipe, with SHA-256
+`1a91f2650f034b7a8f8202a294c070a7eb49974cc96b9ae7f48929e27feb617a`.
 
 Allowing up to three unreported final positions gives 6,533–6,536 verifier
 windows, 1.476–1.477 outputs per window and 144.60–144.67 ms per window.
@@ -15079,6 +15093,10 @@ sample schema. It recovers the correct first-use mode-10 fallback, all
 attention writes from the original capture. All 13 focused host tests
 pass. Advance to the independently frozen revision review on V2 and
 repeat only a workload that meets the 40% acceptance screen.
+Retire the closed `dflash2-weak-contradiction-audit-seed1-model-v1`
+capture after the offline replay. V2 reads its compact Git evidence.
+Its 139 entries hold 12,646,546 regular bytes, with inventory SHA-256
+`69aae50bfed6da6471beebc1a70d4061c12c14da9a065bfcd9fff2d4dfd9f3d6`.
 
 The [original sampled result](https://github.com/yqYo1/Strata/commit/95780f6d59f7f4e17196dd1531e920250abe23b8)
 records the four warmups, completed request and route. Retire the closed
