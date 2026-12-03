@@ -953813,9 +953813,9 @@
     },
     "selected_arm": "retain",
     "selection_sha256": "e11f8ba2578f2e7d80a25ab117140cdfb0cb35effd759e8a618886655673cf77",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "adc77ba4beb2bb41499cc8c1cc634c988fd4cafa",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -953898,6 +953898,16 @@
       "draft_confidence": "0.6",
       "spec_width": "4"
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 840,
       "sha256": "203e53b32152c582c6509e4307fd887dfedf97356e5a48ca54c8c423d4e45ba9"
