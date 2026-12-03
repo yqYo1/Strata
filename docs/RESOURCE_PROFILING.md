@@ -3057,6 +3057,28 @@ arithmetic holds the measured window time fixed. The 70 tok/s target needs
 shorter windows or wider windows with measured cost and yield. Attribute
 the remaining intervals with the caller clocks below.
 
+On the first weighted-tail pair at `017f96961`, fixed five spends about
+146.3–146.6 ms per window for code and 121.0 ms for prose, including
+work between verifier calls. Even eight outputs in every window at those
+unchanged costs would give at most 54.7 and 66.1 tok/s respectively.
+Eight outputs at 70 tok/s allow 114.3 ms for the whole window, before
+accounting for any additional work needed by the wider route. This is a
+sensitivity calculation with perfect acceptance and fixed cost.
+
+In the separate stock code comparison at
+[`03e307dc1`](https://github.com/yqYo1/Strata/commit/03e307dc1),
+width five increased emitted tokens per window from 3.37 to 4.00 and
+increased elapsed decode from about 213 to 280 ms per window.
+The repeated model medians are 15.81 tok/s at width four and 14.29
+at width five. CPU jobs per window rise from 1,355 to 1,597, with
+roughly 400 jobs per output at both widths. Both arms used the TTFT
+route with scratch borrowing disabled and produced different work.
+The current scratch-loan policy requires spec4, and the fixed-five
+dispatcher separately caps the width at four. Keep width four for the
+next cost attribution. Revisit wider windows after an isolated change
+lowers per-window cost and preserves prefill admission. Measure actual
+accepted depth, expert work and whole-window time together.
+
 The separate 35,915-input reconciliation task at `b28fe6c18` gives a similar
 bound with both answers correct. Apply the width-four window-count estimate
 to each native segment because answer-room continuation starts a fresh
