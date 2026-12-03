@@ -3041,6 +3041,12 @@ variant with stock for the net effect and with fixed rank for the selective
 omission tradeoff. Check agent behavior, weak drafts, RESTORE and physical
 context before adoption.
 
+The [weighted-tail build controller](../bench/dflash2_decode_cpu_tail_mass_build.py)
+pins six reversible source projections onto the retained dual image.
+The direct projection matches the separately applied fixed-rank and weighted
+deltas. It retains the original target set and includes the dispatch fixture.
+Build the candidate after the PLE observer releases the comparison slot.
+
 The six-process result at `ef07b407e` preserves prompt identities, individual
 timings, generated output and reasoning hashes, draft work, routing counts
 and ownership closure. After the first confidence process closed, retired
