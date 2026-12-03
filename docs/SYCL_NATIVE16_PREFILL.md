@@ -14990,8 +14990,8 @@ emits one token. Both cases reproduce the short-request state.
 The 253,919-token STOP case finishes its first 131,072-row pass, drains
 the expert refill and cancels with zero outputs or cancelled state
 publication. The 82-token retry starts from zero reuse and matches the
-ordinary state and outputs. All four independent owners exit normally with no fresh
-Xe fault. The final model asset hashes match. These are state and
+ordinary state and outputs. All four independent owners exit normally
+with no fresh Xe fault. The final model asset hashes match. These are state and
 recovery checks with observers charged.
 
 The [API qualification controller](../bench/dflash2_prefill_jit_startup_model.py)
@@ -15009,12 +15009,12 @@ existing consumers while the overlapped image advances.
 The four closed context case directories under
 `dflash2-prefill-jit-startup-context-v1` have no remaining raw consumer.
 The API controller uses their sealed `record.json` and committed compact
-proof. Retire only `ordinary`, `fresh`, `parked` and `stop` under the
-measurement lock after confirming all owners are closed. Their 474
-entries total 50,122,076 regular bytes. Their path, type, size, digest
-and symlink inventory is
+proof. After confirming all owners were closed, removed `ordinary`,
+`fresh`, `parked` and `stop` under the measurement lock. Their 474
+entries totaled 50,122,076 regular bytes. Their path, type, size, digest
+and symlink inventory was
 `a9575efb2988920dbf34eab4e994b26214ab901af809190c04740ed91bbe177c`.
-Keep the context record SHA-256
+The retained context record still matches SHA-256
 `54e32c2d1a4e67dc6ca8616b738bc9b1cc0c1b6e318571fca2422a8a673e285b`.
 
 The closed timing cohorts have no remaining per-process output consumer.
