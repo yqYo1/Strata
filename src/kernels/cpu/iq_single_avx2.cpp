@@ -438,71 +438,7 @@ __attribute__((noinline)) void iq3s_dot(int n, float * GGML_RESTRICT s, size_t b
 
 }
 
-constexpr int iq4nl_down_blocks = 640 / QK4_NL;
-constexpr size_t iq4nl_down_stride = iq4nl_down_blocks * sizeof(block_iq4_nl);
-static_assert(QK4_NL == QK8_0 && iq4nl_down_blocks % 2 == 0);
-
-template<int Rows>
-void iq4nl_decode_dot_group(const uint8_t* weights, const uint8_t* activation, float* out) {
-    const auto levels = _mm_loadu_si128(reinterpret_cast<const __m128i*>(kvalues_iq4nl));
-    const auto nibble_mask = _mm_set1_epi8(15);
-    const auto ones = _mm256_set1_epi16(1);
-    __m256 even[Rows]{}, odd[Rows]{};
-
-    const auto accumulate = [&](int block, __m256 (&sum)[Rows]) {
-        const auto* a = activation + block * sizeof(block_q8_0);
-        const auto q8 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(a + offsetof(block_q8_0, qs)));
-        uint16_t ascale;
-        std::memcpy(&ascale, a + offsetof(block_q8_0, d), sizeof ascale);
-        const float da = GGML_CPU_FP16_TO_FP32(ascale);
-        #pragma clang loop unroll(full)
-        for (int r = 0; r < Rows; ++r) {
-            const auto* w = weights + r * iq4nl_down_stride + block * sizeof(block_iq4_nl);
-            const auto bits = _mm_loadu_si128(reinterpret_cast<const __m128i*>(w + offsetof(block_iq4_nl, qs)));
-            const auto lo = _mm_shuffle_epi8(levels, _mm_and_si128(bits, nibble_mask));
-            const auto hi = _mm_shuffle_epi8(levels, _mm_and_si128(_mm_srli_epi16(bits, 4), nibble_mask));
-            const auto q4 = _mm256_inserti128_si256(_mm256_castsi128_si256(lo), hi, 1);
-            const auto pairs = _mm256_maddubs_epi16(_mm256_sign_epi8(q4, q4), _mm256_sign_epi8(q8, q4));
-            const auto products = _mm256_madd_epi16(pairs, ones);
-            uint16_t wscale;
-            std::memcpy(&wscale, w + offsetof(block_iq4_nl, d), sizeof wscale);
-            const auto scale = _mm256_set1_ps(da * GGML_CPU_FP16_TO_FP32(wscale));
-            sum[r] = _mm256_fmadd_ps(scale, _mm256_cvtepi32_ps(products), sum[r]);
-        }
-    };
-
-    // Match the even/odd FMA chains and horizontal reduction of GGML's
-    // x86 IQ4_NL/Q8_0 dot. Each row keeps its original operation order.
-    for (int block = 0; block < iq4nl_down_blocks; block += 2) {
-        accumulate(block, even);
-        accumulate(block + 1, odd);
-    }
-    for (int r = 0; r < Rows; ++r)
-        out[r] = hsum_float_8(_mm256_add_ps(even[r], odd[r]));
-}
-
 } // namespace
-
-bool iq4nl_decode_pair_down_rows(const NativeFmt& f, const uint8_t* blob, const void* act,
-                                float* out, int r0, int r1) {
-    constexpr int rows = 2560;
-    if (f.d_type != 20 || f.d_act != 8 || f.n_embd != rows || f.n_ff != 640 ||
-        f.d_row != iq4nl_down_stride || f.h_bytes != iq4nl_down_blocks * sizeof(block_q8_0) ||
-        f.down_off > f.bytes || rows * iq4nl_down_stride > f.bytes - f.down_off ||
-        !blob || !act || !out || r0 < 0 || r1 < r0 || r1 > rows)
-        return false;
-
-    const auto* weights = blob + f.down_off;
-    const auto* activation = static_cast<const uint8_t*>(act);
-    int r = r0;
-    for (; r + 1 < r1; r += 2)
-        iq4nl_decode_dot_group<2>(weights + r * iq4nl_down_stride, activation, out + r);
-    if (r < r1)
-        iq4nl_decode_dot_group<1>(weights + r * iq4nl_down_stride, activation, out + r);
-    _mm256_zeroupper();
-    return true;
-}
-
 bool iq3xxs_pair_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* act,
                         float* ff, int r0, int r1) {
     constexpr size_t rows = 640, blocks = 10;
@@ -581,9 +517,6 @@ bool iq256_single_gu_rows(int type, const uint8_t* blob, size_t row, size_t up_o
 } // namespace strata::kernels::cpu
 #else
 namespace strata::kernels::cpu {
-bool iq4nl_decode_pair_down_rows(const NativeFmt&, const uint8_t*, const void*, float*, int, int) {
-    return false;
-}
 bool iq3xxs_pair_gu_rows(const NativeFmt&, const uint8_t*, const void*, float*, int, int) {
     return false;
 }

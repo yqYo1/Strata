@@ -8646,15 +8646,15 @@ The recovery check matches the final executable, 634 compiler inputs and
 relative paths, byte counts and file hashes. Use the committed comparison
 for the next Down study.
 
-The next IQ4_NL Down component reuses each Q8_0 block's bytes and scale
+The measured IQ4_NL Down component reuses each Q8_0 block's bytes and scale
 across two adjacent output rows for a single decode token. The earlier
 worker observations put 79.64% of all CPU expert jobs in single-token
 bins. The paired loop retains 20 packed weight blocks per row, two
 alternating FMA chains per output and GGML's original reduction tree.
 It reduces repeated activation loads in the source while reading the
 same packed weights. The arithmetic reference is
-`ggml_vec_dot_iq4_nl_q8_0` in GGML `3cf03257f`. The row pairing is
-authored here and is currently available only to the component fixture.
+`ggml_vec_dot_iq4_nl_q8_0` in GGML `3cf03257f`. The row pairing was
+authored here and used only by the component fixture.
 
 Use the pinned Zen 3 CPU build and the existing single-token parity
 fixture's `--iq4nl-down-pair` mode before any timing. Compare both routes
@@ -8665,8 +8665,8 @@ Use three counterbalanced pairs each with a quiet sixth core and the
 same 128 MiB contender. Require bitwise output and guards, the expected
 count of single-token candidate rows, and gains in both Down and
 whole-pass medians in all pairs for an advancing scope. The
-[fixed replay controller](../bench/sycl/cpu_roofline/fixed_replay.py)
-selects this experiment with `--down-pair`. Its fixture has 178 eligible
+fixed replay controller at `58e08be30` selected this experiment with
+`--down-pair`. Its fixture has 178 eligible
 jobs and 455,680 eligible output rows per pass. Both arms count actual
 dispatches in per-worker cache lines; the prefill control exercises 51,200
 stock rows. The experiment builds the verifier and both replay arms with a
@@ -8692,16 +8692,17 @@ replay slows by 0.20% in one pair. The candidate fails the all-pair
 advancement rule, so keep the stock model path and archive this component's
 source, recipe and individual results after recovery checks.
 
-The two executable hashes match the recovered recipe and inputs at
+The two executable hashes matched the recovered recipe and inputs at
 `b08ceab38`, including 213 project source files, 643 actual compiler inputs,
-22 external linker inputs and the exact recorded weight slices. Retire the
+22 external linker inputs and the exact recorded weight slices. Removed the
 files under `cpu-fixed-iq4nl-down-pair-v1` except `record.json` after verifying
-the closed result and measurement lock. The inventory covers `build`,
+the closed result and acquiring the measurement lock. The inventory covers `build`,
 `cache`, `compiler-inputs.json`, `execution.json`, `external-inputs.json`,
 `owned-build`, `owned-check`, `owned-measure`, `replay.txt` and `tmp`.
 Its 172 entries contain 19,767,480 regular bytes. The SHA-256 over sorted
 paths, types, file sizes and hashes, and symlink targets is
 `d012d03e4f77f33064485719d4122744a54012869f00cc7b39b03b50d7044690`.
+The prototype and its compact result remain recoverable at `58e08be30`.
 
 The fixed-work comparison planned at `d8fd00bf4` exercises the production
 IQ3_S single-token gate/up entry with five workers and a reserved caller.
