@@ -33,7 +33,11 @@ def prefix_work(data, widths, stock, formats):
             for rows, total in zip(window, totals, strict=True):
                 jobs = Counter(expert for row in rows for expert in row[:k])
                 total.update(jobs.items())
-    return {k: (replay.score(counts, stock, formats), rank.format_jobs(counts, stock, formats))
+    # The scorer counts experts outside its mask. Invert it to count residents.
+    all_experts = (1 << replay.EXPERTS) - 1
+    nonresident = [mask ^ all_experts for mask in stock]
+    return {k: (replay.score(counts, stock, formats), replay.score(counts, nonresident, formats),
+                rank.format_jobs(counts, stock, formats))
             for k, counts in histograms.items()}
 
 
@@ -75,11 +79,18 @@ def analyze(row, workload, stock, formats, conditions):
         leaf = selected['routes']['replay']['cpu_leaves']
         costs = {(g['gu'], g['down'], g['nt']): (g['jobs'], sum(g['cpu_ns'].values()))
                  for g in leaf['formats']}
-        require({key: jobs for key, (jobs, _) in costs.items()} == by_k[10][1], 'stock leaf bins differ')
+        require({key: jobs for key, (jobs, _) in costs.items()} == by_k[10][2], 'stock leaf bins differ')
 
     points = {}
-    for k, (work, jobs) in by_k.items():
-        points[k] = dict(**work, logical_weight_gb_s_at_70=work['logical_job_blob_bytes'] * 70 / outputs / 1e9)
+    resident_stock_entries = by_k[10][1]['cpu_entries']
+    expected_rows = sum(widths) * len(stock)
+    for k, (work, resident, jobs) in by_k.items():
+        kept = work['cpu_entries'] + resident['cpu_entries']
+        require(kept == k * expected_rows and resident['cpu_entries'] <= resident_stock_entries,
+                'replayed CPU and resident routes do not cover the selected ranks')
+        points[k] = dict(**work, logical_weight_gb_s_at_70=work['logical_job_blob_bytes'] * 70 / outputs / 1e9,
+                         resident_jobs=resident['cpu_jobs'], resident_entries=resident['cpu_entries'],
+                         resident_tail_entries=resident_stock_entries - resident['cpu_entries'])
         if costs:
             if jobs.keys() <= costs.keys():
                 time = sum(Fraction(count * costs[key][1], costs[key][0]) for key, count in jobs.items())

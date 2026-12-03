@@ -2885,8 +2885,12 @@ The [fixed expert-count replay](../bench/sycl/dflash2_decode_topk_replay.py)
 scores the first 10, 8, 6 and 5 ranked experts per row on the same verifier
 windows and stock residency. Top-10 must reproduce the captured work. For
 both workloads compare CPU jobs, logical packed bytes and, where the matched
-leaf clocks permit it, CPU time by quantization and shared-row width. Use the
-results to select any decode-only live trial and keep prefill at top-10.
+leaf clocks permit it, CPU time by quantization and shared-row width. Count
+the resident groups and rows separately. Keeping resident experts beyond
+the cutoff while pruning only the CPU tail gives the same modeled CPU work
+on the recorded windows. The count of retained resident contributions shows
+the workload tradeoff. Use the results to select any decode-only live trial
+and keep prefill at top-10.
 Give new trials separate quality, draft acceptance, full-context, prefill
 and sustained decode checks. The replay holds output and routing fixed.
 [Fixed-count comparison](https://arxiv.org/abs/2610.28369) ·
