@@ -2972,7 +2972,11 @@ The first 96K pair closes at `43eb98b77` with matched prefill dispatch and
 no fresh Xe fault. Decode throughput rises 32.0% for code and 23.9% for prose.
 Output counts rise 43.5% and 69.3%, while client time to completion rises 6.9%
 and 32.6%. Keep the workload completion time alongside per-token speed.
-The candidate starts the reverse-order pair next.
+The second candidate process at `699b5aa8b` repeats the answers, reasoning,
+expert work and draft counts for both workloads. Candidate decode is
+20.42–20.56 tok/s for code and 14.09–14.22 tok/s for prose. Code TTFT ranges
+from 102.92 to 106.96 s on those identical outputs. The reverse-order stock
+process is next, followed by the final pair.
 
 The first pair also bounds time per verifier window from output and draft
 counts. Allow up to four final target positions that were verified but never
@@ -3532,7 +3536,8 @@ tests `0.6` and `0.35` in two counterbalanced process pairs on the retained
 JIT engine. Keep all ten experts and the original 33K code and prose
 requests. Verify the actual command line, prefill geometry, output yield,
 per-token decode speed and client completion before selecting either
-threshold for further qualification.
+threshold for further qualification. The host check resolves all four
+launches and verifies that only the confidence value changes.
 
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
