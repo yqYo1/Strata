@@ -3069,6 +3069,25 @@ remaining verifier cost the priority for the next eligible caller-clock
 comparison. It uses one process per arm and estimates the windows from
 the native counts.
 
+The closed three-arm task at `e331f5353` adds the 6.25% route-weight limit.
+All three processes answer correctly, close normally and verify their model
+files with no fresh Xe fault. Each first leg reads the same 35,915 tokens.
+
+| Decode selection | Native TG (tok/s) | CPU expert jobs per native output | Client completion (s) |
+| --- | ---: | ---: | ---: |
+| Stock | 15.987 | 367.57 | 1067.255 |
+| Fixed five | 21.218 | 183.57 | 831.516 |
+| 6.25% weight limit | 16.502 | 350.94 | 1046.376 |
+
+The 6.25% arm passes the task screen. Prioritize fixed five for the next
+matched repeated speed comparison because it removes about half the CPU
+jobs per output and gives the largest gain in this task. Preserve the earlier
+failed PP and TTFT gate and use a fresh committed comparison with unchanged
+prefill settings. Keep the exact weighted-tail executable as the named stock
+and fixed-five comparator through that decision. The measured source and
+full task receipts remain reachable from this integration. The active engine
+selection stays stock pending repeated performance and phase qualification.
+
 In the 96K comparison, all three fixed-five processes report the same jobs
 and output counts for each workload.
 The verified 48-layer pack spans 1,510,400 to 2,662,400 bytes per expert.
