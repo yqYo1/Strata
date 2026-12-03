@@ -42500,9 +42500,110 @@
       "QsaOrderedExpJitSuffix",
       "QsaOrderedExpJitAttention"
     ],
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "cb3af74c74ea549e844074b83879222aca079f54",
-    "outcomes": [],
+    "outcomes": [
+      {
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 35,
+          "sha256": "26eefcf6c703cddd7f7c4ec578ffc6056f271763c81d226193f427def8531b61"
+        },
+        "case_phase": {
+          "runtime_release_raw_ns": 4668339473975900,
+          "prepare_s": 3.99416,
+          "before_suffix_raw_ns": 4668343468230970,
+          "suffix_result_raw_ns": 4668343558073091
+        },
+        "native_exit_code": 0,
+        "coverage": {
+          "cases": 1,
+          "transitions": 14,
+          "rejected_extents": 4
+        },
+        "validation": {
+          "pid": 1864368,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "capture_raw_ns": [
+          4668337655004626,
+          4668343662564724
+        ],
+        "trace": {
+          "modules": 3,
+          "calls_by_format": {
+            "spirv": 3
+          },
+          "kernels": 4,
+          "unnamed": 0,
+          "host_calls": 7,
+          "formats": {
+            "_ZTSN6strata7kernels20QsaOrderedExpJitPackE": [
+              "spirv"
+            ],
+            "_ZTSN6strata7kernels22QsaOrderedExpJitSuffixE": [
+              "spirv"
+            ],
+            "_ZTSN6strata7kernels25QsaOrderedExpJitAttentionE": [
+              "spirv"
+            ]
+          },
+          "other_prefix_formats": [],
+          "sha256": "8bfc66fd8e1c3c0a2eb601e7eedf0c2c4beb2373ac1d83a4b06f2410a2ef8115",
+          "bytes": 1151,
+          "arm": "prepared",
+          "launches": {
+            "_ZTSN6strata7kernels20QsaOrderedExpJitPackE": 20,
+            "_ZTSN6strata7kernels22QsaOrderedExpJitSuffixE": 8,
+            "_ZTSN6strata7kernels25QsaOrderedExpJitAttentionE": 28
+          },
+          "before_suffix": [
+            {
+              "names": [
+                "_ZTSN6strata7kernels25QsaOrderedExpJitAttentionE"
+              ],
+              "image_bytes": 1,
+              "time_ns": 3406384608
+            },
+            {
+              "names": [
+                "_ZTSN6strata7kernels20QsaOrderedExpJitPackE",
+                "_ZTSN6strata7kernels22QsaOrderedExpJitSuffixE"
+              ],
+              "image_bytes": 1,
+              "time_ns": 528732091
+            }
+          ],
+          "during_suffix": [],
+          "fixture_clock_ns": {
+            "suffix": 89842121,
+            "runtime_release_to_suffix": 4084097191
+          },
+          "control_position": false,
+          "preparation_reused": true
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "budgets": {
       "wall": 120,
       "cpu": 120,
@@ -42513,8 +42614,8 @@
     },
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "scope": "Verify the startup build’s JIT bundle, exact suffix output and rejected extents on Arc. Model launch overlap and performance require separate evidence.",
     "launch": {
       "argv": [

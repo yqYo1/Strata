@@ -14930,6 +14930,13 @@ and its session is empty. The [isolated host check](../bench/dflash2_prefill_jit
 pins the original `299d6ad0c` compiled artifacts and the failed outcome.
 It confines the supervised outputs and temporary shards to one directory
 with 16 MiB per file and 64 MiB total. The old failure remains a failure.
+The 14-target build closes with 142 fresh objects. Both isolated host
+fixtures pass at `cb3af74c7`, including byte equality, caller versus worker
+execution, failed preparation, failed read and reopening. The Arc suffix
+fixture on this build exits normally with 14 transitions, four refused
+extents and no fresh Xe fault. All three named kernels reuse the prepared
+modules. This admits the model comparison without claiming an engine-level
+startup or throughput gain.
 
 The JIT fixture build and four traces have no remaining executable or raw
 capture consumer. Verified the measured projection from Git, including
