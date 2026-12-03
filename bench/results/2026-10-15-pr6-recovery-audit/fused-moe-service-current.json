@@ -926153,13 +926153,19 @@
       },
       "empty_pcie_screen_sha256": "ad60b7410f8705eebd1b668290f174aeeba8fbbc680e43931a8aea78f8d0ae33"
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Validate request-local zero/positive/zero PCIe shares without changing prompt capture.",
     "retention": "Keep this build through the transition check and any admitted speed comparison. Preserve both reference builds and review this candidate at the first failed gate or trial closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-omit-empty-pcie-native-v1/build/CMakeCache.txt": "de816a1eda1cc74dc79582bd25454244049ce75e23e49177c1fad84dabdfc4ad",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-omit-empty-pcie-native-v1/build/build.ninja": "9642abab57efb0ce6095d4abfb958da857d0a51dd7c700408f74b393e7d36c09",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-omit-empty-pcie-native-v1/build/compile_commands.json": "4b46a14f1d50cf1b9352e66f3b56e5bdd360a5cb79472a48f78f539f58f510bc",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-omit-empty-pcie-native-v1/build/CMakeFiles/rules.ninja": "62a8c051e77115f5f24639c11e07c491d9f8267b897616c22cb9aeb0bf6cee74"
+    },
     "controller_sources": {
       "files": 13,
       "sha256": "2d0c9a39260ad2b6a9e01d56092faf439e6d651ae119ce347c5d2088d20c499b"
