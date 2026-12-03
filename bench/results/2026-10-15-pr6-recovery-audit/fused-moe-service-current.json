@@ -933005,7 +933005,7 @@
     "active": false,
     "passed": true,
     "complete": true,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "scope": "Check the DFlash2 CPU tail omission against the same-binary stock verifier.",
     "retention": "Retire the completed rank-observer generation before building. Preserve both serving references through the trial.",
     "configured_files": {
@@ -933080,6 +933080,10 @@
         "sha256": "99a9ed0b396d7481e3a1b66a371739fd0bde82c87845de84cf4d4f5ae26ab3b3",
         "bytes": 15927144
       }
+    },
+    "decode_cpu_top5_bounds": {
+      "passed": false,
+      "error": "host control failed"
     },
     "controller_sources": {
       "files": 12,
