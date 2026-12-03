@@ -2,10 +2,12 @@
 
 import fcntl
 from pathlib import Path
+import shlex
 import sys
 
 sys.dont_write_bytecode = True
 import dflash2_prefill_two_pass_aot_build as previous
+from dflash2_primary_foundation_proof import historical_foundation
 
 
 bank, legacy, require = previous.bank, previous.legacy, previous.require
@@ -15,6 +17,19 @@ ROOT = bank.B / KEY.replace('_', '-')
 TREE = ROOT / 'source'
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 PATCH = '8daac5da910e72b3ecbffe01cf08ec005099fe60'
+PRIME_KEY = 'dflash2_prefill_qsa_jit_prime_native_v1'
+PRIME_ROOT = bank.B / PRIME_KEY.replace('_', '-')
+PRIME_TREE = PRIME_ROOT / 'source'
+PRIME_BEFORE = '121cb1468579b43213f9c8c536a8ce42ca8a592e^'
+PRIME_CHANGE = 'bb97c67e26d9e449acca8671c0e97131c0c91932'
+PRIME_DEFINE = '-DSTRATA_QSA_PREFILL_JIT_PREPARE_TEST=1'
+PRIME_FIXTURE_SOURCE = 'tests/sycl/qsa_bf16_prefix.cpp'
+PRIME_OVERLAYS = {
+    legacy.BACKEND: '13f071c9fd1e6687f4036345d463b89a02ed1e222dbaf67f15c87b0bc61741af',
+    legacy.UNIT: 'f599cd887e8cc73dbf737bfab639aa120653c4a2b1f46a83bde08a72f12ec729',
+    'include/strata/kernels/qsa_bf16_prefix.hpp': '2008c6b0fc90b204ff06055553e5cae267b1f108c54fa00a1631d1eb2e569f41',
+    PRIME_FIXTURE_SOURCE: 'c037dd45c497e084c18907779bd51e931dc9eaa82151bd194baa9d78339c6ab6',
+}
 CALLER = 'src/prefill/layer_major.inc'
 HEADER = 'include/strata/kernels/qsa_bf16_prefix.hpp'
 OVERLAYS = {
@@ -78,13 +93,95 @@ def context():
     return ctx
 
 
+def prime_inputs(revision):
+    base = bank.previous.read(ROOT / 'record.json')
+    require(legacy.retained.closed(base, 'built') and base['native_source_commit'] == PATCH
+            and validation.committed(bank.RESULT, (KEY,)) == builder.compact(base),
+            'recover the measured dual-image source and toolchain recipe')
+    native, foundation = historical_foundation(expected=base['foundation'])
+    require(native['external_inputs'] == base['external_inputs'] and base['driver'] == builder.guards.driver_guard()
+            and all(bank.sha(p) == h for p, h in base['build_tools'].items()), 'the toolchain or platform changed')
+    payload = dict(source.blobs(bank.P, PATCH, base['source_files']))
+    require(bank.stage.hashed(payload) == base['source_files'], 'recover all exact dual-image source inputs')
+    merge = previous.repaired.observer.parent.overlay.merge_delta
+    projected = {p: merge(payload[p], p, PRIME_BEFORE, PRIME_CHANGE) for p in PRIME_OVERLAYS}
+    require(bank.stage.hashed(projected) == PRIME_OVERLAYS and all(
+        merge(projected[p], p, PRIME_CHANGE, PRIME_BEFORE) == payload[p] for p in PRIME_OVERLAYS),
+        'the pinned JIT-preparation delta must reverse on each original source')
+    payload.update(projected)
+    controls = source.pin(bank.P, (THIS, previous.THIS, legacy.THIS, 'tools/sycl', *bank.basis.POLICIES))['source_sha256']
+    require(bank.stage.hashed(dict(source.blobs(bank.P, revision, controls))) == controls,
+            'commit the exact JIT-preparation build controllers first')
+    old, new = str(ROOT), str(PRIME_ROOT)
+    command = [arg.replace(old, new) for arg in base['recipe']['configure']]
+    require(command[2:5] == [str(PRIME_TREE), '-B', str(PRIME_ROOT / 'build')]
+            and command.count(previous.ENABLE) == 1 and base['recipe']['targets'] == legacy.TARGETS,
+            'unexpected dual-image configure recipe')
+    command[command.index(previous.ENABLE)] = previous.ENABLE.removesuffix('ON') + 'OFF'
+    command.append('-DSTRATA_SYCL_QSA_PREFILL_JIT_PREPARE_TEST:BOOL=ON')
+    fields = dict(source_commit=revision, native_source_commit=PRIME_CHANGE, native_base_commit=PATCH,
+                  controller_sources=controls, source_files=bank.stage.hashed(payload),
+                  base_build_sha256=bank.signature(builder.compact(base)), base_binary=base['binaries']['strata'],
+                  driver=base['driver'], foundation=foundation, external_inputs=base['external_inputs'],
+                  build_tools=base['build_tools'], projection=dict(overlays=PRIME_OVERLAYS),
+                  recipe=dict(configure=command, targets=legacy.TARGETS, environment={
+                      k: v.replace(old, new) for k, v in base['recipe']['environment'].items()}))
+    return fields, payload, native, base
+
+
+def prime_check(row, committed=True):
+    if committed:
+        require(validation.committed(bank.RESULT, (PRIME_KEY,)) == builder.compact(row),
+                'commit the exact JIT-preparation build stage')
+    fields, _, native, _ = prime_inputs(row['source_commit'])
+    require(all(row[k] == v for k, v in fields.items())
+            and {p.relative_to(PRIME_TREE).as_posix() for p in PRIME_TREE.rglob('*') if p.is_file()} == row['source_files'].keys()
+            and all(bank.sha(PRIME_TREE / p) == h for p, h in row['source_files'].items())
+            and all(bank.sha(p) == h for p, h in row.get('configured_files', {}).items()),
+            'the JIT-preparation source materialization or build recipe changed')
+    if row['stage'] in ('configured', 'built'):
+        database = bank.previous.read(PRIME_ROOT / 'build' / 'compile_commands.json')
+        for name in (legacy.UNIT, PRIME_FIXTURE_SOURCE):
+            unit, = [c for c in database if c['file'] == str(PRIME_TREE / name) and
+                     (name == legacy.UNIT or 'sycl_qsa_bf16_prefix_ordered_exp_test.dir/' in c['command'])]
+            flags = set(shlex.split(unit['command']))
+            require({PRIME_DEFINE, '-fno-fast-math', '-ffp-contract=off'} <= flags
+                    and not any('STRATA_QSA_ORDERED_EXP_EXTERNAL' in flag or 'spir64_gen' in flag for flag in flags),
+                    'the ordered-exp probe must use the opt-in JIT build and original FP contract')
+    if row['stage'] == 'built':
+        actual = row['actual_inputs']
+        required = (*legacy.primary.REQUIRED_SOURCES, legacy.UNIT, PRIME_FIXTURE_SOURCE)
+        require(not actual['partial_archive_reuse'] and actual['uncovered'] == 0
+                and all(actual['compiled'].get(str(PRIME_TREE / p)) == row['source_files'][p] for p in required)
+                and not actual.get('additional_AOT_finalizations')
+                and all(bank.sha(p) == h for group in bank.previous.ACTUAL for p, h in actual[group].items())
+                and set(row['binaries']) == set(legacy.TARGETS)
+                and all(Path(b['path']).stat().st_size == b['bytes'] and bank.sha(b['path']) == b['sha256']
+                        for b in row['binaries'].values()), 'require a fresh JIT engine and packed-suffix fixture')
+    return native
+
+
 if __name__ == '__main__':
+    prime = sys.argv[1:2] == ['--jit-prime']
+    if prime:
+        del sys.argv[1]
     action, = sys.argv[1:]
     require(sys.executable == bank.basis.reference.model.PYTHON
             and action in ('prepare', 'configure', 'compile'), 'select a declared dual-image build stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         builder.guards.no_model_owners([])
+        if prime:
+            legacy.KEY, legacy.ROOT, legacy.TREE = PRIME_KEY, PRIME_ROOT, PRIME_TREE
+            legacy.inputs, legacy.check = prime_inputs, prime_check
+            builder.KEY, builder.ROOT, builder.TARGETS = PRIME_KEY, PRIME_ROOT, legacy.TARGETS
+            builder.check, builder.save = prime_check, legacy.save
+            if action == 'prepare':
+                legacy.prepare(scope='Keep the measured ordered-exp arithmetic and test online JIT preparation.',
+                               retention='Retain for the paired packed-suffix tests and review after module reuse is decided.')
+            else:
+                builder.execute(action)
+            sys.exit(0)
         ctx = context()
         legacy.KEY, legacy.ROOT, legacy.TREE = KEY, ROOT, TREE
         legacy.inputs, legacy.check = inputs, ctx.check

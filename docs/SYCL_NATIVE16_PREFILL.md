@@ -14732,6 +14732,15 @@ does so before the unchanged packed-suffix fixture starts. The bundle is
 released before the fixture, so runtime reuse needs direct evidence.
 [SYCL executable bundles](https://github.khronos.org/SYCL_Reference/iface/kernel-bundles.html)
 
+The [build controller](../bench/dflash2_prefill_dual_aot_build.py) accepts
+`--jit-prime prepare|configure|compile`. It recovers the complete dual-image
+source and recipe, reversibly applies four source deltas and configures the
+JIT-only probe. The [fixture controller](../bench/dflash2_prefill_dual_aot_fixture.py)
+accepts `--jit-prime INDEX prepare|run` with indices 0 through 3 in cold,
+prepared, prepared, cold order. Commit each stage before advancing. The
+last receipt compares the two pairs. Retire the new generation once the
+paired decision closes or a gate leaves it without a remaining consumer.
+
 Match warmed and fresh packed outputs, the retained-page guard and bad-scale
 cases, and verify normal teardown with no fresh Xe fault. Use the bounded
 module collector to join successful launches to the same JIT kernel names
