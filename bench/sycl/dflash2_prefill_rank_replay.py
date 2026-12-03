@@ -81,8 +81,28 @@ def placements(hist, stock, formats, profile):
     return result
 
 
-def score_request(frame, sample, validated_route, profile, formats, read_trace):
+def fixed_blend(stock, formats, profile, reference):
+    order, slots, sizes, widths = quota.stock_geometry(profile, stock, formats)
+    path = Path(reference['path'])
+    require(replay.sha(path.read_bytes()) == reference['sha256'], 'the frozen comparison profile changed')
+    ranking = quota.read_profile(path)
+    selected = ranking[:len(slots)]
+    masks = quota.masks(selected)
+    require(selected[:quota.PROTECTED] == slots[:quota.PROTECTED]
+            and [sizes[layer] for layer, _ in selected] == widths
+            and [mask.bit_count() for mask in masks] == [mask.bit_count() for mask in stock]
+            and quota.rank_sha256(ranking) == reference['ranking_sha256']
+            and quota.global_profile(selected, order, sizes) == (ranking, reference['requested_expert_cache']),
+            'the frozen blend changed the protected prefix, per-layer quota, or packed slot geometry')
+    moved = [(old & ~new).bit_count() for old, new in zip(stock, masks, strict=True)]
+    return masks, dict(swaps=sum(moved), replacement_payload_bytes=sum(n * size for n, size in zip(moved, sizes, strict=True)),
+                       rank_sha256=reference['ranking_sha256'], membership_sha256=replay.sha(b''.join(
+                           mask.to_bytes(replay.EXPERTS // 8, 'little') for mask in masks)))
+
+
+def score_request(frame, sample, validated_route, profile, formats, read_trace, blend):
     """Call with the selected long request's verified native and client records."""
+    profile = Path(profile)
     end = validated_route['residual_gpu_rows']
     require(sample['reused_tokens'] == 0 and sample['read_tokens'] == sample['prompt_tokens'] == end + 1
             and sample['generated_tokens'] > OPENING, 'expected the fresh long-input prefill and sustained decode')
@@ -97,6 +117,7 @@ def score_request(frame, sample, validated_route, profile, formats, read_trace):
             windows.append(tuple(map(int, match.groups())))
     stock = replay.expected_membership(profile)
     ranked = placements(prompt_counts(counts, end), stock, formats, profile)
+    ranked['fixed_blend'] = fixed_blend(stock, formats, profile, blend)
     widths = [width for _, width in windows]
     advances = [q - p for (p, _), (q, _) in zip(windows, windows[1:])]
     require(windows and windows[0] == (end, 1)
@@ -130,9 +151,9 @@ def score_request(frame, sample, validated_route, profile, formats, read_trace):
                 trace_bytes=len(data), trace_sha256=replay.sha(data), cases=results)
 
 
-def same_request_gain(result, method):
+def same_request_gain(result, method, *, reference='stock'):
     cases = result['cases']
-    candidate, stock = cases[method], cases['stock']
+    candidate, baseline = cases[method], cases[reference]
     return (candidate['swaps'] > 0
-            and all(candidate['whole'][metric] < stock['whole'][metric] for metric in SCORES)
-            and all(candidate['opening'][metric] <= stock['opening'][metric] for metric in SCORES))
+            and all(candidate['whole'][metric] < baseline['whole'][metric] for metric in SCORES)
+            and all(candidate['opening'][metric] <= baseline['opening'][metric] for metric in SCORES))

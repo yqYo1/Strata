@@ -2775,6 +2775,17 @@ alongside CPU kernel time and GPU verifier time.
 [96K replay](https://github.com/yqYo1/Strata/commit/a7c068890dec4f57c71dc7cd7ccb58039463b9bb)
 · [RAM calibration](../bench/results/2026-10-15-pr6-recovery-audit/cpu-roofline-current.json).
 
+The [request-local rank capture](../bench/sycl/dflash2_prefill_rank_capture.py)
+will score stock, the frozen blend and the two prompt-derived selections on
+each recorded verifier route. The original blend changes 979 slots and
+would load 2,010,419,200 packed bytes from stock. The prompt-derived plans
+retain the same slot geometry, protect the same 132 experts and cap each
+install at 197,913,600 bytes. Compare CPU jobs and logical expert bytes over
+the full request and at the opening. Measure transfer and request times in
+the subsequent native trial. Retain the verified `blend.bin` in
+the blend RESTORE state directory through this replay. Run the diagnostic
+build's `host-fixture` stage in its own output root before the rank capture.
+
 At the same 42.27 GB/s reference, the stock route would need to avoid
 16.6% of its logical packed-weight reads for code and 25.7% for prose,
 even if the entire budget served weights. A fresh H2D upload also reads

@@ -1,5 +1,6 @@
 """Capture and replay prompt-selected expert placement on the 96K DFlash2 requests."""
 
+import fcntl
 from pathlib import Path
 import re
 import sys
@@ -16,6 +17,14 @@ bank, primary, require = retained.bank, retained.primary, retained.require
 KEY = 'dflash2_prefill_rank_capture_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
+HOST_KEY = 'dflash2_prefill_rank_host_v1'
+HOST_ROOT = bank.B / HOST_KEY.replace('_', '-')
+HOST_OWNER = 'tools/sycl/measurement_owner.py'
+HOST_STDOUT = 'MoE rank census host controls passed: before, across and after the tail cutoff; invalid geometry.\n'
+HOST_LIMITS = dict(wall=30, cpu=30, rss_cap=1 << 30, text_cap=256 << 10,
+                   file_cap=1 << 20, total_cap=2 << 20)
+BLEND_RESTORE = 'dflash2_decode_blend_global_restore_v1'
+BLEND_REPLAY = 'dflash2_decode_blended_rank_replay_v1'
 ORDER = ('code-first', 'prose-first', 'prose-repeat', 'code-repeat')
 WORKLOAD = dict(zip(ORDER, ('regular-code', 'varied-prose', 'varied-prose', 'regular-code'), strict=True))
 RANK_END = 'STRATA_SYCL_PREFILL_MOE_RANK_END'
@@ -30,25 +39,101 @@ PLAN = dict(primary.PLAN, order=list(ORDER), opening_outputs=rank.OPENING, tail_
     gate='Require the same method to reduce both CPU jobs and logical packed weight bytes across the full '
          'request in all four captures, with no increase in either metric at the opening. Reconcile stock '
          'work against each native footer. This is a route replay, with no placement or speed adoption.',
+    fixed_reference='Score the previously measured 75%-code blended map on the same verifier routes. '
+                    'Keep both the stock gate and the separate comparison with the blend. Charge installs '
+                    'relative to stock with the same packed slot geometry.',
     retention='Keep compact estimates, the native work and the rank/trace hashes. Review raw counts, routes '
               'and the extra observer build for retirement after replay closes.')
 
 
+def diagnostic_build():
+    native = bank.previous.read(build.ROOT / 'record.json')
+    require(build.legacy.retained.closed(native, 'built'), 'require the closed diagnostic build')
+    build.check(native)
+    return native, bank.signature(bank.builder.compact(native))
+
+
+def host_fixture():
+    validation = retained.basis.validation
+    require(sys.executable == bank.basis.reference.model.PYTHON, 'use the pinned host interpreter')
+    with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        build.builder.guards.no_model_owners([])
+        require(not HOST_ROOT.exists() and HOST_KEY not in validation.committed(bank.RESULT),
+                'one isolated rank host fixture attempt only')
+        native, identity = diagnostic_build()
+        revision = validation.git('rev-parse', 'HEAD').decode().strip()
+        paths = (THIS, HOST_OWNER)
+        sources = {path: bank.sha(bank.P / path) for path in paths}
+        require(all((bank.P / path).read_bytes() == validation.git('show', f'{revision}:{path}') for path in paths),
+                'commit the host fixture runner and owner first')
+        binary = native['binaries'][build.HOST_TARGET]
+        env = native['recipe']['environment']
+        plan = dict(source_commit=revision, sources=sources, native_build_sha256=identity,
+                    native_source_commit=native['native_source_commit'], binary=binary, command=[binary['path']],
+                    environment_sha256=bank.signature(env), expected_stdout=HOST_STDOUT.strip(), limits=HOST_LIMITS)
+        HOST_ROOT.mkdir(mode=0o700)
+        bank.stage.write(HOST_ROOT / 'plan.json', plan)
+        owner_type = build.builder.ownership
+        owner = owner_type.Owner(HOST_ROOT / 'owned', lambda: bank.stage.write(
+            HOST_ROOT / 'execution.json', dict(active=owner.active is not None, commands=owner.commands)))
+        row = dict(plan, stage='failed', complete=False, passed=False)
+        try:
+            entry, out, err = owner.run('rank-host', plan['command'], env, build.TREE, **HOST_LIMITS)
+            row.update(native_exit_code=entry.get('exit_code'), observation_error=entry.get('error'))
+            require(owner_type.closed(entry) and entry['exit_code'] == 0 and not err.read_bytes()
+                    and out.read_text() == HOST_STDOUT and bank.sha(binary['path']) == binary['sha256'],
+                    'the same-build rank fixture must verify the complete cutoff and invalid geometry results')
+            row.update(stage='closed', complete=True, passed=True, stdout_sha256=bank.sha(out))
+        except BaseException as error:
+            row['error'] = repr(error)
+        finally:
+            row.update(active=owner.active is not None,
+                       ownership_closed=owner.active is None and all(map(owner_type.closed, owner.commands)))
+            bank.stage.write(HOST_ROOT / 'record.json', row)
+            results = bank.previous.read(bank.RESULT)
+            results[HOST_KEY] = row
+            bank.stage.write(bank.RESULT, results)
+        require(row['passed'], row.get('error', 'rank host fixture failed'))
+
+
+def fixed_reference():
+    validation = retained.basis.validation
+    proof = validation.committed(bank.RESULT, (BLEND_RESTORE,))
+    replay = validation.committed(bank.RESULT, (BLEND_REPLAY,))
+    selected = replay['selected_code_weight_quarters']
+    candidate = replay['candidates'][selected]
+    profile = bank.B / BLEND_RESTORE.replace('_', '-') / 'blend.bin'
+    digest = proof['ranked_profile_sha256']['blend']
+    cases = proof['outcomes']
+    require(build.legacy.retained.closed(proof, 'closed') and cases['host']['passed']
+            and all(cases[name]['passed'] and cases[name]['complete'] and cases[name]['ownership_closed']
+                    and cases[name]['native_exit_code'] == 0 and not cases[name]['fresh_faults']
+                    for name in ('short-blend', 'near-blend'))
+            and replay['advance_to_independent_capture'] and selected == 3
+            and proof['blend_rank_sha256'] == candidate['ranking_sha256']
+            and bank.sha(profile) == digest, 'require the admitted frozen blend as a replay reference')
+    return dict(path=str(profile), sha256=digest, ranking_sha256=candidate['ranking_sha256'],
+                requested_expert_cache=candidate['requested_expert_cache'], proof_sha256=bank.signature(proof))
+
+
 def baseline():
     ref = retained.closed_jit_baseline()
-    native = bank.previous.read(build.ROOT / 'record.json')
-    require(build.legacy.retained.closed(native, 'built')
-            and native['base_binary'] == ref['binary'] and native['base_build_sha256'] == ref['native_build_sha256']
-            and native['rank_host'] == dict(passed=True, binary=native['binaries'][build.HOST_TARGET], exit_code=0),
-            'require the exact diagnostic build and its checked host boundary fixture')
-    build.check(native)
+    native, identity = diagnostic_build()
+    host = retained.basis.validation.committed(bank.RESULT, (HOST_KEY,))
+    require(host == bank.previous.read(HOST_ROOT / 'record.json')
+            and build.legacy.retained.closed(host, 'closed') and host['native_exit_code'] == 0
+            and host['native_build_sha256'] == identity and host['binary'] == native['binaries'][build.HOST_TARGET]
+            and host['native_source_commit'] == native['native_source_commit']
+            and native['base_binary'] == ref['binary'] and native['base_build_sha256'] == ref['native_build_sha256'],
+            'require the exact diagnostic build and its isolated host boundary proof')
     args = ref['validated_dflash2_args']
     manifest = Path(args[args.index('--pack') + 1]) / 'native_experts.txt'
     require(manifest.read_bytes() == (bank.P / MANIFEST).read_bytes()
             and ref['expert_ranking_sha256'] == rank.quota.PROFILE_SHA256, 'packed layout or rank differs')
     return dict(ref, binary=native['binaries']['strata'], native_source_commit=native['native_source_commit'],
-                native_build_sha256=bank.signature(bank.builder.compact(native)),
-                rank_manifest=dict(path=str(manifest), sha256=bank.sha(manifest)))
+                native_build_sha256=identity, rank_host_sha256=bank.signature(host),
+                rank_manifest=dict(path=str(manifest), sha256=bank.sha(manifest)), fixed_blend=fixed_reference())
 
 
 def routes(text, samples, arm):
@@ -80,7 +165,7 @@ def routes(text, samples, arm):
         return data
 
     scored = rank.score_request(frame, sample, route, row['expert_ranking'],
-                                rank.replay.manifest_formats(metadata['path']), read_trace)
+                                rank.replay.manifest_formats(metadata['path']), read_trace, row['fixed_blend'])
     return dict(workload=workload, request_sha256=sample['request_sha256'], native_route=route, replay=scored)
 
 
@@ -91,7 +176,10 @@ def decision(processes):
             'require all four independent terminal captures')
     gates = {name: {p['arm']: rank.same_request_gain(p['routes']['replay'], name) for p in processes}
              for name in ('whole', 'recent')}
-    return dict(gates=gates, eligible_for_placement_trial=[m for m, cases in gates.items() if all(cases.values())],
+    blend = {name: {p['arm']: rank.same_request_gain(p['routes']['replay'], name, reference='fixed_blend')
+                    for p in processes} for name in ('whole', 'recent')}
+    return dict(gates=gates, fixed_blend_work_gates=blend,
+                eligible_for_placement_trial=[m for m, cases in gates.items() if all(cases.values())],
                 speed_qualified=False, adopted=False)
 
 
@@ -119,7 +207,7 @@ def experiment():
     def pins(revision):
         values = base_pins(revision)
         modules = (rank, rank.replay, rank.quota, rank.adaptive)
-        paths = (THIS, build.THIS, independent.THIS, MANIFEST, 'tools/make_profile.py',
+        paths = (THIS, build.THIS, independent.THIS, HOST_OWNER, MANIFEST, 'tools/make_profile.py',
                  'tools/sycl/cpu_work_census.py', 'tools/sycl/adaptive_cpu_leaf_evidence.py',
                  'tools/sycl/cpu_service_evidence.py', 'tools/sycl/measurement_guards.py',
                  *(Path(mod.__file__).resolve().relative_to(bank.P).as_posix() for mod in modules))
@@ -135,4 +223,7 @@ def experiment():
 
 
 if __name__ == '__main__':
-    primary.clock.main(experiment())
+    if sys.argv[1:] == ['host-fixture']:
+        host_fixture()
+    else:
+        primary.clock.main(experiment())
