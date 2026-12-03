@@ -190,11 +190,6 @@ public:
     GpuPlanSink* plan_sink() { return &sink_; }
 #ifdef STRATA_ENABLE_SYCL
     bool configure_decode_t4_dispatch(bool local_plan_without_pcie, std::string& err);
-    // Called at the serving request boundary after resolving the actual expert
-    // planner. A changed policy retires all cached decode widths together.
-    bool configure_decode_empty_pcie(bool local_plan_without_pcie, std::string& err);
-    bool decode_empty_pcie_enabled() const { return decode_empty_pcie_enabled_; }
-    uint64_t decode_empty_pcie_windows() const { return decode_empty_pcie_windows_; }
     bool decode_t4_accepts_pcie_share(double fraction) const noexcept {
         // A share smaller than half of one 1/256 unit rounds to zero.
         return !decode_t4_dispatch_ || (fraction >= 0.0 && fraction < 0.5 / 256.0);
@@ -231,6 +226,11 @@ public:
     };
     bool early_pcie_enabled() const { return early_pcie_; }
     EarlyPcieStats early_pcie_stats() const { return early_pcie_stats_; }
+    // Resolve the actual expert plan at the serving request boundary. A
+    // changed policy retires all cached decode widths together.
+    bool configure_decode_empty_pcie(bool local_plan_without_pcie, std::string& err);
+    bool decode_empty_pcie_enabled() const { return decode_empty_pcie_enabled_; }
+    uint64_t decode_empty_pcie_windows() const { return decode_empty_pcie_windows_; }
     enum class QueryPoint : size_t { resident_launch, resident_pool_return, pcie_launch, pcie_pool_return, count };
     struct QueryStats {
         uint64_t calls = 0, ready = 0, pending = 0, errors = 0, clock_errors = 0;

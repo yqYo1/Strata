@@ -562,6 +562,39 @@ bool Verifier::set_taps(const std::vector<int>& layers, std::string& err) {
     tap_req_ = layers;
     return true;
 }
+
+bool Verifier::configure_decode_empty_pcie(bool local_plan_without_pcie, std::string& err) {
+    if (!decode_empty_pcie_enabled_) return true;
+#ifdef STRATA_DECODE_EXPERT_SCHEDULE
+    if (decode_t4_dispatch_) local_plan_without_pcie = false;
+#endif
+    const bool omit = local_plan_without_pcie && !tap_req_.empty() && max_t_ == 4 && !split_ &&
+        overlap_gpu_ && !early_pcie_ && sink_.pcie_mode == 0 && sink_.host_layer_copy &&
+        strata::kernels::cpu::expert_layout().native;
+    if (omit == decode_empty_pcie_) return true;
+
+    const auto phase = diag_window_.read().phase;
+    if (dense_retired_ || head_detached_ || released_.load() || !g_ || !cs_ || !copy_ || next_ ||
+        lb_ != 0 || le_ != g_->n_layers || (phase != VerifyPhase::inactive && phase != VerifyPhase::completed)) {
+        err = "verify: decode PCIe policy change requires an idle single-device owner";
+        return false;
+    }
+    const OnDevice on_device(device_);
+    using strata::sycl_backend::cleanup_fail_stop;
+    int current = -1;
+    if (cudaGetDevice(&current) != cudaSuccess || current != device_)
+        cleanup_fail_stop("verify decode PCIe owner device");
+    if (!wait_commit(err)) cleanup_fail_stop("verify decode PCIe commit drain");
+    if (cudaStreamSynchronize(cs_) != cudaSuccess) cleanup_fail_stop("verify decode PCIe compute drain");
+    if (cudaStreamSynchronize(copy_) != cudaSuccess) cleanup_fail_stop("verify decode PCIe copy drain");
+    window_graphs_.clear_phase(VerifyInput::decode, [](cudaGraphExec_t graph) {
+        if (cudaGraphExecDestroy(graph) != cudaSuccess) cleanup_fail_stop("verify decode PCIe graph retirement");
+    });
+    // Every surviving decode width therefore uses this same policy. Prefill
+    // graphs and the state-only commit graph keep their original ownership.
+    decode_empty_pcie_ = omit;
+    return true;
+}
 #endif
 
 bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState& ss, const VerifyHits& hits,
@@ -932,36 +965,6 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
 }
 
 #ifdef STRATA_ENABLE_SYCL
-bool Verifier::configure_decode_empty_pcie(bool local_plan_without_pcie, std::string& err) {
-    if (!decode_empty_pcie_enabled_) return true;
-    const bool omit = local_plan_without_pcie && !tap_req_.empty() && max_t_ == 4 && !split_ &&
-        overlap_gpu_ && !early_pcie_ && sink_.pcie_mode == 0 && sink_.host_layer_copy &&
-        decode_t4_schedule_ == DecodeT4Schedule::stock && strata::kernels::cpu::expert_layout().native;
-    if (omit == decode_empty_pcie_) return true;
-
-    const auto phase = diag_window_.read().phase;
-    if (dense_retired_ || head_detached_ || released_.load() || !g_ || !cs_ || !copy_ || next_ ||
-        lb_ != 0 || le_ != g_->n_layers || (phase != VerifyPhase::inactive && phase != VerifyPhase::completed)) {
-        err = "verify: decode PCIe policy change requires an idle single-device owner";
-        return false;
-    }
-    const OnDevice on_device(device_);
-    using strata::sycl_backend::cleanup_fail_stop;
-    int current = -1;
-    if (cudaGetDevice(&current) != cudaSuccess || current != device_)
-        cleanup_fail_stop("verify decode PCIe owner device");
-    if (!wait_commit(err)) cleanup_fail_stop("verify decode PCIe commit drain");
-    if (cudaStreamSynchronize(cs_) != cudaSuccess) cleanup_fail_stop("verify decode PCIe compute drain");
-    if (cudaStreamSynchronize(copy_) != cudaSuccess) cleanup_fail_stop("verify decode PCIe copy drain");
-    window_graphs_.clear_phase(VerifyInput::decode, [](cudaGraphExec_t graph) {
-        if (cudaGraphExecDestroy(graph) != cudaSuccess) cleanup_fail_stop("verify decode PCIe graph retirement");
-    });
-    // Every surviving decode width therefore uses this same policy. Prefill
-    // graphs and the state-only commit graph keep their original ownership.
-    decode_empty_pcie_ = omit;
-    return true;
-}
-
 bool Verifier::configure_decode_t4_dispatch(bool local_plan_without_pcie, std::string& err) {
     if (decode_t4_schedule_ == DecodeT4Schedule::stock) return true;
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
@@ -2059,7 +2062,6 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     } window_scope{this};
 #ifdef STRATA_ENABLE_SYCL
     namespace service = strata::sycl_backend::decode_service_profile;
-    const bool omitted_pcie_projection = input == VerifyInput::decode && decode_empty_pcie_;
     const bool decode_t4 = decode_t4_window(input, T);
     auto* segment_request = segment_clocks::active;
     const bool sample_window = segment_request && !decode_t4 &&
@@ -2074,6 +2076,9 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     if (!capture(T, err, input) || !capture_commit(err)) return false;
 #endif
     VDBG("captured; staging\n");
+#ifdef STRATA_ENABLE_SYCL
+    const bool omitted_pcie_projection = input == VerifyInput::decode && decode_empty_pcie_;
+#endif
     const Clock::time_point t0 = Clock::now();
     const QsaShapes s = shapes_of(g);
     for (int t = 0; t < T; ++t) {
