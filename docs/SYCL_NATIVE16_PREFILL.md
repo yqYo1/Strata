@@ -15036,6 +15036,16 @@ observed cost gives at most 12.244 tok/s. The sampled request has 424.03
 CPU expert misses per output and zero requested expert H2D copies during
 decode. Prioritize reductions in CPU expert work and GPU verifier time.
 
+The [weak-workload screen](../bench/dflash2_weak_benchmark.py) selects two
+deterministic tasks on the retained primary image. The contradiction audit
+requires the controlling records and inspection evidence. The revision
+review checks withdrawal and half-open interval behavior. Freeze the
+seed-1 order and the count-checked bodies before launching. Keep spec4,
+confidence 0.6, Qwen thinking sampling and answer room. Require an oracle
+pass with a visible answer, normal stop, at least 1,024 native outputs
+and at least 256 offers. Only an eligible screen at or below 40% advances
+to seeds 2 and 3. Each repeat must also qualify to confirm the weak case.
+
 The [original sampled result](https://github.com/yqYo1/Strata/commit/95780f6d59f7f4e17196dd1531e920250abe23b8)
 records the four warmups, completed request and route. Retire the closed
 `dflash2-prefill-jit-startup-sampled-continuation-v1` capture after checking
