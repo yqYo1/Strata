@@ -17488,6 +17488,16 @@ The primary and dual-image builds remain the phase references. The
 query/drafter image is the temporary third generation for this comparison.
 Review it at the first terminal rejection or the separate selection decision
 before preparing another image.
+The first compile closes at `2529e4c5f` with exit 1. The attention
+fixture's checked graph owner requires a direct include of
+`strata/sycl/checked_cleanup.hpp`. The V2 recipe adds that include and
+keeps the isolated kernel projections and comparison plan. The original
+failed projection and exact recipe match 1,327 source files and 536
+controllers. Retire the closed
+`dflash2-decode-query-drafter-native-v1` partial build after verifying
+its owner exit. Its 2,026 entries hold 90,203,044 regular bytes and the
+inventory SHA-256 is
+`31cca598bfad0c21b73a6395637471edf595ec7454cb02d438330bfc814dce5e`.
 The [short admission runner](../bench/dflash2_decode_qsa_query_pack_admission.py)
 checks the query payload and guards bitwise and rejects overlapping or
 out-of-bounds spans. A separate traced smoke poisons and checks the
