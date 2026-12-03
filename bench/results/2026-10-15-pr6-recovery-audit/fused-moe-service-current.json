@@ -957687,6 +957687,35 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "graph-pitched-3": {
+        "arm": "graph-pitched-3",
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "copy_graph_cost": {
+          "capture_ms": 36.8358,
+          "first_replay_ms": 4.41097,
+          "timer_ms": 2.02813e-05,
+          "replay_ms": [
+            871.525,
+            854.058,
+            853.976,
+            847.636,
+            836.802
+          ]
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "complete": false,
