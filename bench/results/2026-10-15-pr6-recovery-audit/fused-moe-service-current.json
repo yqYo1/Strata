@@ -926926,9 +926926,9 @@
     "zero_copy_screen_sha256": "ad60b7410f8705eebd1b668290f174aeeba8fbbc680e43931a8aea78f8d0ae33",
     "transition_sha256": "1047a45456f653ab74bac9d9545f8bf60c48c583c1f9784ce14b2ba38a44ebf5",
     "native_context_qualified": false,
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "cf5b70da9f8ad81e50e4b5a22acc68738d3a1808",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -927120,6 +927120,16 @@
       "stop": "Stop on identity, input, route, ownership, validation or fault failure. Preserve all completed samples.",
       "limits": "This speed screen does not adopt a policy or qualify full context, RESTORE, or agent sessions."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 845,
       "sha256": "93d683f0cabe079b05e54cc0fa72828e9c77b6a3c2766d7c9edbccc8bfebece4"
