@@ -22,7 +22,7 @@ PLAN = dict(screen.PLAN, order=list(timing.ORDER), confidence=confidence.REFEREN
           'Enable the decode and caller clocks only in the middle process.',
     admission='Require the exact rebuild, same-build host controls, route, context and request identities. '
               'Require one complete PLE record per observed request, conserved staging and verified rows.',
-    decision='Report PLE only with exact matched route and decode work, and both clean comparisons within '
+    decision='Report PLE only with exact matched warm-up work, route and decode work, and both clean comparisons within '
              'the factor of 1.10. Bound possible overlap by the smaller of collect and draft wall time. '
              'This is a request-level upper bound for moving an anchor read. It gives no guarantee '
              'about the anchor share, the added reads from separate tickets or a throughput gain.',
@@ -55,12 +55,15 @@ def baseline():
 
 def decision(processes):
     result = timing.decision(processes)
+    warmups = [[tuple(sample[k] for k in timing.WORK) for sample in process['evidence']['samples']
+                if 'workload' not in sample] for process in processes]
+    result['matched_warmups'] = warmups[0] == warmups[1] == warmups[2]
     for name, workload in result['workloads'].items():
         routes = [p['routes'][name] for p in processes]
         prefill = [{k: v for k, v in route.items() if k not in
                     ('expert_work', 'decode_clocks', 'caller_decode_service', 'decode_ple')} for route in routes]
         workload['matched_prefill'] = prefill[0] == prefill[1] == prefill[2]
-        workload['eligible'] &= workload['matched_prefill']
+        workload['eligible'] &= workload['matched_prefill'] and result['matched_warmups']
         if not workload['eligible']:
             for key in ('remaining_gap_ms_per_window_after_removing_one_region', 'ple_gather_ms_per_window',
                         'ple_collect_ms_per_window', 'remaining_gap_ms_per_window_after_removing_ple_gather'):
