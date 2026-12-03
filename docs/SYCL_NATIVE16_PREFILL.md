@@ -17711,8 +17711,21 @@ The live-reuse controller uses a separate output root for the same workload.
 Its client entry now passes that root to the shared collector. The added
 host regression exercises the actual client command through its configuration
 read with a temporary run directory. At `6b4c2491b` all nine host tests pass
-with the verified Python environment. The live-reuse process remains pending.
-The live screen precedes a repeated timing comparison and any production change.
+with the verified Python environment.
+
+The live screen closes with the correct answer, unchanged boot and driver,
+all 15 model files verified, and no fresh Xe fault. The first leg reads all
+35,915 tokens in 65.494 seconds. On the answer transition, the target reuses
+48,203 of 48,221 tokens and reads 18 in 1.219 seconds. Both DFlash2 legs use
+the live drafter prefix and only the first leg enters layer-major prefill.
+The two legs emit 14,996 native tokens with thinking at 16.026 tok/s and
+accept 10,271 of 11,372 drafts (90.32 percent). The reference and live runs
+take 1,046.137 and 1,002.454 seconds from the client respectively, with TTFT
+of 69.784 and 70.302 seconds. The continuation prefill saves 52.095 seconds
+against the archived cache-off observation. The runs generate different
+output counts and each configuration has one process. This qualifies the
+reuse mechanism for a counterbalanced comparison with agent-session coverage.
+Keep production cache selection and decode performance qualification pending.
 
 The next weak-case candidate is the
 [maintenance-window scheduling fixture](../bench/dflash2_scheduling_fixture.py)
