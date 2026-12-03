@@ -17638,9 +17638,27 @@ drafter's existing in-order queue. It preserves the two activation buffers,
 kernels and the synchronous target commit. Across five layers, the repeated
 K/V weight tensors account for 14,745,600 logical bytes per draft.
 The proposed reordering keeps the same logical work and may improve cache
-reuse. It has passed source application checks only. An isolated build and
-parity comparison must verify the complete ring, draft IDs/probabilities,
-committed-row and final-slot boundaries, cancellation and retirement.
+reuse. The default-off `STRATA_SYCL_DFLASH2_INTERLEAVE_CONTEXT_KV` selector
+applies to three draft proposals with one to four committed input rows.
+The context-only and rebuild entries retain their full K/V pass. The same
+queue writes each layer's ring before its attention consumes the shared
+position tags. Context and block quantization retain distinct buffers.
+
+Use a coherent build for the changed drafter header. The stock-pack ring
+fixture's `--kv-adjacency` mode seeds different payloads at aliased slots,
+then compares K/V for all five layers and the valid tag count against the
+context-only producer. It covers four committed extents at wrap and four
+at the last legal draft anchor, a five-row fallback and a failed embed
+with unchanged outputs and a retired owner. Compare output IDs and
+probability bits across separate selector-off and selector-on processes.
+Check the completed-draft route receipt for every fixture extent with
+timing enabled. Keep QSA packing and final-layer trimming off in both
+arms. Start model checks only after the retained trim comparison closes
+and the new fixture verifies the actual route on both arms. Qualify
+STOP, RESTORE and full target context independently of drafter slot bounds.
+The refactoring and fixture are source-only while the 96K trim job is live.
+An isolated timing comparison must establish a drafter benefit before
+considering a longer clean model comparison.
 
 Use the shared query/drafter build above. The
 [drafter admission controller](../bench/dflash2_decode_drafter_trim_admission.py)
