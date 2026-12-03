@@ -12,15 +12,18 @@ import dflash2_primary_decode_clocks as timing
 bank, require, clock = confidence.bank, confidence.require, confidence.clock
 screen, retained = confidence.screen, confidence.retained
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_ple_clocks_v1'
+KEY = 'dflash2_decode_ple_clocks_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 REFERENCE = '8c8838a4eb981c3723c1eeee05f83b87d6e94cec'
+PREVIOUS = 'dflash2_decode_ple_clocks_v1'
+REFUSAL = 'ac74ecd95a5ba26cf8a4e84446a12aa9c8a18915'
 OBSERVERS = timing.adaptive.OBSERVERS
-PLAN = dict(screen.PLAN, order=list(timing.ORDER), confidence=confidence.REFERENCE,
+PLAN = dict(screen.PLAN, order=list(timing.ORDER), confidence=confidence.REFERENCE, previous_attempt=REFUSAL,
     scope='Repeat the two original 33K thinking requests on the full-rebuild diagnostic JIT binary. '
           'Use all ten experts, the original placement and the exact 0.6 reference launch in each process. '
           'Enable the decode and caller clocks only in the middle process.',
     admission='Require the exact rebuild, same-build host controls, route, context and request identities. '
+              'Check the engine ranking against the absolute path and hash in the sealed launch. '
               'Require one complete PLE record per observed request, conserved staging and verified rows.',
     decision='Report PLE only with exact matched warm-up work, route and decode work, and both clean comparisons within '
              'the factor of 1.10. Bound possible overlap by the smaller of collect and draft wall time. '
@@ -44,6 +47,13 @@ def baseline():
     require((manifest / 'native_experts.txt').read_bytes() == expected.read_bytes(), 'the expert layout changed')
     row = native.checked_native()
     host = row[native.PLE.host_label]
+    failed = bank.previous.historic(REFUSAL, PREVIOUS)
+    refusal, = failed['processes']
+    require(failed['stage'] == 'failed' and failed['ownership_closed'] and not failed['active']
+            and failed['binary'] == row['binaries']['strata']
+            and refusal['ownership_closed'] and not refusal['fresh_faults']
+            and "actual startup ranking or per-layer capacity differs" in refusal['error'],
+            'preserve the original closed ranking-path refusal on this executable')
     require(host['passed'] and host['exit_code'] == 0 and host['binary'] == row['binaries'][native.PLE.host_target]
             and row['base_binary'] == base['binary'] and row['base_build_sha256'] == base['native_build_sha256'],
             'require the same-build host probe and original engine inputs')
@@ -94,7 +104,14 @@ def experiment():
 
     def routes(text, samples, arm):
         require(not confidence.top_five.admission.OMITTED.search(text), 'the CPU expert policy changed')
-        return timing.routes(text, samples, arm, route_reader=lambda log, rows: screen.routes(log, rows, 'dflash2'),
+        saved = bank.previous.read(ROOT / 'record.json')
+        ranking = Path(saved['expert_ranking'])
+        args = saved['validated_dflash2_args']
+        require(ranking.is_absolute() and args.count('--expert-profile') == 1
+                and args[args.index('--expert-profile') + 1] == str(ranking)
+                and bank.sha(ranking) == saved['expert_ranking_sha256'], 'the sealed expert ranking changed')
+        return timing.routes(text, samples, arm,
+                             route_reader=lambda log, rows: screen.routes(log, rows, 'dflash2', ranking=ranking),
                              require_ple=True)
 
     ctx.configuration = lambda row, plan: original_cfg(row, dict(plan, arm=confidence.REFERENCE))

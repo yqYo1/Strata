@@ -113,11 +113,11 @@ def prefill_route(frame, read):
                 bank_h2d_requested_bytes=int(drain['requested_H2D_bytes']), direct_pieces=48 * pieces)
 
 
-def routes(text, samples, arm, *, workloads=tuple(EXPECTED)):
+def routes(text, samples, arm, *, workloads=tuple(EXPECTED), ranking=None):
     require(arm == 'dflash2' and text.count('strata native head DPAS: ready=1 columns=4 layout=canonical') == 1
             and not re.search(r'(?m)^strata mtp: .*loaded|strata loan audit:|strata DFlash2 tap payload:|'
                               r'^strata (?:trace:|decode timing:)', text), 'unexpected DFlash2 route or observer')
-    primary.continuation.standard.profiles.check_profile_startup(text, 'original')
+    primary.continuation.standard.profiles.check_profile_startup(text, 'original', path=ranking)
     footer = primary.footer
     heads = list(re.finditer(footer.HEADER, text, re.M))
     copies = list(re.finditer(footer.COPY, text, re.M))
