@@ -118,7 +118,7 @@ def modules(root, pid, begin, end, errors, expected, *, identity=str):
                 sha256=bank.sha(trace), bytes=trace.stat().st_size)
 
 
-def execute(*, prefixes=SMOKE_PREFIXES, module_format='native'):
+def execute(*, prefixes=SMOKE_PREFIXES, module_format='native', before_cases=None):
     row = bank.previous.read(ROOT / 'record.json')
     previous = probe.validation.committed(probe.pti.RESULT, (KEY,))
     require(previous == probe.compact(row) and row['stage'] == 'prepared' and not row['outcomes']
@@ -147,6 +147,8 @@ def execute(*, prefixes=SMOKE_PREFIXES, module_format='native'):
                 io.line(10) == 'QSA_BF16_READY runtime-ready', 'expected the Arc B570')
         outcome['providers'] = probe.mapped_providers(entry['pid'], row, env, ARM)
         io.send(b'X')
+        if before_cases is not None:
+            outcome['case_phase'] = before_cases(io)
         for prefix in prefixes:
             require(io.line(30).startswith(prefix), 'unexpected numerical fixture protocol')
         require(io.line(20) == 'QSA_BF16_READY after-cleanup', 'missing teardown gate')

@@ -11,11 +11,63 @@
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <limits>
 #include <utility>
 #include <vector>
 
 namespace {
+bool iq4nl_down_pair_cases() {
+    namespace cpu = strata::kernels::cpu;
+    constexpr int rows = 2560, depth = 640, blocks = depth / QK4_NL;
+    constexpr float canary = 123.f;
+    constexpr uint16_t scales[] = {0, 0x8000, 1, 0x8001, 0x03ff, 0x0400,
+                                   0x1000, 0x9000, 0x3c00, 0xbc00, 0x7bff, 0xfbff};
+    cpu::NativeFmt f;
+    std::string error;
+    if (!cpu::native_fmt(21, GGML_TYPE_IQ4_NL, rows, depth, f, error)) return false;
+    std::vector<block_iq4_nl> weights(rows * blocks);
+    std::array<block_q8_0, blocks> act;
+    std::vector<uint8_t> blob(f.bytes + 1), raw_act(f.h_bytes + 1);
+    const auto dot = ggml_get_type_traits_cpu(GGML_TYPE_IQ4_NL)->vec_dot;
+
+    uint32_t state = 19;
+    const auto random = [&] { state = state * 1664525u + 1013904223u; return state >> 24; };
+    for (size_t i = 0; i < weights.size(); ++i) {
+        weights[i].d = scales[i % std::size(scales)];
+        for (auto& byte : weights[i].qs) byte = random();
+    }
+    for (unsigned seed = 0; seed < 4; ++seed) {
+        for (size_t b = 0; b < act.size(); ++b) {
+            act[b].d = scales[(2 * b + seed) % std::size(scales)];
+            for (auto& byte : act[b].qs) byte = static_cast<int>(random()) - 128;
+        }
+        // Exercise byte-based loads with odd addresses while the oracle uses
+        // naturally aligned block objects.
+        auto* packed = blob.data() + (seed % 2);
+        auto* activation = raw_act.data() + (seed % 2);
+        std::memcpy(packed + f.down_off, weights.data(), weights.size() * sizeof(weights[0]));
+        std::memcpy(activation, act.data(), f.h_bytes);
+        for (const auto& [begin, end] : {std::pair{0, rows}, std::pair{1, rows},
+                                        std::pair{rows - 1, rows}, std::pair{rows, rows}}) {
+            std::vector<float> ref(rows + 2, canary), got = ref;
+            for (int r = begin; r < end; ++r)
+                dot(depth, &ref[r + 1], 0, weights.data() + r * blocks, 0, act.data(), 0, 1);
+            if (!cpu::iq4nl_decode_pair_down_rows(f, packed, activation, got.data() + 1, begin, end) ||
+                std::memcmp(ref.data(), got.data(), got.size() * sizeof(float))) {
+                std::fprintf(stderr, "IQ4_NL Down pair mismatch seed=%u rows=%d:%d\n", seed, begin, end);
+                return false;
+            }
+        }
+    }
+    std::vector<float> untouched(rows, canary);
+    auto short_blob = f;
+    short_blob.bytes = f.down_off + (rows - 1) * f.d_row;
+    return !cpu::iq4nl_decode_pair_down_rows(short_blob, blob.data(), raw_act.data(), untouched.data(), 0, rows) &&
+           !cpu::iq4nl_decode_pair_down_rows(f, blob.data(), raw_act.data(), untouched.data(), 0, rows + 1) &&
+           std::all_of(untouched.begin(), untouched.end(), [=](float value) { return value == canary; });
+}
+
 template<class Block, int Type, auto Pair>
 bool pair_cases(unsigned& cases, int dispatch_arm = -1) {
     namespace cpu = strata::kernels::cpu;
@@ -212,6 +264,12 @@ bool pair_cases(unsigned& cases, int dispatch_arm = -1) {
 
 int main(int argc, char** argv) {
     using strata::kernels::cpu::iq256_single_gu_rows;
+    if (argc == 2 && !std::strcmp(argv[1], "--iq4nl-down-pair")) {
+        ggml_cpu_init();
+        if (!iq4nl_down_pair_cases()) return 1;
+        std::puts("IQ4_NL Down pair exact PASS: 16 ranges, GGML output bits and canaries");
+        return 0;
+    }
     int dispatch_arm = -1;
     const bool iq3s_pair = argc == 2 && !std::strcmp(argv[1], "--iq3s-pair");
     if (argc != 1 && !iq3s_pair) {

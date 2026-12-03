@@ -1,5 +1,6 @@
 """Measure caller intervals on the qualified DFlash2 CPU top-five route."""
 
+from functools import partial
 from pathlib import Path
 import sys
 
@@ -13,6 +14,8 @@ primary, retained = speed.primary, speed.retained
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_decode_cpu_top5_clocks_v1'
 ROOT = bank.B / KEY.replace('_', '-')
+REPEAT_KEY = 'dflash2_decode_cpu_top5_clocks_v2'
+REPEAT_ROOT = bank.B / REPEAT_KEY.replace('_', '-')
 OBSERVERS = timing.adaptive.OBSERVERS
 PLAN = dict(speed.PLAN, order=list(timing.ORDER),
     scope='Repeat the qualified 96K code and prose requests with CPU top five selected in all three processes. '
@@ -29,14 +32,14 @@ def normalized_environment(env, root):
     return {key: value.replace(root, '<process>') for key, value in env.items() if key not in OBSERVERS}
 
 
-def baseline():
-    reference = speed.baseline()
-    comparison = speed.experiment()
-    row = bank.previous.read(speed.ROOT / 'record.json')
-    evidence = basis.validation.committed(bank.RESULT, (speed.KEY,))
+def baseline(repeat=False):
+    comparison = speed.experiment(repeat=repeat)
+    reference = comparison.baseline()
+    row = bank.previous.read(comparison.ROOT / 'record.json')
+    evidence = basis.validation.committed(bank.RESULT, (comparison.KEY,))
     require(evidence == comparison.compact(row) and evidence['stage'] == 'closed'
             and evidence['passed'] and evidence['complete'] and evidence['ownership_closed']
-            and evidence['decision'] == speed.decision(evidence['processes'])
+            and evidence['decision'] == comparison.evidence_reader.decide(evidence['processes'])
             and evidence['decision']['eligible_for_qualification']
             and all(row[k] == v for k, v in reference.items()),
             'finish and commit the qualifying speed comparison on the exact candidate')
@@ -76,12 +79,14 @@ def decision(processes):
     return result
 
 
-def experiment():
+def experiment(repeat=False):
     ctx = retained.jit_experiment()
-    measured = speed.experiment()
+    measured = speed.experiment(repeat=repeat)
     base_env, base_config, base_current = ctx.environment, ctx.configuration, ctx.current
-    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER, ctx.protocol = ROOT, KEY, THIS, timing.ORDER, PLAN
-    ctx.baseline = baseline
+    root, key = (REPEAT_ROOT, REPEAT_KEY) if repeat else (ROOT, KEY)
+    protocol = dict(PLAN, speed_comparison=measured.KEY) if repeat else PLAN
+    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER, ctx.protocol = root, key, THIS, timing.ORDER, protocol
+    ctx.baseline = partial(baseline, repeat=repeat)
 
     def environment(row, plan):
         env = base_env(row, plan)
@@ -101,7 +106,7 @@ def experiment():
 
     def routes(text, samples, arm):
         def top_five(log, rows):
-            return speed.routes(log, rows, speed.TOP5)
+            return speed.routes(log, rows, speed.TOP5, root=measured.ROOT)
 
         checked = timing.routes(text, samples, arm, route_reader=top_five)
         if arm == 'clocks':
@@ -113,9 +118,9 @@ def experiment():
                         'missing verifier-width clocks or invalid CPU tail count')
         return checked
 
-    def read_complete(root, workload_id):
-        evidence = primary.continuation.read_complete_suite(root, workload_id)
-        frozen = bank.previous.read(ROOT / 'record.json')['request_identities']
+    def read_complete(process_root, workload_id):
+        evidence = primary.continuation.read_complete_suite(process_root, workload_id)
+        frozen = bank.previous.read(root / 'record.json')['request_identities']
         require(retained.request_identities(evidence['samples']) == frozen, 'the original 96K requests changed')
         return evidence
 
@@ -129,4 +134,7 @@ def experiment():
 
 
 if __name__ == '__main__':
-    primary.clock.main(experiment())
+    repeat = sys.argv[1:2] == ['--repeat']
+    if repeat:
+        del sys.argv[1]
+    primary.clock.main(experiment(repeat=repeat))
