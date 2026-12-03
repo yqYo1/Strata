@@ -17632,13 +17632,13 @@ failed to import `regex`. The successful execution used the verified
 virtual-environment frontend from `2326d68ba` on the same helper.
 
 The next replay uses `--compare-direct-variability` with four independent
-16-worker DirectFile controls and the read clocks disabled. Rebuild from the
-committed controller and the pinned GCC 13 recipe, and require the original
-helper hash and original 118,785-token request. Point the recipe's
-`frontend_reference` at the retained read-service `launch-venv.json` and
-use its verified Python executable and environment. Keep the 150-second
-limit per process. Hold the measurement lock and verify zero Linux
-file-resident pages before each replay. Preserve
+16-worker DirectFile controls and the read clocks disabled. Use the original
+read-service helper, `recipe.json` and `launch-venv.json` together. The runner
+recovers the helper's committed build inputs and verifies its binary and link
+inputs. It binds the current committed controller separately and reconstructs
+the original 118,785-token request under the verified Python environment.
+Keep the 150-second limit per process. Hold the measurement lock and verify
+zero Linux file-resident pages before each replay. Preserve
 the packed parity, exact Direct I/O record and byte counts, first-chunk and
 total ranges, and storage counter samples. Compare the maximum/minimum time
 ratios against 1.05 separately for the first chunk and full replay. A larger

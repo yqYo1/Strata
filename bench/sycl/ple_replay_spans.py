@@ -122,7 +122,17 @@ def sampled_spans(command, tokens, allowed_chunks, size):
     return chunks, spans
 
 
-def verify_build(path, helper, helper_sha):
+def controller_sources(revision, also=()):
+    modules = {Path(module.__file__).resolve() for module in sys.modules.copy().values()
+               if getattr(module, "__file__", None)}
+    names = sorted(p.relative_to(ROOT).as_posix() for p in modules | set(also) if p.is_relative_to(ROOT))
+    recovered = corpora.bank.stage.hashed(dict(corpora.bank.stage.source.blobs(ROOT, revision, names)))
+    if any(digest((ROOT / name).read_bytes()) != expected for name, expected in recovered.items()):
+        raise ValueError(f"replay controller differs from its committed source at {revision}")
+    return recovered
+
+
+def verify_build(path, helper, helper_sha, *, historical=False):
     raw = path.read_bytes()
     recipe = json.loads(raw)
     revision = recipe["source_commit"]
@@ -136,32 +146,32 @@ def verify_build(path, helper, helper_sha):
             or digest(compiler.read_bytes()) != recipe["compiler_sha256"]):
         raise ValueError("the replay compiler differs from its build record")
 
-    modules = {Path(module.__file__).resolve() for module in sys.modules.copy().values()
-               if getattr(module, "__file__", None)}
-    inputs = {Path(name): sha for name, sha in recipe["compiler_and_controller_inputs"].items()}
-    for current in inputs.keys() | (p for p in modules if p.is_relative_to(ROOT)):
-        actual = digest(current.read_bytes())
-        if current in inputs and actual != inputs[current]:
-            raise ValueError(f"build input changed: {current}")
-        if current.is_relative_to(ROOT):
-            original = subprocess.check_output(["git", "show", f"{revision}:{current.relative_to(ROOT)}"],
-                                               cwd=ROOT, timeout=10)
-            if digest(original) != actual:
-                raise ValueError(f"replay source differs from {revision}: {current}")
+    inputs = {Path(name).resolve(): sha for name, sha in recipe["compiler_and_controller_inputs"].items()}
+    if historical:
+        archive = {p.relative_to(ROOT).as_posix(): sha for p, sha in inputs.items() if p.is_relative_to(ROOT)}
+        recovered = corpora.bank.stage.hashed(dict(corpora.bank.stage.source.blobs(ROOT, revision, archive)))
+        if recovered != archive or set(Path(p).resolve() for p in recipe["observed_link_inputs"]) - inputs.keys():
+            raise ValueError("the historical build's source or link inputs cannot be recovered")
+        inputs = {p: sha for p, sha in inputs.items() if not p.is_relative_to(ROOT)}
+    else:
+        controller_sources(revision, also=inputs)
+    if any(digest(current.read_bytes()) != expected for current, expected in inputs.items()):
+        raise ValueError("a retained replay compiler or link input changed")
     return recipe, digest(raw)
 
 
-def verify_direct_reference(args, helper, helper_sha, recipe):
+def verify_direct_reference(args, helper, helper_sha, recipe, build_record_sha):
     previous = corpora.bank.previous.historic(READ_SERVICE_RESULT, READ_SERVICE_KEY)
     if (previous["decision"]["eligible"] or previous["active"] or not previous["complete"]
             or not previous["ownership_closed"]
+            or previous["recipe_sha256"] != build_record_sha
             or previous["binary_sha256"] != helper_sha or previous["binary_bytes"] != helper.stat().st_size
             or previous["measurement_commit"] != args.measurement_commit
             or previous["measurement_receipt_sha256"] != recipe["measurement_receipt_sha256"]
             or recipe["measurement_receipt_sha256"] != digest(args.measurement_record.read_bytes())
             or recipe["environment"] != previous["controller_environment"]):
         raise ValueError("the direct controls must match the completed read-service comparison")
-    raw = Path(recipe["frontend_reference"]).read_bytes()
+    raw = args.compare_direct_variability.with_name("launch-venv.json").read_bytes()
     if digest(raw) != previous["launch_sha256"]:
         raise ValueError("the verified frontend reference changed")
     frontend = json.loads(raw)["frontend"]
@@ -387,12 +397,13 @@ def main():
         with (corpora.bank.B / "owned-v0141-measurement.lock").open("a+") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             corpora.bank.builder.guards.no_model_owners([])
-            replay(args, parser)
+            revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=10).strip()
+            replay(args, parser, controller_revision=revision)
     else:
         replay(args, parser)
 
 
-def replay(args, parser):
+def replay(args, parser, *, controller_revision=None):
     text = subprocess.check_output(["git", "show", f"{args.measurement_commit}:{RESULT}"], cwd=ROOT)
     row = json.loads(text)[KEY]
     read = row["plan"]["read"]
@@ -426,14 +437,15 @@ def replay(args, parser):
     build_record = (args.compare_storage or args.compare_mapping or args.compare_record_alignment
                     or args.compare_staging or args.compare_read_service or args.compare_direct_variability)
     if build_record:
-        recipe, build_record_sha = verify_build(build_record, helper, helper_sha)
+        recipe, build_record_sha = verify_build(build_record, helper, helper_sha, historical=controller_revision is not None)
         if (args.measurement_commit != recipe["measurement_commit"]
                 or args.prefix_mib != recipe.get("staging_prefix_mib", 0)):
             raise ValueError("the measurement or prefix size differs from the frozen recipe")
         if args.compare_read_service and not READ_SERVICE_FLAGS.issubset(recipe["compiler_argv"]):
             raise ValueError("the replay build record lacks the pread clocks")
         if args.compare_direct_variability:
-            verify_direct_reference(args, helper, helper_sha, recipe)
+            verify_direct_reference(args, helper, helper_sha, recipe, build_record_sha)
+            controller_inputs = controller_sources(controller_revision)
     chunks, spans = sampled_spans(command, tokens, (len(ids) - 2) // 8192 + 1, artifact["identity"]["bytes"])
     if identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha:
         raise ValueError("file identity changed during planning")
@@ -474,10 +486,12 @@ def replay(args, parser):
                                                                     or args.compare_direct_variability),
                                             prefix_mib=args.prefix_mib)
         if args.compare_direct_variability:
-            if digest(build_record.read_bytes()) != build_record_sha:
-                raise ValueError("the direct control build record changed during replay")
+            if (digest(build_record.read_bytes()) != build_record_sha
+                    or controller_sources(controller_revision) != controller_inputs):
+                raise ValueError("the direct control build or controller changed during replay")
             result["direct_variability"] = dict(direct_variability(result["storage"]),
-                build_record_sha256=build_record_sha, source_commit=recipe["source_commit"],
+                build_record_sha256=build_record_sha, native_source_commit=recipe["source_commit"],
+                controller_source_commit=controller_revision, controller_inputs_sha256=corpora.bank.signature(controller_inputs),
                 read_service_evidence_commit=READ_SERVICE_RESULT)
     print(json.dumps(result))
 
