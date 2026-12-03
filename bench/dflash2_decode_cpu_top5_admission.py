@@ -10,6 +10,7 @@ import sys
 
 sys.dont_write_bytecode = True
 import dflash2_decode_cpu_top5_build as trial
+import dflash2_decode_cpu_tail_mass_build as mass_trial
 import dflash2_decode_residency_replay as replay
 import dflash2_prefill_dual_aot_continuation as retained
 import dflash2_prefill_rank_build as build
@@ -27,6 +28,10 @@ BUILT = 'c8e51096d'
 FIRST_HOST = '94f80c068'
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ORDER = ('stock', 'cpu-top5')
+MASS_KEY = 'dflash2_decode_cpu_tail_mass_admission_v1'
+MASS_ROOT = bank.B / MASS_KEY.replace('_', '-')
+MASS_SELECTORS = {'stock': None, 'mass-zero': 'mass=0', 'cpu-top5': '1', 'mass-one': 'mass=1'}
+MASS_ORDER = tuple(MASS_SELECTORS)
 FLAG = 'STRATA_SYCL_DFLASH2_CPU_TOP5'
 TRACE = 'expert-routing.dat'
 LIMITS = dict(model.LIMITS, wall=720, cpu=1800)
@@ -36,6 +41,7 @@ EXPECTED_PROMPT = 82
 OUTPUT = 32
 WINDOW = re.compile(r'^strata trace: window (\d+) (\d+)$', re.M)
 OMITTED = re.compile(r'^strata serve: DFLASH2_CPU_TOP5 omitted_entries=(\d+)$', re.M)
+MASS_OMITTED = re.compile(r'^strata serve: DFLASH2_CPU_TAIL_MASS fraction=([01]) omitted_entries=(\d+)$', re.M)
 PLAN = dict(order=list(ORDER), input_tokens=EXPECTED_PROMPT, output_tokens=OUTPUT,
     scope='Same native binary and short thinking prompt in each fresh process. Change only the CPU tail selector.',
     gate='Require a matching first emitted token and first ranked verifier window. Reconcile every actual CPU '
@@ -43,6 +49,12 @@ PLAN = dict(order=list(ORDER), input_tokens=EXPECTED_PROMPT, output_tokens=OUTPU
          'Keep all 10 ranks in the anchor. Check no expert copies, quiet validation and closed ownership.',
     decision='Require exact dispatch, valid bounded output and no fresh fault. Record drafts and output hashes '
              'for each arm. Assess sustained speed, task quality and near-capacity behavior in separate runs.')
+MASS_PLAN = dict(PLAN, order=list(MASS_ORDER),
+    scope='Check zero and full CPU tail weight budgets in separate launches on the same traced native image.',
+    gate='Reconcile every CPU job, routed entry and resident contribution with the captured ranks. Require mass zero '
+         'to reproduce stock and mass one to reproduce fixed rank in output, route and draft work.',
+    decision='Qualify the weight handoff and endpoint selection. Positive intermediate budgets need task, long speed, '
+             'context and RESTORE checks on their own workloads.')
 
 
 def checked_native():
@@ -111,15 +123,29 @@ def host_stage(action):
     require(row['passed'] and row['ownership_closed'], row.get('error') or 'host probe is incomplete')
 
 
-def inputs(revision):
+def inputs(revision, weighted=False):
     ctx = retained.jit_experiment()
     base = ctx.baseline()
-    native, identity = checked_native()
-    host = validation.committed(bank.RESULT, (HOST_KEY,))
-    host_receipt, _ = host_plan(host['plan']['source_commit'], native, identity)
-    require(host.get('passed') and host['stage'] == 'closed' and host['ownership_closed'] and host['native_exit_code'] == 0
-            and host['plan'] == host_receipt and host['plan']['native_build_sha256'] == identity
-            and native['base_binary'] == base['binary'] and native['base_build_sha256'] == base['native_build_sha256'],
+    if weighted:
+        variant = mass_trial.MASS
+        native = bank.previous.read(variant.root / 'record.json')
+        build.check(native, variant=variant)
+        host = native[variant.host_label]
+        command = native['commands'][-1]
+        require(host['passed'] and host['exit_code'] == 0
+                and host['binary'] == native['binaries'][variant.host_target]
+                and command['label'] == variant.host_label.replace('_', '-')
+                and bank.builder.ownership.closed(command) and command['exit_code'] == 0,
+                'require the exact weighted-tail host bounds check')
+        identity = bank.signature(bank.builder.compact(native))
+    else:
+        native, identity = checked_native()
+        host = validation.committed(bank.RESULT, (HOST_KEY,))
+        host_receipt, _ = host_plan(host['plan']['source_commit'], native, identity)
+        require(host.get('passed') and host['stage'] == 'closed' and host['ownership_closed']
+                and host['native_exit_code'] == 0 and host['plan'] == host_receipt
+                and host['plan']['native_build_sha256'] == identity, 'require the CPU top-five host bounds check')
+    require(native['base_binary'] == base['binary'] and native['base_build_sha256'] == base['native_build_sha256'],
             'require the coherent candidate and its exact host bounds fixture')
     binary = native['binaries']['strata']
     args = base['validated_dflash2_args']
@@ -137,38 +163,41 @@ def inputs(revision):
              *(Path(m.__file__).resolve().relative_to(bank.P).as_posix()
                for m in (replay, model.owner_module, model.restore, validation)),
              'tools/sycl/cpu_work_census.py', 'tools/sycl/measurement_guards.py')
+    if weighted:
+        extra += (mass_trial.THIS,)
     for name in extra:
         f = bank.P / name
         require(f.read_bytes() == validation.git('show', revision + ':' + name), 'changed admission input: ' + name)
         pins[name] = bank.sha(f)
     plans, environments = {}, {}
-    for i, arm in enumerate(ORDER):
-        root = ROOT / arm
+    selectors = MASS_SELECTORS if weighted else {'stock': None, 'cpu-top5': '1'}
+    for i, (arm, selection) in enumerate(selectors.items()):
+        root = (MASS_ROOT if weighted else ROOT) / arm
         env = native_environment(base, ctx.environment(base, dict(root=str(root), index=i, arm=arm)))
         require(FLAG not in env and 'STRATA_TRACE' not in env and env.get('STRATA_CPU_WORK_CENSUS', '0') == '0',
                 'unexpected observer or inherited decode selector')
         env.update(STRATA_TRACE='1', LD_DEBUG='libs', UR_ENABLE_LAYERS='UR_LAYER_PARAMETER_VALIDATION',
                    UR_LOG_VALIDATION=f'level:warning;flush:warning;output:file,{root / "validation.log"}')
         env.pop('UR_LOG_TRACING', None)
-        if arm == 'cpu-top5':
-            env[FLAG] = '1'
+        if selection is not None:
+            env[FLAG] = selection
         environments[arm] = env
         plans[arm] = dict(arm=arm, root=str(root),
             command=[binary['path'], '--serve', *args, '--dump-routing', str(root / TRACE)],
             environment_sha256=bank.signature(env), limits=LIMITS)
     normalized = [{k: v.replace(plans[arm]['root'], '<case>') for k, v in env.items() if k != FLAG}
                   for arm, env in environments.items()]
-    require(normalized[0] == normalized[1], 'another native environment setting differs')
+    require(all(env == normalized[0] for env in normalized), 'another native environment setting differs')
     plan = dict(source_commit=revision, source_inputs=dict(files=len(pins), sha256=bank.signature(pins)),
         native_source_commit=native['native_source_commit'], native_build_sha256=identity,
         binary=binary, boot=base['boot'], driver=base['driver'], runtime_manifest=base['runtime_manifest'],
         draft_assets=base['dflash2_assets'], profile=base['expert_ranking'], profile_sha256=base['expert_ranking_sha256'],
         model_assets_sha256=bank.signature(base['model_assets']), host_sha256=bank.signature(host),
-        protocol=PLAN, request=probe, cases=plans)
+        protocol=MASS_PLAN if weighted else PLAN, request=probe, cases=plans)
     return plan, environments, base
 
 
-def route_evidence(log, data, profile, request, enabled):
+def route_evidence(log, data, profile, request, enabled, *, mass=None):
     (header,) = list(re.finditer(footer.HEADER, log, re.M))
     (work,) = list(re.finditer(footer.COPY, log, re.M))
     require(header.end() < work.start() and tuple(map(int, header.groups())) == (
@@ -178,6 +207,15 @@ def route_evidence(log, data, profile, request, enabled):
     require(before.count('strata prefill policy: requested=throughput route=cache-window') == 1
             and before.count('strata DFlash2: eager, ') == 1, 'short prefill or drafter route changed')
     omitted = OMITTED.findall(before)
+    mass_records = MASS_OMITTED.findall(before)
+    require(before.count('strata serve: DFLASH2_CPU_TAIL_MASS ') == len(mass_records),
+            'malformed weighted CPU tail marker')
+    if mass is not None:
+        require(not omitted and len(mass_records) == 1 and mass_records[0][0] == mass,
+                'weighted CPU tail selector differs')
+        omitted = [mass_records[0][1]]
+    else:
+        require(not mass_records, 'unexpected weighted CPU tail selector')
     counts = dict(zip(footer.COPY_KEYS, map(int, work.groups()), strict=True))
     require(all(counts[k] == 0 for k in footer.COPY_KEYS[:6]), 'unexpected PCIe expert work')
     windows = [tuple(map(int, w)) for w in WINDOW.findall(before)]
@@ -205,7 +243,8 @@ def route_evidence(log, data, profile, request, enabled):
             entries += sum(kept.values())
     require((jobs, entries) == (counts['cpu_unique_misses'], counts['cpu_entries'])
             and resident + entries + tail == sum(widths) * 48 * 10
-            and (omitted == [str(tail)] and tail > 0 if enabled else not omitted and tail == 0),
+            and omitted == ([str(tail)] if enabled or mass is not None else [])
+            and (tail > 0 if enabled else tail == 0),
             'top-five omission, resident work or CPU work differs from the captured ranks')
     return dict(expert_work=counts, first_window_sha256=anchor_sha256,
                 omitted_entries=tail, resident_entries=resident, windows=len(windows),
@@ -219,7 +258,7 @@ def save(row, *, root=ROOT, key=KEY):
     bank.stage.write(bank.RESULT, result)
 
 
-def run(row, arm, env, base):
+def run(row, arm, env, base, weighted=False):
     plan = row['plan']
     case = plan['cases'][arm]
     root = Path(case['root'])
@@ -264,13 +303,20 @@ def run(row, arm, env, base):
         retained.jit_profile(log, plan['profile'])
         trace = root / TRACE
         require(0 < trace.stat().st_size <= LIMITS['file_cap'], 'missing or oversized short route trace')
-        result['route'] = route_evidence(log, trace.read_bytes(), plan['profile'], result['request'], arm != 'stock')
+        mass = {'mass-zero': '0', 'mass-one': '1'}.get(arm) if weighted else None
+        result['route'] = route_evidence(log, trace.read_bytes(), plan['profile'], result['request'],
+                                         arm in ('cpu-top5', 'mass-one'), mass=mass)
         if arm != 'stock':
             stock = row['outcomes']['stock']
             require(stock['native_identity'] != result['native_identity']
                     and stock['request']['first_token_sha256'] == result['request']['first_token_sha256']
                     and stock['route']['first_window_sha256'] == result['route']['first_window_sha256'],
                     'CPU top-five changed the first output or verifier anchor')
+        if mass is not None:
+            reference = row['outcomes']['stock' if mass == '0' else 'cpu-top5']
+            require(reference['native_identity'] != result['native_identity']
+                    and all(reference[k] == result[k] for k in ('request', 'route')),
+                    'weighted CPU tail endpoint changed output, routes or draft work')
         result['providers'] = bank.device.loaded_providers(log, dict(environment=env,
             native_validation_probe=base['native_validation_probe'], runtime_manifest=base['runtime_manifest']))
         require(all(bank.sha(p) == h for p, h in plan['draft_assets'].items()), 'draft asset changed')
@@ -282,17 +328,20 @@ def run(row, arm, env, base):
         validation.finish(result, owner, cursor, plan['boot'])
         result['passed'] &= result.get('driver_after') == plan['driver']
         row['outcomes'][arm] = result
-        closed = result['passed'] and arm == ORDER[-1]
+        closed = result['passed'] and arm == (MASS_ORDER if weighted else ORDER)[-1]
         row.update(stage='closed' if closed else 'partial' if result['passed'] else 'failed',
                    passed=closed, complete=closed, active=bool(owner.active), ownership_closed=result['ownership_closed'])
-        save(row)
+        save(row, root=MASS_ROOT if weighted else ROOT, key=MASS_KEY if weighted else KEY)
     print({k: result.get(k) for k in ('arm', 'passed', 'fresh_faults', 'error')}, flush=True)
     require(result['passed'], result.get('error') or 'short DFlash2 trial failed')
 
 
 if __name__ == '__main__':
-    action, = sys.argv[1:]
-    require(sys.executable == basis.reference.model.PYTHON and action in ('prepare-host', 'host', 'prepare', *ORDER),
+    weighted = sys.argv[1:2] == ['--weighted']
+    action, = sys.argv[2:] if weighted else sys.argv[1:]
+    root, key, order = (MASS_ROOT, MASS_KEY, MASS_ORDER) if weighted else (ROOT, KEY, ORDER)
+    choices = ('prepare', *order) if weighted else ('prepare-host', 'host', 'prepare', *order)
+    require(sys.executable == basis.reference.model.PYTHON and action in choices,
             'select a pinned CPU top-five admission stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -300,18 +349,18 @@ if __name__ == '__main__':
         if action in ('prepare-host', 'host'):
             host_stage(action)
         elif action == 'prepare':
-            require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'fresh admission plan required')
-            plan, _, _ = inputs(validation.git('rev-parse', 'HEAD').decode().strip())
+            require(not root.exists() and key not in validation.committed(bank.RESULT), 'fresh admission plan required')
+            plan, _, _ = inputs(validation.git('rev-parse', 'HEAD').decode().strip(), weighted)
             for case in plan['cases'].values():
                 for sub in ('tmp', 'cache'):
                     (Path(case['root']) / sub).mkdir(parents=True, mode=0o700)
             save(dict(plan=plan, stage='prepared', outcomes={}, active=False, ownership_closed=True,
-                      passed=False, complete=False, speed_eligible=False))
+                      passed=False, complete=False, speed_eligible=False), root=root, key=key)
         else:
-            row = bank.previous.read(ROOT / 'record.json')
-            require(row == validation.committed(bank.RESULT, (KEY,)) and not row['active'] and row['ownership_closed']
-                    and row['stage'] in ('prepared', 'partial') and tuple(row['outcomes']) == ORDER[:ORDER.index(action)]
+            row = bank.previous.read(root / 'record.json')
+            require(row == validation.committed(bank.RESULT, (key,)) and not row['active'] and row['ownership_closed']
+                    and row['stage'] in ('prepared', 'partial') and tuple(row['outcomes']) == order[:order.index(action)]
                     and all(o['passed'] for o in row['outcomes'].values()), 'commit the preceding successful stage')
-            plan, environments, base = inputs(row['plan']['source_commit'])
+            plan, environments, base = inputs(row['plan']['source_commit'], weighted)
             require(plan == row['plan'], 'a frozen admission input changed')
-            run(row, action, environments[action], base)
+            run(row, action, environments[action], base, weighted)

@@ -3046,6 +3046,12 @@ pins six reversible source projections onto the retained dual image.
 The direct projection matches the separately applied fixed-rank and weighted
 deltas. It retains the original target set and includes the dispatch fixture.
 Build the candidate after the PLE observer releases the comparison slot.
+The [short admission controller](../bench/dflash2_decode_cpu_top5_admission.py)
+uses its `--weighted` mode for four independent processes on the same 82-token
+thinking prompt and 32-token cap. Both endpoint pairs must match output,
+draft counts, the executed route hash and replayed CPU and resident work.
+Each process checks the actual selector marker, runtime validation and native
+owner closure. Sustained generation uses a separate long-input comparison.
 
 The six-process result at `ef07b407e` preserves prompt identities, individual
 timings, generated output and reasoning hashes, draft work, routing counts
