@@ -3049,15 +3049,17 @@ CPU time within each region and use the observed output yield to calculate
 the time budget at 70 tok/s. Physical memory traffic and GPU saturation
 remain separate questions.
 
-The independent draft-head candidate at local source `7ba0af6a3` keeps
+The independent draft-head candidate at local source `b6828c510` keeps
 the existing 106,299-row gathered Q6_K allocation and compares three
 quantized activations of length 2,560. Generic MMVQ already reuses its
 decoded weight across columns inside each work-group. The candidate changes
 the dot products to XMX with 16 output rows per item and preserves the
-activation and output layout. The proposed gain is lower graph service time.
-The build and device controllers select `--draft-c3` for bounded small and
-full-head checks followed by three clean timing processes. Build and device
-results are pending until the active top-five cohort releases the GPU.
+activation and output layout. Both arms use the drafter's eager in-order
+queue and wait after each projection, matching the dependency between draft
+rounds. The build and device controllers select `--draft-c3` for bounded
+small and full-head checks followed by three clean timing processes. The
+fixture charges per-launch dispatch and completion. Build and device results
+are pending until the active top-five cohort releases the GPU.
 
 The [CPU top-five context check](../bench/dflash2_decode_cpu_top5_context.py)
 uses the candidate's paired diagnostic and serving executables after speed
