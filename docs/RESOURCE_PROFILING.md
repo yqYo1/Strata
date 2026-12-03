@@ -3625,6 +3625,19 @@ entire prefill path constant. The current timing evidence leaves the cause
 of the prefill difference unresolved.
 [Committed timing and decision](https://github.com/yqYo1/Strata/commit/ac3638fb3708cccaa6e73bc8629cb048af148e7d).
 
+Recover the original single-file placement implementation at `d3618e336`
+for this follow-up. Move profile loading, slot validation and construction
+of the three residency maps and source spans into the existing after-output
+admission, before the first placement publication. Keep the span list local
+until the complete plan validates against the ready stock cache. Preserve the
+32-output gate, 512-token output and context floors, cancellation semantics,
+checked commit, and stock restoration. A disabled or ineligible request
+must retain the ordinary prefill and first-output path. Compare the existing
+eager and new deferred preparation separately at the same map before the
+stock comparison. Include deferred preparation and both transfers in TG, and
+report whole-answer completion and output count because placement can change
+the generated trajectory. The original preservation failure remains recorded.
+
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and
 the build recipe, 1,478 compiler inputs, 30 link inputs, 136 objects and
