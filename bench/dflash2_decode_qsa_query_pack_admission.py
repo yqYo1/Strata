@@ -36,7 +36,8 @@ PLAN = dict(order=list(ORDER), input=INPUT, output=OUTPUT,
             graph_gate='12 separate width-four layer captures and five batches of 512 completed replays per process. '
                        'Keep capture, first replay and warmed replay separate. Require parity and guards, each batch '
                        'at least 10 ms and timer overhead at most 1% of each clock. Advance if startup or replay is '
-                       'faster in all three pairs. Shared scratch makes this a component result.',
+                       'faster in all three pairs. Disable persistent SYCL and NEO caches in each clean process. '
+                       'Shared scratch makes this a component result.',
             checks='Require exact fixture exit, checked runtime and owners, unchanged boot and driver, '
                    'real width-four decode captures with zero or twelve packed calls, and short output-ID '
                    'and draft-count parity. Capture times here are diagnostic.',
@@ -137,10 +138,12 @@ def inputs(revision):
                 'unexpected inherited query packing, drafter trimming or tracing setting')
         if graph:
             require(env['UR_ENABLE_LAYERS'] == 'UR_LAYER_PARAMETER_VALIDATION'
+                    and env['SYCL_CACHE_PERSISTENT'] == '0' and env['NEOReadDebugKeys'] == '1'
                     and not any(key in env for key in ('UR_LOG_TRACING', 'LD_PRELOAD')),
                     'remove only the quiet validation observers for clean component timing')
             env.pop('UR_ENABLE_LAYERS')
             env.pop('UR_LOG_VALIDATION', None)
+            env['NEO_CACHE_PERSISTENT'] = '0'
             args = [f'--decode-query-copy-{GRAPH_ARMS[GRAPH_ORDER.index(arm)]}']
         else:
             env = suite.native_environment(reference, env)
