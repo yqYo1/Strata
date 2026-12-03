@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 import ctypes
+import fcntl
 import hashlib
 import json
 import mmap
@@ -38,6 +39,9 @@ STAGING_ORDER = ("direct", "staged", "staged", "direct")
 READ_SERVICE_ORDER = ("direct", "read-service", "read-service", "direct")
 READ_SERVICE_TIME_BAND = (0.95, 1.05)
 READ_SERVICE_FLAGS = {"-DSTRATA_PLE_REPLAY_READ_CLOCKS", "-Wl,--wrap=pread"}
+READ_SERVICE_RESULT = "9b8ebeecdd8dabc040838e742dfe566a8c4a6eac"
+READ_SERVICE_KEY = "dflash2_prefill_ple_read_service_replay_v1"
+DIRECT_CONTROL_COUNT = 4
 RECORD_BYTES = 128 * 1024
 REFERENCE_DIRECT_BYTES = 28_263_448_576
 MADV_PAGEOUT = getattr(mmap, "MADV_PAGEOUT", 21)  # Linux UAPI
@@ -119,7 +123,8 @@ def sampled_spans(command, tokens, allowed_chunks, size):
 
 
 def verify_build(path, helper, helper_sha):
-    recipe = json.loads(path.read_text())
+    raw = path.read_bytes()
+    recipe = json.loads(raw)
     revision = recipe["source_commit"]
     python = Path(sys.executable).resolve()
     compiler = Path(recipe["compiler_argv"][0])
@@ -143,7 +148,26 @@ def verify_build(path, helper, helper_sha):
                                                cwd=ROOT, timeout=10)
             if digest(original) != actual:
                 raise ValueError(f"replay source differs from {revision}: {current}")
-    return recipe
+    return recipe, digest(raw)
+
+
+def verify_direct_reference(args, helper, helper_sha, recipe):
+    previous = corpora.bank.previous.historic(READ_SERVICE_RESULT, READ_SERVICE_KEY)
+    if (previous["decision"]["eligible"] or previous["active"] or not previous["complete"]
+            or not previous["ownership_closed"]
+            or previous["binary_sha256"] != helper_sha or previous["binary_bytes"] != helper.stat().st_size
+            or previous["measurement_commit"] != args.measurement_commit
+            or previous["measurement_receipt_sha256"] != recipe["measurement_receipt_sha256"]
+            or recipe["measurement_receipt_sha256"] != digest(args.measurement_record.read_bytes())
+            or recipe["environment"] != previous["controller_environment"]):
+        raise ValueError("the direct controls must match the completed read-service comparison")
+    raw = Path(recipe["frontend_reference"]).read_bytes()
+    if digest(raw) != previous["launch_sha256"]:
+        raise ValueError("the verified frontend reference changed")
+    frontend = json.loads(raw)["frontend"]
+    if (sys.executable != frontend["executable"] or dict(os.environ) != frontend["environment"]
+            or any(digest(Path(path).read_bytes()) != sha for path, sha in frontend["inputs"].items())):
+        raise ValueError("the direct control frontend differs from the verified launch")
 
 
 def counter_delta(before):
@@ -211,6 +235,17 @@ def read_service_metrics(fields, jobs, workers, first_ns, total_ns):
     return dict(reads=count, first_sum_ns=first_sum, first_active_ns=first_active,
                 first_outside_ns=first_ns - first_active, total_sum_ns=total_sum,
                 total_active_ns=total_active, total_outside_ns=total_ns - total_active)
+
+
+def direct_variability(storage):
+    samples = storage["samples"]
+    first = [sample["ready_ns"][0] for sample in samples]
+    total = [sample["elapsed_ns"] for sample in samples]
+    spreads = dict(first=max(first) / min(first), total=max(total) / min(total))
+    counters_match = all(sample["counters"]["zfs_direct_records"] == storage["issued"]
+                         and sample["counters"]["zfs_direct_bytes"] == REFERENCE_DIRECT_BYTES for sample in samples)
+    return dict(max_over_min=spreads, identical_direct_counters=counters_match,
+                spread_within_observer_band=counters_match and max(spreads.values()) <= READ_SERVICE_TIME_BAND[1])
 
 
 def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms, *,
@@ -339,6 +374,8 @@ def main():
                       help="compare direct spans with sequential preparation into anonymous memory")
     arms.add_argument("--compare-read-service", type=Path, metavar="BUILD_RECORD",
                       help="measure elapsed pread coverage against matching direct-read controls")
+    arms.add_argument("--compare-direct-variability", type=Path, metavar="BUILD_RECORD",
+                      help="repeat the 16-worker read-service control in four separate processes")
     parser.add_argument("--prefix-mib", type=int, default=0,
                         help="prepare this many MiB from the start of the shard, using direct I/O for remaining reads")
     args = parser.parse_args()
@@ -346,6 +383,16 @@ def main():
         parser.error("a full immutable measurement commit is required")
     if args.prefix_mib < 0 or (args.prefix_mib and not args.compare_staging):
         parser.error("a positive prefix size requires --compare-staging")
+    if args.compare_direct_variability:
+        with (corpora.bank.B / "owned-v0141-measurement.lock").open("a+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            corpora.bank.builder.guards.no_model_owners([])
+            replay(args, parser)
+    else:
+        replay(args, parser)
+
+
+def replay(args, parser):
     text = subprocess.check_output(["git", "show", f"{args.measurement_commit}:{RESULT}"], cwd=ROOT)
     row = json.loads(text)[KEY]
     read = row["plan"]["read"]
@@ -377,14 +424,16 @@ def main():
     ids = request_tokens(assets, corpus, read, sample["request_sha256"])
     command, tokens = planner_input(helper, ids, gguf.data_start + tensor.offset, artifact["identity"]["bytes"])
     build_record = (args.compare_storage or args.compare_mapping or args.compare_record_alignment
-                    or args.compare_staging or args.compare_read_service)
+                    or args.compare_staging or args.compare_read_service or args.compare_direct_variability)
     if build_record:
-        recipe = verify_build(build_record, helper, helper_sha)
+        recipe, build_record_sha = verify_build(build_record, helper, helper_sha)
         if (args.measurement_commit != recipe["measurement_commit"]
                 or args.prefix_mib != recipe.get("staging_prefix_mib", 0)):
             raise ValueError("the measurement or prefix size differs from the frozen recipe")
         if args.compare_read_service and not READ_SERVICE_FLAGS.issubset(recipe["compiler_argv"]):
             raise ValueError("the replay build record lacks the pread clocks")
+        if args.compare_direct_variability:
+            verify_direct_reference(args, helper, helper_sha, recipe)
     chunks, spans = sampled_spans(command, tokens, (len(ids) - 2) // 8192 + 1, artifact["identity"]["bytes"])
     if identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha:
         raise ValueError("file identity changed during planning")
@@ -403,7 +452,12 @@ def main():
                 or len(chunks) != 15 or sum(row[1] for row in chunks) != 215633
                 or sum(row[2] for row in chunks) != 16846680064):
             raise ValueError("the storage comparison requires the previously validated 118785-token plan")
-        if args.compare_storage:
+        if args.compare_direct_variability:
+            replay_arms = [(16, "direct")] * DIRECT_CONTROL_COUNT
+            if result["token_ids_sha256"] != recipe["input_plan_sha256"]:
+                raise ValueError("the direct control token plan differs from its build record")
+            result.pop("spans")
+        elif args.compare_storage:
             replay_arms = [(workers, "direct") for workers in STORAGE_WORKERS]
         else:
             order = MAPPING_ORDER
@@ -416,8 +470,15 @@ def main():
             replay_arms = [(16, method) for method in order]
         result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe, replay_arms,
                                             match_direct_cache=bool(args.compare_record_alignment or args.compare_staging
-                                                                    or args.compare_read_service),
+                                                                    or args.compare_read_service
+                                                                    or args.compare_direct_variability),
                                             prefix_mib=args.prefix_mib)
+        if args.compare_direct_variability:
+            if digest(build_record.read_bytes()) != build_record_sha:
+                raise ValueError("the direct control build record changed during replay")
+            result["direct_variability"] = dict(direct_variability(result["storage"]),
+                build_record_sha256=build_record_sha, source_commit=recipe["source_commit"],
+                read_service_evidence_commit=READ_SERVICE_RESULT)
     print(json.dumps(result))
 
 
