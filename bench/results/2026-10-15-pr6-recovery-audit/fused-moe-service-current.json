@@ -926288,5 +926288,36 @@
         "sha256": "4601e67e288f7241109da22d38a2faf4c8d980670fbacb546780f2337997cdde"
       }
     }
+  },
+  "dflash2_decode_empty_pcie_host_v2": {
+    "source_commit": "06805016c247c570037691b1989f62a1661c9a26",
+    "sources": {
+      "bench/sycl/dflash2_decode_empty_pcie_transition.py": "4e6e42030c8c3848055885b8dbaa6728e6b456f3cbfd416b523a5023446386e7",
+      "tools/sycl/measurement_owner.py": "bddd0c5e5020e882ca3404679420faec11e820dabce2ed4c72ef82b4c9c0874a"
+    },
+    "native_build_sha256": "3a4f708b303711a4a85065f667c38bced0f198be7133d8a669febb151cce27b7",
+    "failed_host_sha256": "77fb1c338f10a46c931de1dde623af8be63148c87929a8d590b0c69638196168",
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-omit-empty-pcie-native-v1/build/sycl_verify_window_policy_test",
+      "sha256": "bac1a14e4819fd7983172a4752f946ac238c62df71453ac75215b56133842ab2",
+      "bytes": 119184
+    },
+    "environment_sha256": "2723a1d6b00fa873e3cb501679989ff1553dea86c333d699edddd2975c3f2a4e",
+    "planned_output": "verify-window-policy: passed selections=30 centering=18 native-half=26 dpas-head=1 dpas-dense=4 phase-roundtrip=1 invalid-keys=4 retirement=1 route-budget=64",
+    "limits": {
+      "wall": 30,
+      "cpu": 30,
+      "rss_cap": 1073741824,
+      "text_cap": 262144,
+      "file_cap": 1048576,
+      "total_cap": 2097152
+    },
+    "stage": "closed",
+    "complete": true,
+    "passed": true,
+    "active": false,
+    "ownership_closed": true,
+    "native_exit_code": 0,
+    "observation_error": null
   }
 }
