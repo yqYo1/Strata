@@ -15084,15 +15084,29 @@ controller refuses the sample after execution because its route check
 requires a trace-only marker. All owners close with no fresh Xe fault.
 Keep that result failed and the strong-agreement observation available.
 The V2 reader at `cc4316d29` checks the normal native log and the actual
-sample schema. It recovers the correct first-use mode-10 fallback, all
+sample schema. It recovers the first-use mode-10 fallback, all
 45,754 BF16 residual rows on the GPU, 32 bank slots and 288 direct
 attention writes from the original capture. All 13 focused host tests
-pass. Advance to the independently frozen revision review on V2 and
-repeat only a workload that meets the 40% acceptance screen.
+pass.
+
+The V2 revision review closes at `2a67f414f`. It reads 53,789 fresh tokens
+at 669.1 tok/s with 85.196 s client TTFT. It generates 13,153 native tokens
+at 14.239 tok/s, returns the correct answer and stops normally. Acceptance
+is 8,025 of 9,214 offers (87.10%). All 15 final model hashes match and
+there is no fresh Xe fault. At the answer transition the cache-disabled
+control reads 66,095 new tokens in 69.313 s. The API's 359.3 tok/s prefill
+rate includes both native segments. The same-build live-cache comparison
+below isolates that replay. Both workload screens miss the 40% threshold.
+Keep the recorded samples and advance the QSA query-copy comparison.
+
 Retire the closed `dflash2-weak-contradiction-audit-seed1-model-v1`
 capture after the offline replay. V2 reads its compact Git evidence.
 Its 139 entries hold 12,646,546 regular bytes, with inventory SHA-256
 `69aae50bfed6da6471beebc1a70d4061c12c14da9a065bfcd9fff2d4dfd9f3d6`.
+The closed `dflash2-weak-revision-review-seed1-model-v2` capture has no
+remaining raw consumer. Its 139 entries hold 12,683,600 regular bytes,
+with inventory SHA-256
+`8f4bb9455965694955fffd959849f646fcfd3c975cff0bae5e67415a61d7623c`.
 
 The [original sampled result](https://github.com/yqYo1/Strata/commit/95780f6d59f7f4e17196dd1531e920250abe23b8)
 records the four warmups, completed request and route. Retire the closed
@@ -17470,6 +17484,10 @@ reverse to their original input bytes. Build the retained targets and
 `sycl_attention_test` and `sycl_dflash2_ring_test` with the same compiler and
 dependency recipe. Both changes are off by default and the query packing
 controllers refuse an inherited drafter setting.
+The primary and dual-image builds remain the phase references. The
+query/drafter image is the temporary third generation for this comparison.
+Review it at the first terminal rejection or the separate selection decision
+before preparing another image.
 The [short admission runner](../bench/dflash2_decode_qsa_query_pack_admission.py)
 checks the query payload and guards bitwise and rejects overlapping or
 out-of-bounds spans. A separate traced smoke poisons and checks the
