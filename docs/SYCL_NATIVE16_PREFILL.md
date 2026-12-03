@@ -17001,13 +17001,15 @@ eligible window. These are source-derived submission and byte counts.
 The [build controller](../bench/dflash2_decode_qsa_query_pack_build.py) applies
 the six-file query packing change to retained native revision `968e71988`.
 Reversing the patch restores all six inputs byte for byte. Build the retained
-targets and `sycl_attention_test` with the same compiler and dependency recipe. Check
-the query payload and guards bitwise and reject overlapping or out-of-bounds
-spans. Then run short model admission in two independent processes with
-the same binary and require zero and twelve packed calls respectively in
+targets and `sycl_attention_test` with the same compiler and dependency recipe.
+The [short admission runner](../bench/dflash2_decode_qsa_query_pack_admission.py)
+checks the query payload and guards bitwise and rejects overlapping or
+out-of-bounds spans. It then runs two independent model processes with
+the same binary and requires zero and twelve packed calls respectively in
 the actual four-token decode captures. Use the original native safety
-settings, model and drafter inputs. Compare two opposite-order pairs of
-the 96,204-input thinking-on code request after the four standard warmups.
+settings, model and drafter inputs. The [speed comparison](../bench/dflash2_decode_qsa_query_pack_speed.py)
+uses two opposite-order pairs of the 96,204-input thinking-on code request
+after the four standard warmups.
 Check executed work, prompt clock and TTFT, graph capture cost, and decode
 time. Advance to the code/prose, agent and physical-context checks if both
 clean pairs improve decode with matched work and median prompt and TTFT
