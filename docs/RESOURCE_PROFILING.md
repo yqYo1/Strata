@@ -2896,6 +2896,34 @@ and sustained decode checks. The replay holds output and routing fixed.
 [Fixed-count comparison](https://arxiv.org/abs/2610.28369) ·
 [Expert-weight normalization study](https://arxiv.org/abs/2609.04575).
 
+The four captures at `c623bcc55` close with no fresh Xe fault. Both
+observed routes match their unobserved repeats. Their decode time ratios
+are 1.0122 for code and 0.9860 for prose. Both prompt rankings fail the
+whole-request and opening work gate. Even a future-aware 96-slot change
+at the same byte cap leaves at least 138.73 and 151.92 CPU ms per output.
+The fixed-count replay uses the matched leaf clock model for both workloads.
+
+| Ranked experts | Code CPU ms/output | Prose CPU ms/output | Code logical GB/s at 70 | Prose logical GB/s at 70 |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 145.21 | 165.99 | 50.67 | 56.90 |
+| 8 | 116.51 | 132.90 | 40.84 | 45.62 |
+| 6 | 87.59 | 100.09 | 30.85 | 34.44 |
+| 5 | 73.08 | 83.79 | 25.81 | 28.89 |
+
+Top-5 fits the 85.71 ms aggregate CPU budget for these fixed routes. The
+prose margin is 1.92 ms before other host work. Use it for the first
+decode-only screen. Preserve the original 10 router weights, output spans
+and resident GPU jobs. In the CPU classification for the admitted local
+verifier route, zero the output rows of CPU experts beyond the cutoff and
+omit their jobs. This isolates CPU work from a different normalization or
+GPU scheduling change. The replay counts 61,403 code and 159,781 prose
+resident rows that this policy would retain relative to uniform top-5.
+Require a verified fixed-work comparison first, then test output quality,
+draft yield, actual sustained speed and prefill preservation on pinned
+requests. Measure host overhead and physical RAM traffic separately from
+the replay. Keep the reference route for serving during trials.
+See `dflash2_decode_fixed_topk_replay_v1` for the exact counts and source.
+
 At the same 42.27 GB/s reference, the stock route would need to avoid
 16.6% of its logical packed-weight reads for code and 25.7% for prose,
 even if the entire budget served weights. A fresh H2D upload also reads

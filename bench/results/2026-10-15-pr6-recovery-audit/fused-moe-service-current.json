@@ -928935,6 +928935,173 @@
     "active": false,
     "ownership_closed": true
   },
+  "dflash2_decode_fixed_topk_replay_v1": {
+    "source_commit": "c623bcc557dc80a87452a13e1cf77fcf75219977",
+    "capture_sha256": "270fccd76a7822011a8fc2511ad5ce0ee47475d083e5801ea83e0754557ff031",
+    "router_sources": {
+      "src/kernels/sycl/native_router.cpp": "1494eeff9c64ab77a692394e9366ee189fa8ed52f9f6a3088538d86acd901119",
+      "src/kernels/sycl/router.cpp": "3ade9d977da5f34db0154db5153debdf389753b74fc8b43dfd604aba4fabd029",
+      "src/core/layer.cpp": "4273fc8c08bb0c58ad471d963f232a457dbc96ea6bd20fa1b45d27fee3428cfb",
+      "src/core/verify.cpp": "4c3b80fbadeb53a82163c4a7449763081cc0345b97a2cfc7c52723d86d843c26",
+      "src/core/expert_source.cpp": "7e3c7c5cfee6cb821f3b74b65f579c8c07feadb5d0910ece8c4792866274899b",
+      "src/program/generate.cpp": "3609f0967334c00dd8bf990cd70122afea98af30b4647f136be66c08be7ab726"
+    },
+    "workloads": {
+      "regular-code": {
+        "original_outputs": 3195,
+        "process_index": 3,
+        "matched_work": true,
+        "observer_time_ratio": 1.012203267829851,
+        "eligible": true,
+        "points": {
+          "5": {
+            "cpu_jobs": 578792,
+            "cpu_entries": 687231,
+            "logical_job_blob_bytes": 1178198656000,
+            "jobs_NT": [
+              487853,
+              75765,
+              12848,
+              2326
+            ],
+            "logical_weight_gb_s_at_70": 25.813429082942097,
+            "resident_jobs": 65803,
+            "resident_entries": 98049,
+            "resident_tail_entries": 61403,
+            "modeled_cpu_ms_per_output": 73.07897299985747
+          },
+          "6": {
+            "cpu_jobs": 691385,
+            "cpu_entries": 829885,
+            "logical_job_blob_bytes": 1408267827200,
+            "jobs_NT": [
+              576190,
+              95168,
+              16749,
+              3278
+            ],
+            "logical_weight_gb_s_at_70": 30.854068201564946,
+            "resident_jobs": 75246,
+            "resident_entries": 112451,
+            "resident_tail_entries": 47001,
+            "modeled_cpu_ms_per_output": 87.58638161303082
+          },
+          "8": {
+            "cpu_jobs": 914173,
+            "cpu_entries": 1118722,
+            "logical_job_blob_bytes": 1863826406400,
+            "jobs_NT": [
+              746554,
+              136162,
+              25984,
+              5473
+            ],
+            "logical_weight_gb_s_at_70": 40.83500733896713,
+            "resident_jobs": 91616,
+            "resident_entries": 137726,
+            "resident_tail_entries": 21726,
+            "modeled_cpu_ms_per_output": 116.50628493492194
+          },
+          "10": {
+            "cpu_jobs": 1133707,
+            "cpu_entries": 1411108,
+            "logical_job_blob_bytes": 2312898073600,
+            "jobs_NT": [
+              909061,
+              180058,
+              36421,
+              8167
+            ],
+            "logical_weight_gb_s_at_70": 50.67382320876369,
+            "resident_jobs": 105627,
+            "resident_entries": 159452,
+            "resident_tail_entries": 0,
+            "modeled_cpu_ms_per_output": 145.2059186194053
+          }
+        }
+      },
+      "varied-prose": {
+        "original_outputs": 8618,
+        "process_index": 1,
+        "matched_work": true,
+        "observer_time_ratio": 0.986040976558483,
+        "eligible": true,
+        "points": {
+          "5": {
+            "cpu_jobs": 1743018,
+            "cpu_entries": 2234561,
+            "logical_job_blob_bytes": 3556892313600,
+            "jobs_NT": [
+              1365619,
+              285705,
+              69244,
+              22450
+            ],
+            "logical_weight_gb_s_at_70": 28.890979572058484,
+            "resident_jobs": 147276,
+            "resident_entries": 175279,
+            "resident_tail_entries": 159781,
+            "modeled_cpu_ms_per_output": 83.79008786539593
+          },
+          "6": {
+            "cpu_jobs": 2077567,
+            "cpu_entries": 2682007,
+            "logical_job_blob_bytes": 4240000588800,
+            "jobs_NT": [
+              1616143,
+              346935,
+              85962,
+              28527
+            ],
+            "logical_weight_gb_s_at_70": 34.43954992063124,
+            "resident_jobs": 175123,
+            "resident_entries": 209801,
+            "resident_tail_entries": 125259,
+            "modeled_cpu_ms_per_output": 100.08593545215555
+          },
+          "8": {
+            "cpu_jobs": 2751142,
+            "cpu_entries": 3581341,
+            "logical_job_blob_bytes": 5615951667200,
+            "jobs_NT": [
+              2121336,
+              470044,
+              119131,
+              40631
+            ],
+            "logical_weight_gb_s_at_70": 45.61575965467626,
+            "resident_jobs": 226379,
+            "resident_entries": 274403,
+            "resident_tail_entries": 60657,
+            "modeled_cpu_ms_per_output": 132.8995124312973
+          },
+          "10": {
+            "cpu_jobs": 3430897,
+            "cpu_entries": 4484620,
+            "logical_job_blob_bytes": 7005568563200,
+            "jobs_NT": [
+              2633047,
+              594100,
+              151627,
+              52123
+            ],
+            "logical_weight_gb_s_at_70": 56.902970459967506,
+            "resident_jobs": 273763,
+            "resident_entries": 335060,
+            "resident_tail_entries": 0,
+            "modeled_cpu_ms_per_output": 165.9912436846136
+          }
+        }
+      }
+    },
+    "plan": "Fixed observed verifier routes, stock residency and original output yield. Count CPU and GPU work per prefix. Model CPU leaf time by quantization and shared-row width. Use a separate live trial for model quality and throughput.",
+    "decision": {
+      "placement_candidates_eligible": false,
+      "adopted": false,
+      "model_speed_measured": false,
+      "next_trial": "DFlash2 decode-only CPU-tail omission retaining the original router weights and all resident experts. Screen top-5 first for the work reduction, followed by a smaller cutoff change where needed."
+    }
+  },
   "dflash2_prefill_rank_capture_v1": {
     "configuration": {
       "exe": "/home/yayoi/orca/workspaces/Strata/sycl/tools/sycl/engine_once.py",
