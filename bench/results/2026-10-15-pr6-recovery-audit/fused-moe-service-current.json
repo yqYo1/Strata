@@ -928936,7 +928936,7 @@
     "ownership_closed": true
   },
   "dflash2_prefill_rank_retirement_v1": {
-    "stage": "verified",
+    "stage": "closed",
     "evidence": "8d4dc9ddf",
     "candidate_consumer": "dflash2_decode_cpu_top5_native_v1",
     "finished_generation": "334843d023fe23b3ff70e9e80c19ee0fc6d871a31aa7fd26d7c07b15800da978",
@@ -928985,7 +928985,8 @@
         "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rank-host-v1"
       }
     },
-    "reason": "The matched capture and top-k replay are committed. The candidate consumes the replay record and retained dual-image reference. Keep source and measurement receipts for recovery."
+    "reason": "The matched capture and top-k replay are committed. The candidate consumes the replay record and retained dual-image reference. Keep source and measurement receipts for recovery.",
+    "retired_bytes": 403993400
   },
   "dflash2_decode_fixed_topk_replay_v1": {
     "source_commit": "c623bcc557dc80a87452a13e1cf77fcf75219977",
