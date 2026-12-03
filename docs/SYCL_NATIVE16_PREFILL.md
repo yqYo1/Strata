@@ -8324,6 +8324,20 @@ Generated lengths differ between configurations. The rates measure complete
 workloads. The [CSV](../bench/performance-records.csv) links the individual
 samples, expert work, draft acceptance and no-fault outcomes in Git.
 
+The fixed-five comparison has no remaining consumer for its measured build
+or raw request directories. The build recovery matches 1,328 native sources,
+14 controllers, 1,477 actual compiler inputs, 30 linker inputs and all 13
+executables. Source `381aa5038` and the closed comparison remain reachable
+from the pushed `feature/sycl`. Keep each root's `record.json`. The primary
+and dual-image references retain their 23 verified executables. The following
+removals are planned under the measurement lock. Each inventory hashes sorted
+relative paths, types, regular file sizes and hashes, and symlink targets.
+
+| State root | Paths | Entries | Regular bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-decode-cpu-tail-mass-native-v1` | `source`, `build`, `host`, `owned`, `tmp`, `cache`, `ownership.json` | 2,112 | 243,254,197 | `1b64c46822c456495ded25ede1a2438b50fd6fbb97e7d7ab3c8fda56c1ba70d6` |
+| `dflash2-decode-cpu-top5-speed-v2` | `0` through `7` | 1,120 | 121,076,933 | `819f05336109ce7c67c3531168d265e5fb6a96c3c6ad235a22f248a5e9cf516c` |
+
 The clean width-five Q6 device comparison closes at `f282d174d`. Three
 independent processes contribute 180 eligible graph batches. The full head's
 median time per replay is 13.458 ms on generic MMVQ and 5.067 ms on canonical
