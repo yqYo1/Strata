@@ -34,11 +34,13 @@ DRAFT_PROJECTED = {
     'tests/sycl/dflash2_ring.cpp': '32a45211780a0e0678360a24ff3e997a062ae945cc53f7eb2cf4e07c354b940e',
 }
 PROJECTED = QSA_PROJECTED | DRAFT_PROJECTED
+QUERY_FIXTURE_SOURCE = 'tests/sycl/attention.cpp'
+LICENSE_HASH = '949b9b0aada7476006469e58ee4ffb0e0f68c2d9137e90a356757b61a09d37f0'
 TRIM_FLAG = 'STRATA_SYCL_DFLASH2_TRIM_FINAL_BLOCK'
 QSA_FIXTURE = 'sycl_attention_test'
 DRAFT_FIXTURE = 'sycl_dflash2_ring_test'
 TARGETS = list(dict.fromkeys([*primary.TARGETS, QSA_FIXTURE, DRAFT_FIXTURE]))
-CONTROLLERS = (THIS, retained.THIS, primary.THIS, 'bench/sycl', 'tools/sycl', *bank.basis.POLICIES)
+CONTROLLERS = (THIS, retained.THIS, primary.THIS, 'LICENSE', 'bench/sycl', 'tools/sycl', *bank.basis.POLICIES)
 
 
 def inputs(revision, *, historical=False):
@@ -79,6 +81,12 @@ def inputs(revision, *, historical=False):
                     'cannot isolate the decode source change: ' + name)
             changed[name] = new
     require(bank.stage.hashed(changed) == PROJECTED, 'the committed projection changed')
+    require(controls['LICENSE'] == LICENSE_HASH, 'the comparison uses the original repository license')
+    fixture = dict(source.blobs(bank.P, revision, (QUERY_FIXTURE_SOURCE,)))
+    require(fixture[QUERY_FIXTURE_SOURCE] != changed[QUERY_FIXTURE_SOURCE]
+            and (historical or (bank.P / QUERY_FIXTURE_SOURCE).read_bytes() == fixture[QUERY_FIXTURE_SOURCE]),
+            'commit the exact graph-cost fixture separately from the kernel projection')
+    changed.update(fixture)
     payload.update(changed)
 
     old, new = str(primary.ROOT), str(ROOT)
@@ -90,7 +98,7 @@ def inputs(revision, *, historical=False):
                   environment={key: value.replace(old, new) for key, value in base_recipe['environment'].items()})
     fields = dict(source_commit=revision, native_source_commit=DRAFT_PATCH, native_base_commit=BASE,
                   candidate_origins=dict(query_pack=[QSA_BEFORE, QSA_PATCH], drafter_trim=[DRAFT_BEFORE, DRAFT_PATCH]),
-                  overlays=PROJECTED, source_files=bank.stage.hashed(payload),
+                  overlays=bank.stage.hashed(changed), source_files=bank.stage.hashed(payload),
                   controller_sources=controls, recipe=recipe, foundation=foundation,
                   external_inputs=base['external_inputs'], build_tools=base['build_tools'],
                   driver=reference['driver'], base_binary=reference['binary'],
@@ -112,7 +120,7 @@ def check(row, committed=True, *, historical=False):
     if row['stage'] == 'built':
         actual = row['actual_inputs']
         require(not actual['partial_archive_reuse'] and actual['uncovered'] == 0
-                and all(actual['compiled'].get(str(TREE / name)) == digest for name, digest in PROJECTED.items())
+                and all(actual['compiled'].get(str(TREE / name)) == digest for name, digest in row['overlays'].items())
                 and all(actual['compiled'].get(str(TREE / name)) == row['source_files'][name]
                         for name in primary.REQUIRED_SOURCES)
                 and all(bank.sha(path) == digest for group in bank.previous.ACTUAL for path, digest in actual[group].items())
