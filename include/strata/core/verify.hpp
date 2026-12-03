@@ -296,6 +296,7 @@ private:
 #ifdef STRATA_ENABLE_SYCL
     std::vector<int> tap_req_, tap_slot_;
     float* tap_dev_ = nullptr; // part of arena_; same reader retirement lifetime
+    bool decode_qsa_pack_queries_ = false;
 #endif
     VerifyWindowSnapshot diag_window_;
     int last_t_ = 0;
@@ -314,7 +315,6 @@ private:
     VerifyWindowGraphCache<cudaGraphExec_t> window_graphs_;
     VerifyInput last_input_ = VerifyInput::decode;
     bool decode_qsa_score_grid_ = false;
-    bool decode_qsa_pack_queries_ = false;
     bool decode_kv_coalesced_ = false; // immutable opt-in; qualified INT8/C2,C4 only
     bool decode_q6_columns_ = false; // immutable after init; opt-in model candidate
     bool decode_q6_centering_ = false; // independent opt-in;18 measured column shapes only
