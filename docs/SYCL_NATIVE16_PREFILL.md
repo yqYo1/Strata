@@ -8620,6 +8620,27 @@ The recovery check matches the final executable, 634 compiler inputs and
 relative paths, byte counts and file hashes. Use the committed comparison
 for the next Down study.
 
+The next IQ4_NL Down component reuses each Q8_0 block's bytes and scale
+across two adjacent output rows for a single decode token. The earlier
+worker observations put 79.64% of all CPU expert jobs in single-token
+bins. The paired loop retains 20 packed weight blocks per row, two
+alternating FMA chains per output and GGML's original reduction tree.
+It reduces repeated activation loads in the source while reading the
+same packed weights. The arithmetic reference is
+`ggml_vec_dot_iq4_nl_q8_0` in GGML `3cf03257f`. The row pairing is
+authored here and is currently available only to the component fixture.
+
+Use the pinned Zen 3 CPU build and the existing single-token parity
+fixture's `--iq4nl-down-pair` mode before any timing. Compare both routes
+on the same IQ4_NL weights and Q8_0 activations with the actual row
+partition sizes. In the subsequent pool replay, keep prior 201-job work,
+Gate/Up, hidden quantization, worker affinity and task boundaries fixed.
+Use three counterbalanced pairs each with a quiet sixth core and the
+same 128 MiB contender. Require bitwise output and guards, the expected
+count of single-token candidate rows, and gains in both Down and
+whole-pass medians in all pairs for an advancing scope. Whole-model
+speed and phase preservation still require independent model evidence.
+
 The fixed-work comparison planned at `d8fd00bf4` exercises the production
 IQ3_S single-token gate/up entry with five workers and a reserved caller.
 Of the 81 IQ3_S single-token expert jobs, the current pool partition leaves
