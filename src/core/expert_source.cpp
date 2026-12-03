@@ -29,6 +29,7 @@
 #include <cstring>
 #include <fstream>
 #include <filesystem>
+#include <future>
 #include <sstream>
 #include <limits>
 #include <map>
@@ -2865,7 +2866,7 @@ ArenaExpertSource::~ArenaExpertSource() { close(); }
 
 bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int64_t n_expert, int threads,
                              std::string& err, uint64_t max_pinned_bytes,
-                             const std::string& shared_arena_file) {
+                             const std::string& shared_arena_file, const BufferedGgufLoadWork* side_work) {
     close();
     const std::string path = pack_dir + "/experts.bin";
     // plan v0.3 P6: the layout (canonical, or a native pack's per-layer blobs) was loaded by the driver
@@ -2917,11 +2918,11 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
     bounds.push_back(want);
     std::vector<ResidentExpertLayer> resident_layers;
     if (shared_arena_file.empty()) resident_layers.reserve(size_t(n_layers));
-    PinnedArena* a = new PinnedArena(want + (uint64_t) blob, bounds, max_pinned_bytes,
-                                     shared_arena_file, pack_hash);
+    auto pending_arena = std::make_unique<PinnedArena>(want + (uint64_t) blob, bounds, max_pinned_bytes,
+                                                       shared_arena_file, pack_hash);
+    PinnedArena* const a = pending_arena.get();
     if (!a->valid()) {
         const std::string why = a->note;
-        delete a;
         err = "ArenaExpertSource: the arena could not be reserved (" +
               std::to_string(want + (uint64_t) blob) + " B)" +
               (why.empty() ? std::string{} : ": " + why);
@@ -2941,10 +2942,41 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
     }
     std::string why;
     const bool unbuffered = experts_unbuffered(files, want + (uint64_t) blob, why);
+    if (side_work && (!from_gguf || unbuffered || !shared_arena_file.empty())) {
+        err = "ArenaExpertSource: startup side work requires private buffered GGUF loading";
+        return false;
+    }
     const int readers = unbuffered ? std::max(threads, 16) : threads;   // 16 keep a PCIe 5 drive's queue full
     LoadStats st;
     if (from_gguf) {
-        st = load_experts_gguf(gguf_, a->data(), lay, readers, unbuffered);
+        const auto read = [&] { return load_experts_gguf(gguf_, a->data(), lay, readers, unbuffered); };
+        if (side_work) {
+            using Clock = std::chrono::steady_clock;
+            const auto ns = [](Clock::time_point t) {
+                return static_cast<long long>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    t.time_since_epoch()).count());
+            };
+            try {
+                // The reader uses ordinary host memory. Keep the future in
+                // this scope so even an exception joins before arena teardown.
+                std::future<void> prep;
+                if (side_work->prepare) {
+                    if (side_work->overlap) prep = std::async(std::launch::async, side_work->prepare);
+                    else side_work->prepare();
+                }
+                const auto begin = Clock::now();
+                st = read();
+                const auto end = Clock::now();
+                if (prep.valid()) prep.get();
+                std::fprintf(stderr, "strata arena startup: begin_ns=%lld end_ns=%lld joined_ns=%lld load_s=%.9f ok=%d\n",
+                             ns(begin), ns(end), ns(Clock::now()), st.seconds, st.ok ? 1 : 0);
+            } catch (const std::exception& e) {
+                err = "ArenaExpertSource: startup side work failed: " + std::string(e.what());
+                return false;
+            }
+        } else {
+            st = read();
+        }
     } else {
         if (unbuffered) st = load_experts_direct(path, a->data(), loff, lbytes, readers, /*chunk=*/8u << 20);
         if (!unbuffered || (!st.ok && st.error.empty()))   // unaligned ranges: the buffered reader
@@ -2953,12 +2985,10 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
     std::fprintf(stderr, "strata generate: expert arena read %s (%s)\n", unbuffered ? "unbuffered" : "through the file cache",
                  why.c_str());
     if (!st.ok) {
-        delete a;
         err = "ArenaExpertSource: the expert load was refused: " + (st.error.empty() ? std::string("unknown") : st.error);
         return false;
     }
     if (st.bytes != want) {
-        delete a;
         err = "ArenaExpertSource: the load read " + std::to_string(st.bytes) + " B of " + std::to_string(want);
         return false;
     }
@@ -2968,13 +2998,12 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
         const auto view = ResidentExpertLayer::make(a->data(), want, loff[size_t(l)],
                                                    n_expert, lay.blob_bytes(l));
         if (!view.data) {
-            delete a;
             err = "ArenaExpertSource: resident layer exceeds loaded storage";
             return false;
         }
         resident_layers.push_back(view);
     }
-    arena_ = a;
+    arena_ = pending_arena.release();
     resident_layers_ = std::move(resident_layers);
     base_ = a->data();
     pinned_bytes_ = a->registered_bytes;

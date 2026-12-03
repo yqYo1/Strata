@@ -23,6 +23,11 @@
 #include "strata/core/coupled_draft.hpp"
 #include "strata/core/expert_source.hpp"
 #include "strata/core/cpu_work_census.hpp"
+#ifdef STRATA_QSA_PREFILL_STARTUP_JIT
+#include "strata/kernels/qsa_bf16_prefix.hpp"
+#include "strata/prefill/qsa_native16.hpp"
+#include "strata/sycl/launch.hpp"
+#endif
 #ifdef STRATA_ENABLE_SYCL
 #include "strata/sycl/decode_service_profile.hpp"
 #include "strata/sycl/runtime.hpp"
@@ -131,6 +136,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <set>
 #include <vector>
 
@@ -3583,6 +3589,50 @@ int main(int argc, char** argv) {
     }
     strata::core::ArenaExpertSource arena_src;
     strata::core::ExpertSource* srcp = nullptr;
+    const strata::core::BufferedGgufLoadWork* arena_side_work = nullptr;
+#ifdef STRATA_QSA_PREFILL_STARTUP_JIT
+    strata::core::BufferedGgufLoadWork qsa_prepare;
+    if (const char* option = std::getenv("STRATA_SYCL_PREFILL_QSA_JIT_STARTUP")) {
+        const std::string_view mode(option);
+        if (mode != "none" && mode != "serial" && mode != "overlap") {
+            std::fprintf(stderr, "strata prefill: QSA JIT startup requires none, serial or overlap\n");
+            return 2;
+        }
+        namespace qsa = strata::prefill::native16::qsa;
+        try {
+            if (multi_gpu || remote_caches || !o.layer_split.empty() || o.vision || o.mmap_experts ||
+                o.native_preset.empty() || !o.shared_expert_arena.empty() || o.prefill_chunk <= 0 ||
+                o.prefill_strategy != strata::prefill::Strategy::throughput || !qsa::requested() ||
+                qsa::attention_math() != qsa::AttentionMath::bf16_prefix_ordered_exp) {
+                throw std::invalid_argument("requires the single-device native ordered-exp throughput route and private GGUF arena");
+            }
+            auto& queue = strata::sycl_backend::queue_for(main_cs);
+            const auto device = queue.get_device();
+            if (!strata::kernels::prefill_qsa_bf16_ordered_exp_jit_supported(device))
+                throw std::invalid_argument("ordered-exp JIT kernels are unavailable on the prefill device");
+            qsa_prepare.overlap = mode == "overlap";
+            if (mode != "none") {
+                qsa_prepare.prepare = [context = queue.get_context(), device] {
+                    using Clock = std::chrono::steady_clock;
+                    const auto ns = [](Clock::time_point t) {
+                        return static_cast<long long>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                            t.time_since_epoch()).count());
+                    };
+                    const auto begin = Clock::now();
+                    if (!strata::kernels::prefill_qsa_bf16_ordered_exp_prepare_jit(context, device))
+                        throw std::runtime_error("the ordered-exp bundle lacks a required kernel");
+                    std::fprintf(stderr, "strata prefill: QSA JIT prepared kernels=3 begin_ns=%lld end_ns=%lld\n",
+                                 ns(begin), ns(Clock::now()));
+                };
+            }
+            arena_side_work = &qsa_prepare;
+            std::fprintf(stderr, "strata prefill: QSA JIT startup mode=%s\n", option);
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "strata prefill: QSA JIT startup: %s\n", e.what());
+            return 2;
+        }
+    }
+#endif
     if (o.mmap_experts) {
         // FileExpertSource maps the pack's experts.bin: a canonical pack has it; a native (IQ) pack has it when
         // built with `tools/iq_pack.py --experts-bin` (the per-layer blob sizes of its layout, PR #121).  The low-RAM
@@ -3626,7 +3676,7 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "strata generate: multi-GPU under WDDM: at most 8 GiB of the expert arena is pinned "
                                  "(STRATA_ARENA_PIN_GIB changes it)\n");
         if (!arena_src.open(o.pack, g.n_layers, g.n_expert, /*threads=*/6, err, pin_limit,
-                            o.shared_expert_arena)) {
+                            o.shared_expert_arena, arena_side_work)) {
             std::fprintf(stderr, "strata generate: %s\n", err.c_str());
             return 1;
         }

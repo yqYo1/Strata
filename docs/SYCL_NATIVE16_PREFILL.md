@@ -14891,6 +14891,57 @@ Use a bounded validation run before clean clocks. Keep the selected build
 opt-in until physical context, STOP/RESTORE, agent-session and sustained
 DFlash2 evidence is complete.
 
+The [startup build controller](../bench/dflash2_prefill_jit_startup_build.py)
+uses the closed JIT projection and applies seven reversible source changes
+from `be884e31c`. Its build enables `STRATA_SYCL_QSA_PREFILL_STARTUP_JIT`
+and preserves the original floating-point flags. Each fresh process selects
+`none`, `serial` or `overlap` through `STRATA_SYCL_PREFILL_QSA_JIT_STARTUP`.
+An unset selection keeps ordinary startup. All three measured selections
+require the single-device native ordered-exp throughput route and a private
+buffered GGUF arena, and record the same load and completion boundaries.
+The prepared selections report the three-kernel bundle's preparation interval.
+The loader joins before publication and keeps the arena locally owned until
+the read and preparation have both succeeded.
+
+The candidate is the temporary third generation. Preserve the ordinary
+fallback and the dual-image JIT reference used by the long-generation and
+agent controllers. The new generation's immediate consumers are the
+same-build expert-layout and file-backed expert host checks, then the bounded
+GPU startup validation and the 126,977-token comparison. Check the buffered
+payload byte-for-byte in all startup schedules. Refuse publication on either
+preparation or read failure and verify that the arena can be opened again.
+Retire this generation if an applicable gate closes the comparison without
+a successor, or after selection of the validated reference.
+The [bounded Arc check](../bench/dflash2_prefill_jit_startup_check.py) reuses
+the prior validated collector and matches the prepared suffix launches on
+the new build. The [timing controller](../bench/dflash2_prefill_jit_startup_speed.py)
+uses the same private NEO seed and exact 126,977-token bodies in all nine
+processes. Count first requests above 1,000 tok/s separately. Compare all
+three pairs within each block, and require at least two block wins and a
+geometric mean below one for each first-use clock before advancing overlap
+over no preparation. Subsequent time ratios retain the earlier 1.0025
+geometric-mean and 1.005 per-block limits. Preparing the first build plan
+initially stopped before writing a source tree because the archived fixture
+lookup used the wrong target constant. It now binds the exact fixture.
+The first host run stops on its artifact limits at `27aafb612`. Its two
+MiB file limit interrupts the first synthetic GGUF write, and its total
+budget is attached to the enclosing build directory. The process is reaped
+and its session is empty. The [isolated host check](../bench/dflash2_prefill_jit_startup_host.py)
+pins the original `299d6ad0c` compiled artifacts and the failed outcome.
+It confines the supervised outputs and temporary shards to one directory
+with 16 MiB per file and 64 MiB total. The old failure remains a failure.
+The 14-target build closes with 142 fresh objects. Both isolated host
+fixtures pass at `cb3af74c7`, including byte equality, caller versus worker
+execution, failed preparation, failed read and reopening. The Arc suffix
+fixture on this build exits normally with 14 transitions, four refused
+extents and no fresh Xe fault. All three named kernels reuse the prepared
+modules. This admits the model comparison without claiming an engine-level
+startup or throughput gain.
+The first timing preparation stops before launch because the older curve
+reader requires a retired snapshot executable. The timing controller uses
+the validated retained primary's live model and runtime inputs, with the
+original 126,977-token workload and generation work still pinned in Git.
+
 The JIT fixture build and four traces have no remaining executable or raw
 capture consumer. Verified the measured projection from Git, including
 1,328 project sources, 400 controllers, 1,476 actual compiler inputs, 30
