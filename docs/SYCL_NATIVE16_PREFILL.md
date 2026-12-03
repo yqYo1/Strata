@@ -15021,6 +15021,17 @@ ratio of 0.997656, below the frozen preservation floor of 1.0. The nominal
 32K prompt reads 32,089 fresh tokens in each process, below the 32,768-token
 floor. The startup option remains opt-in.
 
+Retire the closed `dflash2-prefill-jit-startup-agent-v1` capture. Its six
+case directories and host checks contain 845 entries and 90,823,468
+regular bytes. The sorted path, type, length and file digest or symlink
+target inventory has SHA-256
+`be0697f444465bb882788e22d7428b0c73dba8e17a0c0d4161e17df806c2cb35`.
+The sealed `record.json` has SHA-256
+`b9f4551dc5c5aa4e3bab865baca6dda66e42b800f942db1c8ffe96433c112b8b`.
+All process owners are closed, and the next weak-agreement screen uses
+the separate retained primary image. The matched samples and decision
+remain in Git at `74652d983`.
+
 The seed-1 prose process closes on the timed image with 96,274 fresh input
 tokens, 982.6 prefill tok/s and 98.182 s client TTFT. It generates 9,648
 tokens with thinking and a visible answer at 10.208 tok/s, accepts 3,115
