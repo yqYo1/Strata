@@ -14912,6 +14912,17 @@ payload byte-for-byte in all startup schedules. Refuse publication on either
 preparation or read failure and verify that the arena can be opened again.
 Retire this generation if an applicable gate closes the comparison without
 a successor, or after selection of the validated reference.
+The [bounded Arc check](../bench/dflash2_prefill_jit_startup_check.py) reuses
+the prior validated collector and matches the prepared suffix launches on
+the new build. The [timing controller](../bench/dflash2_prefill_jit_startup_speed.py)
+uses the same private NEO seed and exact 126,977-token bodies in all nine
+processes. Count first requests above 1,000 tok/s separately. Compare all
+three pairs within each block, and require at least two block wins and a
+geometric mean below one for each first-use clock before advancing overlap
+over no preparation. Subsequent time ratios retain the earlier 1.0025
+geometric-mean and 1.005 per-block limits. Preparing the first build plan
+initially stopped before writing a source tree because the archived fixture
+lookup used the wrong target constant. It now binds the exact fixture.
 
 The JIT fixture build and four traces have no remaining executable or raw
 capture consumer. Verified the measured projection from Git, including
