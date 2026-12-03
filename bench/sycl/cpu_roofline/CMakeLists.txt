@@ -36,10 +36,6 @@ option(STRATA_CPU_EXPERT_SCHEDULE_TEST "Build the by-expert decode scheduling re
 if(STRATA_CPU_EXPERT_SCHEDULE_TEST)
   target_compile_definitions(expert_cpu PUBLIC STRATA_DECODE_EXPERT_SCHEDULE=1)
 endif()
-option(STRATA_CPU_IQ4NL_DOWN_PAIR_TEST "Build the single-token decode Down comparison" OFF)
-if(STRATA_CPU_IQ4NL_DOWN_PAIR_TEST)
-  target_compile_definitions(expert_cpu PUBLIC STRATA_CPU_IQ4NL_DOWN_PAIR_TEST=1)
-endif()
 target_compile_options(expert_cpu PRIVATE -march=znver3 -mtune=znver3)
 set_source_files_properties(${CPU}/expert.cpp ${CPU}/iq_avx512.cpp PROPERTIES
   COMPILE_OPTIONS "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx512vbmi;-mf16c;-mfma")

@@ -165,12 +165,6 @@ public:
     /// Plan v0.3 P6: the same for a native pack's layer (ggml-cpu arithmetic, `nact` activations).
     void run_split_multi_native(const NativeFmt& f, ExpertJobMulti* jobs, int n,
                                 NativeGuPhase phase = NativeGuPhase::Decode);
-#ifdef STRATA_CPU_IQ4NL_DOWN_PAIR_TEST
-    // Configure before the first replay batch and read only after retirement.
-    struct alignas(64) DownReplayRows { uint64_t stock = 0, paired = 0; };
-    void select_decode_down_replay(bool pair);
-    DownReplayRows decode_down_replay_rows() const;
-#endif
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     static bool supports_decode_native_by_expert(const NativeFmt& format) noexcept;
     struct DecodePublication {
@@ -311,10 +305,6 @@ private:
     const NativeFmt* nfmt_ = nullptr;
     NativeGuPhase native_gu_phase_ = NativeGuPhase::Prefill;
     std::vector<SplitBufMulti> split_multi_;
-#ifdef STRATA_CPU_IQ4NL_DOWN_PAIR_TEST
-    bool pair_decode_down_replay_ = false;
-    std::vector<DownReplayRows> down_replay_rows_;
-#endif
     PoolAffinity affinity_ = PoolAffinity::All;
     CpuTopology topo_;
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE

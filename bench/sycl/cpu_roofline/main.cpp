@@ -483,8 +483,7 @@ struct ReplayBatch {
     }
 
     // The pool borrows these buffers until its synchronous retirement.
-    void run(cpu::ExpertPool& pool, bool by_expert = false,
-             cpu::NativeGuPhase phase = cpu::NativeGuPhase::Decode) {
+    void run(cpu::ExpertPool& pool, bool by_expert = false) {
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
         if (by_expert) {
             require(pool.run_decode_native_by_expert(*format, jobs.data(), static_cast<int>(jobs.size())),
@@ -493,15 +492,15 @@ struct ReplayBatch {
         }
 #endif
         (void) by_expert;
-        pool.run_split_multi_native(*format, jobs.data(), static_cast<int>(jobs.size()), phase);
+        pool.run_split_multi_native(*format, jobs.data(), static_cast<int>(jobs.size()),
+                                    cpu::NativeGuPhase::Decode);
     }
 
-    void validate(cpu::ExpertPool& pool, bool by_expert = false,
-                  cpu::NativeGuPhase phase = cpu::NativeGuPhase::Decode) {
+    void validate(cpu::ExpertPool& pool, bool by_expert = false) {
         for (const auto& job : jobs)
             for (int t = 0; t < job.nt; ++t)
                 std::fill_n(job.out[t], cpu::H, std::numeric_limits<float>::quiet_NaN());
-        run(pool, by_expert, phase);
+        run(pool, by_expert);
         for (const auto& job : jobs) {
             std::array<std::array<float, cpu::FF>, replay_rows> hidden;
             std::array<std::array<float, cpu::H>, replay_rows> expected;
@@ -514,7 +513,7 @@ struct ReplayBatch {
                 quant[t] = std::make_unique<Buffer>(format->h_bytes);
                 quant_rows[t] = quant[t]->data();
             }
-            cpu::native_gu_rows(*format, job.blob, job.nact, job.nt, hidden_rows.data(), 0, cpu::FF, phase);
+            cpu::native_gu_rows(*format, job.blob, job.nact, job.nt, hidden_rows.data(), 0, cpu::FF);
             for (int t = 0; t < job.nt; ++t)
                 cpu::native_quant_h(*format, hidden_rows[t], quant[t]->data());
             cpu::native_down_rows(*format, job.blob, quant_rows.data(), job.nt, expected_rows.data(), 0, cpu::H);
@@ -770,19 +769,13 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
 
 void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int threads, bool timing,
                   int locality_batch = -1, std::string_view layout = {}, std::string_view schedule = {},
-                  std::string_view contention = {}, cpu::PoolAffinity affinity = cpu::PoolAffinity::All,
-                  std::string_view down_replay = {}) {
+                  std::string_view contention = {}, cpu::PoolAffinity affinity = cpu::PoolAffinity::All) {
     const bool smt = affinity == cpu::PoolAffinity::WorkerSmt;
     const bool host_works = threads == 6 || smt;
     const int workers = threads - static_cast<int>(host_works);
     require(workers <= static_cast<int>(topo.worker_cores.size()), "insufficient pinned replay workers");
     cpu::ExpertPool pool(workers, true, host_works, affinity);
     require(pool.workers() == workers && pool.host_works() == host_works, "replay pool topology");
-#ifdef STRATA_CPU_IQ4NL_DOWN_PAIR_TEST
-    if (!down_replay.empty()) pool.select_decode_down_replay(down_replay == "pair");
-#else
-    require(down_replay.empty(), "IQ4_NL Down replay build required");
-#endif
     pin(topo.host_core);
     std::ifstream in(descriptor);
     std::string version;
@@ -869,34 +862,13 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
         require(threads == 4 && topo.worker_cores.size() >= 5, "contention requires a spare physical core");
         const auto pass = [&] { for (auto& batch : batches) batch.run(pool, false); };
         const int contender_core = topo.worker_cores[4];
-#ifdef STRATA_CPU_IQ4NL_DOWN_PAIR_TEST
-        if (!down_replay.empty()) {
-            const auto before = pool.decode_down_replay_rows();
-            batches.front().validate(pool, false, cpu::NativeGuPhase::Prefill);
-            const auto after = pool.decode_down_replay_rows();
-            require(after.stock > before.stock && after.paired == before.paired, "prefill selected the decode Down pair");
-            std::cout << "{\"kind\":\"down_pair_prefill\",\"stock_rows\":" << after.stock - before.stock
-                      << ",\"paired_rows\":0}" << std::endl;
-        }
-        const auto before = pool.decode_down_replay_rows();
-#endif
         with_replay_contention(contention, contender_core, [&] {
             if (timing)
                 measure(pass, visits, jobs, "\"mode\":\"replay\",\"threads\":4", &pool, true,
                         nullptr, contention_passes);
-            else if (!down_replay.empty())
-                for (uint64_t p = 0; p < contention_passes; ++p) pass();
             else
                 pass();
         });
-#ifdef STRATA_CPU_IQ4NL_DOWN_PAIR_TEST
-        if (!down_replay.empty()) {
-            const auto after = pool.decode_down_replay_rows();
-            std::cout << "{\"kind\":\"down_pair_dispatch\",\"arm\":\"" << down_replay
-                      << "\",\"stock_rows\":" << after.stock - before.stock
-                      << ",\"paired_rows\":" << after.paired - before.paired << '}' << std::endl;
-        }
-#endif
         validate();
         return;
     }
@@ -998,11 +970,6 @@ int main(int argc,char** argv) try {
         require((arm == "quiet" || arm == "cached" || arm == "stream") &&
                 (mode == "measure" || mode == "check"), "expert replay contention arm");
         route_replay(argv[2], topo, 4, mode == "measure", -1, {}, {}, arm);
-    } else if (argc == 6 && std::string_view(argv[1]) == "replay-iq4nl-down-pair") {
-        const std::string_view contender(argv[3]), arm(argv[4]), mode(argv[5]);
-        require((contender == "quiet" || contender == "stream") && (arm == "stock" || arm == "pair") &&
-                (mode == "measure" || mode == "check"), "IQ4_NL Down replay arm");
-        route_replay(argv[2], topo, 4, mode == "measure", -1, {}, {}, contender, cpu::PoolAffinity::All, arm);
     } else if (argc == 6 && std::string_view(argv[1]) == "replay-locality") {
         const int batch = std::stoi(argv[3]);
         const std::string_view layout(argv[4]), mode(argv[5]);

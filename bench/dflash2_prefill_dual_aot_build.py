@@ -94,6 +94,8 @@ def context():
 
 
 def prime_inputs(revision):
+    import dflash2_prefill_rank_build as recovery
+
     base = bank.previous.read(ROOT / 'record.json')
     require(legacy.retained.closed(base, 'built') and base['native_source_commit'] == PATCH
             and validation.committed(bank.RESULT, (KEY,)) == builder.compact(base),
@@ -101,15 +103,27 @@ def prime_inputs(revision):
     native, foundation = historical_foundation(expected=base['foundation'])
     require(native['external_inputs'] == base['external_inputs'] and base['driver'] == builder.guards.driver_guard()
             and all(bank.sha(p) == h for p, h in base['build_tools'].items()), 'the toolchain or platform changed')
-    payload = dict(source.blobs(bank.P, PATCH, base['source_files']))
-    require(bank.stage.hashed(payload) == base['source_files'], 'recover all exact dual-image source inputs')
-    merge = previous.repaired.observer.parent.overlay.merge_delta
+
+    def receipt(root, key):
+        row = bank.previous.read(root / 'record.json')
+        require(legacy.retained.closed(row, 'built') and builder.compact(row) == validation.committed(bank.RESULT, (key,)),
+                'require the original closed prefill source receipt: ' + key)
+        return row
+
+    payload = recovery.donor_source(base, receipt)
+    repaired = previous.repaired
+    observer = repaired.observer
+    tap = observer.parent
+    merge = tap.overlay.merge_delta
     projected = {p: merge(payload[p], p, PRIME_BEFORE, PRIME_CHANGE) for p in PRIME_OVERLAYS}
     require(bank.stage.hashed(projected) == PRIME_OVERLAYS and all(
         merge(projected[p], p, PRIME_CHANGE, PRIME_BEFORE) == payload[p] for p in PRIME_OVERLAYS),
         'the pinned JIT-preparation delta must reverse on each original source')
     payload.update(projected)
-    controls = source.pin(bank.P, (THIS, previous.THIS, legacy.THIS, 'tools/sycl', *bank.basis.POLICIES))['source_sha256']
+    controls = source.pin(bank.P, (THIS, recovery.THIS, recovery.timing.THIS, previous.THIS, legacy.THIS,
+                                    repaired.THIS, observer.THIS, tap.THIS, tap.overlay.THIS,
+                                    'bench/sycl/prefill_sweep_check.py', 'bench/sycl/dflash2_primary_foundation_proof.py',
+                                    'tools/sycl', *bank.basis.POLICIES))['source_sha256']
     require(bank.stage.hashed(dict(source.blobs(bank.P, revision, controls))) == controls,
             'commit the exact JIT-preparation build controllers first')
     old, new = str(ROOT), str(PRIME_ROOT)
