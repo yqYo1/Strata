@@ -949196,9 +949196,9 @@
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
   },
   "cpu_iq3s_biased_grid_v1": {
-    "stage": "running",
-    "complete": false,
-    "passed": false,
+    "stage": "closed",
+    "complete": true,
+    "passed": true,
     "ownership_closed": true,
     "active": false,
     "source_commit": "95780f6d59f7f4e17196dd1531e920250abe23b8",
@@ -949841,6 +949841,68 @@
           ]
         },
         "ownership_closed": true
+      },
+      {
+        "index": 5,
+        "arm": 1,
+        "timer_read_seconds": 2.0813e-08,
+        "cases": {
+          "6": [
+            {
+              "seconds": 0.404139316,
+              "ns_per_expert": 526223.068,
+              "checksum": "-0.0010088608329823501"
+            },
+            {
+              "seconds": 0.408339965,
+              "ns_per_expert": 531692.663,
+              "checksum": "-0.0015132912494735251"
+            },
+            {
+              "seconds": 0.404256923,
+              "ns_per_expert": 526376.202,
+              "checksum": "-0.0020177216659647002"
+            },
+            {
+              "seconds": 0.406440513,
+              "ns_per_expert": 529219.418,
+              "checksum": "-0.0025221520824558752"
+            },
+            {
+              "seconds": 0.408324008,
+              "ns_per_expert": 531671.885,
+              "checksum": "-0.0030265824989470502"
+            }
+          ],
+          "32": [
+            {
+              "seconds": 0.410637758,
+              "ns_per_expert": 534684.581,
+              "checksum": "0.0010176084976212252"
+            },
+            {
+              "seconds": 0.405954039,
+              "ns_per_expert": 528585.988,
+              "checksum": "0.0015264127464318378"
+            },
+            {
+              "seconds": 0.405179707,
+              "ns_per_expert": 527577.743,
+              "checksum": "0.0020352169952424504"
+            },
+            {
+              "seconds": 0.409689252,
+              "ns_per_expert": 533449.547,
+              "checksum": "0.002544021244053063"
+            },
+            {
+              "seconds": 0.404767777,
+              "ns_per_expert": 527041.376,
+              "checksum": "0.0030528254928636755"
+            }
+          ]
+        },
+        "ownership_closed": true
       }
     ],
     "binary": {
@@ -950282,6 +950344,26 @@
       "/opt/intel/oneapi/compiler/2026.2/lib/libirc_s.a": "83733db4362b8a11d7886d64bf7d5e85be63490afbe00d6911a4a8289345e3e1",
       "/usr/lib/gcc/x86_64-linux-gnu/13/crtendS.o": "9c8b2caad195193301ef072895dc89bea1d23371d4c19accd821debe27773063",
       "/usr/lib/x86_64-linux-gnu/crtn.o": "a2266079f95b84ccc2162ebbf279bcd78858a748aa1882e0bdb912316c76a58f"
+    },
+    "decision": {
+      "6": {
+        "time_ratios": [
+          1.6059933895419893,
+          1.629437574247107,
+          1.6413453455348221
+        ],
+        "geometric_mean": 1.625525609478717,
+        "advance": false
+      },
+      "32": {
+        "time_ratios": [
+          1.622684180216448,
+          1.5727455733726636,
+          1.6329203971013035
+        ],
+        "geometric_mean": 1.609233861923019,
+        "advance": false
+      }
     },
     "project_inputs": {
       "files": 12,
