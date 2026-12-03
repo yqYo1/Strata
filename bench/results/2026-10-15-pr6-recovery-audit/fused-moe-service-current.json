@@ -957745,11 +957745,57 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "graph-packed-5": {
+        "arm": "graph-packed-5",
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "copy_graph_cost": {
+          "capture_ms": 51.0635,
+          "first_replay_ms": 2.06953,
+          "timer_ms": 2.02734e-05,
+          "replay_ms": [
+            421.972,
+            464.737,
+            543.491,
+            542.867,
+            567.223
+          ]
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "complete": false,
     "passed": false,
     "ownership_closed": true,
-    "active": false
+    "active": false,
+    "graph_decision": {
+      "pairs": [
+        {
+          "startup": 1.1931635821422126,
+          "replay": 0.6396142393212714
+        },
+        {
+          "startup": 1.2146056527577795,
+          "replay": 0.6459303305947709
+        },
+        {
+          "startup": 1.3212471682958549,
+          "replay": 0.633416409387594
+        }
+      ],
+      "eligible": true
+    }
   }
 }
