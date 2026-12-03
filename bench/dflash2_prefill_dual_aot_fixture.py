@@ -20,7 +20,7 @@ TRACE_READER = 'tools/sycl/kernel_trace.py'
 SELECTOR = 'STRATA_SYCL_PREFILL_QSA_AOT'
 PRIME_ORDER = ('cold', 'prepared', 'prepared', 'cold')
 PRIME_TAGS = ('QsaOrderedExpJitPack', 'QsaOrderedExpJitSuffix', 'QsaOrderedExpJitAttention')
-FILTERED_COLLECTOR_BUILD = '0733520952c48ee086ca40c5dd17d5b2c02a201c'
+FILTERED_COLLECTOR_QUALIFICATION = 'bf0c9e457f9aa6345ac00c0338d67b7b0b036f9e'
 
 
 def key(image, case):
@@ -95,12 +95,13 @@ def prime_key(index):
 
 def closed_filtered_collector(dossier):
     collector = previous.collector.collector
-    historical = json.loads(probe.pti.blob(bank.P, FILTERED_COLLECTOR_BUILD,
+    historical = json.loads(probe.pti.blob(bank.P, FILTERED_COLLECTOR_QUALIFICATION,
                                           str(probe.pti.RESULT.relative_to(bank.P))))
     row = dossier[collector.KEY]
     require(row == historical[collector.KEY] == bank.previous.read(collector.ROOT / 'record.json')
+            and dossier[previous.collector.KEY] == historical[previous.collector.KEY]
             and row['stage'] == 'built' and row['passed'] and row['ownership_closed'] and not row['active'],
-            'require the original closed four-API collector build')
+            'require the original closed four-API collector build and fixture')
     plan = row['plan']
     pins = plan['source_inputs']
     sources = dict(bank.stage.source.blobs(bank.P, plan['source_commit'], pins))
