@@ -14978,6 +14978,16 @@ The slowest serial model reading takes 41.872 s. These results establish
 the measured startup interval and first-use speed, with no claim about
 storage throughput or the cause of all startup variation.
 
+At 126,977 tokens, subtract each process's subsequent prompt time from
+its first. The median excess is 10.219 s without preparation and 5.558 s
+with overlap. The three paired reductions are 4.802, 4.916 and 0.737 s.
+The last pair overlaps 4.798 s of preparation and still needs 2.272 s
+less first-prefill time to reach 1,000 tok/s. The earlier same-route
+length fit predicts 133.523 s first and 120.304 s subsequently at this
+length. These observations locate the remaining first-use spread at a
+fixed length. Repeat the curve after startup qualification before
+assigning a new intercept or changing the length threshold.
+
 The [physical-context controller](../bench/dflash2_prefill_jit_startup_context.py)
 closes all four cases at `5074668f9` on the exact timed engine and its
 same-build full-context diagnostic. The buffered startup overlaps JIT in
