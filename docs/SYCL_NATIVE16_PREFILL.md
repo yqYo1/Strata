@@ -17518,9 +17518,15 @@ root, retire `build`, `source`, `owned`, `tmp`, `cache` and `ownership.json`
 as one inventory. The 2,097 entries contain 240,524,315 regular bytes, with
 inventory SHA-256 `f360d2d5e737b86fab9f06ec7c141009dee6f001cc11a0d4fafc6044cc5d531a`.
 Keep `record.json` as the exact historical build receipt. The failed
-admission result at `f1975a0d5` stays
-distinct from the fresh cohort, whose first two stages repeat eager correctness
-and graph correctness under tracing. The clean processes then
+admission result at `f1975a0d5` stays distinct. The rebuilt graph fixture
+exited normally and reported bitwise payload and guard parity with zero
+validation warnings and no fresh Xe fault. The V2 admission at `e270356ac`
+failed its trace assertion because UR emitted
+`urCommandBufferAppendKernelLaunchWithArgsExp`. The trace contains 1,152
+successful pitched-copy appends, 12 successful packed-kernel appends and
+24 successful command-buffer enqueues. Keep the V2 admission failed. V3
+admission reuses the exact built executable and requires those successful
+counts and payload/guard parity in its own fresh traced smoke. The clean processes then
 measure 12 separate graphs with the same query
 scratch and the compatibility pitched-copy or packed-kernel entry.
 Record the initial capture and first replay separately from five warmed
