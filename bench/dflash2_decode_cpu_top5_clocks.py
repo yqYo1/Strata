@@ -103,7 +103,15 @@ def experiment():
         def top_five(log, rows):
             return speed.routes(log, rows, speed.TOP5)
 
-        return timing.routes(text, samples, arm, route_reader=top_five)
+        checked = timing.routes(text, samples, arm, route_reader=top_five)
+        if arm == 'clocks':
+            for route in checked.values():
+                clocks = route['decode_clocks']
+                # The initial anchor retains all ten ranks in each layer.
+                maximum_omitted = 5 * 48 * (clocks['target_rows'] - 1)
+                require('verify_by_width' in clocks and 0 < route['omitted_entries'] <= maximum_omitted,
+                        'missing verifier-width clocks or invalid CPU tail count')
+        return checked
 
     def read_complete(root, workload_id):
         evidence = primary.continuation.read_complete_suite(root, workload_id)
