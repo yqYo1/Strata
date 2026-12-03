@@ -3834,6 +3834,28 @@ The corrected three-process plan at `68e2a0dda` uses the same executable and
 passes frontend admission at `27b16dcde`. The first clean arm starts with
 the executable and ranking hashes verified in the running process.
 
+The isolated anchor candidate implements three startup selections via
+`STRATA_SYCL_DFLASH2_PLE_READ`. Combined retains the existing one-ticket
+gather. Split submits the anchor and tail at verifier staging. Early submits
+the same anchor ticket before drafting and issues the tail at staging. All
+three use the combined gather for the initial prompt anchor. Only native
+single-card DFlash2 with threaded Direct PLE admits split and early. The
+position and 16 row IDs must match before the verifier uses an issued anchor.
+The table owns both packed buffers until completion and drains an unused
+anchor before request return. The implementation reuses the project's PLE
+reader and row expansion.
+
+The host fixture in `ple_reader_test --gguf SHARD2 --decode-split` compares
+exact expanded rows at widths one and four, checks mismatched anchors, and
+exercises an unused anchor followed by a normal gather. Advance to model
+qualification if a valid PLE wait bracket supports a scheduling trial.
+Validate STOP, EOS, physical context and RESTORE first. Compare combined to
+split for the cost of the two-ticket implementation, including split scratch
+reuse and changes to page deduplication. Compare split to early with the same
+reader and scratch policy to price the overlap, including early row planning
+and retirement. Compare combined to early for the net change. Use separate
+processes and keep prefill, placement and draft policy fixed.
+
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
 This lower bound uses the measured candidate's CPU jobs per output and the

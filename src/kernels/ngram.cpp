@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #if !defined(_WIN32)
 #include <sys/mman.h>
 #endif
@@ -154,6 +155,12 @@ struct PleTable::Impl {
     bool locked = false;
     uint32_t rows[PLE_N_HEADS] = {};
     uint8_t raw[PLE_N_HEADS * PLE_ROW_BYTES_MAX] = {};
+    // These buffers belong to the table until their reader tickets retire.
+    strata::ngram::PleReader::Ticket decode_anchor_ticket;
+    int64_t decode_anchor_position = -1;
+    uint32_t decode_anchor_rows[PLE_N_HEADS] = {};
+    uint8_t decode_anchor_raw[PLE_N_HEADS * PLE_ROW_BYTES_MAX] = {};
+    std::vector<uint8_t> decode_tail_raw;
     bool fp8 = false;                 // F8_E4M3 rows (tools/ple_fp8_pack.py); else IQ4_NL
     float scale = 1.0f;               // the FP8 table's one scale
     uint32_t rb = PLE_ROW_BYTES;      // bytes per row
@@ -300,6 +307,7 @@ bool PleTable::open(const std::string& gguf_path, std::string& err, const PleIoO
 void PleTable::close() {
     impl_->reader.close();
     impl_->pending = false;
+    impl_->decode_anchor_position = -1;
     impl_->report_prefill_cache = false;
     impl_->locked = false;   // the unmap below releases the lock
     impl_->mode = PleIo::Mmap;
@@ -341,9 +349,9 @@ void PleTable::read_row(uint32_t row, float* out160) const {
 }
 
 bool PleTable::issue(const uint32_t* rows16) {
+    if (impl_->decode_anchor_position >= 0 || (impl_->mode == PleIo::Direct && impl_->pending)) return false;
     std::memcpy(impl_->rows, rows16, sizeof impl_->rows);
     if (impl_->mode == PleIo::Direct) {
-        if (impl_->pending) return false;              // one token in flight per table
         impl_->ticket = impl_->reader.issue(impl_->rows, PLE_N_HEADS, impl_->raw);
         impl_->pending = true;
         return true;
@@ -383,6 +391,66 @@ bool PleTable::gather_batch(const uint32_t* rows, size_t n_tokens, float* out, s
     return gather_rows(rows, n_tokens, out, err, false);
 }
 
+bool PleTable::prefetch_decode_anchor(const uint32_t* rows, int64_t position, std::string& err) {
+    Impl& m = *impl_;
+    if (position < 0 || m.mode != PleIo::Direct || !m.reader.is_open() ||
+        m.pending || m.decode_anchor_position >= 0) {
+        err = "PLE decode anchor requires an idle direct reader and a valid position";
+        return false;
+    }
+    std::memcpy(m.decode_anchor_rows, rows, sizeof m.decode_anchor_rows);
+    m.decode_anchor_ticket = m.reader.issue(m.decode_anchor_rows, PLE_N_HEADS, m.decode_anchor_raw);
+    m.decode_anchor_position = position;
+    return true;
+}
+
+bool PleTable::retire_decode_anchor(std::string& err) {
+    Impl& m = *impl_;
+    if (m.decode_anchor_position < 0) return true;
+    const bool ok = m.reader.collect(m.decode_anchor_ticket, err);
+    m.decode_anchor_position = -1;
+    return ok;
+}
+
+bool PleTable::gather_decode_split(const uint32_t* rows, size_t n_tokens, int64_t position,
+                                   float* out, std::string& err) {
+    Impl& m = *impl_;
+    constexpr size_t heads = PLE_N_HEADS;
+    if (n_tokens == 0 || n_tokens > std::numeric_limits<size_t>::max() / (sizeof(float) * NG_N_EMBD)) {
+        err = "PLE decode split window size is out of range";
+        return false;
+    }
+    if (m.decode_anchor_position < 0 && !prefetch_decode_anchor(rows, position, err)) return false;
+    if (m.decode_anchor_position != position ||
+        std::memcmp(m.decode_anchor_rows, rows, sizeof m.decode_anchor_rows) != 0) {
+        if (!retire_decode_anchor(err)) return false;
+        err = "PLE decode anchor position or rows differ from the verifier window";
+        return false;
+    }
+
+    const size_t tail_rows = (n_tokens - 1) * heads;
+    strata::ngram::PleReader::Ticket tail;
+    if (tail_rows) {
+        m.decode_tail_raw.resize(tail_rows * m.rb);
+        tail = m.reader.issue(rows + heads, tail_rows, m.decode_tail_raw.data());
+    }
+    const bool anchor_ok = retire_decode_anchor(err);
+    // Both buffers remain owned even when one collect reports an error.
+    if (tail_rows) {
+        std::string tail_error;
+        const bool tail_ok = m.reader.collect(tail, anchor_ok ? err : tail_error);
+        if (!tail_ok) return false;
+    }
+    if (!anchor_ok) return false;
+
+    for (size_t h = 0; h < heads; ++h)
+        m.decode(m.decode_anchor_raw + h * m.rb, out + h * PLE_HEAD_DIM);
+    for (size_t h = 0; h < tail_rows; ++h)
+        m.decode(m.decode_tail_raw.data() + h * m.rb, out + (heads + h) * PLE_HEAD_DIM);
+    m.bytes_read += n_tokens * heads * m.rb;
+    return true;
+}
+
 bool PleTable::gather_long_prefill_batch(const uint32_t* rows, size_t n_tokens, float* out,
                                         bool first_chunk, std::string& err) {
     const bool ok = gather_rows(rows, n_tokens, out, err, true);
@@ -400,7 +468,10 @@ void PleTable::report_long_prefill_cache_route() const {
 }
 
 bool PleTable::gather_rows(const uint32_t* rows, size_t n_tokens, float* out, std::string& err, bool long_prefill) {
-    if (impl_->pending) { err = "PleTable::gather_batch while a token is in flight"; return false; }
+    if (impl_->pending || impl_->decode_anchor_position >= 0) {
+        err = "PleTable::gather_batch while a token is in flight";
+        return false;
+    }
     const size_t n = n_tokens * (size_t) PLE_N_HEADS;
     if (impl_->mode == PleIo::Direct) {
         using Clock = std::chrono::steady_clock;
@@ -445,7 +516,7 @@ bool PleTable::supports_prefill_record_window() const {
 
 bool PleTable::prepare_prefill_record_prefix(uint64_t bytes, const std::function<bool(uint64_t)>& admit,
                                             std::string& err) {
-    if (!supports_prefill_record_window() || impl_->pending) {
+    if (!supports_prefill_record_window() || impl_->pending || impl_->decode_anchor_position >= 0) {
         err = "PLE table: prefix preparation requires an idle direct IQ4_NL table";
         return false;
     }
@@ -460,7 +531,7 @@ bool PleTable::read_prefill_record_window(std::span<const uint32_t> rows, uint32
                                         std::span<uint8_t> packed,
                                         const std::function<bool(size_t)>& ready,
                                         const std::function<bool()>& stop, std::string& err) {
-    if (!supports_prefill_record_window() || impl_->pending) {
+    if (!supports_prefill_record_window() || impl_->pending || impl_->decode_anchor_position >= 0) {
         err = "PLE table: prefill record windows require an idle direct IQ4_NL table";
         return false;
     }

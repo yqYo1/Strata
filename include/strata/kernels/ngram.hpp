@@ -151,6 +151,12 @@ public:
     /// as ONE reader request - page dedupe and sort across the whole batch, the reader's full queue depth.  Not
     /// while a single-token `issue` is pending.  The mapped mode gathers row by row.
     bool gather_batch(const uint32_t* rows, size_t n_tokens, float* out, std::string& err);
+    // Single-request decode only. The anchor can be issued after the previous
+    // window commits. A split gather checks its exact position and row IDs.
+    bool prefetch_decode_anchor(const uint32_t* rows, int64_t position, std::string& err);
+    bool gather_decode_split(const uint32_t* rows, size_t n_tokens, int64_t position,
+                             float* out, std::string& err);
+    bool retire_decode_anchor(std::string& err);
     /// PLE rows for the dedicated layer-major prefill path.
     bool gather_long_prefill_batch(const uint32_t* rows, size_t n_tokens, float* out,
                                    bool first_chunk, std::string& err);

@@ -3,6 +3,7 @@
 //   ple_reader_test --selftest [--dir D]        synthetic table file; CPU and disk only, no model, no GPU
 //   ple_reader_test --gguf SHARD2 [--rows N]    the real table: Direct vs Mmap bytes for N random rows (+ the
 //                                               16 rows of every token in --tokens FILE), with read latencies
+//   ple_reader_test --gguf SHARD2 --decode-split   exact decode rows and anchor retirement
 //
 // Every row the synthetic table holds encodes its own index, so a wrong offset, a straddle mishandled or a
 // dedup slot mixed up shows as a mismatch rather than as plausible data.
@@ -10,6 +11,7 @@
 #include "strata/ngram/ple_reader.hpp"
 #include "strata/platform/direct_file.hpp"
 
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -262,6 +264,53 @@ int real(const std::string& gguf, int n_random, const std::string& tokens_path, 
     return g_fail ? 1 : 0;
 }
 
+int decode_split(const std::string& gguf) {
+    k::PleTable table;
+    k::PleIoOptions options;
+    options.cache_rows = 0;
+    std::string err;
+    if (!table.open(gguf, err, options)) {
+        std::fprintf(stderr, "PLE decode split fixture: %s\n", err.c_str());
+        return 2;
+    }
+
+    constexpr size_t width = 4;
+    constexpr int64_t last_position = 262143;
+    std::array<uint32_t, width * k::PLE_N_HEADS> rows;
+    for (size_t i = 0; i < rows.size(); ++i)
+        rows[i] = static_cast<uint32_t>((i * 8191 + (i % k::PLE_N_HEADS)) % table.rows());
+    rows[k::PLE_N_HEADS] = rows[0];   // exercise shared rows across tickets
+    rows.back() = static_cast<uint32_t>(table.rows() - 1);
+    std::vector<float> combined(width * k::NG_N_EMBD);
+    std::vector<float> output(combined.size());
+    for (size_t n : {size_t(1), width}) {
+        const auto position = last_position - static_cast<int64_t>(n) + 1;
+        const auto bytes = n * k::NG_N_EMBD * sizeof(float);
+        CHECK(table.gather_batch(rows.data(), n, combined.data(), err), "combined gather: %s", err.c_str());
+        CHECK(table.gather_decode_split(rows.data(), n, position, output.data(), err), "split gather: %s", err.c_str());
+        CHECK(std::memcmp(combined.data(), output.data(), bytes) == 0, "split rows differ for width %zu", n);
+        CHECK(table.prefetch_decode_anchor(rows.data(), position, err), "early issue: %s", err.c_str());
+        CHECK(!table.prefetch_decode_anchor(rows.data(), position, err), "concurrent anchor was accepted");
+        CHECK(!table.gather_batch(rows.data(), n, output.data(), err), "combined gather accepted a live anchor");
+        CHECK(table.gather_decode_split(rows.data(), n, position, output.data(), err), "early gather: %s", err.c_str());
+        CHECK(std::memcmp(combined.data(), output.data(), bytes) == 0, "early rows differ for width %zu", n);
+    }
+
+    CHECK(table.prefetch_decode_anchor(rows.data(), last_position - 1, err), "stale-position setup: %s", err.c_str());
+    CHECK(!table.gather_decode_split(rows.data(), 1, last_position, output.data(), err), "stale position was accepted");
+    CHECK(table.prefetch_decode_anchor(rows.data(), last_position, err), "stale-rows setup: %s", err.c_str());
+    auto changed_rows = rows;
+    changed_rows[0] = static_cast<uint32_t>((changed_rows[0] + 1) % table.rows());
+    CHECK(!table.gather_decode_split(changed_rows.data(), 1, last_position, output.data(), err), "stale rows were accepted");
+    CHECK(table.prefetch_decode_anchor(rows.data(), last_position, err), "discard setup: %s", err.c_str());
+    CHECK(table.retire_decode_anchor(err), "anchor retirement: %s", err.c_str());
+    CHECK(table.retire_decode_anchor(err), "empty retirement: %s", err.c_str());
+    CHECK(table.gather_batch(rows.data(), width, output.data(), err), "combined gather after discard: %s", err.c_str());
+    CHECK(std::memcmp(combined.data(), output.data(), combined.size() * sizeof(float)) == 0, "rows differ after discard");
+    std::printf("PLE decode split/early fixture: %s\n", g_fail ? "FAILED" : "OK");
+    return g_fail ? 1 : 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -271,6 +320,7 @@ int main(int argc, char** argv) {
     bool direct_first = false;
     bool direct_only = false;
     bool sync_submit = false;
+    bool split = false;
     bool self = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -283,6 +333,7 @@ int main(int argc, char** argv) {
         else if (a == "--direct-first") direct_first = true;
         else if (a == "--direct-only") direct_only = true;
         else if (a == "--sync") sync_submit = true;
+        else if (a == "--decode-split") split = true;
         else { std::fprintf(stderr, "usage: ple_reader_test --selftest [--dir D] | --gguf SHARD2 [--rows N] [--tokens F]\n"); return 2; }
     }
     if (self) {
@@ -292,7 +343,8 @@ int main(int argc, char** argv) {
         const int r110 = selftest(dir, 110);
         return r90 != 0 ? r90 : r110;
     }
-    if (!gguf.empty()) return real(gguf, rows, tokens, inflight, direct_first, direct_only, sync_submit);
+    if (!gguf.empty()) return split ? decode_split(gguf)
+                                    : real(gguf, rows, tokens, inflight, direct_first, direct_only, sync_submit);
     std::fprintf(stderr, "nothing to do\n");
     return 2;
 }

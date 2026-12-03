@@ -3706,7 +3706,27 @@ int main(int argc, char** argv) {
         mem_mark("the layer graphs before auto cache sizing");
     }
 #endif
+    bool split_decode_ple = false;
+    bool early_decode_ple = false;
 #ifdef STRATA_ENABLE_SYCL
+#if defined(__linux__)
+    if (const char* mode = std::getenv("STRATA_SYCL_DFLASH2_PLE_READ"); mode && *mode) {
+        early_decode_ple = std::strcmp(mode, "early") == 0;
+        split_decode_ple = early_decode_ple || std::strcmp(mode, "split") == 0;
+        if (!split_decode_ple && std::strcmp(mode, "combined") != 0) {
+            std::fprintf(stderr, "strata generate: STRATA_SYCL_DFLASH2_PLE_READ requires combined, split, or early\n");
+            return 1;
+        }
+        if (split_decode_ple && (!use_df2 || !native_pack || multi_gpu || !o.layer_split.empty() ||
+             o.gpu_stages || o.peer_device >= 0 || o.ple_sync_submit || !ss.ple.ready() ||
+             std::any_of(o.expert_cache_remote.begin(), o.expert_cache_remote.end(), [](auto slots) { return slots > 0; }) ||
+             ple_table.mode() != strata::kernels::PleIo::Direct)) {
+            std::fprintf(stderr, "strata generate: split PLE requires native single-card DFlash2 and threaded direct PLE\n");
+            return 1;
+        }
+        std::fprintf(stderr, "strata DFlash2 decode PLE read: %s\n", mode);
+    }
+#endif
     std::unique_ptr<strata::core::Dflash2Drafter> df2;
     strata::prefill::Dflash2PrefillTaps df2_taps;
     const char* df2_allocations_env = std::getenv("STRATA_SYCL_DFLASH2_ALLOCATION_FOOTPRINT");
@@ -3778,7 +3798,15 @@ int main(int argc, char** argv) {
     };
     auto df2_after_window = [&](strata::core::Verifier& verifier, const int32_t* window,
                                 int kept, int64_t pos0, int32_t anchor, bool propose,
-                                std::span<int32_t> drafts, std::span<float> probabilities, std::string& why) {
+                                bool allow_early_read, std::span<int32_t> drafts,
+                                std::span<float> probabilities, std::string& why) {
+        if (early_decode_ple && propose && allow_early_read) {
+            // commit() has already published the previous two tokens. Read
+            // host bytes now and leave device staging to the next verifier.
+            uint32_t rows[strata::kernels::PLE_N_HEADS];
+            strata::kernels::ngram_rows(&anchor, ss.ple_prev, 1, ss.ple.consts, rows);
+            if (!ple_table.prefetch_decode_anchor(rows, pos0 + kept, why)) return false;
+        }
         df2->note_rows(window, kept, pos0);
         return propose ? df2->draft(verifier.tap_dev(), kept, pos0, anchor, drafts, probabilities, why)
                        : df2->context(verifier.tap_dev(), kept, pos0, why);
@@ -7262,7 +7290,8 @@ int main(int argc, char** argv) {
 #ifdef STRATA_ENABLE_SYCL
                 if (decode_cpu_top5 && !first_window) window_pool = &drive_pool_dflash2_decode_cpu_top5;
 #endif
-                if (!ver.run(T, window.data(), p, window_pool, win_pool_user, outv.data(), err) || drive.d.failed) {
+                if (!ver.run(T, window.data(), p, window_pool, win_pool_user, outv.data(), err,
+                             strata::core::VerifyInput::decode, split_decode_ple && !first_window) || drive.d.failed) {
                     std::printf("ERR %s\n", drive.d.failed && drive.d.fail ? drive.d.fail : err.c_str());
                     return 1;
                 }
@@ -7317,7 +7346,7 @@ int main(int argc, char** argv) {
                 if (use_df2)
                     drafted = df2_after_window(ver, window.data(), a + 1, p, outv[size_t(a)],
                         !eos && produced_n < max_new && p + a + 1 < o.max_context,
-                        drafts, dprob, err);
+                        !early_decode_ple || !stop_req.load(), drafts, dprob, err);
                 else
 #endif
                     drafted = eos || produced_n >= max_new ||
@@ -7352,6 +7381,10 @@ int main(int argc, char** argv) {
                 if (stop_req.load()) { finish = "cancel"; break; }
                 x = outv[(size_t) a];
                 p += a + 1;
+            }
+            if (early_decode_ple && !ple_table.retire_decode_anchor(err)) {
+                std::printf("ERR %s\n", err.c_str());
+                return 1;
             }
             const double decode_ms = std::chrono::duration<double, std::milli>(Clock::now() - d0).count();
             // the last commit (set_commit_async): the session is complete before anything reads or copies it
@@ -8533,7 +8566,8 @@ int main(int argc, char** argv) {
                 std::fprintf(stderr, "strata generate: %s\n", err.c_str());
                 return 1;
             }
-            if (!ver.run(T, window.data(), p, &drive_pool_multi, &drive, outv.data(), err)) {
+            if (!ver.run(T, window.data(), p, &drive_pool_multi, &drive, outv.data(), err,
+                         strata::core::VerifyInput::decode, split_decode_ple && !first_window)) {
                 std::fprintf(stderr, "strata generate: %s\n", err.c_str());
                 return 1;
             }
@@ -8622,7 +8656,7 @@ int main(int argc, char** argv) {
             if (use_df2)
                 drafted = df2_after_window(ver, window.data(), a + 1, p, outv[size_t(a)],
                     (int64_t) produced.size() < o.max_new && p + a + 1 < o.max_context,
-                    drafts, dprob, err);
+                    true, drafts, dprob, err);
             else
 #endif
                 drafted = !use_mtp || (int64_t) produced.size() >= o.max_new ||
@@ -8641,6 +8675,10 @@ int main(int argc, char** argv) {
             if (rounds % 64 == 0)
                 std::fprintf(stderr, "strata generate: position %lld, %lld tokens, %lld rounds\n", (long long) p,
                              (long long) produced.size(), (long long) rounds);
+        }
+        if (early_decode_ple && !ple_table.retire_decode_anchor(err)) {
+            std::fprintf(stderr, "strata generate: %s\n", err.c_str());
+            return 1;
         }
         // the last commit (set_commit_async) before anything reads the session again
         if (!ver.wait_commit(err)) {

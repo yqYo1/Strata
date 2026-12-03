@@ -1986,7 +1986,7 @@ bool Verifier::capture_commit(std::string& err) {
 }
 
 bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool, void* user, int32_t* out,
-                   std::string& err, VerifyInput input) {
+                   std::string& err, VerifyInput input, bool split_decode_ple) {
     using namespace strata::kernels;
     const OnDevice on_device(device_);
     if(dense_retired_ || head_detached_){err="verify: run while head detached";return false;}
@@ -1999,6 +1999,10 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     if (released_.load()) { err = "verify: an earlier window failed or was released; restart the engine"; return false; }
     const ModelGeometry& g = *g_;
     SessionState& ss = *ss_;
+    if (split_decode_ple && (input != VerifyInput::decode || next_ || !ple_stage() || !ss.ple.ready())) {
+        err = "verify: split PLE requires a single decode stage with PLE";
+        return false;
+    }
     if (pos0 + T > ss.qsa_states[ss.qsa_primary()].max_cells) { err = "verify: the window runs past the context"; return false; }
     // Publish the participating chain before capture. Later stages are preparing,
     // not rescue targets until their own flags have been staged and work can spin.
@@ -2054,7 +2058,10 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
             prev[0] = prev[1];
             prev[1] = tokens[t];
         }
-        if (!ss.ple.table->gather_batch(rows, (size_t) T, h_ple_, err)) return false;
+        const bool gathered = split_decode_ple
+            ? ss.ple.table->gather_decode_split(rows, (size_t) T, pos0, h_ple_, err)
+            : ss.ple.table->gather_batch(rows, (size_t) T, h_ple_, err);
+        if (!gathered) return false;
     }
     *(volatile uint32_t*) h_seq_ = 0;
     host_flag_store(h_flag_, 0);
