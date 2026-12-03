@@ -267,6 +267,10 @@ both transitions. The five candidate source edits at `8efc65112`
 project and reverse exactly against the measured dual-image source.
 The [candidate build](../bench/dflash2_decode_empty_pcie_build.py) admits
 only the measured donor and the reversible five-file decode policy delta.
+An initial preparation attempt stopped before materializing source because
+the old reader required the retired coherent binaries. Use the existing
+historical foundation reader with the identical committed proof and live
+compiler inputs for both diagnostic builds.
 Run the host fixture and same-process transition before the model speed
 comparison. Keep the dual-image stock decode reference and the primary mode-16
 prefill fallback through this candidate's trial. Review all three generations

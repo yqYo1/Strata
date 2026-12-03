@@ -10,6 +10,7 @@ from typing import Callable
 
 sys.dont_write_bytecode = True
 import dflash2_prefill_dual_aot_speed as timing
+from sycl import dflash2_primary_foundation_proof as foundation
 
 
 parent = timing.build
@@ -108,7 +109,7 @@ def inputs(revision, variant=RANK):
         return row
 
     payload = donor_source(measured, receipt)
-    native, _ = builder.original.verify_original(expected=measured['foundation'])
+    native, _ = foundation.historical_foundation(expected=measured['foundation'])
     require(native['external_inputs'] == measured['external_inputs']
             and all(bank.sha(p) == h for p, h in measured['build_tools'].items())
             and all(bank.sha(Path(pin['root']) / p) == h
@@ -131,7 +132,8 @@ def inputs(revision, variant=RANK):
     require(bank.stage.hashed(projected) == variant.overlays, 'the audited source projection changed')
     controller_paths = (THIS, timing.THIS, parent.THIS, parent.previous.THIS, legacy.THIS,
                         repaired.THIS, observer.THIS, tap.THIS, tap.overlay.THIS,
-                        'bench/sycl/prefill_sweep_check.py', *variant.extra_controllers)
+                        'bench/sycl/prefill_sweep_check.py', 'bench/sycl/dflash2_primary_foundation_proof.py',
+                        *variant.extra_controllers)
     controllers = {p: validation.git('show', f'{revision}:{p}') for p in controller_paths}
     require(all((bank.P / p).read_bytes() == raw for p, raw in controllers.items()),
             'commit the exact build controllers first')
