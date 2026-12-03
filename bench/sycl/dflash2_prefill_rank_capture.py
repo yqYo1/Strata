@@ -57,6 +57,9 @@ PLAN = dict(primary.PLAN, order=list(ORDER), opening_outputs=rank.OPENING, tail_
     cpu_leaves='Observe one code and one prose capture on this build. Check worker bins against traced work. '
                'Use measured costs as a fixed-route replay only when output, routing, and expert work match '
                'the unobserved capture and their decode clocks stay within the observer envelope.',
+    hindsight_bound='Use only the post-switch verifier trace to bound one same-layer update. '
+                    'Relax the 96-swap and copy-byte caps independently and take the tighter upper bound '
+                    'on work savings. Keep this reference out of the prompt-derived selectors and adoption gate.',
     retention='Keep compact estimates, the native work and the rank/trace hashes. Review raw counts, routes '
               'and the extra observer build for retirement after replay closes.')
 

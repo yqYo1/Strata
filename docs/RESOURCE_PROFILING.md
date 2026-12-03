@@ -2806,6 +2806,18 @@ placement windows. Keep the summed CPU time and its six-core budget at
 replacement needs a bin absent from the observation, retain the work counts
 and mark that cost estimate incomplete.
 
+For each recorded request, bound the work a single placement change could
+save even with advance knowledge of its post-switch routes. Keep the same
+per-layer slot counts and protected experts. Pair each layer's coldest
+eligible residents with its busiest misses. The best 96 gains without a
+byte limit and the fractional best gains within the byte limit each bound
+the achievable saving. Use the smaller bound separately for CPU jobs,
+logical weight bytes and the rounded CPU-time model when its bins qualify.
+If even this bound leaves more than 85.71 CPU ms per output, the placement
+change at this budget cannot meet the six-core work budget for 70 tok/s in
+that model. Use the gap between the bound and the prompt-derived choices
+to decide how much effort belongs in ranking versus kernel service time.
+
 At the same 42.27 GB/s reference, the stock route would need to avoid
 16.6% of its logical packed-weight reads for code and 25.7% for prose,
 even if the entire budget served weights. A fresh H2D upload also reads

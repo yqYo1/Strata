@@ -2,6 +2,7 @@
 
 from bisect import bisect_left, bisect_right
 from collections import Counter
+from fractions import Fraction
 import json
 from pathlib import Path
 import re
@@ -137,7 +138,57 @@ def leaf_saving(counts, stock, masks, formats, costs):
     missing = sorted(change.keys() - costs.keys())
     if missing:
         return dict(uncalibrated_bins=[list(key) for key in missing])
-    return dict(modeled_saved_cpu_ns=sum(round(delta * costs[key]) for key, delta in change.items()))
+    return dict(modeled_saved_cpu_ns=sum(delta * costs[key] for key, delta in change.items()))
+
+
+def relaxed_swap_bound(proposals, swap_limit, byte_limit):
+    """Bound savings by relaxing the copy and swap budgets independently."""
+    by_count = sum(sorted((gain for gain, _ in proposals), reverse=True)[:swap_limit])
+    room = byte_limit
+    by_bytes = Fraction(0)
+    for gain, size in sorted(proposals, key=lambda item: Fraction(item[0], item[1]), reverse=True):
+        taken = min(room, size)
+        by_bytes += Fraction(taken * gain, size)
+        room -= taken
+        if not room:
+            break
+    return min(by_count, int(by_bytes))
+
+
+def hindsight_bounds(suffix, stock, formats, profile, costs):
+    """Bound a single same-layer update using the future verifier trace."""
+    _, slots, sizes, _ = quota.stock_geometry(profile, stock, formats)
+    protected = quota.masks(slots[:quota.PROTECTED])
+    metrics = ('cpu_jobs', 'modeled_cpu_ns') if costs is not None else ('cpu_jobs',)
+    proposals = {metric: [] for metric in metrics}
+    missing = set()
+    for hist, mask, locked, fmt, size in zip(suffix, stock, protected, formats, sizes, strict=True):
+        jobs, cpu_ns = Counter(), Counter()
+        for (expert, width), count in hist.items():
+            if locked >> expert & 1:
+                continue
+            jobs[expert] += count
+            if costs is not None:
+                key = (*fmt[:2], width)
+                if key not in costs:
+                    missing.add(key)
+                else:
+                    cpu_ns[expert] += count * costs[key]
+        outgoing = [expert for expert in range(replay.EXPERTS) if (mask & ~locked) >> expert & 1]
+        incoming = [expert for expert in range(replay.EXPERTS) if not mask >> expert & 1]
+        for metric in metrics:
+            scores = cpu_ns if metric == 'modeled_cpu_ns' else jobs
+            keep = sorted(scores[expert] for expert in outgoing)
+            bring = sorted((scores[expert] for expert in incoming), reverse=True)
+            # For any k swaps in this layer, the first k marginals give the best possible gain.
+            proposals[metric].extend((new - old, size) for old, new in zip(keep, bring)
+                                     if new > old)
+    proposals['logical_job_blob_bytes'] = [(gain * size, size) for gain, size in proposals['cpu_jobs']]
+    result = {key: relaxed_swap_bound(values, adaptive.SWAPS, adaptive.COPY_LIMIT)
+              for key, values in proposals.items() if key != 'modeled_cpu_ns' or not missing}
+    if missing:
+        result['uncalibrated_bins'] = [list(key) for key in sorted(missing)]
+    return result
 
 
 def delayed_switch(receipt, stock, masks, formats, prefixes, stock_work, first_output, calibration, costs):
@@ -207,18 +258,28 @@ def score_request(frame, sample, validated_route, profile, formats, read_trace, 
         bins = {(g['gu'], g['down'], g['nt']): g for g in leaf['formats']}
         require({key: g['jobs'] for key, g in bins.items()} == format_jobs(scopes['whole'], stock, formats),
                 'replayed stock work differs from the measured CPU kernel format and width bins')
-        costs = {key: sum(g['cpu_ns'].values()) / g['jobs'] for key, g in bins.items()}
+        costs = {key: round(sum(g['cpu_ns'].values()) / g['jobs']) for key, g in bins.items()}
     prefixes = [(length, combined_counts(segments[1:i + 2])) for i, length in enumerate(OUTPUT_PREFIXES)
                 if length <= sample['generated_tokens']]
     stock_work = [replay.score(counts, stock, formats) for _, counts in prefixes]
     suffix = combined_counts(segments[1:])
+    original_suffix = replay.score(suffix, stock, formats)
+    bound = hindsight_bounds(suffix, stock, formats, profile, costs)
     for name, (masks, receipt) in ranked.items():
         results[name] = dict(**receipt, **{key: replay.score(value, masks, formats) for key, value in scopes.items()})
         delayed = delayed_switch(receipt, stock, masks, formats, prefixes, stock_work,
                                  positions[activation], calibration, costs)
+        candidate_suffix = replay.score(suffix, masks, formats)
+        delayed['whole_request_saved'] = {key: original_suffix[key] - candidate_suffix[key] for key in SCORES}
+        if name != 'fixed_blend':
+            require(all(delayed['whole_request_saved'][key] <= bound[key] for key in SCORES),
+                    'a budget-matched layout exceeds a relaxed hindsight bound')
         if costs is not None:
             modeled = leaf_saving(suffix, stock, masks, formats, costs)
             if 'modeled_saved_cpu_ns' in modeled:
+                if name != 'fixed_blend' and 'modeled_cpu_ns' in bound:
+                    require(modeled['modeled_saved_cpu_ns'] <= bound['modeled_cpu_ns'],
+                            'modeled CPU saving exceeds the relaxed hindsight bound')
                 candidate_ms = (leaf['cpu_ns'] - modeled['modeled_saved_cpu_ns']) / (1e6 * sample['generated_tokens'])
                 require(candidate_ms > 0, 'modeled remaining CPU work must be positive')
                 modeled['cpu_ms_per_output'] = candidate_ms
@@ -232,9 +293,13 @@ def score_request(frame, sample, validated_route, profile, formats, read_trace, 
                 windows=len(windows),
                 trace_bytes=len(data), trace_sha256=replay.sha(data),
                 decode_route_sha256=replay.sha(data[-suffix_bytes:]),
-                window_sequence_sha256=replay.sha(b''.join(sequence.pack(*w) for w in windows)), cases=results)
+                window_sequence_sha256=replay.sha(b''.join(sequence.pack(*w) for w in windows)),
+                capped_hindsight_upper_savings=bound, cases=results)
     if leaf is not None:
         result['cpu_leaves'] = dict(leaf, cpu_ms_per_output=leaf['cpu_ns'] / (1e6 * sample['generated_tokens']))
+        if 'modeled_cpu_ns' in bound:
+            best_cpu_ms = max(0., (leaf['cpu_ns'] - bound['modeled_cpu_ns']) / (1e6 * sample['generated_tokens']))
+            result['capped_hindsight_cpu_ms_per_output_lower_bound'] = best_cpu_ms
     return result
 
 
