@@ -939717,6 +939717,60 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "mass-zero": {
+        "arm": "mass-zero",
+        "complete": true,
+        "host_probe_accepted": true,
+        "request": {
+          "first_token_sha256": "4c9f01ba9b7eeea9900cd9cbab1fcf8abba5eca628cf63960aec216e83a4b107",
+          "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+          "generated": 32,
+          "accepted": 23,
+          "offered": 23
+        },
+        "native_exit_code": 0,
+        "native_identity": {
+          "pid": 978059,
+          "start_ticks": 464589946,
+          "sid": 978059
+        },
+        "route": {
+          "expert_work": {
+            "submitted_blobs": 0,
+            "submitted_bytes": 0,
+            "completed_blobs": 0,
+            "completed_bytes": 0,
+            "host_view_groups": 0,
+            "gpu_miss_groups": 0,
+            "cpu_unique_misses": 9573,
+            "cpu_entries": 12590
+          },
+          "first_window_sha256": "f5799ea6df0e9179c9baf7f005d7db45ba59c2b0c0457a0cb154afe777ef20ab",
+          "omitted_entries": 0,
+          "resident_entries": 3250,
+          "windows": 10,
+          "verifier_rows": 33,
+          "route_sha256": "4e913a644b7b02b25f50b89664f69d7e6ee0acb08606c940df4ef7a22a952c37"
+        },
+        "providers": {
+          "initialized_ELFs": 37,
+          "sha256": "6a7434323eb08cd14d77b43fc469d69e56f19655b51b9e450d41e0d4adc42424",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "active": false,
