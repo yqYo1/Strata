@@ -17655,8 +17655,20 @@ Then compare the 82-input, 32-output request with the actual target head.
 Require the same token IDs and draft counts and a first completed draft
 reporting eight or four final rows for the corresponding selection.
 The engine emits this receipt only for an explicit selector and after
-the first draft for each owner completes and validates. The
-[long-input comparison](../bench/dflash2_decode_drafter_trim_speed.py)
+the first draft for each owner completes and validates.
+
+The same-build admission closes at `5f01ace03`. The ring fixture checks all
+draft counts 1–7, identical draft IDs and probability bits, output guards,
+the final drafter slot and failed-owner containment. Both real target-head
+processes produce the same 32 tokens from the 82-input request and accept
+all 23 offered drafts. The first completed draft reports eight final rows
+on the reference and four on the trimmed route. All four owners close
+normally without a new Xe fault. Advance the isolated 96K comparison.
+Keep the sealed admission receipt. The four raw case directories contain
+254 entries and 41,597,891 regular bytes, with SHA-256 inventory
+`84aafe6b606a7d4978487e0b9e817e7555411753b86b111f5cee4f0a1fb77087`.
+
+The [long-input comparison](../bench/dflash2_decode_drafter_trim_speed.py)
 uses two opposite-order pairs on the existing 96K code and prose inputs.
 It binds that receipt to each timed request and verifies the stock QSA
 copy route. Require matched model work, output and reasoning hashes,
