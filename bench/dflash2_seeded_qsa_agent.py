@@ -21,10 +21,14 @@ THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_seeded_qsa_agent_v1'
 TWO_PASS_KEY = 'dflash2_prefill_two_pass_agent_v1'
 DUAL_JIT_KEY = 'dflash2_prefill_dual_jit_agent_v1'
+CACHE_KEY = 'dflash2_primary_agent_live_cache_v1'
+CACHE_PROOF = '33d3a1a97aebc1c62001b57d3128fba6ac781dcb'
 RESULT_REVISION = '622d4252c60a61bbf824698da1ba78337fcfea98'
 WORKLOAD = 'dflash2_seeded_qsa_agent_v1'
 ORDER, ARMS = pair.ORDER, pair.ARMS
 JIT_ORDER = ('dflash2',) * 3
+CACHE_OFF, CACHE_LIVE = 'cache-off', 'live-only'
+CACHE_ORDER = (CACHE_OFF, CACHE_LIVE, CACHE_LIVE, CACHE_OFF)
 PHASES = ('agent', 'prompt/32K')
 WORK_FIELDS = ('prompt_tokens', 'reused_tokens', 'read_tokens', 'generated_tokens',
                'drafts_accepted', 'drafts_offered')
@@ -56,6 +60,16 @@ DUAL_JIT_PLAN = dict(JIT_PLAN,
     scope='Three independent standard bench.sh --long --think sessions on the current dual-image build '
           'with JIT selected. Require its own physical context and recovery receipts. Keep live prefix '
           'reuse and disable periodic, root, turn and parked checkpoints.')
+CACHE_PLAN = dict(order=list(CACHE_ORDER), answer_room_proof=CACHE_PROOF,
+    scope='Two independent counterbalanced pairs on the retained primary image. Run the same standard thinking-on '
+          'agent suite. Change only --prompt-cache and disable periodic, root, turn and parked checkpoints in both arms.',
+    evidence='Keep each of six agent turns, the actual nominal 32K request, native token and expert counts, both '
+             'phase clocks, client TTFT and the actual prefill and drafter paths. Preserve divergent histories.',
+    decision='Require matched wire bodies and prompt extents on all five follow-ups in both pairs. Cache off must '
+             'read every prompt token and live-only must reuse a prefix on each follow-up. Require lower summed '
+             'follow-up prefill and TTFT in both pairs. Keep decode work matching separate from that decision.',
+    limits='Agent throughput is specific to this workload. The nominal 32K request only counts as long when at '
+           'least 32768 tokens are read. Repeat the sustained reconciliation task before changing the launch preset.')
 
 
 def baseline(arm):
@@ -219,14 +233,16 @@ def decision(rows):
                                      for p in pairs), adopted=False)
 
 
-def configure_agent(ctx):
+def configure_agent(ctx, *, cache_control_arm=None):
     base_configuration = ctx.configuration
 
     def configuration(row, case):
-        cfg = live_cache.set_live_cache(base_configuration(row, case))
+        enabled = case['arm'] != cache_control_arm
+        cfg = live_cache.set_live_cache(base_configuration(row, case), enabled=enabled)
         effective = model.server.engine_args(cfg, exe=cfg['exe'], announce=False)
-        for flag, value in (('--prompt-cache', '1'), ('--prompt-cache-every', '0'), ('--prompt-cache-root', '0'),
-                            ('--turn-token', '-1'), ('--conversation-cache-mib', '0')):
+        settings = {'--prompt-cache': str(int(enabled)), '--prompt-cache-every': '0', '--prompt-cache-root': '0',
+                    '--turn-token': '-1', '--conversation-cache-mib': '0'}
+        for flag, value in settings.items():
             require(effective.count(flag) == 1 and effective[effective.index(flag) + 1] == value,
                     'unexpected effective cache setting: ' + flag)
         return dict(cfg, args=effective)
@@ -296,6 +312,70 @@ def jit_experiment(mode):
     return configure_agent(ctx)
 
 
+def cache_pair(control, live):
+    turns = []
+    select = lambda process: [sample for sample in process['evidence']['samples'] if sample['phase'] == 'agent']
+    for off, on in zip(select(control), select(live), strict=True):
+        key = route_key(off)
+        require(key == route_key(on) and off['reused_tokens'] == 0, 'unexpected cache-off work or turn order')
+        old, new = control['routes'][key], live['routes'][key]
+        matched_body = all(off[k] == on[k] for k in ('request_sha256', 'prompt_tokens'))
+        matched_decode = (matched_body and old['expert_work'] == new['expert_work'] and all(
+            off[k] == on[k] for k in (*WORK_FIELDS[3:], 'output_sha256', 'reasoning_sha256')))
+        turns.append(dict(turn=off['turn'], matched_body=matched_body, matched_decode=matched_decode,
+                          read_tokens=[off['read_tokens'], on['read_tokens']], reused=on['reused_tokens'],
+                          prompt_ms=[off['prompt_ms'], on['prompt_ms']], ttft_s=[off['ttft_s'], on['ttft_s']],
+                          tg_ratio=(on['generated_tokens'] / on['decode_ms']) / (off['generated_tokens'] / off['decode_ms'])))
+    require([turn['turn'] for turn in turns] == list(range(6)), 'require the standard six agent turns')
+    followups = turns[1:]
+    prompt_ratio = sum(turn['prompt_ms'][1] for turn in followups) / sum(turn['prompt_ms'][0] for turn in followups)
+    ttft_ratio = sum(turn['ttft_s'][1] for turn in followups) / sum(turn['ttft_s'][0] for turn in followups)
+    return dict(turns=turns, followup_prompt_ratio=prompt_ratio, followup_ttft_ratio=ttft_ratio,
+                followup_matched_decode=all(turn['matched_decode'] for turn in followups),
+                eligible=all(turn['matched_body'] and turn['reused'] > 0 for turn in followups)
+                    and prompt_ratio < 1 and ttft_ratio < 1)
+
+
+def cache_decision(processes):
+    starts = [p['native_identity']['start_ticks'] for p in processes]
+    require(tuple(p['arm'] for p in processes) == CACHE_ORDER
+            and all(x < y for x, y in zip(starts, starts[1:]))
+            and all(p['passed'] and p['complete'] and p['ownership_closed']
+                    and p['native_exit_code'] == 0 and not p['fresh_faults'] for p in processes),
+            'require both independent pairs in the committed order')
+    pairs = [cache_pair(processes[0], processes[1]), cache_pair(processes[3], processes[2])]
+    return dict(pairs=pairs, agent_reuse_gain=all(p['eligible'] for p in pairs), adopted=False)
+
+
+def cache_experiment():
+    import dflash2_primary_continuation as primary
+    import dflash2_seeded_qsa_agent_audit as audit
+
+    ctx = primary.experiment()
+    before = ctx.baseline
+
+    def qualified_baseline():
+        row = before()
+        observed = basis.validation.committed(bank.RESULT, (live_cache.KEY,))
+        require(observed == bank.previous.historic(CACHE_PROOF, live_cache.KEY)
+                and primary.retained.closed(observed, 'closed')
+                and observed['decision']['eligible_for_repeated_comparison']
+                and all(observed[k] == row[k] for k in ('binary', 'native_source_commit', 'native_build_sha256')),
+                'require the successful answer-room screen on this exact engine')
+        return dict(row, answer_room_proof_sha256=bank.signature(observed))
+
+    def cache_routes(log, samples, arm):
+        require(arm in CACHE_ORDER and (arm != CACHE_OFF or not any(s['reused_tokens'] for s in samples)),
+                'unexpected cache selection or cache-off prefix reuse')
+        return routes(log, samples, 'dflash2', route_details=audit.signature)
+
+    ctx.KEY, ctx.ORDER, ctx.protocol = CACHE_KEY, CACHE_ORDER, CACHE_PLAN
+    ctx.baseline, ctx.routes = qualified_baseline, cache_routes
+    ctx.evidence_reader.decide = cache_decision
+    ctx.pins = pair.prior.context.pin_reader(ctx.pins, (audit.THIS,))
+    return configure_agent(ctx, cache_control_arm=CACHE_OFF)
+
+
 def main(action, item=None):
     contexts = {arm: experiment(arm) for arm in ARMS}
     require(sys.executable == basis.reference.model.PYTHON, 'use the pinned comparison interpreter')
@@ -331,5 +411,8 @@ def main(action, item=None):
 if __name__ == '__main__':
     if sys.argv[1:2] in (['two-pass'], ['dual-jit']):
         pair.clock.main(jit_experiment(sys.argv.pop(1)))
+    elif sys.argv[1:2] == ['cache-pair']:
+        del sys.argv[1]
+        pair.clock.main(cache_experiment())
     else:
         main(*sys.argv[1:])

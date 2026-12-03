@@ -17727,6 +17727,13 @@ output counts and each configuration has one process. This qualifies the
 reuse mechanism for a counterbalanced comparison with agent-session coverage.
 Keep production cache selection and decode performance qualification pending.
 
+The [standard agent runner](../bench/dflash2_seeded_qsa_agent.py) has a
+`cache-pair` plan for the same retained engine. It uses two reversed process
+pairs with thinking enabled. Both arms disable checkpoints and parking.
+Match each follow-up's wire body before using its clock to decide the reuse
+gain. Preserve divergent histories and report decode work matching separately.
+The frontend and model runs are pending after the active fixed-five comparison.
+
 The committed result at `33d3a1a97` supplies the next comparison's clocks,
 route, correctness and source identities. Verified closure and retired
 `dflash2-answer-room-reuse-v1/{0,host}` (71 files, 12,560,704 bytes).

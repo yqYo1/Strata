@@ -27,7 +27,7 @@ PLAN = dict(model.PLAN,
               'oracle and ownership outcomes. Retire routine output after the comparison decision.')
 
 
-def set_live_cache(config):
+def set_live_cache(config, *, enabled=True):
     args = list(config['args'])
     user_args = list(config['user_args'])
     fixed = {'--prompt-cache': '0', '--turn-token': '-1', '--conversation-cache-mib': '0'}
@@ -35,8 +35,9 @@ def set_live_cache(config):
                       for flag, value in fixed.items()) and
                   user_args.count('--prompt-cache') == 1 and user_args[user_args.index('--prompt-cache') + 1] == '0',
                   'unexpected baseline cache settings')
-    args[args.index('--prompt-cache') + 1] = '1'
-    user_args[user_args.index('--prompt-cache') + 1] = '1'
+    value = '1' if enabled else '0'
+    args[args.index('--prompt-cache') + 1] = value
+    user_args[user_args.index('--prompt-cache') + 1] = value
     for flag in ('--prompt-cache-every', '--prompt-cache-root'):
         if flag not in args:
             args.extend((flag, '0'))
