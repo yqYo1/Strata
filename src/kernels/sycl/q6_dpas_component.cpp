@@ -1,4 +1,4 @@
-// Main-authored interleaved/canonical Q6_K x Q8_1 C4 component; repository LICENSE.
+// Main-authored interleaved and canonical Q6_K x Q8_1 components. Repository LICENSE.
 // DPAS operand-layout reference: this project's native_mmq_xmx.cpp and
 // ggml-org/llama.cpp 34ca79122b44d43eda7efb203b82ec91db94c55c esimd.hpp.
 // The latter's two K16 halves preserve Q6's per-16 signed scales. This uses a
@@ -187,11 +187,12 @@ struct Q6DpasColumns {
 template <bool Canonical, int Columns = 4>
 void launch(const void* weights, const void* q8, float* output,
             int k, int n, int columns, void* stream) {
-    static_assert(Columns == 4 || Columns == 5);
+    static_assert(Columns == 4 || Columns == 5 || (Canonical && Columns == 3));
     if (columns != Columns || !q6_dpas_matrix_shape(k, n) || !stream ||
-        (reinterpret_cast<uintptr_t>(weights) & 1))
-        throw std::invalid_argument(Columns == 4 ? "Q6 DPAS needs explicit queue and eligible C4 shape" :
-            "Q6 DPAS needs explicit queue and eligible C5 shape");
+        (reinterpret_cast<uintptr_t>(weights) & 1)) {
+        throw std::invalid_argument("Q6 DPAS needs explicit queue and eligible C" +
+                                    std::to_string(Columns) + " shape");
+    }
     auto& q = queue_for(stream);
     const size_t wb = Canonical ? size_t(n) * size_t(k / 256) * 210 : q6_dpas_packed_bytes(k, n);
     const size_t xb = size_t(k / 32) * 36 * Columns;
@@ -205,8 +206,8 @@ void launch(const void* weights, const void* q8, float* output,
     const size_t items = (size_t(n) + 15) / 16;
     const sycl::nd_range<1> range(((items + 3) / 4) * 4, 4);
     using C4Kernel = std::conditional_t<Canonical, Q6DpasC4Canonical, Q6DpasC4>;
-    using C5Kernel = std::conditional_t<Canonical, Q6DpasCanonicalColumns<5>, Q6DpasColumns<5>>;
-    using Kernel = std::conditional_t<Columns == 4, C4Kernel, C5Kernel>;
+    using ColumnKernel = std::conditional_t<Canonical, Q6DpasCanonicalColumns<Columns>, Q6DpasColumns<Columns>>;
+    using Kernel = std::conditional_t<Columns == 4, C4Kernel, ColumnKernel>;
     const auto event = q.parallel_for(range,
         Kernel{static_cast<const uint16_t*>(weights), static_cast<const uint8_t*>(q8), output, k, n});
     finish(stream, event);
@@ -220,6 +221,11 @@ void q6_dpas_c4(const uint16_t* packed, const void* q8, float* output,
 void q6_dpas_c4_canonical(const void* canonical, const void* q8, float* output,
                          int k, int n, int columns, void* stream) {
     launch<true>(canonical, q8, output, k, n, columns, stream);
+}
+
+void q6_dpas_c3_canonical(const void* canonical, const void* q8, float* output,
+                         int k, int n, int columns, void* stream) {
+    launch<true, 3>(canonical, q8, output, k, n, columns, stream);
 }
 
 void q6_dpas_c5_canonical(const void* canonical, const void* q8, float* output,

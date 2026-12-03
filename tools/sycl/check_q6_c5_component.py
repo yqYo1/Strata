@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Qualify and measure the standalone five-column Q6 fixture."""
+"""Qualify and measure standalone Q6 column fixtures."""
 
 import fcntl
 import json
@@ -23,10 +23,13 @@ ROOT = B / 'q6-canonical-c5-check-v2'
 KEY = 'q6_canonical_c5_component_check_v2'
 PACKED_ROOT = B / 'q6-packed-c5-check-v1'
 PACKED_KEY = 'q6_packed_c5_component_check_v1'
+DRAFT_ROOT = B / 'q6-draft-c3-check-v1'
+DRAFT_KEY = 'q6_draft_c3_component_check_v1'
 VALIDATION_REFERENCE = '58aabd0d294b527412e29d4b68c3e1e557c68deb'
 CANONICAL_REFERENCE = 'f282d174d'
 THIS = str(Path(__file__).resolve().relative_to(P))
 PACKED_HEAD = ((2560, 248320),)
+DRAFT_HEAD = ((2560, 106299),)
 TIME_STAGES = ('time0', 'time1', 'time2')
 STAGES = ('clean-small', *TIME_STAGES)
 PACKED_STAGES = ('trace-small', 'validate-full', *TIME_STAGES)
@@ -37,37 +40,37 @@ require, sha, write = build.require, build.sha, build.base.write
 fields, number = reference.fields, reference.number
 
 
-def numerical(text, shapes, packed=False):
+def numerical(text, shapes, packed=False, columns=5):
     lines = text.splitlines()
     admission = [fields(line, 'ADMISSION ') for line in lines if line.startswith('ADMISSION ')]
     checks = [fields(line, 'NUMERIC ') for line in lines if line.startswith('NUMERIC ')]
     require([(number(v, 'k'), number(v, 'n')) for v in admission] == list(shapes)
             and [(number(v, 'k'), number(v, 'n')) for v in checks] == [s for s in shapes for _ in range(2)],
-            'complete ordered five-column admissions and checks required')
+            'complete ordered admissions and checks required')
     for f, (k, n) in zip(admission, shapes, strict=True):
         weight_bytes = n * (k // 256) * 210
         packed_bytes = ((n + 15) // 16) * 16 * (k // 256) * 210 if packed else 0
         require(number(f, 'canonical_bytes') == weight_bytes
-                and number(f, 'device_payload_bytes') == weight_bytes + packed_bytes + (k // 32) * 36 * 5 + n * 40
+                and number(f, 'device_payload_bytes') == weight_bytes + packed_bytes + columns * ((k // 32) * 36 + n * 8)
                 and number(f, 'packed_bytes') == number(f, 'additional_candidate_weight_bytes') == packed_bytes
                 and number(f, 'max_alloc_bytes') >= max(weight_bytes, packed_bytes)
                 and number(f, 'graphs') == 2 and number(f, 'nodes_each') == 1
                 and f['reference'] == ('canonical_c5' if packed else 'generic')
-                and f['scope'] == ('prequantized-packed-C5' if packed else 'prequantized-canonical-C5'),
-                'five-column storage or dispatch disagrees with the fixture plan')
+                and f['scope'] == f"prequantized-{'packed' if packed else 'canonical'}-C{columns}",
+                'storage or dispatch disagrees with the fixture plan')
     result = []
     for f, (k, n) in zip(checks, (s for s in shapes for _ in range(2)), strict=True):
         error = float(f['max_abs_error'])
         oracle = number(f, 'oracle_rows')
-        require(f['passed'] == f['guards'] == '1' and number(f, 'columns') == 5
-                and number(f, 'outputs') == 5 * n and min(n, 512) <= oracle <= n
+        require(f['passed'] == f['guards'] == '1' and number(f, 'columns') == columns
+                and number(f, 'outputs') == columns * n and min(n, 512) <= oracle <= n
                 and (n > 1024 or oracle == n) and math.isfinite(error) and error >= 0,
-                'five-column numerical, oracle or guard outcome differs')
-        result.append(dict(k=k, n=n, checked_outputs=n * 5, oracle_rows=oracle, max_abs_error=error))
+                'numerical, oracle or guard outcome differs')
+        result.append(dict(k=k, n=n, checked_outputs=n * columns, oracle_rows=oracle, max_abs_error=error))
     return result
 
 
-def timing(text, index, shapes=reference.SHAPES, packed=False):
+def timing(text, index, shapes=reference.SHAPES, packed=False, columns=5):
     lines = text.splitlines()
     clock, = (fields(line, 'CLOCK ') for line in lines if line.startswith('CLOCK '))
     timer = number(clock, 'median_stamp_ns')
@@ -82,11 +85,11 @@ def timing(text, index, shapes=reference.SHAPES, packed=False):
                         'cache=one-repeated-matrix') == 1, 'complete timing footer required')
     groups = {f'{k}x{n}': {'0': [], '1': []} for k, n in shapes}
     for f, (k, n, arm, _) in zip(samples, expected, strict=True):
-        launches = reference.batch_size(n)
+        launches = 256 if columns == 3 else reference.batch_size(n)
         wall = number(f, 'wall_ns')
         cpu = number(f, 'cpu_ns')
         submit = number(f, 'submit_wall_ns')
-        require(number(f, 'columns') == 5 and number(f, 'process') == index
+        require(number(f, 'columns') == columns and number(f, 'process') == index
                 and number(f, 'launches') == number(f, 'graph_launches') == launches
                 and number(f, 'nodes_per_graph') == 1 and f['route'] == 'compat_graph'
                 and f['reference'] == ('canonical_c5' if packed else 'generic')
@@ -134,7 +137,7 @@ def device_plan(ctx):
             and not after_device['extra'] and not after_device['changed_environment_names']
             and observed['runtime_manifest'] == runtime and observed['driver'] == driver and observed['boot'] == boot,
             'the clean adapter and driver must have been observed with the same provider profile')
-    root = PACKED_ROOT if ctx.PACKED else ROOT
+    root = DRAFT_ROOT if ctx.DRAFT_C3 else PACKED_ROOT if ctx.PACKED else ROOT
     env = dict(fixture['recipe']['environment'], ZE_ENABLE_ALT_DRIVERS=ze_driver,
         STRATA_Q6_DPAS_GATE='1', TMPDIR=str(root / 'tmp'), XDG_CACHE_HOME=str(root / 'cache'))
     for name in ('UR_ENABLE_LAYERS', 'UR_LOG_TRACING', 'UR_LOG_VALIDATION'):
@@ -156,6 +159,10 @@ def device_plan(ctx):
         require(fixture['host']['outcomes'][-1]['result'] == 'HOST_PACKED_C5 passed=1 cases=7 GPU=0',
                 'same-build packed fixture guard checks required')
         plan.update(canonical_reference=CANONICAL_REFERENCE, validation_probe=proof)
+    elif ctx.DRAFT_C3:
+        require(fixture['host']['outcomes'][-1]['result'] == 'HOST_C3 passed=1 cases=6 GPU=0',
+                'same-build C3 fixture guard checks required')
+        plan['validation_probe'] = proof
     else:
         require(previous['binary'] == fixture['binary'], 'original canonical fixture required')
     return plan
@@ -168,7 +175,11 @@ def save(row, root, key):
     write(RESULT, data)
 
 
-def arguments(stage, packed):
+def arguments(stage, packed, draft_c3=False):
+    if draft_c3:
+        if stage in TIME_STAGES:
+            return ['--time-c3', stage[-1]]
+        return [{'trace-small': '--check-c3-small', 'validate-full': '--check-c3'}[stage]]
     if stage in TIME_STAGES:
         return ['--time-packed-c5' if packed else '--time-c5', stage[-1]]
     return [{'clean-small': '--check-c5-small', 'trace-small': '--check-packed-c5-small',
@@ -180,7 +191,7 @@ def prepare(ctx, root, key, stages):
     source = build.base.source.pin(P, (THIS,))
     row = dict(stage='ready', source_commit=source['revision'], controller_sha256=source['source_sha256'][THIS],
         python=dict(path=sys.executable, sha256=sha(sys.executable)), **device_plan(ctx), active=False, outcomes=[],
-        plan=dict(order=list(stages), modes=[' '.join(arguments(stage, ctx.PACKED)) for stage in stages],
+        plan=dict(order=list(stages), modes=[' '.join(arguments(stage, ctx.PACKED, ctx.DRAFT_C3)) for stage in stages],
             timing='Same five-column Q6 reference and DPAS fixture. Compare each head or dense shape independently. Require at least 10 ms and 300 timer stamps per batch. Record all eligible samples. Require a lower candidate median in each of three fresh processes before a model trial.',
             scope='Reuse the same fixture’s traced small and production-sized validation. Check four small shapes with the observed clean provider, then time separate clean processes including graph submission and completion. Preserve input and output guards.'),
         budgets=dict(wall=900, cpu=1800, rss_cap=8 << 30, text_cap=32 << 20, file_cap=32 << 20, total_cap=768 << 20))
@@ -188,6 +199,13 @@ def prepare(ctx, root, key, stages):
         row['plan'].update(
             timing='Compare only 2560x248320 canonical/packed DPAS at five columns. Require five eligible 256-launch graph batches per arm across each of three fresh processes and a lower candidate median in every process.',
             scope='Trace the small numerical check, validate the full head, then time unobserved graph completion. Keep canaries and the scalar oracle. This is a standalone layout comparison.')
+    elif ctx.DRAFT_C3:
+        row['plan'].update(
+            timing='Compare generic and canonical DPAS graphs at 2560x106299 with three input columns. '
+                   'Require five eligible 256-launch batches per arm in each of three processes. '
+                   'Each batch must cover at least 10 ms and 300 timer stamps. Require a lower candidate median in every process.',
+            scope='Trace the small odd-row cases and validate the unpadded draft head with its scalar oracle and guards. '
+                  'Time graph submission and completion with the clean provider. This does not measure model speed.')
     root.mkdir(mode=0o700)
     for name in ('tmp', 'cache'):
         (root / name).mkdir(mode=0o700)
@@ -203,7 +221,7 @@ def run(ctx, root, key, stages, stage):
             validation.git('show', row['source_commit'] + ':' + THIS)
             and row['python'] == dict(path=sys.executable, sha256=sha(sys.executable)), 'controller or interpreter changed')
     require(all(row[k] == v for k, v in device_plan(ctx).items()), 'fixture or runtime profile changed')
-    args = arguments(stage, ctx.PACKED)
+    args = arguments(stage, ctx.PACKED, ctx.DRAFT_C3)
     require(row['plan']['modes'][stages.index(stage)] == ' '.join(args),
             'fixture arguments differ from the committed plan')
     env = dict(row['environment'])
@@ -224,7 +242,7 @@ def run(ctx, root, key, stages, stage):
         if v.startswith('-- cursor: '))
     pins = json.loads(Path(row['runtime_manifest']['path']).read_text())
     result = dict(mode=stage, provider_admission=[], host_probe_accepted=False)
-    if ctx.PACKED:
+    if ctx.PACKED or ctx.DRAFT_C3:
         result['environment_sha256'] = build.base.signature(env)
 
     def persist():
@@ -271,22 +289,27 @@ def run(ctx, root, key, stages, stage):
             require(result['validation']['loader'] == env['STRATA_UR_PROBE_EXPECTED_LOADER']
                     and (not log.exists() or log.stat().st_size == 0), 'loader or parameter validation differs')
             if small:
-                require(all(name in body for name in ('Q6DpasCanonicalColumns', 'Q6DpasColumns', 'urEnqueueCommandBufferExp')),
-                        'both packed and canonical C5 graph routes must run')
+                markers = ('Q6DpasCanonicalColumns', 'urEnqueueCommandBufferExp')
+                if ctx.PACKED:
+                    markers += ('Q6DpasColumns',)
+                require(all(name in body for name in markers), 'the planned graph routes must run')
         else:
             require(not any(value in diagnostic for value in ('UR_RESULT_ERROR_', 'ZE_RESULT_ERROR_', 'strata UR validation:')),
                     'runtime error or validation observer in clean execution')
         text = out.read_text()
-        shapes = reference.SMALL if small else PACKED_HEAD if ctx.PACKED else reference.SHAPES
-        result['numerical'] = numerical(text, shapes, ctx.PACKED)
+        shapes = DRAFT_HEAD if ctx.DRAFT_C3 else PACKED_HEAD if ctx.PACKED else reference.SHAPES
+        if small:
+            shapes = reference.SMALL
+        columns = 3 if ctx.DRAFT_C3 else 5
+        result['numerical'] = numerical(text, shapes, ctx.PACKED, columns)
         if timed:
-            result['timing'] = timing(text, int(stage[-1]), shapes, ctx.PACKED)
+            result['timing'] = timing(text, int(stage[-1]), shapes, ctx.PACKED, columns)
         else:
             require(text.splitlines().count(f'CHECK passed=1 small={int(small)} cases={2 * len(shapes)} '
-                    'route=compat_graph columns=5') == 1
+                    f'route=compat_graph columns={columns}') == 1
                     and text.splitlines().count('C1_CONTROL passed=1 dpas_launched=0') ==
                         (0 if ctx.PACKED else len(shapes)),
-                    'complete five-column numerical checks or one-column controls missing')
+                    'complete numerical checks or one-column controls missing')
         result['host_probe_accepted'] = True
     except BaseException as error:
         result['error'] = repr(error)
@@ -301,6 +324,9 @@ def run(ctx, root, key, stages, stage):
             if ctx.PACKED:
                 row['decision']['next'] = ('Check width-five head retirement and cache borrowing as separate changes.'
                     if row['decision']['eligible_shapes'] else 'Keep the canonical C5 selection and close this speed trial.')
+            elif ctx.DRAFT_C3:
+                row['decision']['next'] = ('Qualify the draft-only dispatch at the measured shape and width.'
+                    if row['decision']['eligible_shapes'] else 'Keep the current draft-head dispatch and close this speed trial.')
             else:
                 row['decision']['next'] = 'Evaluate only independently faster C5 decode shapes in a matched model trial.'
         persist()
@@ -310,13 +336,17 @@ def run(ctx, root, key, stages, stage):
 
 if __name__ == '__main__':
     packed = sys.argv[2:] == ['--packed']
-    root, key, stages = (PACKED_ROOT, PACKED_KEY, PACKED_STAGES) if packed else (ROOT, KEY, STAGES)
-    require(len(sys.argv) in (2, 3) and sys.argv[2:] in ([], ['--packed'])
-            and sys.argv[1] in ('prepare', *stages), 'select a planned C5 fixture stage with optional --packed')
+    draft_c3 = sys.argv[2:] == ['--draft-c3']
+    if draft_c3:
+        root, key, stages = DRAFT_ROOT, DRAFT_KEY, PACKED_STAGES
+    else:
+        root, key, stages = (PACKED_ROOT, PACKED_KEY, PACKED_STAGES) if packed else (ROOT, KEY, STAGES)
+    require(len(sys.argv) in (2, 3) and sys.argv[2:] in ([], ['--packed'], ['--draft-c3'])
+            and sys.argv[1] in ('prepare', *stages), 'select a planned Q6 fixture stage and variant')
     with (B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         guards.no_model_owners([])
-        ctx = build.context(packed)
+        ctx = build.context(packed, draft_c3)
         if sys.argv[1] == 'prepare':
             prepare(ctx, root, key, stages)
         else:

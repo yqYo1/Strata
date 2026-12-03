@@ -1,4 +1,4 @@
-// Main-authored canonical-layout C4 and C5 comparisons. Repository LICENSE.
+// Main-authored canonical-layout Q6 comparisons. Repository LICENSE.
 // Reuse the numerical/oracle/graph harness from our f97893576704e6679c89ea6c4613d912665a0824.
 // Canonical controls share one allocation. The packed C5 comparison uses
 // separate buffers for the two layouts of the same Q6 weights.
@@ -34,6 +34,7 @@ constexpr std::array<Shape, 6> production_shapes{{
     {2560, 512, false}, {6144, 2560, true}, {2560, 6144, true},
     {2560, 10240, true}, {2560, 12288, true}, {2560, 248320, true}
 }};
+constexpr std::array<Shape, 1> draft_head_shapes{{{2560, 106299, false}}};
 bool use_columns(int input, int output, int columns) {
     return core::verify_q6_columns(true, core::VerifyInput::decode,
         k::native_mmvq_multi_exact(), 14, input, output, columns);
@@ -106,6 +107,28 @@ void host_c5() {
     need(refused, "C5 rejects unaligned weights before runtime access");
     ++cases;
     std::cout << "HOST_C5 passed=1 cases=" << cases << " GPU=0\n";
+}
+
+void host_c3() {
+    const auto shape = draft_head_shapes.front();
+    need(cp::q6_dpas_matrix_shape(shape.input, shape.output)
+             && !use_columns(shape.input, shape.output, 3),
+         "C3 compares with the generic draft head on its unpadded vocabulary");
+    alignas(2) uint8_t weights[4]{};
+    auto queue = reinterpret_cast<void*>(uintptr_t(1));
+    int cases = 1;
+    for (int width : {1, 2, 4, 5}) {
+        bool refused = false;
+        try { cp::q6_dpas_c3_canonical(weights, nullptr, nullptr, 256, 17, width, queue); }
+        catch (const std::invalid_argument&) { refused = true; }
+        need(refused, "C3 rejects wrong widths before runtime access");
+        ++cases;
+    }
+    bool refused = false;
+    try { cp::q6_dpas_c3_canonical(weights + 1, nullptr, nullptr, 256, 17, 3, queue); }
+    catch (const std::invalid_argument&) { refused = true; }
+    need(refused, "C3 rejects unaligned weights before runtime access");
+    std::cout << "HOST_C3 passed=1 cases=" << cases+1 << " GPU=0\n";
 }
 
 void host_packed_c5() {
@@ -219,6 +242,8 @@ struct Fixture {
             else k::native_mmvq(14,dw.data(),dx.data(),yr.data(),ni,no,width,stream);
         } else if (columns == 5) {
             cp::q6_dpas_c5_canonical(dw.data(),dx.data(),yc.data(),ni,no,width,stream);
+        } else if (columns == 3) {
+            cp::q6_dpas_c3_canonical(dw.data(), dx.data(), yc.data(), ni, no, width, stream);
         } else {
             cp::q6_dpas_c4_canonical(dw.data(),dx.data(),yc.data(),ni,no,width,stream);
         }
@@ -319,6 +344,7 @@ void checks(bool small,int columns,std::shared_ptr<sb::Runtime>& keep,bool packe
     std::vector<std::array<int,2>> shapes;
     if(small)shapes={{256,1},{256,17},{512,33},{6144,33}};
     else if(packed_c5)shapes={{2560,248320}};
+    else if(columns==3) for(const auto& shape:draft_head_shapes)shapes.push_back({shape.input,shape.output});
     else for(const auto& shape:production_shapes)shapes.push_back({shape.input,shape.output});
     for(auto shape:shapes) {Fixture f(r,shape[0],shape[1],columns,packed_c5);for(uint32_t seed:{7u,19u}){
         f.fill(seed);for(int arm=0;arm<2;++arm){f.launch(arm);f.wait();}f.verify(true);++cases;
@@ -333,9 +359,10 @@ void timing(int process,int columns,std::shared_ptr<sb::Runtime>& keep,bool pack
     int samples=0;
     std::span<const Shape> shapes(production_shapes);
     if(packed_c5)shapes=shapes.last(1);
+    if(columns==3)shapes=draft_head_shapes;
     for(const auto& shape:shapes) {
         Fixture f(r,shape.input,shape.output,columns,packed_c5);for(int arm=0;arm<2;++arm){f.launch(arm);f.wait();}f.verify();
-        const int batch=shape.output<=1024?4096:(shape.output==248320?256:1024);
+        const int batch=shape.output<=1024?4096:(shape.output>=106299?256:1024);
         for(int at=0;at<2;++at) {const int arm=process==1?1-at:at;
             for(int sample=-2;sample<5;++sample) {
                 const auto before=f.calls;const auto a=stamp();for(int i=0;i<batch;++i)f.launch(arm);const auto b=stamp();f.wait();const auto c=stamp();
@@ -358,10 +385,11 @@ void timing(int process,int columns,std::shared_ptr<sb::Runtime>& keep,bool pack
 int main(int argc,char** argv) {
     std::cout << std::unitbuf;
     try {
-        need(argc==2||argc==3,"use --host, --check[-small], or --time 0..2, with optional -c5 or -packed-c5");
+        need(argc==2||argc==3,"use --host, --check[-small], or --time 0..2 with optional -c3, -c5 or -packed-c5");
         const std::string mode=argv[1];
-        if (mode=="--host" || mode=="--host-c5" || mode=="--host-packed-c5") {
+        if (mode=="--host" || mode=="--host-c3" || mode=="--host-c5" || mode=="--host-packed-c5") {
             if (mode=="--host") host();
+            else if (mode=="--host-c3") host_c3();
             else if (mode=="--host-c5") host_c5();
             else host_packed_c5();
             std::cout.flush();
@@ -370,13 +398,15 @@ int main(int argc,char** argv) {
         gate("STRATA_Q6_DPAS_GATE");
         std::shared_ptr<sb::Runtime> keep;
         if (mode=="--check-small" || mode=="--check") checks(mode=="--check-small",4,keep);
+        else if (mode=="--check-c3-small" || mode=="--check-c3") checks(mode=="--check-c3-small",3,keep);
         else if (mode=="--check-c5-small" || mode=="--check-c5") checks(mode=="--check-c5-small",5,keep);
         else if (mode=="--check-packed-c5-small" || mode=="--check-packed-c5")
             checks(mode=="--check-packed-c5-small",5,keep,true);
         else {
-            need((mode=="--time" || mode=="--time-c5" || mode=="--time-packed-c5") && argc==3 && std::strlen(argv[2])==1 &&
+            need((mode=="--time" || mode=="--time-c3" || mode=="--time-c5" || mode=="--time-packed-c5") && argc==3 && std::strlen(argv[2])==1 &&
                  argv[2][0]>='0' && argv[2][0]<='2',"time process 0..2");
-            timing(argv[2][0]-'0',mode=="--time"?4:5,keep,mode=="--time-packed-c5");
+            const int columns = mode=="--time" ? 4 : mode=="--time-c3" ? 3 : 5;
+            timing(argv[2][0]-'0',columns,keep,mode=="--time-packed-c5");
         }
         std::cout.flush();std::cerr.flush();std::_Exit(0); // qualified retained-loader exit;ordinary provider teardown remains unqualified
     } catch(const std::exception& e) {std::cerr << "Q6 DPAS component failed: " << e.what() << '\n' << std::flush;std::_Exit(2);}
