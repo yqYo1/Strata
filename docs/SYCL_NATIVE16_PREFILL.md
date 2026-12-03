@@ -8647,6 +8647,16 @@ stock rows. The experiment builds the verifier and both replay arms with a
 single CPU-only build. Whole-model speed and phase preservation still
 require independent model evidence.
 
+At the same 12 task ranges per batch, the committed fixture at `363171cc1`
+has 227,815 adjacent pairs and 50 unpaired rows. Each pair can reuse 680
+bytes of Q8_0 input, eliminating 154,914,200 bytes of repeated source-level
+activation loads per pass. Packed Down weights for these rows stay at
+164,044,800 bytes. The old comparison's median Down share of whole-pass
+time was 23.9% on quiet cores and 28.3% with the 128 MiB contender. Only
+a subset of that Down interval is eligible for pairing. Compare both
+conditions to see whether the gain holds under shared-memory contention.
+Physical RAM traffic requires a separate measurement.
+
 The fixed-work comparison planned at `d8fd00bf4` exercises the production
 IQ3_S single-token gate/up entry with five workers and a reserved caller.
 Of the 81 IQ3_S single-token expert jobs, the current pool partition leaves
