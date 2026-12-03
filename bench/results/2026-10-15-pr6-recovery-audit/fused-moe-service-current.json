@@ -956372,7 +956372,7 @@
       }
     ],
     "wire_sha256": "a146499755ed4cd280b677e4b68c8d86dc4231007824c07ca247a37ffc6e9ee4",
-    "stage": "running",
+    "stage": "failed",
     "outcomes": {
       "component": {
         "arm": "component",
@@ -956408,6 +956408,24 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "graph-smoke": {
+        "arm": "graph-smoke",
+        "host_probe_accepted": false,
+        "native_exit_code": 1,
+        "error": "RuntimeError('incorrect exit or owned teardown')",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
       }
     },
     "complete": false,

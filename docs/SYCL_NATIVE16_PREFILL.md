@@ -17501,7 +17501,15 @@ inventory SHA-256 is
 The [short admission runner](../bench/dflash2_decode_qsa_query_pack_admission.py)
 checks the query payload and guards bitwise and rejects overlapping or
 out-of-bounds spans. A separate traced smoke poisons and checks the
-destination of each pitched and packed graph. The clean processes then
+destination of each pitched and packed graph. In the first admission cohort,
+the ordinary device fixture passed. The traced graph smoke exited with code 1
+before the first capture, with no fresh Xe fault and no surviving owner. The
+fixture passed the runtime's borrowed compute queue to the compatibility
+capture API, which requires a stream registered by `cudaStreamCreate`.
+Preserve the failed smoke. Use a fixture-owned stream in the same runtime
+context for both arms and retire it after the graphs and completion event.
+Commit the corrected fixture and its build/admission plan before running a
+fresh traced smoke. The clean processes then
 measure 12 separate graphs with the same query
 scratch and the compatibility pitched-copy or packed-kernel entry.
 Record the initial capture and first replay separately from five warmed
