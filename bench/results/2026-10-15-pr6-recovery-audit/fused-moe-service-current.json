@@ -939145,6 +939145,32 @@
         "bytes": 15927168
       }
     },
+    "decode_cpu_tail_mass_bounds": {
+      "passed": true,
+      "binary": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-tail-mass-native-v1/build/sycl_expert_dispatch_bounds_test",
+        "sha256": "fb915c8cc7d6bae19912682448a4e8f50ba78426d63179db0f9b881546c20cdc",
+        "bytes": 15927168
+      },
+      "plan": {
+        "source_commit": "42335a56fd051726f84f7566e2aee534801203ab",
+        "sources": {
+          "bench/dflash2_decode_cpu_tail_mass_host.py": "942754ae034f2f22955e040fb8d05cfa4cd5af7d65dea417f8d24b0a9db165dd",
+          "tools/sycl/measurement_owner.py": "bddd0c5e5020e882ca3404679420faec11e820dabce2ed4c72ef82b4c9c0874a"
+        },
+        "limits": {
+          "wall": 30,
+          "cpu": 30,
+          "rss_cap": 1073741824,
+          "text_cap": 262144,
+          "file_cap": 1048576,
+          "total_cap": 2097152
+        },
+        "environment_sha256": "c1adbdb6fce9d62a7811e1ead0a9d71fdd20804e44a16aec94e9bfbe59327444"
+      },
+      "exit_code": 0,
+      "stdout_sha256": "b74a4b74a2427f3a797e2864bafb67a3c5780e2978f3a0734d55fef819bab332"
+    },
     "controller_sources": {
       "files": 14,
       "sha256": "18636783e8d6ef1453936103e5c620cadd1f9233209a75858aa034e9f6410e9c"
