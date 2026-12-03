@@ -926477,5 +926477,128 @@
       },
       "passed": false
     }
+  },
+  "dflash2_decode_empty_pcie_transition_v2": {
+    "source_commit": "35987f4c3ca9dc1130d057fc82c480f8ecd660b3",
+    "source_inputs": {
+      "files": 855,
+      "sha256": "629a6b32f1d9a148d00bdbbac327ef81c5db0fdf40d95736010bb2b4e7d6d208"
+    },
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-omit-empty-pcie-native-v1/build/strata",
+      "sha256": "e806a238f7cc4cc99c672f726b6b1e3a4a8009f75f34a6236f70b7edc794f075",
+      "bytes": 26903368
+    },
+    "native_source_commit": "8efc65112289976ef7dfb7ca550484c9386079e7",
+    "native_build_sha256": "3a4f708b303711a4a85065f667c38bced0f198be7133d8a669febb151cce27b7",
+    "host_sha256": "f91df3b259efbfad4842947472805e32ca95a560f4ea3b2de561493be38f3c73",
+    "screen_sha256": "ad60b7410f8705eebd1b668290f174aeeba8fbbc680e43931a8aea78f8d0ae33",
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "command": [
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-omit-empty-pcie-native-v1/build/strata",
+      "--serve",
+      "--pack",
+      "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+      "--native",
+      "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+      "--max-context",
+      "262144",
+      "--kv",
+      "int8",
+      "--kv-resident",
+      "20480",
+      "--expert-cache",
+      "1256",
+      "--expert-profile",
+      "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
+      "--expert-cache-per-layer",
+      "--pool-workers",
+      "5",
+      "--pcie-frac",
+      "0",
+      "--adapt-swaps",
+      "0",
+      "--conversation-cache-mib",
+      "0",
+      "--turn-token",
+      "-1",
+      "--suffix-draft",
+      "0",
+      "--greedy",
+      "--no-spec-split",
+      "--short-read",
+      "128",
+      "--prefill",
+      "8192",
+      "--vram-reserve-mib",
+      "1500",
+      "--no-coupled-draft",
+      "--no-token-graph",
+      "--prefill-strategy",
+      "throughput",
+      "--spec",
+      "4",
+      "--prompt-cache",
+      "0",
+      "--prompt-cache-every",
+      "0",
+      "--draft",
+      "dflash2",
+      "--draft-model",
+      "/home/yayoi/.local/share/strata-sycl/dflash2/qwen3.8-flash-next-dflash2.q4_0.pack",
+      "--draft-fallback",
+      "none",
+      "--mtp-draft-vocab",
+      "/home/yayoi/.local/share/strata-sycl/mtp/rt/draft_vocab.bin",
+      "--draft-conf",
+      "0.6"
+    ],
+    "environment_sha256": "230664cfece30bb8341911cb6556c3e698d6056b9037fe656f5b5e512d727eff",
+    "read_tokens": 82,
+    "plan": {
+      "shares": [
+        "0",
+        "0.25",
+        "0"
+      ],
+      "output_cap": 32,
+      "thinking": true,
+      "limits": {
+        "wall": 700,
+        "cpu": 1800,
+        "rss_cap": 111669149696,
+        "text_cap": 12582912,
+        "file_cap": 25165824,
+        "total_cap": 50331648
+      },
+      "native_trace": true,
+      "status": "Bounded serving correctness check in one native process, including the positive copy path.",
+      "gates": "Require fresh input for each request, one set of prompt captures, and new decode captures at both changes. Check completed ordinary Arena copies and decode omission by request. The two zero-share requests must return the same IDs and draft counts.",
+      "stopping": "One owned process. Preserve the first failed outcome and do not retry it in place.",
+      "retention": "Keep request and route summaries through the phase-specific speed decision. Review the owned output after committing the transition result."
+    },
+    "prompt_ids_csv": "248045,8678,198,24342,286,4879,369,716,310,830,11553,13,5044,1683,15060,1472,279,3274,11,9307,1328,30800,11,2814,47675,25605,11,321,60445,55404,11,27224,11,321,30246,303,279,1534,4087,13,248046,198,248045,846,198,7734,264,12654,7873,314,264,14733,10562,3269,440,913,31144,11,1179,10033,1141,55404,321,854,22373,13,5374,1472,279,2790,1518,4237,279,1970,13,248046,198,248045,74455,198,248068,198",
+    "request_sha256": [
+      "8d06d0b59cfdff8331c8949e8f6fb4befe92c4545276e92dd8a9c0cc82344ea6",
+      "c5c3621ce1a6c3f9767d105e5ac93bb6b1ec3825250666f9a2e6ba4392b147f0",
+      "8d06d0b59cfdff8331c8949e8f6fb4befe92c4545276e92dd8a9c0cc82344ea6"
+    ],
+    "previous_failure": {
+      "commit": "283a782e98cd245da290f5ef5b5bf6fa4526293f",
+      "sha256": "9d5b2da8915501c6efc99a683930496536e87079531c5b51aeea35e38db12a47"
+    },
+    "stage": "prepared",
+    "passed": false,
+    "complete": false,
+    "active": false,
+    "ownership_closed": true
   }
 }
