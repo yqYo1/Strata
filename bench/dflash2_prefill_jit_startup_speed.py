@@ -48,7 +48,7 @@ def baseline():
             and fixture['host_evidence_sha256'] == bank.signature(host_proof),
             'require the same-build QSA Arc fixture and checked host startup')
     original = bank.previous.historic(WORKLOAD, workload.KEY)
-    live = reference.wait.curve.baseline()
+    live = build.retained.baseline()
     require(build.retained.closed(original, 'closed') and original['request_hashes'].keys() == {str(READ)}
             and all(original[k] == live[k] == fixture[k] for k in ('boot', 'driver', 'native_validation_probe', 'runtime_manifest'))
             and all(original[k] == live[k] for k in ('configuration', 'dflash2_assets', 'template',
@@ -151,7 +151,7 @@ def experiment(index=None):
 
     def pins(revision):
         values = inherited_pins(revision)
-        readers = (build.THIS, checked.THIS, host.THIS, workload.THIS, startup.THIS, startup.speed.THIS,
+        readers = (build.THIS, build.retained.THIS, checked.THIS, host.THIS, workload.THIS, startup.THIS, startup.speed.THIS,
                    startup.speed.seeded.THIS, startup.speed.seeded.timing.THIS, reference.wait.curve.THIS)
         for name, raw in bank.stage.source.blobs(bank.P, revision, readers):
             require(raw == (bank.P / name).read_bytes(), 'changed startup timing input: ' + name)

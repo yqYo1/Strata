@@ -14937,6 +14937,10 @@ fixture on this build exits normally with 14 transitions, four refused
 extents and no fresh Xe fault. All three named kernels reuse the prepared
 modules. This admits the model comparison without claiming an engine-level
 startup or throughput gain.
+The first timing preparation stops before launch because the older curve
+reader requires a retired snapshot executable. The timing controller uses
+the validated retained primary's live model and runtime inputs, with the
+original 126,977-token workload and generation work still pinned in Git.
 
 The JIT fixture build and four traces have no remaining executable or raw
 capture consumer. Verified the measured projection from Git, including
