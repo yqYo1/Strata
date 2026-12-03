@@ -17062,8 +17062,12 @@ draft IDs and probability bits at every width 1–7, guard and final-slot
 checks, and the new row-count receipt under `STRATA_DF2_TIMING=1`.
 Use the fixture's deterministic nonzero Q8_0 head so candidate selection
 depends on the hidden state as well as the stock codebooks.
-Use actual target-head parity and a 96K code/prose matched comparison
-before any adoption. Collect clean time with no tracing and charge the
+Then compare the 82-input, 32-output request with the actual target head.
+Require the same token IDs and draft counts and a first completed draft
+reporting eight or four final rows for the corresponding selection.
+The engine emits this receipt only for an explicit selector and after
+the first draft for each owner completes and validates. Use a 96K code/prose
+matched comparison before adoption. Collect clean time with no tracing and charge the
 entire draft and target work. Keep stock CPU expert placement, the prefill
 path and draft confidence fixed. Separate a drafter gain from the larger
 verify cost and qualify full target context and RESTORE later.

@@ -32,10 +32,11 @@ double ms_since(Clock::time_point t) { return std::chrono::duration<double, std:
 constexpr int kMetaInts = 32;
 constexpr int kTableFloats = 16 * 128;   // 16 rows x [cos 64, sin 64]
 constexpr size_t kMetaBytes = (size_t) (kMetaInts + kTableFloats) * 4;
+constexpr char kTrimFinalBlockEnv[] = "STRATA_SYCL_DFLASH2_TRIM_FINAL_BLOCK";
 
 int dflash2_final_post_attention_rows(int draft_rows) {
     static const bool trim = [] {
-        const char* value = std::getenv("STRATA_SYCL_DFLASH2_TRIM_FINAL_BLOCK");
+        const char* value = std::getenv(kTrimFinalBlockEnv);
         if (!value || std::strcmp(value, "0") == 0) return false;
         if (std::strcmp(value, "1") == 0) return true;
         throw std::invalid_argument("STRATA_SYCL_DFLASH2_TRIM_FINAL_BLOCK requires 0 or 1");
@@ -792,6 +793,9 @@ bool Dflash2Drafter::draft(const float* taps, int n_new, int64_t pos0, int32_t a
     have_ctx_ = std::max<int64_t>(have_ctx_, s);
     ring_hi_ = std::max<int64_t>(ring_hi_, pos0 + n_new);
     ms_draft += ms_since(t0);
+    if (rounds == 0 && std::getenv(kTrimFinalBlockEnv))
+        std::fprintf(stderr, "strata dflash2: completed first draft final_rows=%d draft_rows=%d\n",
+                     dflash2_final_post_attention_rows(ndraft_), ndraft_);
     ++rounds;
     operation.complete = true;
     return true;
