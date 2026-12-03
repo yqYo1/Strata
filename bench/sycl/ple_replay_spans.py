@@ -43,6 +43,7 @@ READ_SERVICE_RESULT = "9b8ebeecdd8dabc040838e742dfe566a8c4a6eac"
 READ_SERVICE_KEY = "dflash2_prefill_ple_read_service_replay_v1"
 DIRECT_CONTROL_COUNT = 4
 RECORD_BYTES = 128 * 1024
+RECORD_SIZES = (4096, 16384, 32768, 65536, RECORD_BYTES)
 REFERENCE_DIRECT_BYTES = 28_263_448_576
 MADV_PAGEOUT = getattr(mmap, "MADV_PAGEOUT", 21)  # Linux UAPI
 
@@ -120,6 +121,32 @@ def sampled_spans(command, tokens, allowed_chunks, size):
                 or not 0 < required <= length <= 131072 or start + required > size):
             raise ValueError("invalid sampled file span")
     return chunks, spans
+
+
+def record_geometry(command, tokens, chunks, environment):
+    output = subprocess.check_output([*command, "--record-size-census"], input=tokens, text=True,
+                                     timeout=30, env=environment)
+    rows = []
+    for line in output.splitlines():
+        marker, record_size, chunk, reads, requested, covered = line.split()
+        record_size, chunk, reads, requested, covered = map(int, (record_size, chunk, reads, requested, covered))
+        if (marker != "geometry" or not 0 <= 4096 * reads <= requested <= covered
+                or covered != reads * record_size or requested % 4096):
+            raise ValueError("invalid planned record coverage")
+        rows.append((record_size, chunk, reads, requested, covered))
+    expected = [(size, chunk) for size in RECORD_SIZES for chunk, _, _ in chunks]
+    if ([(row[0], row[1]) for row in rows] != expected
+            or [list(row[1:4]) for row in rows if row[0] == RECORD_BYTES] != chunks):
+        raise ValueError("record-size census did not reproduce the production plan")
+    geometry = {}
+    metrics = ("reads", "requested_bytes", "covered_bytes")
+    for size in RECORD_SIZES:
+        fields = [row[2:] for row in rows if row[0] == size]
+        geometry[str(size)] = dict(
+            first_chunk=dict(zip(metrics, fields[0], strict=True)),
+            full_request=dict(zip(metrics, map(sum, zip(*fields)), strict=True)),
+        )
+    return geometry
 
 
 def controller_sources(revision, also=()):
@@ -386,6 +413,8 @@ def main():
                       help="measure elapsed pread coverage against matching direct-read controls")
     arms.add_argument("--compare-direct-variability", type=Path, metavar="BUILD_RECORD",
                       help="repeat the 16-worker read-service control in four separate processes")
+    arms.add_argument("--record-size-census", type=Path, metavar="BUILD_RECORD",
+                      help="count record and span geometry without reading PLE payload")
     parser.add_argument("--prefix-mib", type=int, default=0,
                         help="prepare this many MiB from the start of the shard, using direct I/O for remaining reads")
     args = parser.parse_args()
@@ -393,7 +422,7 @@ def main():
         parser.error("a full immutable measurement commit is required")
     if args.prefix_mib < 0 or (args.prefix_mib and not args.compare_staging):
         parser.error("a positive prefix size requires --compare-staging")
-    if args.compare_direct_variability:
+    if args.compare_direct_variability or args.record_size_census:
         with (corpora.bank.B / "owned-v0141-measurement.lock").open("a+") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             corpora.bank.builder.guards.no_model_owners([])
@@ -435,7 +464,8 @@ def replay(args, parser, *, controller_revision=None):
     ids = request_tokens(assets, corpus, read, sample["request_sha256"])
     command, tokens = planner_input(helper, ids, gguf.data_start + tensor.offset, artifact["identity"]["bytes"])
     build_record = (args.compare_storage or args.compare_mapping or args.compare_record_alignment
-                    or args.compare_staging or args.compare_read_service or args.compare_direct_variability)
+                    or args.compare_staging or args.compare_read_service or args.compare_direct_variability
+                    or args.record_size_census)
     if build_record:
         recipe, build_record_sha = verify_build(build_record, helper, helper_sha, historical=controller_revision is not None)
         if (args.measurement_commit != recipe["measurement_commit"]
@@ -445,6 +475,10 @@ def replay(args, parser, *, controller_revision=None):
             raise ValueError("the replay build record lacks the pread clocks")
         if args.compare_direct_variability:
             verify_direct_reference(args, helper, helper_sha, recipe, build_record_sha)
+        if (args.record_size_census
+                and recipe["measurement_receipt_sha256"] != digest(args.measurement_record.read_bytes())):
+            raise ValueError("the census must use the pinned measurement receipt")
+        if controller_revision is not None:
             controller_inputs = controller_sources(controller_revision)
     chunks, spans = sampled_spans(command, tokens, (len(ids) - 2) // 8192 + 1, artifact["identity"]["bytes"])
     if identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha:
@@ -464,6 +498,19 @@ def replay(args, parser, *, controller_revision=None):
                 or len(chunks) != 15 or sum(row[1] for row in chunks) != 215633
                 or sum(row[2] for row in chunks) != 16846680064):
             raise ValueError("the storage comparison requires the previously validated 118785-token plan")
+        if args.record_size_census:
+            geometry = record_geometry(command, tokens, chunks, recipe["environment"])
+            if (identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha
+                    or digest(build_record.read_bytes()) != build_record_sha
+                    or controller_sources(controller_revision) != controller_inputs):
+                raise ValueError("a census input changed during planning")
+            print(json.dumps(dict(
+                measurement_commit=args.measurement_commit, token_ids_sha256=result["token_ids_sha256"],
+                native_source_commit=recipe["source_commit"], build_record_sha256=build_record_sha,
+                helper_sha256=helper_sha, controller_source_commit=controller_revision,
+                controller_inputs_sha256=corpora.bank.signature(controller_inputs), geometry=geometry,
+                scope="Empty row cache. Covered bytes count full records; media traffic and wall time are unmeasured.")))
+            return
         if args.compare_direct_variability:
             replay_arms = [(16, "direct")] * DIRECT_CONTROL_COUNT
             if result["token_ids_sha256"] != recipe["input_plan_sha256"]:

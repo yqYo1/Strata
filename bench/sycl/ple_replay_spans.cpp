@@ -327,6 +327,70 @@ int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleReco
     }
     return std::cout ? 0 : 1;
 }
+
+bool report_record_sizes(const strata::ngram::PrefillPleRecordPlan& plan, uint32_t chunk_rows) {
+    using namespace strata::ngram;
+    using strata::kernels::PLE_ROW_BYTES;
+    struct Span {
+        uint32_t first_chunk = UINT32_MAX;
+        uint32_t begin = prefill_ple_record_bytes;
+        uint32_t end = 0;
+
+        uint32_t requested_bytes() const {
+            const uint32_t first_page = begin / prefill_ple_page_bytes;
+            const uint32_t end_page = (end + prefill_ple_page_bytes - 1) / prefill_ple_page_bytes;
+            return (end_page - first_page) * prefill_ple_page_bytes;
+        }
+    };
+    struct Chunk {
+        uint64_t reads = 0;
+        uint64_t requested_bytes = 0;
+    };
+    constexpr uint32_t record_sizes[] = {4096, 16384, 32768, 65536, prefill_ple_record_bytes};
+    const uint32_t chunk_bytes = chunk_rows * PLE_ROW_BYTES;
+    for (uint32_t record_size : record_sizes) {
+        std::vector<Chunk> chunks(plan.chunk_fragments.size());
+        for (const auto& read : plan.reads) {
+            // Each smaller record belongs to just one original record.
+            std::array<Span, prefill_ple_record_bytes / prefill_ple_page_bytes> spans;
+            for (uint32_t i = 0; i < read.copy_count; ++i) {
+                const auto& copy = plan.copies[read.copy_begin + i];
+                uint32_t begin = read.offset % prefill_ple_record_bytes + copy.source;
+                const uint32_t end = begin + copy.bytes;
+                const uint32_t chunk = copy.destination / chunk_bytes;
+                while (begin < end) {
+                    const uint32_t block = begin / record_size;
+                    const uint32_t base = block * record_size;
+                    const uint32_t limit = std::min(end, base + record_size);
+                    auto& span = spans[block];
+                    span.first_chunk = std::min(span.first_chunk, chunk);
+                    span.begin = std::min(span.begin, begin - base);
+                    span.end = std::max(span.end, limit - base);
+                    begin = limit;
+                }
+            }
+            if (record_size == prefill_ple_record_bytes &&
+                (spans[0].first_chunk != read.first_chunk ||
+                 spans[0].begin / prefill_ple_page_bytes * prefill_ple_page_bytes !=
+                     read.offset % prefill_ple_record_bytes ||
+                 spans[0].requested_bytes() != read.length))
+                return false;
+            for (const auto& span : spans) {
+                if (span.first_chunk == UINT32_MAX) continue;
+                auto& chunk = chunks[span.first_chunk];
+                ++chunk.reads;
+                chunk.requested_bytes += span.requested_bytes();
+            }
+        }
+        for (size_t i = 0; i < chunks.size(); ++i) {
+            const auto& chunk = chunks[i];
+            std::cout << "geometry " << record_size << ' ' << i << ' ' << chunk.reads << ' '
+                      << chunk.requested_bytes << ' ' << chunk.reads * record_size << '\n';
+        }
+    }
+    return bool(std::cout);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -334,19 +398,20 @@ int main(int argc, char** argv) {
     using namespace strata::ngram;
     constexpr uint64_t mib = 1 << 20;
     uint64_t table_offset = 0, file_bytes = 0, token_count = 0, chunk_tokens = 0, prefix_mib = 0;
+    const bool record_census = argc >= 6 && std::string_view(argv[5]) == "--record-size-census";
     const std::string_view method = argc >= 7 ? argv[6] : "direct";
     bool valid_method = method == "direct" || method == "mapped" || method == "whole-record" || method == "staged";
 #if defined(STRATA_PLE_REPLAY_READ_CLOCKS)
     valid_method = valid_method || method == "read-service";
 #endif
-    if (argc < 5 || argc > 8 || !valid_method ||
+    if (argc < 5 || argc > 8 || !valid_method || (record_census && argc != 6) ||
         !parse_u64(argv[1], table_offset) || !parse_u64(argv[2], file_bytes) ||
         !parse_u64(argv[3], token_count) || !parse_u64(argv[4], chunk_tokens) ||
         token_count < 1 || token_count >= 262144 || chunk_tokens != 8192 ||
         (argc == 8 && (method != "staged" || !parse_u64(argv[7], prefix_mib) || prefix_mib == 0 ||
                        prefix_mib > UINT64_MAX / mib || prefix_mib * mib >= file_bytes))) {
         std::cerr << "usage: ple_replay_spans TABLE_OFFSET FILE_BYTES BATCHED_TOKENS CHUNK_TOKENS "
-                     "[FILE [mapped|whole-record|staged [PREFIX_MIB]";
+                     "[--record-size-census | FILE [mapped|whole-record|staged [PREFIX_MIB]";
 #if defined(STRATA_PLE_REPLAY_READ_CLOCKS)
         std::cerr << "|read-service";
 #endif
@@ -379,6 +444,11 @@ int main(int argc, char** argv) {
     }
     if (method == "whole-record" && !expand_to_whole_records(*plan)) {
         std::cerr << "record expansion exceeded the native scatter bounds\n";
+        return 2;
+    }
+    if (record_census) {
+        if (report_record_sizes(*plan, chunk_rows)) return 0;
+        std::cerr << "record census disagrees with the production plan\n";
         return 2;
     }
     if (argc >= 6) return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method, prefix_mib * mib);

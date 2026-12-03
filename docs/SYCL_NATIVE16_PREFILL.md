@@ -17657,6 +17657,19 @@ ratios against 1.05 separately for the first chunk and full replay. A larger
 spread leaves the read-clock result unsuitable for attribution. This check
 has no model-throughput or kernel-adoption gate.
 
+Use the same request for the [record-size census](../bench/sycl/ple_replay_spans.py)
+before making a second shard. The host-only `--record-size-census` mode
+uses the committed helper build and original receipt to classify each
+production scatter fragment into aligned 4, 16, 32, 64 and 128 KiB records.
+Every record is assigned to its first consumer. Require the existing
+128 KiB plan to match read counts and page-aligned spans in every chunk.
+Compare first-chunk and whole-request job counts, requested span bytes
+and full-record bytes. Smaller records can increase the number of I/O
+submissions even when they reduce the modeled byte volume. The census
+reads no PLE payload and provides no media-service or TTFT estimate.
+Use the frozen 16-worker controls to price the stability of a later
+read experiment before building any alternate shard.
+
 The [worker comparison](https://github.com/yqYo1/Strata/commit/43dbd222110525b3066b8430bc1a8cb1546f1b09)
 closes four processes and 12 fresh 118,785-token requests with normal exits,
 verified final model assets and no new Xe fault. With 32 workers the first
