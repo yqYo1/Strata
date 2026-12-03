@@ -926432,10 +926432,50 @@
       "c5c3621ce1a6c3f9767d105e5ac93bb6b1ec3825250666f9a2e6ba4392b147f0",
       "8d06d0b59cfdff8331c8949e8f6fb4befe92c4545276e92dd8a9c0cc82344ea6"
     ],
-    "stage": "prepared",
+    "stage": "failed",
     "passed": false,
     "complete": false,
     "active": false,
-    "ownership_closed": true
+    "ownership_closed": true,
+    "outcome": {
+      "host_probe_accepted": false,
+      "requests": [
+        {
+          "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+          "accepted": 23,
+          "offered": 23
+        },
+        {
+          "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+          "accepted": 23,
+          "offered": 23
+        },
+        {
+          "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+          "accepted": 23,
+          "offered": 23
+        }
+      ],
+      "native_exit_code": 0,
+      "providers": {
+        "initialized_ELFs": 37,
+        "sha256": "6a7434323eb08cd14d77b43fc469d69e56f19655b51b9e450d41e0d4adc42424",
+        "required_providers_verified": true,
+        "source": "glibc constructors;not speed or hardware utilization"
+      },
+      "error": "RuntimeError('wrong request extent, draft or short route')",
+      "ownership_closed": true,
+      "fresh_faults": [],
+      "boot_unchanged": true,
+      "driver_after": {
+        "pci": "/sys/bus/pci/devices/0000:05:00.0",
+        "driver": "xe",
+        "vendor": "0x8086",
+        "device": "0xe20c",
+        "kernel": "7.0.0-38-generic",
+        "devcoredump": false
+      },
+      "passed": false
+    }
   }
 }

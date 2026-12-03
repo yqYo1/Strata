@@ -281,6 +281,16 @@ prefill fallback through this candidate's trial. Review all three generations
 at the first failed gate or trial closure before building the rank observer.
 Prose and agent-session validation remain open.
 
+The isolated host fixture passes. The first three-request native case exits
+normally with no fresh Xe fault and reproduces all 32 output IDs and draft
+counts on each request. The zero-share requests omit 10 of 10 windows each.
+The positive share omits none and completes 2,218 expert copies totaling
+4,550,169,600 bytes, with matching submission and dispatch counts. The
+prompt captures appear only in the first request. The controller rejects
+the run because it requires a short-prefill route marker that is emitted
+only with `STRATA_TRACE`. Preserve the failed gate and repeat the same case
+with tracing under a separate receipt before advancing to speed measurements.
+
 The qualified 96K code caller ledger charges 0.205 s to 49,152
 copy-retirement calls across 198.961 s of decode. Removing the entire
 measured retirement interval would save about 0.10% of that request's
