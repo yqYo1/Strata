@@ -17593,6 +17593,15 @@ environment as that recipe. Recover the measurement asset manifest from
 The replay checks the original token digest, 215,633 reads, 15 ordered chunk
 publications and the packed data digest before using any elapsed intervals.
 
+The first read-clock comparison closes under `dflash2_prefill_ple_read_service_replay_v1`.
+All four processes match the read count, returned payload and packed digest.
+The observed/control total-time ratios are 1.130 and 1.160, and the paired
+first-chunk ratios are 1.299 and 1.028. The observer gate fails. Retain the
+individual intervals for diagnosis and measure ordinary replay variability
+before attributing time to the read path. The original system-Python launch
+failed to import `regex`. The successful execution used the verified
+virtual-environment frontend from `2326d68ba` on the same helper.
+
 The [worker comparison](https://github.com/yqYo1/Strata/commit/43dbd222110525b3066b8430bc1a8cb1546f1b09)
 closes four processes and 12 fresh 118,785-token requests with normal exits,
 verified final model assets and no new Xe fault. With 32 workers the first
@@ -17701,8 +17710,8 @@ The eight host accounting and configuration tests pass at `0804e46fc`.
 The live-reuse controller uses a separate output root for the same workload.
 Its client entry now passes that root to the shared collector. The added
 host regression exercises the actual client command through its configuration
-read with a temporary run directory. Run the host check before preparing
-the live-reuse process.
+read with a temporary run directory. At `6b4c2491b` all nine host tests pass
+with the verified Python environment. The live-reuse process remains pending.
 The live screen precedes a repeated timing comparison and any production change.
 
 The next weak-case candidate is the

@@ -938889,5 +938889,195 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_prefill_ple_read_service_replay_v1": {
+    "stage": "closed",
+    "complete": true,
+    "passed": true,
+    "ownership_closed": true,
+    "active": false,
+    "device_work": false,
+    "source_commit": "6b4c2491b88c34d74497561c23a484b7a85f3718",
+    "binary_sha256": "02429e77722d594cc2191b70d88bc7f4cc9bd51f1a2dba167a0a1f235556645c",
+    "binary_bytes": 75688,
+    "recipe_sha256": "2cfcacdfd89272b844cfa34a8de994069a282a696d528afb0720d5ac9c599259",
+    "compiler_argv": [
+      "/usr/bin/g++",
+      "-std=c++20",
+      "-O2",
+      "-pthread",
+      "-Iinclude",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-DSTRATA_PLE_REPLAY_READ_CLOCKS",
+      "-Wl,--gc-sections",
+      "-Wl,--wrap=pread",
+      "-Wl,--trace",
+      "bench/sycl/ple_replay_spans.cpp",
+      "src/kernels/ngram.cpp",
+      "src/platform/direct_file.cpp",
+      "-o",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-ple-replay-read-service-v1/ple_replay_spans"
+    ],
+    "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+    "compiler_and_controller_inputs": 432,
+    "link_inputs": [
+      "/usr/lib/gcc/x86_64-linux-gnu/13/../../../x86_64-linux-gnu/Scrt1.o",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/../../../x86_64-linux-gnu/crti.o",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/crtbeginS.o",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/libstdc++.so",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/../../../x86_64-linux-gnu/libm.so",
+      "/lib/x86_64-linux-gnu/libm.so.6",
+      "/lib/x86_64-linux-gnu/libmvec.so.1",
+      "/lib/x86_64-linux-gnu/libmvec.so.1",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/libgcc_s.so",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/../../../x86_64-linux-gnu/libgcc_s.so.1",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/libgcc.a",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/libgcc.a",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/libgcc.a",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/../../../x86_64-linux-gnu/libpthread.a",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/../../../x86_64-linux-gnu/libc.so",
+      "/lib/x86_64-linux-gnu/libc.so.6",
+      "/usr/lib/x86_64-linux-gnu/libc_nonshared.a",
+      "/lib64/ld-linux-x86-64.so.2",
+      "/usr/lib/x86_64-linux-gnu/libc_nonshared.a",
+      "/lib64/ld-linux-x86-64.so.2",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/libgcc_s.so",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/../../../x86_64-linux-gnu/libgcc_s.so.1",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/libgcc.a",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/libgcc.a",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/crtendS.o",
+      "/usr/lib/gcc/x86_64-linux-gnu/13/../../../x86_64-linux-gnu/crtn.o"
+    ],
+    "controller": "/usr/bin/python3.12",
+    "controller_environment": {
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "PATH": "/usr/bin:/bin"
+    },
+    "frontend_archive": "2326d68bac2fbe21626c93c10d86eeb55914e64b",
+    "launch_sha256": "5e3175838d47054bcf48985db6addb93fe2a04d957fdecd51c427b3436c11563",
+    "prior_frontend": {
+      "detail": "system Python could not import regex",
+      "exit": 1
+    },
+    "comparison_sha256": "5f03aba3d9b3a28c9abc6a57b31a510becd4474b39143c636588214dd47fc71e",
+    "measurement_commit": "f5cff31f24e794285afdf4ff5d5261169861dbdb",
+    "measurement_receipt_sha256": "2b20e19b140579f9219c416a98623f45e405d15d11d58b138b672d555ab08eff",
+    "input_tokens": 118785,
+    "token_ids_sha256": "a57f02bcbadbb47e996de7f24d481d628ea76876d1c30175592c49da0ab6b566",
+    "geometry": {
+      "pool": "rpool",
+      "filesystem_device": "0:40",
+      "file_block_bytes": 131072,
+      "module": "2.4.1-1ubuntu5.1",
+      "partition": "nvme0n1p3",
+      "partition_device": "259:7"
+    },
+    "issued": 215633,
+    "requested_bytes": 16846680064,
+    "packed_fnv64": "691dbab03405eee0",
+    "samples": [
+      {
+        "method": "direct",
+        "workers": 16,
+        "first_ns": 6693051346,
+        "elapsed_ns": 23269337366,
+        "returned_bytes": 16846680064,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 219077,
+          "partition_read_bytes": 28356857856,
+          "partition_read_wait_ms": 229975,
+          "partition_write_bytes": 29966336
+        },
+        "read_service": null
+      },
+      {
+        "method": "read-service",
+        "workers": 16,
+        "first_ns": 8691573351,
+        "elapsed_ns": 26292788952,
+        "returned_bytes": 16846680064,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218789,
+          "partition_read_bytes": 28308692992,
+          "partition_read_wait_ms": 260046,
+          "partition_write_bytes": 251949056
+        },
+        "read_service": {
+          "reads": 215633,
+          "first_sum_ns": 138889508790,
+          "first_active_ns": 8691545058,
+          "first_outside_ns": 28293,
+          "total_sum_ns": 419855293710,
+          "total_active_ns": 26289518157,
+          "total_outside_ns": 3270795
+        }
+      },
+      {
+        "method": "read-service",
+        "workers": 16,
+        "first_ns": 5660811347,
+        "elapsed_ns": 24500353676,
+        "returned_bytes": 16846680064,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218899,
+          "partition_read_bytes": 28354445312,
+          "partition_read_wait_ms": 242257,
+          "partition_write_bytes": 25952256
+        },
+        "read_service": {
+          "reads": 215633,
+          "first_sum_ns": 90421575206,
+          "first_active_ns": 5660786981,
+          "first_outside_ns": 24366,
+          "total_sum_ns": 391104713068,
+          "total_active_ns": 24496974437,
+          "total_outside_ns": 3379239
+        }
+      },
+      {
+        "method": "direct",
+        "workers": 16,
+        "first_ns": 5505632674,
+        "elapsed_ns": 21126306464,
+        "returned_bytes": 16846680064,
+        "counters": {
+          "zfs_direct_records": 215633,
+          "zfs_direct_bytes": 28263448576,
+          "partition_reads": 218318,
+          "partition_read_bytes": 28291309568,
+          "partition_read_wait_ms": 208353,
+          "partition_write_bytes": 32092160
+        },
+        "read_service": null
+      }
+    ],
+    "decision": {
+      "time_ratios": [
+        {
+          "first": 1.298596544637953,
+          "total": 1.1299328613636295
+        },
+        {
+          "first": 1.0281854388384501,
+          "total": 1.1597083341448966
+        }
+      ],
+      "comparison_band": [
+        0.95,
+        1.05
+      ],
+      "eligible": false,
+      "scope": "Elapsed intervals inside pread, including kernel work and blocked workers. Whole replay and first chunk use the union of concurrent intervals. Time outside the union includes all work outside pread.",
+      "next": "Measure spread with independent Direct I/O controls before choosing another observer. Retain the unsuccessful timing gate."
+    },
+    "retention": "Keep the pinned helper and receipt for the next direct-only variability comparison. Keep four compact samples. Retire raw successful output at that comparison boundary."
   }
 }
