@@ -2795,6 +2795,17 @@ this replay. Run the diagnostic build's `host-fixture` stage in its own
 output root before the rank capture.
 [Bulk copy calibration](https://github.com/yqYo1/Strata/commit/badfafe750471fb68f76f2a90b299184a1dce868).
 
+Use the rank build's CPU leaf observer in one capture per workload. The
+older measurements used a different CPU pool and IQ3_S sign load. Check
+all measured format and width job counts against the captured stock route.
+Use the observed CPU costs only when the unprofiled repeat matches output,
+reasoning, verifier windows and routes, and its decode time is within a
+factor of 1.10. Replay the costs by format and width over the same delayed
+placement windows. Keep the summed CPU time and its six-core budget at
+70 tok/s separate from GPU waits and measured decode throughput. If a
+replacement needs a bin absent from the observation, retain the work counts
+and mark that cost estimate incomplete.
+
 At the same 42.27 GB/s reference, the stock route would need to avoid
 16.6% of its logical packed-weight reads for code and 25.7% for prose,
 even if the entire budget served weights. A fresh H2D upload also reads

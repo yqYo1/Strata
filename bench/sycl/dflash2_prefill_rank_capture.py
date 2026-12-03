@@ -12,6 +12,7 @@ import dflash2_blend_independent_capture as independent
 import dflash2_prefill_dual_aot_continuation as retained
 import dflash2_prefill_rank_build as build
 import dflash2_prefill_rank_replay as rank
+import adaptive_cpu_leaf_evidence as leaves
 
 
 bank, primary, require = retained.bank, retained.primary, retained.require
@@ -30,6 +31,9 @@ COPY_CALIBRATION = 'prefill_copy_engine_v6'
 COPY_RESULTS = bank.RESULT.with_name('cpu-profiler-current.json')
 ORDER = ('code-first', 'prose-first', 'prose-repeat', 'code-repeat')
 WORKLOAD = dict(zip(ORDER, ('regular-code', 'varied-prose', 'varied-prose', 'regular-code'), strict=True))
+LEAF_ARMS = ('prose-first', 'code-repeat')
+LEAF_FLAG = 'STRATA_CPU_SERVICE'
+LEAF_OVERHEAD_FACTOR = 1.10
 RANK_END = 'STRATA_SYCL_PREFILL_MOE_RANK_END'
 MANIFEST = 'tests/data/native_experts/iq3_s.txt'
 PLAN = dict(primary.PLAN, order=list(ORDER), opening_outputs=rank.OPENING, tail_rows=rank.RECENT,
@@ -49,6 +53,10 @@ PLAN = dict(primary.PLAN, order=list(ORDER), opening_outputs=rank.OPENING, tail_
     short_outputs='Score output prefixes including thinking on identical routes after the first eligible verifier window. '
                   'Charge both upload and stock restoration at the measured bulk-copy rates as a transfer-only '
                   'scenario. Keep the required per-output savings separate from actual request time.',
+    cpu_leaf_arms=list(LEAF_ARMS), cpu_leaf_overhead_factor=LEAF_OVERHEAD_FACTOR,
+    cpu_leaves='Observe one code and one prose capture on this build. Check worker bins against traced work. '
+               'Use measured costs as a fixed-route replay only when output, routing, and expert work match '
+               'the unobserved capture and their decode clocks stay within the observer envelope.',
     retention='Keep compact estimates, the native work and the rank/trace hashes. Review raw counts, routes '
               'and the extra observer build for retirement after replay closes.')
 
@@ -148,6 +156,9 @@ def baseline():
             and native['base_binary'] == ref['binary'] and native['base_build_sha256'] == ref['native_build_sha256'],
             'require the exact diagnostic build and its isolated host boundary proof')
     args = ref['validated_dflash2_args']
+    require('-DSTRATA_CPU_SERVICE_PROFILE:BOOL=ON' in native['recipe']['configure']
+            and args.count('--pool-workers') == 1 and args[args.index('--pool-workers') + 1] == '5',
+            'rank capture uses the compiled leaf observer with five workers and the caller')
     manifest = Path(args[args.index('--pack') + 1]) / 'native_experts.txt'
     require(manifest.read_bytes() == (bank.P / MANIFEST).read_bytes()
             and ref['expert_ranking_sha256'] == rank.quota.PROFILE_SHA256, 'packed layout or rank differs')
@@ -176,6 +187,16 @@ def routes(text, samples, arm):
     metadata = row['rank_manifest']
     require(bank.sha(metadata['path']) == metadata['sha256']
             and bank.sha(row['expert_ranking']) == row['expert_ranking_sha256'], 'rank or manifest changed')
+    leaf = None
+    if arm in LEAF_ARMS:
+        observed = leaves.extract(text, samples, width=4, workers=5)[-1]
+        require(observed['request'] == len(samples) and observed['thread_count'] == 6,
+                'the long request must cover the five workers and caller')
+        leaf = dict(cpu_ns=observed['cpu_ns'], thread_count=observed['thread_count'], formats=[
+            dict(gu=g['gu'], down=g['down'], nt=g['nt'], jobs=g['jobs'],
+                 cpu_ns={op: value['cpu_ns'] for op, value in g['operations'].items()}) for g in observed['format_nt']])
+    else:
+        require(not leaves.service.records(text), 'disabled CPU leaf observer emitted records')
 
     def read_trace():
         limit = row['budgets']['file_cap']
@@ -186,7 +207,8 @@ def routes(text, samples, arm):
         return data
 
     scored = rank.score_request(frame, sample, route, row['expert_ranking'],
-                                rank.replay.manifest_formats(metadata['path']), read_trace, row['fixed_blend'], row['bulk_copy'])
+                                rank.replay.manifest_formats(metadata['path']), read_trace,
+                                row['fixed_blend'], row['bulk_copy'], leaf)
     return dict(workload=workload, request_sha256=sample['request_sha256'], native_route=route, replay=scored)
 
 
@@ -199,9 +221,24 @@ def decision(processes):
              for name in ('whole', 'recent')}
     blend = {name: {p['arm']: rank.same_request_gain(p['routes']['replay'], name, reference='fixed_blend')
                     for p in processes} for name in ('whole', 'recent')}
+    leaf_conditions = {}
+    for name in primary.WORKLOADS:
+        control, observed = sorted((p for p in processes if p['routes']['workload'] == name),
+                                   key=lambda p: p['arm'] in LEAF_ARMS)
+        clean, traced = (p['evidence']['samples'][-1] for p in (control, observed))
+        stock, profiled = (p['routes']['replay'] for p in (control, observed))
+        require('cpu_leaves' not in stock and 'cpu_leaves' in profiled, 'one leaf observation per workload required')
+        matched = all(clean[k] == traced[k] for k in ('request_sha256', 'output_sha256', 'reasoning_sha256',
+                                                     *primary.continuation.WORK_FIELDS)) and all(
+            stock[k] == profiled[k] for k in ('decode_route_sha256', 'window_sequence_sha256'))
+        matched &= all(stock['cases'][method]['rank_sha256'] == profiled['cases'][method]['rank_sha256']
+                       for method in ('whole', 'recent'))
+        ratio = traced['decode_ms'] / clean['decode_ms']
+        leaf_conditions[name] = dict(matched_work=matched, observer_time_ratio=ratio,
+            eligible=matched and 1 / LEAF_OVERHEAD_FACTOR <= ratio <= LEAF_OVERHEAD_FACTOR)
     return dict(gates=gates, fixed_blend_work_gates=blend,
                 eligible_for_placement_trial=[m for m, cases in gates.items() if all(cases.values())],
-                speed_qualified=False, adopted=False)
+                cpu_leaf_observation=leaf_conditions, speed_qualified=False, adopted=False)
 
 
 def experiment():
@@ -221,9 +258,11 @@ def experiment():
 
     def environment(row, plan):
         env = base_env(row, plan)
-        require(RANK_END not in env and 'STRATA_TRACE' not in env, 'unexpected inherited rank observer')
+        require(RANK_END not in env and 'STRATA_TRACE' not in env and env.get(LEAF_FLAG, '0') == '0',
+                'unexpected inherited observer')
         _, read = row['request_identities'][WORKLOAD[plan['arm']]]
-        return dict(env, **{RANK_END: str(read - 1), 'STRATA_TRACE': '1'})
+        return dict(env, **{RANK_END: str(read - 1), 'STRATA_TRACE': '1',
+                            LEAF_FLAG: str(int(plan['arm'] in LEAF_ARMS))})
 
     def pins(revision):
         values = base_pins(revision)

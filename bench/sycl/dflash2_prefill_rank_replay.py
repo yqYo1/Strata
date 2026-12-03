@@ -121,7 +121,26 @@ def replay_segments(data, widths, positions):
     return counts
 
 
-def delayed_switch(receipt, masks, formats, prefixes, stock_work, first_output, calibration):
+def format_jobs(counts, masks, formats):
+    jobs = Counter()
+    for layer, mask, (gu, down, _) in zip(counts, masks, formats, strict=True):
+        for (expert, width), count in layer.items():
+            if not mask >> expert & 1:
+                jobs[gu, down, width] += count
+    return jobs
+
+
+def leaf_saving(counts, stock, masks, formats, costs):
+    baseline, candidate = (format_jobs(counts, selected, formats) for selected in (stock, masks))
+    change = {key: baseline[key] - candidate[key] for key in baseline.keys() | candidate.keys()
+              if baseline[key] != candidate[key]}
+    missing = sorted(change.keys() - costs.keys())
+    if missing:
+        return dict(uncalibrated_bins=[list(key) for key in missing])
+    return dict(modeled_saved_cpu_ns=sum(round(delta * costs[key]) for key, delta in change.items()))
+
+
+def delayed_switch(receipt, stock, masks, formats, prefixes, stock_work, first_output, calibration, costs):
     """Conditional transfer-only break-even on the unchanged verifier routes."""
     rates = calibration['requested_GB_s']
     round_trip = 2 * receipt['replacement_payload_bytes']
@@ -131,13 +150,16 @@ def delayed_switch(receipt, masks, formats, prefixes, stock_work, first_output, 
         candidate = replay.score(counts, masks, formats)
         affected = length - first_output
         require(affected > 0, 'output prefix ends before the selected verifier window')
-        work.append(dict(output_prefix=length, outputs_with_new_placement=affected,
-                         saved={metric: original[metric] - candidate[metric] for metric in SCORES},
-                         required_saved_ms_per_affected_output=[ms / affected for ms in serial_ms]))
+        point = dict(output_prefix=length, outputs_with_new_placement=affected,
+                     saved={metric: original[metric] - candidate[metric] for metric in SCORES},
+                     required_saved_ms_per_affected_output=[ms / affected for ms in serial_ms])
+        if costs is not None:
+            point['cpu_leaf_model'] = leaf_saving(counts, stock, masks, formats, costs)
+        work.append(point)
     return dict(round_trip_payload_bytes=round_trip, serial_bulk_copy_ms=serial_ms, prefixes=work)
 
 
-def score_request(frame, sample, validated_route, profile, formats, read_trace, blend, calibration):
+def score_request(frame, sample, validated_route, profile, formats, read_trace, blend, calibration, leaf=None):
     """Call with the selected long request's verified native and client records."""
     profile = Path(profile)
     end = validated_route['residual_gpu_rows']
@@ -180,17 +202,40 @@ def score_request(frame, sample, validated_route, profile, formats, read_trace, 
     native = validated_route['expert_work']
     require(original['cpu_jobs'] == native['cpu_unique_misses'] and original['cpu_entries'] == native['cpu_entries'],
             'replayed stock work differs from the native footer')
+    costs = None
+    if leaf is not None:
+        bins = {(g['gu'], g['down'], g['nt']): g for g in leaf['formats']}
+        require({key: g['jobs'] for key, g in bins.items()} == format_jobs(scopes['whole'], stock, formats),
+                'replayed stock work differs from the measured CPU kernel format and width bins')
+        costs = {key: sum(g['cpu_ns'].values()) / g['jobs'] for key, g in bins.items()}
     prefixes = [(length, combined_counts(segments[1:i + 2])) for i, length in enumerate(OUTPUT_PREFIXES)
                 if length <= sample['generated_tokens']]
     stock_work = [replay.score(counts, stock, formats) for _, counts in prefixes]
+    suffix = combined_counts(segments[1:])
     for name, (masks, receipt) in ranked.items():
         results[name] = dict(**receipt, **{key: replay.score(value, masks, formats) for key, value in scopes.items()})
-        results[name]['delayed_switch'] = delayed_switch(receipt, masks, formats, prefixes, stock_work,
-                                                         positions[activation], calibration)
-    return dict(prefill_rows=end, recent_prefill_rows=min(end, RECENT),
+        delayed = delayed_switch(receipt, stock, masks, formats, prefixes, stock_work,
+                                 positions[activation], calibration, costs)
+        if costs is not None:
+            modeled = leaf_saving(suffix, stock, masks, formats, costs)
+            if 'modeled_saved_cpu_ns' in modeled:
+                candidate_ms = (leaf['cpu_ns'] - modeled['modeled_saved_cpu_ns']) / (1e6 * sample['generated_tokens'])
+                require(candidate_ms > 0, 'modeled remaining CPU work must be positive')
+                modeled['cpu_ms_per_output'] = candidate_ms
+                modeled['cpu_ms_per_output_above_70_budget'] = max(0., candidate_ms - 1000 * leaf['thread_count'] / 70)
+            delayed['whole_request_cpu_leaf_model'] = modeled
+        results[name]['delayed_switch'] = delayed
+    suffix_bytes = sum(widths) * replay.LAYERS * replay.ROUTE.size
+    sequence = struct.Struct('<IB')
+    result = dict(prefill_rows=end, recent_prefill_rows=min(end, RECENT),
                 opening_end_position_offset=positions[split], switch_position_offset=positions[activation],
                 windows=len(windows),
-                trace_bytes=len(data), trace_sha256=replay.sha(data), cases=results)
+                trace_bytes=len(data), trace_sha256=replay.sha(data),
+                decode_route_sha256=replay.sha(data[-suffix_bytes:]),
+                window_sequence_sha256=replay.sha(b''.join(sequence.pack(*w) for w in windows)), cases=results)
+    if leaf is not None:
+        result['cpu_leaves'] = dict(leaf, cpu_ms_per_output=leaf['cpu_ns'] / (1e6 * sample['generated_tokens']))
+    return result
 
 
 def same_request_gain(result, method, *, reference='stock'):
