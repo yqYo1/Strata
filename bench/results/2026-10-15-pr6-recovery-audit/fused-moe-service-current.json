@@ -933136,5 +933136,34 @@
         "sha256": "895bea45debadaed852ba6e284efcc4b14cc0c9b1d52c3e36cd1effdbff76b4c"
       }
     }
+  },
+  "dflash2_decode_cpu_top5_host_v2": {
+    "plan": {
+      "source_commit": "3482fecab31550e5398738e0709695439093661e",
+      "sources": {
+        "bench/dflash2_decode_cpu_top5_admission.py": "96366e5d0fbdaf550a0a44af4223bc89fb58d026f686441e650597b130a6c7a6",
+        "tools/sycl/measurement_owner.py": "bddd0c5e5020e882ca3404679420faec11e820dabce2ed4c72ef82b4c9c0874a"
+      },
+      "native_build_sha256": "4fb0116be69bf507004b8e106da70ba1cf4612c56a91c894e1fa7122eb80a38f",
+      "native_source_commit": "ca77fa71328dcd60da3c254010255c07407f734f",
+      "binary": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-top5-native-v1/build/sycl_expert_dispatch_bounds_test",
+        "sha256": "99a9ed0b396d7481e3a1b66a371739fd0bde82c87845de84cf4d4f5ae26ab3b3",
+        "bytes": 15927144
+      },
+      "limits": {
+        "wall": 30,
+        "cpu": 30,
+        "rss_cap": 1073741824,
+        "text_cap": 262144,
+        "file_cap": 1048576,
+        "total_cap": 524288
+      },
+      "environment_sha256": "d8d7f18afa11a5a162ceb9e929cd150f908f33403570c3da98bc9412f28d2f7c",
+      "original_attempt": "94f80c068",
+      "reason": "Use the same fixture and budget with a private host output directory."
+    },
+    "stage": "prepared",
+    "passed": false
   }
 }
