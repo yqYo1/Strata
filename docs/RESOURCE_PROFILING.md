@@ -2975,8 +2975,16 @@ and 32.6%. Keep the workload completion time alongside per-token speed.
 The second candidate process at `699b5aa8b` repeats the answers, reasoning,
 expert work and draft counts for both workloads. Candidate decode is
 20.42–20.56 tok/s for code and 14.09–14.22 tok/s for prose. Code TTFT ranges
-from 102.92 to 106.96 s on those identical outputs. The reverse-order stock
-process is next, followed by the final pair.
+from 102.92 to 106.96 s on those identical outputs.
+
+The reverse-order stock process also repeats the first stock answers,
+reasoning, CPU expert work and draft counts. Both pairs match prefill work.
+All four processes exit normally without a fresh Xe fault. In the reverse
+pair, the candidate increases throughput again: 16.02 to 20.42 tok/s on
+code and 11.37 to 14.22 tok/s on prose. Its TTFT is 1.92% and 0.19% lower.
+Answer completion takes 327.19 versus 304.20 s for code and 1,119.01 versus
+851.55 s for prose. Keep the final pair and the original median PP and TTFT
+gates before advancing the candidate.
 
 The first pair also bounds time per verifier window from output and draft
 counts. Allow up to four final target positions that were verified but never
