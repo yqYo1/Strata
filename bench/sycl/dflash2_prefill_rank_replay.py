@@ -19,6 +19,10 @@ replay, require = quota.replay, quota.require
 PREFIX = 'strata MoE rank census: '
 FIELDS = {'version', 'layer', 'first_row', 'rows', 'end', 'tail_rows', 'counts', 'tail_counts'}
 WINDOW = re.compile(r'^strata trace: window (\d+) (\d+)$')
+CAPTURE_PHASE = re.compile(r'^strata verify: phase=(prompt|decode) tokens=(\d+) '
+                           r'q6_reference_calls=\d+ q6_columns_calls=\d+$', re.M)
+CAPTURE_MEMORY = re.compile(r'^strata verify: capture (\d+) tokens \d+\.\d+ ms, '
+                            r'free VRAM (\d+\.\d) MiB$', re.M)
 CAPACITY, RECENT, OPENING = 262144, 8192, 128
 SWITCH_AFTER = 32
 OUTPUT_PREFIXES = (OPENING, 512, 1024)
@@ -122,6 +126,25 @@ def replay_segments(data, widths, positions):
             # Each (expert, row count) in a window is one grouped CPU job.
             total.update(expert_rows.items())
     return counts
+
+
+def decode_capture_memory(frame):
+    """Summarize the driver's rounded free-memory readings after decode captures."""
+    by_width = {}
+    markers = list(CAPTURE_PHASE.finditer(frame))
+    ends = [marker.start() for marker in markers[1:]] + [len(frame)]
+    for marker, end in zip(markers, ends):
+        phase, width = marker.groups()
+        if phase != 'decode':
+            continue
+        samples = list(CAPTURE_MEMORY.finditer(frame, marker.end(), end))
+        if not samples:
+            continue
+        require(len(samples) == 1 and samples[0][1] == width and 1 <= int(width) <= 4,
+                'free-memory reading has ambiguous decode capture ownership')
+        by_width.setdefault(width, []).append(float(samples[0][2]))
+    return {width: dict(samples=len(values), min_free_mib=min(values), max_free_mib=max(values))
+            for width, values in by_width.items()}
 
 
 def format_jobs(counts, masks, formats):
@@ -315,6 +338,7 @@ def score_request(frame, sample, validated_route, profile, formats, read_trace, 
     result = dict(prefill_rows=end, recent_prefill_rows=min(end, RECENT),
                 opening_end_position_offset=positions[split], switch_position_offset=positions[activation],
                 windows=len(windows),
+                decode_capture_memory=decode_capture_memory(frame),
                 trace_bytes=len(data), trace_sha256=replay.sha(data),
                 decode_route_sha256=replay.sha(data[-suffix_bytes:]),
                 window_sequence_sha256=replay.sha(b''.join(sequence.pack(*w) for w in windows)),

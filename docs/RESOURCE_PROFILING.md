@@ -2823,8 +2823,10 @@ residents and allow additional whole experts to remain in VRAM throughout
 decode. Sort CPU time saved per aligned byte and relax the final expert to
 a fraction. The resulting extra-byte lower bound for the six-core CPU
 budget prices memory expansion separately from replacement. Compare it
-with actual decode headroom and owner lifetimes. Transfer, GPU projection
-and scheduling costs still need measurement.
+with the driver-reported free VRAM immediately after captures of each
+decode width in the same request. Keep the rounded observations separate
+from allocatable capacity and prefill headroom. Actual allocation, owner
+lifetimes, transfer, GPU projection and scheduling still need measurement.
 
 At the same 42.27 GB/s reference, the stock route would need to avoid
 16.6% of its logical packed-weight reads for code and 25.7% for prose,

@@ -64,6 +64,9 @@ PLAN = dict(primary.PLAN, order=list(ORDER), opening_outputs=rank.OPENING, tail_
                          'Use saved CPU time per aligned byte, with fractional loading allowed, to lower-bound the '
                          'extra cache bytes needed to meet the CPU-only 70 tok/s budget. Use this bound only after '
                          'the observer comparison passes. Ignore GPU and transfer time in this bound.',
+    headroom='Retain only phase-bound decode graph capture free-memory readings for each width, when available. '
+             'These round to 0.1 MiB and describe capture-time observations. An actual extra allocation requires '
+             'a separate check of the memory budget, maximum allocation size and owner lifetimes.',
     retention='Keep compact estimates, the native work and the rank/trace hashes. Review raw counts, routes '
               'and the extra observer build for retirement after replay closes.')
 

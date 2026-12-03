@@ -52,3 +52,17 @@ class DecodeRankReplayTest(unittest.TestCase):
         for required, expected in ((0, 0), (40, 1024), (50, 1366), (116, None)):
             with self.subTest(required=required):
                 self.assertEqual(rank.added_residency_floor(route, stock, formats, costs, required), expected)
+
+    def test_capture_memory_uses_decode_phase_and_width(self):
+        frame = ("strata verify: phase=prompt tokens=1 q6_reference_calls=21 q6_columns_calls=82\n"
+                 "strata verify: capture 1 tokens 21.751 ms, free VRAM 292.8 MiB\n"
+                 "strata verify: phase=decode tokens=1 q6_reference_calls=21 q6_columns_calls=82\n"
+                 "strata verify: capture 1 tokens 22.091 ms, free VRAM 158.9 MiB\n"
+                 "strata verify: phase=decode tokens=1 q6_reference_calls=21 q6_columns_calls=82\n"
+                 "strata verify: capture 1 tokens 22.091 ms, free VRAM 158.8 MiB\n"
+                 "strata verify: phase=decode tokens=4 q6_reference_calls=0 q6_columns_calls=0\n")
+        self.assertEqual(rank.decode_capture_memory(frame), {
+            '1': {'samples': 2, 'min_free_mib': 158.8, 'max_free_mib': 158.9},
+        })
+        with self.assertRaisesRegex(ValueError, 'ambiguous decode capture ownership'):
+            rank.decode_capture_memory(frame + 'strata verify: capture 2 tokens 22.091 ms, free VRAM 158.9 MiB\n')
