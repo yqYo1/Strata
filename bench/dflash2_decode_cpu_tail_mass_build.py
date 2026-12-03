@@ -42,7 +42,8 @@ MASS = OverlayBuild(
     'Build stock, fixed rank and weight-budgeted CPU decode selections in the same native image.',
     'Use the comparison slot after the PLE observer retires. Preserve the primary prefill and dual-image JIT '
     'references through the host, route and held-out checks.',
-    (THIS, 'bench/dflash2_decode_cpu_top5_admission.py'), candidate_evidence)
+    (THIS, 'bench/dflash2_decode_cpu_top5_admission.py', 'bench/dflash2_decode_cpu_top5_quality.py'),
+    candidate_evidence)
 
 
 if __name__ == '__main__':

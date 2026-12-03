@@ -123,21 +123,25 @@ def host_stage(action):
     require(row['passed'] and row['ownership_closed'], row.get('error') or 'host probe is incomplete')
 
 
+def checked_weighted_native():
+    variant = mass_trial.MASS
+    native = bank.previous.read(variant.root / 'record.json')
+    build.check(native, variant=variant)
+    host = native[variant.host_label]
+    command = native['commands'][-1]
+    require(host['passed'] and host['exit_code'] == 0
+            and host['binary'] == native['binaries'][variant.host_target]
+            and command['label'] == variant.host_label.replace('_', '-')
+            and bank.builder.ownership.closed(command) and command['exit_code'] == 0,
+            'require the exact weighted-tail host bounds check')
+    return native, bank.signature(bank.builder.compact(native)), host
+
+
 def inputs(revision, weighted=False):
     ctx = retained.jit_experiment()
     base = ctx.baseline()
     if weighted:
-        variant = mass_trial.MASS
-        native = bank.previous.read(variant.root / 'record.json')
-        build.check(native, variant=variant)
-        host = native[variant.host_label]
-        command = native['commands'][-1]
-        require(host['passed'] and host['exit_code'] == 0
-                and host['binary'] == native['binaries'][variant.host_target]
-                and command['label'] == variant.host_label.replace('_', '-')
-                and bank.builder.ownership.closed(command) and command['exit_code'] == 0,
-                'require the exact weighted-tail host bounds check')
-        identity = bank.signature(bank.builder.compact(native))
+        native, identity, host = checked_weighted_native()
     else:
         native, identity = checked_native()
         host = validation.committed(bank.RESULT, (HOST_KEY,))

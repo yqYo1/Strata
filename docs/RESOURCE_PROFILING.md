@@ -3052,6 +3052,13 @@ thinking prompt and 32-token cap. Both endpoint pairs must match output,
 draft counts, the executed route hash and replayed CPU and resident work.
 Each process checks the actual selector marker, runtime validation and native
 owner closure. Sustained generation uses a separate long-input comparison.
+The [held-out task controller](../bench/dflash2_decode_cpu_top5_quality.py)
+uses its `--weighted` mode after both endpoint pairs pass. Compare stock,
+fixed rank and an initial one-sixteenth budget on three fresh servers with
+the same 35,915-token reasoning input. Record answer correctness, native
+output length, observed draft work, TG, TTFT and client completion time.
+Require a correct answer and at least 1,024 native output tokens in every
+arm before repeated performance testing.
 
 The six-process result at `ef07b407e` preserves prompt identities, individual
 timings, generated output and reasoning hashes, draft work, routing counts
