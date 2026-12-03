@@ -1,5 +1,5 @@
 {
-  "stage": "built",
+  "stage": "checked",
   "source_commit": "b08ceab38c0cf4a1939f5811e4f6d3f365ae46bc",
   "machine": {
     "boot_id": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
@@ -301,7 +301,236 @@
     "file": 67108864,
     "total": 402653184
   },
-  "processes": [],
+  "processes": [
+    {
+      "round": 0,
+      "mode": "quiet-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "dispatch": {
+        "kind": "down_pair_dispatch",
+        "arm": "stock",
+        "stock_rows": 36454400,
+        "paired_rows": 0
+      },
+      "prefill_dispatch": {
+        "kind": "down_pair_prefill",
+        "stock_rows": 51200,
+        "paired_rows": 0
+      },
+      "owner": {
+        "pid": 1708642,
+        "direct_identity": {
+          "pid": 1708642,
+          "state": "R",
+          "ppid": 1708493,
+          "pgid": 1708642,
+          "sid": 1708642,
+          "start_ticks": 466495505,
+          "rss_bytes": 450560
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 2.9092163536697626,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387112960
+      }
+    },
+    {
+      "round": 0,
+      "mode": "quiet-pair",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "quiet",
+        "cpu": -1,
+        "span_bytes": 0,
+        "passes": 0,
+        "wall_s": 0,
+        "thread_cpu_s": 0
+      },
+      "dispatch": {
+        "kind": "down_pair_dispatch",
+        "arm": "pair",
+        "stock_rows": 0,
+        "paired_rows": 36454400
+      },
+      "prefill_dispatch": {
+        "kind": "down_pair_prefill",
+        "stock_rows": 51200,
+        "paired_rows": 0
+      },
+      "owner": {
+        "pid": 1708736,
+        "direct_identity": {
+          "pid": 1708736,
+          "state": "R",
+          "ppid": 1708493,
+          "pgid": 1708736,
+          "sid": 1708736,
+          "start_ticks": 466495804,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 2.9197412440553308,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 387268608
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-stock",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 322,
+        "wall_s": 2.081076607,
+        "thread_cpu_s": 2.077693
+      },
+      "dispatch": {
+        "kind": "down_pair_dispatch",
+        "arm": "stock",
+        "stock_rows": 36454400,
+        "paired_rows": 0
+      },
+      "prefill_dispatch": {
+        "kind": "down_pair_prefill",
+        "stock_rows": 51200,
+        "paired_rows": 0
+      },
+      "owner": {
+        "pid": 1708833,
+        "direct_identity": {
+          "pid": 1708833,
+          "state": "R",
+          "ppid": 1708493,
+          "pgid": 1708833,
+          "sid": 1708833,
+          "start_ticks": 466496105,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.278504790738225,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521527296
+      }
+    },
+    {
+      "round": 0,
+      "mode": "stream-pair",
+      "cores": 4,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "caller_computes": false
+      },
+      "contender": {
+        "kind": "contender",
+        "arm": "stream",
+        "cpu": 5,
+        "span_bytes": 134217728,
+        "passes": 340,
+        "wall_s": 2.052184215,
+        "thread_cpu_s": 2.051585
+      },
+      "dispatch": {
+        "kind": "down_pair_dispatch",
+        "arm": "pair",
+        "stock_rows": 0,
+        "paired_rows": 36454400
+      },
+      "prefill_dispatch": {
+        "kind": "down_pair_prefill",
+        "stock_rows": 51200,
+        "paired_rows": 0
+      },
+      "owner": {
+        "pid": 1709032,
+        "direct_identity": {
+          "pid": 1709032,
+          "state": "R",
+          "ppid": 1708493,
+          "pgid": 1709032,
+          "sid": 1709032,
+          "start_ticks": 466496443,
+          "rss_bytes": 483328
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.3055638689547777,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 521617408
+      }
+    }
+  ],
   "active": false,
   "ownership_closed": true,
   "gpu_executed": false,
@@ -355,6 +584,35 @@
     "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb",
     "/usr/lib/x86_64-linux-gnu/libc.so.6": "3a15d66867d83762c7f2f1e37359cb8f6c5743edb369c65285cb0b1c4f7498bf",
     "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c20a2dc8917c755f02b94049356320fe1f62ac7d9f8994731f807d9df39302da"
+  },
+  "down_pair_parity": {
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-fixed-iq4nl-down-pair-v1/build/cpu_iq_single_exact_test",
+      "bytes": 3464408,
+      "sha256": "7d0e343abc4da441fa93e59486558eafd627bd2bf4269f829ef615f3c46a0b5c"
+    },
+    "owner": {
+      "pid": 1708632,
+      "direct_identity": {
+        "pid": 1708632,
+        "state": "D",
+        "ppid": 1708493,
+        "pgid": 1708632,
+        "sid": 1708632,
+        "start_ticks": 466495486,
+        "rss_bytes": 135168
+      },
+      "exit_code": 0,
+      "elapsed_seconds": 0.1204928532242775,
+      "observation_complete": true,
+      "direct_child_reaped": true,
+      "session_empty": true,
+      "session_anchored": true,
+      "errors": [],
+      "cleanup": [],
+      "peak_session_rss_bytes": 0
+    },
+    "cases": 16
   },
   "project_inputs": {
     "files": 213,
