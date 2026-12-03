@@ -944161,9 +944161,9 @@
     ],
     "fixture_sha256": "9156679264158bebc9695e33629191f5e3fab988b7aa76f4e26869fb6b1e4234",
     "workload_sha256": "e2db0fcd72390bd5da2360f44d6c67d7ba4cd4d78a32e32e385dd907c68a5653",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "98e9884ebc8344332626642d0354212319c51beb",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -944566,6 +944566,16 @@
       "scope": "Three cyclic blocks with one startup-only selector, equal private NEO seed contents, the original short warm-up and two distinct exact 126977-token requests with thinking.",
       "gates": "Require verified bundle preparation and actual arena overlap, unchanged JIT route, matched input and output work, closed ownership and no fresh faults. Report the serial cost transfer and overlap-versus-serial result separately. To advance, overlap must win at least two blocks and on geometric mean in launch to first output, first PP time and client TTFT versus no preparation. Subsequent PP and TTFT each require mean ratio <=1.0025 and no ratio >1.005. Count 1000 tok/s crossings separately. No adoption from this screen."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 836,
       "sha256": "ca14b474a909f6290eaf3504a16791a56f3a62a1850180997927637ac08eb8a9"
