@@ -15011,10 +15011,12 @@ thinking enabled. Confirm weak draft agreement from actual counters.
 The agent campaign keeps live prefix reuse and compares three independent
 process pairs with explicit `none` and `overlap` startup settings.
 Retain DFlash2's existing decode layout while validating both campaigns.
-The first agent pair matches native routes, token counts and expert work
-in all six turns. The overlap-to-control follow-up TTFT and TG ratios are
-1.007772 and 0.984853. The nominal 32K cases read 32,089 tokens in each
-arm. Complete the two remaining pairs before judging preservation.
+The first two agent pairs match native routes, token counts and expert work
+in all six turns. The overlap-to-control follow-up TTFT ratios are 1.007772
+and 1.000621, and the TG ratios are 0.984853 and 1.006610. At 16,098 fresh
+tokens, the same overlapped start saves 4.055 and 3.930 s of client TTFT
+in the two pairs. The nominal 32K cases read 32,089 tokens in each arm.
+Complete the third pair before judging preservation.
 
 The seed-1 prose process closes on the timed image with 96,274 fresh input
 tokens, 982.6 prefill tok/s and 98.182 s client TTFT. It generates 9,648
@@ -15045,6 +15047,12 @@ confidence 0.6, Qwen thinking sampling and answer room. Require an oracle
 pass with a visible answer, normal stop, at least 1,024 native outputs
 and at least 256 offers. Only an eligible screen at or below 40% advances
 to seeds 2 and 3. Each repeat must also qualify to confirm the weak case.
+At `b474ae752`, all 13 host checks pass. The retained tokenizer and chat
+template count 45,755 fresh tokens for the contradiction audit and 53,789
+for the revision review. Seed-1 wire digests are
+`ac27e058f6a708d97ab6b1b7b722dd4f9fed021c6f0eebf63a69845a6f6ffcf0`
+and `da2a1e1105ccaa493c39fb38e50bbd95dd1d59be55bf3192ed979e2e29efc3a4`.
+The model screens still need matching live count-only and native receipts.
 
 The [original sampled result](https://github.com/yqYo1/Strata/commit/95780f6d59f7f4e17196dd1531e920250abe23b8)
 records the four warmups, completed request and route. Retire the closed
