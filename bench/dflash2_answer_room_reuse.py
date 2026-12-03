@@ -11,6 +11,7 @@ from strata_control.user_args import groups
 
 THIS = str(Path(__file__).resolve().relative_to(model.bank.P))
 KEY = 'dflash2_answer_room_reuse_v1'
+ROOT = model.bank.B / KEY.replace('_', '-')
 REFERENCE = 'c5ffe8f77'
 REFERENCE_KEY = 'dflash2_reconciliation_model_v1'
 CASE = model.reconciliation.RECONCILIATION
@@ -26,7 +27,7 @@ PLAN = dict(model.PLAN,
               'oracle and ownership outcomes. Retire routine output after the comparison decision.')
 
 
-def set_live_cache(config):
+def set_live_cache(config, *, enabled=True):
     args = list(config['args'])
     user_args = list(config['user_args'])
     fixed = {'--prompt-cache': '0', '--turn-token': '-1', '--conversation-cache-mib': '0'}
@@ -34,8 +35,9 @@ def set_live_cache(config):
                       for flag, value in fixed.items()) and
                   user_args.count('--prompt-cache') == 1 and user_args[user_args.index('--prompt-cache') + 1] == '0',
                   'unexpected baseline cache settings')
-    args[args.index('--prompt-cache') + 1] = '1'
-    user_args[user_args.index('--prompt-cache') + 1] = '1'
+    value = '1' if enabled else '0'
+    args[args.index('--prompt-cache') + 1] = value
+    user_args[user_args.index('--prompt-cache') + 1] = value
     for flag in ('--prompt-cache-every', '--prompt-cache-root'):
         if flag not in args:
             args.extend((flag, '0'))
@@ -107,13 +109,13 @@ def experiment():
         row = baseline()
         return dict(row, cache_off_reference=reference(row))
 
-    ctx.KEY, ctx.ROOT = KEY, model.bank.B / KEY.replace('_', '-')
+    ctx.KEY, ctx.ROOT = KEY, ROOT
     ctx.configuration, ctx.baseline, ctx.routes = configured, baseline_with_reference, routes
     return ctx
 
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['client']:
-        model.collect(Path(sys.argv[2]), int(sys.argv[3]), case=CASE)
+        model.collect(Path(sys.argv[2]), int(sys.argv[3]), case=CASE, experiment_root=ROOT)
     else:
         model.clock.main(experiment())

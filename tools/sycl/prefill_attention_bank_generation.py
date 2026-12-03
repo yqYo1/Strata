@@ -287,7 +287,11 @@ def run(index):
         outcome['evidence'] = evidence
         if row['processes']:
             match_samples(evidence['samples'], row['processes'][0]['evidence']['samples'])
-        end = gen.native_end(root,row,dict(config=configuration(row,plan)),row['boot'],entry['pid'])
+        native_plan = build.read(root / 'plan.json')
+        native_record = row
+        if 'resource_collection' in native_plan:
+            native_record = dict(row, resource_collection=native_plan['resource_collection'])
+        end = gen.native_end(root,native_record,dict(config=configuration(row,plan)),row['boot'],entry['pid'])
         log = (root/'engine.stderr').read_text()
         probe = validation.preload_evidence(log,end['native']['pid'])
         require(probe['loader'] == row['native_validation_probe']['loader']['path']

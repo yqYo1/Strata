@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 import ctypes
+import fcntl
 import hashlib
 import json
 import mmap
@@ -35,7 +36,15 @@ STORAGE_TIMEOUT = 150
 MAPPING_ORDER = ("direct", "mapped", "mapped", "direct")
 ALIGNMENT_ORDER = ("direct", "whole-record", "whole-record", "direct")
 STAGING_ORDER = ("direct", "staged", "staged", "direct")
+READ_SERVICE_ORDER = ("direct", "read-service", "read-service", "direct")
+READ_SERVICE_TIME_BAND = (0.95, 1.05)
+READ_SERVICE_FLAGS = {"-DSTRATA_PLE_REPLAY_READ_CLOCKS", "-Wl,--wrap=pread"}
+READ_SERVICE_RESULT = "9b8ebeecdd8dabc040838e742dfe566a8c4a6eac"
+READ_SERVICE_KEY = "dflash2_prefill_ple_read_service_replay_v1"
+READ_SERVICE_ROOT = corpora.bank.B / "dflash2-prefill-ple-replay-read-service-v1"
+DIRECT_CONTROL_COUNT = 4
 RECORD_BYTES = 128 * 1024
+RECORD_SIZES = (4096, 16384, 32768, 65536, RECORD_BYTES)
 REFERENCE_DIRECT_BYTES = 28_263_448_576
 MADV_PAGEOUT = getattr(mmap, "MADV_PAGEOUT", 21)  # Linux UAPI
 
@@ -115,28 +124,90 @@ def sampled_spans(command, tokens, allowed_chunks, size):
     return chunks, spans
 
 
-def verify_build(path, helper, helper_sha):
-    recipe = json.loads(path.read_text())
+def record_geometry(command, tokens, chunks, environment):
+    output = subprocess.check_output([*command, "--record-size-census"], input=tokens, text=True,
+                                     timeout=30, env=environment)
+    rows = []
+    for line in output.splitlines():
+        marker, record_size, chunk, reads, requested, covered = line.split()
+        record_size, chunk, reads, requested, covered = map(int, (record_size, chunk, reads, requested, covered))
+        if (marker != "geometry" or not 0 <= 4096 * reads <= requested <= covered
+                or covered != reads * record_size or requested % 4096):
+            raise ValueError("invalid planned record coverage")
+        rows.append((record_size, chunk, reads, requested, covered))
+    expected = [(size, chunk) for size in RECORD_SIZES for chunk, _, _ in chunks]
+    if ([(row[0], row[1]) for row in rows] != expected
+            or [list(row[1:4]) for row in rows if row[0] == RECORD_BYTES] != chunks):
+        raise ValueError("record-size census did not reproduce the production plan")
+    geometry = {}
+    metrics = ("reads", "requested_bytes", "covered_bytes")
+    for size in RECORD_SIZES:
+        fields = [row[2:] for row in rows if row[0] == size]
+        geometry[str(size)] = dict(
+            first_chunk=dict(zip(metrics, fields[0], strict=True)),
+            full_request=dict(zip(metrics, map(sum, zip(*fields)), strict=True)),
+        )
+    return geometry
+
+
+def controller_sources(revision, also=()):
+    modules = {Path(module.__file__).resolve() for module in sys.modules.copy().values()
+               if getattr(module, "__file__", None)}
+    names = sorted(p.relative_to(ROOT).as_posix() for p in modules | set(also) if p.is_relative_to(ROOT))
+    recovered = corpora.bank.stage.hashed(dict(corpora.bank.stage.source.blobs(ROOT, revision, names)))
+    if any(digest((ROOT / name).read_bytes()) != expected for name, expected in recovered.items()):
+        raise ValueError(f"replay controller differs from its committed source at {revision}")
+    return recovered
+
+
+def verify_build(path, helper, helper_sha, *, historical=False):
+    raw = path.read_bytes()
+    recipe = json.loads(raw)
     revision = recipe["source_commit"]
     python = Path(sys.executable).resolve()
+    compiler = Path(recipe["compiler_argv"][0])
     if (not re.fullmatch(r"[0-9a-f]{40}", revision) or recipe["helper_sha256"] != helper_sha
             or recipe["python"] != str(python) or recipe["python_sha256"] != digest(python.read_bytes())
             or Path(recipe["compiler_argv"][-1]).resolve() != helper):
         raise ValueError("the replay executable differs from its build record")
+    if (not compiler.is_absolute() or not compiler.is_file()
+            or digest(compiler.read_bytes()) != recipe["compiler_sha256"]):
+        raise ValueError("the replay compiler differs from its build record")
 
-    modules = {Path(module.__file__).resolve() for module in sys.modules.copy().values()
-               if getattr(module, "__file__", None)}
-    inputs = {Path(name): sha for name, sha in recipe["compiler_and_controller_inputs"].items()}
-    for current in inputs.keys() | (p for p in modules if p.is_relative_to(ROOT)):
-        actual = digest(current.read_bytes())
-        if current in inputs and actual != inputs[current]:
-            raise ValueError(f"build input changed: {current}")
-        if current.is_relative_to(ROOT):
-            original = subprocess.check_output(["git", "show", f"{revision}:{current.relative_to(ROOT)}"],
-                                               cwd=ROOT, timeout=10)
-            if digest(original) != actual:
-                raise ValueError(f"replay source differs from {revision}: {current}")
-    return recipe
+    inputs = {Path(name).resolve(): sha for name, sha in recipe["compiler_and_controller_inputs"].items()}
+    if historical:
+        archive = {p.relative_to(ROOT).as_posix(): sha for p, sha in inputs.items() if p.is_relative_to(ROOT)}
+        recovered = corpora.bank.stage.hashed(dict(corpora.bank.stage.source.blobs(ROOT, revision, archive)))
+        if recovered != archive or set(Path(p).resolve() for p in recipe["observed_link_inputs"]) - inputs.keys():
+            raise ValueError("the historical build's source or link inputs cannot be recovered")
+        inputs = {p: sha for p, sha in inputs.items() if not p.is_relative_to(ROOT)}
+    else:
+        controller_sources(revision, also=inputs)
+    if any(digest(current.read_bytes()) != expected for current, expected in inputs.items()):
+        raise ValueError("a retained replay compiler or link input changed")
+    return recipe, digest(raw)
+
+
+def verify_read_service_frontend(path, previous):
+    raw = path.read_bytes()
+    if digest(raw) != previous["launch_sha256"]:
+        raise ValueError("the verified frontend reference changed")
+    frontend = json.loads(raw)["frontend"]
+    if (sys.executable != frontend["executable"] or dict(os.environ) != frontend["environment"]
+            or any(digest(Path(path).read_bytes()) != sha for path, sha in frontend["inputs"].items())):
+        raise ValueError("the replay frontend differs from the verified launch")
+
+
+def verify_direct_reference(args, helper, helper_sha, recipe, build_record_sha, previous):
+    if (previous["decision"]["eligible"] or previous["active"] or not previous["complete"]
+            or not previous["ownership_closed"]
+            or previous["recipe_sha256"] != build_record_sha
+            or previous["binary_sha256"] != helper_sha or previous["binary_bytes"] != helper.stat().st_size
+            or previous["measurement_commit"] != args.measurement_commit
+            or previous["measurement_receipt_sha256"] != recipe["measurement_receipt_sha256"]
+            or recipe["measurement_receipt_sha256"] != digest(args.measurement_record.read_bytes())
+            or recipe["environment"] != previous["controller_environment"]):
+        raise ValueError("the direct controls must match the completed read-service comparison")
 
 
 def counter_delta(before):
@@ -191,6 +262,32 @@ def prepare_direct_file(file, size):
     return cache
 
 
+def read_service_metrics(fields, jobs, workers, first_ns, total_ns):
+    label, count, first_sum, first_active, total_sum, total_active = fields
+    count, first_sum, first_active, total_sum, total_active = map(
+        int, (count, first_sum, first_active, total_sum, total_active))
+    if (label != "read-service" or count != jobs
+            or not 0 < first_active <= min(first_ns, first_sum, total_active)
+            or not first_sum <= min(first_active * workers, total_sum)
+            or not 0 < total_active <= min(total_ns, total_sum)
+            or not total_sum <= total_active * workers):
+        raise ValueError("invalid pread interval coverage")
+    return dict(reads=count, first_sum_ns=first_sum, first_active_ns=first_active,
+                first_outside_ns=first_ns - first_active, total_sum_ns=total_sum,
+                total_active_ns=total_active, total_outside_ns=total_ns - total_active)
+
+
+def direct_variability(storage):
+    samples = storage["samples"]
+    first = [sample["ready_ns"][0] for sample in samples]
+    total = [sample["elapsed_ns"] for sample in samples]
+    spreads = dict(first=max(first) / min(first), total=max(total) / min(total))
+    counters_match = all(sample["counters"]["zfs_direct_records"] == storage["issued"]
+                         and sample["counters"]["zfs_direct_bytes"] == REFERENCE_DIRECT_BYTES for sample in samples)
+    return dict(max_over_min=spreads, identical_direct_counters=counters_match,
+                spread_within_observer_band=counters_match and max(spreads.values()) <= READ_SERVICE_TIME_BAND[1])
+
+
 def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms, *,
                     match_direct_cache, prefix_mib):
     geometry = storage_geometry({"model_assets": assets})
@@ -198,6 +295,7 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
     requests = sum(row[1] for row in chunks)
     requested = sum(row[2] for row in chunks)
     order = [row[0] for row in chunks]
+    read_service_comparison = tuple(method for _, method in arms) == READ_SERVICE_ORDER
     samples = []
     for workers, method in arms:
         if identity(file) != expected_file or digest(Path(command[0]).read_bytes()) != recipe["helper_sha256"]:
@@ -223,7 +321,9 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
                                       env=dict(recipe["environment"], STRATA_IO_THREADS=str(workers)))
         window_ns = time.monotonic_ns() - start
         counters = counter_delta(before)
-        measure, *ready = [line.split() for line in out.splitlines()]
+        lines = [line.split() for line in out.splitlines()]
+        read_service_fields = lines.pop(0) if method == "read-service" else None
+        measure, *ready = lines
         residency = None
         if method in ("mapped", "staged"):
             marker, pages, first, last, setup, rss = ready.pop()
@@ -269,8 +369,11 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
                       counters=counters, preceding_idle=idle,
                       mem_available_before=available_before, mem_available_after=available_ram(), residency=residency,
                       file_cache=cache, prefix=prefix)
+        if read_service_fields is not None:
+            sample["read_service"] = read_service_metrics(read_service_fields, issued, workers, times[0], elapsed)
         if samples and (sample["packed_fnv64"] != samples[0]["packed_fnv64"] or any(
-                prior["method"] == method and prior["returned_bytes"] != returned for prior in samples)):
+                (prior["method"] == method or read_service_comparison) and prior["returned_bytes"] != returned
+                for prior in samples)):
             raise ValueError("matched storage arms returned different data")
         samples.append(sample)
         print(json.dumps(dict(method=method, workers=workers, elapsed_ns=elapsed, first_chunk_ns=times[0],
@@ -280,7 +383,19 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         if (match_direct_cache and not prefix_bytes
                 and counters["zfs_direct_bytes"] * 100 < REFERENCE_DIRECT_BYTES * 99):
             raise ValueError("ZFS Direct I/O counter is below the matched-read reference")
-    return dict(geometry=geometry, requested_bytes=requested, issued=requests, samples=samples)
+    result = dict(geometry=geometry, requested_bytes=requested, issued=requests, samples=samples)
+    if read_service_comparison:
+        ratios = [dict(first=observed["ready_ns"][0] / direct["ready_ns"][0],
+                       total=observed["elapsed_ns"] / direct["elapsed_ns"])
+                  for direct, observed in ((samples[0], samples[1]), (samples[3], samples[2]))]
+        lower, upper = READ_SERVICE_TIME_BAND
+        result["read_service_decision"] = dict(
+            time_ratios=ratios, comparison_band=list(READ_SERVICE_TIME_BAND),
+            eligible=all(lower <= ratio <= upper for pair in ratios for ratio in pair.values()),
+            scope="Elapsed intervals inside pread, including kernel work and blocked workers. "
+                  "Whole replay and first chunk use the union of concurrent intervals. "
+                  "Time outside the union includes all work outside pread.")
+    return result
 
 
 def main():
@@ -297,6 +412,12 @@ def main():
                       help="compare 4 KiB spans with whole-record direct reads")
     arms.add_argument("--compare-staging", type=Path, metavar="BUILD_RECORD",
                       help="compare direct spans with sequential preparation into anonymous memory")
+    arms.add_argument("--compare-read-service", type=Path, metavar="BUILD_RECORD",
+                      help="measure elapsed pread coverage against matching direct-read controls")
+    arms.add_argument("--compare-direct-variability", type=Path, metavar="BUILD_RECORD",
+                      help="repeat the 16-worker read-service control in four separate processes")
+    arms.add_argument("--record-size-census", type=Path, metavar="BUILD_RECORD",
+                      help="count record and span geometry without reading PLE payload")
     parser.add_argument("--prefix-mib", type=int, default=0,
                         help="prepare this many MiB from the start of the shard, using direct I/O for remaining reads")
     args = parser.parse_args()
@@ -304,6 +425,21 @@ def main():
         parser.error("a full immutable measurement commit is required")
     if args.prefix_mib < 0 or (args.prefix_mib and not args.compare_staging):
         parser.error("a positive prefix size requires --compare-staging")
+    if args.compare_direct_variability or args.record_size_census:
+        with (corpora.bank.B / "owned-v0141-measurement.lock").open("a+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            corpora.bank.builder.guards.no_model_owners([])
+            revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=10).strip()
+            replay(args, parser, controller_revision=revision)
+    else:
+        replay(args, parser)
+
+
+def replay(args, parser, *, controller_revision=None):
+    if controller_revision is not None:
+        previous = corpora.bank.previous.historic(READ_SERVICE_RESULT, READ_SERVICE_KEY)
+        original = args.compare_direct_variability or READ_SERVICE_ROOT / "recipe.json"
+        verify_read_service_frontend(original.with_name("launch-venv.json"), previous)
     text = subprocess.check_output(["git", "show", f"{args.measurement_commit}:{RESULT}"], cwd=ROOT)
     row = json.loads(text)[KEY]
     read = row["plan"]["read"]
@@ -335,12 +471,22 @@ def main():
     ids = request_tokens(assets, corpus, read, sample["request_sha256"])
     command, tokens = planner_input(helper, ids, gguf.data_start + tensor.offset, artifact["identity"]["bytes"])
     build_record = (args.compare_storage or args.compare_mapping or args.compare_record_alignment
-                    or args.compare_staging)
+                    or args.compare_staging or args.compare_read_service or args.compare_direct_variability
+                    or args.record_size_census)
     if build_record:
-        recipe = verify_build(build_record, helper, helper_sha)
+        recipe, build_record_sha = verify_build(build_record, helper, helper_sha, historical=controller_revision is not None)
         if (args.measurement_commit != recipe["measurement_commit"]
                 or args.prefix_mib != recipe.get("staging_prefix_mib", 0)):
             raise ValueError("the measurement or prefix size differs from the frozen recipe")
+        if args.compare_read_service and not READ_SERVICE_FLAGS.issubset(recipe["compiler_argv"]):
+            raise ValueError("the replay build record lacks the pread clocks")
+        if args.compare_direct_variability:
+            verify_direct_reference(args, helper, helper_sha, recipe, build_record_sha, previous)
+        if (args.record_size_census
+                and recipe["measurement_receipt_sha256"] != digest(args.measurement_record.read_bytes())):
+            raise ValueError("the census must use the pinned measurement receipt")
+        if controller_revision is not None:
+            controller_inputs = controller_sources(controller_revision)
     chunks, spans = sampled_spans(command, tokens, (len(ids) - 2) // 8192 + 1, artifact["identity"]["bytes"])
     if identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha:
         raise ValueError("file identity changed during planning")
@@ -359,7 +505,27 @@ def main():
                 or len(chunks) != 15 or sum(row[1] for row in chunks) != 215633
                 or sum(row[2] for row in chunks) != 16846680064):
             raise ValueError("the storage comparison requires the previously validated 118785-token plan")
-        if args.compare_storage:
+        if args.record_size_census:
+            if result["token_ids_sha256"] != recipe["input_plan_sha256"]:
+                raise ValueError("the census token plan differs from its build record")
+            geometry = record_geometry(command, tokens, chunks, recipe["environment"])
+            if (identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha
+                    or digest(build_record.read_bytes()) != build_record_sha
+                    or controller_sources(controller_revision) != controller_inputs):
+                raise ValueError("a census input changed during planning")
+            print(json.dumps(dict(
+                measurement_commit=args.measurement_commit, token_ids_sha256=result["token_ids_sha256"],
+                native_source_commit=recipe["source_commit"], build_record_sha256=build_record_sha,
+                helper_sha256=helper_sha, controller_source_commit=controller_revision,
+                controller_inputs_sha256=corpora.bank.signature(controller_inputs), geometry=geometry,
+                scope="Empty row cache. Covered bytes count full records; media traffic and wall time are unmeasured.")))
+            return
+        if args.compare_direct_variability:
+            replay_arms = [(16, "direct")] * DIRECT_CONTROL_COUNT
+            if result["token_ids_sha256"] != recipe["input_plan_sha256"]:
+                raise ValueError("the direct control token plan differs from its build record")
+            result.pop("spans")
+        elif args.compare_storage:
             replay_arms = [(workers, "direct") for workers in STORAGE_WORKERS]
         else:
             order = MAPPING_ORDER
@@ -367,10 +533,22 @@ def main():
                 order = ALIGNMENT_ORDER
             elif args.compare_staging:
                 order = STAGING_ORDER
+            elif args.compare_read_service:
+                order = READ_SERVICE_ORDER
             replay_arms = [(16, method) for method in order]
         result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe, replay_arms,
-                                            match_direct_cache=bool(args.compare_record_alignment or args.compare_staging),
+                                            match_direct_cache=bool(args.compare_record_alignment or args.compare_staging
+                                                                    or args.compare_read_service
+                                                                    or args.compare_direct_variability),
                                             prefix_mib=args.prefix_mib)
+        if args.compare_direct_variability:
+            if (digest(build_record.read_bytes()) != build_record_sha
+                    or controller_sources(controller_revision) != controller_inputs):
+                raise ValueError("the direct control build or controller changed during replay")
+            result["direct_variability"] = dict(direct_variability(result["storage"]),
+                build_record_sha256=build_record_sha, native_source_commit=recipe["source_commit"],
+                controller_source_commit=controller_revision, controller_inputs_sha256=corpora.bank.signature(controller_inputs),
+                read_service_evidence_commit=READ_SERVICE_RESULT)
     print(json.dumps(result))
 
 

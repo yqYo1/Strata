@@ -1869,7 +1869,7 @@ static_assert(strata::kernels::cpu::MAXT * 10 <= kMaxWindowEntries, "a verify wi
 }  // namespace
 
 void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k,
-                                float* out, const uint8_t* hit_mask) {
+                                float* out, const uint8_t* hit_mask, int64_t* decode_top5_omitted) {
     using namespace strata::kernels::cpu;
     if (d.failed) return;
     if (hit_mask != nullptr && (n_tok != 1 || d.plan != nullptr || d.host_res != nullptr || d.remote_count > 0)) {
@@ -1894,6 +1894,14 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
     if ((int64_t) d.act_multi.size() < n_tok) d.act_multi.resize((size_t) MAXT);
     const ExpertLayout& lay = expert_layout();
     const bool native = lay.native;
+    if (decode_top5_omitted && (!native || k != 10 || n_tok > 4 || !d.plan || n_tok * k > d.plan->cap ||
+        !d.host_res || d.pcie_num != 0 || d.peer || d.remote_count != 0 || hit_mask || d.cpu_work_census ||
+        d.native_gu_phase != NativeGuPhase::Decode)) {
+        d.failed = true;
+        d.fail = "DFlash2 CPU top-5 requires the local native decode plan and zero PCIe expert share";
+        d.fail_layer = d.layers;
+        return;
+    }
     if (native && d.nact_multi.size() < (size_t) MAXT * kNativeActBytes) d.nact_multi.resize((size_t) MAXT * kNativeActBytes);
     if (d.job_of.size() != (size_t) d.n_expert) d.job_of.assign((size_t) d.n_expert, (int16_t) -1);
     if (d.jobs_multi.size() < (size_t) (n_tok * k)) d.jobs_multi.resize((size_t) (MAXT * k));
@@ -2091,6 +2099,11 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
                 // multi-GPU: a direct peer launch is writing this row right now - zeroing it would race it
                 if (!(kind[i] == 2 && d.peer != nullptr && d.peer->launched_direct()))
                     std::memset(row, 0, (size_t) H * sizeof(float));
+                continue;
+            }
+            if (decode_top5_omitted && j >= 5) {
+                std::memset(row, 0, (size_t) H * sizeof(float));
+                ++*decode_top5_omitted;
                 continue;
             }
             if (hit_mask == nullptr) ++d.cache_refused;

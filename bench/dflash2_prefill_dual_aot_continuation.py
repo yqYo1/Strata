@@ -30,8 +30,7 @@ def request_identities(samples):
     return {s['workload']: [s['request_sha256'], s['read_tokens']] for s in samples if 'workload' in s}
 
 
-def baseline():
-    native, speed, digest, speed_sha = timing.measured_build()
+def qualified_baseline(native, speed, digest, speed_sha):
     original = context.failed_control()
     require(context.same_build(original, native, digest, speed_sha), 'require the original JIT context build')
     proofs = {}
@@ -62,6 +61,10 @@ def baseline():
               'runtime_manifest', 'native_validation_probe', 'template')
     return dict({key: speed[key] for key in fields}, **speed['arms']['control'], selected_arm='retain',
                 dual_speed_sha256=speed_sha, context_sha256=proofs, request_identities=workloads[0])
+
+
+def baseline():
+    return qualified_baseline(*timing.measured_build())
 
 
 def decision(processes):
@@ -121,6 +124,60 @@ def experiment():
     ctx.evidence_reader.read_complete_suite, ctx.evidence_reader.decide = read_complete, decision
     ctx.pins = previous.context.pin_reader(ctx.pins, (THIS, previous.THIS, context.THIS, context.reference.THIS,
                                                      timing.THIS, timing.build.THIS, timing.paired.THIS))
+    return ctx
+
+
+def closed_jit_baseline():
+    row = bank.previous.read(ROOT / 'record.json')
+    campaign = experiment()
+    compact = campaign.compact(row)
+    require(context.closed(row, 'closed')
+            and compact == basis.validation.committed(bank.RESULT, (KEY,)),
+            'finish and commit the dual-image cohort')
+    base = qualified_baseline(*timing.measured_receipts())
+    binary = base['binary']
+    require(bank.sha(binary['path']) == binary['sha256']
+            and timing.build.builder.guards.driver_guard() == base['driver']
+            and base['boot'] == Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
+            'retained executable, driver or boot changed')
+    manifest = base['runtime_manifest']
+    providers = bank.previous.read(Path(manifest['path']))
+    require(bank.sha(manifest['path']) == manifest['sha256'] and len(providers) == manifest['files']
+            and all(bank.sha(path) == digest for path, digest in providers.items())
+            and all(bank.sha(path) == digest for path, digest in base['dflash2_assets'].items()),
+            'retained runtime provider or drafter asset changed')
+    basis.comparison.shared.models.model_pins(base['configuration'], base['model_assets'], full=False)
+    require(all(row[k] == v for k, v in base.items())
+            and bank.signature(campaign.environment(row, row['plans'][0])) == row['plans'][0]['environment_sha256'],
+            'require the measured JIT executable, request and environment')
+    args = base['validated_dflash2_args']
+    require(args.count('--expert-profile') == 1, 'require the measured expert ranking')
+    ranking = Path(args[args.index('--expert-profile') + 1])
+    digest = row['sources']['data/expert-profile.bin']
+    require(ranking.is_absolute() and bank.sha(ranking) == digest, 'the frozen expert ranking changed')
+    return dict(base, comparison_sha256=bank.signature(compact),
+                expert_ranking=str(ranking), expert_ranking_sha256=digest)
+
+
+def jit_profile(text, ranking):
+    primary.continuation.standard.profiles.check_profile_startup(text, 'original', path=ranking)
+
+
+def jit_routes(text, samples, workloads, ranking):
+    checked = primary.routes(text, samples, 'dflash2', workloads=workloads,
+                             profile_check=lambda log: jit_profile(log, ranking))
+    headers = list(re.finditer(primary.footer.HEADER, text, re.M))
+    for i, sample in enumerate(samples):
+        if 'workload' in sample:
+            timing.check_image(text[headers[i - 1].end():headers[i].start()], 'control', 1)
+    return checked
+
+
+def jit_experiment():
+    measured = experiment()
+    ctx = primary.experiment()
+    ctx.baseline, ctx.pins = closed_jit_baseline, measured.pins
+    ctx.environment = lambda row, plan: measured.environment(row, dict(plan, arm='control'))
     return ctx
 
 

@@ -32,6 +32,18 @@ double ms_since(Clock::time_point t) { return std::chrono::duration<double, std:
 constexpr int kMetaInts = 32;
 constexpr int kTableFloats = 16 * 128;   // 16 rows x [cos 64, sin 64]
 constexpr size_t kMetaBytes = (size_t) (kMetaInts + kTableFloats) * 4;
+constexpr char kTrimFinalBlockEnv[] = "STRATA_SYCL_DFLASH2_TRIM_FINAL_BLOCK";
+
+int dflash2_final_post_attention_rows(int draft_rows) {
+    static const bool trim = [] {
+        const char* value = std::getenv(kTrimFinalBlockEnv);
+        if (!value || std::strcmp(value, "0") == 0) return false;
+        if (std::strcmp(value, "1") == 0) return true;
+        throw std::invalid_argument("STRATA_SYCL_DFLASH2_TRIM_FINAL_BLOCK requires 0 or 1");
+    }();
+    // The final convolutions look back one row. Draft row 1 still needs the anchor.
+    return trim ? draft_rows + 1 : Dflash2Drafter::kRows;
+}
 
 template<class T> T* owned_device(size_t n, sycl::queue&) {
     if (n > SIZE_MAX / sizeof(T)) throw std::length_error("DFlash2 allocation overflow");
@@ -389,6 +401,7 @@ bool Dflash2Drafter::record_block(std::string& err) {
     using namespace kernels;
     try {
         const int B = kRows;
+        const int final_rows = dflash2_final_post_attention_rows(ndraft_);
         embed_(d_meta_ + 24, B, h_, cs_);
         df2_rms_quant(h_, f32("layers.0.input_layernorm.weight"), xn_, B, N_, eps_, xqp_, xdp_, cs_);
         for (int l = 0; l < L_; ++l) {
@@ -405,16 +418,20 @@ bool Dflash2Drafter::record_block(std::string& err) {
             gemm({qp.c_str(), kp.c_str(), vp.c_str()}, {q_, k_, v_}, B, xqp_, xdp_);
             df2_norm_rope_qk(q_, k_, f32(p + "self_attn.q_norm.weight"), f32(p + "self_attn.k_norm.weight"), rt_blk_, qn_, kblk_, B, NH_, NKV_, eps_, cs_);
             df2_attention(qn_, kring_[l], vring_[l], kblk_, v_, d_meta_ + 17, kRing, window_, part_, xqp_, xdp_, cs_, tag_, d_meta_ + 18);
-            gemm({op.c_str()}, {o_}, B, xqp_, xdp_);
-            df2_conv_rms_quant(o_, dyn_ + 320, 640, base_a + 2 * N_, h_, f32(p + "post_attention_layernorm.weight"), xn_, B, N_, group_, eps_, xqp_, xdp_, cs_);
-            gemm({mkp.c_str()}, {dyn_}, B, xqp_, xdp_);
-            df2_conv_quant(xn_, dyn_, 640, base_m, B, N_, group_, xqp_, xdp_, cs_);
-            gemm({gp.c_str(), up.c_str()}, {gate_, up_}, B, xqp_, xdp_);
-            df2_swiglu_quant(gate_, up_, B, I_, xqp_, xdp_, cs_);
-            gemm({dp.c_str()}, {mlp_}, B, xqp_, xdp_);
+            // Every block key is visible to attention. Only the final layer's causal
+            // and row-local work after attention can discard an unused suffix.
+            const bool last = l + 1 == L_;
+            const int rows = last ? final_rows : B;
+            gemm({op.c_str()}, {o_}, rows, xqp_, xdp_);
+            df2_conv_rms_quant(o_, dyn_ + 320, 640, base_a + 2 * N_, h_, f32(p + "post_attention_layernorm.weight"), xn_, rows, N_, group_, eps_, xqp_, xdp_, cs_);
+            gemm({mkp.c_str()}, {dyn_}, rows, xqp_, xdp_);
+            df2_conv_quant(xn_, dyn_, 640, base_m, rows, N_, group_, xqp_, xdp_, cs_);
+            gemm({gp.c_str(), up.c_str()}, {gate_, up_}, rows, xqp_, xdp_);
+            df2_swiglu_quant(gate_, up_, rows, I_, xqp_, xdp_, cs_);
+            gemm({dp.c_str()}, {mlp_}, rows, xqp_, xdp_);
             // the next layer's input norm, or after the last layer the final norm (-> fn_, the rows the head and the selector read)
-            const std::string next_gamma = l + 1 < L_ ? "layers." + std::to_string(l + 1) + ".input_layernorm.weight" : std::string("norm.weight");
-            df2_conv_rms_quant(mlp_, dyn_ + 320, 640, base_m + 2 * N_, h_, f32(next_gamma), l + 1 < L_ ? xn_ : fn_, B, N_, group_, eps_, xqp_, xdp_, cs_);
+            const std::string next_gamma = last ? "norm.weight" : "layers." + std::to_string(l + 1) + ".input_layernorm.weight";
+            df2_conv_rms_quant(mlp_, dyn_ + 320, 640, base_m + 2 * N_, h_, f32(next_gamma), last ? fn_ : xn_, rows, N_, group_, eps_, xqp_, xdp_, cs_);
         }
         native_quantize_q8_1(fn_ + N_, xq_, N_, ndraft_, cs_);   // rows 1..ndraft, the head's format
         df2_quant_rows(fn_ + N_, N_, ndraft_, xqp_, xdp_, cs_);   // and the selector projection's
@@ -433,9 +450,12 @@ bool Dflash2Drafter::record_block(std::string& err) {
 
 void Dflash2Drafter::set_max_drafts(int n) {
     if (!loaded_ || failed_ || n < 1 || n > kDrafts) throw std::invalid_argument("DFlash2 draft count/owner out of range");
+    const int final_rows = dflash2_final_post_attention_rows(n);
     const OnDevice on_device(device_);
     if (cs_) cs_->wait_and_throw();
     ndraft_ = n;
+    if (timing_)
+        std::fprintf(stderr, "strata dflash2: final post-attention rows=%d draft rows=%d\n", final_rows, n);
 }
 
 bool Dflash2Drafter::prepare(const float* taps, std::string& err) try {
@@ -773,6 +793,9 @@ bool Dflash2Drafter::draft(const float* taps, int n_new, int64_t pos0, int32_t a
     have_ctx_ = std::max<int64_t>(have_ctx_, s);
     ring_hi_ = std::max<int64_t>(ring_hi_, pos0 + n_new);
     ms_draft += ms_since(t0);
+    if (rounds == 0 && std::getenv(kTrimFinalBlockEnv))
+        std::fprintf(stderr, "strata dflash2: completed first draft final_rows=%d draft_rows=%d\n",
+                     dflash2_final_post_attention_rows(ndraft_), ndraft_);
     ++rounds;
     operation.complete = true;
     return true;

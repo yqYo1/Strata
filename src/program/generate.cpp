@@ -1191,6 +1191,9 @@ struct Drive {
     /// blob), which is why the layer index comes from there rather than from a counter of our own.
     std::FILE* routing = nullptr;
     std::FILE* expert_inputs = nullptr;
+#ifdef STRATA_ENABLE_SYCL
+    int64_t decode_top5_omitted = 0;
+#endif
 };
 
 void drive_pool(void* user, const float* x_f, const int32_t* ids, const float* weights, int64_t n_embd, int64_t k,
@@ -1249,12 +1252,12 @@ void drive_pool(void* user, const float* x_f, const int32_t* ids, const float* w
 }
 
 /// Plan v0.3 P6: the pool for a verify window.
-void drive_pool_multi(void* user, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k, float* out,
-                      int64_t layer) {
+void drive_pool_multi_common(void* user, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k,
+                             float* out, int64_t layer, int64_t* decode_top5_omitted) {
     Drive* t = (Drive*) user;
     t->d.layers = layer;
     const Clock::time_point a = Clock::now();
-    strata::core::expert_pool_dispatch_multi(t->d, x_f, ids, n_tok, k, out);
+    strata::core::expert_pool_dispatch_multi(t->d, x_f, ids, n_tok, k, out, nullptr, decode_top5_omitted);
     t->cpu_ms += std::chrono::duration<double, std::milli>(Clock::now() - a).count();
     ++t->calls;
     // the routing trace for the serve path: the same record format drive_pool writes (layer, k, ids, weights),
@@ -1271,6 +1274,19 @@ void drive_pool_multi(void* user, const float* x_f, const int32_t* ids, int64_t 
         }
     }
 }
+
+void drive_pool_multi(void* user, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k, float* out,
+                      int64_t layer) {
+    drive_pool_multi_common(user, x_f, ids, n_tok, k, out, layer, nullptr);
+}
+
+#ifdef STRATA_ENABLE_SYCL
+void drive_pool_dflash2_decode_cpu_top5(void* user, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k,
+                                       float* out, int64_t layer) {
+    auto& drive = *static_cast<Drive*>(user);
+    drive_pool_multi_common(user, x_f, ids, n_tok, k, out, layer, &drive.decode_top5_omitted);
+}
+#endif
 
 /// Layer split: every verify stage shares one Drive (its counters, usage and failure flags); the GPU plan, the expert
 /// cache and the PCIe share the pool uses for a layer are those of the stage that runs it.
@@ -6175,6 +6191,19 @@ int main(int argc, char** argv) {
                         o.spec_min_p, (long long) o.conversation_cache_mib, o.conversation_cache_slots,
                         (long long) o.conversation_cache_min_free_mib);
         }
+#ifdef STRATA_ENABLE_SYCL
+        const char* cpu_top5 = std::getenv("STRATA_SYCL_DFLASH2_CPU_TOP5");
+        const bool decode_cpu_top5 = cpu_top5 && std::strcmp(cpu_top5, "1") == 0;
+        if (cpu_top5 && !decode_cpu_top5 && std::strcmp(cpu_top5, "0") != 0) {
+            std::printf("ERR STRATA_SYCL_DFLASH2_CPU_TOP5 accepts 0 or 1\n");
+            return 1;
+        }
+        if (decode_cpu_top5 && (!use_df2 || n_stages != 1 || !native_pack || g.n_expert != 512 || ss.k != 10 ||
+            o.spec > 4 || o.pcie_frac != 0.0 || drive.d.peer || drive.d.remote_count != 0 || !drive.d.usage.empty())) {
+            std::printf("ERR DFlash2 CPU top-5 requires single-card native spec4 and fixed expert placement\n");
+            return 1;
+        }
+#endif
         // issue #29: a request whose heartbeat (tokens, prompt chunks, verify windows) stops for this long is stuck on
         // a flag nobody will raise - end the engine with where it was, so the server starts it again instead of the
         // GPU spinning forever.  STRATA_WATCHDOG_S=0 turns it off.  Issue #31: before it does, it reports what every
@@ -6332,6 +6361,12 @@ int main(int argc, char** argv) {
             }
             std::vector<int64_t> ids;
             std::string pe;
+#ifdef STRATA_ENABLE_SYCL
+            if (decode_cpu_top5 && (req_pcie_frac != 0.0 || cpu_census_enabled)) {
+                std::printf("ERR DFlash2 CPU top-5 requires zero PCIe expert share and standard decode counters\n");
+                continue;
+            }
+#endif
             const char* id_list = terminal_ids ? terminal_ids : endp;
             if ((!terminal_ids && max_new < 1) || !id_list || (geni && emb_path.empty()) ||
                 !parse_i64_list(id_list, ids, pe)) {
@@ -7157,6 +7192,9 @@ int main(int argc, char** argv) {
             const int64_t ram0 = src.ram_reads(), files0 = src.file_reads();
             const uint64_t file_bytes0 = src.file_read_bytes();
             const int64_t decode_look0 = drive.d.cache_hits + drive.d.cache_admitted + drive.d.cache_refused;
+#ifdef STRATA_ENABLE_SYCL
+            drive.decode_top5_omitted = 0;
+#endif
             if (cancelled) finish = "cancel";
             while (!cancelled && (produced_n < max_new || (terminal_ids && first_window))) {
                 int T = S_mtp;
@@ -7220,7 +7258,11 @@ int main(int argc, char** argv) {
                 tr("window", p, T);
                 if (cpu_census) cpu_census->begin_window((uint64_t)dec_windows + 1, p, T);
                 const Clock::time_point tw0 = Clock::now();
-                if (!ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err) || drive.d.failed) {
+                auto window_pool = win_pool_fn;
+#ifdef STRATA_ENABLE_SYCL
+                if (decode_cpu_top5 && !first_window) window_pool = &drive_pool_dflash2_decode_cpu_top5;
+#endif
+                if (!ver.run(T, window.data(), p, window_pool, win_pool_user, outv.data(), err) || drive.d.failed) {
                     std::printf("ERR %s\n", drive.d.failed && drive.d.fail ? drive.d.fail : err.c_str());
                     return 1;
                 }
@@ -7563,6 +7605,12 @@ int main(int argc, char** argv) {
                 std::snprintf(read_txt, sizeof(read_txt), "%lld of %lld", (long long) read_n, (long long) fresh);
             else
                 std::snprintf(read_txt, sizeof(read_txt), "%lld", (long long) fresh);
+#ifdef STRATA_ENABLE_SYCL
+            if (decode_cpu_top5) {
+                std::fprintf(stderr, "strata serve: DFLASH2_CPU_TOP5 omitted_entries=%lld\n",
+                             (long long) drive.decode_top5_omitted);
+            }
+#endif
             std::fprintf(stderr, "strata serve: prompt %lld tokens = %lld reused + %s read in %.0f ms (%.1f tok/s), "
                                  "%lld generated in %.0f ms (%.1f tok/s), drafts accepted %lld of %lld, %zu checkpoints%s\n",
                          (long long) n, (long long) resume, read_txt, prompt_ms,

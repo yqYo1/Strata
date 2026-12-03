@@ -27,7 +27,7 @@ struct NativeLayout {
         std::ofstream metadata(path / "native_experts.txt");
         metadata << "0 18 20 0 " << format.bytes << '\n';
         metadata.close();
-        need(bool(metadata) && cpu::expert_layout_load(path.string(), 1, 1, error),
+        need(bool(metadata) && cpu::expert_layout_load(path.string(), 1, 10, error),
             "load native IQ3_XXS/IQ4_NL geometry");
     }
     ~NativeLayout() { std::error_code ignored; std::filesystem::remove_all(path, ignored); }
@@ -35,8 +35,10 @@ struct NativeLayout {
 struct Source final : core::ExpertSource {
     std::vector<uint8_t> raw = std::vector<uint8_t>(cpu::expert_layout().blob_bytes(0), 0);
     int calls = 0;
+    uint32_t requested = 0;
     const uint8_t* blob(int64_t layer, int64_t expert) override {
-        need(layer == 0 && expert == 0, "source coordinates");
+        need(layer == 0 && expert >= 0 && expert < 10, "source coordinates");
+        requested |= uint32_t(1) << expert;
         ++calls;
         return raw.data();
     }
@@ -74,6 +76,60 @@ void check(cpu::NativeGuPhase phase, int k, bool overflow) {
         }
     }
 }
+
+void check_decode_cpu_top5(bool enabled, cpu::NativeGuPhase phase, int pcie_share) {
+    Source source;
+    cpu::ExpertPool pool(1, false, true);
+    constexpr size_t ranks = 10, rows = 2, entries = ranks * rows;
+    constexpr float guard = 12345.25f;
+    const std::array<int32_t, entries> ids{{0,1,2,3,4,5,6,7,8,9, 0,1,2,3,5,4,6,7,8,9}};
+    std::array<int32_t, ranks> residency{{-1,-1,0,-1,-1,-1,-1,-1,0,-1}};
+    std::array<int32_t, 4> counts{};
+    std::array<int32_t, entries + 1> start{}, start2{};
+    std::array<int32_t, entries> dst{}, tok{};
+    std::array<unsigned long long, entries> ptr{}, ptr2{};
+    core::GpuPlanSink plan;
+    plan.cap = entries;
+    plan.counts = counts.data();
+    plan.start = start.data();
+    plan.start2 = start2.data();
+    plan.dst = dst.data();
+    plan.tok = tok.data();
+    plan.ptr = ptr.data();
+    plan.ptr2 = ptr2.data();
+    core::ExpertDispatch dispatch;
+    dispatch.pool = &pool;
+    dispatch.src = &source;
+    dispatch.n_expert = ranks;
+    dispatch.native_gu_phase = phase;
+    dispatch.host_res = residency.data();
+    dispatch.cache_base = source.raw.data();
+    dispatch.plan = &plan;
+    dispatch.pcie_num = pcie_share;
+    const std::array<float, rows * cpu::H> activation{};
+    std::vector<float> output(entries * cpu::H + 2, guard);
+    int64_t omitted = 0;
+    core::expert_pool_dispatch_multi(dispatch, activation.data(), ids.data(), rows, ranks,
+        output.data() + 1, nullptr, enabled ? &omitted : nullptr);
+    if (enabled && (phase != cpu::NativeGuPhase::Decode || pcie_share)) {
+        need(dispatch.failed && source.calls == 0 && omitted == 0 && counts[0] == 0,
+             "unsupported decode top-5 policy must fail before dispatch");
+        need(std::all_of(output.begin(), output.end(), [](float v) { return v == guard; }),
+             "unsupported policy must preserve all output rows");
+        return;
+    }
+    need(!dispatch.failed && dispatch.layers == 1 && dispatch.multi_misses == (enabled ? 5 : 8) &&
+         dispatch.multi_entries == (enabled ? 8 : 16) && omitted == (enabled ? 8 : 0),
+         "CPU top-5 gathers only the unmasked rows across shared experts");
+    need(source.calls == (enabled ? 5 : 8) && source.requested == (enabled ? 0x3b : 0x2fb),
+         "omit CPU-only tail source loads");
+    need(counts[0] == 2 && counts[1] == 4 && counts[2] == 0 &&
+         dst[0] == 2 && dst[1] == 12 && dst[2] == 8 && dst[3] == 18,
+         "preserve the same resident plan, including ranks beyond five");
+    need(output.front() == guard && output.back() == guard &&
+         std::all_of(output.begin() + 1, output.end() - 1, [](float v) { return v == 0.0f; }),
+         "publish finite zeroed rows and preserve surrounding guards");
+}
 }
 int main() try {
     NativeLayout layout;
@@ -85,7 +141,11 @@ int main() try {
         check(phase, cpu::MAXT + 1, true);
         check(phase, cpu::MAXT + 2, true);
     }
-    std::puts("expert-dispatch-bounds: passed cases=6 phase=2 GPU_executed=0");
+    check_decode_cpu_top5(false, cpu::NativeGuPhase::Decode, 0);
+    check_decode_cpu_top5(true, cpu::NativeGuPhase::Decode, 0);
+    check_decode_cpu_top5(true, cpu::NativeGuPhase::Prefill, 0);
+    check_decode_cpu_top5(true, cpu::NativeGuPhase::Decode, 1);
+    std::puts("expert-dispatch-bounds: passed cases=10 phase=2 GPU_executed=0");
     return 0;
 } catch (const std::exception& e) {
     std::fprintf(stderr, "expert-dispatch-bounds: %s\n", e.what());

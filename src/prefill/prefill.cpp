@@ -675,6 +675,7 @@ struct MoeWindowContext {
     int64_t accumulator_primary_rows = 0; // zero retains the ordinary route
     bool scratch_mixed = false;
     int64_t maximum_rows = 16384;
+    int64_t pass_start = 0;
     bool accumulation = false;
     bool direct_attention_bank = false;
     uint64_t attention_bank_pieces = 0, attention_direct_pieces = 0, attention_copy_bytes = 0;

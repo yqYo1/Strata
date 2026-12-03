@@ -60,6 +60,9 @@ LOCALITY_PROTOCOL = (
     'are separate questions, and the component does not qualify a model speedup.'
 )
 LOCALITY_MODE = False
+LOCALITY_PAGES = False
+LOCALITY_PAGE_BYTES = 2 << 20
+LOCALITY_PAGE_SYSFS = Path('/sys/kernel/mm/transparent_hugepage')
 CONTENTION_MODE = False
 CONTENTION_PASSES = 80
 CONTENTION_REFERENCE = 'cfcfd400e5b774f63fb354e9e691be28c9e62aa6'
@@ -127,18 +130,41 @@ SCHEDULE_PROTOCOL = (
 need, sha, git = recipe.need, owned.sha, recipe.git
 
 
-def select_locality():
-    global ROOT, BUILD, RESULT, PROTOCOL, CHECK_ORDER, ORDER, LOCALITY_MODE
+def locality_page_policy():
+    paths = ('enabled', 'defrag', 'hugepages-2048kB/enabled', 'hpage_pmd_size')
+    policy = {name: (LOCALITY_PAGE_SYSFS / name).read_text().strip() for name in paths}
+    policy['base_page_bytes'] = os.sysconf('SC_PAGE_SIZE')
+    need(policy['base_page_bytes'] == 4096 and int(policy['hpage_pmd_size']) == LOCALITY_PAGE_BYTES,
+         'the locality page-size comparison requires 4 KiB base and 2 MiB PMD pages')
+    return policy
+
+
+def select_locality(pages=False):
+    global ROOT, BUILD, RESULT, PROTOCOL, CHECK_ORDER, ORDER, LOCALITY_MODE, LOCALITY_PAGES, LOCALITY_ARMS
     LOCALITY_MODE = True
-    ROOT = B / 'cpu-fixed-expert-locality-v1'
+    LOCALITY_PAGES = pages
+    name = 'cpu-fixed-expert-pages' if pages else 'cpu-fixed-expert-locality'
+    ROOT = B / (name + '-v1')
     BUILD = ROOT / 'build'
-    RESULT = recipe.RESULT.with_name('cpu-fixed-expert-locality-current.json')
-    PROTOCOL = LOCALITY_PROTOCOL
+    RESULT = recipe.RESULT.with_name(name + '-current.json')
+    layouts = ('4k', 'thp') if pages else ('hot', 'rotate')
+    LOCALITY_ARMS = {f'{layout}-{batch}': (layout, batch) for batch in (4, 5) for layout in layouts}
+    PROTOCOL = (
+        'Use the original two held-out width-two Gate/Up batches with the measured DFlash2 pair selectors. '
+        'Both arms rotate through four identical packed weight banks and use the same PMD-aligned mapping layout. '
+        'Change only the process-local page advice. Require zero huge backing in the base-page arm and at least '
+        '90 percent in the THP arm before and after every process. No sysfs settings change. '
+        'Charge first-touch setup outside timing. Keep worker affinity, serial outputs, guards and the original '
+        'five scored batches per process with a one-second floor. Use three counterbalanced fresh pairs per format. '
+        'A format advances when THP lowers whole-pass time in all three pairs. This is a fixed-work page-size '
+        'sensitivity screen with no concurrent GPU work. Serving startup, physical memory traffic and model '
+        'performance require a separate comparison.'
+    ) if pages else LOCALITY_PROTOCOL
     CHECK_ORDER = [(0, 5, mode) for mode in LOCALITY_ARMS]
     ORDER = [(round_id, 5, f'{layout}-{batch}')
              for round_id, batches in enumerate(((4, 5), (5, 4), (4, 5)))
              for batch in batches
-             for layout in (('rotate', 'hot') if round_id == 1 else ('hot', 'rotate'))]
+             for layout in (layouts[::-1] if round_id == 1 else layouts)]
 
 
 def select_contention():
@@ -415,6 +441,9 @@ def prepare():
         env['STRATA_IQ3_PAIR'] = '1'
     if SMT_MODE:
         env.update(STRATA_IQ2_PAIR='1', STRATA_IQ3_PAIR='1')
+    if LOCALITY_PAGES:
+        env.update(STRATA_IQ2_PAIR='1', STRATA_IQ3_PAIR='1')
+        page_policy = locality_page_policy()
     if CONTENTION_MODE:
         result_path = recipe.RESULT.relative_to(P).as_posix()
         results = json.loads(git(P, 'show', CONTENTION_REFERENCE + ':' + result_path))
@@ -469,6 +498,8 @@ def prepare():
                processes=[], active=False, ownership_closed=True, gpu_executed=False)
     if LOCALITY_MODE:
         row['observer_environment'] = dict(env, STRATA_CPU_SERVICE='1')
+    if LOCALITY_PAGES:
+        row['page_policy'] = page_policy
     if CONTENTION_MODE:
         overlay = ROOT / 'native-overlay'
         for name, content in projected.items():
@@ -514,6 +545,10 @@ def load():
         need(row['environment']['STRATA_CPU_SERVICE'] == '0'
              and row['observer_environment'] == dict(row['environment'], STRATA_CPU_SERVICE='1'),
              'separate clean and observed worker envelopes required')
+    if LOCALITY_PAGES:
+        need(row['page_policy'] == locality_page_policy()
+             and all(row['environment'][name] == value for name, value in CONTENTION_ENV.items()),
+             'the page policy or measured decode arithmetic changed')
     if SMT_MODE:
         need(all(row['environment'][key] == value for key, value in CONTENTION_ENV.items())
              and row['smt_shapes'] == [list(shape) for shape in smt_shapes(row['fixture'])]
@@ -562,11 +597,23 @@ def locality_summary(fixture, mode, by_kind, timed):
     entries = sum(len(rows) for _, rows in jobs)
     expected = dict(kind='locality_input', layout=layout, batch=batch, gu=gu, down=down, jobs=8,
                     entries=entries, logical_bytes=32 * blob_bytes, allocated_bytes=32 * blob_bytes,
-                    address_bytes=(32 if layout == 'rotate' else 8) * blob_bytes, serial_output_equal=True)
+                    address_bytes=(8 if layout == 'hot' else 32) * blob_bytes, serial_output_equal=True)
     need(source['window'] == 4801 and source['width'] == 2 and len(jobs) == 8
          and by_kind['locality_input'] == [expected] and not by_kind['replay_input'],
          'locality decoded work or address footprint changed')
     result = dict(locality=expected)
+    pages = by_kind['locality_pages']
+    if LOCALITY_PAGES:
+        stride = (blob_bytes + 191) // 64 * 64
+        mapped = (32 * stride + LOCALITY_PAGE_BYTES - 1) // LOCALITY_PAGE_BYTES * LOCALITY_PAGE_BYTES
+        need([p['stage'] for p in pages] == ['before', 'after'] and all(
+            p['mapped_bytes'] == mapped and 0 <= p['huge_bytes'] <= mapped
+            and p['huge_bytes'] % LOCALITY_PAGE_BYTES == 0
+            and (p['huge_bytes'] * 10 >= mapped * 9 if layout == 'thp' else p['huge_bytes'] == 0)
+            for p in pages), 'actual page-size coverage or layout changed')
+        result['locality_pages'] = pages
+    else:
+        need(not pages, 'unexpected locality page-size data')
     if timed:
         need(not by_kind['locality_workers'], 'profile observer active in a clean timing arm')
     else:
@@ -616,7 +663,7 @@ def summaries(row, text, mode, cores, timed):
     rows = [json.loads(line) for line in text.splitlines()]
     by_kind = {kind: [v for v in rows if v['kind'] == kind]
                for kind in ('replay_placement', 'replay_input', 'timer_check', 'sample', 'closed',
-                            'locality_input', 'locality_workers')}
+                            'locality_input', 'locality_workers', 'locality_pages')}
     need(sum(map(len, by_kind.values())) == len(rows) and
          by_kind['closed'] == [dict(kind='closed', passed=True)] and rows[-1] == by_kind['closed'][0],
          'complete CPU replay output required')
@@ -649,7 +696,8 @@ def summaries(row, text, mode, cores, timed):
         need(cores == 5, 'locality replay requires five pinned workers')
         result.update(locality_summary(fixture, mode, by_kind, timed))
     else:
-        need(not by_kind['locality_input'] and not by_kind['locality_workers'], 'unexpected locality records')
+        need(not by_kind['locality_input'] and not by_kind['locality_workers'] and not by_kind['locality_pages'],
+             'unexpected locality records')
     if mode == 'pool' or schedule:
         actual, = by_kind['replay_input']
         expected = {k: fixture[k] for k in ('jobs', 'entries', 'logical_bytes', 'unique_blobs', 'unique_bytes')}
@@ -860,6 +908,8 @@ def execute(stage):
             cases = CHECK_ORDER if stage == 'check' else ORDER
             for i, (round_id, cores, mode) in enumerate(cases):
                 verify_binary(row)
+                if LOCALITY_PAGES:
+                    need(locality_page_policy() == row['page_policy'], 'page policy changed during the comparison')
                 if PUBLICATION_MODE:
                     args = ['replay-publication-check', str(ROOT / 'replay.txt')]
                 elif CONTENTION_MODE:
@@ -899,6 +949,10 @@ def execute(stage):
                           for x in measured}) == len(ORDER), 'independent replay process count')
                 if LOCALITY_MODE:
                     row['locality_pairs'] = locality_pairs(measured)
+                    if LOCALITY_PAGES:
+                        row['page_size_decision'] = [dict(batch=batch, eligible=all(
+                            p['full_thp_over_4k'] < 1 for p in row['locality_pairs'] if p['batch'] == batch))
+                            for batch in (4, 5)]
                 elif CONTENTION_MODE:
                     row['contention_result'] = contention_result(measured)
                 elif SMT_MODE:
@@ -931,17 +985,21 @@ def locality_pairs(measured):
     def costs(case):
         return (case['median_s_per_pass'], statistics.median(s['gu_s'] / s['iterations'] for s in case['samples']))
 
+    need([(p['round'], p['cores'], p['mode']) for p in measured] == ORDER,
+         'incorrect independent locality process order')
     result = []
+    baseline, candidate = ('4k', 'thp') if LOCALITY_PAGES else ('hot', 'rotate')
+    suffix = f'{candidate}_over_{baseline}'
     for a, b in zip(measured[::2], measured[1::2], strict=True):
-        hot, rotate = (a, b) if a['locality']['layout'] == 'hot' else (b, a)
-        need(hot['round'] == rotate['round'] and hot['locality']['batch'] == rotate['locality']['batch']
-             and hot['locality']['layout'] == 'hot' and rotate['locality']['layout'] == 'rotate',
+        control, trial = (a, b) if a['locality']['layout'] == baseline else (b, a)
+        need(control['round'] == trial['round'] and control['locality']['batch'] == trial['locality']['batch']
+             and control['locality']['layout'] == baseline and trial['locality']['layout'] == candidate,
              'unpaired locality timing arms')
-        full_hot, gu_hot = costs(hot)
-        full_rotate, gu_rotate = costs(rotate)
-        need(min(full_hot, gu_hot, full_rotate, gu_rotate) > 0, 'missing positive locality clocks')
-        result.append(dict(round=hot['round'], batch=hot['locality']['batch'],
-                           full_rotate_over_hot=full_rotate/full_hot, gu_rotate_over_hot=gu_rotate/gu_hot))
+        full_control, gu_control = costs(control)
+        full_trial, gu_trial = costs(trial)
+        need(min(full_control, gu_control, full_trial, gu_trial) > 0, 'missing positive locality clocks')
+        result.append(dict(round=control['round'], batch=control['locality']['batch'], **{
+            f'full_{suffix}': full_trial / full_control, f'gu_{suffix}': gu_trial / gu_control}))
     return result
 
 
@@ -1028,9 +1086,8 @@ def prefix_help_result(measured):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['--locality']:
-        sys.argv.pop(1)
-        select_locality()
+    if sys.argv[1:2] in (['--locality'], ['--pages']):
+        select_locality(pages=sys.argv.pop(1) == '--pages')
     elif sys.argv[1:2] == ['--contention']:
         sys.argv.pop(1)
         select_contention()

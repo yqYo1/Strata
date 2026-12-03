@@ -27,4 +27,10 @@ void native_qsa_rms_norm_weighted(const float* input, const float* gamma, float*
 void native_qsa_gate_apply(const float* attn, const float* q_full, float* output,
                            int n_head, int head_dim, void* stream);
 
+#ifdef STRATA_ENABLE_SYCL
+// Extract the first 256 floats of each query/gate row on the verifier's
+// in-order queue. Input and output are disjoint device spans owned by capture.
+void decode_qsa_pack_queries(const float* q_full, float* output, int rows, void* stream);
+#endif
+
 } // namespace strata::kernels
