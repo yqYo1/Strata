@@ -280,17 +280,7 @@ int main() try {
          "retirement left stale graphs or route metadata");
     cache.clear([&](int) { throw std::runtime_error("second retirement is not empty"); });
     cache.at(VerifyInput::prompt, 4).layer = {51};
-    need(decode.layer.empty(), "retired decode graph survived prompt recapture");
-    prompt.ready = true;
-    decode.layer = {61};
-    decode.ready = true;
-    decode8.pcie = {81};
-    decode8.ready = true;
-    destroyed.clear();
-    cache.clear_phase(VerifyInput::decode, [&](int graph) { destroyed.push_back(graph); });
-    need(destroyed == std::vector<int>({61, 81}) && !decode.ready && !decode8.ready &&
-         prompt.ready && prompt.layer == std::vector<int>{51},
-         "decode-only retirement retained a width or changed the prompt graph");
+    need(cache.at(VerifyInput::decode, 4).layer.empty(), "retired decode graph survived prompt recapture");
     cache.clear([](int) {});
     // A bounded audit must report incompleteness instead of allocating without
     // limit or indexing an invalid route. Existing entries remain readable.

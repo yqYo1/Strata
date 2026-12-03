@@ -226,11 +226,6 @@ public:
     };
     bool early_pcie_enabled() const { return early_pcie_; }
     EarlyPcieStats early_pcie_stats() const { return early_pcie_stats_; }
-    // Resolve the actual expert plan at the serving request boundary. A
-    // changed policy retires all cached decode widths together.
-    bool configure_decode_empty_pcie(bool local_plan_without_pcie, std::string& err);
-    bool decode_empty_pcie_enabled() const { return decode_empty_pcie_enabled_; }
-    uint64_t decode_empty_pcie_windows() const { return decode_empty_pcie_windows_; }
     enum class QueryPoint : size_t { resident_launch, resident_pool_return, pcie_launch, pcie_pool_return, count };
     struct QueryStats {
         uint64_t calls = 0, ready = 0, pending = 0, errors = 0, clock_errors = 0;
@@ -329,8 +324,6 @@ private:
     uint64_t q6_capture_sequence_ = 0;
     cudaEvent_t pcie_copy_ready_ = nullptr, pcie_done_ = nullptr;
     bool early_pcie_ = false, early_pcie_audit_ = false, pcie_launched_ = false, pcie_copy_recorded_ = false;
-    bool decode_empty_pcie_enabled_ = false, decode_empty_pcie_ = false;
-    uint64_t decode_empty_pcie_windows_ = 0;
     cudaError_t pcie_status_ = cudaSuccess;
     EarlyPcieStats early_pcie_stats_;
     cudaEvent_t layer_done_ = nullptr;

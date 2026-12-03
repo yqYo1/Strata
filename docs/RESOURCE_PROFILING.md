@@ -218,7 +218,7 @@ epilogue use the full width-dependent scratch geometry.
 | 96K prose | 5,177 | 10,041 | 1,242,480 | 37.015 GB |
 
 The counts use all 48 layers and `10 × 640 × 4 × 3` clear bytes per
-verified row per layer. The [same-image comparison](../bench/sycl/decode_empty_pcie.py)
+verified row per layer. The [same-image comparison](https://github.com/yqYo1/Strata/blob/448cd29c2/bench/sycl/decode_empty_pcie.py)
 uses the retained dual-image executable in JIT mode and the two original
 96K workloads with thinking. Two opposite-order pairs compare inline
 capture with the existing separate-launch selector. Verify zero copies
@@ -265,7 +265,7 @@ disabled. Bind the decode omission counts and completed copy counts to
 each request. Require the prompt graph capture to stay reusable across
 both transitions. The five candidate source edits at `8efc65112`
 project and reverse exactly against the measured dual-image source.
-The [candidate build](../bench/dflash2_decode_empty_pcie_build.py) admits
+The [candidate build](https://github.com/yqYo1/Strata/blob/448cd29c2/bench/dflash2_decode_empty_pcie_build.py) admits
 only the measured donor and the reversible five-file decode policy delta.
 An initial preparation attempt stopped before materializing source because
 the old reader required the retired coherent binaries. Use the existing
@@ -275,7 +275,7 @@ The first host fixture exited with an empty owned session, but its supervisor
 charged the whole engine build directory to the 2 MiB fixture output limit.
 That attempt did not capture stdout. Preserve the failed observation and run
 the same hashed binary under a dedicated output root.
-Run the host fixture and the [same-process transition](../bench/sycl/dflash2_decode_empty_pcie_transition.py)
+Run the host fixture and the [same-process transition](https://github.com/yqYo1/Strata/blob/448cd29c2/bench/sycl/dflash2_decode_empty_pcie_transition.py)
 before the model speed comparison. Keep the dual-image stock decode reference and the primary mode-16
 prefill fallback through this candidate's trial. Review all three generations
 at the first failed gate or trial closure before building the rank observer.
@@ -299,7 +299,7 @@ requests omit all ten windows with zero copies, and the middle request
 completes all 2,218 copies without omitting a window. All output and draft
 counts match, the 15 model asset hashes pass, and the owner exits without a
 fresh Xe fault. This permits the same-executable clean speed comparison.
-The [speed comparison](../bench/sycl/dflash2_decode_empty_pcie_speed.py)
+The [speed comparison](https://github.com/yqYo1/Strata/blob/448cd29c2/bench/sycl/dflash2_decode_empty_pcie_speed.py)
 uses the original 96K code and prose inputs in two opposite-order pairs.
 The reference keeps the inline decode projection; the candidate omits it.
 Both use inline prompt capture, the same JIT prefill, ordinary Arena copy
@@ -308,6 +308,45 @@ two decode gains per workload. Prefill and TTFT paired medians must be at
 most the reference, with no individual pair more than 2% slower. The
 previous inline code samples differed by about 1.4% in prefill time. Keep
 the screening outcome separate from full context, RESTORE and agent checks.
+
+All four processes close normally at `448cd29c2`, with matching final
+model assets and no fresh Xe faults. In both pairs, input, output, reasoning,
+draft counts, prefill work and CPU expert work match. The candidate omits
+all 1,024 code and 5,177 prose windows in each process. Both policies submit
+zero expert copies for those requests.
+
+| Workload | Inline first pair (tok/s) | Omit first pair (tok/s) | Inline reverse pair (tok/s) | Omit reverse pair (tok/s) |
+| --- | ---: | ---: | ---: | ---: |
+| Code, 3,195 outputs | 16.1274 | 12.5114 | 13.6599 | 13.3986 |
+| Prose, 8,618 outputs | 11.1845 | 8.2420 | 9.9328 | 10.4025 |
+
+Neither workload passes the repeated decode gain or prefill preservation
+gate. In the reverse code pair, prefill time rises 4.01% and client TTFT
+rises 4.02%. Inline decode rates differ between fresh processes with the
+same observed work. Preserve each pair's measured difference and keep the
+stock projection. Continue with the prompt-ranked expert placement capture
+after retiring the extra executable generation. [Original result](https://github.com/yqYo1/Strata/commit/448cd29c2).
+
+The removal restores the five affected verifier, serving and fixture files
+to their exact bytes from `91baea9e6`. The original native source
+`8efc65112`, projected build inputs `292363ad2`, four controllers and
+compact results remain in Git. The recovery audit reconstructed 1,328
+project files and the exact recipe and checked 1,477 compiler inputs,
+142 objects and all 13 candidate executables. It matched the four speed
+and three diagnostic outcomes to their original receipts. The first
+host observation retains its failed budget result and reaped owner.
+
+The following scopes have no remaining executable or raw-output consumer.
+Hashes cover sorted paths relative to each root, file kinds, sizes, content
+hashes and symlink targets. Retain each sealed root receipt.
+
+| Root | Paths | Files | Bytes | Inventory SHA-256 | Retained record SHA-256 |
+| --- | --- | ---: | ---: | --- | --- |
+| `dflash2-decode-omit-empty-pcie-native-v1` | `build`, `cache`, `host`, `host_ownership.json`, `owned`, `ownership.json`, `source`, `tmp` | 1534 | 227456873 | `b3b72deebc829e3cffe248cfcce51d11c347af529a51d1b6b5514cb0933b23a1` | `89c2e838102b147c014fdf477d1724659a3f01d930a30a275d9aefdbb44fbeef` |
+| `dflash2-decode-empty-pcie-speed-v1` | `0`, `1`, `2`, `3`, `host` | 292 | 60544851 | `c748e0aebb4ae44e79b5c6433cb2f7ebe1aee84701eff0cc38c68939461aaa08` | `a4f9f703e017d5fcfe1c8d93790fd63caa89d52b11dbe0989f0c4bf664e486a2` |
+| `dflash2-decode-empty-pcie-host-v2` | `execution.json`, `owned`, `plan.json` | 4 | 5057 | `50b1cdd59adb2edd4cd6a2f5a0014dc70b9a346fc49f6fa1b5c4bc1d7d6ea586` | `20c5df26940254380b679c60dd422d638d34e16abfb8019c7cef6300034dfdde` |
+| `dflash2-decode-empty-pcie-transition-v1` | `cache`, `execution.json`, `owned`, `tmp`, `validation.log` | 46 | 11535886 | `03078ee71f5fef4cbf763b75f3ae5af91225612210e6e7a4d35e275b21755b12` | `af47b08a52e7c3eadf45de340df16ddfde417f1ad8830b3cc374550104b06e50` |
+| `dflash2-decode-empty-pcie-transition-v2` | `cache`, `execution.json`, `owned`, `tmp`, `validation.log` | 46 | 11538046 | `198ad3385baf3482922e12f5df29ff4fc2123eb03c23b2470857275bb3058380` | `afde5c29a73f738f89c255f31a04906d484e0f83cf90634a4745e6c12a5ce130` |
 
 The qualified 96K code caller ledger charges 0.205 s to 49,152
 copy-retirement calls across 198.961 s of decode. Removing the entire
