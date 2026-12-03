@@ -17428,6 +17428,18 @@ payload before passing its activations and expert IDs to the CPU pool.
 Measure the preceding GPU segment and host publication separately before
 selecting a scheduling or kernel change for width four.
 
+The same matched code request has 1,133,707 unique CPU expert jobs across
+3,272 verifier rows. Its pinned expert manifest gives 2.202–2.457 TB of
+logical packed-weight visits, or 48.25–53.83 GB/s at 70 tok/s. If DDR
+supplied every weight visit at the 33.72 GB/s sequential calibration,
+at least 30.1% of the lower bound would need to be avoided or supplied
+elsewhere. Charging the current 8.91 ms synchronous drafter first leaves
+35.66 ms per window and raises that conditional fraction to 44.1%, even
+if CPU expert work could use the entire remainder. The actual expert
+access pattern and cache reuse remain unmeasured. Use this budget to
+prioritize candidates that reduce host weight visits or move their
+computation over candidates that only shorten submission.
+
 Use the existing width observer image to sample width-four windows 9–12
 of native request 5. Run the original 96K code input and its four warmups
 in both processes with the original model, prefill route, input checksum,
