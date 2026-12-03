@@ -343,6 +343,7 @@ private:
     bool finish_expert_copies(std::string& err);
     friend struct VerifierRetirementTestAccess;
     std::atomic<uint32_t> reached_{0};
+    bool decode_route_weights_ = false;
     enum class SegmentKind { layer, resident, pcie, first_pair };
     bool end_segment(int T, std::string& err, VerifyInput input, SegmentKind kind = SegmentKind::layer);
     void launch_work();
@@ -352,7 +353,6 @@ private:
     bool decode_t4_dispatch_ = false;
     bool decode_t4_audit_ = false;
     bool decode_t4_prefix_help_ = false;
-    bool decode_route_weights_ = false;
     bool decode_t4_window(VerifyInput input, int width) const noexcept {
         return decode_t4_dispatch_ && input == VerifyInput::decode && width == 4;
     }

@@ -214,6 +214,9 @@ struct GpuPlanSink {
     /// Starts the DMA copies of `n` host blobs (pinned) into staging slots 0..n-1 and signals the GPU when they land.
     void (*fetch)(void* ctx, const uint8_t* const* src, int n, size_t bytes) = nullptr;
     void* ctx = nullptr;
+    // Read-only mirrors for the current synchronous decode callback.
+    const int32_t* decode_route_ids = nullptr;
+    const float* decode_route_weights = nullptr;
     /// Plan v0.3 P6: how a PCIe group reaches the GPU.  0 = the copy engine stages it (DMA, `fetch`); 1 = the grouped
     /// kernel reads the mapped arena directly; 2 = a copy kernel stages it inside the graph.  For 1 and 2 `ptr2`
     /// holds the arena's device alias.
@@ -221,9 +224,6 @@ struct GpuPlanSink {
     /// SYCL opt-in: copy from an immutable resident HOST layer in mode0.
     /// This promises neither page locking, a device alias nor asynchronous DMA.
     bool host_layer_copy = false;
-    // Read-only mirrors for the current synchronous decode callback.
-    const int32_t* decode_route_ids = nullptr;
-    const float* decode_route_weights = nullptr;
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     struct DecodeT4Publication {
         void (*ready)(void*) noexcept;
