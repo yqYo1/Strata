@@ -17550,6 +17550,20 @@ spread across unpaired runs. First-use observer overhead remains unknown.
 Use same-request host and PLE partitions to choose whether to specialize
 the first record window or reduce other cold caller costs.
 
+The four first-request host records in `dflash2_cold_layer_phases_v1` and
+`dflash2_cold_layer_windows_v1` spend only 23.61–24.50 ms in admission and
+provisioning before the layer loop. This bounds the extra work available
+to overlap by moving the current layer-zero issue into those phases on
+the observed path. In the separate early-issue geometry comparison at
+`5476afa88`, 3.902–4.118 s of exposed wait is reader collection and
+72.88–85.64 ms is CPU expansion. Defer either local launch movement or
+GPU expansion as the primary cold-path change. The geometry arms both
+request 271,355,904 bytes in 64,918 jobs. The shared ZFS counter reports
+8,612,347,904 bytes over the request, 31.74 times the requested amount.
+Use this as a reason to examine backing-record traffic and collection
+latency separately. Use request-attributed device readings before
+estimating per-job media service or the gain from a smaller record.
+
 The [worker comparison](https://github.com/yqYo1/Strata/commit/43dbd222110525b3066b8430bc1a8cb1546f1b09)
 closes four processes and 12 fresh 118,785-token requests with normal exits,
 verified final model assets and no new Xe fault. With 32 workers the first
