@@ -11183,15 +11183,28 @@ verifier draws are source-consistent. Its RNG transform is custom, not standard
 Philox4x32-10, and non-finite logits silently select fallback tokens. Pin those
 contracts and resolve invalid-logit handling before sampled qualification;
 parity fixtures sharing the custom RNG are not independent RNG evidence.
-The reviewed compiled path submits the same generic `launch<false>` sampler
-for both runtime modes; FP64 exp/CDF operations remain in that body even with
-greedy parameters, including graph capture. The installed B570 SYCL
-`aspect::fp64` and actual FP64 dispatch remain unverified. Intel's
-[B580 architecture entry](https://www.intel.com/content/www/us/en/docs/oneapi/optimization-guide-gpu/2025-2/intel-xe-gpu-architecture.html)
-does not establish B570's installed capability. After this
-frozen cohort, commit a bounded exact-device query and arithmetic/exp plan
-before sampler or sampled-model execution. A later precision change must
-name the selected production path and invalid-logit policy. SGLang's
+The SYCL verifier records a greedy sampler in its graph. A sampled request
+submits the same sampler with per-request parameters after replay and waits
+for that submission. The FP32 vocabulary logits stay on the GPU and the
+caller reads the mapped token IDs. The 20-choice path makes 20 selection
+passes over each 248,320-entry row, about 19.9 MB of logical logit reads
+per verifier row. Measure the extra kernel and completion wait before
+attributing time to these passes or to FP64. Cache reuse, physical VRAM
+traffic and arithmetic throughput remain unmeasured.
+
+The October [B570 capability query](sycl/B570_CAPABILITIES.txt) reports
+`fp64=1`, the [device operations probe](sycl/B570_OPERATIONS_PROBE.txt)
+passes its scalar FP64 cases, and the [original sampler parity
+result](SYCL_IMPLEMENTATION.md#validation-recorded-on-2026-10-02) covers
+sampled selection and graph replay on this GPU. Those device checks use
+the October toolchain. The sampler source at `2b72a867f` matches the
+retained dual-image JIT source at `8daac5da9`. After the active cohort,
+use the owned device probe on the pinned 2026.2 runtime and qualify the
+production sampler before the 96K sampled screen. If the sampler costs
+significant wall time, first compare single-group and split selection
+at the same profile and window widths, with the existing FP64 tail and
+draw counter fixed. A later precision change must name the selected
+production path and invalid-logit policy. SGLang's
 [sampler entry](https://github.com/sgl-project/sglang/blob/27aedf7f93cc7ac3bff43e7150e42a3c0baa6957/python/sglang/srt/layers/sampler.py)
 selects distinct default, deterministic, seeded and XPU behavior. Pin its
 actual kernel, input dtype and non-finite settings for comparison.
