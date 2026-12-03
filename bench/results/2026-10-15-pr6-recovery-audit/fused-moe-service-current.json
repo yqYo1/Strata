@@ -940091,9 +940091,9 @@
     "expert_ranking": "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "cpu_tail_mass_admission_sha256": "523bb1e35a2c08e4328bc7b1372e1bbf37245ae36cf5810859fa5536587e2663",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "4fe83c658008adb5f5b0680428464824cf52a507",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -940200,6 +940200,16 @@
       "limits": "Use this single request per arm for task admission. Record native TG, output length, draft work, client TTFT and completion time as individual observations. Repeated performance uses its own plan.",
       "max_removed_weight_fraction": 0.0625
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 850,
       "sha256": "147f038e9dbe2db408c2f7ae2531b5d14b16ad103d850c34ae25fefa31b37047"
