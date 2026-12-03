@@ -6191,6 +6191,19 @@ int main(int argc, char** argv) {
                         o.spec_min_p, (long long) o.conversation_cache_mib, o.conversation_cache_slots,
                         (long long) o.conversation_cache_min_free_mib);
         }
+#ifdef STRATA_ENABLE_SYCL
+        const char* cpu_top5 = std::getenv("STRATA_SYCL_DFLASH2_CPU_TOP5");
+        const bool decode_cpu_top5 = cpu_top5 && std::strcmp(cpu_top5, "1") == 0;
+        if (cpu_top5 && !decode_cpu_top5 && std::strcmp(cpu_top5, "0") != 0) {
+            std::printf("ERR STRATA_SYCL_DFLASH2_CPU_TOP5 accepts 0 or 1\n");
+            return 1;
+        }
+        if (decode_cpu_top5 && (!use_df2 || n_stages != 1 || !native_pack || g.n_expert != 512 || ss.k != 10 ||
+            o.spec > 4 || o.pcie_frac != 0.0 || drive.d.peer || drive.d.remote_count != 0 || !drive.d.usage.empty())) {
+            std::printf("ERR DFlash2 CPU top-5 requires single-card native spec4 and fixed expert placement\n");
+            return 1;
+        }
+#endif
         // issue #29: a request whose heartbeat (tokens, prompt chunks, verify windows) stops for this long is stuck on
         // a flag nobody will raise - end the engine with where it was, so the server starts it again instead of the
         // GPU spinning forever.  STRATA_WATCHDOG_S=0 turns it off.  Issue #31: before it does, it reports what every
@@ -6232,19 +6245,6 @@ int main(int argc, char** argv) {
 #if defined(__linux__) && defined(STRATA_ENABLE_SYCL)
         if (!prepare_prefill_ple_prefix(ss.ple.table, use_df2 && n_stages == 1, o.prefill_strategy, "serve"))
             return 1;
-#endif
-#ifdef STRATA_ENABLE_SYCL
-        const char* cpu_top5 = std::getenv("STRATA_SYCL_DFLASH2_CPU_TOP5");
-        const bool decode_cpu_top5 = cpu_top5 && std::strcmp(cpu_top5, "1") == 0;
-        if (cpu_top5 && !decode_cpu_top5 && std::strcmp(cpu_top5, "0") != 0) {
-            std::printf("ERR STRATA_SYCL_DFLASH2_CPU_TOP5 accepts 0 or 1\n");
-            return 1;
-        }
-        if (decode_cpu_top5 && (!use_df2 || n_stages != 1 || !native_pack || g.n_expert != 512 || ss.k != 10 ||
-            o.spec > 4 || o.pcie_frac != 0.0 || drive.d.peer || drive.d.remote_count != 0 || !drive.d.usage.empty())) {
-            std::printf("ERR DFlash2 CPU top-5 requires single-card native spec4 and fixed expert placement\n");
-            return 1;
-        }
 #endif
         std::printf("READY %lld stop\n", (long long) o.max_context);   // "stop": this engine honours STOP
         std::fflush(stdout);
@@ -6352,10 +6352,6 @@ int main(int argc, char** argv) {
                 std::printf("ERR decode T4 schedule requires zero PCIe expert share\n");
                 continue;
             }
-            if (decode_cpu_top5 && (req_pcie_frac != 0.0 || cpu_census_enabled)) {
-                std::printf("ERR DFlash2 CPU top-5 requires zero PCIe expert share and standard decode counters\n");
-                continue;
-            }
 #endif
             std::string emb_path;
             if (geni && endp != nullptr) {
@@ -6365,6 +6361,12 @@ int main(int argc, char** argv) {
             }
             std::vector<int64_t> ids;
             std::string pe;
+#ifdef STRATA_ENABLE_SYCL
+            if (decode_cpu_top5 && (req_pcie_frac != 0.0 || cpu_census_enabled)) {
+                std::printf("ERR DFlash2 CPU top-5 requires zero PCIe expert share and standard decode counters\n");
+                continue;
+            }
+#endif
             const char* id_list = terminal_ids ? terminal_ids : endp;
             if ((!terminal_ids && max_new < 1) || !id_list || (geni && emb_path.empty()) ||
                 !parse_i64_list(id_list, ids, pe)) {
@@ -7184,13 +7186,15 @@ int main(int argc, char** argv) {
             struct WidthTime { int64_t windows = 0; double verify_ms = 0; };
             std::array<WidthTime, strata::kernels::kVerifyMaxT + 1> verify_widths{};
             const bool count_verify_widths = dec_timing && use_df2;
-            drive.decode_top5_omitted = 0;
 #endif
             const int64_t decode_hits0 = drive.d.cache_hits;
             // CS-T: the RAM and file tiers of this request (the mmap source; 0 with the arena)
             const int64_t ram0 = src.ram_reads(), files0 = src.file_reads();
             const uint64_t file_bytes0 = src.file_read_bytes();
             const int64_t decode_look0 = drive.d.cache_hits + drive.d.cache_admitted + drive.d.cache_refused;
+#ifdef STRATA_ENABLE_SYCL
+            drive.decode_top5_omitted = 0;
+#endif
             if (cancelled) finish = "cancel";
             while (!cancelled && (produced_n < max_new || (terminal_ids && first_window))) {
                 int T = S_mtp;
