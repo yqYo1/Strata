@@ -948621,9 +948621,9 @@
     },
     "startup_speed_sha256": "3028fe69bb65977e031b2603e5ef711d8189702c6e7e2c29a1b5b03296af5079",
     "startup_context_sha256": "248cc2eec429cf18df8ad21e92a1437d6b400b8d20c4ddcaf7539615388fc7ad",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "01247a0872e0763e4aa73fe159298022d998c8bf",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -948864,6 +948864,16 @@
       "stop": "Keep every closed session and stop on an input, runtime, validation, owner or fault failure.",
       "admission": "Require the closed same-build physical fill, STOP and parked RESTORE. Check startup intervals, every agent request, actual DFlash2 work and live prefix reuse. Keep other settings fixed."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 847,
       "sha256": "4682700e370dc498f7a66f35d737c32326972ae9354fbeb9e9c2bf75ed755e84"
