@@ -14923,6 +14923,13 @@ over no preparation. Subsequent time ratios retain the earlier 1.0025
 geometric-mean and 1.005 per-block limits. Preparing the first build plan
 initially stopped before writing a source tree because the archived fixture
 lookup used the wrong target constant. It now binds the exact fixture.
+The first host run stops on its artifact limits at `27aafb612`. Its two
+MiB file limit interrupts the first synthetic GGUF write, and its total
+budget is attached to the enclosing build directory. The process is reaped
+and its session is empty. The [isolated host check](../bench/dflash2_prefill_jit_startup_host.py)
+pins the original `299d6ad0c` compiled artifacts and the failed outcome.
+It confines the supervised outputs and temporary shards to one directory
+with 16 MiB per file and 64 MiB total. The old failure remains a failure.
 
 The JIT fixture build and four traces have no remaining executable or raw
 capture consumer. Verified the measured projection from Git, including

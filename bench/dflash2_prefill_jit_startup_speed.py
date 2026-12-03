@@ -10,6 +10,7 @@ from types import SimpleNamespace
 sys.dont_write_bytecode = True
 import dflash2_prefill_jit_startup_build as build
 import dflash2_prefill_jit_startup_check as checked
+import dflash2_prefill_jit_startup_host as host
 import dflash2_seeded_qsa_127k as workload
 
 
@@ -38,17 +39,13 @@ PLAN = dict(order=list(ORDER), read=READ, requests_per_process=RUNS, original_wo
 
 
 def baseline():
-    candidate = bank.previous.read(build.ROOT / 'record.json')
-    require(build.retained.closed(candidate, 'built') and candidate.get('host', {}).get('passed') is True,
-            'complete the coherent startup build and both host checks first')
-    build.check(candidate)
-    digest = bank.signature(build.builder.compact(candidate))
+    candidate, digest, host_proof = host.validated()
     fixture = build.validation.committed(checked.probe.pti.RESULT, (checked.KEY,))
     result, = fixture['outcomes']
     require(build.retained.closed(fixture, 'closed') and result['passed'] and not result['fresh_faults']
             and result['trace']['preparation_reused'] and fixture['build_sha256'] == digest
             and fixture['fixture'] == candidate['binaries'][build.QSA_FIXTURE]
-            and fixture['host_evidence_sha256'] == bank.signature(candidate['host']),
+            and fixture['host_evidence_sha256'] == bank.signature(host_proof),
             'require the same-build QSA Arc fixture and checked host startup')
     original = bank.previous.historic(WORKLOAD, workload.KEY)
     live = reference.wait.curve.baseline()
@@ -154,7 +151,7 @@ def experiment(index=None):
 
     def pins(revision):
         values = inherited_pins(revision)
-        readers = (build.THIS, checked.THIS, workload.THIS, startup.THIS, startup.speed.THIS,
+        readers = (build.THIS, checked.THIS, host.THIS, workload.THIS, startup.THIS, startup.speed.THIS,
                    startup.speed.seeded.THIS, startup.speed.seeded.timing.THIS, reference.wait.curve.THIS)
         for name, raw in bank.stage.source.blobs(bank.P, revision, readers):
             require(raw == (bank.P / name).read_bytes(), 'changed startup timing input: ' + name)

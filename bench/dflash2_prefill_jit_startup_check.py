@@ -8,6 +8,7 @@ import sys
 sys.dont_write_bytecode = True
 import dflash2_prefill_dual_aot_fixture as measured
 import dflash2_prefill_jit_startup_build as build
+import dflash2_prefill_jit_startup_host as host
 
 
 bank, probe, require = build.bank, measured.probe, build.require
@@ -24,10 +25,7 @@ def experiment():
     observe_modules = ctx.modules
 
     def inputs():
-        row = bank.previous.read(build.ROOT / 'record.json')
-        require(build.retained.closed(row, 'built') and row.get('host', {}).get('passed') is True,
-                'pass the same-build buffered-read and failure checks first')
-        build.check(row)
+        row, identity, host_proof = host.validated()
         base = probe.basis()
         dossier = probe.pti.committed_json(probe.pti.RESULT, bank.P)
         tools = measured.closed_filtered_collector(dossier)
@@ -42,8 +40,8 @@ def experiment():
                 and bank.sha(runtime['path']) == runtime['sha256'] == live['sha256'] == bank.sha(live['path']),
                 'preserve the qualified Arc runtime and traced module inputs')
         return dict(base, fixture=row['binaries'][build.QSA_FIXTURE], fixture_case='suffix',
-                    native_source_commit=row['native_source_commit'], build_sha256=bank.signature(build.builder.compact(row)),
-                    host_evidence_sha256=bank.signature(row['host']), tools=tools['artifacts'],
+                    native_source_commit=row['native_source_commit'], build_sha256=identity,
+                    host_evidence_sha256=bank.signature(host_proof), tools=tools['artifacts'],
                     metadata_build_sha256=bank.signature(tools), prior_sha256=bank.signature(prior),
                     expected_prefix_kernels=list(measured.PRIME_TAGS))
 
