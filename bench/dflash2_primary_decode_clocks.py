@@ -64,14 +64,17 @@ def width_timing(frame, request, phases):
     return {str(width): timing for width, timing in bins.items()}
 
 
-def routes(text, samples, arm, *, route_reader=None):
+def routes(text, samples, arm, *, route_reader=None, require_ple=False):
     observing = arm == 'clocks'
     width_evidence = WIDTH_PREFIX in text
+    ple_evidence = caller.PLE_PREFIX in text
     headers = list(re.finditer(footer.HEADER, text, re.M))
     timings = list(TIMING.finditer(text))
     require(arm in ORDER and (observing or not width_evidence) and len(headers) == len(samples)
             and len(timings) == text.count('strata decode timing:') == (len(samples) if observing else 0),
             'unexpected native request or decode timing coverage')
+    require((observing or not ple_evidence) and (not require_ple or not observing or ple_evidence)
+            and text.count(caller.PLE_PREFIX) in (0, len(samples)), 'unexpected PLE coverage')
     captured = caller.extract(text, list(range(1, len(samples) + 1)) if observing else ())
     without_timing = TIMING.sub('', text)
     if route_reader is None:
@@ -83,8 +86,14 @@ def routes(text, samples, arm, *, route_reader=None):
 
     blob_sizes = [size for _, _, size in census.manifest_formats(bank.P / EXPERT_LAYOUT)]
     for i, (header, timing, sample, service) in enumerate(zip(headers, timings, samples, captured, strict=True)):
-        require((headers[i - 1].end() if i else 0) <= timing.start() < header.start(),
+        frame_start = headers[i - 1].end() if i else 0
+        require(frame_start <= timing.start() < header.start(),
                 'decode timing belongs to a different request')
+        if ple_evidence:
+            lines = [line for line in text[frame_start:header.start()].splitlines()
+                     if line.startswith(caller.PLE_PREFIX)]
+            require(len(lines) == 1, 'require one PLE record inside the native request')
+            ple = caller.ple(lines[0], service)
         name = sample.get('workload')
         if name is None:
             continue
@@ -106,6 +115,10 @@ def routes(text, samples, arm, *, route_reader=None):
         if width_evidence:
             row['decode_clocks']['verify_by_width'] = width_timing(text[timing.end():header.start()], i + 1, phases)
         row['caller_decode_service'] = caller.compact(service)
+        if ple_evidence:
+            require((ple['windows'], ple['verified_rows']) == (phases['windows'], phases['target_rows']),
+                    'PLE rows differ from the executed verifier')
+            row['decode_ple'] = ple
     return checked
 
 
@@ -140,6 +153,13 @@ def decision(processes):
             wall = observed['wall_ms_per_window']
             result[name]['remaining_gap_ms_per_window_after_removing_one_region'] = {
                 region: max(0.0, gap - wall[region] - .005) for region in REGION_CANDIDATES}
+            if 'decode_ple' in paths[1]:
+                ple = paths[1]['decode_ple']
+                per_window = ple['windows'] * 1e6
+                result[name]['ple_gather_ms_per_window'] = ple['gather_wall_ns'] / per_window
+                result[name]['ple_collect_ms_per_window'] = ple['collect_ns'] / per_window
+                result[name]['remaining_gap_ms_per_window_after_removing_ple_gather'] = max(
+                    0.0, gap - ple['gather_wall_ns'] / per_window)
     return dict(workloads=result, adopted=False)
 
 

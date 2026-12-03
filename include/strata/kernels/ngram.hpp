@@ -23,6 +23,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #if defined(__linux__)
 #include <functional>
@@ -131,6 +132,12 @@ struct PleIoOptions {
     double keepalive_window_s = 60;
 };
 
+struct PleIoTotals {
+    uint64_t rows, cache_hits, shared_page_rows, reads, returned_bytes, keepalive_reads;
+    double collect_us;
+    std::optional<PleIoTotals> since(const PleIoTotals& previous) const noexcept;
+};
+
 /// The PLE table.  Held by pointer-to-impl so this header does not drag `<windows.h>` into every
 /// translation unit that wants the hash.
 class PleTable {
@@ -196,6 +203,8 @@ public:
 
     /// One line of reader statistics (Direct mode), e.g. for --stats. Empty in Mmap mode.
     std::string io_report() const;
+    /// Cumulative direct-reader totals for request boundaries after the last ticket was collected.
+    std::optional<PleIoTotals> direct_io_totals() const;
     PleIo mode() const;
 
 private:

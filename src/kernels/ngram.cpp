@@ -482,6 +482,25 @@ bool PleTable::read_prefill_record_window(std::span<const uint32_t> rows, uint32
 
 void PleTable::set_injected_delay_us(double us) { impl_->reader.set_injected_delay_us(us); }
 
+std::optional<PleIoTotals> PleIoTotals::since(const PleIoTotals& previous) const noexcept {
+    if (rows < previous.rows || cache_hits < previous.cache_hits ||
+        shared_page_rows < previous.shared_page_rows || reads < previous.reads ||
+        returned_bytes < previous.returned_bytes || keepalive_reads < previous.keepalive_reads ||
+        !std::isfinite(collect_us) || !std::isfinite(previous.collect_us) || collect_us < previous.collect_us)
+        return std::nullopt;
+    return PleIoTotals{rows - previous.rows, cache_hits - previous.cache_hits,
+        shared_page_rows - previous.shared_page_rows, reads - previous.reads,
+        returned_bytes - previous.returned_bytes, keepalive_reads - previous.keepalive_reads,
+        collect_us - previous.collect_us};
+}
+
+std::optional<PleIoTotals> PleTable::direct_io_totals() const {
+    if (impl_->mode != PleIo::Direct || !impl_->reader.is_open()) return std::nullopt;
+    const auto s = impl_->reader.snapshot();
+    return PleIoTotals{s.requests, s.cache_hits, s.dedup_rows, s.reads,
+                       s.bytes, s.keepalive_reads, s.wait_us};
+}
+
 std::string PleTable::io_report() const {
     if (impl_->mode != PleIo::Direct || !impl_->reader.is_open()) return {};
     const strata::ngram::ReaderStats s = impl_->reader.snapshot();

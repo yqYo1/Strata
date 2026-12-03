@@ -2054,7 +2054,13 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
             prev[0] = prev[1];
             prev[1] = tokens[t];
         }
+#ifdef STRATA_ENABLE_SYCL
+        if (!service::measure_ple_gather([&] {
+                return ss.ple.table->gather_batch(rows, (size_t) T, h_ple_, err);
+            })) return false;
+#else
         if (!ss.ple.table->gather_batch(rows, (size_t) T, h_ple_, err)) return false;
+#endif
     }
     *(volatile uint32_t*) h_seq_ = 0;
     host_flag_store(h_flag_, 0);

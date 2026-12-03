@@ -7140,8 +7140,11 @@ int main(int argc, char** argv) {
                 const char* value = std::getenv("STRATA_SYCL_DECODE_SERVICE_PROFILE");
                 return value && std::strcmp(value, "1") == 0;
             }();
-            strata::sycl_backend::decode_service_profile::Scope decode_service(
-                decode_service_enabled, census_request);
+            namespace decode_profile = strata::sycl_backend::decode_service_profile;
+            const auto ple_before = decode_service_enabled && use_df2
+                ? ple_table.direct_io_totals() : std::nullopt;
+            decode_profile::Scope decode_service(
+                decode_service_enabled, census_request, stderr, decode_profile::clock_tick, ple_before.has_value());
             strata::sycl_backend::decode_segment_clocks::Request segment_clocks(census_request);
 #endif
             const Clock::time_point d0 = Clock::now();
@@ -7362,7 +7365,29 @@ int main(int argc, char** argv) {
 #ifdef STRATA_ENABLE_SYCL
             if (observe_handoff_memory && dec_windows > 0 && !cancelled && std::strcmp(finish, "cancel") != 0 &&
                 !mark_df2_handoff_memory("after-decode", n, read_from)) return 1;
-            decode_service.finish(!cancelled && std::strcmp(finish, "cancel") != 0);
+            const bool decode_complete = !cancelled && std::strcmp(finish, "cancel") != 0;
+            decode_service.finish(decode_complete);
+            if (ple_before) {
+                const auto after = ple_table.direct_io_totals();
+                const auto delta = after ? after->since(*ple_before) : std::nullopt;
+                const auto io = delta.value_or(strata::kernels::PleIoTotals{});
+                const auto& gather = decode_service.ple_gather();
+                const bool valid = delta.has_value() && dec_windows > 0 && dec_T > 0
+                    && gather.calls == static_cast<uint64_t>(dec_windows)
+                    && io.rows == static_cast<uint64_t>(dec_T) * strata::kernels::PLE_N_HEADS
+                    && io.cache_hits <= io.rows && io.shared_page_rows <= io.rows - io.cache_hits
+                    && io.collect_us <= double(gather.wall) / 1000.0 + 1.0;
+                std::fprintf(stderr, "strata decode PLE: version=1 request=%llu valid=%d complete=%d "
+                    "windows=%lld verified_rows=%lld gathers=%llu gather_wall_ns=%llu gather_cpu_ns=%llu "
+                    "rows=%llu cache_hits=%llu shared_page_rows=%llu reads=%llu returned_bytes=%llu "
+                    "keepalive_reads=%llu collect_us=%.6f\n",
+                    (unsigned long long)census_request, int(valid), int(decode_complete),
+                    (long long)dec_windows, (long long)dec_T, (unsigned long long)gather.calls,
+                    (unsigned long long)gather.wall, (unsigned long long)gather.cpu,
+                    (unsigned long long)io.rows, (unsigned long long)io.cache_hits,
+                    (unsigned long long)io.shared_page_rows, (unsigned long long)io.reads,
+                    (unsigned long long)io.returned_bytes, (unsigned long long)io.keepalive_reads, io.collect_us);
+            }
             if (!cancelled && std::strcmp(finish, "cancel") != 0)
                 mark_df2_allocations("after-decode", n, read_from);
 #endif

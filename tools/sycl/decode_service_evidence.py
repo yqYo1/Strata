@@ -17,6 +17,10 @@ FIELDS = ('version', 'request', 'available', 'complete', 'open_parts', 'open_wai
         region + '_' + key for region in REGIONS for key in (*COUNTER_FIELDS, *WAIT_FIELDS)
     ) + tuple('unclassified_' + key for key in WAIT_FIELDS)
 U64_MAX = (1 << 64) - 1
+PLE_PREFIX = 'strata decode PLE: '
+PLE_FIELDS = ('version', 'request', 'valid', 'complete', 'windows', 'verified_rows',
+              'gathers', 'gather_wall_ns', 'gather_cpu_ns', 'rows', 'cache_hits',
+              'shared_page_rows', 'reads', 'returned_bytes', 'keepalive_reads', 'collect_us')
 
 
 def require(condition, message):
@@ -79,6 +83,34 @@ def extract(text, expected_requests):
     require([row['request'] for row in rows] == list(expected_requests),
             'missing, repeated, reordered or unexpected request records')
     return rows
+
+
+def ple(line, caller):
+    """Accept a complete direct-reader delta contained in this request's staging clock."""
+    require(line.startswith(PLE_PREFIX) and len(line) <= 2048, 'malformed PLE record')
+    fields = line[len(PLE_PREFIX):].split()
+    require(len(fields) == len(PLE_FIELDS), 'missing or repeated PLE fields')
+    row = {}
+    for field, key in zip(fields, PLE_FIELDS, strict=True):
+        name, equals, text = field.partition('=')
+        require(name == key and equals, 'noncanonical PLE field')
+        if key == 'collect_us':
+            match = re.fullmatch(r'(0|[1-9][0-9]{0,19})\.([0-9]{6})', text)
+            require(match, 'invalid PLE collect clock')
+            row['collect_ns'] = int(match[1]) * 1000 + int(match[2][:3])
+        else:
+            require(re.fullmatch(r'(0|[1-9][0-9]{0,19})', text), 'invalid PLE counter')
+            row[key] = int(text)
+    require(all(v <= U64_MAX for v in row.values()), 'PLE counter overflow')
+    require(row['request'] == caller['request'] and row['version'] == row['valid'] == row['complete'] == 1
+            and 0 < row['gathers'] == row['windows'] == caller['stage_calls']
+            and row['verified_rows'] >= row['windows'] and row['rows'] == 16 * row['verified_rows']
+            and row['cache_hits'] + row['shared_page_rows'] <= row['rows']
+            and row['collect_ns'] <= row['gather_wall_ns'] + 1000
+            and row['gather_wall_ns'] <= caller['stage_wall_ns']
+            and row['gather_cpu_ns'] <= caller['stage_cpu_ns'],
+            'incomplete PLE work or gather outside verifier staging')
+    return {key: value for key, value in row.items() if key not in ('version', 'valid', 'complete')}
 
 
 def compact(row):

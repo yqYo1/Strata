@@ -34,10 +34,11 @@ using Clock = Tick (*)() noexcept;
 struct Counter { uint64_t calls = 0, throws = 0, wall = 0, cpu = 0; };
 struct State {
     Counter parts[region_count]{}, waits[region_count + 1]{};
+    Counter ple_gather{};
     Clock clock = clock_tick;
     unsigned part_depth = 0, wait_depth = 0;
     int region = region_count;
-    bool invalid = false;
+    bool invalid = false, track_ple = false;
 };
 inline thread_local State* active = nullptr;
 inline void add(State& s, uint64_t& dst, uint64_t n) noexcept {
@@ -90,6 +91,18 @@ template<class F> decltype(auto) measure(Region r, F&& f) {
     Part part(r);
     return std::forward<F>(f)();
 }
+// The PLE gather is contained in staging. Keep it separate from the disjoint
+// caller sum, which already includes the complete staging interval.
+template<class F> bool measure_ple_gather(F&& f) {
+    auto* s = active;
+    if (!s || !s->track_ple) return std::forward<F>(f)();
+    if (s->region != staging || s->part_depth != 1) s->invalid = true;
+    const auto begin = s->clock();
+    const bool ok = std::forward<F>(f)();
+    elapsed(*s, s->ple_gather, begin, s->clock());
+    add(*s, s->ple_gather.calls, 1);
+    return ok;
+}
 class NativeWait {
     State* s_ = active;
     Tick begin_;
@@ -124,14 +137,17 @@ class Scope {
     bool enabled_, nested_ = false;
 public:
     Scope(bool enabled, uint64_t request, std::FILE* output = stderr,
-          Clock clock = clock_tick) noexcept : request_(request), output_(output), enabled_(enabled) {
+          Clock clock = clock_tick, bool track_ple = false) noexcept
+        : request_(request), output_(output), enabled_(enabled) {
         if (!enabled_) return;
         previous_ = active;
         if (previous_) { previous_->invalid = true; nested_ = true; return; }
         state_.clock = clock;
+        state_.track_ple = track_ple;
         begin_ = clock();
         active = &state_;
     }
+    const Counter& ple_gather() const noexcept { return state_.ple_gather; }
     void finish(bool complete) noexcept {
         if (!std::exchange(enabled_, false) || nested_) return;
         const auto end = state_.clock();
@@ -149,6 +165,8 @@ public:
         }
         if (parts.cpu > total.cpu || parts.wall > total.wall ||
             waits.cpu > total.cpu || waits.wall > total.wall ||
+            state_.ple_gather.cpu > state_.parts[staging].cpu ||
+            state_.ple_gather.wall > state_.parts[staging].wall ||
             (parts.cpu <= total.cpu && state_.waits[region_count].cpu > total.cpu - parts.cpu) ||
             (parts.wall <= total.wall && state_.waits[region_count].wall > total.wall - parts.wall))
             state_.invalid = true;

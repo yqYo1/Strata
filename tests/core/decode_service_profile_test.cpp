@@ -30,20 +30,26 @@ int main() {
         return ok;
     };
     {
-        p::Scope scope(true, 7, file, fake_clock);
+        p::Scope scope(true, 7, file, fake_clock, true);
         const int result = p::measure(p::layer_completion, [] {
             p::NativeWait outer;
             p::NativeWait nested; // A nested adapter wait is counted once.
             return 42;
         });
         { p::NativeWait unclassified; }
+        const bool gathered = p::measure(p::staging, [] {
+            return p::measure_ple_gather([] { return true; });
+        });
+        const p::Counter ple = scope.ple_gather();
         scope.finish(true);
         scope.finish(false); // Idempotent; no second output.
         const auto text = contents(file);
-        if (!check(result == 42 && p::active == nullptr &&
+        if (!check(result == 42 && gathered && ple.calls == 1 && ple.wall == 1000 && ple.cpu == 100 &&
+            p::active == nullptr &&
             has(text, "request=7") && has(text, "available=1") && has(text, "complete=1") &&
-            has(text, "wall_ns=7000") && has(text, "cpu_ns=700") &&
-            has(text, "unclassified_wall_ns=4000") && has(text, "unclassified_cpu_ns=400") &&
+            has(text, "wall_ns=11000") && has(text, "cpu_ns=1100") &&
+            has(text, "stage_wall_ns=3000") && has(text, "stage_cpu_ns=300") &&
+            has(text, "unclassified_wall_ns=5000") && has(text, "unclassified_cpu_ns=500") &&
             has(text, "layer_wait_calls=1") && has(text, "layer_wait_wall_ns=3000") &&
             has(text, "layer_wait_wait_calls=1") && has(text, "layer_wait_wait_wall_ns=1000") &&
             has(text, "unclassified_wait_calls=1") &&
