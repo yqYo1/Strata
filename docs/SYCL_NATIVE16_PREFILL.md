@@ -15040,7 +15040,21 @@ unchanged model hashes and no fresh Xe fault. The 4.661 s JIT preparation
 fits within the model read. This one sustained sample misses the 40%
 weak-agreement screen. The agent result above closes the measured comparison.
 Broader sustained generation and default selection remain open. Keep the
-ordinary fallback and dual-image reference for their existing consumers.
+ordinary fallback and dual-image reference for this comparison round.
+The startup overlap image reached its planned retirement point when the
+agent preservation gate failed. The recovery check matches original
+source `be884e31c`, recipe and controls at `3cf6e102e`, 1,328 native
+files, 401 controllers, 1,479 compiler inputs, 30 linker inputs and all
+14 executables. The original artifact-cap failure is saved and its
+process is absent with an empty recorded session. Both reference builds
+match all 23 executables. Retire `build`, `cache`, `host`,
+`host_ownership.json`, `owned`, `ownership.json`, `source` and `tmp`
+from `dflash2-prefill-jit-startup-native-v1`. The 2,109-entry inventory
+covers 259,890,219 regular bytes and has SHA-256
+`df5997dfb37db5b6c02bc8fb24a83d81037f605b0453182f8b3a3e6b4d4238e1`.
+Keep its sealed `record.json` for recovering that measured source and
+recipe, with SHA-256
+`1a91f2650f034b7a8f8202a294c070a7eb49974cc96b9ae7f48929e27feb617a`.
 
 Allowing up to three unreported final positions gives 6,533–6,536 verifier
 windows, 1.476–1.477 outputs per window and 144.60–144.67 ms per window.
@@ -15066,7 +15080,23 @@ template count 45,755 fresh tokens for the contradiction audit and 53,789
 for the revision review. Seed-1 wire digests are
 `ac27e058f6a708d97ab6b1b7b722dd4f9fed021c6f0eebf63a69845a6f6ffcf0`
 and `da2a1e1105ccaa493c39fb38e50bbd95dd1d59be55bf3192ed979e2e29efc3a4`.
-The model screens still need matching live count-only and native receipts.
+The contradiction audit at `138cf5b36` reads 45,755 fresh tokens and
+generates 8,433 native tokens with a correct visible answer and normal
+stop. It measures 625.4 prefill tok/s, 78.053 s client TTFT and 14.630
+decode tok/s. Acceptance is 5,364 of 6,108 offers (87.82%). The original
+controller refuses the sample after execution because its route check
+requires a trace-only marker. All owners close with no fresh Xe fault.
+Keep that result failed and the strong-agreement observation available.
+The V2 reader at `cc4316d29` checks the normal native log and the actual
+sample schema. It recovers the correct first-use mode-10 fallback, all
+45,754 BF16 residual rows on the GPU, 32 bank slots and 288 direct
+attention writes from the original capture. All 13 focused host tests
+pass. Advance to the independently frozen revision review on V2 and
+repeat only a workload that meets the 40% acceptance screen.
+Retire the closed `dflash2-weak-contradiction-audit-seed1-model-v1`
+capture after the offline replay. V2 reads its compact Git evidence.
+Its 139 entries hold 12,646,546 regular bytes, with inventory SHA-256
+`69aae50bfed6da6471beebc1a70d4061c12c14da9a065bfcd9fff2d4dfd9f3d6`.
 
 The [original sampled result](https://github.com/yqYo1/Strata/commit/95780f6d59f7f4e17196dd1531e920250abe23b8)
 records the four warmups, completed request and route. Retire the closed

@@ -7,6 +7,7 @@ import re
 import sys
 
 sys.dont_write_bytecode = True
+import dflash2_primary_33k_generation as ordinary
 import dflash2_reconciliation_model as model
 from dflash2_weak_workloads import CASES, validate_answer
 from serve.frontend import ChatTemplate
@@ -24,10 +25,12 @@ MIN_OFFERS = 256
 CONTEXT_RESERVE = client.long_generation.CONTEXT_RESERVE
 TOKENIZER_FILES = ('chat_template.jinja', 'vocab.json', 'merges.txt', 'token_type.json', 'tokenizer.json')
 MIN_INPUT = 32768
+V1_CONTRADICTION = '138cf5b36'
+V1_KEY = 'dflash2_weak-contradiction-audit-seed1_model_v1'
 
 
 def key(name, seed):
-    return f'dflash2_weak-{name}-seed{seed}_model_v1'
+    return f'dflash2_weak-{name}-seed{seed}_model_v2'
 
 
 def workload(name, seed):
@@ -77,10 +80,27 @@ def previous_case(name, seed, selected):
     return row['decision']
 
 
+def first_screen(selected):
+    row = bank.previous.historic(V1_CONTRADICTION, V1_KEY)
+    process, = row['processes']
+    metrics = decision([process])
+    require(row['stage'] == 'failed' and not row['passed'] and row['ownership_closed'] and not row['active']
+            and process['error'] == "RuntimeError('require fresh long prefill before DFlash2')"
+            and process['ownership_closed'] and not process['fresh_faults']
+            and all(row[k] == selected[k] for k in ('binary', 'native_source_commit', 'native_build_sha256',
+                                                    'validated_dflash2_args', 'physical_context_sha256'))
+            and (metrics['native_generated'], metrics['accepted'], metrics['offered']) == (8433, 5364, 6108)
+            and metrics['eligible'] and not metrics['weak'],
+            'require the original closed route-check refusal and preserved strong-agreement observation')
+    return dict(record=V1_CONTRADICTION, native_generated=metrics['native_generated'],
+                accepted=metrics['accepted'], offered=metrics['offered'])
+
+
 def decision(processes, previous=()):
     process, = processes
-    observation = process['evidence']['observation']
-    sample = observation['sample']
+    evidence = process['evidence']
+    observation = evidence['observation']
+    sample, = evidence['samples']
     generated = observation['native_generated']
     accepted, offered = (sample[k] for k in ('drafts_accepted', 'drafts_offered'))
     eligible = (observation['native_generation_long_enough'] and observation['answer_correct']
@@ -103,13 +123,18 @@ def experiment(name, seed):
                     prompt=proof, screen_order=list(SCREEN_ORDER), seeds=list(SEEDS), min_offers=MIN_OFFERS,
                     draft_confidence='0.6', spec_width='4',
                     scope='Two independent frozen tasks on the retained primary image without request warmup. '
-                          'Repeat an eligible weak task with seeds 2 and 3 after both initial tasks close.',
+                          'The original contradiction request closed with strong agreement and a route-check refusal. '
+                          'Screen the independent revision request with the repaired ordinary-prefill evidence reader.',
                     acceptance='Match the fixed wire and live fresh count. Require visible oracle success, stop finish, '
                                'at least 1024 native outputs and 256 native offers. Confirm <=40% accepted per '
-                               'independent process and retain all eligible and ineligible observations.')
+                               'independent process and retain all eligible and ineligible observations.',
+                    ordinary_prefill='Require the mode-10 fallback, BF16 residuals in VRAM, checked expert bank '
+                                     'and observed direct attention writes before the first native request footer.')
     earlier = []
     ctx = model.experiment(case, source=THIS, protocol=protocol, decide=lambda rows: decision(rows, earlier))
-    base, configuration, route = ctx.baseline, ctx.configuration, ctx.routes
+    ctx.KEY = key(name, seed)
+    ctx.ROOT = bank.B / ctx.KEY.replace('_', '-')
+    base, configuration, route, pins = ctx.baseline, ctx.configuration, ctx.routes, ctx.pins
 
     def baseline():
         selected = base()
@@ -119,9 +144,8 @@ def experiment(name, seed):
                 'use the retained DFlash2 offer filter and width')
         earlier.clear()
         if name != SCREEN_ORDER[0] or seed > 1:
-            previous_case(SCREEN_ORDER[0], 1, selected)
+            selected['first_screen_v1'] = first_screen(selected)
         if seed > 1:
-            previous_case(SCREEN_ORDER[1], 1, selected)
             earlier.extend(previous_case(name, s, selected) for s in SEEDS if s < seed)
             require(earlier[0]['weak'], 'the first request did not qualify for independent weak repeats')
         return selected
@@ -133,21 +157,28 @@ def experiment(name, seed):
 
     def checked_route(log, samples, arm):
         result = route(log, samples, arm)
-        expected = f'requested=throughput route=layer-major tokens={case.input_tokens - 1} chunk=8192'
-        require(expected in result['prefill_policy'], 'require fresh long prefill before DFlash2')
-        return result
+        header = re.search(model.footer.HEADER, log, re.M)
+        require(header is not None, 'require the native request boundary before reading the prefill route')
+        return dict(result, prefill=ordinary.prefill_route(log[:header.start()], case.input_tokens))
 
-    ctx.baseline, ctx.configuration, ctx.routes = baseline, checked_configuration, checked_route
+    def checked_pins(revision):
+        sources = pins(revision)
+        file = bank.P / ordinary.THIS
+        require(file.read_bytes() == basis.validation.git('show', f'{revision}:{ordinary.THIS}'),
+                'commit the exact ordinary-prefill route reader')
+        return dict(sources, **{ordinary.THIS: bank.sha(file)})
+
+    ctx.baseline, ctx.configuration, ctx.routes, ctx.pins = baseline, checked_configuration, checked_route, checked_pins
     return ctx
 
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['client']:
         root = Path(sys.argv[2])
-        match = re.fullmatch(r'dflash2-weak-(.+)-seed([1-3])-model-v1', root.parent.name)
+        match = re.fullmatch(r'dflash2-weak-(.+)-seed([1-3])-model-v2', root.parent.name)
         require(match is not None and match[1] in CASES, 'unexpected weak workload owner')
         case, _ = workload(match[1], int(match[2]))
-        model.collect(root, int(sys.argv[3]), case=case)
+        model.collect(root, int(sys.argv[3]), case=case, experiment_root=bank.B / key(match[1], int(match[2])).replace('_', '-'))
     elif sys.argv[1:] == ['count']:
         for name in SCREEN_ORDER:
             case, proof = workload(name, 1)
