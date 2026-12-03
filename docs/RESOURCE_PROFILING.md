@@ -324,8 +324,8 @@ Neither workload passes the repeated decode gain or prefill preservation
 gate. In the reverse code pair, prefill time rises 4.01% and client TTFT
 rises 4.02%. Inline decode rates differ between fresh processes with the
 same observed work. Preserve each pair's measured difference and keep the
-stock projection. Continue with the prompt-ranked expert placement capture
-after retiring the extra executable generation. [Original result](https://github.com/yqYo1/Strata/commit/448cd29c2).
+stock projection. The next comparison captures the prompt's expert ranking
+and its following decode route. [Original result](https://github.com/yqYo1/Strata/commit/448cd29c2).
 
 The removal restores the five affected verifier, serving and fixture files
 to their exact bytes from `91baea9e6`. The original native source
@@ -336,9 +336,11 @@ project files and the exact recipe and checked 1,477 compiler inputs,
 and three diagnostic outcomes to their original receipts. The first
 host observation retains its failed budget result and reaped owner.
 
-The following scopes have no remaining executable or raw-output consumer.
-Hashes cover sorted paths relative to each root, file kinds, sizes, content
-hashes and symlink targets. Retain each sealed root receipt.
+The audited scopes below were removed under the measurement lock. All five
+sealed root receipts and the 23 executables in the retained prefill and
+decode generations match their pre-removal hashes. The inventories cover
+sorted paths relative to each root, file kinds, sizes, content hashes and
+symlink targets.
 
 | Root | Paths | Files | Bytes | Inventory SHA-256 | Retained record SHA-256 |
 | --- | --- | ---: | ---: | --- | --- |
