@@ -589,6 +589,11 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
             if (layer >= g.n_layers) { err = "verify taps: layer outside target"; return false; }
             tap_slot_[size_t(layer)] = int(slot);
         }
+        const char* pack_queries = std::getenv("STRATA_SYCL_DECODE_QSA_PACK_QUERIES");
+        if (pack_queries && std::strcmp(pack_queries, "0") != 0 && std::strcmp(pack_queries, "1") != 0) {
+            err = "verify: STRATA_SYCL_DECODE_QSA_PACK_QUERIES must be 0 or 1"; return false;
+        }
+        decode_qsa_pack_queries_ = pack_queries && pack_queries[0] == '1';
     }
     if (hits.cache_owner && (!hits.cache_owner->scratch_tracking_enabled() || !hits.cache_owner->decode_ready() ||
         hits.cache_base != hits.cache_owner->device_slot(0) || hits.n_slots != hits.cache_owner->slots() ||
@@ -981,6 +986,7 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     graph_window.q6_packed_head_calls = 0;
     graph_window.q6_dpas_dense_calls.fill(0);
     graph_window.q6_dpas_dense_c5_calls = 0;
+    graph_window.qsa_query_pack_calls = 0;
 #endif
     auto window_mmvq = [&](int type, const void* weights, const void* x, float* y,
                            int n_in, int n_out, int columns, void* stream) {
@@ -1300,6 +1306,13 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
                 window_mmvq(wq->native_type, wq->native_data, xq_, qfull_ + tb * NH * 2 * HD, (int) N, (int) (NH * 2 * HD),
                             n, cs);
                 if (qb) {
+#ifdef STRATA_ENABLE_SYCL
+                    if (decode_qsa_pack_queries_ && input == VerifyInput::decode &&
+                        T == 4 && n == 4 && NH == 24 && HD == 256) {
+                        decode_qsa_pack_queries(qfull_ + tb * NH * 2 * HD, qcur_ + tb * NH * HD, (int) (n * NH), cs);
+                        ++graph_window.qsa_query_pack_calls;
+                    } else
+#endif
                     if (cudaMemcpy2DAsync(qcur_ + tb * NH * HD, (size_t) HD * 4, qfull_ + tb * NH * 2 * HD, (size_t) HD * 2 * 4,
                                           (size_t) HD * 4, (size_t) (n * NH), cudaMemcpyDeviceToDevice, cs) != cudaSuccess) {
                         err = "verify: the q/gate split failed";
@@ -1818,6 +1831,9 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
                  input == VerifyInput::prompt ? "prompt" : "decode", T,
                  static_cast<unsigned long long>(window.q6_reference_calls),
                  static_cast<unsigned long long>(window.q6_columns_calls));
+    if (!tap_req_.empty() && input == VerifyInput::decode && T == 4)
+        std::fprintf(stderr, "strata verify QSA_QUERY_PACK: phase=decode tokens=4 calls=%llu\n",
+                     static_cast<unsigned long long>(window.qsa_query_pack_calls));
     std::fprintf(stderr, "strata verify KV_PLAN: phase=%s tokens=%d enabled=%d scalar_calls=%llu coalesced_calls=%llu\n",
                  input == VerifyInput::prompt ? "prompt" : "decode", T, int(decode_kv_coalesced_),
                  static_cast<unsigned long long>(window.kv_scalar_calls),

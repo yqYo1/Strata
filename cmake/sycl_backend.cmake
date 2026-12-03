@@ -662,6 +662,9 @@ if(STRATA_SYCL_TESTS)
   add_executable(sycl_moe_upload_census_host_test EXCLUDE_FROM_ALL tests/sycl/moe_upload_census_host.cpp)
   target_include_directories(sycl_moe_upload_census_host_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
   target_compile_features(sycl_moe_upload_census_host_test PRIVATE cxx_std_20)
+  add_executable(sycl_moe_rank_census_host_test EXCLUDE_FROM_ALL tests/sycl/moe_rank_census_host.cpp)
+  target_include_directories(sycl_moe_rank_census_host_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+  target_compile_features(sycl_moe_rank_census_host_test PRIVATE cxx_std_20)
 
   # Prefill-only component candidate; independent CPU oracle and uncached
   # subgroup reference. Does not select a model/decode implementation.

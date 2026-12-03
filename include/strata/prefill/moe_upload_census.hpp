@@ -2,12 +2,15 @@
 // Main-authored; repository LICENSE applies. Host metadata only: no SYCL,
 // GPU events, extra device readback, or change to the expert execution order.
 #include "strata/prefill/moe_window_routes.hpp"
+#include <algorithm>
 #include <array>
+#include <charconv>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
 #include <stdexcept>
+#include <string>
 
 namespace strata::prefill::detail {
 
@@ -19,6 +22,65 @@ inline bool moe_upload_census_requested() {
         throw std::invalid_argument("STRATA_SYCL_PREFILL_MOE_CENSUS must be0 or1");
     }();
     return enabled;
+}
+
+inline int64_t moe_rank_census_end() {
+    static const int64_t end = []() -> int64_t {
+        const char* value = std::getenv("STRATA_SYCL_PREFILL_MOE_RANK_END");
+        if (!value) return 0;
+        const char* last = value + std::strlen(value);
+        int64_t parsed = 0;
+        const auto result = std::from_chars(value, last, parsed);
+        if (result.ec != std::errc{} || result.ptr != last || parsed < 0 || parsed > 262144)
+            throw std::invalid_argument("prefill MoE rank census end must be a position in [0,262144]");
+        return parsed;
+    }();
+    return end;
+}
+
+// Call after the existing HC drain, before releasing the immutable routes.
+// The observer uses absolute positions to keep the tail cutoff across passes.
+inline bool emit_moe_rank_counts_after_checked_drain(FILE* out, int64_t layer,
+        int64_t first, int64_t end, const MoeWindowRoutes& routes) {
+    const int64_t rows = routes.rows();
+    if (!out || layer < 0 || layer >= 48 || first < 0 || end < 1 || end > 262144 ||
+        rows < 1 || first > end - rows)
+        return false;
+    const int64_t tail_start = std::max<int64_t>(0, end - 8192);
+    const int32_t cut = static_cast<int32_t>(std::clamp(tail_start - first, int64_t{0}, rows));
+    const auto& counts = routes.counts();
+    const auto& offsets = routes.offsets();
+    const auto& source = routes.source_rows();
+    std::array<int32_t, MoeWindowRoutes::experts> tail{};
+    int64_t full_entries = 0, tail_entries = 0;
+    for (size_t expert = 0; expert < counts.size(); ++expert) {
+        const auto begin = source.begin() + offsets[expert];
+        const auto last = source.begin() + offsets[expert + 1];
+        if (cut == 0) tail[expert] = counts[expert];
+        else if (cut < rows)
+            tail[expert] = static_cast<int32_t>(last - std::lower_bound(begin, last, cut));
+        full_entries += counts[expert];
+        tail_entries += tail[expert];
+    }
+    if (full_entries != rows * MoeWindowRoutes::top_k || tail_entries != (rows - cut) * MoeWindowRoutes::top_k)
+        return false;
+
+    std::string record = "strata MoE rank census: {\"version\":1,\"layer\":" + std::to_string(layer) +
+        ",\"first_row\":" + std::to_string(first) + ",\"rows\":" + std::to_string(rows) +
+        ",\"end\":" + std::to_string(end) + ",\"tail_rows\":" + std::to_string(rows - cut);
+    record.reserve(8192);
+    const auto append_counts = [&](const char* name, const auto& values) {
+        record += name;
+        for (size_t expert = 0; expert < values.size(); ++expert) {
+            if (expert) record += ',';
+            record += std::to_string(values[expert]);
+        }
+        record += ']';
+    };
+    append_counts(",\"counts\":[", counts);
+    append_counts(",\"tail_counts\":[", tail);
+    record += "}\n";
+    return std::fwrite(record.data(), 1, record.size(), out) == record.size();
 }
 
 struct MoeUploadCensus {

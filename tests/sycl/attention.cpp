@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <cstdint>
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -117,6 +118,34 @@ void attention(int heads, int kvheads, int dim, int count, bool large) {
             << " dim=" << dim << " cells=" << count << " large=" << large
             << " max_abs=" << worst << "\n";
 }
+void decode_query_pack() {
+  constexpr int rows = 4 * 24, dim = 256, padding = 16;
+  constexpr size_t count = rows * dim;
+  std::vector<float> full(count * 2 + 2 * padding, -1234.f);
+  std::vector<float> expected(count + 2 * padding, 1234.f);
+  for (int row = 0; row < rows; ++row) {
+    for (int channel = 0; channel < dim; ++channel) {
+      const float query = channel == 0 ? -0.f : float(row * dim + channel);
+      full[padding + row * 2 * dim + channel] = query;
+      full[padding + row * 2 * dim + dim + channel] = -query - 0.5f;
+      expected[padding + row * dim + channel] = query;
+    }
+  }
+  Buffer<float> input(full.size()), output(expected.size());
+  input.put(full);
+  output.put(std::vector<float>(expected.size(), 1234.f));
+  decode_qsa_pack_queries(input.data() + padding, output.data() + padding,
+                          rows, &runtime->compute());
+  const auto packed = output.get(), preserved = input.get();
+  const auto same_bits = [](float a, float b) {
+    return std::bit_cast<uint32_t>(a) == std::bit_cast<uint32_t>(b);
+  };
+  check(std::equal(expected.begin(), expected.end(), packed.begin(), same_bits),
+        "decode QSA query packing or output guard changed");
+  check(std::equal(full.begin(), full.end(), preserved.begin(), same_bits),
+        "decode QSA query packing modified its input");
+}
+
 void gate_norm(int dim, int heads) {
   QsaShapes s = qsa_real_shapes();
   s.n_head = heads;
@@ -183,6 +212,7 @@ int main() {
         attention(6, 3, 68, n, false);
     }
     attention(24, 2, 256, 257, true);
+    decode_query_pack();
     for (int dim : {66, 128, 256, 1024, 2560})
       gate_norm(dim, 3);
     Buffer<float> a(512), b(512), w(512);
@@ -215,6 +245,12 @@ int main() {
     reject([&] {
       native_qsa_rms_norm_weighted(a.data(), w.data(), a.data() + 1, 128, 2,
                                    1e-6f, &runtime->compute());
+    });
+    reject([&] {
+      decode_qsa_pack_queries(a.data(), a.data() + 1, 1, &runtime->compute());
+    });
+    reject([&] {
+      decode_qsa_pack_queries(a.data() + 1, b.data(), 1, &runtime->compute());
     });
     runtime->wait();
   } catch (const std::exception &e) {

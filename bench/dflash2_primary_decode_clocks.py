@@ -64,7 +64,7 @@ def width_timing(frame, request, phases):
     return {str(width): timing for width, timing in bins.items()}
 
 
-def routes(text, samples, arm):
+def routes(text, samples, arm, *, route_reader=None):
     observing = arm == 'clocks'
     width_evidence = WIDTH_PREFIX in text
     headers = list(re.finditer(footer.HEADER, text, re.M))
@@ -73,7 +73,11 @@ def routes(text, samples, arm):
             and len(timings) == text.count('strata decode timing:') == (len(samples) if observing else 0),
             'unexpected native request or decode timing coverage')
     captured = caller.extract(text, list(range(1, len(samples) + 1)) if observing else ())
-    checked = primary.routes(TIMING.sub('', text), samples, 'dflash2')
+    without_timing = TIMING.sub('', text)
+    if route_reader is None:
+        checked = primary.routes(without_timing, samples, 'dflash2')
+    else:
+        checked = route_reader(without_timing, samples)
     if not observing:
         return checked
 
@@ -85,7 +89,8 @@ def routes(text, samples, arm):
         if name is None:
             continue
         row = checked[name]
-        phases = adaptive.decode_clocks(timing.groups(), sample, row['expert_work'])
+        phases = adaptive.decode_clocks(timing.groups(), sample, row['expert_work'],
+                                       omitted_entries=row.get('omitted_entries', 0))
         ms = phases['wall_ms_per_window']
         require(ms['verify'] + .021 >= sum(ms[k] for k in ('GPU_reach_wait', 'per_layer_host', 'stage'))
                 and ms['per_layer_host'] + .026 >= sum(ms[k] for k in (

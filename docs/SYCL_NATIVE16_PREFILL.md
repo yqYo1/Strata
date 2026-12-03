@@ -13399,22 +13399,21 @@ SHA-256 `671c67f3c14471c29b56f98f5faff6a27311e765a298daba55ebefa5940616f1`.
 The remaining `record.json`, repaired JIT and ordinary fallback hashes
 match the recorded identities. The MoE comparison and two-pass JIT screens
 use the repaired image and their sealed runtime receipts.
-The [sampled prose screen](../bench/dflash2_sampled_continuation.py) accepts
-`two-pass` for the seed-1, thinking-on 96K prose case. It verifies the
-repaired JIT's own context, RESTORE and STOP receipts and the runtime from the
-closed 96K JIT process. This screen can run after retirement of the AOT image.
-The single process screens the 40 percent draft-acceptance band. Repeated
-measurements of an eligible input establish the weak case of a pair.
-Keep the sealed JIT continuation record for its runtime template and model
-asset manifest through the sampled screen and width attribution.
-The [agent controller](../bench/dflash2_seeded_qsa_agent.py) also accepts
-`two-pass` for three independent standard sessions on the same repaired
-JIT image. It uses that image's own context and continuation receipts.
+The next [sampled prose screen](../bench/dflash2_sampled_continuation.py)
+uses `dual-jit` on the dual-image executable, after its continuation closes.
+It keeps the seed-1, thinking-on 96K prose request and verifies actual fresh
+extent, JIT selection, physical context, RESTORE and STOP receipts. One
+process screens the 40 percent draft-acceptance band. An eligible input
+needs repeated independent measurements to establish the weak case.
+The [agent controller](../bench/dflash2_seeded_qsa_agent.py) uses `dual-jit`
+for three independent standard sessions on the same executable and proof.
 Enable live reuse with periodic and parked checkpoints disabled. Check
 each agent turn's executed prefill route, DFlash2 tail and expert work.
 Retain follow-up TTFT, TG and prefix reuse per process, including variable
 trajectories. Use the actual fresh extent for the nominal 32K request.
-Host admission is pending on the repaired JIT.
+The launch checks on the retained image allow the repaired JIT executable
+to retire. Keep its sealed continuation and build receipts for source
+recovery and historical reference.
 
 Retired the raw all-API trace
 `dflash2-prefill-owned-kv-stage-module-model-v1/1/trace/strata.3543250.json`, 777,988,850 bytes with SHA-256
@@ -14668,11 +14667,46 @@ regular file sizes and content hashes or symlink targets.
 | `dflash2-prefill-dual-aot-context-aot-v2` | `ordinary`, `fresh`, `parked`, `stop` | 222 | 50120756 | `741b514ce15406492ef7c124eebb33ebe357d6dffb975ea7e7faca501ff5251c` | `4650f3b908d5d6d5a3c9822f26589ed3c46d2338d97b6ce854d456adee173945` |
 
 The [continuation controller](../bench/dflash2_prefill_dual_aot_continuation.py)
-uses the same binary and original thinking-enabled 96K code and prose
-requests for three counterbalanced pairs. Match prefill and decode work
-before qualifying decode preservation. Keep per-workload decode, prefill
-and client TTFT ratios and the observed draft classes. Agent-session and
-weak-draft evidence remain separate requirements.
+closes three counterbalanced pairs on the same binary with the original
+thinking-enabled 96K code and prose requests. All six processes exit normally
+with all 15 final model asset hashes verified and no fresh Xe faults.
+The decision is under `dflash2_prefill_dual_aot_continuation_v1` in the
+[compact result](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json).
+
+The code workload matches input, output, reasoning, draft and expert work in
+all three pairs. AOT/JIT decode-rate ratios are 0.5655, 1.0060 and 0.5707
+(geometric mean 0.6873). The median paired prefill-time and TTFT ratios are
+0.9771 and 0.9777. Prose decode rates in the first two matched pairs are
+11.354/8.779 and 11.328/10.860 tok/s (JIT/AOT). The third pair reports
+11.153/11.277 tok/s with 9,453/8,618 generated tokens. Keep it as a
+workload timing observation. Both images confirm the strong-draft case.
+Weak-draft and agent-session coverage remain pending.
+
+The AOT image fails decode preservation. Use the dual-image executable with
+JIT selected for the next DFlash2 comparisons. The near-capacity prefill
+and physical-context proofs remain scoped to their original plans.
+
+The next sampled-prose, agent and conditions readers admit the dual-image
+JIT build when access to the older JIT build is denied. The GDN recipe
+recovers all 1,328 base files and six overlays using the older sealed
+receipts. The retirement audit recovers the repaired JIT's 1,327
+source files and original recipe at `e0bd49f9d35ae457b397e5921a6b2f218a49f4ec`.
+It verifies 1,475 compiler inputs, 30 link inputs, 139 objects and all
+11 executables. The older JIT's comparison consumers have moved to the
+dual-image executable. Keep the ordinary fallback and dual-image builds.
+
+Removed `build`, `cache`, `owned`, `ownership.json`, `source` and `tmp`
+under `dflash2-prefill-owned-kv-stage-native-v1` with the measurement lock held.
+The audited inventory has 1,523 file or link entries and 223,774,758 regular bytes.
+Its SHA-256 is `ea325a429a6c19ebde87e395ab211e0a6fc8bece997d5e5c2003bee3ad61c40f`.
+The sealed `record.json` remains at SHA-256
+`ed163a77e916d0d98800d46ba62927f31bf2326f13bb7ae783839260b79747dd`.
+All 23 executables in the two retained generations match before and after
+retirement. The completed GDN model comparison keeps the reference graph.
+Its temporary build is retired after verifying the measured source and
+recipe. The single-expert staging comparison uses the retained dual-image
+reference and the committed GDN decision. Keep JIT and stock expert
+placement after the [staging decision](#single-expert-decode-transfer).
 
 The [33K screen](../bench/dflash2_primary_33k_generation.py) reproduces the
 two historical v5 request bodies and actual read extents at `e040c3929`.
@@ -16952,6 +16986,50 @@ the 512-work-item fused GDN verifier. Its prefill GDN column setting does
 not select a decode kernel. The envelope above includes both operations,
 so their separate costs remain open.
 
+The QSA query/gate split is a separate decode candidate inside that GPU
+interval. The SYCL compatibility pitched copy submits one device copy per
+row. For the four-token, 24-head shape it submits 96 copies per layer and
+1,152 across the 12 QSA layers. The opt-in
+`STRATA_SYCL_DECODE_QSA_PACK_QUERIES=1` records one copy kernel per eligible
+layer on the existing verifier queue. It reads the same query values into
+the existing packed destination. The gate reads the original projection,
+and normalization, RoPE and attention keep their existing inputs and order.
+The selector applies to unsplit four-token DFlash2 decode with 256-channel
+heads. The two settings request the same 1.125 MiB of query copies per
+eligible window. These are source-derived submission and byte counts.
+
+The [shared build controller](../bench/dflash2_decode_query_drafter_build.py)
+applies the six-file query packing change and the separate two-file drafter
+trim change to retained native revision `968e71988`. Both source projections
+reverse to their original input bytes. Build the retained targets and
+`sycl_attention_test` and `sycl_dflash2_ring_test` with the same compiler and
+dependency recipe. Both changes are off by default and the query packing
+controllers refuse an inherited drafter setting.
+The [short admission runner](../bench/dflash2_decode_qsa_query_pack_admission.py)
+checks the query payload and guards bitwise and rejects overlapping or
+out-of-bounds spans. It then runs two independent model processes with
+the same binary and requires zero and twelve packed calls respectively in
+the actual four-token decode captures. Use the original native safety
+settings, model and drafter inputs. The [speed comparison](../bench/dflash2_decode_qsa_query_pack_speed.py)
+uses two opposite-order pairs of the 96,204-input thinking-on code request
+after the four standard warmups.
+Check executed work, prompt clock and TTFT, graph capture cost, and decode
+time. Advance to the code/prose, agent and physical-context checks if both
+clean pairs improve decode with matched work, unchanged reasoning and answer
+hashes, and median prompt and TTFT preserved. This comparison switches a
+bitwise copy on the same executable. Absolute scope and the 70 tok/s budget
+remain separate.
+
+The first consumer of the packed query is weighted RMS normalization. It
+can read every other 256-float row of the joint projection and write a
+packed normalized result directly. RoPE, attention and the gate then keep
+their current layouts. Compared with the single-copy-kernel arm, this
+would remove one dispatch per QSA layer and 1.125 MiB each of logical
+query reads and writes per width-four window. Defer this separate variant
+until the first comparison locates the gain in graph creation or sustained
+decode. Measure it against the single-copy-kernel arm with the same RMS
+reduction and separately test the strided input and untouched gate data.
+
 The request-wide code sample emits 3,195 tokens in 198.962 s. Its 645
 width-four windows spend 137.465 s in the measured verifier interval.
 At the observed draft yield and fixed outside work, removing that interval
@@ -16961,6 +17039,45 @@ verification in the performance model. Each millisecond recovered in
 every width-four window saves 0.645 s per request under the same assumptions.
 See the [request-wide evidence](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
 under `dflash2_decode_width_clocks_v1`.
+
+The same width-clock evidence puts the entire DFlash2 drafter at 8.91 ms
+per window for code and 8.90 ms for prose. The separate opt-in
+`STRATA_SYCL_DFLASH2_TRIM_FINAL_BLOCK=1` limits the final draft layer's
+post-attention operations to the anchor plus the requested draft rows.
+Earlier layers and all eight attention keys and queries stay intact.
+Every block key is visible to the drafter's attention. After the final
+attention, convolutions read only the current and previous rows and the
+other operators are row-local. At spec4 the final four GEMM submissions
+use four columns instead of eight, and four associated convolution,
+normalization or quantization submissions use the corresponding prefix.
+This reduces arithmetic and intermediates within those kernels. The
+same weight matrices are still read and the kernel count is unchanged.
+
+Use the shared query/drafter build above. The
+[drafter admission controller](../bench/dflash2_decode_drafter_trim_admission.py)
+keeps QSA query packing off and compares separate same-build fixture
+processes at settings 0 and 1 under the qualified Level Zero validation
+environment. Require identical
+draft IDs and probability bits at every width 1–7, guard and final-slot
+checks, and the new row-count receipt under `STRATA_DF2_TIMING=1`.
+Use the fixture's deterministic nonzero Q8_0 head so candidate selection
+depends on the hidden state as well as the stock codebooks.
+Then compare the 82-input, 32-output request with the actual target head.
+Require the same token IDs and draft counts and a first completed draft
+reporting eight or four final rows for the corresponding selection.
+The engine emits this receipt only for an explicit selector and after
+the first draft for each owner completes and validates. The
+[long-input comparison](../bench/dflash2_decode_drafter_trim_speed.py)
+uses two opposite-order pairs on the existing 96K code and prose inputs.
+It binds that receipt to each timed request and verifies the stock QSA
+copy route. Require matched model work, output and reasoning hashes,
+two decode wins per workload and median prefill and TTFT preservation.
+Collect clean time with no tracing and charge the entire draft and target
+work. Keep stock CPU expert placement, the prefill path and draft confidence
+fixed. Qualify full target context and RESTORE separately.
+If both isolated speed comparisons pass, compare both selections enabled
+with each surviving single selection, at the same placement and inputs.
+Keep the independent outcomes and verify the executed routes in every arm.
 
 The [decode GDN fixture](../bench/sycl/gdn_columns.cpp) isolates a read-only
 width-four recurrence using the fork's own column schedule. The candidate
@@ -17075,6 +17192,50 @@ graphs retire before backing state changes. Attribute the commit through its
 first real reader and measure overlap with drafting before comparing clean
 generation rates. The 0.83–0.90 ms fixture savings do not determine how much
 time is exposed in a model request.
+
+The [closed GDN model comparison](https://github.com/yqYo1/Strata/commit/8d5035436eae57cf5b7785f86e6deaf1bc90d3a9)
+runs six independent processes with the same JIT prefill, synchronous commit,
+and thinking-enabled 96K code and prose bodies. Each pair matches input,
+output, reasoning, expert work and drafts. All processes exit normally,
+verify the model assets and record no fresh Xe fault.
+
+| Workload | Reference decode tok/s | State-only decode tok/s | Paired geometric-mean TG change |
+| --- | --- | --- | ---: |
+| 96,204-input code | 15.875 / 15.726 / 15.988 | 15.893 / 15.487 / 15.996 | −0.455% |
+| 96,274-input prose | 11.210 / 11.041 / 11.333 | 11.322 / 10.886 / 11.294 | −0.252% |
+
+The table follows pairing order. Prefill time and TTFT preservation also
+fail on both workloads. Keep the reference commit graph. The state-only
+component remains numerically qualified within its own fixture. The full
+original commit preserves phase admission, the ineligible diagnostic clocks,
+the six-process speed receipts and all native/controller sources. The
+active result retains the decision and individual long-request timings.
+Weak-draft and agent-session qualification remain separate.
+
+The original result and native revision are ancestors of pushed
+`feature/sycl` at `c835a6256`. Recovery matches the archived recipe,
+1,328 source files, 1,477 compiler inputs, 142 objects and 13 executables,
+including the measured `strata` SHA-256
+`3089d0424b9f143e1c6b971879271557d8019c821386de6b78178fa264b7f1ec`.
+The build, admission, clocks and speed receipts are closed. Their source
+and results are recoverable from Git. The next build reads the committed
+decision. The following deletion record covers each complete named root
+under the shared Strata state directory, including its receipt. Each
+inventory hashes sorted relative paths, entry kinds, regular byte counts,
+and file hashes or symlink targets.
+
+| Selected state root | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-gdn-model-native-v1` | 1,532 | 248,240,242 | `a0c8a9a758fb5a3dcfe7215a5427e7e6bf3957591b4baddaec93c24934737779` |
+| `dflash2-decode-gdn-model-admission-v1` | 7 | 140,146 | `2f663d315b0e40bf4160005f9ee22ffcedcc8cd97681071e428eb7e0382f8c19` |
+| `dflash2-decode-gdn-model-admission-v2` | 99 | 23,251,702 | `467c0b2b3ea6933e2c35839e95220949cd91fa1bb2e78228a6618130e0bd7219` |
+| `dflash2-decode-gdn-model-clocks-v1` | 1 | 161,206 | `7153a47646803a5890f20205b377ed55279afd64a07135e44049e95a0d79fb35` |
+| `dflash2-decode-gdn-model-speed-v1` | 437 | 91,055,417 | `d525eb4ee2ba7fe217175e4307ca48ca01dea3f66f22ac3e2ba5923c26210e63` |
+
+Removed all five roots under the measurement lock after rechecking the
+inventory. Verified all 23 executables in the two retained generations
+before and after removal. The finished child branch and worktree were
+retired after checking the original source and result on pushed feature/sycl.
 
 The GDN and KV comparisons have no remaining raw-output consumer. Future
 model work reads their committed timings, work checks and eligibility
@@ -17286,6 +17447,16 @@ completion and restoration start. Both processes pass the postconditions
 with no fresh Xe fault. Use matched caller clocks to separate draft, verify
 and commit, with stock and blend comparisons evaluated separately.
 
+The [passive conditions bracket](../bench/dflash2_decode_conditions.py)
+uses the verified 96K code input on the dual-image executable with JIT
+prefill and stock expert placement. Compare three independent processes
+with the reader enabled only in the middle. Check both adjacent controls
+for matching route, output, reasoning, draft and expert work and at most
+a 1.05x timing difference in either direction. Sample CPU activity,
+GPU clocks and throttle flags, and host pressure every two seconds. Keep
+prefill and generation intervals separate. This qualifies the reader
+before any placement comparison uses it to screen operating conditions.
+
 On the two blend processes, crediting every verified row as an output
 at the measured duration gives 10.55–17.40 tok/s for code and
 10.28–13.19 tok/s for prose. Even at that yield, 70 tok/s permits only
@@ -17462,6 +17633,100 @@ spread across unpaired runs. First-use observer overhead remains unknown.
 Use same-request host and PLE partitions to choose whether to specialize
 the first record window or reduce other cold caller costs.
 
+The four first-request host records in `dflash2_cold_layer_phases_v1` and
+`dflash2_cold_layer_windows_v1` spend only 23.61–24.50 ms in admission and
+provisioning before the layer loop. This bounds the extra work available
+to overlap by moving the current layer-zero issue into those phases on
+the observed path. In the separate early-issue geometry comparison at
+`5476afa88`, 3.902–4.118 s of exposed wait is reader collection and
+72.88–85.64 ms is CPU expansion. Defer either local launch movement or
+GPU expansion as the primary cold-path change. The geometry arms both
+request 271,355,904 bytes in 64,918 jobs. The shared ZFS counter reports
+8,612,347,904 bytes over the request, 31.74 times the requested amount.
+Use this as a reason to examine backing-record traffic and collection
+latency separately. Use request-attributed device readings before
+estimating per-job media service or the gain from a smaller record.
+
+The [direct-read replay](../bench/sycl/ple_replay_spans.py) can time its own
+`pread` calls with the host-only build flags `-DSTRATA_PLE_REPLAY_READ_CLOCKS`
+and `-Wl,--wrap=pread`. The `--compare-read-service` mode uses the same
+production record planner and packed data digest in four fresh
+processes, with 16 workers and direct, observed, observed, direct order.
+It records the sum and union of elapsed `pread` intervals through the first
+chunk and through the entire replay, plus elapsed time outside that union.
+Both paired first-chunk and total times must fit the 5% observer band.
+Use this diagnostic to choose between worker scheduling and read-service
+experiments. The clock includes kernel work and preemption within each call.
+The replay uses the grouped empty-cache record plan on the exact measured
+technical-prose tokens. Physical NVMe service and model TTFT need separate
+measurement.
+
+Use the GCC 13 replay recipe above with both clock flags and the measured
+request at `f5cff31f24e794285afdf4ff5d5261169861dbdb`. The retained
+`dflash2-prefill-ple-replay-alignment-v3/recipe.json` hashes to
+`542058f74fb55babd75c89bc7c553c8c88b8db79374ded4bc62530115f3fcc5b`.
+Its 394 external inputs still match their hashes,
+including the compiler headers added by the clock code. Seven of its 15
+project inputs changed, including the record reader's resident-prefix
+interface. Build all three translation units from one committed checkout
+and verify the fresh dependency closure. Use the same Python interpreter and
+environment as that recipe. Recover the measurement asset manifest from
+`dflash2-prefill-ple-slot-wait-v1/record.json`, SHA-256
+`2b20e19b140579f9219c416a98623f45e405d15d11d58b138b672d555ab08eff`.
+The replay checks the original token digest, 215,633 reads, 15 ordered chunk
+publications and the packed data digest before using any elapsed intervals.
+
+The first read-clock comparison closes under `dflash2_prefill_ple_read_service_replay_v1`.
+All four processes match the read count, returned payload and packed digest.
+The observed/control total-time ratios are 1.130 and 1.160, and the paired
+first-chunk ratios are 1.299 and 1.028. The observer gate fails. Retain the
+individual intervals for diagnosis and measure ordinary replay variability
+before attributing time to the read path. The original system-Python launch
+failed to import `regex`. The successful execution used the verified
+virtual-environment frontend from `2326d68ba` on the same helper.
+
+The next replay uses `--compare-direct-variability` with four independent
+16-worker DirectFile controls and the read clocks disabled. Use the original
+read-service helper, `recipe.json` and `launch-venv.json` together. The runner
+recovers the helper's committed build inputs and verifies its binary and link
+inputs. It binds the current committed controller separately and reconstructs
+the original 118,785-token request under the verified Python environment.
+Keep the 150-second limit per process. Hold the measurement lock and verify
+zero Linux file-resident pages before each replay. Preserve
+the packed parity, exact Direct I/O record and byte counts, first-chunk and
+total ranges, and storage counter samples. Compare the maximum/minimum time
+ratios against 1.05 separately for the first chunk and full replay. A larger
+spread leaves the read-clock result unsuitable for attribution. This check
+has no model-throughput or kernel-adoption gate.
+
+Use the same request for the [record-size census](../bench/sycl/ple_replay_spans.py)
+before making a second shard. The host-only `--record-size-census` mode
+uses the committed helper build and original receipt to classify each
+production scatter fragment into aligned 4, 16, 32, 64 and 128 KiB records.
+Every record is assigned to its first consumer. Require the existing
+128 KiB plan to match read counts and page-aligned spans in every chunk.
+Compare first-chunk and whole-request job counts, requested span bytes
+and full-record bytes. Smaller records can increase the number of I/O
+submissions even when they reduce the modeled byte volume. The census
+reads no PLE payload and provides no media-service or TTFT estimate.
+Use the frozen 16-worker controls to price the stability of a later
+read experiment before building any alternate shard.
+
+Build the census in `dflash2-prefill-ple-replay-record-size-v1` with the
+read-service recipe's compiler, environment and three translation units.
+Keep its arguments in order, including the link trace and the read-clock
+build flags. Change the output path and commit all census inputs first.
+The original recipe SHA-256 is
+`2cfcacdfd89272b844cfa34a8de994069a282a696d528afb0720d5ac9c599259`.
+The 417 external files still match, including all 26 normalized link
+inputs. Of 15 repository files, only the census translation unit, Python
+controller and this decision document differ. Verify the new dependency
+and link trace against that input set, then record the new executable
+and build receipt. Launch with the environment and Python executable
+in the original `launch-venv.json`, whose 31 frontend files still match.
+The census mode bypasses the file executor, so the compiled read clocks
+remain idle. Retire the census binary after the geometry decision.
+
 The [worker comparison](https://github.com/yqYo1/Strata/commit/43dbd222110525b3066b8430bc1a8cb1546f1b09)
 closes four processes and 12 fresh 118,785-token requests with normal exits,
 verified final model assets and no new Xe fault. With 32 workers the first
@@ -17567,7 +17832,40 @@ Require the full first prefill, at most 64 fresh tokens on the continuation,
 the live DFlash2 prefix and a correct answer with sustained generation.
 Compare the continuation clock with the archived 53.314 s observation.
 The eight host accounting and configuration tests pass at `0804e46fc`.
-The live screen precedes a repeated timing comparison and any production change.
+The live-reuse controller uses a separate output root for the same workload.
+Its client entry now passes that root to the shared collector. The added
+host regression exercises the actual client command through its configuration
+read with a temporary run directory. At `6b4c2491b` all nine host tests pass
+with the verified Python environment.
+
+The live screen closes with the correct answer, unchanged boot and driver,
+all 15 model files verified, and no fresh Xe fault. The first leg reads all
+35,915 tokens in 65.494 seconds. On the answer transition, the target reuses
+48,203 of 48,221 tokens and reads 18 in 1.219 seconds. Both DFlash2 legs use
+the live drafter prefix and only the first leg enters layer-major prefill.
+The two legs emit 14,996 native tokens with thinking at 16.026 tok/s and
+accept 10,271 of 11,372 drafts (90.32 percent). The reference and live runs
+take 1,046.137 and 1,002.454 seconds from the client respectively, with TTFT
+of 69.784 and 70.302 seconds. The continuation prefill saves 52.095 seconds
+against the archived cache-off observation. The runs generate different
+output counts and each configuration has one process. This qualifies the
+reuse mechanism for a counterbalanced comparison with agent-session coverage.
+Keep production cache selection and decode performance qualification pending.
+
+The [standard agent runner](../bench/dflash2_seeded_qsa_agent.py) has a
+`cache-pair` plan for the same retained engine. It uses two reversed process
+pairs with thinking enabled. Both arms disable checkpoints and parking.
+Match each follow-up's wire body before using its clock to decide the reuse
+gain. Preserve divergent histories and report decode work matching separately.
+The frontend and model runs are pending after the active fixed-five comparison.
+
+The committed result at `33d3a1a97` supplies the next comparison's clocks,
+route, correctness and source identities. Verified closure and retired
+`dflash2-answer-room-reuse-v1/{0,host}` (71 files, 12,560,704 bytes).
+The sorted path, size and SHA-256 inventory is
+`5135094812f33248a2eba9b5a929707f455ecf086032c45cd7b1a2454faee380`.
+The root receipt remains at SHA-256
+`4ffda8c5f59dfed8c924e847e53cf4cb9e6c3dad5073270fab4f0fd45ba58416`.
 
 The next weak-case candidate is the
 [maintenance-window scheduling fixture](../bench/dflash2_scheduling_fixture.py)
@@ -17983,6 +18281,48 @@ Original V1 and older byte-only V5 failures remain unchanged. The compact result
 keeps all individual timings; full source/recipe is recoverable from its pinned
 Git evidence. Closed fixture binaries, raw traces and research transaction/source
 copies are retired. No model PP/TG/TTFT, saturation or default adoption follows.
+
+## Single-expert decode transfer
+
+Four independent processes on one binary compare stock placement and
+staging one repeated width-four CPU miss at layer 17. Each reads 96,204
+fresh tokens with thinking enabled and the same JIT prefill route. All
+four exit normally with verified model assets and no fresh Xe faults.
+The GPU copy fixture also passes all four payload, projection and guard
+cases. Source and full results remain on pushed `feature/sycl`.
+[Original comparison](https://github.com/yqYo1/Strata/commit/b75700f177d2acfc0d6dc3e06220fd49460b5a3f)
+
+| Process | PP (tok/s) | Client TTFT (s) | TG (tok/s) | Output tokens | Drafts accepted / offered |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reference | 929.388 | 103.705 | 15.977 | 3,195 | 2,173 / 2,248 |
+| Staged | 932.198 | 103.384 | 15.760 | 3,904 | 2,600 / 2,722 |
+| Staged | 934.089 | 103.179 | 15.814 | 3,904 | 2,600 / 2,722 |
+| Reference | 934.496 | 103.134 | 16.084 | 3,195 | 2,173 / 2,248 |
+
+Both staged processes complete 794 expert copies requesting
+1,849,702,400 bytes each. Output and routing repeat within each arm.
+Zero of four sampled windows in either pair match across arms, so the
+joined-layer timing fails the comparison gate. The CPU uses Q8_K and
+Q8_0 activations for IQ3_S Gate/Up and IQ4_NL Down, while the GPU
+uses Q8_1 for both. The different arithmetic gives a plausible source
+for the route difference. Keep stock placement. Next compare the
+existing inline and separate PCIe graphs with zero staged groups.
+
+Verified the measured source `708b91984`, recipe `5de47ba30`, 1,328
+native files, 538 controller inputs, 1,477 compiler inputs, 142 objects
+and all 13 executables against the final build. The retained ordinary
+and dual-image generations have 23 verified executables. Removed the
+three named roots under the measurement lock, after checking ownership
+and the inventory. All 23 retained executable hashes match after
+removal. The digest covers sorted relative paths, file kinds, regular
+byte counts, file hashes and symlink targets. The active result keeps
+the decision and individual long-request measurements.
+
+| State root | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-staged-expert-native-v1` | 1,532 | 241,090,155 | `2ef8f0ef58ec44b553a6840fe7ff101623e7b4e5194f6f475de298cd482908cd` |
+| `dflash2-decode-staged-expert-check-v1` | 10 | 5,302,884 | `46bb65da16413b3ef27b1959361fd248b31924509b6bd9adac66a449052b6c19` |
+| `dflash2-decode-staged-expert-compare-v1` | 293 | 60,423,534 | `ef2d57e0eac0adafdeab4decf9524d5b77575a2c0c1a579b68a44a10bbacd6fd` |
 
 ## Evidence pointers
 

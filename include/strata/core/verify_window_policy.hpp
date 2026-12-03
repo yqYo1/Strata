@@ -141,6 +141,7 @@ public:
         // capture counts, never a per-replay global/atomic counter.
         std::array<uint64_t, verify_q6_dense_dpas_shapes.size()> q6_dpas_dense_calls{};
         uint64_t q6_dpas_dense_c5_calls = 0;
+        uint64_t qsa_query_pack_calls = 0;
         struct Q6Shape {
             int n_in, n_out, columns;
             std::array<uint64_t, 4> calls{};
@@ -183,6 +184,7 @@ public:
             q6_packed_head_calls = 0;
             q6_dpas_dense_calls.fill(0);
             q6_dpas_dense_c5_calls = 0;
+            qsa_query_pack_calls = 0;
             q6_shapes.clear();
             q6_capture_id = q6_cache_hits = q6_replay_started = q6_replay_completed = 0;
             q6_routes_complete = true;

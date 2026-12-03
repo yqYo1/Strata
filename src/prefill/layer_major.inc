@@ -808,6 +808,7 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     std::unique_ptr<MoeWindowContext> window_context;
     if (window_on) {
         window_context.reset(new MoeWindowContext);
+        window_context->pass_start = pos0;
         const char* direct = std::getenv("STRATA_SYCL_PREFILL_DIRECT_ATTENTION_STORE");
         if (direct && std::strcmp(direct, "0") && std::strcmp(direct, "1")) {
             err = "STRATA_SYCL_PREFILL_DIRECT_ATTENTION_STORE must be 0 or 1"; return false;

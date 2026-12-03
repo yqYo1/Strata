@@ -111,8 +111,7 @@ def save(row):
     bank.stage.write(bank.RESULT, data)
 
 
-def run(row, environments, request, base, arm):
-    case = next(c for c in row['cases'] if c['arm'] == arm)
+def run_case(case, environment, request, base, inspect, *, validate_device):
     root = Path(case['root'])
     require(not (root / 'execution.json').exists() and bank.sha(case['binary']['path']) == case['binary']['sha256'],
             'new owned case and exact executable required')
@@ -123,6 +122,7 @@ def run(row, environments, request, base, arm):
         if line.startswith('-- cursor: ')]
     owner = owner_kind.Owner(root / 'owned', lambda: bank.stage.write(
         root / 'execution.json', dict(active=bool(owner.active), commands=owner.commands)))
+    arm = case['arm']
     outcome = dict(arm=arm, host_probe_accepted=False)
 
     def interact(io, _entry):
@@ -136,43 +136,56 @@ def run(row, environments, request, base, arm):
         io.exit(90)
 
     try:
-        entry, out, err = owner.run(arm, case['command'], environments[arm], bank.P,
-                                    interaction=None if arm == 'host' else interact, **case['limits'])
+        entry, out, err = owner.run(arm, case['command'], environment, bank.P,
+                                    interaction=None if request is None else interact, **case['limits'])
         outcome['native_exit_code'] = entry['exit_code']
         require(owner_kind.closed(entry) and entry['exit_code'] == 0, 'incorrect exit or owned teardown')
-        if arm == 'host':
-            require(out.read_text().startswith('verify-window-policy: passed '), 'same-build verifier policy test failed')
-        else:
-            text = err.read_text()
+        text = err.read_text()
+        if validate_device:
             proof = validation.preload_evidence(text, entry['pid'])
             warnings = root / 'validation.log'
             require(proof['loader'] == base['native_validation_probe']['loader']['path']
-                    and (not warnings.exists() or warnings.stat().st_size == 0)
-                    and not re.search(r'(?m)^strata mtp: .*loaded|UR_RESULT_ERROR_|ZE_RESULT_ERROR_|teardown uncertain', text),
-                    'unexpected MTP or runtime validation')
+                    and (not warnings.exists() or warnings.stat().st_size == 0), 'unexpected runtime validation')
+            outcome['validation'] = proof
             outcome['providers'] = bank.device.loaded_providers(text, dict(
-                environment=environments[arm], native_validation_probe=base['native_validation_probe'],
+                environment=environment, native_validation_probe=base['native_validation_probe'],
                 runtime_manifest=base['runtime_manifest']))
-            ranked.restore.check_loader(text, row['stock']['path'], per_layer=False)
-            require(text.count('strata prefill policy: requested=throughput route=cache-window') == 1
+        if request is not None:
+            require(not re.search(r'(?m)^strata mtp: .*loaded|UR_RESULT_ERROR_|ZE_RESULT_ERROR_|teardown uncertain', text)
+                    and text.count('strata prefill policy: requested=throughput route=cache-window') == 1
                     and text.count('strata DFlash2: eager, ') == 1
-                    and outcome['request']['generated'] == row['output_cap']
+                    and outcome['request']['generated'] == request[1]
                     and outcome['request']['accepted'] > 0, 'the short prefill or speculative generation changed')
-            outcome.update(validation=proof, score_routes=score_routes(text, grid=arm == 'grid'))
-            if arm == 'grid':
-                require(outcome['request'] == row['outcomes']['reference']['request'],
-                        'the two scorers generated different tokens or draft counts')
+        inspect(out.read_text(), text, outcome)
         outcome['host_probe_accepted'] = True
     except BaseException as error:
         outcome['error'] = repr(error)
     finally:
-        validation.finish(outcome, owner, cursor, row['boot'])
-        outcome['passed'] &= outcome.get('driver_after') == row['driver']
-        row['outcomes'][arm] = outcome
-        complete = outcome['passed'] and arm == ORDER[-1]
-        row.update(stage='closed' if complete else 'running' if outcome['passed'] else 'failed',
-                   complete=complete, passed=complete, ownership_closed=outcome['ownership_closed'])
-        save(row)
+        validation.finish(outcome, owner, cursor, base['boot'])
+        outcome['passed'] &= outcome.get('driver_after') == base['driver']
+    return outcome
+
+
+def run(row, environments, request, base, arm):
+    case = next(c for c in row['cases'] if c['arm'] == arm)
+
+    def inspect(stdout, text, outcome):
+        if arm == 'host':
+            require(stdout.startswith('verify-window-policy: passed '), 'same-build verifier policy test failed')
+            return
+        ranked.restore.check_loader(text, row['stock']['path'], per_layer=False)
+        outcome['score_routes'] = score_routes(text, grid=arm == 'grid')
+        if arm == 'grid':
+            require(outcome['request'] == row['outcomes']['reference']['request'],
+                    'the two scorers generated different tokens or draft counts')
+
+    outcome = run_case(case, environments[arm], None if arm == 'host' else request, base, inspect,
+                       validate_device=arm != 'host')
+    row['outcomes'][arm] = outcome
+    complete = outcome['passed'] and arm == ORDER[-1]
+    row.update(stage='closed' if complete else 'running' if outcome['passed'] else 'failed',
+               complete=complete, passed=complete, ownership_closed=outcome['ownership_closed'])
+    save(row)
     require(outcome['passed'], outcome.get('error', 'DFlash2 grid admission failed'))
 
 

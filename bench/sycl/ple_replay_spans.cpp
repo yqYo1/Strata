@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <cerrno>
 #include <charconv>
 #include <chrono>
 #include <cstring>
@@ -16,6 +18,56 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
+
+#if defined(STRATA_PLE_REPLAY_READ_CLOCKS)
+namespace {
+using ReplayClock = std::chrono::steady_clock;
+
+struct ReadInterval {
+    ReplayClock::time_point start;
+    ReplayClock::time_point finish;
+};
+
+std::vector<ReadInterval> read_intervals;
+std::atomic<size_t> read_count{0};
+std::atomic<bool> read_clock_enabled{false};
+
+struct ReadCoverage {
+    ReplayClock::duration sum{};
+    ReplayClock::duration active{};
+};
+
+ReadCoverage read_coverage(ReplayClock::time_point start, ReplayClock::time_point finish) {
+    ReadCoverage coverage;
+    auto covered_until = start;
+    for (const auto& interval : read_intervals) {
+        const auto end = std::min(interval.finish, finish);
+        if (end <= interval.start) continue;
+        coverage.sum += end - interval.start;
+        if (end > covered_until) {
+            coverage.active += end - std::max(interval.start, covered_until);
+            covered_until = end;
+        }
+    }
+    return coverage;
+}
+}  // namespace
+
+extern "C" ssize_t __real_pread(int fd, void* buffer, size_t size, off_t offset);
+
+extern "C" ssize_t __wrap_pread(int fd, void* buffer, size_t size, off_t offset) {
+    if (!read_clock_enabled.load(std::memory_order_acquire)) return __real_pread(fd, buffer, size, offset);
+    const auto slot = read_count.fetch_add(1, std::memory_order_relaxed);
+    const auto start = ReplayClock::now();
+    const auto bytes = __real_pread(fd, buffer, size, offset);
+    const int read_errno = errno;
+    const auto finish = ReplayClock::now();
+    // DirectFile publishes the completion after the wrapper returns.
+    if (slot < read_intervals.size()) read_intervals[slot] = {start, finish};
+    errno = read_errno;
+    return bytes;
+}
+#endif
 
 namespace {
 bool parse_u64(const char* arg, uint64_t& value) {
@@ -197,6 +249,10 @@ int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleReco
         if (staged && resident_before != residency.size()) return 1;
     }
 
+#if defined(STRATA_PLE_REPLAY_READ_CLOCKS)
+    const bool observe_reads = method == "read-service";
+    if (observe_reads) read_intervals.resize(planned_reads);
+#endif
     rusage before{}, after{}, caller_before{}, caller_after{};
     if (getrusage(RUSAGE_SELF, &before) != 0 || getrusage(RUSAGE_THREAD, &caller_before) != 0) return 1;
     const auto start = Clock::now();
@@ -209,10 +265,16 @@ int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleReco
         return true;
     };
     PrefillPleReadStats stats, resident;
+#if defined(STRATA_PLE_REPLAY_READ_CLOCKS)
+    if (observe_reads) read_clock_enabled.store(true, std::memory_order_release);
+#endif
     const bool ok = mapped ? gather_mapped(mapping, plan, packed, PLE_ROW_BYTES, chunk_rows,
                                            prefix_bytes ? &file : nullptr, ready, stats, resident, error)
         : prefill_ple_execute_record_plan(file, plan, packed, PLE_ROW_BYTES, chunk_rows,
                                           prefill_ple_record_max_inflight, ready, [] { return false; }, stats, error);
+#if defined(STRATA_PLE_REPLAY_READ_CLOCKS)
+    if (observe_reads) read_clock_enabled.store(false, std::memory_order_release);
+#endif
     if (!ok) {
         std::cerr << error << '\n';
         return 1;
@@ -221,6 +283,28 @@ int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleReco
     if (getrusage(RUSAGE_SELF, &after) != 0 || getrusage(RUSAGE_THREAD, &caller_after) != 0) return 1;
     if (ready_ns.size() != plan.chunk_fragments.size() || stats.issued != planned_reads) return 1;
 
+#if defined(STRATA_PLE_REPLAY_READ_CLOCKS)
+    if (observe_reads) {
+        const auto finish = start + std::chrono::nanoseconds(duration_ns);
+        if (read_count.load(std::memory_order_relaxed) != planned_reads ||
+            std::any_of(read_intervals.begin(), read_intervals.end(), [&](const auto& interval) {
+                return interval.start < start || interval.finish <= interval.start || interval.finish > finish;
+            })) {
+            std::cerr << "incomplete replay read timing\n";
+            return 1;
+        }
+        std::sort(read_intervals.begin(), read_intervals.end(), [](const auto& left, const auto& right) {
+            return left.start < right.start;
+        });
+        const auto first = read_coverage(start, start + std::chrono::nanoseconds(ready_ns.front()));
+        const auto total = read_coverage(start, finish);
+        const auto ns = [](auto duration) {
+            return std::chrono::duration_cast<std::chrono::nanoseconds>(duration).count();
+        };
+        std::cout << "read-service " << planned_reads << ' ' << ns(first.sum) << ' ' << ns(first.active)
+                  << ' ' << ns(total.sum) << ' ' << ns(total.active) << '\n';
+    }
+#endif
     uint64_t digest = 14695981039346656037ull;
     for (const uint8_t byte : packed) digest = (digest ^ byte) * 1099511628211ull;
     std::cout << "measure " << stats.issued << ' ' << stats.requested_bytes << ' '
@@ -243,6 +327,70 @@ int measure(const char* path, uint64_t file_bytes, strata::ngram::PrefillPleReco
     }
     return std::cout ? 0 : 1;
 }
+
+bool report_record_sizes(const strata::ngram::PrefillPleRecordPlan& plan, uint32_t chunk_rows) {
+    using namespace strata::ngram;
+    using strata::kernels::PLE_ROW_BYTES;
+    struct Span {
+        uint32_t first_chunk = UINT32_MAX;
+        uint32_t begin = prefill_ple_record_bytes;
+        uint32_t end = 0;
+
+        uint32_t requested_bytes() const {
+            const uint32_t first_page = begin / prefill_ple_page_bytes;
+            const uint32_t end_page = (end + prefill_ple_page_bytes - 1) / prefill_ple_page_bytes;
+            return (end_page - first_page) * prefill_ple_page_bytes;
+        }
+    };
+    struct Chunk {
+        uint64_t reads = 0;
+        uint64_t requested_bytes = 0;
+    };
+    constexpr uint32_t record_sizes[] = {4096, 16384, 32768, 65536, prefill_ple_record_bytes};
+    const uint32_t chunk_bytes = chunk_rows * PLE_ROW_BYTES;
+    for (uint32_t record_size : record_sizes) {
+        std::vector<Chunk> chunks(plan.chunk_fragments.size());
+        for (const auto& read : plan.reads) {
+            // Each smaller record belongs to just one original record.
+            std::array<Span, prefill_ple_record_bytes / prefill_ple_page_bytes> spans;
+            for (uint32_t i = 0; i < read.copy_count; ++i) {
+                const auto& copy = plan.copies[read.copy_begin + i];
+                uint32_t begin = read.offset % prefill_ple_record_bytes + copy.source;
+                const uint32_t end = begin + copy.bytes;
+                const uint32_t chunk = copy.destination / chunk_bytes;
+                while (begin < end) {
+                    const uint32_t block = begin / record_size;
+                    const uint32_t base = block * record_size;
+                    const uint32_t limit = std::min(end, base + record_size);
+                    auto& span = spans[block];
+                    span.first_chunk = std::min(span.first_chunk, chunk);
+                    span.begin = std::min(span.begin, begin - base);
+                    span.end = std::max(span.end, limit - base);
+                    begin = limit;
+                }
+            }
+            if (record_size == prefill_ple_record_bytes &&
+                (spans[0].first_chunk != read.first_chunk ||
+                 spans[0].begin / prefill_ple_page_bytes * prefill_ple_page_bytes !=
+                     read.offset % prefill_ple_record_bytes ||
+                 spans[0].requested_bytes() != read.length))
+                return false;
+            for (const auto& span : spans) {
+                if (span.first_chunk == UINT32_MAX) continue;
+                auto& chunk = chunks[span.first_chunk];
+                ++chunk.reads;
+                chunk.requested_bytes += span.requested_bytes();
+            }
+        }
+        for (size_t i = 0; i < chunks.size(); ++i) {
+            const auto& chunk = chunks[i];
+            std::cout << "geometry " << record_size << ' ' << i << ' ' << chunk.reads << ' '
+                      << chunk.requested_bytes << ' ' << chunk.reads * record_size << '\n';
+        }
+    }
+    return bool(std::cout);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -250,16 +398,24 @@ int main(int argc, char** argv) {
     using namespace strata::ngram;
     constexpr uint64_t mib = 1 << 20;
     uint64_t table_offset = 0, file_bytes = 0, token_count = 0, chunk_tokens = 0, prefix_mib = 0;
+    const bool record_census = argc >= 6 && std::string_view(argv[5]) == "--record-size-census";
     const std::string_view method = argc >= 7 ? argv[6] : "direct";
-    if (argc < 5 || argc > 8 || (method != "direct" && method != "mapped" &&
-        method != "whole-record" && method != "staged") ||
+    bool valid_method = method == "direct" || method == "mapped" || method == "whole-record" || method == "staged";
+#if defined(STRATA_PLE_REPLAY_READ_CLOCKS)
+    valid_method = valid_method || method == "read-service";
+#endif
+    if (argc < 5 || argc > 8 || !valid_method || (record_census && argc != 6) ||
         !parse_u64(argv[1], table_offset) || !parse_u64(argv[2], file_bytes) ||
         !parse_u64(argv[3], token_count) || !parse_u64(argv[4], chunk_tokens) ||
         token_count < 1 || token_count >= 262144 || chunk_tokens != 8192 ||
         (argc == 8 && (method != "staged" || !parse_u64(argv[7], prefix_mib) || prefix_mib == 0 ||
                        prefix_mib > UINT64_MAX / mib || prefix_mib * mib >= file_bytes))) {
         std::cerr << "usage: ple_replay_spans TABLE_OFFSET FILE_BYTES BATCHED_TOKENS CHUNK_TOKENS "
-                     "[FILE [mapped|whole-record|staged [PREFIX_MIB]]]\n";
+                     "[--record-size-census | FILE [mapped|whole-record|staged [PREFIX_MIB]";
+#if defined(STRATA_PLE_REPLAY_READ_CLOCKS)
+        std::cerr << "|read-service";
+#endif
+        std::cerr << "]]\n";
         return 2;
     }
     std::vector<uint32_t> rows(token_count * PLE_N_HEADS);
@@ -288,6 +444,11 @@ int main(int argc, char** argv) {
     }
     if (method == "whole-record" && !expand_to_whole_records(*plan)) {
         std::cerr << "record expansion exceeded the native scatter bounds\n";
+        return 2;
+    }
+    if (record_census) {
+        if (report_record_sizes(*plan, chunk_rows)) return 0;
+        std::cerr << "record census disagrees with the production plan\n";
         return 2;
     }
     if (argc >= 6) return measure(argv[5], file_bytes, *plan, rows.size(), chunk_rows, method, prefix_mib * mib);

@@ -150,6 +150,7 @@ bool Prefill::run_moe_accum_window(int64_t layer, int64_t first_row, int64_t row
         err = "prefill MoE accumulator: unsupported entry"; return false;
     }
     auto& owner = *m.moe_window;
+    const int64_t rank_end = detail::moe_rank_census_end();
     if (relocated_job_buffers && (first_row != 0 || rows != owner.maximum_rows))
         throw std::invalid_argument("prefill relocated workspace requires one complete admitted window");
     auto& queue = sycl_backend::queue_for(m.cs);
@@ -755,6 +756,10 @@ bool Prefill::run_moe_accum_window(int64_t layer, int64_t first_row, int64_t row
     owner.shared_gate_expansions += gate_expansions;
     owner.shared_gate_chunks += gate_chunks;
     owner.shared_gate_windows += gate_chunks != 0;
+    if (rank_end && !detail::emit_moe_rank_counts_after_checked_drain(
+            stderr, layer, owner.pass_start + first_row, rank_end, *owner.routes)) {
+        err = "prefill MoE rank census: invalid range or output after checked drain"; return false;
+    }
     if (upload_census && (!upload_census->emit_after_checked_drain(stderr, layer,
             first_row, rows, format.gu_type, format.d_type, layout.blob_bytes(layer)) ||
         !upload_census->emit_first_routes_after_checked_drain(stderr, layer, first_row, *owner.routes))) {
