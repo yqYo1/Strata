@@ -3660,6 +3660,10 @@ with 6,991 output tokens, against 9.28 tok/s in 967.325 s with 8,613 tokens.
 Prose yields 1.788–1.789 outputs per window at 165.00–165.16 ms per window.
 The first pair favors `0.35` on both prose measures and misses the code
 throughput criterion. Repeat in reverse order before advancing either workload.
+The reverse pair's `0.35` process closes normally without a fresh Xe fault.
+It matches the first `0.35` process's native routes, output counts and draft
+counts. Code reaches 16.47 tok/s in 226.838 s. Prose reaches 10.90 tok/s in
+680.583 s. The reverse pair awaits its `0.6` control.
 
 During prose generation in the first retained-JIT `0.6` process on December
 3, two passive reads of the same process's Linux accounting, 82 seconds
@@ -3681,8 +3685,12 @@ PLE heads per row allows about 1.29 GB of logical PLE data reads across each
 *entire* prose decode, before cache hits and excluding the 4 KiB keep-alives.
 Each observed partial process-counter delta is larger than that logical bound.
 An uncached direct read can issue a full ZFS record for a smaller slice, so
-the two counters do not establish the same volume. At the live sample,
-25.49 GiB was available and the locked-memory limit was 15.71 GiB. Reuse the
+the two counters do not establish the same volume. In a 34.945 s reverse-arm
+prose interval with 359 new outputs, the native process adds 25,067,520 `rchar`
+and 1,095,368,704 `read_bytes`. The home dataset adds 49,503,790 `nread`
+over the same interval, including activity from other processes. Use those
+values as separate counters. The live host sample has 25.49 GiB available
+and a 15.71 GiB locked-memory limit. Reuse the
 existing bounded PLE residence evidence for candidate sizing. Compare returned
 read bytes and exposed wait first, then isolate storage amplification or a
 bounded RAM policy if those clocks justify the work.
