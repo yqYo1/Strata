@@ -42445,5 +42445,91 @@
       "files": 823,
       "sha256": "74cadcff87f9d17f52c82ee1f60ad050a6ffd49a370e2ad90262f5658c756104"
     }
+  },
+  "dflash2_prefill_jit_startup_fixture_v1": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "be884e31ca5e196837c3592dba53bc91509da561",
+    "build_sha256": "38431ec0503987d28f1f797efcd28798052d7057f8dcd1dc6351accfe86b070f",
+    "level_zero_driver": "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+    "fixture": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+      "sha256": "c855eacb266bcf9eaf1c5b9f89d95fbc4aff39e047ce280515b3be372846db96",
+      "bytes": 1626616
+    },
+    "tools": {
+      "unitrace": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244",
+        "bytes": 513168
+      },
+      "libunitrace_tool.so": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/libunitrace_tool.so",
+        "sha256": "07d9c2ed812573fd4594f9fcfe67923b1c90bc8894a0ac951f3d76868f16464a",
+        "bytes": 1230144
+      }
+    },
+    "fixture_case": "suffix",
+    "host_evidence_sha256": "ff85ec1c6873f37042ca00a848acb981705d8169bc138bd5a489c5f8395b31e2",
+    "metadata_build_sha256": "7b09050598fe5fafa94c0d32b16677244a677689764e3076d4d9596a586b58eb",
+    "prior_sha256": "76f7d90327a524957e55e1ec1711b0eeea8c3f47a53dbaedab7c4d9dd6888575",
+    "expected_prefix_kernels": [
+      "QsaOrderedExpJitPack",
+      "QsaOrderedExpJitSuffix",
+      "QsaOrderedExpJitAttention"
+    ],
+    "stage": "prepared",
+    "source_commit": "cb3af74c74ea549e844074b83879222aca079f54",
+    "outcomes": [],
+    "budgets": {
+      "wall": 120,
+      "cpu": 120,
+      "rss_cap": 4294967296,
+      "text_cap": 16777216,
+      "file_cap": 67108864,
+      "total_cap": 134217728
+    },
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "scope": "Verify the startup build’s JIT bundle, exact suffix output and rejected extents on Arc. Model launch overlap and performance require separate evidence.",
+    "launch": {
+      "argv": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "--chrome-call-logging",
+        "--chrome-event-buffer-size",
+        "128",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+        "--prepare-jit-prefix"
+      ],
+      "environment_sha256": "a83e749d52b803c7692fb8ecbff0e30d554b07ca2605812d1e9cab58a7fd44cc"
+    },
+    "source_inputs": {
+      "files": 844,
+      "sha256": "7dbbf8212c0b0c7072f11def9ea3ee822f48e6799e24bed1d54d9d342afb0354"
+    }
   }
 }
