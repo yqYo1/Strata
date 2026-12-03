@@ -933001,13 +933001,19 @@
       },
       "cpu_top5_replay_sha256": "24b2cfe5fd35325c5eb42aaf6059288723f1f0766c696df618675b2281b60d4e"
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Check the DFlash2 CPU tail omission against the same-binary stock verifier.",
     "retention": "Retire the completed rank-observer generation before building. Preserve both serving references through the trial.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-top5-native-v1/build/CMakeCache.txt": "fc5e1c627936be9b0d5325fcd3c44198610388b08c3b6026cc64c13cc4be8a6a",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-top5-native-v1/build/build.ninja": "58a0502f6cd50b79ca9db7745cf996142a66aabc126e31a1a7fddde7ac496c79",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-top5-native-v1/build/compile_commands.json": "0238f5dbc52e95d911df123b1167b99d34f931128bc82e5cd49707d1712d4d7c",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-top5-native-v1/build/CMakeFiles/rules.ninja": "9cf93767fa45bdeb49feff9192d60fa2a34f67bc647a031b2c706b23fea26e17"
+    },
     "controller_sources": {
       "files": 12,
       "sha256": "389ebd6bda1ccf70be162d7995d52288ed43d86c1c1bd9d64a64626ceb04f504"
