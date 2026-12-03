@@ -3670,6 +3670,26 @@ These differences make the two stock prose rates separate observations.
 TTFT across all arms is 48.692–48.817 s for code and 39.055–39.122 s for
 prose. The comparison records all samples under `dflash2_confidence_speed_v1`.
 
+The four confidence process receipts match their terminal outcomes at
+`742ed244a`. The PLE observer reads the original committed `0.6` reference
+and the retained dual-image executable. The CPU top-five candidate at
+`ca77fa713` misses its speed gate, and its context and caller-clock stages
+require that gate. No remaining planned run needs its binary. Recovery
+matches the original build controller at `dae1a8da8`, 1,328 project files,
+1,477 compiler inputs, 142 fresh objects and all 13 executables. The original
+host artifact-cap refusal has a reaped child, an empty session and no survivors.
+Keep both root receipts and the validated primary prefill and dual-image
+JIT references. The PLE observer is the named temporary third build; review
+its retirement after the clock bracket closes or its qualification gate fails.
+
+| Closure scope under tuning state | Files selected for retirement | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-confidence-speed-v1/{0,1,2,3,host}` | 292 | 60,451,659 | `c43adbac8996e1c92a852dbda5629094b787306f1a4ea2fc965895a2ab443e44` |
+| `dflash2-decode-cpu-top5-native-v1/{build,cache,host,host_ownership.json,owned,ownership.json,source,tmp}` | 1,534 | 243,202,361 | `b618396cc67ce065a7dcdb4f4ae70eda989aa085c7db813d67b4cd38ca83d0d6` |
+
+The inventory includes sorted relative paths, file lengths and digests,
+directory entries and literal symlink targets.
+
 During prose generation in the first retained-JIT `0.6` process on December
 3, two passive reads of the same process's Linux accounting, 82 seconds
 apart, found that `read_bytes` grew from 84,847,167,488 to 86,593,177,600.
