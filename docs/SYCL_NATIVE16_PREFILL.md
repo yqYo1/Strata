@@ -14838,6 +14838,25 @@ the runtime-ready gate release to receipt of the suffix result. Both clocks use
 the host's RAW timestamps and include traced process handshakes. The
 preparation-inclusive clock exposes a cost shifted before the suffix.
 
+The four independent B570 processes close at `404bec78c`. Both prepared
+processes create the two SPIR-V modules before the suffix and reuse them
+for all 20 full-pack, eight suffix-pack and 28 attention launches. Both
+cold processes create them during the suffix. Each process checks 14
+packed-state transitions and four rejected extents, exits normally and
+records no fresh Xe fault. The kernel names and reported descriptor sizes
+match. The descriptor reports one byte for each module, so use the names,
+launch records and timing boundaries to establish reuse.
+
+| Pair | Suffix only, cold / prepared (s) | Runtime ready to result, cold / prepared (s) |
+| --- | ---: | ---: |
+| 0 and 1 | 4.046 / 0.064 | 4.046 / 3.992 |
+| 3 and 2 | 3.946 / 0.064 | 3.946 / 4.027 |
+
+Preparation itself takes 3.928 and 3.963 seconds. The two preparation-inclusive
+ratios are 0.9866 and 1.0205. Advance the measured reuse mechanism to a
+startup-overlap comparison. Keep these instrumented component clocks
+separate from model PP, TTFT and TG.
+
 The [buffered GGUF arena read](../src/core/expert_source.cpp) is a candidate
 startup overlap interval. Its workers read and pack expert weights into
 RAM after arena allocation. The stock 96K run on the weighted-tail build
@@ -14859,6 +14878,18 @@ first prompt took 130.7919 s. Reaching 1,000 tok/s at that point takes
 3.8149 s off the prompt. The separate 4.031 s QSA module observation makes
 the overlap worth measuring. Its contribution to the current critical
 path and preserved speed across the two phases still need joint evidence.
+Start with the 126,977-token request and three cyclic blocks of fresh
+processes. Compare serial to no preparation for visible cost transfer,
+then overlap to serial for the loader-overlap mechanism. Compare overlap
+to no preparation for end-to-end eligibility. Admit only buffered GGUF
+loads with the same source and observed route. Record load and preparation
+boundaries, a completion before publication, unchanged kernel selection,
+readiness, first and subsequent client output, and any failure or fallback.
+Keep capability checks and allocation on the main thread, give the worker
+its own context and device handles, and join before any subsequent GPU call.
+Use a bounded validation run before clean clocks. Keep the selected build
+opt-in until physical context, STOP/RESTORE, agent-session and sustained
+DFlash2 evidence is complete.
 
 The next sampled-prose, agent and conditions readers admit the dual-image
 JIT build when access to the older JIT build is denied. The GDN recipe
