@@ -14793,7 +14793,12 @@ released before the fixture, so runtime reuse needs direct evidence.
 The [build controller](../bench/dflash2_prefill_dual_aot_build.py) accepts
 `--jit-prime prepare|configure|compile`. It recovers the complete dual-image
 source and recipe, reversibly applies four source deltas and configures the
-JIT-only probe. The [fixture controller](../bench/dflash2_prefill_dual_aot_fixture.py)
+JIT-only probe. The initial preparation at `1888d5b75` stopped before
+materializing source or building. The nominal dual-image Git tree differs
+from the measured projection in 52 of 1,328 inputs. Recover the measured
+projection through the original overlay sequence and closed build receipts,
+then check its digest before applying the JIT preparation change. The
+[fixture controller](../bench/dflash2_prefill_dual_aot_fixture.py)
 accepts `--jit-prime INDEX prepare|run` with indices 0 through 3 in cold,
 prepared, prepared, cold order. It hashes both live provider manifests
 against their recorded digests and checks that their provider counts and
