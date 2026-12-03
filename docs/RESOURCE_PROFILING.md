@@ -299,6 +299,15 @@ requests omit all ten windows with zero copies, and the middle request
 completes all 2,218 copies without omitting a window. All output and draft
 counts match, the 15 model asset hashes pass, and the owner exits without a
 fresh Xe fault. This permits the same-executable clean speed comparison.
+The [speed comparison](../bench/sycl/dflash2_decode_empty_pcie_speed.py)
+uses the original 96K code and prose inputs in two opposite-order pairs.
+The reference keeps the inline decode projection; the candidate omits it.
+Both use inline prompt capture, the same JIT prefill, ordinary Arena copy
+capability and fixed expert placement. Require matching native work and
+two decode gains per workload. Prefill and TTFT paired medians must be at
+most the reference, with no individual pair more than 2% slower. The
+previous inline code samples differed by about 1.4% in prefill time. Keep
+the screening outcome separate from full context, RESTORE and agent checks.
 
 The qualified 96K code caller ledger charges 0.205 s to 49,152
 copy-retirement calls across 198.961 s of decode. Removing the entire
