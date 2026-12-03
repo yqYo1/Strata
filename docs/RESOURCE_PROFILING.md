@@ -3046,6 +3046,10 @@ pins six reversible source projections onto the retained dual image.
 The direct projection matches the separately applied fixed-rank and weighted
 deltas. It retains the original target set and includes the dispatch fixture.
 Build the candidate after the PLE observer releases the comparison slot.
+The [host launcher](../bench/dflash2_decode_cpu_tail_mass_host.py) runs the
+same fixture executable with its output and temporary files scoped to the
+host case. The owner applies its artifact cap to the output directory's
+parent, so the nested layout charges only the host verification files.
 The [short admission controller](../bench/dflash2_decode_cpu_top5_admission.py)
 uses its `--weighted` mode for four independent processes on the same 82-token
 thinking prompt and 32-token cap. Both endpoint pairs must match output,
