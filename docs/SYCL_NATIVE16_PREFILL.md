@@ -15020,6 +15020,17 @@ fits within the model read. This one sustained sample misses the 40%
 weak-agreement screen. Keep the agent, other sustained workloads and
 default-selection decisions open. Keep the ordinary fallback and dual-image
 reference for their existing consumers while the overlapped image advances.
+
+Allowing up to three unreported final positions gives 6,533–6,536 verifier
+windows, 1.476–1.477 outputs per window and 144.60–144.67 ms per window.
+The separate greedy prose cohort at `9261c4b44` gives 1.664–1.665 outputs
+and 143.51–144.94 ms per window. Keep these observations scoped to their
+own sampling and request order. At the sampled yield, 70 tok/s allows
+21.09–21.10 ms per window. Even accepting every existing offer at the
+observed cost gives at most 12.244 tok/s. The sampled request has 424.03
+CPU expert misses per output and zero requested expert H2D copies during
+decode. Prioritize reductions in CPU expert work and GPU verifier time.
+
 The [original sampled result](https://github.com/yqYo1/Strata/commit/95780f6d59f7f4e17196dd1531e920250abe23b8)
 records the four warmups, completed request and route. Retire the closed
 `dflash2-prefill-jit-startup-sampled-continuation-v1` capture after checking
