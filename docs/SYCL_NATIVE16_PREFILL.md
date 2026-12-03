@@ -14908,6 +14908,12 @@ sorted paths, regular file sizes and hashes, and symlink targets.
 | `dflash2-prefill-qsa-jit-prime-2-v1` | `trace` | 7 | 500,811 | `a351ab0cb8652478623f2ee80b3ce85b5b09748ed27477992dfd74dde0672c0d` | `ff770c6c96e8f20fc9bf2451ffa1a589dcd5921514b7f51ebe02aa4c3c7eec05` |
 | `dflash2-prefill-qsa-jit-prime-3-v1` | `trace` | 7 | 493,879 | `f6b0bbaeb4c6357d1d94ab1487b17e27f8adac545de8c24778a23ebbe041a358` | `0ebd61c3ef097b7287421c22f46ceb863f6eccee79204e2480ff8beceb3870ab` |
 
+Removed the five listed artifact sets under the measurement lock, covering
+1,554 entries and 227,555,961 bytes. All five records and 23 retained
+executable hashes match after removal. The original four fixture outcomes
+remain at `404bec78c` and are indexed in the performance CSV. The active
+profiler result no longer duplicates those closed per-process receipts.
+
 The next sampled-prose, agent and conditions readers admit the dual-image
 JIT build when access to the older JIT build is denied. The GDN recipe
 recovers all 1,328 base files and six overlays using the older sealed
