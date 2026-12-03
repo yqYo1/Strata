@@ -1,6 +1,7 @@
 """Capture and replay prompt-selected expert placement on the 96K DFlash2 requests."""
 
 import fcntl
+import math
 from pathlib import Path
 import re
 import sys
@@ -25,6 +26,8 @@ HOST_LIMITS = dict(wall=30, cpu=30, rss_cap=1 << 30, text_cap=256 << 10,
                    file_cap=1 << 20, total_cap=2 << 20)
 BLEND_RESTORE = 'dflash2_decode_blend_global_restore_v1'
 BLEND_REPLAY = 'dflash2_decode_blended_rank_replay_v1'
+COPY_CALIBRATION = 'prefill_copy_engine_v6'
+COPY_RESULTS = bank.RESULT.with_name('cpu-profiler-current.json')
 ORDER = ('code-first', 'prose-first', 'prose-repeat', 'code-repeat')
 WORKLOAD = dict(zip(ORDER, ('regular-code', 'varied-prose', 'varied-prose', 'regular-code'), strict=True))
 RANK_END = 'STRATA_SYCL_PREFILL_MOE_RANK_END'
@@ -42,6 +45,10 @@ PLAN = dict(primary.PLAN, order=list(ORDER), opening_outputs=rank.OPENING, tail_
     fixed_reference='Score the previously measured 75%-code blended map on the same verifier routes. '
                     'Keep both the stock gate and the separate comparison with the blend. Charge installs '
                     'relative to stock with the same packed slot geometry.',
+    switch_after_outputs=rank.SWITCH_AFTER, output_prefixes=list(rank.OUTPUT_PREFIXES),
+    short_outputs='Score output prefixes including thinking on identical routes after the first eligible verifier window. '
+                  'Charge both upload and stock restoration at the measured bulk-copy rates as a transfer-only '
+                  'scenario. Keep the required per-output savings separate from actual request time.',
     retention='Keep compact estimates, the native work and the rank/trace hashes. Review raw counts, routes '
               'and the extra observer build for retirement after replay closes.')
 
@@ -117,6 +124,19 @@ def fixed_reference():
                 requested_expert_cache=candidate['requested_expert_cache'], proof_sha256=bank.signature(proof))
 
 
+def bulk_copy_reference(driver):
+    proof = retained.basis.validation.committed(COPY_RESULTS, (COPY_CALIBRATION,))
+    samples = proof['analysis']['speed_processes']['sycl']
+    rates = [p['median_requested_GB_s'] for p in samples]
+    require(build.legacy.retained.closed(proof, 'closed') and proof['driver'] == driver
+            and [p['label'] for p in samples] == [f'speed-{i}-sycl' for i in range(3)]
+            and all(math.isfinite(rate) and rate > 0 for rate in rates),
+            'require the three closed synchronized host-USM copy processes on the same driver')
+    return dict(evidence_path=COPY_RESULTS.relative_to(bank.P).as_posix(), evidence_key=COPY_CALIBRATION,
+                analysis_commit=proof['analysis_evidence_commit'], proof_sha256=bank.signature(proof),
+                requested_GB_s=rates)
+
+
 def baseline():
     ref = retained.closed_jit_baseline()
     native, identity = diagnostic_build()
@@ -133,7 +153,8 @@ def baseline():
             and ref['expert_ranking_sha256'] == rank.quota.PROFILE_SHA256, 'packed layout or rank differs')
     return dict(ref, binary=native['binaries']['strata'], native_source_commit=native['native_source_commit'],
                 native_build_sha256=identity, rank_host_sha256=bank.signature(host),
-                rank_manifest=dict(path=str(manifest), sha256=bank.sha(manifest)), fixed_blend=fixed_reference())
+                rank_manifest=dict(path=str(manifest), sha256=bank.sha(manifest)), fixed_blend=fixed_reference(),
+                bulk_copy=bulk_copy_reference(ref['driver']))
 
 
 def routes(text, samples, arm):
@@ -165,7 +186,7 @@ def routes(text, samples, arm):
         return data
 
     scored = rank.score_request(frame, sample, route, row['expert_ranking'],
-                                rank.replay.manifest_formats(metadata['path']), read_trace, row['fixed_blend'])
+                                rank.replay.manifest_formats(metadata['path']), read_trace, row['fixed_blend'], row['bulk_copy'])
     return dict(workload=workload, request_sha256=sample['request_sha256'], native_route=route, replay=scored)
 
 

@@ -1,5 +1,6 @@
 """Score prompt-selected expert placement against the following stock decode."""
 
+from bisect import bisect_left, bisect_right
 from collections import Counter
 import json
 from pathlib import Path
@@ -18,6 +19,8 @@ PREFIX = 'strata MoE rank census: '
 FIELDS = {'version', 'layer', 'first_row', 'rows', 'end', 'tail_rows', 'counts', 'tail_counts'}
 WINDOW = re.compile(r'^strata trace: window (\d+) (\d+)$')
 CAPACITY, RECENT, OPENING = 262144, 8192, 128
+SWITCH_AFTER = 32
+OUTPUT_PREFIXES = (OPENING, 512, 1024)
 SCORES = ('cpu_jobs', 'logical_job_blob_bytes')
 
 
@@ -100,7 +103,41 @@ def fixed_blend(stock, formats, profile, reference):
                            mask.to_bytes(replay.EXPERTS // 8, 'little') for mask in masks)))
 
 
-def score_request(frame, sample, validated_route, profile, formats, read_trace, blend):
+def combined_counts(segments):
+    counts = [Counter() for _ in range(replay.LAYERS)]
+    for segment in segments:
+        for total, layer in zip(counts, segment, strict=True):
+            total.update(layer)
+    return counts
+
+
+def replay_segments(data, widths, positions):
+    # Charge an entire verifier window to the interval in which it starts.
+    boundaries = (SWITCH_AFTER, *OUTPUT_PREFIXES)
+    counts = [[Counter() for _ in range(replay.LAYERS)] for _ in range(len(boundaries) + 1)]
+    for pos, jobs in zip(positions, replay.window_counts(data, widths), strict=True):
+        for total, layer in zip(counts[bisect_right(boundaries, pos)], jobs, strict=True):
+            total.update(layer)
+    return counts
+
+
+def delayed_switch(receipt, masks, formats, prefixes, stock_work, first_output, calibration):
+    """Conditional transfer-only break-even on the unchanged verifier routes."""
+    rates = calibration['requested_GB_s']
+    round_trip = 2 * receipt['replacement_payload_bytes']
+    serial_ms = [round_trip / (rate * 1e6) for rate in (max(rates), min(rates))]
+    work = []
+    for (length, counts), original in zip(prefixes, stock_work, strict=True):
+        candidate = replay.score(counts, masks, formats)
+        affected = length - first_output
+        require(affected > 0, 'output prefix ends before the selected verifier window')
+        work.append(dict(output_prefix=length, outputs_with_new_placement=affected,
+                         saved={metric: original[metric] - candidate[metric] for metric in SCORES},
+                         required_saved_ms_per_affected_output=[ms / affected for ms in serial_ms]))
+    return dict(round_trip_payload_bytes=round_trip, serial_bulk_copy_ms=serial_ms, prefixes=work)
+
+
+def score_request(frame, sample, validated_route, profile, formats, read_trace, blend, calibration):
     """Call with the selected long request's verified native and client records."""
     profile = Path(profile)
     end = validated_route['residual_gpu_rows']
@@ -128,26 +165,31 @@ def score_request(frame, sample, validated_route, profile, formats, read_trace, 
     final_emitted = sample['generated_tokens'] - sum(advances)
     require(0 <= final_accepted < widths[-1] and 0 <= final_emitted <= final_accepted + 1,
             'verified positions disagree with observed output or draft acceptance')
-    split = sum(pos < end + OPENING for pos, _ in windows)
-    require(0 < split < len(windows), 'opening and later decode both need observed work')
+    positions = [pos - end for pos, _ in windows]
+    activation = bisect_left(positions, SWITCH_AFTER)
+    split = bisect_left(positions, OPENING)
+    require(0 < activation < split < len(windows), 'opening and later decode both need observed work')
     # An entire verifier window is charged to the scope in which it starts.
     data = read_trace()
     require(data and len(data) <= 64 << 20, 'missing or oversized route capture')
-    opening, later = ([Counter() for _ in stock] for _ in range(2))
-    for index, jobs in enumerate(replay.window_counts(data, widths)):
-        for total, layer in zip(opening if index < split else later, jobs, strict=True):
-            total.update(layer.items())
-    whole = [a + b for a, b in zip(opening, later, strict=True)]
-    original = replay.score(whole, stock, formats)
+    segments = replay_segments(data, widths, positions)
+    scopes = dict(opening=combined_counts(segments[:2]), later=combined_counts(segments[2:]),
+                  whole=combined_counts(segments))
+    results = {'stock': {key: replay.score(value, stock, formats) for key, value in scopes.items()}}
+    original = results['stock']['whole']
     native = validated_route['expert_work']
     require(original['cpu_jobs'] == native['cpu_unique_misses'] and original['cpu_entries'] == native['cpu_entries'],
             'replayed stock work differs from the native footer')
-    scopes = dict(opening=opening, later=later, whole=whole)
-    results = {'stock': {key: replay.score(value, stock, formats) for key, value in scopes.items()}}
+    prefixes = [(length, combined_counts(segments[1:i + 2])) for i, length in enumerate(OUTPUT_PREFIXES)
+                if length <= sample['generated_tokens']]
+    stock_work = [replay.score(counts, stock, formats) for _, counts in prefixes]
     for name, (masks, receipt) in ranked.items():
         results[name] = dict(**receipt, **{key: replay.score(value, masks, formats) for key, value in scopes.items()})
+        results[name]['delayed_switch'] = delayed_switch(receipt, masks, formats, prefixes, stock_work,
+                                                         positions[activation], calibration)
     return dict(prefill_rows=end, recent_prefill_rows=min(end, RECENT),
-                opening_end_position_offset=windows[split][0] - end, windows=len(windows),
+                opening_end_position_offset=positions[split], switch_position_offset=positions[activation],
+                windows=len(windows),
                 trace_bytes=len(data), trace_sha256=replay.sha(data), cases=results)
 
 

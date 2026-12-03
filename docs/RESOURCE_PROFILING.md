@@ -2780,11 +2780,20 @@ will score stock, the frozen blend and the two prompt-derived selections on
 each recorded verifier route. The original blend changes 979 slots and
 would load 2,010,419,200 packed bytes from stock. The prompt-derived plans
 retain the same slot geometry, protect the same 132 experts and cap each
-install at 197,913,600 bytes. Compare CPU jobs and logical expert bytes over
-the full request and at the opening. Measure transfer and request times in
-the subsequent native trial. Retain the verified `blend.bin` in
-the blend RESTORE state directory through this replay. Run the diagnostic
-build's `host-fixture` stage in its own output root before the rank capture.
+install at 197,913,600 bytes. Compare CPU jobs and logical expert bytes
+over the full request and at the opening. For output caps of 128, 512 and
+1,024, score only verifier windows starting after at least 32 outputs and
+before the cap. Charge the entire window to its starting interval.
+Report what each affected output would have to save to repay both the
+install and the return to stock. At the maximum prompt-derived budget,
+the measured 256 MiB host-USM bandwidth gives 61.0–62.9 ms of serial
+bulk-copy time, or 0.64–0.66 ms per affected output if the map takes
+effect at 32 and the request ends at 128. Individual expert copies,
+slot refill scheduling, overlap and actual CPU time need native measurement.
+Retain the verified `blend.bin` in the blend RESTORE state directory through
+this replay. Run the diagnostic build's `host-fixture` stage in its own
+output root before the rank capture.
+[Bulk copy calibration](https://github.com/yqYo1/Strata/commit/badfafe750471fb68f76f2a90b299184a1dce868).
 
 At the same 42.27 GB/s reference, the stock route would need to avoid
 16.6% of its logical packed-weight reads for code and 25.7% for prose,
