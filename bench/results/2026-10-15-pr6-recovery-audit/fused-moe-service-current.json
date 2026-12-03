@@ -944931,13 +944931,13 @@
     "stopped_receipt_sha256": "98f50e803ed1f3b68ae0a704b866ad7a3c5f42778675201c9c00e9479b319cac",
     "fixture_sha256": "9156679264158bebc9695e33629191f5e3fab988b7aa76f4e26869fb6b1e4234",
     "workload_sha256": "e2db0fcd72390bd5da2360f44d6c67d7ba4cd4d78a32e32e385dd907c68a5653",
-    "stage": "running",
+    "stage": "closed",
     "source_commit": "93b82bf5ff061934c6a65555b21e58ebb4c4315c",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -946854,6 +946854,201 @@
           ],
           "joined_ns": 4672408391403974
         }
+      },
+      {
+        "index": 8,
+        "read": 126977,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "kernel": "serial",
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/build/strata",
+          "sha256": "ef3074fc80065ff463e5b6cbfb3a4598dfdb441a30c6f25937355b1e16a17a6d",
+          "bytes": 26709936
+        },
+        "native_source_commit": "be884e31ca5e196837c3592dba53bc91509da561",
+        "benchmark_launch_monotonic_ns": 4672820250804204,
+        "native_identity": {
+          "pid": 2034892,
+          "start_ticks": 467282196,
+          "sid": 2034839
+        },
+        "readiness": {
+          "server_pid": 2034847,
+          "server_start_ticks": 467282068,
+          "owner": 2034839,
+          "native": {
+            "pid": 2034892,
+            "start_ticks": 467282196,
+            "sid": 2034839
+          },
+          "lower_s": 55.19754429254681,
+          "upper_s": 55.28292377945036
+        },
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 2034892,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18998",
+              "jobs": "24423",
+              "source_H2D_bytes": "243793920",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "126976"
+            },
+            "uploads": {
+              "uploads": "18998",
+              "requested_H2D_bytes": "38779008000",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 737280,
+              "reused": 2211840
+            },
+            "fixed_bytes": 4171465728,
+            "free_bytes": 4319592448,
+            "direct_pieces": 768,
+            "native_request": [
+              126977,
+              0,
+              126977,
+              24,
+              14,
+              16
+            ]
+          },
+          {
+            "work": {
+              "windows": "48",
+              "dequants": "18976",
+              "jobs": "24386",
+              "source_H2D_bytes": "243793920",
+              "GPU_resident_windows_only": "1",
+              "operator_max": "8192",
+              "maximum_rows": "126976"
+            },
+            "uploads": {
+              "uploads": "18976",
+              "requested_H2D_bytes": "38738432000",
+              "permanent_hits": "0",
+              "permanent_slots": "31",
+              "total_slots": "32",
+              "final_drain": "checked"
+            },
+            "kv": {
+              "reloaded": 737280,
+              "reused": 2211840
+            },
+            "fixed_bytes": 4171465728,
+            "free_bytes": 4237115392,
+            "direct_pieces": 768,
+            "native_request": [
+              126977,
+              0,
+              126977,
+              24,
+              15,
+              17
+            ]
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 126977,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 126034.9,
+            "prompt_tps": 1007.5,
+            "ttft_s": 126.235,
+            "total_s": 128.04,
+            "generated_tokens": 24,
+            "request_sha256": "b33d44ec0d233fcc2f52f013e20d16b14dc1b293dbe0ea83c76c00aa3b280306",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 126977,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 120796.5,
+            "prompt_tps": 1051.2,
+            "ttft_s": 120.998,
+            "total_s": 122.726,
+            "generated_tokens": 24,
+            "request_sha256": "f6a7bb0a58d20ae9c7c37f7e5e7c1a8c3853775e4b1bc1073144657d920c234f",
+            "drafts_offered": 17,
+            "drafts_accepted": 15,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 120796.5,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "serial",
+        "warmup_work": {
+          "request_sha256": "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+          "read_tokens": 74,
+          "reused_tokens": 0,
+          "generated_tokens": 24,
+          "drafts_offered": 21,
+          "drafts_accepted": 19
+        },
+        "startup": {
+          "launch_to_ready_s": [
+            55.626739237,
+            55.712120047
+          ],
+          "ready_to_health_s": [
+            1.72784806,
+            1.81322887
+          ],
+          "health_to_warmup_s": 0.053913861,
+          "warmup_s": 6.233408358,
+          "launch_to_warmup_end_s": 63.727290326
+        },
+        "launch_to_first_output_s": 192.034171416,
+        "arena_startup": {
+          "load_s": 41.87235005,
+          "read_ns": [
+            4672833140616598,
+            4672875012967919
+          ],
+          "joined_ns": 4672875012968050,
+          "preparation_ns": [
+            4672829134431454,
+            4672833140474150
+          ],
+          "overlap_ns": 0
+        }
       }
     ],
     "budgets": {
@@ -946894,6 +947089,146 @@
         "passed": true
       }
     ],
+    "decision": {
+      "comparisons": {
+        "serial_over_none": {
+          "pairs": [
+            {
+              "launch": 0.9609487385145151,
+              "pp": 0.9688223684612518,
+              "ttft": 0.9687654895262207,
+              "warm_pp": 1.0003790426725745,
+              "warm_ttft": 1.0003891759406465,
+              "load": 1.0206764660904222
+            },
+            {
+              "launch": 0.9942797944556111,
+              "pp": 0.9805034030645909,
+              "ttft": 0.9803972399069804,
+              "warm_pp": 0.9998036802091427,
+              "warm_ttft": 0.9997767211081249,
+              "load": 0.9742541784378478
+            },
+            {
+              "launch": 1.0603903892358155,
+              "pp": 0.9690795447817598,
+              "ttft": 0.9691300208819555,
+              "warm_pp": 1.0010715422252277,
+              "warm_ttft": 1.0011086841408525,
+              "load": 1.3797237787498766
+            }
+          ],
+          "geometric_means": {
+            "launch": 1.0043649287452951,
+            "pp": 0.9727865630086172,
+            "ttft": 0.9727493041201389,
+            "warm_pp": 1.00041795409301,
+            "warm_ttft": 1.0004247123025698,
+            "load": 1.1111793856023342
+          },
+          "first_gain": false,
+          "subsequent_preserved": true,
+          "eligible": false
+        },
+        "overlap_over_serial": {
+          "pairs": [
+            {
+              "launch": 0.9840687206739238,
+              "pp": 0.9944775206314468,
+              "ttft": 0.9946788831951889,
+              "warm_pp": 0.9997836046980165,
+              "warm_ttft": 0.9997599635806812,
+              "load": 1.0434471596439296
+            },
+            {
+              "launch": 0.9872222823073764,
+              "pp": 0.9823355627749968,
+              "ttft": 0.9824006097181609,
+              "warm_pp": 1.0009834487318316,
+              "warm_ttft": 1.0009760293801386,
+              "load": 1.0705141132930076
+            },
+            {
+              "launch": 0.9389234170589768,
+              "pp": 1.02550166660187,
+              "ttft": 1.0254604507466234,
+              "warm_pp": 0.9983484620829246,
+              "warm_ttft": 0.9983388155176118,
+              "load": 0.7394161494167198
+            }
+          ],
+          "geometric_means": {
+            "launch": 0.9698178705732824,
+            "pp": 1.0006074589880356,
+            "ttft": 1.0006836691434373,
+            "warm_pp": 0.9997045914866478,
+            "warm_ttft": 0.999691021863989,
+            "load": 0.938247170509664
+          },
+          "first_gain": false,
+          "subsequent_preserved": true,
+          "eligible": false
+        },
+        "overlap_over_none": {
+          "pairs": [
+            {
+              "launch": 0.9456395957431999,
+              "pp": 0.9634720669196317,
+              "ttft": 0.9636105751999816,
+              "warm_pp": 1.0001625653475374,
+              "warm_ttft": 1.0001490461049285,
+              "load": 1.0650219594574546
+            },
+            {
+              "launch": 0.9815751679345776,
+              "pp": 0.9631833622522544,
+              "ttft": 0.9631428462506195,
+              "warm_pp": 1.000786935870525,
+              "warm_ttft": 1.0007525325615052,
+              "load": 1.0429528479524002
+            },
+            {
+              "launch": 0.9956253676777903,
+              "pp": 0.9937926882434761,
+              "ttft": 0.9938045080456948,
+              "warm_pp": 0.9994182346155376,
+              "warm_ttft": 0.9994456579295736,
+              "load": 1.0201900437419202
+            }
+          ],
+          "geometric_means": {
+            "launch": 0.9740510564742487,
+            "pp": 0.9733774909497569,
+            "ttft": 0.9734143428036661,
+            "warm_pp": 1.0001224221124607,
+            "warm_ttft": 1.0001156029397433,
+            "load": 1.0425609144700567
+          },
+          "first_gain": true,
+          "subsequent_preserved": true,
+          "eligible": true
+        }
+      },
+      "advance": true,
+      "first_1000": {
+        "none": [
+          false,
+          false,
+          false
+        ],
+        "serial": [
+          true,
+          false,
+          true
+        ],
+        "overlap": [
+          true,
+          true,
+          false
+        ]
+      },
+      "adopted": false
+    },
     "source_inputs": {
       "files": 836,
       "sha256": "6d5115556f5cc8cd75bd889dcc5c3f3383fbd25f4f75f93cf5af9db6949c3b0f"
