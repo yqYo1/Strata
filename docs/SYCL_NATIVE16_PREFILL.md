@@ -8324,6 +8324,21 @@ Generated lengths differ between configurations. The rates measure complete
 workloads. The [CSV](../bench/performance-records.csv) links the individual
 samples, expert work, draft acceptance and no-fault outcomes in Git.
 
+The fixed-five comparison has no remaining consumer for its measured build
+or raw request directories. The build recovery matches 1,328 native sources,
+14 controllers, 1,477 actual compiler inputs, 30 linker inputs and all 13
+executables. Source `381aa5038` and the closed comparison remain reachable
+from the pushed `feature/sycl`. Keep each root's `record.json`. The primary
+and dual-image references retain their 23 verified executables. Removed the
+listed paths under the measurement lock and verified the retained executables
+and receipts afterward. Each inventory hashes sorted relative paths, types,
+regular file sizes and hashes, and symlink targets.
+
+| State root | Paths | Entries | Regular bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-decode-cpu-tail-mass-native-v1` | `source`, `build`, `host`, `owned`, `tmp`, `cache`, `ownership.json` | 2,112 | 243,254,197 | `1b64c46822c456495ded25ede1a2438b50fd6fbb97e7d7ab3c8fda56c1ba70d6` |
+| `dflash2-decode-cpu-top5-speed-v2` | `0` through `7` | 1,120 | 121,076,933 | `819f05336109ce7c67c3531168d265e5fb6a96c3c6ad235a22f248a5e9cf516c` |
+
 The clean width-five Q6 device comparison closes at `f282d174d`. Three
 independent processes contribute 180 eligible graph batches. The full head's
 median time per replay is 13.458 ms on generic MMVQ and 5.067 ms on canonical
@@ -8631,15 +8646,15 @@ The recovery check matches the final executable, 634 compiler inputs and
 relative paths, byte counts and file hashes. Use the committed comparison
 for the next Down study.
 
-The next IQ4_NL Down component reuses each Q8_0 block's bytes and scale
+The measured IQ4_NL Down component reuses each Q8_0 block's bytes and scale
 across two adjacent output rows for a single decode token. The earlier
 worker observations put 79.64% of all CPU expert jobs in single-token
 bins. The paired loop retains 20 packed weight blocks per row, two
 alternating FMA chains per output and GGML's original reduction tree.
 It reduces repeated activation loads in the source while reading the
 same packed weights. The arithmetic reference is
-`ggml_vec_dot_iq4_nl_q8_0` in GGML `3cf03257f`. The row pairing is
-authored here and is currently available only to the component fixture.
+`ggml_vec_dot_iq4_nl_q8_0` in GGML `3cf03257f`. The row pairing was
+authored here and used only by the component fixture.
 
 Use the pinned Zen 3 CPU build and the existing single-token parity
 fixture's `--iq4nl-down-pair` mode before any timing. Compare both routes
@@ -8650,8 +8665,8 @@ Use three counterbalanced pairs each with a quiet sixth core and the
 same 128 MiB contender. Require bitwise output and guards, the expected
 count of single-token candidate rows, and gains in both Down and
 whole-pass medians in all pairs for an advancing scope. The
-[fixed replay controller](../bench/sycl/cpu_roofline/fixed_replay.py)
-selects this experiment with `--down-pair`. Its fixture has 178 eligible
+fixed replay controller at `58e08be30` selected this experiment with
+`--down-pair`. Its fixture has 178 eligible
 jobs and 455,680 eligible output rows per pass. Both arms count actual
 dispatches in per-worker cache lines; the prefill control exercises 51,200
 stock rows. The experiment builds the verifier and both replay arms with a
@@ -8667,6 +8682,27 @@ time was 23.9% on quiet cores and 28.3% with the 128 MiB contender. Only
 a subset of that Down interval is eligible for pairing. Compare both
 conditions to see whether the gain holds under shared-memory contention.
 Physical RAM traffic requires a separate measurement.
+
+The measured row-pair replay at `58e08be30` passes all 16 GGML bit and
+guard cases, four dispatch checks and 60 timing samples. The prefill
+control uses the stock rows in both arms. Geometric-mean candidate/reference
+ratios are 0.9684 for Down and 0.9959 for the full replay on quiet cores.
+With the 128 MiB contender, they are 0.9763 and 0.9910. The full quiet
+replay slows by 0.20% in one pair. The candidate fails the all-pair
+advancement rule, so keep the stock model path and archive this component's
+source, recipe and individual results after recovery checks.
+
+The two executable hashes matched the recovered recipe and inputs at
+`b08ceab38`, including 213 project source files, 643 actual compiler inputs,
+22 external linker inputs and the exact recorded weight slices. Removed the
+files under `cpu-fixed-iq4nl-down-pair-v1` except `record.json` after verifying
+the closed result and acquiring the measurement lock. The inventory covers `build`,
+`cache`, `compiler-inputs.json`, `execution.json`, `external-inputs.json`,
+`owned-build`, `owned-check`, `owned-measure`, `replay.txt` and `tmp`.
+Its 172 entries contain 19,767,480 regular bytes. The SHA-256 over sorted
+paths, types, file sizes and hashes, and symlink targets is
+`d012d03e4f77f33064485719d4122744a54012869f00cc7b39b03b50d7044690`.
+The prototype and its compact result remain recoverable at `58e08be30`.
 
 The fixed-work comparison planned at `d8fd00bf4` exercises the production
 IQ3_S single-token gate/up entry with five workers and a reserved caller.
@@ -14769,7 +14805,12 @@ released before the fixture, so runtime reuse needs direct evidence.
 The [build controller](../bench/dflash2_prefill_dual_aot_build.py) accepts
 `--jit-prime prepare|configure|compile`. It recovers the complete dual-image
 source and recipe, reversibly applies four source deltas and configures the
-JIT-only probe. The [fixture controller](../bench/dflash2_prefill_dual_aot_fixture.py)
+JIT-only probe. The initial preparation at `1888d5b75` stopped before
+materializing source or building. The nominal dual-image Git tree differs
+from the measured projection in 52 of 1,328 inputs. Recover the measured
+projection through the original overlay sequence and closed build receipts,
+then check its digest before applying the JIT preparation change. The
+[fixture controller](../bench/dflash2_prefill_dual_aot_fixture.py)
 accepts `--jit-prime INDEX prepare|run` with indices 0 through 3 in cold,
 prepared, prepared, cold order. It hashes both live provider manifests
 against their recorded digests and checks that their provider counts and

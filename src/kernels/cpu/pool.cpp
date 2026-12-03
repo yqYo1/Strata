@@ -2,9 +2,6 @@
 #include "strata/kernels/cpu/pool.hpp"
 #include "strata/core/progress.hpp"
 #include "strata/kernels/cpu/expert_layout.hpp"
-#ifdef STRATA_CPU_IQ4NL_DOWN_PAIR_TEST
-#include "strata/kernels/cpu/iq_avx2.hpp"
-#endif
 
 #include <algorithm>
 #include <cmath>
@@ -600,19 +597,6 @@ int ExpertPool::drain(int id, ExpertScratch& scratch, uint32_t epoch, uint32_t p
                 } else {
                     const void* hq[MAXT];
                     for (int t = 0; t < mjobs_[e].nt; ++t) hq[t] = sb.hq[t];
-#ifdef STRATA_CPU_IQ4NL_DOWN_PAIR_TEST
-                    if (!down_replay_rows_.empty() && nfmt_->d_type == 20 && mjobs_[e].nt == 1) {
-                        auto& measured = down_replay_rows_[id < 0 ? n_ : id];
-                        if (pair_decode_down_replay_ && native_gu_phase_ == NativeGuPhase::Decode) {
-                            if (!iq4nl_decode_pair_down_rows(*nfmt_, mjobs_[e].blob, hq[0], mjobs_[e].out[0], r0, r1))
-                                std::abort();
-                            measured.paired += r1 - r0;
-                            r += r1 - r0;
-                            continue;
-                        }
-                        measured.stock += r1 - r0;
-                    }
-#endif
                     native_down_rows(*nfmt_, mjobs_[e].blob, hq, mjobs_[e].nt, mjobs_[e].out, r0, r1);
                 }
                 r += r1 - r0;
@@ -725,22 +709,6 @@ void ExpertPool::run_split_multi(ExpertJobMulti* jobs, int n) {
     mode_ = 0;
     ms_drain_ += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 }
-
-#ifdef STRATA_CPU_IQ4NL_DOWN_PAIR_TEST
-void ExpertPool::select_decode_down_replay(bool pair) {
-    pair_decode_down_replay_ = pair;
-    down_replay_rows_.resize(n_ + 1);
-}
-
-ExpertPool::DownReplayRows ExpertPool::decode_down_replay_rows() const {
-    DownReplayRows total;
-    for (const auto& worker : down_replay_rows_) {
-        total.stock += worker.stock;
-        total.paired += worker.paired;
-    }
-    return total;
-}
-#endif
 
 void ExpertPool::run_split_multi_native(const NativeFmt& f, ExpertJobMulti* jobs, int n, NativeGuPhase phase) {
 #ifdef STRATA_CPU_SERVICE_PROFILE

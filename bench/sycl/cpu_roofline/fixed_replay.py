@@ -10,7 +10,6 @@ import os
 from contextlib import ExitStack
 from pathlib import Path
 import re
-import shlex
 import statistics
 import struct
 import sys
@@ -65,9 +64,6 @@ LOCALITY_PAGES = False
 LOCALITY_PAGE_BYTES = 2 << 20
 LOCALITY_PAGE_SYSFS = Path('/sys/kernel/mm/transparent_hugepage')
 CONTENTION_MODE = False
-DOWN_PAIR_MODE = False
-DOWN_PAIR_DEFINE = '-DSTRATA_CPU_IQ4NL_DOWN_PAIR_TEST=1'
-DOWN_PAIR_TEST = 'cpu_iq_single_exact_test'
 CONTENTION_PASSES = 80
 CONTENTION_REFERENCE = 'cfcfd400e5b774f63fb354e9e691be28c9e62aa6'
 CONTENTION_LAUNCH = B / 'dflash2-seeded-qsa-127k-v1' / 'record.json'
@@ -180,26 +176,6 @@ def select_contention():
     PROTOCOL = CONTENTION_PROTOCOL
     CHECK_ORDER = [(0, 4, arm) for arm in CONTENTION_SPANS]
     ORDER = [(block, 4, arm) for block, arms in enumerate(CONTENTION_BLOCKS) for arm in arms]
-
-
-def select_down_pair():
-    global ROOT, BUILD, RESULT, PROTOCOL, CHECK_ORDER, ORDER, DOWN_PAIR_MODE
-    DOWN_PAIR_MODE = True
-    ROOT = B / 'cpu-fixed-iq4nl-down-pair-v1'
-    BUILD = ROOT / 'build'
-    RESULT = recipe.RESULT.with_name('cpu-fixed-iq4nl-down-pair-current.json')
-    PROTOCOL = (
-        'Exactly the eight captured batches and the original four-worker task partition. '
-        'Only the single-token IQ4_NL decode Down implementation differs. First require same-build '
-        'GGML parity, then actual timed dispatch counts, serial outputs, guards and affinity. '
-        'Use an 80-pass floor check and five 80-pass timed batches with a quiet or 128 MiB sixth core. '
-        'Advance only when the pair wins Down and whole-pass medians in each of three matched pairs '
-        'per condition. Record both conditions and preserve prefill dispatch and counts. '
-        'A CPU component result leaves model speed and numerical qualification separate.'
-    )
-    arms = ('quiet-stock', 'quiet-pair', 'stream-stock', 'stream-pair')
-    CHECK_ORDER = [(0, 4, arm) for arm in arms]
-    ORDER = [(block, 4, arm) for block, order in enumerate((arms, arms[::-1], arms)) for arm in order]
 
 
 def select_smt():
@@ -468,8 +444,6 @@ def prepare():
     if LOCALITY_PAGES:
         env.update(STRATA_IQ2_PAIR='1', STRATA_IQ3_PAIR='1')
         page_policy = locality_page_policy()
-    if DOWN_PAIR_MODE:
-        env.update(CONTENTION_ENV)
     if CONTENTION_MODE:
         result_path = recipe.RESULT.relative_to(P).as_posix()
         results = json.loads(git(P, 'show', CONTENTION_REFERENCE + ':' + result_path))
@@ -522,11 +496,6 @@ def prepare():
                             build_rss=8 << 30, run_rss=2 << 30,
                             text=4 << 20, file=64 << 20, total=384 << 20),
                processes=[], active=False, ownership_closed=True, gpu_executed=False)
-    if DOWN_PAIR_MODE:
-        need(fixture['jobs'] == 201 and fixture['descriptor_sha256'] == SELECTED,
-             'original eight packed-weight batches required')
-        row['configure'].append('-DSTRATA_CPU_IQ4NL_DOWN_PAIR_TEST=ON')
-        row['build'].insert(row['build'].index('--parallel'), DOWN_PAIR_TEST)
     if LOCALITY_MODE:
         row['observer_environment'] = dict(env, STRATA_CPU_SERVICE='1')
     if LOCALITY_PAGES:
@@ -585,11 +554,6 @@ def load():
              and row['smt_shapes'] == [list(shape) for shape in smt_shapes(row['fixture'])]
              and all(row['budgets'][k] == v for k, v in SMT_BUDGETS.items()),
              'fixed decode arithmetic, timing shapes and budgets required for the SMT comparison')
-    if DOWN_PAIR_MODE:
-        need(row['configure'][-1] == '-DSTRATA_CPU_IQ4NL_DOWN_PAIR_TEST=ON'
-             and row['build'][-4:] == ['cpu_roofline', DOWN_PAIR_TEST, '--parallel', '4']
-             and all(row['environment'][key] == value for key, value in CONTENTION_ENV.items())
-             and 'STRATA_IQ_MT_MIN' not in row['environment'], 'fixed single-token Down replay configuration')
     if CONTENTION_MODE:
         overlay = ROOT / 'native-overlay'
         projected, excluded = contention_projection(row['contention_reference']['pool_source'], row['source_commit'])
@@ -866,46 +830,6 @@ def contention_summary(row, text, mode, cores, timed):
     return dict(parsed, mode=mode, contender=activity)
 
 
-def down_pair_summary(row, text, mode, cores, timed):
-    contender, arm = mode.split('-')
-    lines, dispatch, prefill = [], [], []
-    for line in text.splitlines():
-        entry = json.loads(line)
-        if entry['kind'] == 'down_pair_dispatch':
-            dispatch.append(entry)
-        elif entry['kind'] == 'down_pair_prefill':
-            prefill.append(entry)
-        else:
-            lines.append(line)
-    parsed = contention_summary(row, '\n'.join(lines), contender, cores, timed)
-    batches = json.loads(row['fixture']['blocks'])
-    counts = [sum(len(tokens) == 1 for _, tokens in batch['jobs']) * 2560 for batch in batches]
-    need(len(counts) == 8 and sum(counts) == 455680 and prefill == [dict(
-        kind='down_pair_prefill', stock_rows=counts[0], paired_rows=0)], 'prefill or eligible Down rows differ')
-    passes = 6 + sum(s['iterations'] for s in parsed['samples']) if timed else CONTENTION_PASSES
-    total_rows = passes * sum(counts)
-    need(dispatch == [dict(kind='down_pair_dispatch', arm=arm,
-                           stock_rows=total_rows if arm == 'stock' else 0,
-                           paired_rows=total_rows if arm == 'pair' else 0)], 'actual single-token Down dispatch differs')
-    return dict(parsed, mode=mode, dispatch=dispatch[0], prefill_dispatch=prefill[0])
-
-
-def down_pair_result(measured):
-    need([(row['round'], row['cores'], row['mode']) for row in measured] == ORDER,
-         'incorrect independent Down pair order')
-    result = {}
-    for contender in ('quiet', 'stream'):
-        pairs = []
-        for block in range(3):
-            stock, pair = (next(p for p in measured if p['round'] == block and p['mode'] == contender + '-' + arm)
-                           for arm in ('stock', 'pair'))
-            times = [statistics.median(s['down_s'] / s['iterations'] for s in p['samples']) for p in (stock, pair)]
-            need(min(times) > 0, 'invalid Down medians')
-            pairs.append(dict(down=times[1] / times[0], whole=pair['median_s_per_pass'] / stock['median_s_per_pass']))
-        result[contender] = dict(pairs=pairs, eligible=all(p['down'] < 1 and p['whole'] < 1 for p in pairs))
-    return dict(conditions=result, advance=all(p['eligible'] for p in result.values()), model_adopted=False)
-
-
 def contention_result(measured):
     need([(row['round'], row['cores'], row['mode']) for row in measured] == ORDER,
          'incorrect independent contention block order')
@@ -954,14 +878,9 @@ def execute(stage):
         if stage == 'build':
             allowed = recipe.input_map(row)
             run('configure', row['configure'], build=True)
-            required = REQUIRED
-            if DOWN_PAIR_MODE:
-                required += ('src/kernels/cpu/iq_single_avx2.cpp', 'tests/core/iq_single_exact_test.cpp')
-                units = json.loads((BUILD / 'compile_commands.json').read_text())
-                need(all(any(c['file'] == str(P / path) and DOWN_PAIR_DEFINE in shlex.split(c['command'])
-                             for c in units) for path in required), 'Down replay must compile one coherent class definition')
             run('compile', row['build'], build=True)
             run('deps', ['/usr/bin/ninja', '-C', str(BUILD), '-t', 'deps'])
+            required = REQUIRED
             if CONTENTION_MODE:
                 overlay = ROOT / 'native-overlay'
                 required = tuple(str(overlay / name) if name == CONTENTION_POOL else name for name in REQUIRED)
@@ -975,9 +894,6 @@ def execute(stage):
                      'the compiler used live files outside the sealed CPU source overlay')
             binary = BUILD / 'cpu_roofline'
             row['binary'] = dict(path=str(binary), bytes=binary.stat().st_size, sha256=sha(binary))
-            if DOWN_PAIR_MODE:
-                parity = BUILD / DOWN_PAIR_TEST
-                row['parity_binary'] = dict(path=str(parity), bytes=parity.stat().st_size, sha256=sha(parity))
             _, out, _ = run('runtime', ['/usr/bin/ldd', str(binary)])
             info = out.read_text()
             row['runtime_inputs'] = {str(Path(p).resolve()): sha(Path(p).resolve())
@@ -989,18 +905,6 @@ def execute(stage):
         else:
             verify_binary(row)
             need(weights(row['fixture']) == row['weights'], 'original model weight slices changed')
-            if DOWN_PAIR_MODE and stage == 'check':
-                frozen = row['parity_binary']
-                parity = Path(frozen['path'])
-                need(parity == BUILD / DOWN_PAIR_TEST and parity.stat().st_size == frozen['bytes']
-                     and sha(parity) == frozen['sha256'], 'same-build Down parity executable required')
-                entry, out, err = run('down-parity', [str(parity), '--iq4nl-down-pair'])
-                need(err.stat().st_size == 0 and out.read_text().splitlines() == [
-                    'IQ4_NL Down pair exact PASS: 16 ranges, GGML output bits and canaries'], 'Down parity output')
-                row['down_pair_parity'] = dict(binary=frozen, owner=recipe.receipt(entry), cases=16)
-            if DOWN_PAIR_MODE and stage == 'measure':
-                need(row['down_pair_parity']['cases'] == 16 and row['down_pair_parity']['binary'] == row['parity_binary'],
-                     'frozen same-build parity is required before measuring')
             cases = CHECK_ORDER if stage == 'check' else ORDER
             for i, (round_id, cores, mode) in enumerate(cases):
                 verify_binary(row)
@@ -1010,8 +914,6 @@ def execute(stage):
                     args = ['replay-publication-check', str(ROOT / 'replay.txt')]
                 elif CONTENTION_MODE:
                     args = ['replay-contention', str(ROOT / 'replay.txt'), mode, stage]
-                elif DOWN_PAIR_MODE:
-                    args = ['replay-iq4nl-down-pair', str(ROOT / 'replay.txt'), *mode.split('-'), stage]
                 elif SMT_MODE:
                     args = ['replay-smt', str(ROOT / 'replay.txt'), str(cores), stage]
                 elif mode in LOCALITY_ARMS:
@@ -1030,8 +932,6 @@ def execute(stage):
                 text = out.read_text()
                 if CONTENTION_MODE:
                     data = contention_summary(row, text, mode, cores, stage == 'measure')
-                elif DOWN_PAIR_MODE:
-                    data = down_pair_summary(row, text, mode, cores, stage == 'measure')
                 elif PUBLICATION_MODE:
                     data = publication_summary(row, text)
                 else:
@@ -1055,8 +955,6 @@ def execute(stage):
                             for batch in (4, 5)]
                 elif CONTENTION_MODE:
                     row['contention_result'] = contention_result(measured)
-                elif DOWN_PAIR_MODE:
-                    row['down_pair_result'] = down_pair_result(measured)
                 elif SMT_MODE:
                     row['smt_result'] = smt_result(measured)
                 elif PREFIX_HELP_MODE:
@@ -1077,7 +975,7 @@ def execute(stage):
     finally:
         row.update(active=bool(owner.active), ownership_closed=not owner.active and all(owned.closed(e) for e in owner.commands))
         save(row)
-    result = next((row[k] for k in ('locality_pairs', 'contention_result', 'down_pair_result', 'smt_result', 'schedule_result', 'handoff_result', 'prefix_help_result',
+    result = next((row[k] for k in ('locality_pairs', 'contention_result', 'smt_result', 'schedule_result', 'handoff_result', 'prefix_help_result',
                                     'medians_s_per_pass')
                    if k in row), {})
     print(row['stage'], result, flush=True)
@@ -1193,9 +1091,6 @@ if __name__ == '__main__':
     elif sys.argv[1:2] == ['--contention']:
         sys.argv.pop(1)
         select_contention()
-    elif sys.argv[1:2] == ['--down-pair']:
-        sys.argv.pop(1)
-        select_down_pair()
     elif sys.argv[1:2] == ['--smt']:
         sys.argv.pop(1)
         select_smt()
