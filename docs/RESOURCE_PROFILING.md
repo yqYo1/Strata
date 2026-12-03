@@ -3018,6 +3018,24 @@ tokens for code and 8,618 to 14,592 for prose. Both prose arms exceed the
 weak-draft acceptance threshold. Continue the independent confidence comparison
 with all experts on the retained JIT engine.
 
+The separate six-process result at `ef07b407e` preserves prompts, individual
+timings, generated output and reasoning hashes, draft work, routing counts
+and ownership closure. The numbered case directories under
+`dflash2-decode-cpu-top5-speed-v1` are eligible for retirement. The current
+confidence comparison consumes the committed result. Any later scoped top-five
+comparison uses the root `record.json` for the sealed launch reference.
+The inventory hashes sorted root-relative file paths, sizes and content hashes,
+directory names and any symlink targets. The total is 432 files and 90,806,100 bytes.
+
+| Case directory | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `0` | 72 | 15,122,201 | `80b94d8a252758fcc6494bf68af798627fa0fdbbd5e6fde643e25ce4e2a9f533` |
+| `1` | 72 | 15,146,597 | `38cbc56b56a156aabc9dd1f4f5c1cac252487808ceb8b1d613ddcb81436bed7f` |
+| `2` | 72 | 15,145,947 | `913e92b9b2ed0c35b0018cbfc5bade855639a8c37e2e0a58010b7a27cfa39a7f` |
+| `3` | 72 | 15,122,007 | `5c199429f3b73610188441902916cb3a5b955d499b33fffa2973a7c76d78c34a` |
+| `4` | 72 | 15,122,290 | `f3df04e5c82270373a074880c96e66b4f52ddcd1d652d9537adf6aaa69c4bc35` |
+| `5` | 72 | 15,147,058 | `e7f7b31daf11397a5bcec949d53aa01573b2cf9d4541e648e51a4b158952519c` |
+
 The first pair also bounds time per verifier window from output and draft
 counts. Allow up to four final target positions that were verified but never
 emitted. The candidate emits nearly the same number of tokens per window as
@@ -3625,6 +3643,33 @@ requests. Verify the actual command line, prefill geometry, output yield,
 per-token decode speed and client completion before selecting either
 threshold for further qualification. The host check resolves all four
 launches and verifies that only the confidence value changes.
+
+The first retained-JIT `0.6` process closes with no fresh Xe fault. Code
+reads 33,213 tokens and produces 3,000 at 16.62 tok/s. Prose reads 33,283
+and produces 8,613 at 9.28 tok/s. Prose yields 1.690–1.691 outputs per
+window at 182.17–182.31 ms per window. This first process sets the control
+for the forward pair. The next process uses `0.35` with the same executable
+and request bodies.
+
+During prose generation in the first retained-JIT `0.6` process on December
+3, two passive reads of the same process's Linux accounting, 82 seconds
+apart, found that `read_bytes` grew from 84,847,167,488 to 86,593,177,600.
+Major faults stayed at 10, minor faults increased by one and `VmSwap`
+was zero at both endpoints. The OS accounted about 21.3 MB/s of reads to
+the process during that generating interval. The counter has process scope.
+The identity of the file and the elapsed wait attributable to it remain open.
+
+The measured launch holds expert weights in its anonymous RAM arena and
+uses direct I/O for PLE. `Verifier::run` prepares the n-gram rows and calls
+`PleTable::gather_batch` before the first layer is submitted. The direct
+gather waits for its ticket and expands the rows on the host before returning.
+Count PLE tickets, requested bytes, cache hits and the disjoint host wait
+inside verifier staging in a separate decode observer. Keep those figures
+separate from the process counter and from wall time elsewhere in the
+verifier. If the measured wait is material, the next anchor token and its
+two committed predecessors are available before DFlash2 drafts the remaining
+rows. An early anchor ticket can overlap that part of drafting. Compare the
+extra I/O from splitting the original combined ticket as part of the change.
 
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
