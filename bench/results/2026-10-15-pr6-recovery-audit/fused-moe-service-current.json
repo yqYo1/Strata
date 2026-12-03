@@ -943666,7 +943666,7 @@
     "active": false,
     "passed": true,
     "complete": true,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "scope": "Compare no preparation, serial preparation and buffered-GGUF overlap with the same JIT kernels.",
     "retention": "Keep this third generation while qualifying and comparing startup overlap. Retire it at the first terminal rejection or after selecting a qualified reference.",
     "configured_files": {
@@ -943746,6 +943746,10 @@
         "sha256": "b1ebf5545d2b3d553a028de96715b9d4fb335cba591f8ea497a01fca99b3e730",
         "bytes": 15844064
       }
+    },
+    "host": {
+      "passed": false,
+      "error": "host fixture failed: expert_layout_test"
     },
     "controller_sources": {
       "files": 401,
