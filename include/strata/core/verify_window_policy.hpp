@@ -131,6 +131,7 @@ public:
         std::vector<Handle> layer, resident, pcie, first_pair;
         uint64_t kv_scalar_calls = 0, kv_coalesced_calls = 0;
         uint64_t qsa_reference_calls = 0, qsa_grid_calls = 0;
+        uint64_t qsa_query_pack_calls = 0;
         uint64_t q6_reference_calls = 0, q6_columns_calls = 0, q6_centered_calls = 0,
                  q6_native_half_calls = 0;
         // Packed target-head route is counted separately from canonical-row
@@ -179,6 +180,7 @@ public:
             q6_reference_calls = q6_columns_calls = q6_centered_calls = q6_native_half_calls = 0;
             kv_scalar_calls = kv_coalesced_calls = 0;
             qsa_reference_calls = qsa_grid_calls = 0;
+            qsa_query_pack_calls = 0;
             q6_dpas_head_calls = 0;
             q6_packed_head_calls = 0;
             q6_dpas_dense_calls.fill(0);

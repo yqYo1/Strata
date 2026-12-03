@@ -16986,6 +16986,30 @@ the 512-work-item fused GDN verifier. Its prefill GDN column setting does
 not select a decode kernel. The envelope above includes both operations,
 so their separate costs remain open.
 
+The QSA query/gate split is a separate decode candidate inside that GPU
+interval. The SYCL compatibility pitched copy submits one device copy per
+row. For the four-token, 24-head shape it submits 96 copies per layer and
+1,152 across the 12 QSA layers. The opt-in
+`STRATA_SYCL_DECODE_QSA_PACK_QUERIES=1` records one copy kernel per eligible
+layer on the existing verifier queue. It reads the same query values into
+the existing packed destination. The gate reads the original projection,
+and normalization, RoPE and attention keep their existing inputs and order.
+The selector applies to unsplit four-token DFlash2 decode with 256-channel
+heads. The two settings request the same 1.125 MiB of query copies per
+eligible window. These are source-derived submission and byte counts.
+
+Build the engine and `sycl_attention_test` coherently from this source. Check
+the query payload and guards bitwise and reject overlapping or out-of-bounds
+spans. Then run short model admission in two independent processes with
+the same binary and require zero and twelve packed calls respectively in
+the actual four-token decode captures. Use the original native safety
+settings, model and drafter inputs. Compare two opposite-order pairs of
+the 96,204-input thinking-on code request after the four standard warmups.
+Check executed work, prompt clock and TTFT, graph capture cost, and decode
+time. Advance to the code/prose, agent and physical-context checks if both
+clean pairs improve decode with matched work and median prompt and TTFT
+preserved. Absolute scope and the 70 tok/s budget remain separate.
+
 The request-wide code sample emits 3,195 tokens in 198.962 s. Its 645
 width-four windows spend 137.465 s in the measured verifier interval.
 At the observed draft yield and fixed outside work, removing that interval

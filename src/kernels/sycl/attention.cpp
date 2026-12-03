@@ -204,6 +204,24 @@ void native_qsa_gate_apply(const float *a, const float *f, float *out,
                            int heads, int dim, void *stream) {
   gate<true>(a, f, heads, dim, out, stream);
 }
+void decode_qsa_pack_queries(const float *full, float *output, int rows,
+                             void *stream) {
+  constexpr size_t head_dim = 256;
+  if (!stream)
+    throw std::invalid_argument("decode QSA query packing requires an explicit queue");
+  const size_t elements = shape(rows, head_dim);
+  const size_t bytes = elements * sizeof(float);
+  auto &queue = sycl_backend::queue_for(stream);
+  sycl_backend::validate_spans({{output, bytes}}, {{full, bytes * 2}});
+  sycl_backend::validate_device_span(output, bytes, queue);
+  sycl_backend::validate_device_span(full, bytes * 2, queue);
+  const auto event = queue.parallel_for(
+      sycl::range<1>(elements), [=](sycl::id<1> id) {
+        const size_t i = id[0];
+        output[i] = full[i + (i / head_dim) * head_dim];
+      });
+  sycl_backend::finish(stream, event);
+}
 void native_qsa_rms_norm_weighted(const float *input, const float *gamma,
                                   float *output, int cols, int rows, float eps,
                                   void *stream) {

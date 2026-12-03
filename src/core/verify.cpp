@@ -583,6 +583,11 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
             err = "verify: STRATA_SYCL_DECODE_QSA_SCORE_GRID must be 0 or 1"; return false;
         }
         decode_qsa_score_grid_ = score_grid && score_grid[0] == '1';
+        const char* pack_queries = std::getenv("STRATA_SYCL_DECODE_QSA_PACK_QUERIES");
+        if (pack_queries && std::strcmp(pack_queries, "0") != 0 && std::strcmp(pack_queries, "1") != 0) {
+            err = "verify: STRATA_SYCL_DECODE_QSA_PACK_QUERIES must be 0 or 1"; return false;
+        }
+        decode_qsa_pack_queries_ = pack_queries && pack_queries[0] == '1';
         tap_slot_.assign(size_t(g.n_layers), -1);
         for (size_t slot = 0; slot < tap_req_.size(); ++slot) {
             const int layer = tap_req_[slot];
@@ -974,6 +979,7 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     auto& graph_window = window_graphs_.at(input, T);
     graph_window.kv_scalar_calls = graph_window.kv_coalesced_calls = 0;
     graph_window.qsa_reference_calls = graph_window.qsa_grid_calls = 0;
+    graph_window.qsa_query_pack_calls = 0;
     const bool qsa_score_grid = decode_verify_qsa_score_grid(decode_qsa_score_grid_, input, T, max_blocks_);
     graph_window.q6_reference_calls = graph_window.q6_columns_calls =
         graph_window.q6_centered_calls = graph_window.q6_native_half_calls = 0;
@@ -1300,6 +1306,13 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
                 window_mmvq(wq->native_type, wq->native_data, xq_, qfull_ + tb * NH * 2 * HD, (int) N, (int) (NH * 2 * HD),
                             n, cs);
                 if (qb) {
+#ifdef STRATA_ENABLE_SYCL
+                    if (decode_qsa_pack_queries_ && input == VerifyInput::decode &&
+                        T == 4 && n == 4 && NH == 24 && HD == 256) {
+                        decode_qsa_pack_queries(qfull_ + tb * NH * 2 * HD, qcur_ + tb * NH * HD, (int) (n * NH), cs);
+                        ++graph_window.qsa_query_pack_calls;
+                    } else
+#endif
                     if (cudaMemcpy2DAsync(qcur_ + tb * NH * HD, (size_t) HD * 4, qfull_ + tb * NH * 2 * HD, (size_t) HD * 2 * 4,
                                           (size_t) HD * 4, (size_t) (n * NH), cudaMemcpyDeviceToDevice, cs) != cudaSuccess) {
                         err = "verify: the q/gate split failed";
@@ -1814,6 +1827,9 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
                      input == VerifyInput::prompt ? "prompt" : "decode", T,
                      static_cast<unsigned long long>(window.qsa_reference_calls),
                      static_cast<unsigned long long>(window.qsa_grid_calls));
+    if (!tap_req_.empty() && input == VerifyInput::decode && T == 4)
+        std::fprintf(stderr, "strata verify QSA_QUERY_PACK: phase=decode tokens=4 calls=%llu\n",
+                     static_cast<unsigned long long>(window.qsa_query_pack_calls));
     std::fprintf(stderr, "strata verify: phase=%s tokens=%d q6_reference_calls=%llu q6_columns_calls=%llu\n",
                  input == VerifyInput::prompt ? "prompt" : "decode", T,
                  static_cast<unsigned long long>(window.q6_reference_calls),
