@@ -2932,7 +2932,7 @@ See `dflash2_decode_fixed_topk_replay_v1` for the exact counts and source.
 
 The CPU top-five admission closes two independent native processes on the
 same coherent executable. Both process 82 input and 32 output tokens.
-The first output and first ranked verifier window match exactly. The
+All 32 output tokens and the first ranked verifier window match exactly. The
 candidate omits 6,579 CPU entries after that window, and the captured
 ranks reproduce its 5,120 CPU jobs and 6,343 retained CPU entries. Stock
 reconciles 9,573 jobs and 12,590 entries. The verifier handles 33 rows in
@@ -2945,6 +2945,20 @@ compact evidence. The next check uses the held-out 35,915-input-token
 reconciliation request and its exact visible-answer scorer.
 [Short admission controller](../bench/dflash2_decode_cpu_top5_admission.py) ·
 [Task comparison](../bench/dflash2_decode_cpu_top5_quality.py).
+
+If both arms answer the held-out task correctly, compare the two original
+96K thinking workloads in three counterbalanced pairs. Match actual prefill
+work and measure repeated decode gains, prefill time and TTFT separately.
+Use a fixed rank cutoff as the control for any adaptive follow-up. Match
+actual grouped CPU work and charge the selection overhead. The current
+route traces contain expert IDs. The verifier already publishes router
+weights to mapped host storage beside those IDs. An adaptive experiment
+can observe these weights after the existing publication wait, subject to
+the same ownership and lifetime checks. Use weight mass to describe the
+terms removed from the mixture and score answer quality independently.
+[Repeated timing controller](../bench/dflash2_decode_cpu_top5_speed.py) ·
+[Matched-compute comparison](https://arxiv.org/abs/2610.28369) ·
+[Expert importance audit](https://arxiv.org/abs/2606.10703v2).
 
 At the same 42.27 GB/s reference, the stock route would need to avoid
 16.6% of its logical packed-weight reads for code and 25.7% for prose,
