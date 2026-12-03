@@ -229,13 +229,17 @@ decode-only implementation. The transfer-adding trial has separate inputs.
 Provider execution counts, VRAM traffic and elapsed-time savings require
 runtime observation.
 
-The first ordered pair closes at `040cdb72c` with zero copy and separate
-replay activity. Code matches prefill geometry, output, draft accounting
-and expert work. Prose changes generated work and fails the same-work
-gate for that pair. A single out-of-band `smaps_rollup` read overlapped
-the first separate prose request; its timing effect is unmeasured.
-Continue the original reversed pair and keep the resource observation
-outside the remaining timed requests.
+The [closed four-process screen](https://github.com/yqYo1/Strata/commit/e708a043701d019888dca020f6789516293767ac)
+finds zero copies and zero separate replays in all four processes. The two code
+pairs match prefill geometry, output, draft accounting and expert work.
+Separating the empty graph raises code decode from 15.937 to 16.193 tok/s
+and from 16.000 to 16.170 tok/s, gains of 1.61% and 1.06%. The matched prose
+pair gains 1.13%, and its other pair fails the same-work rule with 8,618
+and 7,412 outputs. A single out-of-band `smaps_rollup` read overlapped the
+first separate prose request. Its timing effect is unmeasured. All four
+owners exit normally with no fresh Xe faults. Only code qualifies a
+decode-specific trial. The screen selector affects prompt capture, so
+measure prefill preservation on the phase-local implementation.
 
 A decode-only omission needs the effective request-level PCIe share.
 The server accepts a `pcie_frac` override and assigns it to the expert
@@ -261,8 +265,13 @@ disabled. Bind the decode omission counts and completed copy counts to
 each request. Require the prompt graph capture to stay reusable across
 both transitions. The five candidate source edits at `8efc65112`
 project and reverse exactly against the measured dual-image source.
-Run the speed comparison only after the original graph screen closes
-with an eligible workload.
+The [candidate build](../bench/dflash2_decode_empty_pcie_build.py) admits
+only the measured donor and the reversible five-file decode policy delta.
+Run the host fixture and same-process transition before the model speed
+comparison. Keep the dual-image stock decode reference and the primary mode-16
+prefill fallback through this candidate's trial. Review all three generations
+at the first failed gate or trial closure before building the rank observer.
+Prose and agent-session validation remain open.
 
 The qualified 96K code caller ledger charges 0.205 s to 49,152
 copy-retirement calls across 198.961 s of decode. Removing the entire
