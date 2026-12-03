@@ -39,7 +39,7 @@ def baseline():
     native, identity = admission.native_build()
     short = basis.validation.committed(bank.RESULT, (admission.KEY,))
     engine = native['binaries']['strata']
-    binaries = (native['binaries'][admission.build.FIXTURE], engine, engine)
+    binaries = (native['binaries'][admission.build.QSA_FIXTURE], engine, engine)
     require(short == bank.previous.read(admission.ROOT / 'record.json') and retained.closed(short, 'closed')
             and short['native_source_commit'] == native['native_source_commit'] and short['build_sha256'] == identity
             and native['base_binary'] == reference['binary'] and native['base_build_sha256'] == reference['native_build_sha256']
@@ -103,7 +103,8 @@ def experiment():
 
     def environment(row, plan):
         env = original_environment(row, plan)
-        require(admission.FLAG not in env, 'unexpected inherited query packing setting')
+        require(admission.FLAG not in env and admission.build.TRIM_FLAG not in env,
+                'unexpected inherited query packing or drafter trimming setting')
         return dict(env, **{admission.FLAG: str(int(plan['arm'] == PACKED))})
 
     def current(row):

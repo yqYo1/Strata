@@ -8,7 +8,7 @@ import sys
 
 sys.dont_write_bytecode = True
 import dflash2_decode_qsa_grid_admission as suite
-import dflash2_decode_qsa_query_pack_build as build
+import dflash2_decode_query_drafter_build as build
 
 
 bank, basis, primary, require = suite.bank, suite.basis, suite.primary, suite.require
@@ -87,9 +87,10 @@ def inputs(revision):
     for index, arm in enumerate(ORDER):
         root = ROOT / arm
         component = arm == 'component'
-        binary = native['binaries'][build.FIXTURE if component else 'strata']
+        binary = native['binaries'][build.QSA_FIXTURE if component else 'strata']
         env = suite.native_environment(reference, primary.curve.environment(reference, dict(root=str(root), index=index)))
-        require(FLAG not in env and 'STRATA_TRACE' not in env, 'unexpected inherited query packing or tracing setting')
+        require(FLAG not in env and build.TRIM_FLAG not in env and 'STRATA_TRACE' not in env,
+                'unexpected inherited query packing, drafter trimming or tracing setting')
         env.update(LD_DEBUG='libs', UR_ENABLE_LAYERS='UR_LAYER_PARAMETER_VALIDATION',
                    UR_LOG_VALIDATION=f'level:warning;flush:warning;output:file,{root / "validation.log"}')
         env.pop('UR_LOG_TRACING', None)

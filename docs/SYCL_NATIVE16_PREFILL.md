@@ -16998,10 +16998,13 @@ The selector applies to unsplit four-token DFlash2 decode with 256-channel
 heads. The two settings request the same 1.125 MiB of query copies per
 eligible window. These are source-derived submission and byte counts.
 
-The [build controller](../bench/dflash2_decode_qsa_query_pack_build.py) applies
-the six-file query packing change to retained native revision `968e71988`.
-Reversing the patch restores all six inputs byte for byte. Build the retained
-targets and `sycl_attention_test` with the same compiler and dependency recipe.
+The [shared build controller](../bench/dflash2_decode_query_drafter_build.py)
+applies the six-file query packing change and the separate two-file drafter
+trim change to retained native revision `968e71988`. Both source projections
+reverse to their original input bytes. Build the retained targets and
+`sycl_attention_test` and `sycl_dflash2_ring_test` with the same compiler and
+dependency recipe. Both changes are off by default and the query packing
+controllers refuse an inherited drafter setting.
 The [short admission runner](../bench/dflash2_decode_qsa_query_pack_admission.py)
 checks the query payload and guards bitwise and rejects overlapping or
 out-of-bounds spans. It then runs two independent model processes with
@@ -17050,11 +17053,9 @@ normalization or quantization submissions use the corresponding prefix.
 This reduces arithmetic and intermediates within those kernels. The
 same weight matrices are still read and the kernel count is unchanged.
 
-Project the drafter and existing ring-fixture changes onto
-`968e71988`, where both inputs match their preimages, and build all
-targets of the retained recipe plus `sycl_dflash2_ring_test`.
-First compare separate same-build fixture processes at settings 0 and 1
-under the qualified Level Zero validation environment. Require identical
+Use the shared query/drafter build above. Keep QSA query packing off and
+compare separate same-build fixture processes at settings 0 and 1 under
+the qualified Level Zero validation environment. Require identical
 draft IDs and probability bits at every width 1–7, guard and final-slot
 checks, and the new row-count receipt under `STRATA_DF2_TIMING=1`.
 Use the fixture's deterministic nonzero Q8_0 head so candidate selection
@@ -17064,6 +17065,9 @@ before any adoption. Collect clean time with no tracing and charge the
 entire draft and target work. Keep stock CPU expert placement, the prefill
 path and draft confidence fixed. Separate a drafter gain from the larger
 verify cost and qualify full target context and RESTORE later.
+If both isolated speed comparisons pass, compare both selections enabled
+with each surviving single selection, at the same placement and inputs.
+Keep the independent outcomes and verify the executed routes in every arm.
 
 The [decode GDN fixture](../bench/sycl/gdn_columns.cpp) isolates a read-only
 width-four recurrence using the fork's own column schedule. The candidate

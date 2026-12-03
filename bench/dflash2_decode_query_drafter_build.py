@@ -1,4 +1,4 @@
-"""Build the query packing candidate on the verified DFlash2 source image."""
+"""Build independent query packing and drafter candidates on one DFlash2 image."""
 
 import fcntl
 from pathlib import Path
@@ -13,13 +13,13 @@ primary = retained.PRIMARY
 bank, builder, require = primary.bank, primary.builder, primary.require
 validation, source = bank.basis.validation, bank.stage.source
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_qsa_query_pack_native_v1'
+KEY = 'dflash2_decode_query_drafter_native_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 TREE = ROOT / 'source'
-BEFORE = 'b9f4680c9d05a8b7036554629e464df531c71a23'
-PATCH = '1328227650422b85ccc449319fabc80435069604'
 BASE = '968e71988953dca3d98037d3b3fec9f903bdfd6f'
-PROJECTED = {
+QSA_BEFORE = 'b9f4680c9d05a8b7036554629e464df531c71a23'
+QSA_PATCH = '1328227650422b85ccc449319fabc80435069604'
+QSA_PROJECTED = {
     'include/strata/core/verify.hpp': 'ee499a87fa9a7de9c73b56bc231553fad30c2fcab3ff73f68f4a8391933b03fa',
     'include/strata/core/verify_window_policy.hpp': 'a6728133334153640130e18d8704f16bd7cd83e55a5fecbd582cd054fb3fa993',
     'include/strata/kernels/native_qsa.hpp': '79f184806c19e2d2650189faf48f2c784e2ac0f1deeba4bd5481db464967c6fd',
@@ -27,8 +27,17 @@ PROJECTED = {
     'src/kernels/sycl/attention.cpp': '4ef51c240d44622123f3cac4179deeae27cdd5b24125d84cbeb48db969afc28e',
     'tests/sycl/attention.cpp': '15bc966f414a3e683d2934175d9c11ebcad5a052b55d2b7d43146d0c3630674b',
 }
-FIXTURE = 'sycl_attention_test'
-TARGETS = [*primary.TARGETS, FIXTURE]
+DRAFT_BEFORE = '19ec8bd3e570116f7205b3d468944b42399d7e9a'
+DRAFT_PATCH = '95fbb105ac53858b5ba35861e094ee670d53f444'
+DRAFT_PROJECTED = {
+    'src/core/dflash2.cpp': 'f1e4b958d05ec8748f4491674b7d3259c1e7015320e0197945407407d7c7be1e',
+    'tests/sycl/dflash2_ring.cpp': '32a45211780a0e0678360a24ff3e997a062ae945cc53f7eb2cf4e07c354b940e',
+}
+PROJECTED = QSA_PROJECTED | DRAFT_PROJECTED
+TRIM_FLAG = 'STRATA_SYCL_DFLASH2_TRIM_FINAL_BLOCK'
+QSA_FIXTURE = 'sycl_attention_test'
+DRAFT_FIXTURE = 'sycl_dflash2_ring_test'
+TARGETS = list(dict.fromkeys([*primary.TARGETS, QSA_FIXTURE, DRAFT_FIXTURE]))
 CONTROLLERS = (THIS, retained.THIS, primary.THIS, 'bench/sycl', 'tools/sycl', *bank.basis.POLICIES)
 
 
@@ -61,12 +70,14 @@ def inputs(revision, *, historical=False):
     payload = dict(source.blobs(bank.P, BASE, base['source_files']))
     require(bank.stage.hashed(payload) == base['source_files'], 'cannot recover the verified DFlash2 source image')
     changed = {}
-    for name in PROJECTED:
-        old = payload[name]
-        new = merge_delta(old, name, BEFORE, PATCH)
-        require(new != old and merge_delta(new, name, PATCH, BEFORE) == old,
-                'query packing changes unrelated source: ' + name)
-        changed[name] = new
+    for before, patch, files in ((QSA_BEFORE, QSA_PATCH, QSA_PROJECTED),
+                                (DRAFT_BEFORE, DRAFT_PATCH, DRAFT_PROJECTED)):
+        for name in files:
+            old = payload[name]
+            new = merge_delta(old, name, before, patch)
+            require(name not in changed and new != old and merge_delta(new, name, patch, before) == old,
+                    'cannot isolate the decode source change: ' + name)
+            changed[name] = new
     require(bank.stage.hashed(changed) == PROJECTED, 'the committed projection changed')
     payload.update(changed)
 
@@ -77,8 +88,9 @@ def inputs(revision, *, historical=False):
             and base_recipe['targets'] == primary.TARGETS, 'the retained configure recipe changed')
     recipe = dict(configure=configure, targets=TARGETS,
                   environment={key: value.replace(old, new) for key, value in base_recipe['environment'].items()})
-    fields = dict(source_commit=revision, native_source_commit=PATCH, native_base_commit=BASE,
-                  candidate_before_commit=BEFORE, overlays=PROJECTED, source_files=bank.stage.hashed(payload),
+    fields = dict(source_commit=revision, native_source_commit=DRAFT_PATCH, native_base_commit=BASE,
+                  candidate_origins=dict(query_pack=[QSA_BEFORE, QSA_PATCH], drafter_trim=[DRAFT_BEFORE, DRAFT_PATCH]),
+                  overlays=PROJECTED, source_files=bank.stage.hashed(payload),
                   controller_sources=controls, recipe=recipe, foundation=foundation,
                   external_inputs=base['external_inputs'], build_tools=base['build_tools'],
                   driver=reference['driver'], base_binary=reference['binary'],
@@ -96,7 +108,7 @@ def check(row, committed=True, *, historical=False):
             and {p.relative_to(TREE).as_posix() for p in TREE.rglob('*') if p.is_file()} == row['source_files'].keys()
             and all(bank.sha(TREE / name) == digest for name, digest in row['source_files'].items())
             and all(bank.sha(path) == digest for path, digest in row.get('configured_files', {}).items()),
-            'the materialized query packing build or recipe changed')
+            'the materialized decode candidate build or recipe changed')
     if row['stage'] == 'built':
         actual = row['actual_inputs']
         require(not actual['partial_archive_reuse'] and actual['uncovered'] == 0
@@ -120,7 +132,7 @@ def save(row):
 
 
 def prepare():
-    require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'one fresh query packing build')
+    require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'one fresh decode candidate build')
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
     fields, payload, _ = inputs(revision)
     ROOT.mkdir(mode=0o700)
@@ -131,8 +143,8 @@ def prepare():
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(raw)
     row = dict(fields, stage='prepared', commands=[], active=False, passed=False, complete=False,
-               ownership_closed=True, scope='Exact retained engine with only the query packing and attention test changes.',
-               retention='Keep the validated primary image and this coherent candidate through the same-binary screen.')
+               ownership_closed=True, scope='Exact retained engine with default-off query packing and drafter row trimming.',
+               retention='Keep the validated primary image and this coherent candidate through the independent screens.')
     check(row, committed=False)
     save(row)
 
@@ -140,7 +152,7 @@ def prepare():
 if __name__ == '__main__':
     action, = sys.argv[1:]
     require(sys.executable == bank.basis.reference.model.PYTHON and action in ('prepare', 'configure', 'compile'),
-            'use the pinned Python and one query packing build stage')
+            'use the pinned Python and one decode candidate build stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         builder.guards.no_model_owners([])
