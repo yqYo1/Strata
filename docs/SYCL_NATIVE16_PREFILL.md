@@ -14978,6 +14978,16 @@ The slowest serial model reading takes 41.872 s. These results establish
 the measured startup interval and first-use speed, with no claim about
 storage throughput or the cause of all startup variation.
 
+At 126,977 tokens, subtract each process's subsequent prompt time from
+its first. The median excess is 10.219 s without preparation and 5.558 s
+with overlap. The three paired reductions are 4.802, 4.916 and 0.737 s.
+The last pair overlaps 4.798 s of preparation and still needs 2.272 s
+less first-prefill time to reach 1,000 tok/s. The earlier same-route
+length fit predicts 133.523 s first and 120.304 s subsequently at this
+length. These observations locate the remaining first-use spread at a
+fixed length. Repeat the curve after startup qualification before
+assigning a new intercept or changing the length threshold.
+
 The [physical-context controller](../bench/dflash2_prefill_jit_startup_context.py)
 closes all four cases at `5074668f9` on the exact timed engine and its
 same-build full-context diagnostic. The buffered startup overlaps JIT in
@@ -15001,15 +15011,63 @@ thinking enabled. Confirm weak draft agreement from actual counters.
 The agent campaign keeps live prefix reuse and compares three independent
 process pairs with explicit `none` and `overlap` startup settings.
 Retain DFlash2's existing decode layout while validating both campaigns.
+All three pairs in `dflash2_prefill_jit_startup_agent_v1` close normally
+with matching follow-up routes and work and no fresh Xe faults. At 16,098
+fresh tokens, overlap raises median prefill from 529.2 to 610.2 tok/s and
+reduces median client TTFT from 30.582 to 26.536 s. The paired TTFT savings
+are 4.055, 3.930 and 4.010 s. Follow-up TTFT has a paired geometric time
+ratio of 0.998070. Follow-up decode throughput has a paired geometric
+ratio of 0.997656, below the frozen preservation floor of 1.0. The nominal
+32K prompt reads 32,089 fresh tokens in each process, below the 32,768-token
+floor. The startup option remains opt-in.
+
+Retire the closed `dflash2-prefill-jit-startup-agent-v1` capture. Its six
+case directories and host checks contain 845 entries and 90,823,468
+regular bytes. The sorted path, type, length and file digest or symlink
+target inventory has SHA-256
+`be0697f444465bb882788e22d7428b0c73dba8e17a0c0d4161e17df806c2cb35`.
+The sealed `record.json` has SHA-256
+`b9f4551dc5c5aa4e3bab865baca6dda66e42b800f942db1c8ffe96433c112b8b`.
+All process owners are closed, and the next weak-agreement screen uses
+the separate retained primary image. The matched samples and decision
+remain in Git at `74652d983`.
+
 The seed-1 prose process closes on the timed image with 96,274 fresh input
 tokens, 982.6 prefill tok/s and 98.182 s client TTFT. It generates 9,648
 tokens with thinking and a visible answer at 10.208 tok/s, accepts 3,115
 of 5,036 drafts (61.85%), and finishes normally with quiet validation,
 unchanged model hashes and no fresh Xe fault. The 4.661 s JIT preparation
 fits within the model read. This one sustained sample misses the 40%
-weak-agreement screen. Keep the agent, other sustained workloads and
-default-selection decisions open. Keep the ordinary fallback and dual-image
-reference for their existing consumers while the overlapped image advances.
+weak-agreement screen. The agent result above closes the measured comparison.
+Broader sustained generation and default selection remain open. Keep the
+ordinary fallback and dual-image reference for their existing consumers.
+
+Allowing up to three unreported final positions gives 6,533–6,536 verifier
+windows, 1.476–1.477 outputs per window and 144.60–144.67 ms per window.
+The separate greedy prose cohort at `9261c4b44` gives 1.664–1.665 outputs
+and 143.51–144.94 ms per window. Keep these observations scoped to their
+own sampling and request order. At the sampled yield, 70 tok/s allows
+21.09–21.10 ms per window. Even accepting every existing offer at the
+observed cost gives at most 12.244 tok/s. The sampled request has 424.03
+CPU expert misses per output and zero requested expert H2D copies during
+decode. Prioritize reductions in CPU expert work and GPU verifier time.
+
+The [weak-workload screen](../bench/dflash2_weak_benchmark.py) selects two
+deterministic tasks on the retained primary image. The contradiction audit
+requires the controlling records and inspection evidence. The revision
+review checks withdrawal and half-open interval behavior. Freeze the
+seed-1 order and the count-checked bodies before launching. Keep spec4,
+confidence 0.6, Qwen thinking sampling and answer room. Require an oracle
+pass with a visible answer, normal stop, at least 1,024 native outputs
+and at least 256 offers. Only an eligible screen at or below 40% advances
+to seeds 2 and 3. Each repeat must also qualify to confirm the weak case.
+At `b474ae752`, all 13 host checks pass. The retained tokenizer and chat
+template count 45,755 fresh tokens for the contradiction audit and 53,789
+for the revision review. Seed-1 wire digests are
+`ac27e058f6a708d97ab6b1b7b722dd4f9fed021c6f0eebf63a69845a6f6ffcf0`
+and `da2a1e1105ccaa493c39fb38e50bbd95dd1d59be55bf3192ed979e2e29efc3a4`.
+The model screens still need matching live count-only and native receipts.
+
 The [original sampled result](https://github.com/yqYo1/Strata/commit/95780f6d59f7f4e17196dd1531e920250abe23b8)
 records the four warmups, completed request and route. Retire the closed
 `dflash2-prefill-jit-startup-sampled-continuation-v1` capture after checking
