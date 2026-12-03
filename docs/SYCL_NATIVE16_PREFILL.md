@@ -17501,7 +17501,32 @@ inventory SHA-256 is
 The [short admission runner](../bench/dflash2_decode_qsa_query_pack_admission.py)
 checks the query payload and guards bitwise and rejects overlapping or
 out-of-bounds spans. A separate traced smoke poisons and checks the
-destination of each pitched and packed graph. The clean processes then
+destination of each pitched and packed graph. In the first admission cohort,
+the ordinary device fixture passed. The traced graph smoke exited with code 1
+before the first capture, with no fresh Xe fault and no surviving owner. The
+fixture passed the runtime's borrowed compute queue to the compatibility
+capture API, which requires a stream registered by `cudaStreamCreate`.
+Preserve the failed smoke. Use a fixture-owned stream in the same runtime
+context for both arms and retire it after the graphs and completion event.
+V3 changes only the attention fixture's queue ownership. Rebuild the same
+13 targets from the pinned source and recipe. Retire the superseded V2
+build before preparing V3. Its underlying source recipe at `a01ed3c64`
+recovers 1,327 source inputs and 536 controller inputs, matching the actual
+compiler and linker inputs and all 13 final binaries. Both phase reference
+images remain available. In the external `dflash2-decode-query-drafter-native-v2`
+root, retire `build`, `source`, `owned`, `tmp`, `cache` and `ownership.json`
+as one inventory. The 2,097 entries contain 240,524,315 regular bytes, with
+inventory SHA-256 `f360d2d5e737b86fab9f06ec7c141009dee6f001cc11a0d4fafc6044cc5d531a`.
+Keep `record.json` as the exact historical build receipt. The failed
+admission result at `f1975a0d5` stays distinct. The rebuilt graph fixture
+exited normally and reported bitwise payload and guard parity with zero
+validation warnings and no fresh Xe fault. The V2 admission at `e270356ac`
+failed its trace assertion because UR emitted
+`urCommandBufferAppendKernelLaunchWithArgsExp`. The trace contains 1,152
+successful pitched-copy appends, 12 successful packed-kernel appends and
+24 successful command-buffer enqueues. Keep the V2 admission failed. V3
+admission reuses the exact built executable and requires those successful
+counts and payload/guard parity in its own fresh traced smoke. The clean processes
 measure 12 separate graphs with the same query
 scratch and the compatibility pitched-copy or packed-kernel entry.
 Record the initial capture and first replay separately from five warmed
@@ -17522,6 +17547,26 @@ clean pairs improve decode with matched work, unchanged reasoning and answer
 hashes, and median prompt and TTFT preserved. This comparison switches a
 bitwise copy on the same executable. Absolute scope and the 70 tok/s budget
 remain separate.
+
+V3 closes at `2cc88dfd7`. The successful trace repeats all three expected
+call counts. The three pitched/packed replay medians per 12-graph window
+are 1.665/1.065, 1.668/1.077 and 1.674/1.060 ms. The paired geometric mean
+replay ratio is 0.640. Capture plus first replay takes 41.607/49.644,
+41.247/50.099 and 40.214/53.133 ms. The new route passes the replay gate.
+Both short target processes generate the same 32 token IDs from 82 input
+tokens and accept all 23 offered drafts. Their 49-segment width-four decode
+capture records zero and twelve packed calls, respectively. All owners
+close normally without a new Xe fault. Proceed to the 96K code comparison.
+The component replay times do not measure inference throughput or device
+bandwidth. The fixture's shared scratch limits its model applicability.
+
+The old `dflash2-decode-qsa-query-pack-admission-v1` and `-v2` roots have
+no remaining raw consumer. Their terminal records match `f1975a0d5` and
+`e270356ac`; use those revisions to recover the original outcomes. V1
+contains 53 entries and 593,648 regular bytes with SHA-256 inventory
+`c5b6835e52e499223249f8a05ef0327319e89e6a410403e8a936a0e3b64db06a`.
+V2 contains 57 entries and 1,429,588 regular bytes with SHA-256 inventory
+`067b5d4e45de8876adc87a9040359b0de03d008baf4be2183aef6305af36b7ad`.
 
 The first consumer of the packed query is weighted RMS normalization. It
 can read every other 256-float row of the joint projection and write a

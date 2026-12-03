@@ -16,7 +16,7 @@ import dflash2_decode_query_drafter_build as build
 bank, basis, primary, require = suite.bank, suite.basis, suite.primary, suite.require
 validation = basis.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_qsa_query_pack_admission_v1'
+KEY = 'dflash2_decode_qsa_query_pack_admission_v3'
 ROOT = bank.B / KEY.replace('_', '-')
 FLAG = 'STRATA_SYCL_DECODE_QSA_PACK_QUERIES'
 REFERENCE, PACKED = 'reference', 'packed'
@@ -25,6 +25,11 @@ GRAPH_ORDER = tuple(f'graph-{arm}-{index}' for index, arm in enumerate(GRAPH_ARM
 ORDER = ('component', 'graph-smoke', *GRAPH_ORDER, REFERENCE, PACKED)
 LAYERS, INPUT, OUTPUT = 12, 82, 32
 GRAPH_BATCHES, GRAPH_WINDOWS, GRAPH_MIN_MS = 5, 512, 10.0
+GRAPH_SMOKE_CALLS = {
+    'urCommandBufferAppendUSMMemcpyExp': 96 * LAYERS,
+    'urCommandBufferAppendKernelLaunchWithArgsExp': LAYERS,
+    'urEnqueueCommandBufferExp': 2 * LAYERS,
+}
 CAPTURE = re.compile(r'^strata verify: captured the (\d+)-token window in (\d+) event-completed segments$', re.M)
 PHASE = re.compile(r'^strata verify: phase=(prompt|decode) tokens=(\d+) q6_reference_calls=\d+ q6_columns_calls=\d+$', re.M)
 PACK = re.compile(r'^strata verify QSA_QUERY_PACK: phase=decode tokens=4 calls=(\d+)$', re.M)
@@ -38,7 +43,8 @@ PLAN = dict(order=list(ORDER), input=INPUT, output=OUTPUT,
                        'at least 10 ms and timer overhead at most 1% of each clock. Advance if startup or replay is '
                        'faster in all three pairs. Disable persistent SYCL and NEO caches in each clean process. '
                        'Shared scratch makes this a component result.',
-            checks='Require exact fixture exit, checked runtime and owners, unchanged boot and driver, '
+            checks='Require exact fixture exit, successful pinned UR command-buffer call counts, '
+                   'checked runtime and owners, unchanged boot and driver, '
                    'real width-four decode captures with zero or twelve packed calls, and short output-ID '
                    'and draft-count parity. Capture times here are diagnostic.',
             stop='Stop at any input, output, route, provider, ownership or new Xe fault mismatch.')
@@ -101,6 +107,17 @@ def graph_decision(outcomes):
         pairs.append(dict(startup=(b['capture_ms'] + b['first_replay_ms']) / (a['capture_ms'] + a['first_replay_ms']),
                           replay=statistics.median(b['replay_ms']) / statistics.median(a['replay_ms'])))
     return dict(pairs=pairs, eligible=any(all(pair[clock] < 1 for pair in pairs) for clock in ('startup', 'replay')))
+
+
+def graph_smoke(stdout, trace):
+    require(stdout.strip() == 'query_copy_parity=passed', 'the graph payload or guard differs')
+    calls = {}
+    for name, expected in GRAPH_SMOKE_CALLS.items():
+        started = len(re.findall(rf'^[ \t]*---> {name}$', trace, re.M))
+        succeeded = len(re.findall(rf'^[ \t]*<--- {name}\([^\n]* -> UR_RESULT_SUCCESS;[ \t]*$', trace, re.M))
+        require(started == succeeded == expected, 'wrong completed command-buffer count for ' + name)
+        calls[name] = succeeded
+    return calls
 
 
 def native_build():
@@ -187,10 +204,7 @@ def run(row, environments, request, reference, arm):
             outcome['copy_graph_cost'] = graph_cost(stdout, GRAPH_ARMS[GRAPH_ORDER.index(arm)])
             return
         if arm == 'graph-smoke':
-            require(stdout.strip() == 'query_copy_parity=passed'
-                    and all(marker in text for marker in
-                            ('urCommandBufferAppendKernelLaunchExp', 'urEnqueueCommandBufferExp')),
-                    'the traced graph payload and guard check failed')
+            outcome['graph_calls'] = graph_smoke(stdout, text)
             return
         if arm == 'component':
             require('attention heads=' in stdout and 'urEnqueueKernelLaunch' in text,
