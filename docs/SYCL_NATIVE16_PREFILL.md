@@ -17526,7 +17526,7 @@ failed its trace assertion because UR emitted
 successful pitched-copy appends, 12 successful packed-kernel appends and
 24 successful command-buffer enqueues. Keep the V2 admission failed. V3
 admission reuses the exact built executable and requires those successful
-counts and payload/guard parity in its own fresh traced smoke. The clean processes then
+counts and payload/guard parity in its own fresh traced smoke. The clean processes
 measure 12 separate graphs with the same query
 scratch and the compatibility pitched-copy or packed-kernel entry.
 Record the initial capture and first replay separately from five warmed
@@ -17547,6 +17547,26 @@ clean pairs improve decode with matched work, unchanged reasoning and answer
 hashes, and median prompt and TTFT preserved. This comparison switches a
 bitwise copy on the same executable. Absolute scope and the 70 tok/s budget
 remain separate.
+
+V3 closes at `2cc88dfd7`. The successful trace repeats all three expected
+call counts. The three pitched/packed replay medians per 12-graph window
+are 1.665/1.065, 1.668/1.077 and 1.674/1.060 ms. The paired geometric mean
+replay ratio is 0.640. Capture plus first replay takes 41.607/49.644,
+41.247/50.099 and 40.214/53.133 ms. The new route passes the replay gate.
+Both short target processes generate the same 32 token IDs from 82 input
+tokens and accept all 23 offered drafts. Their 49-segment width-four decode
+capture records zero and twelve packed calls, respectively. All owners
+close normally without a new Xe fault. Proceed to the 96K code comparison.
+The component replay times do not measure inference throughput or device
+bandwidth. The fixture's shared scratch limits its model applicability.
+
+The old `dflash2-decode-qsa-query-pack-admission-v1` and `-v2` roots have
+no remaining raw consumer. Their terminal records match `f1975a0d5` and
+`e270356ac`; use those revisions to recover the original outcomes. V1
+contains 53 entries and 593,648 regular bytes with SHA-256 inventory
+`c5b6835e52e499223249f8a05ef0327319e89e6a410403e8a936a0e3b64db06a`.
+V2 contains 57 entries and 1,429,588 regular bytes with SHA-256 inventory
+`067b5d4e45de8876adc87a9040359b0de03d008baf4be2183aef6305af36b7ad`.
 
 The first consumer of the packed query is weighted RMS normalization. It
 can read every other 256-float row of the joint projection and write a
