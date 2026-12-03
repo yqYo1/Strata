@@ -32,7 +32,10 @@ def key(name, seed):
 
 def workload(name, seed):
     # Recover the template and vocabulary from the tested primary image's record.
-    selected = bank.previous.historic(retained.TIMING, model.primary.speed.KEY)
+    speed = model.primary.speed
+    selected = bank.previous.read(speed.ROOT / 'record.json')
+    require(basis.compact(selected) == bank.previous.historic(retained.TIMING, speed.KEY),
+            'the retained model assets do not match the committed timing receipt')
     tokenizer = Path(selected['configuration']['tokenizer'])
     paths = {entry: tokenizer / entry for entry in TOKENIZER_FILES}
     assets = selected['model_assets']
