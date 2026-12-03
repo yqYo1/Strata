@@ -943662,13 +943662,19 @@
         "STRATA_ARENA_LOCK": "0"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Compare no preparation, serial preparation and buffered-GGUF overlap with the same JIT kernels.",
     "retention": "Keep this third generation while qualifying and comparing startup overlap. Retire it at the first terminal rejection or after selecting a qualified reference.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/build/CMakeCache.txt": "e0010b53f1961c04c69a7f7b2ee6519338fb3c85c9fcc48231b346aa1e97d9e5",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/build/build.ninja": "6584cf0395e0eb80519b3dcadd102399ca4aff179bbd782baf4260f7280ec360",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/build/compile_commands.json": "d2b1da5ef849a19a8bb77f00f3f3067e4d3c4b2e3fbfc97693688b9612445ec5",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/build/CMakeFiles/rules.ninja": "014ffb8e139164c572bdeb0e5bc45e14d6bbad02b4faa3d45bc175295d7b2e9c"
+    },
     "controller_sources": {
       "files": 401,
       "sha256": "f97df177309e33711b52cb79a06cf071a8b0e3b3d8eb89c7baed8281d3149a21"
