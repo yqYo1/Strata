@@ -2979,6 +2979,14 @@ CPU time within each region and use the observed output yield to calculate
 the time budget at 70 tok/s. Physical memory traffic and GPU saturation
 remain separate questions.
 
+The [CPU top-five context check](../bench/dflash2_decode_cpu_top5_context.py)
+uses the candidate's paired diagnostic and serving executables after speed
+qualification. Reuse the checked JIT full-slot, parked-image and STOP inputs.
+The parked case requests up to 16 outputs after restoring the checkpoint so
+the candidate's CPU cutoff executes after the anchor. Check active-state and
+short-retry parity within the candidate. The full-slot anchor must consume
+token 262,144, emit zero tokens and record zero omitted entries.
+
 Use a fixed rank cutoff as the control for any adaptive follow-up. Match
 actual grouped CPU work and charge the selection overhead. The current
 route traces contain expert IDs. The verifier already publishes router
