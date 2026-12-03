@@ -948318,9 +948318,9 @@
     },
     "startup_speed_sha256": "3028fe69bb65977e031b2603e5ef711d8189702c6e7e2c29a1b5b03296af5079",
     "startup_context_sha256": "248cc2eec429cf18df8ad21e92a1437d6b400b8d20c4ddcaf7539615388fc7ad",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "4e67b7ab546f9cdbab229dea75ebfd758b416848",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -948408,6 +948408,16 @@
       },
       "admission": "Require the exact timed engine and closed physical fill, STOP and parked RESTORE. Keep the measured ordered-exp, expert placement and DFlash2 settings."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 845,
       "sha256": "0d9024652a917994c6da0e616c8185d0b9de89883f4337c5e608e8627e97e5e7"
