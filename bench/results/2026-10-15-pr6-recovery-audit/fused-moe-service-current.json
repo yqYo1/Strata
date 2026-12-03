@@ -937186,9 +937186,9 @@
     "expert_ranking": "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "confidence_screen_sha256": "863c862bba36059df2a2053835d3e76b1e20a4799e2e32d109417c104975f00f",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "765aad7b4d34f3a128e6203e876cbe5c374b7cac",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -937385,6 +937385,16 @@
       "decision": "Advance a workload for quality and broader checks when both pairs improve decode rate and client completion time. Report the matched prompt and TTFT ratios. This stage does not adopt a threshold.",
       "evidence": "Carry draft acceptance, offered share of the width-four budget, output per verifier window, native decode rate, TTFT, prompt time and complete client latency separately."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 850,
       "sha256": "1bf6c36cfd966c0bcc11772395efec759f41f98d58edfa16ab25edc75c9fa5fa"
