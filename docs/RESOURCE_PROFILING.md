@@ -3673,6 +3673,22 @@ by 1,661,075,456 bytes, with both fault counts unchanged and `VmSwap` zero.
 That interval accounts for 649 additional output tokens. The samples cover
 different response segments and establish process-accounted reads in both arms.
 
+The reverse-order `0.35` process holds the 28,800,138,432-byte PLE shard open
+with `O_DIRECT` on the home ZFS dataset. Its configured recordsize is 128 KiB,
+with compression off and `primarycache=metadata`. The forward-pair draft and
+output counters bound the verified rows. Charging 8 KiB for each of the 16
+PLE heads per row allows about 1.29 GB of logical PLE data reads across each
+*entire* prose decode, before cache hits and excluding the 4 KiB keep-alives.
+Each observed partial process-counter delta is larger than that logical bound.
+An uncached direct read can issue a full ZFS record for a smaller slice, so
+the two counters do not establish the same volume. At the live sample,
+25.49 GiB was available and the locked-memory limit was 15.71 GiB. Reuse the
+existing bounded PLE residence evidence for candidate sizing. Compare returned
+read bytes and exposed wait first, then isolate storage amplification or a
+bounded RAM policy if those clocks justify the work.
+[OpenZFS 2.4 direct I/O properties](https://openzfs.github.io/openzfs-docs/man/v2.4/7/zfsprops.7.html) ·
+[OpenZFS 2.4.1 direct-read implementation](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/dmu_direct.c#L273-L318).
+
 The measured launch holds expert weights in its anonymous RAM arena and
 uses direct I/O for PLE. `Verifier::run` prepares the n-gram rows and calls
 `PleTable::gather_batch` before the first layer is submitted. The direct
@@ -3685,16 +3701,19 @@ two committed predecessors are available before DFlash2 drafts the remaining
 rows. An early anchor ticket can overlap that part of drafting. Compare the
 extra I/O from splitting the original combined ticket as part of the change.
 
-Local source `0d80c1340` adds that observer to the existing caller-clock
+Local controller commit `158265aaf` pins the projection of the `94e75098b`
+source onto the measured build. The seven projected files reverse to their
+original source hashes. The overlay adds the observer to the existing caller-clock
 mode for DFlash2 with a direct PLE reader. It reports one record per request.
 PLE gather time is contained in verifier staging. The reader's collect time
 is contained in the gather, with request rows, cache hits, shared pages,
 completed read bytes and keep-alive reads kept separately. The reader checks
 request IDs, staging containment and verifier row conservation. Build the
-isolated diagnostic after the confidence series. Run clean, observed, clean
-on the same executable with matched output and routing work. Require complete
-PLE records and the existing 1.10 observer limit before using the PLE share
-to size an early-anchor comparison.
+isolated diagnostic after the confidence series and run the same-build host
+fixture. Run clean, observed, clean at `0.6` with matched output and routing
+work. Require complete PLE records and the existing 1.10 observer limit before
+using the PLE share to size an early-anchor comparison. The controllers have
+source checks only so far.
 
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
