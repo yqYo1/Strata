@@ -943798,5 +943798,50 @@
       "partial_archive_reuse": false,
       "uncovered": 0
     }
+  },
+  "dflash2_prefill_jit_startup_host_v2": {
+    "source_commit": "e6d4a12e2c8879bc57f3fb50031e38c004d0cfe9",
+    "controllers": {
+      "bench/dflash2_prefill_jit_startup_host.py": "2f6ddcf6df3d74526d4805c8f86993eab55edd6de03ec7d921a13def4fba6bec",
+      "bench/dflash2_prefill_jit_startup_build.py": "6e6f776bf727f661cd792cbe610c7cff14fdd62d9fb2cadf4414a3421f417726"
+    },
+    "build_sha256": "38431ec0503987d28f1f797efcd28798052d7057f8dcd1dc6351accfe86b070f",
+    "binaries": {
+      "expert_layout_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/build/expert_layout_test",
+        "sha256": "e5ed62f47e7c8ea9e55971e33f3a2eb0d78bbd3d336120dc93e116984206f058",
+        "bytes": 15878520
+      },
+      "file_expert_source_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/build/file_expert_source_test",
+        "sha256": "b1ebf5545d2b3d553a028de96715b9d4fb335cba591f8ea497a01fca99b3e730",
+        "bytes": 15844064
+      }
+    },
+    "environment_sha256": "39e24fee7f1aa05a0cb1aa8320bb8163095fee5792ef4f373cd7b37c16c01b70",
+    "commands": {
+      "expert_layout_test": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/build/expert_layout_test",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/source/tests/data/native_experts"
+      ],
+      "file_expert_source_test": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-jit-startup-native-v1/build/file_expert_source_test"
+      ]
+    },
+    "budgets": {
+      "wall": 60,
+      "cpu": 60,
+      "rss_cap": 1073741824,
+      "text_cap": 262144,
+      "file_cap": 16777216,
+      "total_cap": 67108864
+    },
+    "stopped": "27aafb6125ce8f5a5a2f8321a105a20ea8d0873c",
+    "stage": "prepared",
+    "active": false,
+    "complete": false,
+    "passed": false,
+    "ownership_closed": true,
+    "outcomes": {}
   }
 }
