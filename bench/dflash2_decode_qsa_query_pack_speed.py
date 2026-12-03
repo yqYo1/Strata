@@ -69,17 +69,21 @@ def routes(text, samples, arm):
     return dict(checked, captures=admission.capture_routes(text, arm))
 
 
-def decision(processes):
-    require(tuple(p['arm'] for p in processes) == ORDER
-            and len({(p['native_identity']['pid'], p['native_identity']['start_ticks']) for p in processes}) == len(ORDER)
+def counterbalanced_pairs(processes, order):
+    require(len(order) == 4 and tuple(p['arm'] for p in processes) == order
+            and len({(p['native_identity']['pid'], p['native_identity']['start_ticks']) for p in processes}) == len(order)
             and all(p['passed'] and p['complete'] and p['ownership_closed'] and p['native_exit_code'] == 0
                     and not p['fresh_faults'] for p in processes), 'require the four independent model processes')
+    return ((processes[0], processes[1]), (processes[3], processes[2]))
+
+
+def compare_workload(process_pairs, workload):
     pairs = []
-    for reference, packed in ((processes[0], processes[1]), (processes[3], processes[2])):
-        old, new = (p['evidence']['samples'] for p in (reference, packed))
+    for reference, candidate in process_pairs:
+        old, new = (p['evidence']['samples'] for p in (reference, candidate))
         matched = all(all(x[key] == y[key] for key in WORK) for x, y in zip(old, new, strict=True))
-        a, b = (p['routes'][WORKLOAD] for p in (reference, packed))
-        x, y = (next(s for s in samples if s.get('workload') == WORKLOAD) for samples in (old, new))
+        a, b = (p['routes'][workload] for p in (reference, candidate))
+        x, y = (next(s for s in samples if s.get('workload') == workload) for samples in (old, new))
         pairs.append(dict(matched_work=matched and a['expert_work'] == b['expert_work'],
                           matched_prefill=all(a[key] == b[key] for key in PREFILL_WORK),
                           same_output=all(x[key] == y[key] for key in ('output_sha256', 'reasoning_sha256')),
@@ -91,6 +95,10 @@ def decision(processes):
     return dict(pairs=pairs, repeated_decode_gain=repeated_gain, prefill_and_ttft_preserved=prefill_kept,
                 outputs_preserved=outputs_kept,
                 eligible_for_qualification=repeated_gain and prefill_kept and outputs_kept, adopted=False)
+
+
+def decision(processes):
+    return compare_workload(counterbalanced_pairs(processes, ORDER), WORKLOAD)
 
 
 def experiment():

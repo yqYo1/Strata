@@ -17066,11 +17066,15 @@ Then compare the 82-input, 32-output request with the actual target head.
 Require the same token IDs and draft counts and a first completed draft
 reporting eight or four final rows for the corresponding selection.
 The engine emits this receipt only for an explicit selector and after
-the first draft for each owner completes and validates. Use a 96K code/prose
-matched comparison before adoption. Collect clean time with no tracing and charge the
-entire draft and target work. Keep stock CPU expert placement, the prefill
-path and draft confidence fixed. Separate a drafter gain from the larger
-verify cost and qualify full target context and RESTORE later.
+the first draft for each owner completes and validates. The
+[long-input comparison](../bench/dflash2_decode_drafter_trim_speed.py)
+uses two opposite-order pairs on the existing 96K code and prose inputs.
+It binds that receipt to each timed request and verifies the stock QSA
+copy route. Require matched model work, output and reasoning hashes,
+two decode wins per workload and median prefill and TTFT preservation.
+Collect clean time with no tracing and charge the entire draft and target
+work. Keep stock CPU expert placement, the prefill path and draft confidence
+fixed. Qualify full target context and RESTORE separately.
 If both isolated speed comparisons pass, compare both selections enabled
 with each surviving single selection, at the same placement and inputs.
 Keep the independent outcomes and verify the executed routes in every arm.
