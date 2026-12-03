@@ -21,7 +21,9 @@ retained, primary = screen.retained, screen.primary
 footer = primary.footer
 device = primary.speed.generation.model
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_empty_pcie_transition_v1'
+PREVIOUS_KEY = 'dflash2_decode_empty_pcie_transition_v1'
+PREVIOUS = '283a782e98cd245da290f5ef5b5bf6fa4526293f'
+KEY = 'dflash2_decode_empty_pcie_transition_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 HOST_KEY = 'dflash2_decode_empty_pcie_host_v2'
 HOST_ROOT = bank.B / HOST_KEY.replace('_', '-')
@@ -38,7 +40,7 @@ LIMITS = dict(wall=700, cpu=1800, rss_cap=104 << 30, text_cap=12 << 20,
               file_cap=24 << 20, total_cap=48 << 20)
 OMISSION = re.compile(r'^strata serve: SYCL_DECODE_EMPTY_PCIE share=(\d+) windows=(\d+) omitted=(\d+)$', re.M)
 CAPTURE = re.compile(r'^strata verify KV_PLAN: phase=(prompt|decode) tokens=(\d+) .*$', re.M)
-PLAN = dict(shares=list(CASES), output_cap=OUTPUT, thinking=True, limits=LIMITS,
+PLAN = dict(shares=list(CASES), output_cap=OUTPUT, thinking=True, limits=LIMITS, native_trace=True,
             status='Bounded serving correctness check in one native process, including the positive copy path.',
             gates='Require fresh input for each request, one set of prompt captures, and new decode captures '
                   'at both changes. Check completed ordinary Arena copies and decode omission by request. '
@@ -128,7 +130,7 @@ def inputs(revision):
     env = control.environment(original, prior)
     require(prior['arm'] == 'inline' and bank.signature(env) == prior['environment_sha256']
             and env['STRATA_SYCL_VERIFY_ARENA_COPY'] == '1' and env[screen.SELECTOR] == '0'
-            and env.get('STRATA_SYCL_VERIFY_OVERLAP', '1') == '1' and FLAG not in env,
+            and env.get('STRATA_SYCL_VERIFY_OVERLAP', '1') == '1' and FLAG not in env and 'STRATA_TRACE' not in env,
             'unexpected inherited verifier policy')
     env = native_environment(base, {k: v.replace(prior['root'], str(ROOT)) for k, v in env.items()})
     env.update({FLAG: '1', 'LD_DEBUG': 'libs', 'UR_ENABLE_LAYERS': 'UR_LAYER_PARAMETER_VALIDATION',
@@ -154,14 +156,28 @@ def inputs(revision):
         pins[name] = sha256(current).hexdigest()
     require(all(pins[k] == v for k, v in native['controller_sources'].items()), 'a build controller changed')
     binary = native['binaries']['strata']
+    command = [binary['path'], '--serve', *args]
+    requests = [sha256(data).hexdigest() for data in commands]
+    previous = validation.committed(bank.RESULT, (PREVIOUS_KEY,))
+    failure = previous['outcome']
+    original_root = str(bank.B / PREVIOUS_KEY.replace('_', '-'))
+    require(previous == bank.previous.historic(PREVIOUS, PREVIOUS_KEY) and previous['stage'] == 'failed'
+            and previous['ownership_closed'] and not previous['active'] and not failure['fresh_faults']
+            and failure['native_exit_code'] == 0 and failure['error'] == "RuntimeError('wrong request extent, draft or short route')"
+            and previous['binary'] == binary and previous['native_build_sha256'] == native_digest
+            and previous['command'] == command and previous['request_sha256'] == requests
+            and previous['prompt_ids_csv'] == ids_csv
+            and previous['environment_sha256'] == bank.signature({k: v.replace(str(ROOT), original_root) for k, v in env.items()}),
+            'preserve the original rejected gate and change only the diagnostic trace')
+    env['STRATA_TRACE'] = '1'
     frozen = dict(source_commit=revision, source_inputs=dict(files=len(pins), sha256=bank.signature(pins)),
                   binary=binary, native_source_commit=native['native_source_commit'],
                   native_build_sha256=native_digest, host_sha256=bank.signature(checked_host),
                   screen_sha256=bank.signature(observed),
-                  boot=base['boot'], driver=base['driver'], command=[binary['path'], '--serve', *args],
+                  boot=base['boot'], driver=base['driver'], command=command,
                   environment_sha256=bank.signature(env), read_tokens=READ, plan=PLAN,
-                  prompt_ids_csv=ids_csv,
-                  request_sha256=[sha256(data).hexdigest() for data in commands])
+                  prompt_ids_csv=ids_csv, request_sha256=requests,
+                  previous_failure=dict(commit=PREVIOUS, sha256=bank.signature(previous)))
     return frozen, env, base
 
 
