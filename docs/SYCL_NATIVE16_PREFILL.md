@@ -15001,10 +15001,15 @@ thinking enabled. Confirm weak draft agreement from actual counters.
 The agent campaign keeps live prefix reuse and compares three independent
 process pairs with explicit `none` and `overlap` startup settings.
 Retain DFlash2's existing decode layout while validating both campaigns.
-The 24-token timing results only cover prefill. Sustained DFlash2, weak
-agreement, agent performance and the default-selection decision remain
-open. Keep the ordinary fallback and dual-image reference for their
-existing consumers while the overlapped image advances.
+The seed-1 prose process closes on the timed image with 96,274 fresh input
+tokens, 982.6 prefill tok/s and 98.182 s client TTFT. It generates 9,648
+tokens with thinking and a visible answer at 10.208 tok/s, accepts 3,115
+of 5,036 drafts (61.85%), and finishes normally with quiet validation,
+unchanged model hashes and no fresh Xe fault. The 4.661 s JIT preparation
+fits within the model read. This one sustained sample misses the 40%
+weak-agreement screen. Keep the agent, other sustained workloads and
+default-selection decisions open. Keep the ordinary fallback and dual-image
+reference for their existing consumers while the overlapped image advances.
 
 The four closed context case directories under
 `dflash2-prefill-jit-startup-context-v1` have no remaining raw consumer.
