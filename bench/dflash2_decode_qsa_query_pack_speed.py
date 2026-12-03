@@ -39,12 +39,15 @@ def baseline():
     native, identity = admission.native_build()
     short = basis.validation.committed(bank.RESULT, (admission.KEY,))
     engine = native['binaries']['strata']
-    binaries = (native['binaries'][admission.build.QSA_FIXTURE], engine, engine)
+    fixture = native['binaries'][admission.build.QSA_FIXTURE]
+    binaries = tuple(engine if arm in (REFERENCE, PACKED) else fixture for arm in admission.ORDER)
     require(short == bank.previous.read(admission.ROOT / 'record.json') and retained.closed(short, 'closed')
             and short['native_source_commit'] == native['native_source_commit'] and short['build_sha256'] == identity
             and native['base_binary'] == reference['binary'] and native['base_build_sha256'] == reference['native_build_sha256']
             and short['boot'] == reference['boot'] and short['driver'] == reference['driver']
             and tuple(short['outcomes']) == admission.ORDER
+            and short['graph_decision'] == admission.graph_decision(short['outcomes'])
+            and short['graph_decision']['eligible']
             and all(short['outcomes'][arm]['passed'] and short['outcomes'][arm]['ownership_closed']
                     and short['outcomes'][arm]['native_exit_code'] == 0 and not short['outcomes'][arm]['fresh_faults']
                     and case['arm'] == arm and case['binary'] == binary

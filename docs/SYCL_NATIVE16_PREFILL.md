@@ -787,20 +787,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   sustained thinking workloads with placement and width fixed. Preserve
   prefill PP and client TTFT and screen controlled decode separately.
   The mapped-row fusion has no speed or device correctness result yet.
-  A separate same-ELF decode screen covers the empty PCIe expert projection.
-  The first 30 measured requests in the 65537-token comparison reported zero
-  expert-copy bytes and groups at `--pcie-frac 0`. For the same prompt body,
-  their CPU expert jobs and entries were identical in all ten processes.
-  The compiled verifier at `12ea4b002` still records the inline zero-count
-  projection. The grouped kernels return before loading weights, but their
-  graph also records a scratch clear, SwiGLU and activation quantization.
-  Its early scheduler records the same projection separately and launches it
-  only for a positive count. The controller at `d4c210196` holds Arena copy,
-  overlap, the input and expert work fixed in two opposite-order pairs.
-  Check the zero-copy route on the short startup request first. Retain graph
-  capture, prefill, client TTFT and native decode clocks per long request.
-  The early selector also affects prompt verification. A gain warrants a
-  decode-only capture and replay change, followed by sustained generation.
+  The separate PCIe graph at `e708a0437` improves both matched code pairs
+  and the one matched prose pair. The later decode-only omission passes
+  the zero/positive/zero share transition and fails the clean repeated
+  gain and prefill preservation gates at `448cd29c2`. Keep inline
+  projection selected. The subsequent controller at `15ad00f6b` is
+  recoverable from Git and has no new GPU measurements. Reopen this
+  question only with a distinct mechanism tied to measured cost.
+  On SYCL, the native verifier selects DMA regardless of CLI PCIe mode.
+  The [closed PCIe comparison](RESOURCE_PROFILING.md) records the
+  individual timings and the exact transition checks.
   Before training another ranking, compare the shipped Niko Intel profile
   to the current ordinary profile (source `8cb26e609`, data already in
   this fork at `97e9c9847`). On the actual 1256-slot layout, layers
@@ -15088,15 +15084,29 @@ controller refuses the sample after execution because its route check
 requires a trace-only marker. All owners close with no fresh Xe fault.
 Keep that result failed and the strong-agreement observation available.
 The V2 reader at `cc4316d29` checks the normal native log and the actual
-sample schema. It recovers the correct first-use mode-10 fallback, all
+sample schema. It recovers the first-use mode-10 fallback, all
 45,754 BF16 residual rows on the GPU, 32 bank slots and 288 direct
 attention writes from the original capture. All 13 focused host tests
-pass. Advance to the independently frozen revision review on V2 and
-repeat only a workload that meets the 40% acceptance screen.
+pass.
+
+The V2 revision review closes at `2a67f414f`. It reads 53,789 fresh tokens
+at 669.1 tok/s with 85.196 s client TTFT. It generates 13,153 native tokens
+at 14.239 tok/s, returns the correct answer and stops normally. Acceptance
+is 8,025 of 9,214 offers (87.10%). All 15 final model hashes match and
+there is no fresh Xe fault. At the answer transition the cache-disabled
+control reads 66,095 new tokens in 69.313 s. The API's 359.3 tok/s prefill
+rate includes both native segments. The same-build live-cache comparison
+below isolates that replay. Both workload screens miss the 40% threshold.
+Keep the recorded samples and advance the QSA query-copy comparison.
+
 Retire the closed `dflash2-weak-contradiction-audit-seed1-model-v1`
 capture after the offline replay. V2 reads its compact Git evidence.
 Its 139 entries hold 12,646,546 regular bytes, with inventory SHA-256
 `69aae50bfed6da6471beebc1a70d4061c12c14da9a065bfcd9fff2d4dfd9f3d6`.
+The closed `dflash2-weak-revision-review-seed1-model-v2` capture has no
+remaining raw consumer. Its 139 entries hold 12,683,600 regular bytes,
+with inventory SHA-256
+`8f4bb9455965694955fffd959849f646fcfd3c975cff0bae5e67415a61d7623c`.
 
 The [original sampled result](https://github.com/yqYo1/Strata/commit/95780f6d59f7f4e17196dd1531e920250abe23b8)
 records the four warmups, completed request and route. Retire the closed
@@ -17474,9 +17484,23 @@ reverse to their original input bytes. Build the retained targets and
 `sycl_attention_test` and `sycl_dflash2_ring_test` with the same compiler and
 dependency recipe. Both changes are off by default and the query packing
 controllers refuse an inherited drafter setting.
+The primary and dual-image builds remain the phase references. The
+query/drafter image is the temporary third generation for this comparison.
+Review it at the first terminal rejection or the separate selection decision
+before preparing another image.
 The [short admission runner](../bench/dflash2_decode_qsa_query_pack_admission.py)
 checks the query payload and guards bitwise and rejects overlapping or
-out-of-bounds spans. It then runs two independent model processes with
+out-of-bounds spans. A separate traced smoke poisons and checks the
+destination of each pitched and packed graph. The clean processes then
+measure 12 separate graphs with the same query
+scratch and the compatibility pitched-copy or packed-kernel entry.
+Record the initial capture and first replay separately from five warmed
+batches of 512 windows. Each window joins each of the 12
+graph completion events. Require the 10 ms batch floor, 1% timer
+overhead limit and three opposite-order process pairs. Advance when
+startup or replay wins in all three pairs with matched output and guards.
+The fixture reuses one input and destination at all 12 sites.
+The script then runs two independent model processes with
 the same binary and requires zero and twelve packed calls respectively in
 the actual four-token decode captures. Use the original native safety
 settings, model and drafter inputs. The [speed comparison](../bench/dflash2_decode_qsa_query_pack_speed.py)
