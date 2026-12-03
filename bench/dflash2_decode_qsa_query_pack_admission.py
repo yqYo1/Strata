@@ -185,7 +185,9 @@ def run(row, environments, request, reference, arm):
             return
         if arm == 'graph-smoke':
             require(stdout.strip() == 'query_copy_parity=passed'
-                    and 'urEnqueueKernelLaunch' in text, 'the traced graph payload and guard check failed')
+                    and all(marker in text for marker in
+                            ('urCommandBufferAppendKernelLaunchExp', 'urEnqueueCommandBufferExp')),
+                    'the traced graph payload and guard check failed')
             return
         if arm == 'component':
             require('attention heads=' in stdout and 'urEnqueueKernelLaunch' in text,
