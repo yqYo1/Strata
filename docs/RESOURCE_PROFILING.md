@@ -3673,6 +3673,17 @@ two committed predecessors are available before DFlash2 drafts the remaining
 rows. An early anchor ticket can overlap that part of drafting. Compare the
 extra I/O from splitting the original combined ticket as part of the change.
 
+Local source `0d80c1340` adds that observer to the existing caller-clock
+mode for DFlash2 with a direct PLE reader. It reports one record per request.
+PLE gather time is contained in verifier staging. The reader's collect time
+is contained in the gather, with request rows, cache hits, shared pages,
+completed read bytes and keep-alive reads kept separately. The reader checks
+request IDs, staging containment and verifier row conservation. Build the
+isolated diagnostic after the confidence series. Run clean, observed, clean
+on the same executable with matched output and routing work. Require complete
+PLE records and the existing 1.10 observer limit before using the PLE share
+to size an early-anchor comparison.
+
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
 This lower bound uses the measured candidate's CPU jobs per output and the
