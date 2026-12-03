@@ -154,7 +154,7 @@ bool same_float_bits(float a, float b) {
 
 void query_copy_graph_cost(const float* from, Buffer<float>& output,
                            const std::vector<float>& expected, size_t padding,
-                           bool packed) {
+                           bool packed, bool measure) {
   using Clock = std::chrono::steady_clock;
   const auto millis = [](Clock::time_point start) {
     return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
@@ -188,24 +188,26 @@ void query_copy_graph_cost(const float* from, Buffer<float>& output,
     for (auto layer : owner.layers)
       launch(layer);
   };
-  const auto first_start = Clock::now();
-  replay();
-  const double first_ms = millis(first_start);
-  replay();
-  double timer_ms = 0;
-  for (int sample = 0; sample < 128; ++sample)
-    timer_ms += millis(Clock::now());
-  timer_ms /= 128;
-  const char* arm = packed ? "packed" : "pitched";
-  std::cout << "query_copy_capture arm=" << arm << " rows=" << rows
-            << " layers=" << owner.layers.size() << " ms=" << capture_ms
-            << " first_replay_ms=" << first_ms << " timer_ms=" << timer_ms << '\n';
-  for (int batch = 0; batch < batches; ++batch) {
-    const auto start = Clock::now();
-    for (int window = 0; window < windows; ++window)
-      replay();
-    std::cout << "query_copy_replay arm=" << arm << " batch=" << batch
-              << " windows=" << windows << " ms=" << millis(start) << '\n';
+  if (measure) {
+    const auto first_start = Clock::now();
+    replay();
+    const double first_ms = millis(first_start);
+    replay();
+    double timer_ms = 0;
+    for (int sample = 0; sample < 128; ++sample)
+      timer_ms += millis(Clock::now());
+    timer_ms /= 128;
+    const char* arm = packed ? "packed" : "pitched";
+    std::cout << "query_copy_capture arm=" << arm << " rows=" << rows
+              << " layers=" << owner.layers.size() << " ms=" << capture_ms
+              << " first_replay_ms=" << first_ms << " timer_ms=" << timer_ms << '\n';
+    for (int batch = 0; batch < batches; ++batch) {
+      const auto start = Clock::now();
+      for (int window = 0; window < windows; ++window)
+        replay();
+      std::cout << "query_copy_replay arm=" << arm << " batch=" << batch
+                << " windows=" << windows << " ms=" << millis(start) << '\n';
+    }
   }
   const std::vector<float> poison(expected.size(), 1234.f);
   for (auto layer : owner.layers) {
@@ -217,7 +219,7 @@ void query_copy_graph_cost(const float* from, Buffer<float>& output,
   }
 }
 
-void decode_query_pack(std::string_view graph_arm = {}) {
+void decode_query_pack(std::string_view graph_arm = {}, bool measure = false) {
   constexpr int rows = 4 * 24, dim = 256, padding = 16;
   constexpr size_t count = rows * dim;
   std::vector<float> full(count * 2 + 2 * padding, -1234.f);
@@ -237,7 +239,7 @@ void decode_query_pack(std::string_view graph_arm = {}) {
     decode_qsa_pack_queries(input.data() + padding, output.data() + padding,
                             rows, &runtime->compute());
   else
-    query_copy_graph_cost(input.data() + padding, output, expected, padding, graph_arm == "packed");
+    query_copy_graph_cost(input.data() + padding, output, expected, padding, graph_arm == "packed", measure);
   const auto packed = output.get(), preserved = input.get();
   check(std::equal(expected.begin(), expected.end(), packed.begin(), same_float_bits),
         "decode QSA query packing or output guard changed");
@@ -306,10 +308,16 @@ int main(int argc, char** argv) {
   try {
     const std::string_view mode = argc == 2 ? argv[1] : "";
     check(argc == 1 || mode == "--decode-query-copy-pitched" ||
-          mode == "--decode-query-copy-packed", "invalid attention fixture mode");
+          mode == "--decode-query-copy-packed" || mode == "--decode-query-copy-smoke",
+          "invalid attention fixture mode");
     runtime = sycl_backend::runtime_for();
     if (!mode.empty()) {
-      decode_query_pack(mode == "--decode-query-copy-packed" ? "packed" : "pitched");
+      if (mode == "--decode-query-copy-smoke") {
+        decode_query_pack("pitched");
+        decode_query_pack("packed");
+      } else {
+        decode_query_pack(mode == "--decode-query-copy-packed" ? "packed" : "pitched", true);
+      }
       std::cout << "query_copy_parity=passed\n";
       return 0;
     }

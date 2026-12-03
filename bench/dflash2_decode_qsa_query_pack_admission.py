@@ -22,7 +22,7 @@ FLAG = 'STRATA_SYCL_DECODE_QSA_PACK_QUERIES'
 REFERENCE, PACKED = 'reference', 'packed'
 GRAPH_ARMS = ('pitched', PACKED, PACKED, 'pitched', 'pitched', PACKED)
 GRAPH_ORDER = tuple(f'graph-{arm}-{index}' for index, arm in enumerate(GRAPH_ARMS))
-ORDER = ('component', *GRAPH_ORDER, REFERENCE, PACKED)
+ORDER = ('component', 'graph-smoke', *GRAPH_ORDER, REFERENCE, PACKED)
 LAYERS, INPUT, OUTPUT = 12, 82, 32
 GRAPH_BATCHES, GRAPH_WINDOWS, GRAPH_MIN_MS = 5, 512, 10.0
 CAPTURE = re.compile(r'^strata verify: captured the (\d+)-token window in (\d+) event-completed segments$', re.M)
@@ -130,14 +130,17 @@ def inputs(revision):
     for index, arm in enumerate(ORDER):
         root = ROOT / arm
         graph = arm in GRAPH_ORDER
-        component = arm == 'component' or graph
+        component = arm in ('component', 'graph-smoke') or graph
         binary = native['binaries'][build.QSA_FIXTURE if component else 'strata']
         env = primary.curve.environment(reference, dict(root=str(root), index=index))
         require(FLAG not in env and build.TRIM_FLAG not in env and 'STRATA_TRACE' not in env,
                 'unexpected inherited query packing, drafter trimming or tracing setting')
         if graph:
-            require(not any(key in env for key in ('UR_ENABLE_LAYERS', 'UR_LOG_TRACING', 'LD_PRELOAD')),
-                    'use clean component timing outside the traced safety check')
+            require(env['UR_ENABLE_LAYERS'] == 'UR_LAYER_PARAMETER_VALIDATION'
+                    and not any(key in env for key in ('UR_LOG_TRACING', 'LD_PRELOAD')),
+                    'remove only the quiet validation observers for clean component timing')
+            env.pop('UR_ENABLE_LAYERS')
+            env.pop('UR_LOG_VALIDATION', None)
             args = [f'--decode-query-copy-{GRAPH_ARMS[GRAPH_ORDER.index(arm)]}']
         else:
             env = suite.native_environment(reference, env)
@@ -149,7 +152,10 @@ def inputs(revision):
                            UR_LOG_TRACING='level:info;flush:info;output:stderr')
             else:
                 env.update({FLAG: str(int(arm == PACKED)), 'STRATA_TRACE': '1'})
-            args = [] if component else ['--serve', *cfg['args']]
+            if arm == 'graph-smoke':
+                args = ['--decode-query-copy-smoke']
+            else:
+                args = [] if component else ['--serve', *cfg['args']]
         cases.append(dict(arm=arm, root=str(root), command=[binary['path'], *args], binary=binary,
                           environment_sha256=bank.signature(env), limits=bank.device.SMALL if component else device.LIMITS))
         environments[arm] = env
@@ -177,6 +183,10 @@ def run(row, environments, request, reference, arm):
         if graph:
             outcome['copy_graph_cost'] = graph_cost(stdout, GRAPH_ARMS[GRAPH_ORDER.index(arm)])
             return
+        if arm == 'graph-smoke':
+            require(stdout.strip() == 'query_copy_parity=passed'
+                    and 'urEnqueueKernelLaunch' in text, 'the traced graph payload and guard check failed')
+            return
         if arm == 'component':
             require('attention heads=' in stdout and 'urEnqueueKernelLaunch' in text,
                     'the same-build attention fixture did not report device execution')
@@ -192,7 +202,7 @@ def run(row, environments, request, reference, arm):
                     [(c['phase'], c['width'], c['segments']) for c in stock['captures']],
                     'the same request, output IDs, drafts and phase captures are required')
 
-    outcome = suite.run_case(case, environments[arm], None if arm == 'component' or graph else request,
+    outcome = suite.run_case(case, environments[arm], request if arm in (REFERENCE, PACKED) else None,
                              reference, inspect, validate_device=not graph)
     row['outcomes'][arm] = outcome
     complete = outcome['passed'] and arm == ORDER[-1]

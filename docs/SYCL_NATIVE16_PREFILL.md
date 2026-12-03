@@ -17472,7 +17472,9 @@ dependency recipe. Both changes are off by default and the query packing
 controllers refuse an inherited drafter setting.
 The [short admission runner](../bench/dflash2_decode_qsa_query_pack_admission.py)
 checks the query payload and guards bitwise and rejects overlapping or
-out-of-bounds spans. It measures 12 separate graphs with the same query
+out-of-bounds spans. A separate traced smoke poisons and checks the
+destination of each pitched and packed graph. The clean processes then
+measure 12 separate graphs with the same query
 scratch and the compatibility pitched-copy or packed-kernel entry.
 Record the initial capture and first replay separately from five warmed
 batches of 512 windows. Each window joins each of the 12
