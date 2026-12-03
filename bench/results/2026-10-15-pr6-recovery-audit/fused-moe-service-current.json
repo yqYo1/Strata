@@ -943837,11 +943837,22 @@
       "total_cap": 67108864
     },
     "stopped": "27aafb6125ce8f5a5a2f8321a105a20ea8d0873c",
-    "stage": "prepared",
+    "stage": "closed",
     "active": false,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "ownership_closed": true,
-    "outcomes": {}
+    "outcomes": {
+      "expert_layout_test": {
+        "exit_code": 0,
+        "stdout_sha256": "45262cad36c0465bf80e09420a3d509dda73c55bbbe76d54529833f008819f2a",
+        "stderr_sha256": "24da05ef68bf9219507076fa5c4de26cda4a9d3df4b8df622ae8956a9dc59d24"
+      },
+      "file_expert_source_test": {
+        "exit_code": 0,
+        "stdout_sha256": "5fb36f9fe5a8f1cb8fa1ee9d6ac0e2ba37436bd97892067fc4a11e75f943bf72",
+        "stderr_sha256": "d803b3e0381c609a193b7b8065bae7a12c773a1fc9c1386e4889e1249a904d8b"
+      }
+    }
   }
 }
