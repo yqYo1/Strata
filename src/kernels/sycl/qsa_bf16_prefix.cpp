@@ -78,20 +78,27 @@ class QsaOrderedExpJitPack;
 class QsaOrderedExpJitSuffix;
 class QsaOrderedExpJitAttention;
 
-bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream) {
-  auto &queue = sycl_backend::queue_for(stream);
-  const auto device = queue.get_device();
-  if (prefill_qsa_bf16_ordered_exp_selects_aot() || !matrix_available(device, LocalPayload<Cells + 1, true>))
-    return false;
+bool prefill_qsa_bf16_ordered_exp_jit_supported(const sycl::device &device) {
+  return !prefill_qsa_bf16_ordered_exp_selects_aot() && matrix_available(device, LocalPayload<Cells + 1, true>);
+}
+
+bool prefill_qsa_bf16_ordered_exp_prepare_jit(const sycl::context &context, const sycl::device &device) {
   const std::vector<sycl::kernel_id> kernels{
       sycl::get_kernel_id<QsaOrderedExpJitPack>(),
       sycl::get_kernel_id<QsaOrderedExpJitSuffix>(),
       sycl::get_kernel_id<QsaOrderedExpJitAttention>()};
   const auto executable = sycl::get_kernel_bundle<sycl::bundle_state::executable>(
-      queue.get_context(), {device}, kernels);
+      context, {device}, kernels);
   return std::all_of(kernels.begin(), kernels.end(), [&](const sycl::kernel_id &id) {
     return executable.has_kernel(id, device);
   });
+}
+
+bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream) {
+  auto &queue = sycl_backend::queue_for(stream);
+  const auto device = queue.get_device();
+  return prefill_qsa_bf16_ordered_exp_jit_supported(device) &&
+         prefill_qsa_bf16_ordered_exp_prepare_jit(queue.get_context(), device);
 }
 #endif
 
