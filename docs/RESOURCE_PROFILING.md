@@ -3018,14 +3018,16 @@ tokens for code and 8,618 to 14,592 for prose. Both prose arms exceed the
 weak-draft acceptance threshold. Continue the independent confidence comparison
 with all experts on the retained JIT engine.
 
-The separate six-process result at `ef07b407e` preserves prompts, individual
+The six-process result at `ef07b407e` preserves prompt identities, individual
 timings, generated output and reasoning hashes, draft work, routing counts
-and ownership closure. The numbered case directories under
-`dflash2-decode-cpu-top5-speed-v1` are eligible for retirement. The current
-confidence comparison consumes the committed result. Any later scoped top-five
-comparison uses the root `record.json` for the sealed launch reference.
-The inventory hashes sorted root-relative file paths, sizes and content hashes,
-directory names and any symlink targets. The total is 432 files and 90,806,100 bytes.
+and ownership closure. After the first confidence process closed, retired
+the six numbered case directories under `dflash2-decode-cpu-top5-speed-v1`.
+The current confidence comparison consumes the committed result. A later
+scoped top-five comparison can use the root `record.json` for its sealed
+launch reference. Verified the root and host receipts and all three retained
+engine executable hashes before and after retirement. The inventory hashes
+sorted root-relative file paths, sizes and content hashes, directory names
+and any symlink targets. The total is 432 files and 90,806,100 bytes.
 
 | Case directory | Files | Bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
