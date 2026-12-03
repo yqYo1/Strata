@@ -1,6 +1,7 @@
 // Main-authored; repository LICENSE applies. CPU metadata contract only.
 #include "strata/prefill/moe_upload_census.hpp"
 #include <string>
+#include <utility>
 
 int main() {
     using strata::prefill::detail::MoeUploadCensus;
@@ -88,6 +89,29 @@ int main() {
             "\"gu_type\":22,\"down_type\":20,\"blob_bytes\":1971200,\"slots\":2,"
             "\"permanent_uploads\":1,\"rotating_uploads\":2,\"cache_hits\":1,\"no_predecessor\":0,"
             "\"other_predecessor\":1,\"final_drain\":\"checked\",\"fused_predecessor_rows\":[[6640,1]]}\n") return 14;
+
+    // Each record uses the same immutable route owner at a different absolute
+    // position. The middle window straddles the 253952 tail cutoff.
+    using strata::prefill::detail::emit_moe_rank_counts_after_checked_drain;
+    for (const auto& [start, tail_rows] : std::array<std::pair<int64_t, int>, 3>{{
+            {0, 0}, {253951, 2}, {262141, 3}}}) {
+        file = std::tmpfile();
+        if (!file) return 15;
+        const bool emitted = emit_moe_rank_counts_after_checked_drain(file, 47, start, 262144, *routes);
+        const bool invalid_rank = emit_moe_rank_counts_after_checked_drain(file, 47, 262142, 262144, *routes) ||
+            emit_moe_rank_counts_after_checked_drain(file, 48, 0, 262144, *routes);
+        std::rewind(file);
+        const auto rank_bytes = std::fread(data, 1, sizeof(data) - 1, file);
+        std::fclose(file);
+        const std::string rank_report(data, rank_bytes);
+        if (!emitted || invalid_rank ||
+            rank_report.find("\"first_row\":" + std::to_string(start) + ",\"rows\":3") == std::string::npos ||
+            rank_report.find("\"tail_rows\":" + std::to_string(tail_rows) + ',') == std::string::npos ||
+            rank_report.find("\"counts\":[1,1,3,3,3,3,3,3,3,3,3,0,") == std::string::npos ||
+            rank_report.find(tail_rows == 0 ? "\"tail_counts\":[0,0,0,0," :
+                tail_rows == 2 ? "\"tail_counts\":[1,1,2,2," : "\"tail_counts\":[1,1,3,3,") == std::string::npos ||
+            !rank_report.ends_with(tail_rows == 3 ? ",1]}\n" : ",0]}\n")) return 16;
+    }
     std::puts("MoE census host controls passed: literal upload/hit/byte/format bins;invalid rows;empty frame;512expert bound. No GPU qualification.");
     return 0;
 }

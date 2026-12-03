@@ -1633,6 +1633,16 @@ or out-of-range windows before ranking; a reused prefix has no such
 fresh routing evidence.
 [Existing prefill grouping and drain](../src/prefill/moe_window.inc)
 
+Use `STRATA_SYCL_PREFILL_MOE_RANK_END` in an owned diagnostic process to
+select the known exclusive end of one long request's batched rows. The
+observer emits both counts after each accumulator window's checked HC
+drain. It uses the pass start and the window-local offset for the
+absolute start, including across recursive sweeps. Run one long input
+per process so each workload has its own pinned end. The replay must
+bind the records to the actual request and verify every layer covers
+the expected range before it consumes any decode trace. Keep this
+observer disabled for speed measurement.
+
 Use each request's prompt counts to select a frozen rank before reading
 the decode trace. Replay the same 1,256-slot layout and the existing
 96-swap and 197,913,600-byte caps, keeping the protected 132 slots.
