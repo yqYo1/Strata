@@ -3207,6 +3207,15 @@ belongs outside this comparison. Advance a table only after matched
 fixed-work replay on the current packed layout.
 [MatMoE system implementation](https://arxiv.org/html/2611.01704v1#S4.SS5) · [IQ3_S layout evidence](SYCL_NATIVE16_PREFILL.md#decode-and-resource-evidence)
 
+The [IQ3_S biased-grid comparison](../bench/cpu_iq3s_biased_grid.py) uses a
+32 KiB table of 512 grid codes by 16 sign patterns. It computes the bias
+correction once per activation vector and subtracts it from each expert's
+biased products. The pinned x86 Q8_K quantizer uses the
+`-127.f` scale. The fixture nevertheless checks an explicit `-128` row,
+which must use the existing sign-wrap behavior. Compare Gate/Up at one
+activation row on 32 real packed experts and charge preparation during
+timing.
+
 The width-four clock capture on the same 96K code task records 645
 width-four windows out of 1,024, with 3,195 outputs and 1,133,707 CPU
 expert jobs. The native pack lists 2,329,600 bytes per layer-17 expert
