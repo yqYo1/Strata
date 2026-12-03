@@ -42507,9 +42507,109 @@
     "metadata_build_sha256": "7b09050598fe5fafa94c0d32b16677244a677689764e3076d4d9596a586b58eb",
     "collector_fixture_sha256": "da45c1ce6959efdd6b5dfb3750eeaa6bd1c75ca0f804b5c53d22e252449b89dd",
     "prior_sha256": [],
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "d40a5ffecf8b87e2fe77c905f15016c8a9920135",
-    "outcomes": [],
+    "outcomes": [
+      {
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 35,
+          "sha256": "ac60ba761fb87d276367351f9d04c587595cc711b12236b9b553bec1e060c20a"
+        },
+        "case_phase": {
+          "runtime_release_raw_ns": 4666210939941101,
+          "before_suffix_raw_ns": 4666210940021472,
+          "suffix_result_raw_ns": 4666214985979441
+        },
+        "native_exit_code": 0,
+        "coverage": {
+          "cases": 1,
+          "transitions": 14,
+          "rejected_extents": 4
+        },
+        "validation": {
+          "pid": 1767062,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "capture_raw_ns": [
+          4666209122183293,
+          4666215118613620
+        ],
+        "trace": {
+          "modules": 3,
+          "calls_by_format": {
+            "spirv": 3
+          },
+          "kernels": 4,
+          "unnamed": 0,
+          "host_calls": 7,
+          "formats": {
+            "_ZTSN6strata7kernels20QsaOrderedExpJitPackE": [
+              "spirv"
+            ],
+            "_ZTSN6strata7kernels22QsaOrderedExpJitSuffixE": [
+              "spirv"
+            ],
+            "_ZTSN6strata7kernels25QsaOrderedExpJitAttentionE": [
+              "spirv"
+            ]
+          },
+          "other_prefix_formats": [],
+          "sha256": "a74826c1e7e18c66e63862fa343a3c5886d96c0c4e496d402cb0b8bb8333f4ba",
+          "bytes": 1152,
+          "arm": "cold",
+          "launches": {
+            "_ZTSN6strata7kernels20QsaOrderedExpJitPackE": 20,
+            "_ZTSN6strata7kernels22QsaOrderedExpJitSuffixE": 8,
+            "_ZTSN6strata7kernels25QsaOrderedExpJitAttentionE": 28
+          },
+          "before_suffix": [],
+          "during_suffix": [
+            {
+              "names": [
+                "_ZTSN6strata7kernels20QsaOrderedExpJitPackE",
+                "_ZTSN6strata7kernels22QsaOrderedExpJitSuffixE"
+              ],
+              "image_bytes": 1,
+              "time_ns": 558184633
+            },
+            {
+              "names": [
+                "_ZTSN6strata7kernels25QsaOrderedExpJitAttentionE"
+              ],
+              "image_bytes": 1,
+              "time_ns": 3372945419
+            }
+          ],
+          "fixture_clock_ns": {
+            "suffix": 4045957969,
+            "runtime_release_to_suffix": 4046038340
+          },
+          "control_position": true,
+          "preparation_reused": false
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "budgets": {
       "wall": 120,
       "cpu": 120,
@@ -42520,8 +42620,8 @@
     },
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "scope": "Use a private fresh cache and the same JIT packed suffix in all four processes. Compare module creation before and after the first-use gate in cold, prepared, prepared, cold order. Record the suffix and preparation-inclusive fixture clocks under the same trace. A failed reuse signal does not alter the remaining order.",
     "launch": {
       "argv": [
