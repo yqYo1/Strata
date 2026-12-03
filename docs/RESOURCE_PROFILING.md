@@ -3207,6 +3207,30 @@ belongs outside this comparison. Advance a table only after matched
 fixed-work replay on the current packed layout.
 [MatMoE system implementation](https://arxiv.org/html/2611.01704v1#S4.SS5) · [IQ3_S layout evidence](SYCL_NATIVE16_PREFILL.md#decode-and-resource-evidence)
 
+The IQ3_S biased-grid comparison at `95780f6d5` uses a 32 KiB table of
+512 grid codes by 16 sign patterns. It reuses the activation correction
+across experts and charges its preparation. The actual layer-17 Gate/Up
+weights and four deterministic Q8_K rows match the existing AVX2 pair
+bitwise in all six processes. The explicit `-128` fallback matches too.
+
+| Experts per activation | AVX2 pair, μs/expert | Biased grid, μs/expert | Paired geometric time ratio |
+| ---: | ---: | ---: | ---: |
+| 6 | 325.44 | 529.22 | 1.626 |
+| 32 | 326.44 | 529.71 | 1.609 |
+
+Times are medians of independent process medians. All 60 batches qualify
+and the candidate loses all three pairs at both working-set sizes. Keep the
+existing Gate/Up implementation. The comparison establishes whole-component
+time with the unchanged packed format. Actual cache misses and instruction
+throughput remain unmeasured. The result is `cpu_iq3s_biased_grid_v1`.
+The [original comparison](https://github.com/yqYo1/Strata/commit/201082363744282f07e32cd62fad9a0465792acc)
+preserves all batch samples and the rebuild recipe. After comparing the
+12 committed project inputs, 409 compiler inputs, 22 link inputs and
+the final executable, retire the standalone prototype and its private
+`cpu-iq3s-biased-grid-v1` root. It has 33 entries and 370,101 regular
+bytes with inventory SHA-256
+`78efcf38dd443e0512f40b883875d441871316211f2cb733f9c8ace68861253e`.
+
 The width-four clock capture on the same 96K code task records 645
 width-four windows out of 1,024, with 3,195 outputs and 1,133,707 CPU
 expert jobs. The native pack lists 2,329,600 bytes per layer-17 expert
