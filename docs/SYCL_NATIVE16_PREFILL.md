@@ -8329,9 +8329,10 @@ or raw request directories. The build recovery matches 1,328 native sources,
 14 controllers, 1,477 actual compiler inputs, 30 linker inputs and all 13
 executables. Source `381aa5038` and the closed comparison remain reachable
 from the pushed `feature/sycl`. Keep each root's `record.json`. The primary
-and dual-image references retain their 23 verified executables. The following
-removals are planned under the measurement lock. Each inventory hashes sorted
-relative paths, types, regular file sizes and hashes, and symlink targets.
+and dual-image references retain their 23 verified executables. Removed the
+listed paths under the measurement lock and verified the retained executables
+and receipts afterward. Each inventory hashes sorted relative paths, types,
+regular file sizes and hashes, and symlink targets.
 
 | State root | Paths | Entries | Regular bytes | Inventory SHA-256 |
 | --- | --- | ---: | ---: | --- |
