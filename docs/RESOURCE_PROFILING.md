@@ -3750,6 +3750,13 @@ read. The pool's NVMe partition completes 2,260,720 512-byte read sectors,
 or 1,157,488,640 bytes across users of that partition. These counters describe
 different scopes. The similar direct-read counts and observed amplification
 support measuring PLE collect latency before changing placement or scheduling.
+The partition completes 16,160 read requests and adds 7.034 s of aggregate
+read ticks. As a sensitivity calculation, crediting the entire tick delta
+as removable elapsed time in the 50.878 s interval takes the segment from
+11.03 to 12.80 outputs/s. Read ticks sum concurrent requests from all users
+of the partition and leave application waits outside their scope. This is
+an accounting scenario for the storage component. Price overlap from the
+direct reader's exposed wait in the model.
 [Linux block-layer counters](https://docs.kernel.org/block/stat.html) ·
 [OpenZFS direct-read I/O accounting](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/dmu_direct.c#L300-L318).
 
@@ -3768,8 +3775,23 @@ Issue the next anchor read only when another decode window is eligible.
 Keep its host storage separate until the next verifier consumes it. The
 public one-token `PleTable::issue` leaves a pending flag that blocks the normal
 batch gather. A split implementation needs explicit anchor and tail ticket
-ownership and retirement at STOP, EOS and RESTORE. Compare its extra I/O
-against the original combined ticket.
+ownership. Associate the prefetched rows with their next context position and
+check the actual row IDs before using them. Issue the tail before collecting
+either ticket, then retire both even if one reports an I/O error. Keep their
+raw buffers live until retirement. Drain an unused anchor before publishing
+STOP, EOS or terminal context completion, and before accepting another
+request or RESTORE. The early path stages only host bytes during drafting;
+publish the verifier input at its existing staging boundary.
+
+Price the split with the original combined ticket, two tickets issued together
+at verifier staging, and the same two tickets with the anchor issued during
+drafting. The first comparison isolates the extra I/O and submission work;
+the second isolates scheduling. Validate a one-row window, a multi-row
+window, a cancelled unused anchor, and the physical final slot before model
+timing. PowerInfer-2 uses a similar separation of data readiness and compute
+for neuron-cluster weights. Strata can derive the next anchor rows from
+already committed tokens and preserve the current PLE values.
+[PowerInfer-2 inference pipeline](https://arxiv.org/html/2406.06282v1#S3).
 
 Local controller commit `d5b27103d` pins the projection of the `94e75098b`
 source onto the measured build. The seven projected files reverse to their
