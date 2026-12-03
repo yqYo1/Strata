@@ -1,5 +1,6 @@
 """Screen sustained decode after the DFlash2 CPU top-five task check."""
 
+from functools import partial
 from pathlib import Path
 import re
 import statistics
@@ -18,6 +19,10 @@ ROOT = bank.B / KEY.replace('_', '-')
 QUALITY_KEY = 'dflash2_cpu-top5-reconciliation_model_v1'
 STOCK, TOP5 = admission.ORDER
 ORDER = (STOCK, TOP5, TOP5, STOCK, STOCK, TOP5)
+REPEAT_KEY = 'dflash2_decode_cpu_top5_speed_v2'
+REPEAT_ROOT = bank.B / REPEAT_KEY.replace('_', '-')
+REPEAT_QUALITY_KEY = 'dflash2_cpu-tail-mass-reconciliation_model_v1'
+REPEAT_ORDER = (*ORDER, TOP5, STOCK)
 PLAN = dict(primary.PLAN, order=list(ORDER),
     scope='Use three counterbalanced pairs on the same admitted binary. Keep the two original thinking-enabled '
           '96K request bodies, four standard warmups, JIT prefill, drift controls and resident placement fixed. '
@@ -28,16 +33,27 @@ PLAN = dict(primary.PLAN, order=list(ORDER),
     decision='With prefill work matched, require at least two faster pairs and geometric mean TG ratio > 1 '
              'for each workload. Require both median prefill-time and TTFT ratios <= 1 per workload to '
              'advance. Agent sessions, weak-draft classification and physical-context checks qualify separately.')
+REPEAT_PLAN = dict(PLAN, order=list(REPEAT_ORDER),
+    scope='Four counterbalanced pairs on the coherent weighted-tail executable after its closed three-arm task screen. '
+          'Use stock and fixed five. Preserve the original 96K bodies, standard warmups, JIT prefill, placement '
+          'and independent process clocks. Keep the original failed cohort and its decision in Git.',
+    decision='Require matched prefill dispatch and exact input on both workloads. Require at least three TG wins '
+             'and TG geometric mean ratio > 1 per workload. Keep both median PP-time and TTFT ratios <= 1. '
+             'Record outcomes and spread for all pairs. Agent sessions, weak-draft classification and '
+             'physical-context checks qualify separately.')
 
 
-def baseline():
-    base = quality.baseline()
-    verdict = basis.validation.committed(bank.RESULT, (QUALITY_KEY,))
+def baseline(repeat=False):
+    base = quality.baseline(weighted=repeat)
+    key = REPEAT_QUALITY_KEY if repeat else QUALITY_KEY
+    proof_field = 'cpu_tail_mass_admission_sha256' if repeat else 'cpu_top5_admission_sha256'
+    verdict = basis.validation.committed(bank.RESULT, (key,))
     require(verdict['stage'] == 'closed' and verdict['complete'] and verdict['passed']
-            and verdict['ownership_closed'] and verdict['decision'] == quality.decision(verdict['processes'])
+            and verdict['ownership_closed'] and not verdict['active']
+            and verdict['decision'] == quality.decision(verdict['processes'], weighted=repeat)
             and verdict['decision']['advance_to_repeated_speed']
             and all(verdict[k] == base[k] for k in ('binary', 'native_source_commit', 'native_build_sha256',
-                                                     'cpu_top5_admission_sha256')),
+                                                     proof_field)),
             'pass the exact candidate and stock held-out task comparison')
     return dict(base, cpu_top5_quality_sha256=bank.signature(verdict))
 
@@ -48,8 +64,8 @@ def matched(a, b):
             'compared warm-up or measured prompt work differs')
 
 
-def routes(text, samples, arm):
-    expected = bank.previous.read(ROOT / 'record.json')['expert_ranking']
+def routes(text, samples, arm, *, root=ROOT):
+    expected = bank.previous.read(root / 'record.json')['expert_ranking']
     results = retained.jit_routes(text, samples, primary.WORKLOADS, expected)
     headers = list(re.finditer(primary.footer.HEADER, text, re.M))
     reported = admission.OMITTED.findall(text)
@@ -69,11 +85,11 @@ def routes(text, samples, arm):
     return results
 
 
-def decision(processes):
-    require(tuple(p['arm'] for p in processes) == ORDER and all(p['passed'] and p['complete']
+def decision(processes, *, order=ORDER):
+    require(tuple(p['arm'] for p in processes) == order and all(p['passed'] and p['complete']
             and p['ownership_closed'] and p['native_exit_code'] == 0 and not p['fresh_faults'] for p in processes)
-            and len({(p['native_identity']['pid'], p['native_identity']['start_ticks']) for p in processes}) == len(ORDER),
-            'require all six independent terminal processes')
+            and len({(p['native_identity']['pid'], p['native_identity']['start_ticks']) for p in processes}) == len(order),
+            'require all planned independent terminal processes')
     pairs = {name: [] for name in primary.WORKLOADS}
     for a, b in zip(processes[::2], processes[1::2], strict=True):
         stock, top5 = (a, b) if a['arm'] == STOCK else (b, a)
@@ -100,19 +116,22 @@ def decision(processes):
             candidate_sustained_70=all(p['tg'][1] >= 70 for p in work))
     classify = primary.continuation.suite.official.d.client.long_generation.classify_pair
     draft_classes = {arm: classify({name: dict(requests=[s for p in processes if p['arm'] == arm
-                    for s in p['evidence']['samples'] if s.get('workload') == name]) for name in pairs}, len(ORDER) // 2)
+                    for s in p['evidence']['samples'] if s.get('workload') == name]) for name in pairs}, len(order) // 2)
                      for arm in admission.ORDER}
-    advance = all(s['tg_geomean'] > 1 and s['wins'] >= 2 and s['median_prompt_time_ratio'] <= 1
+    min_wins = len(order) // 4 + 1
+    advance = all(s['tg_geomean'] > 1 and s['wins'] >= min_wins and s['median_prompt_time_ratio'] <= 1
                   and s['median_ttft_ratio'] <= 1 for s in screens.values())
     return dict(pairs=pairs, workload_screens=screens, draft_classes=draft_classes,
                 eligible_for_qualification=advance, adopted=False)
 
 
-def experiment():
+def experiment(repeat=False):
     ctx = retained.jit_experiment()
     base_env, base_config, base_pins, base_current = ctx.environment, ctx.configuration, ctx.pins, ctx.current
-    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER, ctx.protocol = ROOT, KEY, THIS, ORDER, PLAN
-    ctx.baseline, ctx.match_samples, ctx.routes = baseline, matched, routes
+    root, key, order, protocol = ((REPEAT_ROOT, REPEAT_KEY, REPEAT_ORDER, REPEAT_PLAN) if repeat
+                                  else (ROOT, KEY, ORDER, PLAN))
+    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER, ctx.protocol = root, key, THIS, order, protocol
+    ctx.baseline, ctx.match_samples, ctx.routes = partial(baseline, repeat=repeat), matched, partial(routes, root=root)
 
     def environment(row, plan):
         env = base_env(row, plan)
@@ -125,19 +144,25 @@ def experiment():
         require(all(item == launch[0] for item in launch), 'another native setting differs between arms')
         return base_current(row)
 
-    def read_complete(root, workload_id):
-        evidence = primary.continuation.read_complete_suite(root, workload_id)
-        reference = bank.previous.read(ROOT / 'record.json')['request_identities']
+    def read_complete(process_root, workload_id):
+        evidence = primary.continuation.read_complete_suite(process_root, workload_id)
+        reference = bank.previous.read(root / 'record.json')['request_identities']
         require(retained.request_identities(evidence['samples']) == reference, 'the original 96K body changed')
         return evidence
 
     ctx.configuration = lambda row, plan: base_config(row, dict(plan, arm='dflash2'))
     ctx.environment, ctx.current = environment, current
-    ctx.pins = retained.previous.context.pin_reader(base_pins, (THIS, quality.THIS, admission.THIS,
-        admission.trial.THIS, admission.build.THIS, quality.model.THIS))
-    ctx.evidence_reader.read_complete_suite, ctx.evidence_reader.decide = read_complete, decision
+    controllers = (THIS, quality.THIS, admission.THIS, admission.trial.THIS, admission.build.THIS, quality.model.THIS)
+    if repeat:
+        controllers += (admission.mass_trial.THIS,)
+    ctx.pins = retained.previous.context.pin_reader(base_pins, controllers)
+    ctx.evidence_reader.read_complete_suite = read_complete
+    ctx.evidence_reader.decide = partial(decision, order=order)
     return ctx
 
 
 if __name__ == '__main__':
-    primary.clock.main(experiment())
+    repeat = sys.argv[1:2] == ['--repeat']
+    if repeat:
+        del sys.argv[1]
+    primary.clock.main(experiment(repeat=repeat))

@@ -8313,6 +8313,17 @@ do not waive the answer gate or assume sampling caused the previous failure.
 
 ## Decode and resource evidence
 
+The repeated fixed-five DFlash2 comparison at `dee9af18d` closes four pairs
+on source `381aa5038`. Each process uses fresh 96K code and prose inputs
+with thinking enabled. Median decode rates are 16.02 / 20.69 tok/s for
+code and 11.37 / 14.22 tok/s for prose, in stock / candidate order. Both
+workloads improve in all four pairs. The median paired prefill and TTFT
+times increase by about 0.34% on code and 0.10–0.11% on prose, so the
+candidate fails the preservation gate and the stock selection stays in use.
+Generated lengths differ between configurations. The rates measure complete
+workloads. The [CSV](../bench/performance-records.csv) links the individual
+samples, expert work, draft acceptance and no-fault outcomes in Git.
+
 The clean width-five Q6 device comparison closes at `f282d174d`. Three
 independent processes contribute 180 eligible graph batches. The full head's
 median time per replay is 13.458 ms on generic MMVQ and 5.067 ms on canonical
@@ -8619,6 +8630,43 @@ The recovery check matches the final executable, 634 compiler inputs and
 `7107c02eea9db81c59503e487e8d7d55b6ba481a0517c444864d417f280a3a6b` over the sorted
 relative paths, byte counts and file hashes. Use the committed comparison
 for the next Down study.
+
+The next IQ4_NL Down component reuses each Q8_0 block's bytes and scale
+across two adjacent output rows for a single decode token. The earlier
+worker observations put 79.64% of all CPU expert jobs in single-token
+bins. The paired loop retains 20 packed weight blocks per row, two
+alternating FMA chains per output and GGML's original reduction tree.
+It reduces repeated activation loads in the source while reading the
+same packed weights. The arithmetic reference is
+`ggml_vec_dot_iq4_nl_q8_0` in GGML `3cf03257f`. The row pairing is
+authored here and is currently available only to the component fixture.
+
+Use the pinned Zen 3 CPU build and the existing single-token parity
+fixture's `--iq4nl-down-pair` mode before any timing. Compare both routes
+on the same IQ4_NL weights and Q8_0 activations with the actual row
+partition sizes. In the subsequent pool replay, keep prior 201-job work,
+Gate/Up, hidden quantization, worker affinity and task boundaries fixed.
+Use three counterbalanced pairs each with a quiet sixth core and the
+same 128 MiB contender. Require bitwise output and guards, the expected
+count of single-token candidate rows, and gains in both Down and
+whole-pass medians in all pairs for an advancing scope. The
+[fixed replay controller](../bench/sycl/cpu_roofline/fixed_replay.py)
+selects this experiment with `--down-pair`. Its fixture has 178 eligible
+jobs and 455,680 eligible output rows per pass. Both arms count actual
+dispatches in per-worker cache lines; the prefill control exercises 51,200
+stock rows. The experiment builds the verifier and both replay arms with a
+single CPU-only build. Whole-model speed and phase preservation still
+require independent model evidence.
+
+At the same 12 task ranges per batch, the committed fixture at `363171cc1`
+has 227,815 adjacent pairs and 50 unpaired rows. Each pair can reuse 680
+bytes of Q8_0 input, eliminating 154,914,200 bytes of repeated source-level
+activation loads per pass. Packed Down weights for these rows stay at
+164,044,800 bytes. The old comparison's median Down share of whole-pass
+time was 23.9% on quiet cores and 28.3% with the 128 MiB contender. Only
+a subset of that Down interval is eligible for pairing. Compare both
+conditions to see whether the gain holds under shared-memory contention.
+Physical RAM traffic requires a separate measurement.
 
 The fixed-work comparison planned at `d8fd00bf4` exercises the production
 IQ3_S single-token gate/up entry with five workers and a reserved caller.
@@ -11156,15 +11204,28 @@ verifier draws are source-consistent. Its RNG transform is custom, not standard
 Philox4x32-10, and non-finite logits silently select fallback tokens. Pin those
 contracts and resolve invalid-logit handling before sampled qualification;
 parity fixtures sharing the custom RNG are not independent RNG evidence.
-The reviewed compiled path submits the same generic `launch<false>` sampler
-for both runtime modes; FP64 exp/CDF operations remain in that body even with
-greedy parameters, including graph capture. The installed B570 SYCL
-`aspect::fp64` and actual FP64 dispatch remain unverified. Intel's
-[B580 architecture entry](https://www.intel.com/content/www/us/en/docs/oneapi/optimization-guide-gpu/2025-2/intel-xe-gpu-architecture.html)
-does not establish B570's installed capability. After this
-frozen cohort, commit a bounded exact-device query and arithmetic/exp plan
-before sampler or sampled-model execution. A later precision change must
-name the selected production path and invalid-logit policy. SGLang's
+The SYCL verifier records a greedy sampler in its graph. A sampled request
+submits the same sampler with per-request parameters after replay and waits
+for that submission. The FP32 vocabulary logits stay on the GPU and the
+caller reads the mapped token IDs. The 20-choice path makes 20 selection
+passes over each 248,320-entry row, about 19.9 MB of logical logit reads
+per verifier row. Measure the extra kernel and completion wait before
+attributing time to these passes or to FP64. Cache reuse, physical VRAM
+traffic and arithmetic throughput remain unmeasured.
+
+The October [B570 capability query](sycl/B570_CAPABILITIES.txt) reports
+`fp64=1`, the [device operations probe](sycl/B570_OPERATIONS_PROBE.txt)
+passes its scalar FP64 cases, and the [original sampler parity
+result](SYCL_IMPLEMENTATION.md#validation-recorded-on-2026-10-02) covers
+sampled selection and graph replay on this GPU. Those device checks use
+the October toolchain. The sampler source at `2b72a867f` matches the
+retained dual-image JIT source at `8daac5da9`. After the active cohort,
+use the owned device probe on the pinned 2026.2 runtime and qualify the
+production sampler before the 96K sampled screen. If the sampler costs
+significant wall time, first compare single-group and split selection
+at the same profile and window widths, with the existing FP64 tail and
+draw counter fixed. A later precision change must name the selected
+production path and invalid-logit policy. SGLang's
 [sampler entry](https://github.com/sgl-project/sglang/blob/27aedf7f93cc7ac3bff43e7150e42a3c0baa6957/python/sglang/srt/layers/sampler.py)
 selects distinct default, deterministic, seeded and XPU behavior. Pin its
 actual kernel, input dtype and non-finite settings for comparison.
@@ -14685,6 +14746,69 @@ Weak-draft and agent-session coverage remain pending.
 The AOT image fails decode preservation. Use the dual-image executable with
 JIT selected for the next DFlash2 comparisons. The near-capacity prefill
 and physical-context proofs remain scoped to their original plans.
+
+The next first-use experiment keeps the JIT kernels that serve as the
+decode-preserving reference. The earlier 118,785-token host trace measures
+4.031 s inside two ordered-exp `zeModuleCreate` intervals during the first
+request. The 126,977-token AOT result reaches 1,002.5 tok/s median, but the
+same-executable AOT comparison also slows matched-work decode in two of
+three pairs. Restricting AOT to the long route would still include those
+requests. Preserve the AOT results and test online preparation separately.
+
+Build `sycl_qsa_bf16_prefix_ordered_exp_test` with
+`STRATA_SYCL_QSA_PREFILL_JIT_PREPARE_TEST=ON` on the pinned Arc toolchain
+and leave AOT off. Use independent processes on this one executable with
+`--packed-suffix` and `--prepare-jit-prefix`, and equal private cache
+contents. The experimental build names only the ordered-exp full pack,
+suffix pack and attention kernels. The candidate asks SYCL for a filtered
+executable bundle on the existing in-order queue's context and device. It
+does so before the unchanged packed-suffix fixture starts. The bundle is
+released before the fixture, so runtime reuse needs direct evidence.
+[SYCL executable bundles](https://github.khronos.org/SYCL_Reference/iface/kernel-bundles.html)
+
+The [build controller](../bench/dflash2_prefill_dual_aot_build.py) accepts
+`--jit-prime prepare|configure|compile`. It recovers the complete dual-image
+source and recipe, reversibly applies four source deltas and configures the
+JIT-only probe. The [fixture controller](../bench/dflash2_prefill_dual_aot_fixture.py)
+accepts `--jit-prime INDEX prepare|run` with indices 0 through 3 in cold,
+prepared, prepared, cold order. It hashes both live provider manifests
+against their recorded digests and checks that their provider counts and
+contents match. The build and the collector keep their original manifest
+paths. Commit each stage before advancing. The
+last receipt compares the two pairs. Retire the new generation once the
+paired decision closes or a gate leaves it without a remaining consumer.
+
+Match warmed and fresh packed outputs, the retained-page guard and bad-scale
+cases, and verify normal teardown with no fresh Xe fault. Use the bounded
+module collector to join successful launches to JIT kernel names and
+compare the reported module formats and descriptor sizes. Require first-use
+module creation to move into preparation without repeating during the
+unchanged work. Capture a suffix-only interval and a second interval from
+the runtime-ready gate release to receipt of the suffix result. Both clocks use
+the host's RAW timestamps and include traced process handshakes. The
+preparation-inclusive clock exposes a cost shifted before the suffix.
+
+The [buffered GGUF arena read](../src/core/expert_source.cpp) is a candidate
+startup overlap interval. Its workers read and pack expert weights into
+RAM after arena allocation. The stock 96K run on the weighted-tail build
+reports 46.84 GiB at 1.45 GiB/s, about 32.3 s from the loader's rounded
+figures. The native main queue already exists at this point. Single-device
+serving passes it to prefill, including the ordered-exp QSA path. Give the
+preparation worker owned copies of that context and device. Start it inside
+the buffered read boundary, after arena allocation. Join it before alias
+publication and subsequent GPU allocations, including on read errors. Keep
+arena registration and queue submission outside the overlap.
+
+After the fixture confirms module reuse, compare no preparation, serial
+preparation and preparation during the buffered read on one build. Keep
+the cache policy and warm-up sequence matched. Measure arena load wall time
+using `load_seconds()`, readiness, first prefill, client TTFT and the full
+launch-to-output interval. This captures any read slowdown from competing
+with the compiler. On the prior 126,977-token JIT comparison, the median
+first prompt took 130.7919 s. Reaching 1,000 tok/s at that point takes
+3.8149 s off the prompt. The separate 4.031 s QSA module observation makes
+the overlap worth measuring. Its contribution to the current critical
+path and preserved speed across the two phases still need joint evidence.
 
 The next sampled-prose, agent and conditions readers admit the dual-image
 JIT build when access to the older JIT build is denied. The GDN recipe

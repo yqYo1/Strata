@@ -15,6 +15,9 @@
 #include <string_view>
 #include <type_traits>
 #include <cstddef>
+#if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST)
+#include <vector>
+#endif
 #include <sycl/ext/oneapi/bfloat16.hpp>
 #include <sycl/ext/oneapi/matrix/matrix.hpp>
 
@@ -69,6 +72,28 @@ bool matrix_available(const sycl::device &device, size_t local_payload) {
   return false;
 }
 } // namespace
+
+#if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
+class QsaOrderedExpJitPack;
+class QsaOrderedExpJitSuffix;
+class QsaOrderedExpJitAttention;
+
+bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream) {
+  auto &queue = sycl_backend::queue_for(stream);
+  const auto device = queue.get_device();
+  if (prefill_qsa_bf16_ordered_exp_selects_aot() || !matrix_available(device, LocalPayload<Cells + 1, true>))
+    return false;
+  const std::vector<sycl::kernel_id> kernels{
+      sycl::get_kernel_id<QsaOrderedExpJitPack>(),
+      sycl::get_kernel_id<QsaOrderedExpJitSuffix>(),
+      sycl::get_kernel_id<QsaOrderedExpJitAttention>()};
+  const auto executable = sycl::get_kernel_bundle<sycl::bundle_state::executable>(
+      queue.get_context(), {device}, kernels);
+  return std::all_of(kernels.begin(), kernels.end(), [&](const sycl::kernel_id &id) {
+    return executable.has_kernel(id, device);
+  });
+}
+#endif
 
 #ifdef STRATA_QSA_ORDERED_EXP_ONLY
 // Keep separately compiled pack and attention kernels distinct from JIT kernels.
@@ -165,7 +190,18 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
     }
   };
   auto pack_all = [&] {
+#if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
+    const auto submit = [&](auto body) {
+      const auto range = sycl::nd_range<1>(active_rows * 64, 64);
+      if constexpr (OrderedExp && !CaptureState)
+        return queue.parallel_for<QsaOrderedExpJitPack>(range, body);
+      else
+        return queue.parallel_for(range, body);
+    };
+    return submit([=](sycl::nd_item<1> item) {
+#else
     return queue.parallel_for(sycl::nd_range<1>(active_rows * 64, 64), [=](sycl::nd_item<1> item) {
+#endif
       pack_row(item.get_group_linear_id(), item.get_local_linear_id());
     });
   };
@@ -173,7 +209,11 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   if constexpr (OrderedExp && !CaptureState) {
     if (retained_pages) {
       const size_t first_row = size_t(retained_pages) * 2 * shape.page_size;
+#if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
+      prepared = queue.parallel_for<QsaOrderedExpJitSuffix>(sycl::nd_range<1>((active_rows - first_row) * 64, 64),
+#else
       prepared = queue.parallel_for(sycl::nd_range<1>((active_rows - first_row) * 64, 64),
+#endif
           [=](sycl::nd_item<1> item) {
         pack_row(first_row + item.get_group_linear_id(), item.get_local_linear_id());
       });
@@ -194,8 +234,19 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
                                   normalizer(16, handler), alpha(16, handler);
     sycl::local_accessor<int64_t, 1> rows(Cells, handler);
     sycl::local_accessor<int, 1> bad_head(16, handler);
+#if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
+    const auto submit = [&](auto body) {
+      const auto range = sycl::nd_range<1>(size_t(queries) * 2 * Workgroup, Workgroup);
+      if constexpr (OrderedExp && !CaptureState)
+        handler.parallel_for<QsaOrderedExpJitAttention>(range, body);
+      else
+        handler.parallel_for(range, body);
+    };
+    submit([=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(16)]] {
+#else
     handler.parallel_for(sycl::nd_range<1>(size_t(queries) * 2 * Workgroup, Workgroup),
         [=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(16)]] {
+#endif
       auto qtile = sycl::address_space_cast<sycl::access::address_space::local_space,
           sycl::access::decorated::no>(qstorage[0].values);
       auto kv = sycl::address_space_cast<sycl::access::address_space::local_space,

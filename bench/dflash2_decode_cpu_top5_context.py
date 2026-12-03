@@ -15,6 +15,8 @@ speed, admission = clocks.speed, clocks.speed.admission
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_decode_cpu_top5_context_v1'
 ROOT = bank.B / KEY.replace('_', '-')
+REPEAT_KEY = 'dflash2_decode_cpu_top5_context_v2'
+REPEAT_ROOT = bank.B / REPEAT_KEY.replace('_', '-')
 RESTORE_OUTPUTS = 16
 
 
@@ -41,15 +43,18 @@ def stock_reference():
     return initial, plans, outcomes, bank.signature([first, stop])
 
 
-def experiment():
+def experiment(repeat=False):
     ctx = physical.experiment()
     original, plans, outcomes, context_sha = stock_reference()
     short = physical.reset_prompt()
     base_requests, base_plan, base_exchange = ctx.requests, ctx.case_plan, ctx.exchange
 
     def runtime():
-        proof = clocks.baseline()
-        native, identity = admission.checked_native()
+        proof = clocks.baseline(repeat=repeat)
+        if repeat:
+            native, identity, _ = admission.checked_weighted_native()
+        else:
+            native, identity = admission.checked_native()
         shared = ('boot', 'driver', 'runtime_manifest', 'native_validation_probe', 'model_assets',
                   'dflash2_assets', 'python_selected')
         require(native['binaries']['strata'] == proof['binary'] and native['native_source_commit'] == proof['native_source_commit']
@@ -129,8 +134,9 @@ def experiment():
                 and omissions.get('cancel', 0) == 0, 'CPU cutoff did not respect the anchor or cancelled refill')
         return dict(result, omitted_entries=omissions, attention_input=windows, selected_prefill_image='control')
 
-    ctx.KEY, ctx.ROOT = KEY, ROOT
-    comparison = bank.previous.read(speed.ROOT / 'record.json')
+    ctx.KEY, ctx.ROOT = (REPEAT_KEY, REPEAT_ROOT) if repeat else (KEY, ROOT)
+    speed_root = speed.REPEAT_ROOT if repeat else speed.ROOT
+    comparison = bank.previous.read(speed_root / 'record.json')
     ctx.SCRIPTS = list(dict.fromkeys((*ctx.SCRIPTS, *comparison['sources'], THIS, clocks.THIS,
                                     clocks.timing.THIS, clocks.timing.EXPERT_LAYOUT)))
     ctx.RUNTIME_FIELDS += ('cpu_top5_speed_sha256', 'stock_context_sha256', 'stop_send_after_rows', 'restore_output_limit')
@@ -140,11 +146,14 @@ def experiment():
 
 
 if __name__ == '__main__':
+    repeat = sys.argv[1:2] == ['--repeat']
+    if repeat:
+        del sys.argv[1]
     action, = sys.argv[1:]
     require(sys.executable == basis.reference.model.PYTHON and action in ('prepare', *physical.ORDER),
             'use the pinned interpreter and one planned context stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         bank.builder.guards.no_model_owners([])
-        ctx = experiment()
+        ctx = experiment(repeat=repeat)
         ctx.prepare() if action == 'prepare' else ctx.run(action)
