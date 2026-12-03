@@ -943271,13 +943271,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Keep the measured ordered-exp arithmetic and test online JIT preparation.",
     "retention": "Retain for the paired packed-suffix tests and review after module reuse is decided.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-jit-prime-native-v1/build/CMakeCache.txt": "2d723e94d7507ec720f6970041dfac9ed7452e9d50f9bc647b664ce9c05d3179",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-jit-prime-native-v1/build/build.ninja": "3c545818a7061488e65f03369a7c0535536d839b014b9ed1a26d8d4b79f5a554",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-jit-prime-native-v1/build/compile_commands.json": "50ef6dd6b8884ffc5754872de8ddb0112fbc1c7f57ea1223a96a820ca9cc1918",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-jit-prime-native-v1/build/CMakeFiles/rules.ninja": "982724858a028dee382c24484e796c61f8c0a200e9ba5111896f6a949ef6a7a7"
+    },
     "controller_sources": {
       "files": 400,
       "sha256": "a81bff741659d322f372226467db440335ec33d7670513961859bfbf6fd0307f"
