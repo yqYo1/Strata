@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <iostream>
@@ -139,6 +140,12 @@ struct Harness {
                 if (probabilities) need(probs[i + 1] == 0, "inactive draft probability is zero");
             }
             if (!probabilities) need(probs[i + 1] == -12345.0f, "omitted probabilities untouched");
+        }
+        if (probabilities) {
+            std::cout << "dflash2 draft parity position=" << p << " count=" << count;
+            for (int i = 1; i <= count; ++i)
+                std::cout << ' ' << ids[i] << '/' << std::bit_cast<uint32_t>(probs[i]);
+            std::cout << '\n';
         }
     }
 };

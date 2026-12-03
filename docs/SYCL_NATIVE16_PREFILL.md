@@ -17037,6 +17037,32 @@ every width-four window saves 0.645 s per request under the same assumptions.
 See the [request-wide evidence](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
 under `dflash2_decode_width_clocks_v1`.
 
+The same width-clock evidence puts the entire DFlash2 drafter at 8.91 ms
+per window for code and 8.90 ms for prose. The separate opt-in
+`STRATA_SYCL_DFLASH2_TRIM_FINAL_BLOCK=1` limits the final draft layer's
+post-attention operations to the anchor plus the requested draft rows.
+Earlier layers and all eight attention keys and queries stay intact.
+Every block key is visible to the drafter's attention. After the final
+attention, convolutions read only the current and previous rows and the
+other operators are row-local. At spec4 the final four GEMM submissions
+use four columns instead of eight, and four associated convolution,
+normalization or quantization submissions use the corresponding prefix.
+This reduces arithmetic and intermediates within those kernels. The
+same weight matrices are still read and the kernel count is unchanged.
+
+Project the drafter and existing ring-fixture changes onto
+`968e71988`, where both inputs match their preimages, and build all
+targets of the retained recipe plus `sycl_dflash2_ring_test`.
+First compare separate same-build fixture processes at settings 0 and 1
+under the qualified Level Zero validation environment. Require identical
+draft IDs and probability bits at every width 1–7, guard and final-slot
+checks, and the new row-count receipt under `STRATA_DF2_TIMING=1`.
+Use actual target-head parity and a 96K code/prose matched comparison
+before any adoption. Collect clean time with no tracing and charge the
+entire draft and target work. Keep stock CPU expert placement, the prefill
+path and draft confidence fixed. Separate a drafter gain from the larger
+verify cost and qualify full target context and RESTORE later.
+
 The [decode GDN fixture](../bench/sycl/gdn_columns.cpp) isolates a read-only
 width-four recurrence using the fork's own column schedule. The candidate
 uses 192 work-groups of 128 lanes, reduces work-group barriers per row and
