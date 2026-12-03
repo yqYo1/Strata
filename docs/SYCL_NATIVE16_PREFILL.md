@@ -17727,6 +17727,14 @@ output counts and each configuration has one process. This qualifies the
 reuse mechanism for a counterbalanced comparison with agent-session coverage.
 Keep production cache selection and decode performance qualification pending.
 
+The committed result at `33d3a1a97` supplies the next comparison's clocks,
+route, correctness and source identities. Verified closure and retired
+`dflash2-answer-room-reuse-v1/{0,host}` (71 files, 12,560,704 bytes).
+The sorted path, size and SHA-256 inventory is
+`5135094812f33248a2eba9b5a929707f455ecf086032c45cd7b1a2454faee380`.
+The root receipt remains at SHA-256
+`4ffda8c5f59dfed8c924e847e53cf4cb9e6c3dad5073270fab4f0fd45ba58416`.
+
 The next weak-case candidate is the
 [maintenance-window scheduling fixture](../bench/dflash2_scheduling_fixture.py)
 at `3590c990f`. The fixed seed produces 2,016 scored choices for 36 required
