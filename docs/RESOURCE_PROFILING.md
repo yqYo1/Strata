@@ -2217,7 +2217,9 @@ last worker's completion latency and model speed need separate evidence.
 
 The active 96K decode reference logs that its 46.84 GiB CPU expert arena
 uses the anonymous 4 KiB fallback. The explicit hugetlb pool is empty, while
-Linux has process-advised transparent huge pages enabled. Ask whether page
+Linux has process-advised transparent huge pages enabled. The later 33K JIT
+confidence control also reports zero `AnonHugePages` and zero hugetlb bytes
+over 51.28 GiB of anonymous RSS at one live sample. Ask whether page
 size changes the price of the existing routed jobs before changing arena
 allocation. The [fixed replay page mode](../bench/sycl/cpu_roofline/fixed_replay.py)
 keeps the existing two rotating weight workloads and uses the measured decode
@@ -3671,7 +3673,7 @@ apart, found that `read_bytes` grew from 84,847,167,488 to 86,593,177,600.
 Major faults stayed at 10, minor faults increased by one and `VmSwap`
 was zero at both endpoints. The OS accounted about 21.3 MB/s of reads to
 the process during that generating interval. The counter has process scope.
-The identity of the file and the elapsed wait attributable to it remain open.
+This sample leaves file attribution and elapsed wait unresolved.
 During a separate 58.441 s prose interval at `0.35`, the process counter grew
 by 1,661,075,456 bytes, with both fault counts unchanged and `VmSwap` zero.
 That interval accounts for 649 additional output tokens. The samples cover
@@ -3696,6 +3698,25 @@ read bytes and exposed wait first, then isolate storage amplification or a
 bounded RAM policy if those clocks justify the work.
 [OpenZFS 2.4 direct I/O properties](https://openzfs.github.io/openzfs-docs/man/v2.4/7/zfsprops.7.html) ·
 [OpenZFS 2.4.1 direct-read implementation](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/dmu_direct.c#L273-L318).
+
+The final `0.6` control narrows the attribution. In both live intervals,
+the same 16 native threads account for the entire process read-counter
+increase. The worker count and page-sized reads match `DirectFile`'s POSIX
+pread pool, and the only regular input file open is the PLE shard. The
+amount charged by the OS averages 62.80 and 47.07 times the returned bytes.
+
+| Decode interval | Outputs in interval | Read calls | Returned bytes (`rchar`) | OS-accounted read bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Code, 35.482 s | 613 | 1,205 | 5,038,080 | 316,407,808 |
+| Prose, 27.299 s | 303 | 4,143 | 17,342,464 | 816,316,416 |
+
+The two intervals locate the incremental reads in the PLE worker pool.
+They establish neither time blocked on PLE nor per-device traffic. The prose
+interval averages 13.67 read calls per output. At unchanged I/O work per
+output, 70 tok/s would issue about 957 calls/s. Use measured collect times
+and request latency to judge the scheduling candidate before choosing a
+storage placement change.
+[POSIX PLE read workers](../src/platform/direct_file.cpp).
 
 The measured launch holds expert weights in its anonymous RAM arena and
 uses direct I/O for PLE. `Verifier::run` prepares the n-gram rows and calls
