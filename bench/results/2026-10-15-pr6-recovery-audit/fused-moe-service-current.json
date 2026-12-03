@@ -940879,9 +940879,9 @@
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "cpu_tail_mass_admission_sha256": "523bb1e35a2c08e4328bc7b1372e1bbf37245ae36cf5810859fa5536587e2663",
     "cpu_top5_quality_sha256": "f48393dd68671eba84a33022d99a0e264bfd0931aac701d195391d59d1ac3294",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "6416e1580419eb432316cc8c144934af34f3b778",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -941227,6 +941227,16 @@
       "stop": "Stop on source, runtime, workload, route, ownership or fault failure. Preserve the outcome. No speed-based exclusion, alternate extent or automatic adoption.",
       "decision": "Require matched prefill dispatch and exact input on both workloads. Require at least three TG wins and TG geometric mean ratio > 1 per workload. Keep both median PP-time and TTFT ratios <= 1. Record outcomes and spread for all pairs. Agent sessions, weak-draft classification and physical-context checks qualify separately."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 849,
       "sha256": "46b04256db2bb19065d19cead116d4c86cef6498a2b1b93d9fb711e6055a42b2"
