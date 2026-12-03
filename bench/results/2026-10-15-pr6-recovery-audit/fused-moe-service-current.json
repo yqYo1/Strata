@@ -926157,7 +926157,7 @@
     "active": false,
     "passed": true,
     "complete": true,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "scope": "Validate request-local zero/positive/zero PCIe shares without changing prompt capture.",
     "retention": "Keep this build through the transition check and any admitted speed comparison. Preserve both reference builds and review this candidate at the first failed gate or trial closure.",
     "configured_files": {
@@ -926232,6 +926232,10 @@
         "sha256": "bac1a14e4819fd7983172a4752f946ac238c62df71453ac75215b56133842ab2",
         "bytes": 119184
       }
+    },
+    "empty_pcie_host": {
+      "passed": false,
+      "error": "host control failed"
     },
     "controller_sources": {
       "files": 13,

@@ -271,6 +271,10 @@ An initial preparation attempt stopped before materializing source because
 the old reader required the retired coherent binaries. Use the existing
 historical foundation reader with the identical committed proof and live
 compiler inputs for both diagnostic builds.
+The first host fixture exited with an empty owned session, but its supervisor
+charged the whole engine build directory to the 2 MiB fixture output limit.
+That attempt did not capture stdout. Preserve the failed observation and run
+the same hashed binary under a dedicated output root.
 Run the host fixture and the [same-process transition](../bench/sycl/dflash2_decode_empty_pcie_transition.py)
 before the model speed comparison. Keep the dual-image stock decode reference and the primary mode-16
 prefill fallback through this candidate's trial. Review all three generations
