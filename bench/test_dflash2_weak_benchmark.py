@@ -45,8 +45,9 @@ class WeakWorkloads(unittest.TestCase):
         def sample(accepted=120, offered=400, finish='stop', correct=True, native_long=True):
             return [dict(evidence=dict(observation=dict(native_generated=1400 if native_long else 700,
                         native_generation_long_enough=native_long, native_tg=11.5, answer_correct=correct,
-                        eligibility=dict(speed_eligible=True), sample=dict(finish_reason=finish, ttft_s=80.0,
-                        drafts_accepted=accepted, drafts_offered=offered))))]
+                        eligibility=dict(speed_eligible=True)),
+                        samples=[dict(finish_reason=finish, ttft_s=80.0,
+                                      drafts_accepted=accepted, drafts_offered=offered)]))]
 
         one = weak.decision(sample(accepted=100, offered=256))
         self.assertTrue(one['weak'])
