@@ -3709,6 +3709,7 @@ int main(int argc, char** argv) {
     bool split_decode_ple = false;
     bool early_decode_ple = false;
 #ifdef STRATA_ENABLE_SYCL
+    const char* decode_ple_mode = nullptr;
 #if defined(__linux__)
     if (const char* mode = std::getenv("STRATA_SYCL_DFLASH2_PLE_READ"); mode && *mode) {
         early_decode_ple = std::strcmp(mode, "early") == 0;
@@ -3717,13 +3718,14 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "strata generate: STRATA_SYCL_DFLASH2_PLE_READ requires combined, split, or early\n");
             return 1;
         }
-        if (split_decode_ple && (!use_df2 || !native_pack || multi_gpu || !o.layer_split.empty() ||
-             o.gpu_stages || o.peer_device >= 0 || o.ple_sync_submit || !ss.ple.ready() ||
-             std::any_of(o.expert_cache_remote.begin(), o.expert_cache_remote.end(), [](auto slots) { return slots > 0; }) ||
-             ple_table.mode() != strata::kernels::PleIo::Direct)) {
-            std::fprintf(stderr, "strata generate: split PLE requires native single-card DFlash2 and threaded direct PLE\n");
+        if (!use_df2 || !native_pack || multi_gpu || !o.layer_split.empty() ||
+            o.gpu_stages || o.peer_device >= 0 || o.ple_sync_submit || !ss.ple.ready() ||
+            std::any_of(o.expert_cache_remote.begin(), o.expert_cache_remote.end(), [](auto slots) { return slots > 0; }) ||
+            ple_table.mode() != strata::kernels::PleIo::Direct) {
+            std::fprintf(stderr, "strata generate: PLE decode comparison requires native single-card DFlash2 and threaded Direct PLE\n");
             return 1;
         }
+        decode_ple_mode = mode;
         std::fprintf(stderr, "strata DFlash2 decode PLE read: %s\n", mode);
     }
 #endif
@@ -7171,6 +7173,9 @@ int main(int argc, char** argv) {
             strata::sycl_backend::decode_service_profile::Scope decode_service(
                 decode_service_enabled, census_request);
             strata::sycl_backend::decode_segment_clocks::Request segment_clocks(census_request);
+            const auto ple_reads_begin = decode_ple_mode ? ple_table.decode_read_counts()
+                                                        : strata::kernels::PleDecodeReadCounts{};
+            const auto ple_bytes_begin = decode_ple_mode ? ple_table.bytes_read() : 0;
 #endif
             const Clock::time_point d0 = Clock::now();
             // STRATA_DECODE_TIMING=1: where a request's decode time goes (one line per request)
@@ -7393,6 +7398,32 @@ int main(int argc, char** argv) {
                 return 1;
             }
 #ifdef STRATA_ENABLE_SYCL
+            if (decode_ple_mode) {
+                const auto end = ple_table.decode_read_counts();
+                const auto issued = end.issued_anchors - ple_reads_begin.issued_anchors;
+                const auto retired = end.retired_anchors - ple_reads_begin.retired_anchors;
+                const auto reused = end.reused_anchors - ple_reads_begin.reused_anchors;
+                const auto split = end.split_windows - ple_reads_begin.split_windows;
+                const auto tails = end.tail_tickets - ple_reads_begin.tail_tickets;
+                const auto tail_tokens = end.tail_tokens - ple_reads_begin.tail_tokens;
+                const auto logical_bytes = ple_table.bytes_read() - ple_bytes_begin;
+                const uint64_t expected_split = split_decode_ple && dec_windows > 0 ? uint64_t(dec_windows - 1) : 0;
+                const uint64_t expected_tail_tokens = split_decode_ple ? uint64_t(dec_T - dec_windows) : 0;
+                if (issued != retired || issued < split || issued - split > uint64_t(early_decode_ple) ||
+                    split != expected_split || reused != (early_decode_ple ? split : 0) ||
+                    tail_tokens != expected_tail_tokens || tails > split || tails > tail_tokens ||
+                    std::fprintf(stderr, "strata DFlash2 PLE decode: request=%llu mode=%s windows=%lld "
+                                         "rows=%lld split=%llu issued=%llu retired=%llu reused=%llu "
+                                         "unused=%llu tails=%llu tail_tokens=%llu logical_bytes=%llu\n",
+                                 (unsigned long long)census_request, decode_ple_mode, (long long)dec_windows,
+                                 (long long)dec_T, (unsigned long long)split, (unsigned long long)issued,
+                                 (unsigned long long)retired, (unsigned long long)reused,
+                                 (unsigned long long)(issued - split), (unsigned long long)tails,
+                                 (unsigned long long)tail_tokens, (unsigned long long)logical_bytes) < 0) {
+                    std::printf("ERR invalid DFlash2 PLE decode read accounting\n");
+                    return 1;
+                }
+            }
             if (observe_handoff_memory && dec_windows > 0 && !cancelled && std::strcmp(finish, "cancel") != 0 &&
                 !mark_df2_handoff_memory("after-decode", n, read_from)) return 1;
             decode_service.finish(!cancelled && std::strcmp(finish, "cancel") != 0);

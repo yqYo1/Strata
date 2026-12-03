@@ -307,6 +307,11 @@ int decode_split(const std::string& gguf) {
     CHECK(table.retire_decode_anchor(err), "empty retirement: %s", err.c_str());
     CHECK(table.gather_batch(rows.data(), width, output.data(), err), "combined gather after discard: %s", err.c_str());
     CHECK(std::memcmp(combined.data(), output.data(), combined.size() * sizeof(float)) == 0, "rows differ after discard");
+    const auto reads = table.decode_read_counts();
+    CHECK(reads.issued_anchors == 7 && reads.retired_anchors == 7 && reads.reused_anchors == 2,
+          "anchor counts differ across combined, late, early and rejected windows");
+    CHECK(reads.split_windows == 4 && reads.tail_tickets == 2 && reads.tail_tokens == 2 * (width - 1),
+          "split window and tail counts differ");
     std::printf("PLE decode split/early fixture: %s\n", g_fail ? "FAILED" : "OK");
     return g_fail ? 1 : 0;
 }

@@ -161,6 +161,7 @@ struct PleTable::Impl {
     uint32_t decode_anchor_rows[PLE_N_HEADS] = {};
     uint8_t decode_anchor_raw[PLE_N_HEADS * PLE_ROW_BYTES_MAX] = {};
     std::vector<uint8_t> decode_tail_raw;
+    PleDecodeReadCounts decode_reads;
     bool fp8 = false;                 // F8_E4M3 rows (tools/ple_fp8_pack.py); else IQ4_NL
     float scale = 1.0f;               // the FP8 table's one scale
     uint32_t rb = PLE_ROW_BYTES;      // bytes per row
@@ -308,6 +309,7 @@ void PleTable::close() {
     impl_->reader.close();
     impl_->pending = false;
     impl_->decode_anchor_position = -1;
+    impl_->decode_reads = {};
     impl_->report_prefill_cache = false;
     impl_->locked = false;   // the unmap below releases the lock
     impl_->mode = PleIo::Mmap;
@@ -401,6 +403,7 @@ bool PleTable::prefetch_decode_anchor(const uint32_t* rows, int64_t position, st
     std::memcpy(m.decode_anchor_rows, rows, sizeof m.decode_anchor_rows);
     m.decode_anchor_ticket = m.reader.issue(m.decode_anchor_rows, PLE_N_HEADS, m.decode_anchor_raw);
     m.decode_anchor_position = position;
+    ++m.decode_reads.issued_anchors;
     return true;
 }
 
@@ -409,8 +412,11 @@ bool PleTable::retire_decode_anchor(std::string& err) {
     if (m.decode_anchor_position < 0) return true;
     const bool ok = m.reader.collect(m.decode_anchor_ticket, err);
     m.decode_anchor_position = -1;
+    if (ok) ++m.decode_reads.retired_anchors;
     return ok;
 }
+
+PleDecodeReadCounts PleTable::decode_read_counts() const { return impl_->decode_reads; }
 
 bool PleTable::gather_decode_split(const uint32_t* rows, size_t n_tokens, int64_t position,
                                    float* out, std::string& err) {
@@ -420,7 +426,8 @@ bool PleTable::gather_decode_split(const uint32_t* rows, size_t n_tokens, int64_
         err = "PLE decode split window size is out of range";
         return false;
     }
-    if (m.decode_anchor_position < 0 && !prefetch_decode_anchor(rows, position, err)) return false;
+    const bool reused = m.decode_anchor_position >= 0;
+    if (!reused && !prefetch_decode_anchor(rows, position, err)) return false;
     if (m.decode_anchor_position != position ||
         std::memcmp(m.decode_anchor_rows, rows, sizeof m.decode_anchor_rows) != 0) {
         if (!retire_decode_anchor(err)) return false;
@@ -447,6 +454,10 @@ bool PleTable::gather_decode_split(const uint32_t* rows, size_t n_tokens, int64_
         m.decode(m.decode_anchor_raw + h * m.rb, out + h * PLE_HEAD_DIM);
     for (size_t h = 0; h < tail_rows; ++h)
         m.decode(m.decode_tail_raw.data() + h * m.rb, out + (heads + h) * PLE_HEAD_DIM);
+    ++m.decode_reads.split_windows;
+    m.decode_reads.reused_anchors += reused;
+    m.decode_reads.tail_tickets += tail_rows != 0;
+    m.decode_reads.tail_tokens += n_tokens - 1;
     m.bytes_read += n_tokens * heads * m.rb;
     return true;
 }

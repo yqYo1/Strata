@@ -131,6 +131,15 @@ struct PleIoOptions {
     double keepalive_window_s = 60;
 };
 
+struct PleDecodeReadCounts {
+    uint64_t issued_anchors = 0;
+    uint64_t retired_anchors = 0;
+    uint64_t reused_anchors = 0;
+    uint64_t split_windows = 0;
+    uint64_t tail_tickets = 0;
+    uint64_t tail_tokens = 0;
+};
+
 /// The PLE table.  Held by pointer-to-impl so this header does not drag `<windows.h>` into every
 /// translation unit that wants the hash.
 class PleTable {
@@ -157,6 +166,7 @@ public:
     bool gather_decode_split(const uint32_t* rows, size_t n_tokens, int64_t position,
                              float* out, std::string& err);
     bool retire_decode_anchor(std::string& err);
+    PleDecodeReadCounts decode_read_counts() const;
     /// PLE rows for the dedicated layer-major prefill path.
     bool gather_long_prefill_batch(const uint32_t* rows, size_t n_tokens, float* out,
                                    bool first_chunk, std::string& err);

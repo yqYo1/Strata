@@ -3838,8 +3838,8 @@ The isolated anchor candidate implements three startup selections via
 `STRATA_SYCL_DFLASH2_PLE_READ`. Combined retains the existing one-ticket
 gather. Split submits the anchor and tail at verifier staging. Early submits
 the same anchor ticket before drafting and issues the tail at staging. All
-three use the combined gather for the initial prompt anchor. Only native
-single-card DFlash2 with threaded Direct PLE admits split and early. The
+three use the combined gather for the initial prompt anchor. The explicit
+comparison selections require native single-card DFlash2 with threaded Direct PLE. The
 position and 16 row IDs must match before the verifier uses an issued anchor.
 The table owns both packed buffers until completion and drains an unused
 anchor before request return. The implementation reuses the project's PLE
@@ -3849,6 +3849,11 @@ The host fixture in `ple_reader_test --gguf SHARD2 --decode-split` compares
 exact expanded rows at widths one and four, checks mismatched anchors, and
 exercises an unused anchor followed by a normal gather. Advance to model
 qualification if a valid PLE wait bracket supports a scheduling trial.
+Each native server request reports its committed selection, actual split
+windows, anchor ticket conservation, tail tokens and logical packed bytes.
+The counters require no per-window timestamps. Match the record's request
+index and verified rows, and check packed bytes against the admitted PLE row
+format. Logical bytes describe expanded rows served, including cache hits.
 Validate STOP, EOS, physical context and RESTORE first. Compare combined to
 split for the cost of the two-ticket implementation, including split scratch
 reuse and changes to page deduplication. Compare split to early with the same
