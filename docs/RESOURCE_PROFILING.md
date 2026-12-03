@@ -2215,6 +2215,21 @@ separate observed runs. Keep reducing routed CPU work and measuring verifier
 service before choosing a larger locality rewrite. Physical DRAM traffic, the
 last worker's completion latency and model speed need separate evidence.
 
+The active 96K decode reference logs that its 46.84 GiB CPU expert arena
+uses the anonymous 4 KiB fallback. The explicit hugetlb pool is empty, while
+Linux has process-advised transparent huge pages enabled. Ask whether page
+size changes the price of the existing routed jobs before changing arena
+allocation. The [fixed replay page mode](../bench/sycl/cpu_roofline/fixed_replay.py)
+keeps the existing two rotating weight workloads and uses the measured decode
+pair selectors. Both arms use the same aligned mapping and bank strides.
+`MADV_NOHUGEPAGE` and `MADV_HUGEPAGE` select the policies for this mapping.
+Read its `AnonHugePages` before and after the work in each process, requiring
+zero in the control and at least 90% in the candidate. Require exact output and a lower
+whole-pass median in all three pairs for each advancing shape. First touch
+and page inspection are outside timing. This checks the CPU component with
+about 70 MiB of rotating weights, separate from 46.84 GiB serving readiness
+and GPU overlap. Run it after the frozen model cohort. [Linux THP behavior](https://docs.kernel.org/admin-guide/mm/transhuge.html)
+
 The Ryzen 5 5600X exposes six sibling pairs. The serving pool uses one
 logical CPU on each of five worker cores and reserves the sixth core for
 the caller. The fixed CPU replay compares five workers against seven

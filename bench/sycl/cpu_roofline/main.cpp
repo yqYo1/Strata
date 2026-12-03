@@ -9,6 +9,8 @@
 #include <barrier>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
@@ -27,6 +29,7 @@
 #include <span>
 #include <stdexcept>
 #include <string_view>
+#include <sys/mman.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <thread>
@@ -46,14 +49,15 @@ double cpu_seconds(int who = RUSAGE_SELF) {
 }
 struct Buffer {
     uint8_t* base = nullptr; size_t bytes;
-    explicit Buffer(size_t n) : bytes(n) {
+    bool owns_storage;
+    explicit Buffer(size_t n, uint8_t* storage = nullptr) : bytes(n), owns_storage(storage == nullptr) {
         require(n <= std::numeric_limits<size_t>::max() - 3 * guard, "allocation extent");
         const size_t aligned = ((n + 3 * guard - 1) / guard) * guard;
-        base = static_cast<uint8_t*>(std::aligned_alloc(guard, aligned));
+        base = owns_storage ? static_cast<uint8_t*>(std::aligned_alloc(guard, aligned)) : storage;
         require(base != nullptr, "allocation");
         std::memset(base, 0xA7, n+2*guard);
     }
-    ~Buffer() { std::free(base); }
+    ~Buffer() { if (owns_storage) std::free(base); }
     Buffer(const Buffer&)=delete; Buffer& operator=(const Buffer&)=delete;
     uint8_t* data() const { return base+guard; }
     void check() const {
@@ -614,12 +618,67 @@ struct ReplayBatch {
 
 constexpr int locality_jobs = 8, locality_banks = 4, locality_observed_passes = 32;
 
-void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index, bool rotating, bool timing) {
+constexpr size_t locality_huge_bytes = 2u << 20;
+
+struct MappingDeleter {
+    size_t bytes;
+    void operator()(uint8_t* base) const { munmap(base, bytes); }
+};
+
+using WeightMapping = std::unique_ptr<uint8_t, MappingDeleter>;
+
+WeightMapping map_locality_weights(size_t extent) {
+    auto* mapping = static_cast<uint8_t*>(mmap(nullptr, extent, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
+    require(mapping != MAP_FAILED, "map locality weight guard area");
+    return WeightMapping(mapping, MappingDeleter{extent});
+}
+
+size_t locality_huge_backing(const uint8_t* base, size_t extent) {
+    std::ifstream maps("/proc/self/smaps");
+    require(maps.good(), "read process mapping page sizes");
+    const auto start = reinterpret_cast<uintptr_t>(base);
+    bool found = false;
+    std::string line;
+    while (std::getline(maps, line)) {
+        unsigned long lo = 0, hi = 0;
+        if (std::sscanf(line.c_str(), "%lx-%lx", &lo, &hi) == 2) {
+            require(!found, "missing weight mapping page-size accounting");
+            found = lo == start;
+            if (found) require(hi - lo == extent, "weight mapping extent changed");
+        } else if (found && line.starts_with("AnonHugePages:")) {
+            unsigned long kib = 0;
+            require(std::sscanf(line.c_str(), "AnonHugePages: %lu kB", &kib) == 1 && kib <= extent / 1024,
+                    "weight mapping huge-page extent");
+            return kib * 1024;
+        }
+    }
+    throw std::runtime_error("weight mapping missing from smaps");
+}
+
+void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index, std::string_view layout, bool timing) {
     require(batch.jobs.size() >= locality_jobs, "locality descriptor must supply eight jobs");
     batch.jobs.resize(locality_jobs);
     batch.outputs.resize(locality_jobs);
     batch.validate(pool);
     const uint64_t blob_bytes = batch.format->bytes;
+    const bool page_trial = layout == "4k" || layout == "thp";
+    const bool rotating = layout != "hot";
+    const size_t stride = ((blob_bytes + 3 * guard - 1) / guard) * guard;
+    const size_t useful_extent = stride * locality_jobs * locality_banks;
+    const size_t mapped_extent = (useful_extent + locality_huge_bytes - 1) / locality_huge_bytes * locality_huge_bytes;
+    WeightMapping mapping(nullptr, MappingDeleter{0});
+    uint8_t* backing = nullptr;
+    if (page_trial) {
+        // Keep the same PMD-aligned extent, address stride and guard mappings on both arms.
+        mapping = map_locality_weights(mapped_extent + 2 * locality_huge_bytes);
+        const auto first = reinterpret_cast<uintptr_t>(mapping.get());
+        const auto aligned = (first + locality_huge_bytes) / locality_huge_bytes * locality_huge_bytes;
+        backing = reinterpret_cast<uint8_t*>(aligned);
+        require(mprotect(backing, mapped_extent, PROT_READ | PROT_WRITE) == 0, "enable locality weight mapping");
+        require(madvise(backing, mapped_extent, layout == "thp" ? MADV_HUGEPAGE : MADV_NOHUGEPAGE) == 0,
+                "set locality weight page policy");
+        std::memset(backing, 0, mapped_extent);
+    }
     struct Bank {
         std::array<std::unique_ptr<Buffer>, locality_jobs> blobs;
         std::array<cpu::ExpertJobMulti, locality_jobs> jobs;
@@ -631,8 +690,9 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
         const auto& job = batch.jobs[e];
         expected[e].assign(job.out[0], job.out[0] + job.nt * cpu::H);
         entries += job.nt;
-        for (auto& bank : banks) {
-            bank.blobs[e] = std::make_unique<Buffer>(blob_bytes);
+        for (size_t b = 0; b < banks.size(); ++b) {
+            auto& bank = banks[b];
+            bank.blobs[e] = std::make_unique<Buffer>(blob_bytes, backing ? backing + stride * (b * locality_jobs + e) : nullptr);
             std::memcpy(bank.blobs[e]->data(), job.blob, blob_bytes);
             bank.jobs[e] = job;
             bank.jobs[e].blob = rotating ? bank.blobs[e]->data() : banks[0].blobs[e]->data();
@@ -659,7 +719,7 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
     };
     validate();
     const uint64_t work = locality_jobs * locality_banks;
-    const char* arm = rotating ? "rotate" : "hot";
+    const std::string arm(layout);
     std::cout << "{\"kind\":\"locality_input\",\"batch\":" << batch_index
               << ",\"layout\":\"" << arm << "\",\"gu\":" << batch.format->gu_type
               << ",\"down\":" << batch.format->d_type << ",\"jobs\":" << locality_jobs
@@ -667,6 +727,14 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
               << ",\"allocated_bytes\":" << work * blob_bytes
               << ",\"address_bytes\":" << (rotating ? work : locality_jobs) * blob_bytes
               << ",\"serial_output_equal\":true}" << std::endl;
+    const auto report_backing = [&](std::string_view stage) {
+        const auto huge = locality_huge_backing(backing, mapped_extent);
+        std::cout << "{\"kind\":\"locality_pages\",\"stage\":\"" << stage << "\",\"mapped_bytes\":" << mapped_extent
+                  << ",\"huge_bytes\":" << huge << '}\n';
+        require(layout == "thp" ? huge >= mapped_extent - mapped_extent / 10 : huge == 0,
+                "actual locality weight page coverage differs from the comparison plan");
+    };
+    if (page_trial) report_backing("before");
     const auto before = pool.service_snapshot();
     require(before.enabled != timing, "use worker census only for the untimed locality check");
     if (timing) {
@@ -696,10 +764,11 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
         std::cout << "]}" << std::endl;
     }
     validate();
+    if (page_trial) report_backing("after");
 }
 
 void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int threads, bool timing,
-                  int locality_batch = -1, bool rotating = false, std::string_view schedule = {},
+                  int locality_batch = -1, std::string_view layout = {}, std::string_view schedule = {},
                   std::string_view contention = {}, cpu::PoolAffinity affinity = cpu::PoolAffinity::All) {
     const bool smt = affinity == cpu::PoolAffinity::WorkerSmt;
     const bool host_works = threads == 6 || smt;
@@ -741,7 +810,7 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
     if (locality_batch >= 0) {
         verify_placement(topo.host_core, worker_cores);
         report_placement(topo.host_core, worker_cores, host_works);
-        replay_locality(batches[locality_batch], pool, locality_batch, rotating, timing);
+        replay_locality(batches[locality_batch], pool, locality_batch, layout, timing);
         for (const auto& layer : layers)
             for (const auto& blob : layer.weights) if (blob) blob->check();
         verify_placement(topo.host_core, worker_cores);
@@ -863,7 +932,7 @@ int main(int argc,char** argv) try {
     require(topo.host_core>=0 && topo.worker_cores.size()>=5,"six physical CPUs required");
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     if (argc == 3 && std::string_view(argv[1]) == "replay-publication-check") {
-        route_replay(argv[2], topo, 5, false, -1, false, "publication");
+        route_replay(argv[2], topo, 5, false, -1, {}, "publication");
     } else if (argc == 6 && std::string_view(argv[1]) == "replay-handoff") {
         const std::string_view arm(argv[3]), mode(argv[5]);
         const std::string_view threads(argv[4]);
@@ -872,12 +941,12 @@ int main(int argc,char** argv) try {
         require(((prefix_help && threads == "6") || (existing_arm &&
                 (threads == "5" || (threads == "6" && arm == "handoff-split")))) &&
                 (mode == "measure" || mode == "check"), "width-four handoff replay arm");
-        route_replay(argv[2], topo, threads == "6" ? 6 : 5, mode == "measure", -1, false, arm);
+        route_replay(argv[2], topo, threads == "6" ? 6 : 5, mode == "measure", -1, {}, arm);
     } else if (argc == 5 && std::string_view(argv[1]) == "replay-schedule") {
         const std::string_view schedule(argv[3]), mode(argv[4]);
         require((schedule == "split" || schedule == "by-expert") &&
                 (mode == "measure" || mode == "check"), "expert schedule replay arm");
-        route_replay(argv[2], topo, 6, mode == "measure", -1, false, schedule);
+        route_replay(argv[2], topo, 6, mode == "measure", -1, {}, schedule);
     } else
 #endif
     if (argc == 5 && std::string_view(argv[1]) == "replay") {
@@ -895,18 +964,18 @@ int main(int argc,char** argv) try {
                 smt.host_core == topo.host_core && topo.worker_cores.size() == 5 && smt.worker_cores.size() == 10 &&
                 std::equal(topo.worker_cores.begin(), topo.worker_cores.end(), smt.worker_cores.begin()),
                 "expected five primary and five sibling workers");
-        route_replay(argv[2], smt, workers + 1, mode == "measure", -1, false, {}, {}, cpu::PoolAffinity::WorkerSmt);
+        route_replay(argv[2], smt, workers + 1, mode == "measure", -1, {}, {}, {}, cpu::PoolAffinity::WorkerSmt);
     } else if (argc == 5 && std::string_view(argv[1]) == "replay-contention") {
         const std::string_view arm(argv[3]), mode(argv[4]);
         require((arm == "quiet" || arm == "cached" || arm == "stream") &&
                 (mode == "measure" || mode == "check"), "expert replay contention arm");
-        route_replay(argv[2], topo, 4, mode == "measure", -1, false, {}, arm);
+        route_replay(argv[2], topo, 4, mode == "measure", -1, {}, {}, arm);
     } else if (argc == 6 && std::string_view(argv[1]) == "replay-locality") {
         const int batch = std::stoi(argv[3]);
         const std::string_view layout(argv[4]), mode(argv[5]);
-        require((batch == 4 || batch == 5) && (layout == "hot" || layout == "rotate") &&
+        require((batch == 4 || batch == 5) && (layout == "hot" || layout == "rotate" || layout == "4k" || layout == "thp") &&
                 (mode == "measure" || mode == "check"), "locality replay arm");
-        route_replay(argv[2], topo, 5, mode == "measure", batch, layout == "rotate");
+        route_replay(argv[2], topo, 5, mode == "measure", batch, layout);
     } else if (argc == 5 && std::string_view(argv[1]) == "replay-scan") {
         const int threads = std::stoi(argv[2]);
         const auto bytes = std::stoull(argv[3]);
