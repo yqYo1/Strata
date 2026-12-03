@@ -23,6 +23,14 @@ device = primary.speed.generation.model
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_decode_empty_pcie_transition_v1'
 ROOT = bank.B / KEY.replace('_', '-')
+HOST_KEY = 'dflash2_decode_empty_pcie_host_v2'
+HOST_ROOT = bank.B / HOST_KEY.replace('_', '-')
+BUILT = '1347d86445a7907555f0856c9911184033fd5f99'
+FAILED_HOST = '0e40a113b1ef2acda5265b6292467c2cd9f801dd'
+HOST_LIMITS = dict(wall=30, cpu=30, rss_cap=1 << 30, text_cap=256 << 10,
+                   file_cap=1 << 20, total_cap=2 << 20)
+HOST_STDOUT = ('verify-window-policy: passed selections=30 centering=18 native-half=26 dpas-head=1 '
+               'dpas-dense=4 phase-roundtrip=1 invalid-keys=4 retirement=1 route-budget=64\n')
 FLAG = 'STRATA_SYCL_DECODE_OMIT_EMPTY_PCIE'
 CASES = ('0', '0.25', '0')
 READ, OUTPUT = 82, 32
@@ -44,12 +52,71 @@ def wire(ids_csv, share):
     return f'GEN {OUTPUT} pcie_frac={share} {ids_csv}\n'.encode('ascii')
 
 
-def inputs(revision):
+def candidate_build():
     native = bank.previous.read(variant.root / 'record.json')
     build.check(native, variant=variant)
-    require(build.legacy.retained.closed(native, 'built')
-            and native[variant.host_label] == dict(passed=True, binary=native['binaries'][variant.host_target], exit_code=0),
-            'require the coherent candidate and same-build host policy check')
+    failed = bank.previous.historic(FAILED_HOST, variant.key)
+    original = bank.previous.historic(BUILT, variant.key)
+    require(build.builder.compact(native) == failed and native[variant.host_label]['passed'] is False,
+            'preserve the committed first host failure')
+    *compiler, attempt = native['commands']
+    require(attempt.get('error') == "RuntimeError('artifact cap')" and attempt['exit_code'] == 0
+            and attempt['direct_child_reaped'] and attempt['session_empty']
+            and not (attempt['errors'] or attempt['cleanup'] or attempt['observation_complete']),
+            'require the identified budget failure and terminal host ownership')
+    completed = dict(native, commands=compiler, ownership_closed=all(map(build.builder.ownership.closed, compiler)))
+    del completed[variant.host_label]
+    require(build.legacy.retained.closed(completed, 'built') and build.builder.compact(completed) == original,
+            'recover the original closed build unchanged')
+    return native, bank.signature(original), bank.signature(failed)
+
+
+def host():
+    require(not HOST_ROOT.exists() and HOST_KEY not in validation.committed(bank.RESULT),
+            'one isolated host observation only')
+    native, digest, failed = candidate_build()
+    revision = validation.git('rev-parse', 'HEAD').decode().strip()
+    sources = {}
+    for path in (THIS, 'tools/sycl/measurement_owner.py'):
+        current = (bank.P / path).read_bytes()
+        require(current == validation.git('show', f'{revision}:{path}'), 'commit the host runner: ' + path)
+        sources[path] = sha256(current).hexdigest()
+    binary = native['binaries'][variant.host_target]
+    row = dict(source_commit=revision, sources=sources, native_build_sha256=digest,
+               failed_host_sha256=failed, binary=binary, environment_sha256=bank.signature(native['recipe']['environment']),
+               planned_output=HOST_STDOUT.strip(), limits=HOST_LIMITS, stage='running', complete=False,
+               passed=False, active=False, ownership_closed=True)
+    HOST_ROOT.mkdir(mode=0o700)
+    bank.stage.write(HOST_ROOT / 'plan.json', row)
+    owner_type = build.builder.ownership
+    owner = owner_type.Owner(HOST_ROOT / 'owned', lambda: bank.stage.write(
+        HOST_ROOT / 'execution.json', dict(active=bool(owner.active), commands=owner.commands)))
+    try:
+        entry, out, err = owner.run('policy', [binary['path']], native['recipe']['environment'],
+                                    variant.tree, **HOST_LIMITS)
+        row.update(native_exit_code=entry['exit_code'], observation_error=entry.get('error'))
+        require(owner_type.closed(entry) and entry['exit_code'] == 0 and not err.read_bytes()
+                and out.read_text() == HOST_STDOUT and bank.sha(binary['path']) == binary['sha256'],
+                'same-build policy fixture did not return its complete marker')
+        row.update(stage='closed', complete=True, passed=True)
+    except BaseException as error:
+        row.update(stage='failed', error=repr(error))
+    finally:
+        row.update(ownership_closed=owner.active is None and all(map(owner_type.closed, owner.commands)),
+                   active=owner.active is not None)
+        save(row, root=HOST_ROOT, key=HOST_KEY)
+    require(row['passed'], row.get('error', 'host policy check failed'))
+
+
+def inputs(revision):
+    native, native_digest, first_host = candidate_build()
+    checked_host = validation.committed(bank.RESULT, (HOST_KEY,))
+    require(checked_host == bank.previous.read(HOST_ROOT / 'record.json')
+            and build.legacy.retained.closed(checked_host, 'closed')
+            and checked_host['native_exit_code'] == 0 and checked_host['native_build_sha256'] == native_digest
+            and checked_host['binary'] == native['binaries'][variant.host_target]
+            and checked_host['failed_host_sha256'] == first_host,
+            'require the closed same-build host policy check')
     base = retained.closed_jit_baseline()
     require(native['base_binary'] == base['binary'] and native['base_build_sha256'] == base['native_build_sha256'],
             'candidate and speed reference must share the same pinned donor')
@@ -89,7 +156,7 @@ def inputs(revision):
     binary = native['binaries']['strata']
     frozen = dict(source_commit=revision, source_inputs=dict(files=len(pins), sha256=bank.signature(pins)),
                   binary=binary, native_source_commit=native['native_source_commit'],
-                  native_build_sha256=bank.signature(build.builder.compact(native)),
+                  native_build_sha256=native_digest, host_sha256=bank.signature(checked_host),
                   screen_sha256=bank.signature(observed),
                   boot=base['boot'], driver=base['driver'], command=[binary['path'], '--serve', *args],
                   environment_sha256=bank.signature(env), read_tokens=READ, plan=PLAN,
@@ -148,10 +215,10 @@ def routes(text, requests):
     return results
 
 
-def save(row):
-    bank.stage.write(ROOT / 'record.json', row)
+def save(row, *, root=ROOT, key=KEY):
+    bank.stage.write(root / 'record.json', row)
     result = bank.previous.read(bank.RESULT)
-    result[KEY] = row
+    result[key] = row
     bank.stage.write(bank.RESULT, result)
 
 
@@ -202,12 +269,14 @@ def run(row, env, commands, base):
 
 
 def main(action):
-    require(sys.executable == bank.basis.reference.model.PYTHON and action in ('prepare', 'run'),
-            'select the pinned preparation or execution stage')
+    require(sys.executable == bank.basis.reference.model.PYTHON and action in ('host', 'prepare', 'run'),
+            'select the pinned host, preparation or execution stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         build.builder.guards.no_model_owners([])
-        if action == 'prepare':
+        if action == 'host':
+            host()
+        elif action == 'prepare':
             require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'one fresh transition case only')
             row, _, _ = inputs(validation.git('rev-parse', 'HEAD').decode().strip())
             for name in ('tmp', 'cache'):
