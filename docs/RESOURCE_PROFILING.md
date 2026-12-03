@@ -2881,6 +2881,17 @@ decode width in the same request. Keep the rounded observations separate
 from allocatable capacity and prefill headroom. Actual allocation, owner
 lifetimes, transfer, GPU projection and scheduling still need measurement.
 
+The [fixed expert-count replay](../bench/sycl/dflash2_decode_topk_replay.py)
+scores the first 10, 8, 6 and 5 ranked experts per row on the same verifier
+windows and stock residency. Top-10 must reproduce the captured work. For
+both workloads compare CPU jobs, logical packed bytes and, where the matched
+leaf clocks permit it, CPU time by quantization and shared-row width. Use the
+results to select any decode-only live trial and keep prefill at top-10.
+Give new trials separate quality, draft acceptance, full-context, prefill
+and sustained decode checks. The replay holds output and routing fixed.
+[Fixed-count comparison](https://arxiv.org/abs/2610.28369) ·
+[Expert-weight normalization study](https://arxiv.org/abs/2609.04575).
+
 At the same 42.27 GB/s reference, the stock route would need to avoid
 16.6% of its logical packed-weight reads for code and 25.7% for prose,
 even if the entire budget served weights. A fresh H2D upload also reads
