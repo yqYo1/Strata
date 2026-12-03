@@ -1,0 +1,149 @@
+"""Build the query packing candidate on the verified DFlash2 source image."""
+
+import fcntl
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+import dflash2_primary_retained as retained
+from official_model_sources import merge_delta
+
+
+primary = retained.PRIMARY
+bank, builder, require = primary.bank, primary.builder, primary.require
+validation, source = bank.basis.validation, bank.stage.source
+THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
+KEY = 'dflash2_decode_qsa_query_pack_native_v1'
+ROOT = bank.B / KEY.replace('_', '-')
+TREE = ROOT / 'source'
+BEFORE = 'b9f4680c9d05a8b7036554629e464df531c71a23'
+PATCH = '1328227650422b85ccc449319fabc80435069604'
+BASE = '968e71988953dca3d98037d3b3fec9f903bdfd6f'
+PROJECTED = {
+    'include/strata/core/verify.hpp': 'ee499a87fa9a7de9c73b56bc231553fad30c2fcab3ff73f68f4a8391933b03fa',
+    'include/strata/core/verify_window_policy.hpp': 'a6728133334153640130e18d8704f16bd7cd83e55a5fecbd582cd054fb3fa993',
+    'include/strata/kernels/native_qsa.hpp': '79f184806c19e2d2650189faf48f2c784e2ac0f1deeba4bd5481db464967c6fd',
+    'src/core/verify.cpp': '00cbf3fafcebe22a37d8c15293e888d003f706117a8fcb2ffdbb89863c1f9ce7',
+    'src/kernels/sycl/attention.cpp': '4ef51c240d44622123f3cac4179deeae27cdd5b24125d84cbeb48db969afc28e',
+    'tests/sycl/attention.cpp': '15bc966f414a3e683d2934175d9c11ebcad5a052b55d2b7d43146d0c3630674b',
+}
+FIXTURE = 'sycl_attention_test'
+TARGETS = [*primary.TARGETS, FIXTURE]
+CONTROLLERS = (THIS, retained.THIS, primary.THIS, 'bench/sycl', 'tools/sycl', *bank.basis.POLICIES)
+
+
+def inputs(revision, *, historical=False):
+    reference = retained.baseline()
+    base = bank.previous.read(primary.ROOT / 'record.json')
+    require(reference['native_source_commit'] == BASE, 'the retained source image changed')
+    original_path = builder.original.ROOT / 'record.json'
+    foundation = base['foundation']
+    require(bank.sha(original_path) == foundation['original_record_sha256'], 'the retained compiler receipt changed')
+    original = bank.previous.read(original_path)
+    require(original['external_inputs'] == base['external_inputs']
+            and all(bank.sha(path) == digest for path, digest in (original['toolchain'] | base['build_tools']).items()),
+            'the retained toolchain changed')
+    for dependency in original['dependencies']:
+        root = Path(dependency['root'])
+        files = dependency['source_sha256']
+        require(bank.stage.hashed(dict(source.blobs(root, dependency['revision'], files))) == files
+                and all(bank.sha(root / name) == digest for name, digest in files.items()),
+                'a pinned build dependency changed')
+
+    names = source.git(bank.P, 'ls-tree', '-r', '--name-only', '-z', revision, '--', *CONTROLLERS)
+    paths = names.decode().rstrip('\0').split('\0')
+    require(THIS in paths, 'commit the build controller before preparing the candidate')
+    controls = bank.stage.hashed(dict(source.blobs(bank.P, revision, paths)))
+    if not historical:
+        require(all(bank.sha(bank.P / name) == digest for name, digest in controls.items()),
+                'the candidate build controllers differ from the committed plan')
+
+    payload = dict(source.blobs(bank.P, BASE, base['source_files']))
+    require(bank.stage.hashed(payload) == base['source_files'], 'cannot recover the verified DFlash2 source image')
+    changed = {}
+    for name in PROJECTED:
+        old = payload[name]
+        new = merge_delta(old, name, BEFORE, PATCH)
+        require(new != old and merge_delta(new, name, PATCH, BEFORE) == old,
+                'query packing changes unrelated source: ' + name)
+        changed[name] = new
+    require(bank.stage.hashed(changed) == PROJECTED, 'the committed projection changed')
+    payload.update(changed)
+
+    old, new = str(primary.ROOT), str(ROOT)
+    base_recipe = base['recipe']
+    configure = [arg.replace(old, new) for arg in base_recipe['configure']]
+    require(configure[2:5] == [str(TREE), '-B', str(ROOT / 'build')]
+            and base_recipe['targets'] == primary.TARGETS, 'the retained configure recipe changed')
+    recipe = dict(configure=configure, targets=TARGETS,
+                  environment={key: value.replace(old, new) for key, value in base_recipe['environment'].items()})
+    fields = dict(source_commit=revision, native_source_commit=PATCH, native_base_commit=BASE,
+                  candidate_before_commit=BEFORE, overlays=PROJECTED, source_files=bank.stage.hashed(payload),
+                  controller_sources=controls, recipe=recipe, foundation=foundation,
+                  external_inputs=base['external_inputs'], build_tools=base['build_tools'],
+                  driver=reference['driver'], base_binary=reference['binary'],
+                  base_build_sha256=reference['native_build_sha256'])
+    return fields, payload, original
+
+
+def check(row, committed=True, *, historical=False):
+    if historical:
+        require(committed and retained.closed(row, 'built'), 'a closed build is required to verify historical inputs')
+    if committed:
+        require(validation.committed(bank.RESULT, (KEY,)) == builder.compact(row), 'commit the preceding build stage')
+    fields, _, original = inputs(row['source_commit'], historical=historical)
+    require(all(row[key] == value for key, value in fields.items())
+            and {p.relative_to(TREE).as_posix() for p in TREE.rglob('*') if p.is_file()} == row['source_files'].keys()
+            and all(bank.sha(TREE / name) == digest for name, digest in row['source_files'].items())
+            and all(bank.sha(path) == digest for path, digest in row.get('configured_files', {}).items()),
+            'the materialized query packing build or recipe changed')
+    if row['stage'] == 'built':
+        actual = row['actual_inputs']
+        require(not actual['partial_archive_reuse'] and actual['uncovered'] == 0
+                and all(actual['compiled'].get(str(TREE / name)) == digest for name, digest in PROJECTED.items())
+                and all(actual['compiled'].get(str(TREE / name)) == row['source_files'][name]
+                        for name in primary.REQUIRED_SOURCES)
+                and all(bank.sha(path) == digest for group in bank.previous.ACTUAL for path, digest in actual[group].items())
+                and set(row['binaries']) == set(TARGETS)
+                and all(Path(b['path']).stat().st_size == b['bytes'] and bank.sha(b['path']) == b['sha256']
+                        for b in row['binaries'].values()), 'require fresh targets and their exact compiler inputs')
+    return original
+
+
+def save(row):
+    if row['stage'] == 'configured':
+        build = ROOT / 'build'
+        paths = [build / name for name in ('CMakeCache.txt', 'build.ninja', 'compile_commands.json')]
+        paths.extend(sorted((build / 'CMakeFiles').glob('*.ninja')))
+        row['configured_files'] = {str(p): bank.sha(p) for p in paths}
+    primary.publish(row)
+
+
+def prepare():
+    require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'one fresh query packing build')
+    revision = validation.git('rev-parse', 'HEAD').decode().strip()
+    fields, payload, _ = inputs(revision)
+    ROOT.mkdir(mode=0o700)
+    for name in ('owned', 'tmp', 'cache'):
+        (ROOT / name).mkdir(mode=0o700)
+    for name, raw in payload.items():
+        target = TREE / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+    row = dict(fields, stage='prepared', commands=[], active=False, passed=False, complete=False,
+               ownership_closed=True, scope='Exact retained engine with only the query packing and attention test changes.',
+               retention='Keep the validated primary image and this coherent candidate through the same-binary screen.')
+    check(row, committed=False)
+    save(row)
+
+
+if __name__ == '__main__':
+    action, = sys.argv[1:]
+    require(sys.executable == bank.basis.reference.model.PYTHON and action in ('prepare', 'configure', 'compile'),
+            'use the pinned Python and one query packing build stage')
+    with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        builder.guards.no_model_owners([])
+        builder.ROOT, builder.KEY, builder.TARGETS = ROOT, KEY, TARGETS
+        builder.check, builder.save = check, save
+        prepare() if action == 'prepare' else builder.execute(action)

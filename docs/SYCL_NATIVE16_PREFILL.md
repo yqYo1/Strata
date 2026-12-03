@@ -16998,7 +16998,10 @@ The selector applies to unsplit four-token DFlash2 decode with 256-channel
 heads. The two settings request the same 1.125 MiB of query copies per
 eligible window. These are source-derived submission and byte counts.
 
-Build the engine and `sycl_attention_test` coherently from this source. Check
+The [build controller](../bench/dflash2_decode_qsa_query_pack_build.py) applies
+the six-file query packing change to retained native revision `968e71988`.
+Reversing the patch restores all six inputs byte for byte. Build the retained
+targets and `sycl_attention_test` with the same compiler and dependency recipe. Check
 the query payload and guards bitwise and reject overlapping or out-of-bounds
 spans. Then run short model admission in two independent processes with
 the same binary and require zero and twelve packed calls respectively in
