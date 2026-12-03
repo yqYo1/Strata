@@ -3648,24 +3648,27 @@ per-token decode speed and client completion before selecting either
 threshold for further qualification. The host check resolves all four
 launches and verifies that only the confidence value changes.
 
-The first retained-JIT `0.6` process closes with no fresh Xe fault. Code
-reads 33,213 tokens and produces 3,000 at 16.62 tok/s. Prose reads 33,283
-and produces 8,613 at 9.28 tok/s. Prose yields 1.690–1.691 outputs per
-window at 182.17–182.31 ms per window. This first process sets the control
-for the forward pair.
+All four processes close normally with unchanged model assets and no fresh Xe
+fault. Each pair uses the same executable, exact request bodies and checked
+prefill dispatch. Code reads 33,213 fresh tokens and prose reads 33,283.
 
-The first `0.35` process also exits normally with no fresh Xe fault. It uses
-the same executable, request bodies and timed prefill dispatch. Code reaches
-16.50 tok/s in 226.548 s with 2,935 output tokens, against 16.62 tok/s in
-229.066 s with 3,000 tokens at `0.6`. Prose reaches 10.83 tok/s in 684.230 s
-with 6,991 output tokens, against 9.28 tok/s in 967.325 s with 8,613 tokens.
-Prose yields 1.788–1.789 outputs per window at 165.00–165.16 ms per window.
-The first pair favors `0.35` on both prose measures and misses the code
-throughput criterion. Repeat in reverse order before advancing either workload.
-The reverse pair's `0.35` process closes normally without a fresh Xe fault.
-It matches the first `0.35` process's native routes, output counts and draft
-counts. Code reaches 16.47 tok/s in 226.838 s. Prose reaches 10.90 tok/s in
-680.583 s. The reverse pair awaits its `0.6` control.
+| Pair order | Workload | `0.6` → `0.35` TG (tok/s) | Client completion (s) | Output tokens |
+| --- | --- | ---: | ---: | ---: |
+| `0.6`, `0.35` | Code | 16.624 → 16.497 | 229.066 → 226.548 | 3,000 → 2,935 |
+| `0.6`, `0.35` | Prose | 9.278 → 10.834 | 967.325 → 684.230 | 8,613 → 6,991 |
+| `0.35`, `0.6` | Code | 16.850 → 16.475 | 226.579 → 226.838 | 3,000 → 2,935 |
+| `0.35`, `0.6` | Prose | 11.842 → 10.896 | 732.101 → 680.583 | 8,208 → 6,991 |
+
+Both workloads miss the requirement for faster TG in both pairs. Code loses
+0.77% and 2.23%, and prose changes by +16.77% and −7.99%. Keep `0.6`.
+In prose, `0.35` narrows the repeated window cost to 164.05–165.16 ms and
+yields 1.788–1.789 outputs per window. The two `0.6` processes have matching
+reasoning hashes, with different answer lengths and inferred window costs
+of 182.17–182.31 and 142.09–142.21 ms. Client progress reaches 1,000 prose
+tokens at about 126–127 s in both, and 6,000 at about 736 and 537 s.
+These differences make the two stock prose rates separate observations.
+TTFT across all arms is 48.692–48.817 s for code and 39.055–39.122 s for
+prose. The comparison records all samples under `dflash2_confidence_speed_v1`.
 
 During prose generation in the first retained-JIT `0.6` process on December
 3, two passive reads of the same process's Linux accounting, 82 seconds
@@ -3717,6 +3720,17 @@ output, 70 tok/s would issue about 957 calls/s. Use measured collect times
 and request latency to judge the scheduling candidate before choosing a
 storage placement change.
 [POSIX PLE read workers](../src/platform/direct_file.cpp).
+
+A separate 50.878 s sample late in the final prose response adds 561
+outputs. The process counts 6,516 read calls, 27,299,840 returned bytes and
+1,288,830,976 `read_bytes`. Over the same interval the ZFS pool counts 6,521
+direct reads and 854,720,512 direct-read bytes, exactly 128 KiB per counted
+read. The pool's NVMe partition completes 2,260,720 512-byte read sectors,
+or 1,157,488,640 bytes across users of that partition. These counters describe
+different scopes. The similar direct-read counts and observed amplification
+support measuring PLE collect latency before changing placement or scheduling.
+[Linux block-layer counters](https://docs.kernel.org/block/stat.html) ·
+[OpenZFS direct-read I/O accounting](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/dmu_direct.c#L300-L318).
 
 The measured launch holds expert weights in its anonymous RAM arena and
 uses direct I/O for PLE. `Verifier::run` prepares the n-gram rows and calls
