@@ -3787,7 +3787,12 @@ PLE records and the existing 1.10 observer limit before
 using the PLE share to size an early-anchor comparison. The isolated build
 pins 1,328 project files at `d064dca2e`. Configuration at `c81170a0c` verifies
 the retained compile commands and the added host-only fixture target.
-The coherent compile and host/GPU checks are pending.
+The coherent build at `cb832279e` verifies 142 fresh objects with no uncovered
+input. The same-build host fixture passes seven accounting controls at
+`1a3b65d66`. The clean, observed, clean 33K plan is pinned at `383c4a5cb`
+and passes the frontend checks at `1124e2ac9`. The first clean native process
+starts with the verified diagnostic executable, DFlash2 confidence `0.6`,
+and both observers disabled. The profile and clean comparisons remain open.
 
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
