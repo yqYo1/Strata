@@ -203,6 +203,12 @@ public:
     }
 
     template<class Destroy>
+    void clear_phase(VerifyInput input, Destroy&& destroy) {
+        if (!valid_verify_input(input)) throw std::out_of_range("verify graph phase key");
+        for (auto& window : windows_[input == VerifyInput::decode ? 1 : 0]) window.clear(destroy);
+    }
+
+    template<class Destroy>
     void clear(Destroy&& destroy) {
         for (auto& phase : windows_) for (auto& window : phase) window.clear(destroy);
     }

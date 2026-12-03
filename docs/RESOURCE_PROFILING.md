@@ -246,6 +246,18 @@ check the executed graph and expert counts for each. Keep the phase's
 existing copy behavior for requests whose planner can stage an expert.
 [Serving PCIe share selection](../src/program/generate.cpp)
 
+The candidate `STRATA_SYCL_DECODE_OMIT_EMPTY_PCIE` omits the projection
+only for stock, unsplit spec4 DFlash2 decode with a local
+zero-share expert plan. Both speed arms retain the tested ordinary Arena
+copy capability. A policy change drains the commit, compute and copy
+owners, then retires all cached decode widths. Prompt and commit graphs
+keep their handles. The optional receipt counts completed omitted
+windows, and a staged group under the omission policy fails before the
+combine graph can read it. Require actual positive-share copies and
+reentry into the zero-share route in the same serving process before a
+speed comparison. Run that comparison only after the original graph
+screen closes with an eligible workload.
+
 The qualified 96K code caller ledger charges 0.205 s to 49,152
 copy-retirement calls across 198.961 s of decode. Removing the entire
 measured retirement interval would save about 0.10% of that request's

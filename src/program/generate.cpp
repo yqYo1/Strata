@@ -6948,6 +6948,13 @@ int main(int argc, char** argv) {
             ver.set_sampling(req_sp);
             mtp.set_draft_sampling(req_sp);   // STRATA_SPEC_COUPLED=1: sampled drafts (a no-op otherwise)
             drive.d.pcie_num = std::max(0, std::min(256, (int) (req_pcie_frac * 256.0 + 0.5)));
+#ifdef STRATA_ENABLE_SYCL
+            if (!ver.configure_decode_empty_pcie(use_df2 && n_stages == 1 && !multi_gpu && drive.d.host_res &&
+                drive.d.pcie_num == 0 && !drive.d.peer && drive.d.remote_count == 0, err)) {
+                std::printf("ERR %s\n", err.c_str());
+                return 1;
+            }
+#endif
             // a layer split: CUDA0's share as asked; a later GPU keeps its own (its link) unless the request sets one
             for (int st = 0; st < split_drive.n; ++st)
                 split_drive.pcie_num[st] = (st == 0 || split_same || req_pcie_frac != o.pcie_frac)
@@ -7090,6 +7097,7 @@ int main(int argc, char** argv) {
 #ifdef STRATA_ENABLE_SYCL
             const auto copy0 = ver.expert_copy_stats();
             const auto early_pcie0 = ver.early_pcie_stats();
+            const auto empty_pcie0 = ver.decode_empty_pcie_windows();
             const auto host_copy_groups0 = drive.d.host_layer_copy_groups;
             ver.reset_query_profile();
             // The prior synchronous CPU pool has drained. Snapshot outside the
@@ -7591,6 +7599,10 @@ int main(int argc, char** argv) {
                              (unsigned long long)(early.ready_at_pool_return-early_pcie0.ready_at_pool_return),
                              (unsigned long long)(early.pending_at_pool_return-early_pcie0.pending_at_pool_return));
             }
+            if (ver.decode_empty_pcie_enabled())
+                std::fprintf(stderr, "strata serve: SYCL_DECODE_EMPTY_PCIE share=%d windows=%lld omitted=%llu\n",
+                             drive.d.pcie_num, (long long)dec_windows,
+                             (unsigned long long)(ver.decode_empty_pcie_windows() - empty_pcie0));
             if (ver.query_profile_enabled()) {
                 const auto profile = ver.query_profile();
                 static constexpr const char* names[] = {
