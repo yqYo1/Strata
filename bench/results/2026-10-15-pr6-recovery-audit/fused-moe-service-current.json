@@ -940315,6 +940315,149 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "index": 1,
+        "arm": "cpu-top5",
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_identity": {
+          "pid": 1054112,
+          "start_ticks": 464773489,
+          "sid": 1053968
+        },
+        "evidence": {
+          "samples": [
+            {
+              "ok": true,
+              "err": null,
+              "ttft_s": 70.668,
+              "total_s": 831.516,
+              "prompt_tokens": 35915,
+              "reused_tokens": 0,
+              "read_tokens": 35915,
+              "generated_tokens": 15122,
+              "prompt_tps": 300.3,
+              "prompt_tps_source": "engine",
+              "decode_tps": 21.2,
+              "decode_tps_source": "engine",
+              "prompt_ms": 119608.9,
+              "decode_ms": 711878.9,
+              "drafts_offered": 10894,
+              "drafts_accepted": 10280,
+              "finish_reason": "stop",
+              "request_sha256": "06b1845151ce2fa7a79fa020108b9c44b9afb0dd77046475dd4cb1c6441aa748",
+              "stream_complete": true,
+              "truncated": false,
+              "generated_tokens_source": "usage",
+              "client_interval": {
+                "request_begin_monotonic_ns": 4647790595704774,
+                "first_output_monotonic_ns": 4647861263334739,
+                "request_end_monotonic_ns": 4648622112328270
+              },
+              "native_segments": [
+                {
+                  "prompt": 35915,
+                  "reused": 0,
+                  "read": 35915,
+                  "prompt_ms_rounded": 65849,
+                  "generated": 12289,
+                  "decode_ms_rounded": 569454,
+                  "accepted": 8486,
+                  "offered": 8887
+                },
+                {
+                  "prompt": 48221,
+                  "reused": 0,
+                  "read": 48221,
+                  "prompt_ms_rounded": 53760,
+                  "generated": 2816,
+                  "decode_ms_rounded": 142425,
+                  "accepted": 1794,
+                  "offered": 2007
+                }
+              ]
+            }
+          ],
+          "observation": {
+            "eligibility": {
+              "eligible": true,
+              "agreement_eligible": true,
+              "speed_eligible": true,
+              "speed_ineligible_reasons": [],
+              "ineligible_reasons": [],
+              "acceptance_rate": 0.9436387002019461,
+              "usage_generated_tokens": 15122,
+              "completion_includes_thinking": true
+            },
+            "native_generated": 15105,
+            "api_generated": 15122,
+            "native_tg": 21.218496572942392,
+            "minimum_server_added_tokens": 17,
+            "native_generation_long_enough": true,
+            "weak_drafts_observed": false,
+            "reasoning_recoveries": 0,
+            "answer_correct": true,
+            "answer_error": null,
+            "answer_sha256": "eb21a8dc20ade8a7451c04a375604535d13a918f5f216d15d02b68901a993d09",
+            "thinking_sha256": "73d97c31d0d5f4ca54b76d2fd3f58c38bcf981c4be9f8f027e3c8b86b6a2aa65"
+          }
+        },
+        "routes": {
+          "expert_work": [
+            {
+              "submitted_blobs": 0,
+              "submitted_bytes": 0,
+              "completed_blobs": 0,
+              "completed_bytes": 0,
+              "host_view_groups": 0,
+              "gpu_miss_groups": 0,
+              "cpu_unique_misses": 2269592,
+              "cpu_entries": 2687638
+            },
+            {
+              "submitted_blobs": 0,
+              "submitted_bytes": 0,
+              "completed_blobs": 0,
+              "completed_bytes": 0,
+              "host_view_groups": 0,
+              "gpu_miss_groups": 0,
+              "cpu_unique_misses": 503219,
+              "cpu_entries": 618731
+            }
+          ],
+          "prefill_policy": [],
+          "omitted_entries": [
+            2809304,
+            641531
+          ]
+        },
+        "validation": {
+          "pid": 1054112,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_exit_code": 0,
+        "postconditions_complete": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
     "budgets": {
