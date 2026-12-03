@@ -42638,5 +42638,100 @@
       "files": 840,
       "sha256": "61922c006209d431071e9b28f7f139a2685258b21f80f930ffd09e6c2de784db"
     }
+  },
+  "dflash2_prefill_qsa_jit_prime_1_v1": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "bb97c67e26d9e449acca8671c0e97131c0c91932",
+    "build_sha256": "f922dcba2edc4dff2d982bc19fd0b6cf875c35f7430b8810d7d919626b311f28",
+    "level_zero_driver": "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+    "fixture": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-jit-prime-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+      "sha256": "4df7a67610605ebc0e9c7905fc23aae533d72d020f40ef2523335a9fa0bd5696",
+      "bytes": 1626384
+    },
+    "tools": {
+      "unitrace": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244",
+        "bytes": 513168
+      },
+      "libunitrace_tool.so": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/libunitrace_tool.so",
+        "sha256": "07d9c2ed812573fd4594f9fcfe67923b1c90bc8894a0ac951f3d76868f16464a",
+        "bytes": 1230144
+      }
+    },
+    "fixture_case": "suffix",
+    "expected_prefix_kernels": [
+      "QsaOrderedExpJitPack",
+      "QsaOrderedExpJitSuffix",
+      "QsaOrderedExpJitAttention"
+    ],
+    "prime_index": 1,
+    "prime_order": [
+      "cold",
+      "prepared",
+      "prepared",
+      "cold"
+    ],
+    "metadata_build_sha256": "7b09050598fe5fafa94c0d32b16677244a677689764e3076d4d9596a586b58eb",
+    "collector_fixture_sha256": "da45c1ce6959efdd6b5dfb3750eeaa6bd1c75ca0f804b5c53d22e252449b89dd",
+    "prior_sha256": [
+      "e3dfb93d41ec452d2067e747b87b37c54aec98711e12e70a81cfc90da3b8b883"
+    ],
+    "stage": "prepared",
+    "source_commit": "2d0e3c5c03b4c9440b481ab6d60aca28783c3569",
+    "outcomes": [],
+    "budgets": {
+      "wall": 120,
+      "cpu": 120,
+      "rss_cap": 4294967296,
+      "text_cap": 16777216,
+      "file_cap": 67108864,
+      "total_cap": 134217728
+    },
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "scope": "Use a private fresh cache and the same JIT packed suffix in all four processes. Compare module creation before and after the first-use gate in cold, prepared, prepared, cold order. Record the suffix and preparation-inclusive fixture clocks under the same trace. A failed reuse signal does not alter the remaining order.",
+    "launch": {
+      "argv": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "--chrome-call-logging",
+        "--chrome-event-buffer-size",
+        "128",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-jit-prime-native-v1/build/sycl_qsa_bf16_prefix_ordered_exp_test",
+        "--prepare-jit-prefix"
+      ],
+      "environment_sha256": "4799d73de6ce50ea7b264560cd53e69fae281fc7315403da431f9f2b4715e2e5"
+    },
+    "source_inputs": {
+      "files": 840,
+      "sha256": "61922c006209d431071e9b28f7f139a2685258b21f80f930ffd09e6c2de784db"
+    }
   }
 }
