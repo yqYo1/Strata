@@ -3472,6 +3472,31 @@ yield can complement reducing verifier service time. A wider verifier or
 changed acceptance affects its output trajectory, expert work, GPU work and
 duration, so evaluate those changes in a matched model trial.
 
+The identical 33,283-token prose request exposes a change in which drafts
+are offered. The older six-process cache-loan comparison explicitly used
+`--draft-conf 0`. The primary-engine screen uses `--draft-conf 0.6`, which
+truncates each offer at the first draft where cumulative confidence fails
+the threshold. The offer-acceptance denominator therefore changes with the
+setting. Compare accepted drafts, offered capacity, yield and wall time
+separately when selecting a weak-draft workload or tuning verifier width.
+
+| 33,283-token prose request | Draft confidence | Accepted / offered | Offered share of width-four capacity | Outputs per verifier window |
+| --- | ---: | ---: | ---: | ---: |
+| Older 256-slot owned placement | 0 | 4,871 / 14,994 (32.49%) | 99.92–100% | 1.973–1.974 |
+| Older 1,536-slot borrowed placement | 0 | 4,119 / 12,933 (31.85%) | 99.93–100% | 1.954–1.955 |
+| Current primary-engine screen | 0.6 | 3,334 / 4,459 (74.77%) | 30.48–30.50% | 1.683–1.684 |
+
+For `e` emitted, `a` accepted and `d` offered, bound the verifier windows
+between `max(e - a, 1 + ceil(d / 3))` and `e - a + 4`. The upper bound allows
+up to four unreported final positions. Divide `d` by `3 * (windows - 1)` to
+exclude the first window, which offers no drafts. A same-executable bracket
+must isolate the threshold from prefill, expert placement and engine changes.
+If the candidate clocks indicate low effective yield, compare the existing
+0.6 threshold against uncapped offers and charge the extra verifier work.
+Classify every arm under its actual settings.
+[Earlier confidence-off results](https://github.com/yqYo1/Strata/commit/f6e5e5a08b6a3bea10db8c8a6e9990f217eb762c) ·
+[Primary-engine screen](https://github.com/yqYo1/Strata/commit/d808419b4).
+
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
 This lower bound uses the measured candidate's CPU jobs per output and the
