@@ -14978,16 +14978,44 @@ The slowest serial model reading takes 41.872 s. These results establish
 the measured startup interval and first-use speed, with no claim about
 storage throughput or the cause of all startup variation.
 
-Advance the opt-in overlapped schedule to physical context, STOP,
-parked RAM RESTORE, agent sessions and sustained DFlash2. Use the exact
-timed engine and same-build full-context diagnostic in the
-[physical-context controller](../bench/dflash2_prefill_jit_startup_context.py).
-It keeps the buffered ordered-exp route and compares with the validated
-JIT state and KV work. Verify the short decode-layout case, all 262,144
-physical positions, the RAM snapshot and the zero-output cancellation
-before measuring sustained decode. Keep the existing native fallbacks
-while these cases are open. The 24-token cap only measures prefill.
-Prefill and decode selection still need their separate model evidence.
+The [physical-context controller](../bench/dflash2_prefill_jit_startup_context.py)
+closes all four cases at `5074668f9` on the exact timed engine and its
+same-build full-context diagnostic. The buffered startup overlaps JIT in
+every process. Ordinary 82-token requests keep the decode layout and
+match the validated outputs and state. The fresh full-context case uses
+131,072 and 131,071 batched rows and commits position 262,144 with zero
+outputs. The parked case also commits position 262,144. It verifies the
+full RAM snapshot, reuses 253,918 tokens, reads three fresh tokens and
+emits one token. Both cases reproduce the short-request state.
+The 253,919-token STOP case finishes its first 131,072-row pass, drains
+the expert refill and cancels with zero outputs or cancelled state
+publication. The 82-token retry starts from zero reuse and matches the
+ordinary state and outputs. All four independent owners exit normally with no fresh
+Xe fault. The final model asset hashes match. These are state and
+recovery checks with observers charged.
+
+The [API qualification controller](../bench/dflash2_prefill_jit_startup_model.py)
+binds both campaigns to that exact context proof and the timed image.
+The sampled campaign screens the fixed seed-1 96K prose request with
+thinking enabled. Confirm weak draft agreement from actual counters.
+The agent campaign keeps live prefix reuse and compares three independent
+process pairs with explicit `none` and `overlap` startup settings.
+Retain DFlash2's existing decode layout while validating both campaigns.
+The 24-token timing results only cover prefill. Sustained DFlash2, weak
+agreement, agent performance and the default-selection decision remain
+open. Keep the ordinary fallback and dual-image reference for their
+existing consumers while the overlapped image advances.
+
+The four closed context case directories under
+`dflash2-prefill-jit-startup-context-v1` have no remaining raw consumer.
+The API controller uses their sealed `record.json` and committed compact
+proof. Retire only `ordinary`, `fresh`, `parked` and `stop` under the
+measurement lock after confirming all owners are closed. Their 474
+entries total 50,122,076 regular bytes. Their path, type, size, digest
+and symlink inventory is
+`a9575efb2988920dbf34eab4e994b26214ab901af809190c04740ed91bbe177c`.
+Keep the context record SHA-256
+`54e32c2d1a4e67dc6ca8616b738bc9b1cc0c1b6e318571fca2422a8a673e285b`.
 
 The closed timing cohorts have no remaining per-process output consumer.
 Keep the two external `record.json` files for the compact receipts and
