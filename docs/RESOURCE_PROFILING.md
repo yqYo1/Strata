@@ -2859,6 +2859,18 @@ change at this budget cannot meet the six-core work budget for 70 tok/s in
 that model. Use the gap between the bound and the prompt-derived choices
 to decide how much effort belongs in ranking versus kernel service time.
 
+The closed code capture at `b60af3205` reconciles 1,133,707 CPU jobs on
+3,195 outputs. Whole-prompt and recent-prompt ranks add 1,033 and 1,096 jobs
+respectively when scored on the whole observed route. Under the same
+96-swap and 197,913,600-byte constraints, future-aware selection bounds
+savings after the switch at 43,782 jobs and, separately, 90.69 GB of logical
+weight visits. Even with that byte saving, each output still accounts for
+695.53 MB of logical visits, equivalent to 48.69 GB/s at 70 tok/s if each
+visit reaches RAM. The independent host streaming reference is 42.27 GB/s.
+Use the bound to limit work on the small swap policy. Finish the matched
+worker clocks before crediting a CPU service improvement. Physical traffic
+depends on reuse and the packed-kernel access pattern.
+
 For the same observed routes and qualified leaf costs, keep all stock
 residents and allow additional whole experts to remain in VRAM throughout
 decode. Sort CPU time saved per aligned byte and relax the final expert to
