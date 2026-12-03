@@ -939065,13 +939065,19 @@
       "cpu_top5_replay_sha256": "24b2cfe5fd35325c5eb42aaf6059288723f1f0766c696df618675b2281b60d4e",
       "fixed_cpu_tail_speed_sha256": "3de6bbd37f3caad80ec87ce5f680939d9bf04211dd1c260fda44fe7c76ea6d9c"
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Build stock, fixed rank and weight-budgeted CPU decode selections in the same native image.",
     "retention": "Use the comparison slot after the PLE observer retires. Preserve the primary prefill and dual-image JIT references through the host, route and held-out checks.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-tail-mass-native-v1/build/CMakeCache.txt": "759f2ef0d81591da021dfa1b750e191bdf983f28a8208979849fbb7f9d3ce255",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-tail-mass-native-v1/build/build.ninja": "d035fb3fa59c857522927b57b2496627bffc2c583a5b132636ee506f6c5b91d7",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-tail-mass-native-v1/build/compile_commands.json": "835101506f625b4b7b8136510a0530108cb192e30624c87c395675b49ccc4c42",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-tail-mass-native-v1/build/CMakeFiles/rules.ninja": "d755a89663b3860ced88838290ec076c2e71d912254282e0e042ece7a60fd2d1"
+    },
     "controller_sources": {
       "files": 14,
       "sha256": "18636783e8d6ef1453936103e5c620cadd1f9233209a75858aa034e9f6410e9c"
