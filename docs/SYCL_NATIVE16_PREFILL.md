@@ -14776,10 +14776,28 @@ unchanged work. Capture a suffix-only interval and a second interval from
 the runtime-ready gate release to receipt of the suffix result. Both clocks use
 the host's RAW timestamps and include traced process handshakes. The
 preparation-inclusive clock exposes a cost shifted before the suffix.
-Before any model selection, establish whether preparation can overlap a
-named CPU-only startup interval. Compare readiness and full launch-to-output
-alongside first-prefill time and client TTFT. A lower ready-server PP time
-with a corresponding startup increase qualifies only cost relocation.
+
+The [buffered GGUF arena read](../src/core/expert_source.cpp) is a candidate
+startup overlap interval. Its workers read and pack expert weights into
+RAM after arena allocation. The stock 96K run on the weighted-tail build
+reports 46.84 GiB at 1.45 GiB/s, about 32.3 s from the loader's rounded
+figures. The native main queue already exists at this point. Single-device
+serving passes it to prefill, including the ordered-exp QSA path. Give the
+preparation worker owned copies of that context and device. Start it inside
+the buffered read boundary, after arena allocation. Join it before alias
+publication and subsequent GPU allocations, including on read errors. Keep
+arena registration and queue submission outside the overlap.
+
+After the fixture confirms module reuse, compare no preparation, serial
+preparation and preparation during the buffered read on one build. Keep
+the cache policy and warm-up sequence matched. Measure arena load wall time
+using `load_seconds()`, readiness, first prefill, client TTFT and the full
+launch-to-output interval. This captures any read slowdown from competing
+with the compiler. On the prior 126,977-token JIT comparison, the median
+first prompt took 130.7919 s. Reaching 1,000 tok/s at that point takes
+3.8149 s off the prompt. The separate 4.031 s QSA module observation makes
+the overlap worth measuring. Its contribution to the current critical
+path and preserved speed across the two phases still need joint evidence.
 
 The next sampled-prose, agent and conditions readers admit the dual-image
 JIT build when access to the older JIT build is denied. The GDN recipe
