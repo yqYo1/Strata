@@ -3727,10 +3727,16 @@ inside verifier staging in a separate decode observer. Keep those figures
 separate from the process counter and from wall time elsewhere in the
 verifier. If the measured wait is material, the next anchor token and its
 two committed predecessors are available before DFlash2 drafts the remaining
-rows. An early anchor ticket can overlap that part of drafting. Compare the
-extra I/O from splitting the original combined ticket as part of the change.
+rows. `Verifier::commit` advances host `ple_prev` before it returns, while
+`df2_after_window` receives the next anchor after the current output loop.
+Issue the next anchor read only when another decode window is eligible.
+Keep its host storage separate until the next verifier consumes it. The
+public one-token `PleTable::issue` leaves a pending flag that blocks the normal
+batch gather. A split implementation needs explicit anchor and tail ticket
+ownership and retirement at STOP, EOS and RESTORE. Compare its extra I/O
+against the original combined ticket.
 
-Local controller commit `158265aaf` pins the projection of the `94e75098b`
+Local controller commit `d5b27103d` pins the projection of the `94e75098b`
 source onto the measured build. The seven projected files reverse to their
 original source hashes. The overlay adds the observer to the existing caller-clock
 mode for DFlash2 with a direct PLE reader. It reports one record per request.
@@ -3739,8 +3745,10 @@ is contained in the gather, with request rows, cache hits, shared pages,
 completed read bytes and keep-alive reads kept separately. The reader checks
 request IDs, staging containment and verifier row conservation. Build the
 isolated diagnostic after the confidence series and run the same-build host
-fixture. Run clean, observed, clean at `0.6` with matched output and routing
-work. Require complete PLE records and the existing 1.10 observer limit before
+fixture. Run clean, observed, clean at `0.6` with matched warm-up work, measured
+output and routing work. The two completed `0.35` repeats match warm-up work,
+and the forward confidence pair changes warm-up draft offers. Require complete
+PLE records and the existing 1.10 observer limit before
 using the PLE share to size an early-anchor comparison. The controllers have
 source checks only so far.
 
