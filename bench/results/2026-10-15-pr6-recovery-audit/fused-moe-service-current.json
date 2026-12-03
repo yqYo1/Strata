@@ -959745,9 +959745,9 @@
     "selection_sha256": "e11f8ba2578f2e7d80a25ab117140cdfb0cb35effd759e8a618886655673cf77",
     "fallback_physical_context_sha256": "88f091162a4694cfbcce148e5732a3fb6c16a0b6fd964617064396792dc46fb1",
     "admission_sha256": "e804a6d799263d5bd54be98eb17ac3f84004f19e99809bacc397058cda597923",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "202bdb64ddc24ed73b6bb62bd04b6969524cddb1",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -959943,6 +959943,16 @@
       },
       "decision": "Require a decode gain in both pairs on each workload, and median paired prompt and TTFT ratios at most one. Retain each original sample. Agent, full context and RESTORE qualify separately."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 841,
       "sha256": "f78088ed8b8cf802829d67b3dbc59904846ec6e22d4bf506ea2df8fa6ed49fe3"
