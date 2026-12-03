@@ -15066,7 +15066,19 @@ template count 45,755 fresh tokens for the contradiction audit and 53,789
 for the revision review. Seed-1 wire digests are
 `ac27e058f6a708d97ab6b1b7b722dd4f9fed021c6f0eebf63a69845a6f6ffcf0`
 and `da2a1e1105ccaa493c39fb38e50bbd95dd1d59be55bf3192ed979e2e29efc3a4`.
-The model screens still need matching live count-only and native receipts.
+The contradiction audit at `138cf5b36` reads 45,755 fresh tokens and
+generates 8,433 native tokens with a correct visible answer and normal
+stop. It measures 625.4 prefill tok/s, 78.053 s client TTFT and 14.630
+decode tok/s. Acceptance is 5,364 of 6,108 offers (87.82%). The original
+controller refuses the sample after execution because its route check
+requires a trace-only marker. All owners close with no fresh Xe fault.
+Keep that result failed and the strong-agreement observation available.
+The V2 reader at `cc4316d29` checks the normal native log and the actual
+sample schema. It recovers the correct first-use mode-10 fallback, all
+45,754 BF16 residual rows on the GPU, 32 bank slots and 288 direct
+attention writes from the original capture. All 13 focused host tests
+pass. Advance to the independently frozen revision review on V2 and
+repeat only a workload that meets the 40% acceptance screen.
 
 The [original sampled result](https://github.com/yqYo1/Strata/commit/95780f6d59f7f4e17196dd1531e920250abe23b8)
 records the four warmups, completed request and route. Retire the closed
