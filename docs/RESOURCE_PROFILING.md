@@ -1643,6 +1643,16 @@ bind the records to the actual request and verify every layer covers
 the expected range before it consumes any decode trace. Keep this
 observer disabled for speed measurement.
 
+The source audit at `ccbab4b5e` recovers all 1,328 dual-image inputs
+from Git and matches the committed donor recipe. Five reversible edits
+and one independent host fixture make up the observer projection. The
+audit uses committed receipts for the retired intermediate builds.
+After the zero-copy comparison closes, build the projection with the
+pinned recipe and pass the same-build host boundary fixture before the
+four diagnostic captures. Retain the ordinary and dual-image engines
+through this temporary third build, then review the observer and its
+raw traces at replay closure.
+
 Use each request's prompt counts to select a frozen rank before reading
 the decode trace. Replay the same 1,256-slot layout and the existing
 96-swap and 197,913,600-byte caps, keeping the protected 132 slots.
