@@ -2974,6 +2974,23 @@ Output counts rise 43.5% and 69.3%, while client time to completion rises 6.9%
 and 32.6%. Keep the workload completion time alongside per-token speed.
 The candidate starts the reverse-order pair next.
 
+The first pair also bounds time per verifier window from output and draft
+counts. Allow up to four final target positions that were verified but never
+emitted. The candidate emits nearly the same number of tokens per window as
+stock and uses about half as many CPU expert jobs per output. Its shorter
+windows account for the observed per-token gain.
+
+| Workload | Stock → candidate ms/window | Candidate outputs/window | Candidate ms/window budget at 70 tok/s |
+| --- | ---: | ---: | ---: |
+| Code | 199.87–200.65 → 146.49–146.88 | 3.012–3.020 | 43.03–43.14 |
+| Prose | 146.33–146.45 → 121.35–121.41 | 1.710–1.711 | 24.42–24.44 |
+
+At the candidate's measured time per window, four outputs on every window
+would yield at most 27.31 tok/s for code and 32.97 tok/s for prose. This
+arithmetic holds the measured window time fixed. The 70 tok/s target needs
+shorter windows or wider windows with measured cost and yield. Attribute
+the remaining intervals with the caller clocks below.
+
 After the repeated speed comparison qualifies, use the
 [CPU top-five caller clocks](../bench/dflash2_decode_cpu_top5_clocks.py)
 on the same binary and both 96K requests. Keep the sealed speed record as
