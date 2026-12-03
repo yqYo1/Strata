@@ -98,7 +98,7 @@ def read_subset(root, workload_id):
                 decode_rates={WORKLOAD: 1000 * last['generated_tokens'] / last['decode_ms']})
 
 
-def decode_clocks(timing, sample, copy):
+def decode_clocks(timing, sample, copy, *, omitted_entries=0):
     windows = int(timing[0])
     observed = dict(zip(footer.LABELS, map(float, timing[1:]), strict=True))
     offered, accepted, emitted = (sample[k] for k in ('drafts_offered', 'drafts_accepted', 'generated_tokens'))
@@ -108,10 +108,14 @@ def decode_clocks(timing, sample, copy):
     require(windows > 0 and 0 <= accepted <= offered <= 3 * (windows - 1)
             and 0 <= windows + accepted - emitted <= 4 and emitted > 0
             and all(math.isfinite(v) and v >= 0 for v in observed.values()), 'invalid adaptive verifier work or clocks')
+    routed_entries = rows * 48 * 10
     require(all(copy[k] == 0 for k in footer.COPY_KEYS[:6]) and observed['PCIe'] == 0
-            and 0 < jobs <= entries <= min(4 * jobs, rows * 48 * 10), 'unexpected expert placement or work')
+            and type(omitted_entries) is int and 0 <= omitted_entries <= routed_entries
+            and 0 < jobs <= entries <= min(4 * jobs, routed_entries - omitted_entries),
+            'unexpected expert placement or work')
+    resident_entries = routed_entries - entries - omitted_entries
     expected = dict(average_T=rows / windows, tokens_per_window=emitted / windows, CPU_experts=jobs / layer_windows,
-                    CPU_entries=entries / layer_windows, VRAM_hits=(rows * 48 * 10 - entries) / layer_windows)
+                    CPU_entries=entries / layer_windows, VRAM_hits=resident_entries / layer_windows)
     require(all(abs(observed[k] - v) <= .00501 for k, v in expected.items()),
             'rounded adaptive-window footer disagrees with executed work')
     delta = abs(observed['total'] * windows - sample['decode_ms'])

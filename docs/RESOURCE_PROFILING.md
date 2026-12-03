@@ -2967,6 +2967,18 @@ The quality gate advances to three counterbalanced process pairs on the two
 original 96K thinking workloads. Match actual prefill work and measure decode,
 prefill time and TTFT separately. Agent, weak-draft and full-context
 qualification remain open.
+After the repeated speed comparison qualifies, use the
+[CPU top-five caller clocks](../bench/dflash2_decode_cpu_top5_clocks.py)
+on the same binary and both 96K requests. Keep the sealed speed record as
+the launch reference through this bracket. All three processes select the
+same candidate. The middle process adds the request and caller clocks.
+Require the same prefill work, output, draft work, CPU work and omitted
+entries across the three processes. Account for omitted rows separately from
+CPU jobs and resident GPU rows. Compare the caller's native wait and thread
+CPU time within each region and use the observed output yield to calculate
+the time budget at 70 tok/s. Physical memory traffic and GPU saturation
+remain separate questions.
+
 Use a fixed rank cutoff as the control for any adaptive follow-up. Match
 actual grouped CPU work and charge the selection overhead. The current
 route traces contain expert IDs. The verifier already publishes router
