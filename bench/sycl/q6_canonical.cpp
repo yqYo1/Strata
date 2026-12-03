@@ -193,10 +193,11 @@ struct Fixture {
             packed_weights.resize(cp::q6_dpas_packed_bytes(ni, no) / sizeof(uint16_t));
             packed_device = std::make_unique<Buffer<uint16_t>>(r, packed_weights.size());
         }
-        check(cudaStreamCreate(&stream));check(cudaEventCreateWithFlags(&completion,cudaEventDisableTiming));
+        check(cudaStreamCreateWithFlags(&stream, eager() ? cudaStreamNonBlocking : 0));
+        if (!eager()) check(cudaEventCreateWithFlags(&completion,cudaEventDisableTiming));
         need(k::native_mmvq_multi_exact(),"production reference requires exact layout");
         fill(7);
-        for(int arm=0;arm<2;++arm) {
+        for(int arm=0;!eager() && arm<2;++arm) {
             cudaGraph_t graph=nullptr;
             check(cudaStreamBeginCapture(stream,cudaStreamCaptureModeThreadLocal));
             try {
@@ -216,7 +217,8 @@ struct Fixture {
             << " device_payload_bytes="
             << w.size()+packed_bytes+x.size()+size_t(no)*columns*2*sizeof(float)
             << " max_alloc_bytes=" << rt->device().get_info<sycl::info::device::max_mem_alloc_size>()
-            << " graphs=2 nodes_each=1 reference=" << reference_route()
+            << " graphs=" << (eager() ? 0 : 2) << " nodes_each=" << (eager() ? 0 : 1)
+            << " reference=" << reference_route()
             << " scope=prequantized-" << (packed_device ? "packed-C" : "canonical-C") << columns << '\n' << std::flush;
     }
     ~Fixture() {
@@ -228,6 +230,8 @@ struct Fixture {
         if(stream&&cudaStreamDestroy(stream)!=cudaSuccess)std::_Exit(4);
     }
     void drain() { check(cudaStreamSynchronize(stream));rt->wait(); }
+    bool eager() const { return columns == 3; }
+    const char* route() const { return eager() ? "eager_in_order" : "compat_graph"; }
     const char* reference_route() const {
         if (packed_device) return "canonical_c5";
         return use_columns(ni,no,columns) ? "columns" : "generic";
@@ -268,9 +272,18 @@ struct Fixture {
             << " upload_cpu_ns=" << b.cpu-a.cpu << '\n' << std::flush;
     }
     void launch(int arm) {
-        check(sb::compat::graph_launch_with_completion(graphs[size_t(arm)],stream,completion));++calls;
+        if (eager()) entry(arm, columns);
+        else check(sb::compat::graph_launch_with_completion(graphs[size_t(arm)],stream,completion));
+        ++calls;
     }
-    void wait() { check(cudaEventSynchronize(completion)); }
+    void wait() {
+        if (eager()) {
+            stream->wait_and_throw();
+            rt->check();
+        } else {
+            check(cudaEventSynchronize(completion));
+        }
+    }
     // Independent byte-wise scalar dot and actual L1 envelope for selected rows.
     std::pair<double,double> oracle(int row,int column) const {
         double sum=0,l1=0;
@@ -350,7 +363,7 @@ void checks(bool small,int columns,std::shared_ptr<sb::Runtime>& keep,bool packe
         f.fill(seed);for(int arm=0;arm<2;++arm){f.launch(arm);f.wait();}f.verify(true);++cases;
     }if(!packed_c5)f.c1();}
     std::cout << "CHECK passed=1 small=" << int(small) << " cases=" << cases
-        << " route=compat_graph columns=" << columns << '\n';
+        << " route=" << (columns == 3 ? "eager_in_order" : "compat_graph") << " columns=" << columns << '\n';
 }
 void timing(int process,int columns,std::shared_ptr<sb::Runtime>& keep,bool packed_c5=false) {
     auto r=runtime();keep=r;
@@ -365,13 +378,36 @@ void timing(int process,int columns,std::shared_ptr<sb::Runtime>& keep,bool pack
         const int batch=shape.output<=1024?4096:(shape.output>=106299?256:1024);
         for(int at=0;at<2;++at) {const int arm=process==1?1-at:at;
             for(int sample=-2;sample<5;++sample) {
-                const auto before=f.calls;const auto a=stamp();for(int i=0;i<batch;++i)f.launch(arm);const auto b=stamp();f.wait();const auto c=stamp();
-                need(f.calls-before==uint64_t(batch)&&c.wall-a.wall>=std::max<int64_t>(10000000,300*timer),"timing eligibility");
+                const auto before = f.calls;
+                const auto a = stamp();
+                int64_t submit_wall = 0, submit_cpu = 0;
+                if (f.eager()) {
+                    // A drafting round drains this queue before the next can submit.
+                    for (int i = 0; i < batch; ++i) {
+                        const auto start = stamp();
+                        f.launch(arm);
+                        const auto submitted = stamp();
+                        submit_wall += submitted.wall - start.wall;
+                        submit_cpu += submitted.cpu - start.cpu;
+                        f.wait();
+                    }
+                } else {
+                    for (int i = 0; i < batch; ++i) f.launch(arm);
+                    const auto submitted = stamp();
+                    submit_wall = submitted.wall - a.wall;
+                    submit_cpu = submitted.cpu - a.cpu;
+                    f.wait();
+                }
+                const auto c = stamp();
+                const int stamp_factor = f.eager() ? 100 * (2 * batch + 2) : 300;
+                need(f.calls - before == uint64_t(batch) &&
+                     c.wall - a.wall >= std::max<int64_t>(10000000, stamp_factor * timer), "timing eligibility");
                 if(sample>=0){++samples;std::cout << "SAMPLE process=" << process << " arm=" << arm << " k=" << f.ni << " n=" << f.no
                     << " columns=" << columns << " sample=" << sample
-                    << " launches=" << batch << " graph_launches=" << f.calls-before << " nodes_per_graph=1 route=compat_graph wall_ns=" << c.wall-a.wall
-                    << " cpu_ns=" << c.cpu-a.cpu << " submit_wall_ns=" << b.wall-a.wall << " submit_cpu_ns=" << b.cpu-a.cpu
-                    << " wait_wall_ns=" << c.wall-b.wall << " wait_cpu_ns=" << c.cpu-b.cpu
+                    << " launches=" << batch << " graph_launches=" << (f.eager() ? 0 : f.calls - before)
+                    << " nodes_per_graph=" << (f.eager() ? 0 : 1) << " route=" << f.route() << " wall_ns=" << c.wall-a.wall
+                    << " cpu_ns=" << c.cpu-a.cpu << " submit_wall_ns=" << submit_wall << " submit_cpu_ns=" << submit_cpu
+                    << " wait_wall_ns=" << c.wall-a.wall-submit_wall << " wait_cpu_ns=" << c.cpu-a.cpu-submit_cpu
                     << " reference=" << f.reference_route() << '\n' << std::flush;}
             }
         }f.verify(true);

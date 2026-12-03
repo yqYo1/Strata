@@ -42,6 +42,7 @@ fields, number = reference.fields, reference.number
 
 def numerical(text, shapes, packed=False, columns=5):
     lines = text.splitlines()
+    eager = columns == 3
     admission = [fields(line, 'ADMISSION ') for line in lines if line.startswith('ADMISSION ')]
     checks = [fields(line, 'NUMERIC ') for line in lines if line.startswith('NUMERIC ')]
     require([(number(v, 'k'), number(v, 'n')) for v in admission] == list(shapes)
@@ -54,7 +55,7 @@ def numerical(text, shapes, packed=False, columns=5):
                 and number(f, 'device_payload_bytes') == weight_bytes + packed_bytes + columns * ((k // 32) * 36 + n * 8)
                 and number(f, 'packed_bytes') == number(f, 'additional_candidate_weight_bytes') == packed_bytes
                 and number(f, 'max_alloc_bytes') >= max(weight_bytes, packed_bytes)
-                and number(f, 'graphs') == 2 and number(f, 'nodes_each') == 1
+                and number(f, 'graphs') == (0 if eager else 2) and number(f, 'nodes_each') == (0 if eager else 1)
                 and f['reference'] == ('canonical_c5' if packed else 'generic')
                 and f['scope'] == f"prequantized-{'packed' if packed else 'canonical'}-C{columns}",
                 'storage or dispatch disagrees with the fixture plan')
@@ -72,6 +73,7 @@ def numerical(text, shapes, packed=False, columns=5):
 
 def timing(text, index, shapes=reference.SHAPES, packed=False, columns=5):
     lines = text.splitlines()
+    eager = columns == 3
     clock, = (fields(line, 'CLOCK ') for line in lines if line.startswith('CLOCK '))
     timer = number(clock, 'median_stamp_ns')
     require(timer > 0 and number(clock, 'process') == index and number(clock, 'floor_ns') == 10_000_000,
@@ -85,15 +87,17 @@ def timing(text, index, shapes=reference.SHAPES, packed=False, columns=5):
                         'cache=one-repeated-matrix') == 1, 'complete timing footer required')
     groups = {f'{k}x{n}': {'0': [], '1': []} for k, n in shapes}
     for f, (k, n, arm, _) in zip(samples, expected, strict=True):
-        launches = 256 if columns == 3 else reference.batch_size(n)
+        launches = 256 if eager else reference.batch_size(n)
+        stamp_factor = 100 * (2 * launches + 2) if eager else 300
         wall = number(f, 'wall_ns')
         cpu = number(f, 'cpu_ns')
         submit = number(f, 'submit_wall_ns')
         require(number(f, 'columns') == columns and number(f, 'process') == index
-                and number(f, 'launches') == number(f, 'graph_launches') == launches
-                and number(f, 'nodes_per_graph') == 1 and f['route'] == 'compat_graph'
+                and number(f, 'launches') == launches and number(f, 'graph_launches') == (0 if eager else launches)
+                and number(f, 'nodes_per_graph') == (0 if eager else 1)
+                and f['route'] == ('eager_in_order' if eager else 'compat_graph')
                 and f['reference'] == ('canonical_c5' if packed else 'generic')
-                and wall >= max(10_000_000, 300 * timer) and wall == submit + number(f, 'wait_wall_ns')
+                and wall >= max(10_000_000, stamp_factor * timer) and wall == submit + number(f, 'wait_wall_ns')
                 and cpu == number(f, 'submit_cpu_ns') + number(f, 'wait_cpu_ns') and cpu <= wall,
                 'timed route, launch extent or clock accounting differs')
         groups[f'{k}x{n}'][str(arm)].append(dict(wall_ns=wall, cpu_ns=cpu, submit_wall_ns=submit, launches=launches))
@@ -201,11 +205,12 @@ def prepare(ctx, root, key, stages):
             scope='Trace the small numerical check, validate the full head, then time unobserved graph completion. Keep canaries and the scalar oracle. This is a standalone layout comparison.')
     elif ctx.DRAFT_C3:
         row['plan'].update(
-            timing='Compare generic and canonical DPAS graphs at 2560x106299 with three input columns. '
+            timing='Compare generic and canonical DPAS on the drafter’s in-order queue at 2560x106299 with three input columns. '
                    'Require five eligible 256-launch batches per arm in each of three processes. '
-                   'Each batch must cover at least 10 ms and 300 timer stamps. Require a lower candidate median in every process.',
+                   'Wait on the queue after each launch. Each batch must cover at least 10 ms and 100 times its '
+                   'estimated timer cost. Require a lower candidate median in every process.',
             scope='Trace the small odd-row cases and validate the unpadded draft head with its scalar oracle and guards. '
-                  'Time graph submission and completion with the clean provider. This does not measure model speed.')
+                  'Time eager dispatch and completion with the clean provider. This does not measure model speed.')
     root.mkdir(mode=0o700)
     for name in ('tmp', 'cache'):
         (root / name).mkdir(mode=0o700)
@@ -289,10 +294,12 @@ def run(ctx, root, key, stages, stage):
             require(result['validation']['loader'] == env['STRATA_UR_PROBE_EXPECTED_LOADER']
                     and (not log.exists() or log.stat().st_size == 0), 'loader or parameter validation differs')
             if small:
-                markers = ('Q6DpasCanonicalColumns', 'urEnqueueCommandBufferExp')
-                if ctx.PACKED:
-                    markers += ('Q6DpasColumns',)
-                require(all(name in body for name in markers), 'the planned graph routes must run')
+                if ctx.DRAFT_C3:
+                    require('Q6DpasCanonicalColumns' in body and 'urEnqueueKernelLaunch' in body
+                            and 'urEnqueueCommandBufferExp' not in body, 'the eager C3 route must run')
+                else:
+                    require(all(name in body for name in ('Q6DpasCanonicalColumns', 'Q6DpasColumns', 'urEnqueueCommandBufferExp')),
+                            'both packed and canonical C5 graph routes must run')
         else:
             require(not any(value in diagnostic for value in ('UR_RESULT_ERROR_', 'ZE_RESULT_ERROR_', 'strata UR validation:')),
                     'runtime error or validation observer in clean execution')
@@ -305,8 +312,9 @@ def run(ctx, root, key, stages, stage):
         if timed:
             result['timing'] = timing(text, int(stage[-1]), shapes, ctx.PACKED, columns)
         else:
+            route = 'eager_in_order' if ctx.DRAFT_C3 else 'compat_graph'
             require(text.splitlines().count(f'CHECK passed=1 small={int(small)} cases={2 * len(shapes)} '
-                    f'route=compat_graph columns={columns}') == 1
+                    f'route={route} columns={columns}') == 1
                     and text.splitlines().count('C1_CONTROL passed=1 dpas_launched=0') ==
                         (0 if ctx.PACKED else len(shapes)),
                     'complete numerical checks or one-column controls missing')
