@@ -255,8 +255,14 @@ keep their handles. The optional receipt counts completed omitted
 windows, and a staged group under the omission policy fails before the
 combine graph can read it. Require actual positive-share copies and
 reentry into the zero-share route in the same serving process before a
-speed comparison. Run that comparison only after the original graph
-screen closes with an eligible workload.
+speed comparison. Use the existing thinking-enabled short prompt and
+per-request `pcie_frac` values `0`, `0.25`, `0`, with prefix reuse
+disabled. Bind the decode omission counts and completed copy counts to
+each request. Require the prompt graph capture to stay reusable across
+both transitions. The five candidate source edits at `8efc65112`
+project and reverse exactly against the measured dual-image source.
+Run the speed comparison only after the original graph screen closes
+with an eligible workload.
 
 The qualified 96K code caller ledger charges 0.205 s to 49,152
 copy-retirement calls across 198.961 s of decode. Removing the entire
