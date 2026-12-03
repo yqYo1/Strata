@@ -14941,6 +14941,17 @@ The first timing preparation stops before launch because the older curve
 reader requires a retired snapshot executable. The timing controller uses
 the validated retained primary's live model and runtime inputs, with the
 original 126,977-token workload and generation work still pinned in Git.
+The first native attempt stops at its first request gate at `43afe1201`.
+The first 126,977-token prefill completes at 974.7 tok/s with 130.480 s
+client TTFT, but the terminal owner reports a PLE observer mismatch and
+reaps the process group. No fresh Xe fault is recorded. The candidate's
+compiled projection does not contain early PLE scheduling. The inherited
+reader incorrectly demanded that marker. Offline replay of the stopped
+request matches both stock-PLE work records from `71ddd9046`; it does not
+qualify speed. V2 fixes all three arms on stock PLE, enforces the
+ordinary route and the same runtime and clock gates, and keeps the same
+executable, request bodies, private seeds and cyclic order. The stopped
+run remains outside the comparison.
 
 The JIT fixture build and four traces have no remaining executable or raw
 capture consumer. Verified the measured projection from Git, including
