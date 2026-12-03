@@ -14891,6 +14891,28 @@ Use a bounded validation run before clean clocks. Keep the selected build
 opt-in until physical context, STOP/RESTORE, agent-session and sustained
 DFlash2 evidence is complete.
 
+The [startup build controller](../bench/dflash2_prefill_jit_startup_build.py)
+uses the closed JIT projection and applies seven reversible source changes
+from `be884e31c`. Its build enables `STRATA_SYCL_QSA_PREFILL_STARTUP_JIT`
+and preserves the original floating-point flags. Each fresh process selects
+`none`, `serial` or `overlap` through `STRATA_SYCL_PREFILL_QSA_JIT_STARTUP`.
+An unset selection keeps ordinary startup. All three measured selections
+require the single-device native ordered-exp throughput route and a private
+buffered GGUF arena, and record the same load and completion boundaries.
+The prepared selections report the three-kernel bundle's preparation interval.
+The loader joins before publication and keeps the arena locally owned until
+the read and preparation have both succeeded.
+
+The candidate is the temporary third generation. Preserve the ordinary
+fallback and the dual-image JIT reference used by the long-generation and
+agent controllers. The new generation's immediate consumers are the
+same-build expert-layout and file-backed expert host checks, then the bounded
+GPU startup validation and the 126,977-token comparison. Check the buffered
+payload byte-for-byte in all startup schedules. Refuse publication on either
+preparation or read failure and verify that the arena can be opened again.
+Retire this generation if an applicable gate closes the comparison without
+a successor, or after selection of the validated reference.
+
 The JIT fixture build and four traces have no remaining executable or raw
 capture consumer. Verified the measured projection from Git, including
 1,328 project sources, 400 controllers, 1,476 actual compiler inputs, 30
