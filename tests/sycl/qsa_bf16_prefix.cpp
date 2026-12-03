@@ -552,6 +552,7 @@ int main(int argc,char **argv) {
       const auto elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start);
       std::cout << "QSA_JIT_PREPARED kernels=3 seconds=" << elapsed.count() << '\n';
     }
+    if (mode == "--packed-suffix" || prepare_jit) gate(gates, "before-suffix");
 #endif
     if (mode == "--packed-suffix" || prepare_jit) {
       run(97,33,3,false,false,71,true);
