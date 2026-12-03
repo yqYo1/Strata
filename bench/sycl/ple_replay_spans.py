@@ -41,6 +41,7 @@ READ_SERVICE_TIME_BAND = (0.95, 1.05)
 READ_SERVICE_FLAGS = {"-DSTRATA_PLE_REPLAY_READ_CLOCKS", "-Wl,--wrap=pread"}
 READ_SERVICE_RESULT = "9b8ebeecdd8dabc040838e742dfe566a8c4a6eac"
 READ_SERVICE_KEY = "dflash2_prefill_ple_read_service_replay_v1"
+READ_SERVICE_ROOT = corpora.bank.B / "dflash2-prefill-ple-replay-read-service-v1"
 DIRECT_CONTROL_COUNT = 4
 RECORD_BYTES = 128 * 1024
 RECORD_SIZES = (4096, 16384, 32768, 65536, RECORD_BYTES)
@@ -187,8 +188,17 @@ def verify_build(path, helper, helper_sha, *, historical=False):
     return recipe, digest(raw)
 
 
-def verify_direct_reference(args, helper, helper_sha, recipe, build_record_sha):
-    previous = corpora.bank.previous.historic(READ_SERVICE_RESULT, READ_SERVICE_KEY)
+def verify_read_service_frontend(path, previous):
+    raw = path.read_bytes()
+    if digest(raw) != previous["launch_sha256"]:
+        raise ValueError("the verified frontend reference changed")
+    frontend = json.loads(raw)["frontend"]
+    if (sys.executable != frontend["executable"] or dict(os.environ) != frontend["environment"]
+            or any(digest(Path(path).read_bytes()) != sha for path, sha in frontend["inputs"].items())):
+        raise ValueError("the replay frontend differs from the verified launch")
+
+
+def verify_direct_reference(args, helper, helper_sha, recipe, build_record_sha, previous):
     if (previous["decision"]["eligible"] or previous["active"] or not previous["complete"]
             or not previous["ownership_closed"]
             or previous["recipe_sha256"] != build_record_sha
@@ -198,13 +208,6 @@ def verify_direct_reference(args, helper, helper_sha, recipe, build_record_sha):
             or recipe["measurement_receipt_sha256"] != digest(args.measurement_record.read_bytes())
             or recipe["environment"] != previous["controller_environment"]):
         raise ValueError("the direct controls must match the completed read-service comparison")
-    raw = args.compare_direct_variability.with_name("launch-venv.json").read_bytes()
-    if digest(raw) != previous["launch_sha256"]:
-        raise ValueError("the verified frontend reference changed")
-    frontend = json.loads(raw)["frontend"]
-    if (sys.executable != frontend["executable"] or dict(os.environ) != frontend["environment"]
-            or any(digest(Path(path).read_bytes()) != sha for path, sha in frontend["inputs"].items())):
-        raise ValueError("the direct control frontend differs from the verified launch")
 
 
 def counter_delta(before):
@@ -433,6 +436,10 @@ def main():
 
 
 def replay(args, parser, *, controller_revision=None):
+    if controller_revision is not None:
+        previous = corpora.bank.previous.historic(READ_SERVICE_RESULT, READ_SERVICE_KEY)
+        original = args.compare_direct_variability or READ_SERVICE_ROOT / "recipe.json"
+        verify_read_service_frontend(original.with_name("launch-venv.json"), previous)
     text = subprocess.check_output(["git", "show", f"{args.measurement_commit}:{RESULT}"], cwd=ROOT)
     row = json.loads(text)[KEY]
     read = row["plan"]["read"]
@@ -474,7 +481,7 @@ def replay(args, parser, *, controller_revision=None):
         if args.compare_read_service and not READ_SERVICE_FLAGS.issubset(recipe["compiler_argv"]):
             raise ValueError("the replay build record lacks the pread clocks")
         if args.compare_direct_variability:
-            verify_direct_reference(args, helper, helper_sha, recipe, build_record_sha)
+            verify_direct_reference(args, helper, helper_sha, recipe, build_record_sha, previous)
         if (args.record_size_census
                 and recipe["measurement_receipt_sha256"] != digest(args.measurement_record.read_bytes())):
             raise ValueError("the census must use the pinned measurement receipt")
@@ -499,6 +506,8 @@ def replay(args, parser, *, controller_revision=None):
                 or sum(row[2] for row in chunks) != 16846680064):
             raise ValueError("the storage comparison requires the previously validated 118785-token plan")
         if args.record_size_census:
+            if result["token_ids_sha256"] != recipe["input_plan_sha256"]:
+                raise ValueError("the census token plan differs from its build record")
             geometry = record_geometry(command, tokens, chunks, recipe["environment"])
             if (identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha
                     or digest(build_record.read_bytes()) != build_record_sha

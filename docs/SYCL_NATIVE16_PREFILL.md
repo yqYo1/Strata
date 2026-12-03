@@ -17670,6 +17670,21 @@ reads no PLE payload and provides no media-service or TTFT estimate.
 Use the frozen 16-worker controls to price the stability of a later
 read experiment before building any alternate shard.
 
+Build the census in `dflash2-prefill-ple-replay-record-size-v1` with the
+read-service recipe's compiler, environment and three translation units.
+Keep its arguments in order, including the link trace and the read-clock
+build flags. Change the output path and commit all census inputs first.
+The original recipe SHA-256 is
+`2cfcacdfd89272b844cfa34a8de994069a282a696d528afb0720d5ac9c599259`.
+The 417 external files still match, including all 26 normalized link
+inputs. Of 15 repository files, only the census translation unit, Python
+controller and this decision document differ. Verify the new dependency
+and link trace against that input set, then record the new executable
+and build receipt. Launch with the environment and Python executable
+in the original `launch-venv.json`, whose 31 frontend files still match.
+The census mode bypasses the file executor, so the compiled read clocks
+remain idle. Retire the census binary after the geometry decision.
+
 The [worker comparison](https://github.com/yqYo1/Strata/commit/43dbd222110525b3066b8430bc1a8cb1546f1b09)
 closes four processes and 12 fresh 118,785-token requests with normal exits,
 verified final model assets and no new Xe fault. With 32 workers the first
