@@ -2,8 +2,10 @@
 
 import fcntl
 from hashlib import sha256
+import math
 from pathlib import Path
 import re
+import statistics
 import sys
 
 sys.dont_write_bytecode = True
@@ -18,15 +20,23 @@ KEY = 'dflash2_decode_qsa_query_pack_admission_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 FLAG = 'STRATA_SYCL_DECODE_QSA_PACK_QUERIES'
 REFERENCE, PACKED = 'reference', 'packed'
-ORDER = ('component', REFERENCE, PACKED)
+GRAPH_ARMS = ('pitched', PACKED, PACKED, 'pitched', 'pitched', PACKED)
+GRAPH_ORDER = tuple(f'graph-{arm}-{index}' for index, arm in enumerate(GRAPH_ARMS))
+ORDER = ('component', *GRAPH_ORDER, REFERENCE, PACKED)
 LAYERS, INPUT, OUTPUT = 12, 82, 32
+GRAPH_BATCHES, GRAPH_WINDOWS, GRAPH_MIN_MS = 5, 512, 10.0
 CAPTURE = re.compile(r'^strata verify: captured the (\d+)-token window in (\d+) event-completed segments$', re.M)
 PHASE = re.compile(r'^strata verify: phase=(prompt|decode) tokens=(\d+) q6_reference_calls=\d+ q6_columns_calls=\d+$', re.M)
 PACK = re.compile(r'^strata verify QSA_QUERY_PACK: phase=decode tokens=4 calls=(\d+)$', re.M)
 CLOCK = re.compile(r'^strata verify: capture (\d+) tokens (\d+\.\d+) ms, free VRAM (\d+\.\d+) MiB$', re.M)
 PLAN = dict(order=list(ORDER), input=INPUT, output=OUTPUT,
-            scope='Run the same-build attention fixture under API tracing and validation. Then run the same '
-                  'short thinking-enabled actual target request in independent DFlash2 processes.',
+            scope='Run the same-build attention fixture under API tracing and validation. Compare isolated '
+                  'query copy graph clocks without observers in three independent counterbalanced pairs. '
+                  'Then run the short thinking-enabled target request in independent DFlash2 processes.',
+            graph_gate='12 separate width-four layer captures and five batches of 512 completed replays per process. '
+                       'Keep capture, first replay and warmed replay separate. Require parity and guards, each batch '
+                       'at least 10 ms and timer overhead at most 1% of each clock. Advance if startup or replay is '
+                       'faster in all three pairs. Shared scratch makes this a component result.',
             checks='Require exact fixture exit, checked runtime and owners, unchanged boot and driver, '
                    'real width-four decode captures with zero or twelve packed calls, and short output-ID '
                    'and draft-count parity. Capture times here are diagnostic.',
@@ -59,6 +69,39 @@ def capture_routes(text, arm):
     return routes
 
 
+def graph_cost(stdout, arm):
+    lines = stdout.splitlines()
+    require(len(lines) == GRAPH_BATCHES + 2 and lines[-1] == 'query_copy_parity=passed',
+            'missing graph-cost output or bit-exact payload and guard check')
+    capture = lines[0].split()
+    require(capture[:4] == ['query_copy_capture', f'arm={arm}', 'rows=96', f'layers={LAYERS}']
+            and [token.partition('=')[0] for token in capture[4:]] == ['ms', 'first_replay_ms', 'timer_ms'],
+            'invalid graph capture scope')
+    capture_ms, first_ms, timer_ms = (float(token.split('=', 1)[1]) for token in capture[4:])
+    require(all(math.isfinite(x) for x in (capture_ms, first_ms, timer_ms))
+            and 0 < timer_ms <= min(capture_ms, first_ms) / 100,
+            'capture timer overhead or interval is invalid')
+    replay_ms = []
+    for batch, line in enumerate(lines[1:-1]):
+        fields = line.split()
+        require(fields[:4] == ['query_copy_replay', f'arm={arm}', f'batch={batch}', f'windows={GRAPH_WINDOWS}']
+                and len(fields) == 5 and fields[4].startswith('ms='), 'invalid completed graph batch')
+        ms = float(fields[4][3:])
+        require(math.isfinite(ms) and ms >= GRAPH_MIN_MS and timer_ms <= ms / 100,
+                'graph replay is below its time or timer-overhead floor')
+        replay_ms.append(ms)
+    return dict(capture_ms=capture_ms, first_replay_ms=first_ms, timer_ms=timer_ms, replay_ms=replay_ms)
+
+
+def graph_decision(outcomes):
+    pairs = []
+    for reference, candidate in ((0, 1), (3, 2), (4, 5)):
+        a, b = (outcomes[GRAPH_ORDER[i]]['copy_graph_cost'] for i in (reference, candidate))
+        pairs.append(dict(startup=(b['capture_ms'] + b['first_replay_ms']) / (a['capture_ms'] + a['first_replay_ms']),
+                          replay=statistics.median(b['replay_ms']) / statistics.median(a['replay_ms'])))
+    return dict(pairs=pairs, eligible=any(all(pair[clock] < 1 for pair in pairs) for clock in ('startup', 'replay')))
+
+
 def native_build():
     native = bank.previous.read(build.ROOT / 'record.json')
     build.check(native, historical=True)
@@ -86,20 +129,27 @@ def inputs(revision):
     cases, environments = [], {}
     for index, arm in enumerate(ORDER):
         root = ROOT / arm
-        component = arm == 'component'
+        graph = arm in GRAPH_ORDER
+        component = arm == 'component' or graph
         binary = native['binaries'][build.QSA_FIXTURE if component else 'strata']
-        env = suite.native_environment(reference, primary.curve.environment(reference, dict(root=str(root), index=index)))
+        env = primary.curve.environment(reference, dict(root=str(root), index=index))
         require(FLAG not in env and build.TRIM_FLAG not in env and 'STRATA_TRACE' not in env,
                 'unexpected inherited query packing, drafter trimming or tracing setting')
-        env.update(LD_DEBUG='libs', UR_ENABLE_LAYERS='UR_LAYER_PARAMETER_VALIDATION',
-                   UR_LOG_VALIDATION=f'level:warning;flush:warning;output:file,{root / "validation.log"}')
-        env.pop('UR_LOG_TRACING', None)
-        if component:
-            env.update(UR_ENABLE_LAYERS='UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION',
-                       UR_LOG_TRACING='level:info;flush:info;output:stderr')
+        if graph:
+            require(not any(key in env for key in ('UR_ENABLE_LAYERS', 'UR_LOG_TRACING', 'LD_PRELOAD')),
+                    'use clean component timing outside the traced safety check')
+            args = [f'--decode-query-copy-{GRAPH_ARMS[GRAPH_ORDER.index(arm)]}']
         else:
-            env.update({FLAG: str(int(arm == PACKED)), 'STRATA_TRACE': '1'})
-        args = [] if component else ['--serve', *cfg['args']]
+            env = suite.native_environment(reference, env)
+            env.update(LD_DEBUG='libs', UR_ENABLE_LAYERS='UR_LAYER_PARAMETER_VALIDATION',
+                       UR_LOG_VALIDATION=f'level:warning;flush:warning;output:file,{root / "validation.log"}')
+            env.pop('UR_LOG_TRACING', None)
+            if component:
+                env.update(UR_ENABLE_LAYERS='UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION',
+                           UR_LOG_TRACING='level:info;flush:info;output:stderr')
+            else:
+                env.update({FLAG: str(int(arm == PACKED)), 'STRATA_TRACE': '1'})
+            args = [] if component else ['--serve', *cfg['args']]
         cases.append(dict(arm=arm, root=str(root), command=[binary['path'], *args], binary=binary,
                           environment_sha256=bank.signature(env), limits=bank.device.SMALL if component else device.LIMITS))
         environments[arm] = env
@@ -119,8 +169,14 @@ def save(row):
 
 def run(row, environments, request, reference, arm):
     case = next(c for c in row['cases'] if c['arm'] == arm)
+    graph = arm in GRAPH_ORDER
+    if arm in (REFERENCE, PACKED):
+        require(row['graph_decision']['eligible'], 'the component clock gate did not admit a short model request')
 
     def inspect(stdout, text, outcome):
+        if graph:
+            outcome['copy_graph_cost'] = graph_cost(stdout, GRAPH_ARMS[GRAPH_ORDER.index(arm)])
+            return
         if arm == 'component':
             require('attention heads=' in stdout and 'urEnqueueKernelLaunch' in text,
                     'the same-build attention fixture did not report device execution')
@@ -136,11 +192,14 @@ def run(row, environments, request, reference, arm):
                     [(c['phase'], c['width'], c['segments']) for c in stock['captures']],
                     'the same request, output IDs, drafts and phase captures are required')
 
-    outcome = suite.run_case(case, environments[arm], None if arm == 'component' else request, reference, inspect,
-                             validate_device=True)
+    outcome = suite.run_case(case, environments[arm], None if arm == 'component' or graph else request,
+                             reference, inspect, validate_device=not graph)
     row['outcomes'][arm] = outcome
     complete = outcome['passed'] and arm == ORDER[-1]
-    row.update(stage='closed' if complete else 'running' if outcome['passed'] else 'failed',
+    if outcome['passed'] and arm == GRAPH_ORDER[-1]:
+        row['graph_decision'] = graph_decision(row['outcomes'])
+    rejected = 'graph_decision' in row and not row['graph_decision']['eligible']
+    row.update(stage='closed' if complete else 'running' if outcome['passed'] and not rejected else 'failed',
                passed=complete, complete=complete, ownership_closed=outcome['ownership_closed'])
     save(row)
     require(outcome['passed'], outcome.get('error', 'query packing admission failed'))
