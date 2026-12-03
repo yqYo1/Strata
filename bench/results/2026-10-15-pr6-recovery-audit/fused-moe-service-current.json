@@ -939886,5 +939886,325 @@
     "passed": true,
     "complete": true,
     "speed_eligible": false
+  },
+  "dflash2_cpu-tail-mass-reconciliation_model_v1": {
+    "configuration": {
+      "exe": "/home/yayoi/orca/workspaces/Strata/sycl/tools/sycl/engine_once.py",
+      "args": [
+        "--pack",
+        "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+        "--native",
+        "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "--max-context",
+        "262144",
+        "--kv",
+        "int8",
+        "--kv-resident",
+        "20480",
+        "--expert-cache",
+        "1256",
+        "--expert-profile",
+        "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
+        "--expert-cache-per-layer",
+        "--pool-workers",
+        "5",
+        "--pcie-frac",
+        "0",
+        "--adapt-swaps",
+        "0",
+        "--conversation-cache-mib",
+        "0",
+        "--prompt-cache",
+        "0",
+        "--turn-token",
+        "-1",
+        "--suffix-draft",
+        "0",
+        "--greedy",
+        "--no-spec-split",
+        "--short-read",
+        "128",
+        "--spec",
+        "4",
+        "--prefill",
+        "8192",
+        "--vram-reserve-mib",
+        "1500",
+        "--no-coupled-draft",
+        "--no-token-graph",
+        "--prefill-strategy",
+        "throughput",
+        "--mtp",
+        "/home/yayoi/.local/share/strata-sycl/mtp/rt"
+      ],
+      "cwd": "/home/yayoi/orca/workspaces/Strata/sycl",
+      "tokenizer": "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/tokenizer",
+      "model_name": "qwen3.8-flash-next-iq3_s-primary",
+      "aliases": [
+        "strata"
+      ],
+      "host": "127.0.0.1",
+      "log": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-iq3-model-entry-arm1-v1/engine.stderr",
+      "engine_silence_s": 480,
+      "parallel": 1,
+      "open_browser": false,
+      "env": {},
+      "family": "qwen",
+      "backend": "sycl"
+    },
+    "ordinary_control": {
+      "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-ordinary-bank-comparison-v1/1",
+      "environment_sha256": "5990eab9654303568db3c00994aafcc93671f5e549f6420fdaa10aae86d3999b"
+    },
+    "dflash2_assets": {
+      "/home/yayoi/.local/share/strata-sycl/dflash2/qwen3.8-flash-next-dflash2.q4_0.pack": "cda40d62d0eb8f37ed6e272142641a1d2f0de4a32f9e14d0416e7a71534849f1",
+      "/home/yayoi/.local/share/strata-sycl/mtp/rt/draft_vocab.bin": "b1e1d3a7a9e4bf862dcd5923ce661fb59bbd07907e594df5cf86a62ac235cb91"
+    },
+    "validated_dflash2_args": [
+      "--pack",
+      "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+      "--native",
+      "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+      "--max-context",
+      "262144",
+      "--kv",
+      "int8",
+      "--kv-resident",
+      "20480",
+      "--expert-cache",
+      "1256",
+      "--expert-profile",
+      "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
+      "--expert-cache-per-layer",
+      "--pool-workers",
+      "5",
+      "--pcie-frac",
+      "0",
+      "--adapt-swaps",
+      "0",
+      "--conversation-cache-mib",
+      "0",
+      "--turn-token",
+      "-1",
+      "--suffix-draft",
+      "0",
+      "--greedy",
+      "--no-spec-split",
+      "--short-read",
+      "128",
+      "--prefill",
+      "8192",
+      "--vram-reserve-mib",
+      "1500",
+      "--no-coupled-draft",
+      "--no-token-graph",
+      "--prefill-strategy",
+      "throughput",
+      "--spec",
+      "4",
+      "--prompt-cache",
+      "1",
+      "--prompt-cache-every",
+      "0",
+      "--draft",
+      "dflash2",
+      "--draft-model",
+      "/home/yayoi/.local/share/strata-sycl/dflash2/qwen3.8-flash-next-dflash2.q4_0.pack",
+      "--draft-fallback",
+      "none",
+      "--mtp-draft-vocab",
+      "/home/yayoi/.local/share/strata-sycl/mtp/rt/draft_vocab.bin",
+      "--draft-conf",
+      "0.6"
+    ],
+    "python_contract": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/benchmark-python-admission-v4/runtime.json",
+      "sha256": "2b28b86120ea7dd67ba53eb876592f77c76badab54cb9f03ebe4788f9d873e13",
+      "files": 3597,
+      "bytes": 270975442
+    },
+    "python_selected": {
+      "workspace_venv": false,
+      "path": "/home/yayoi/.local/share/strata-sycl/venv/bin/python3",
+      "file": {
+        "realpath": "/usr/bin/python3.12",
+        "dev": 29,
+        "ino": 774532,
+        "bytes": 8020928,
+        "mtime_ns": 1788171506000000000,
+        "ctime_ns": 1790581701420197973,
+        "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "template": {
+      "path": "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/tokenizer/chat_template.jinja",
+      "sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+    },
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-tail-mass-native-v1/build/strata",
+      "sha256": "5120e9250993c76aabf6d24a2a1207fb4a41bfec9bb987a1c7bd13ed2fe70c3c",
+      "bytes": 26903328
+    },
+    "native_source_commit": "381aa5038f4c1fb04b49f96ab20244f398badfc2",
+    "native_build_sha256": "fd02db5a340756929029692b4547bd7ce4e43a6c843d1672f2e0cc87b015978a",
+    "selected_arm": "retain",
+    "dual_speed_sha256": "5612fdbbeefe028fc2658d2a6007b890a86fc3eac146b3a0a485c0eecae4f472",
+    "context_sha256": {
+      "control": "238a177d08a7d750076710d2b8be95e3fa1047495106bbd5db043cde0abbfb29",
+      "aot": "d3fc861683ffc52b729ed921cba4448d450039daf9d625846ef55b67740f52cc"
+    },
+    "request_identities": {
+      "regular-code": [
+        "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd",
+        96204
+      ],
+      "varied-prose": [
+        "4e5ddbc03361a482d7cc542bc704c343e7298b5b04191acaefc60f6a1c2833fd",
+        96274
+      ]
+    },
+    "comparison_sha256": "16f6fc37b7e8f9850e032b051b539ef1ea36a01d2610ec2dddd7bb780b043b9c",
+    "expert_ranking": "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
+    "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
+    "cpu_tail_mass_admission_sha256": "523bb1e35a2c08e4328bc7b1372e1bbf37245ae36cf5810859fa5536587e2663",
+    "stage": "prepared",
+    "source_commit": "4fe83c658008adb5f5b0680428464824cf52a507",
+    "host_passed": false,
+    "ownership_closed": true,
+    "active": false,
+    "passed": false,
+    "complete": false,
+    "plans": [
+      {
+        "index": 0,
+        "arm": "stock",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-cpu-tail-mass-reconciliation-model-v1/0",
+        "port": 49509,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-tail-mass-native-v1/build/strata",
+          "sha256": "5120e9250993c76aabf6d24a2a1207fb4a41bfec9bb987a1c7bd13ed2fe70c3c",
+          "bytes": 26903328
+        },
+        "command": [
+          "/home/yayoi/.local/share/strata-sycl/venv/bin/python3",
+          "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/perf-sycl-dflash2-cpu-tail-mass/bench/dflash2_decode_cpu_top5_quality.py",
+          "client",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-cpu-tail-mass-reconciliation-model-v1/0",
+          "49509",
+          "0",
+          "weighted"
+        ],
+        "generated": {
+          "config.json": "90fd5ca7bb7a56b534b8e02f010df137da0235bb71dbf6b326e761881b3f7ce8",
+          "plan.json": "36cd8a7715780d4a6d95c0613f3a4017c93750131309dc681acc58dc009f7099"
+        },
+        "environment_sha256": "97ec9fe78e31aa8b3ede1df45623004c2c38f5a087f2b60c0f8be793cbd37778"
+      },
+      {
+        "index": 1,
+        "arm": "cpu-top5",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-cpu-tail-mass-reconciliation-model-v1/1",
+        "port": 50629,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-tail-mass-native-v1/build/strata",
+          "sha256": "5120e9250993c76aabf6d24a2a1207fb4a41bfec9bb987a1c7bd13ed2fe70c3c",
+          "bytes": 26903328
+        },
+        "command": [
+          "/home/yayoi/.local/share/strata-sycl/venv/bin/python3",
+          "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/perf-sycl-dflash2-cpu-tail-mass/bench/dflash2_decode_cpu_top5_quality.py",
+          "client",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-cpu-tail-mass-reconciliation-model-v1/1",
+          "50629",
+          "1",
+          "weighted"
+        ],
+        "generated": {
+          "config.json": "c07efb6115d3fea6b8a2eb0afc39e596d4679e6e67591ab24dcd776ffe81ea8a",
+          "plan.json": "36cd8a7715780d4a6d95c0613f3a4017c93750131309dc681acc58dc009f7099"
+        },
+        "environment_sha256": "a50073d6654286a4095dd6136dfe791f84420bec976464b91634b5528f89dc0b"
+      },
+      {
+        "index": 2,
+        "arm": "mass-1-16",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-cpu-tail-mass-reconciliation-model-v1/2",
+        "port": 47377,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-tail-mass-native-v1/build/strata",
+          "sha256": "5120e9250993c76aabf6d24a2a1207fb4a41bfec9bb987a1c7bd13ed2fe70c3c",
+          "bytes": 26903328
+        },
+        "command": [
+          "/home/yayoi/.local/share/strata-sycl/venv/bin/python3",
+          "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/perf-sycl-dflash2-cpu-tail-mass/bench/dflash2_decode_cpu_top5_quality.py",
+          "client",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-cpu-tail-mass-reconciliation-model-v1/2",
+          "47377",
+          "2",
+          "weighted"
+        ],
+        "generated": {
+          "config.json": "0722e3001f17fd11030aaa7a136e4a6959342423a9abf760b711c4b6d952cc36",
+          "plan.json": "36cd8a7715780d4a6d95c0613f3a4017c93750131309dc681acc58dc009f7099"
+        },
+        "environment_sha256": "b24a958d6ef716bc955e0752d2204df09b67204df33c6bc4950b7489ece648f1"
+      }
+    ],
+    "processes": [],
+    "budgets": {
+      "wall": 3600,
+      "cpu": 21600,
+      "rss_cap": 111669149696,
+      "text_cap": 25165824,
+      "file_cap": 67108864,
+      "total_cap": 167772160
+    },
+    "plan": {
+      "order": [
+        "stock",
+        "cpu-top5",
+        "mass-1-16"
+      ],
+      "input_tokens": 35915,
+      "context": 262144,
+      "thinking": true,
+      "output_cap": 16384,
+      "wire_sha256": "06b1845151ce2fa7a79fa020108b9c44b9afb0dd77046475dd4cb1c6441aa748",
+      "scope": "Three independent cold servers on the weighted-tail build. Compare stock, fixed rank and a one-sixteenth weight budget on the same held-out 35,915-token thinking request.",
+      "acceptance": "Require a correct visible answer, at least 1,024 native outputs and exact API and native accounting in every arm. Require actual omission and the exact budget in the weighted arm.",
+      "limits": "Use this single request per arm for task admission. Record native TG, output length, draft work, client TTFT and completion time as individual observations. Repeated performance uses its own plan.",
+      "max_removed_weight_fraction": 0.0625
+    },
+    "source_inputs": {
+      "files": 850,
+      "sha256": "147f038e9dbe2db408c2f7ae2531b5d14b16ad103d850c34ae25fefa31b37047"
+    },
+    "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
+    "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
   }
 }
