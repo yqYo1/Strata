@@ -3784,8 +3784,10 @@ fixture. Run clean, observed, clean at `0.6` with matched warm-up work, measured
 output and routing work. The two completed `0.35` repeats match warm-up work,
 and the forward confidence pair changes warm-up draft offers. Require complete
 PLE records and the existing 1.10 observer limit before
-using the PLE share to size an early-anchor comparison. The controllers have
-source checks only so far.
+using the PLE share to size an early-anchor comparison. The isolated build
+pins 1,328 project files at `d064dca2e`. Configuration at `c81170a0c` verifies
+the retained compile commands and the added host-only fixture target.
+The coherent compile and host/GPU checks are pending.
 
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
