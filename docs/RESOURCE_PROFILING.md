@@ -3599,6 +3599,22 @@ Classify every arm under its actual settings.
 [Earlier confidence-off results](https://github.com/yqYo1/Strata/commit/f6e5e5a08b6a3bea10db8c8a6e9990f217eb762c) ·
 [Primary-engine screen](https://github.com/yqYo1/Strata/commit/d808419b4).
 
+On the exact 33K request bodies for the confidence comparison, the earlier
+primary-engine `0.6` samples give the following window bounds. Divide the
+native decode time by the window-count bounds above. Holding that time per
+window fixed, grant four outputs in every window to price improved yield.
+
+| Workload | Prior ms/window | Prior outputs/window | TG with four outputs at prior cost | ms/window required for 70 TG at prior yield |
+| --- | ---: | ---: | ---: | ---: |
+| Code | 211.39–212.33 | 3.315–3.330 | 18.84–18.92 | 47.36–47.57 |
+| Prose | 150.95–151.07 | 1.683–1.684 | 26.48–26.50 | 24.04–24.06 |
+
+Use actual outputs per window alongside offered-draft acceptance. At the
+historical cost, wider offers alone have more headroom on prose than code.
+Recompute both the yield and the cost on each arm of the retained JIT
+comparison. Even four outputs per window give only 57.14 ms of total budget
+at 70 tok/s, so shorter verification is a separate requirement.
+
 The default `0.6` Arc threshold is documented in the launcher against an
 A750 with IQ3_XXS, 298 expert slots and suffix drafting. The current B570
 uses IQ3_S, 1,256 expert slots and no suffix drafting. After the active
