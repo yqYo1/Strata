@@ -3088,6 +3088,18 @@ and fixed-five comparator through that decision. The measured source and
 full task receipts remain reachable from this integration. The active engine
 selection stays stock pending repeated performance and phase qualification.
 
+The [first pair on the weighted-tail build](https://github.com/yqYo1/Strata/commit/017f96961)
+adds 232.8 ms to code prompt time and 139.6 ms to prose. The corresponding
+client TTFT increases are 225.0 and 138.0 ms. In the measured native source
+`381aa5038`, short prompt windows use the standard pool with
+`VerifyInput::prompt`, and the engine records prompt time after DFlash2
+activation. The last prompt token uses the standard pool in a one-token
+window. Rank filtering starts in the second decode window, after the prompt
+clock ends, and only the separate weighted mode enables router-weight
+publication. Prior-request effects and timing variation remain possible.
+Keep the existing preservation criteria and use the reverse-order pair before
+attributing the prompt and TTFT differences.
+
 In the 96K comparison, all three fixed-five processes report the same jobs
 and output counts for each workload.
 The verified 48-layer pack spans 1,510,400 to 2,662,400 bytes per expert.
