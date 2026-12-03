@@ -2930,6 +2930,22 @@ requests. Measure host overhead and physical RAM traffic separately from
 the replay. Keep the reference route for serving during trials.
 See `dflash2_decode_fixed_topk_replay_v1` for the exact counts and source.
 
+The CPU top-five admission closes two independent native processes on the
+same coherent executable. Both process 82 input and 32 output tokens.
+The first output and first ranked verifier window match exactly. The
+candidate omits 6,579 CPU entries after that window, and the captured
+ranks reproduce its 5,120 CPU jobs and 6,343 retained CPU entries. Stock
+reconciles 9,573 jobs and 12,590 entries. The verifier handles 33 rows in
+stock and 34 in the candidate, so keep the work counts with their actual
+routes. Both runs report zero PCIe expert copies, quiet validation and no
+fresh Xe faults. The same-binary host test passes ten cases in an isolated
+output directory. The first host attempt hit its artifact budget because
+its output directory shared the build root. Both results remain in the
+compact evidence. The next check uses the held-out 35,915-input-token
+reconciliation request and its exact visible-answer scorer.
+[Short admission controller](../bench/dflash2_decode_cpu_top5_admission.py) ·
+[Task comparison](../bench/dflash2_decode_cpu_top5_quality.py).
+
 At the same 42.27 GB/s reference, the stock route would need to avoid
 16.6% of its logical packed-weight reads for code and 25.7% for prose,
 even if the entire budget served weights. A fresh H2D upload also reads
