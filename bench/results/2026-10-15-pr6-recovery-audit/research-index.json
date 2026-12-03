@@ -44530,5 +44530,57 @@
     "finding": "Novelty is substantive versus the empty-resident dispatch and CPU task-granularity reports: per-chunk dual-producer readiness, reuse-after-drain rules, bounded active-span transfers, and equal-work versus changed-bytes measurement.",
     "limits": "Kokkos documents CRS layout; disjoint row ownership and O(rows) temporary bounds are derived guidance, not Kokkos guarantees. Provenance also claims a paper but cites none; label the synthesis and remove or add that citation.",
     "consumer": "Retrieve for a concrete partial-readiness or output-publication design. Confirm actual cross-queue retirement, USM and asynchronous-error contracts before implementation."
+  },
+  "dflash2-width5-prefill-scratch-budget-20261204": {
+    "classification": "decision_support",
+    "stage": "reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-width5-prefill-scratch-budget-20261204/report.md",
+    "report_sha256": "d8c72635f5b6aa8e1473024cb88129278a196a98e830c7162f8ff9b4610e66be",
+    "report_bytes": 10099,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-dflash2-width5-prefill-scratch-budget-20261204/review.json",
+    "review_sha256": "7d7727aed8fc9078cdd7972c1ea57ecdaa00f9dc1b5e254a7f6db90c8491b39d",
+    "task": "task_e2391b05940f",
+    "dispatch": "ctx_3d913cf00806",
+    "source_revision": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "policy_revision": "1b627a374d6a4e71c2b7c9ba0bc1cf8bdca07ab4",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "worker_startup_status": {
+      "runtime": "ready",
+      "reachable": true,
+      "verified_worker_session": "01a23dd9-d30b-7ac0-b50d-285bd2cd22b3",
+      "status_reply_line": 22
+    },
+    "schedulable_now": false,
+    "finding": "Report and manifest hashes match. Pinned SYCL source permits DFlash2 spec2–8; the lease helper admits only exact spec4. bytes_needed gates borrowed Alloc capacity with 8 MiB slack, not total prefill/device memory. B570 SYCL source applicability is supported; binary fit is unproven.",
+    "limits": "Qualify “staged KV pools”: take_stage skips them in count-only mode when STRATA_KV_STAGE_OWN is set. Prefill::init also allocates tok_dev and, for streamed KV, ident_table outside borrowed Alloc. List these separately; this is not a complete fit proof.",
+    "consumer": "Use for the next width-five allocation experiment. Pin identical context and settings, compare dedicated and borrowed memory separately, and measure owners outside the borrowed allocator before STOP and RESTORE."
+  },
+  "gpu-empty-work-graph-compaction-methods-20261204": {
+    "classification": "knowledge_collection",
+    "stage": "reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/gpu-empty-work-graph-compaction-methods-20261204/report.md",
+    "report_sha256": "8f943797500c8719e1113eb8ba67f96542d216bfe077fe002017b57df9f5d8be",
+    "report_bytes": 9886,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-gpu-empty-work-graph-compaction-methods-20261204/review.json",
+    "review_sha256": "45f13f832ec0f6ac3214d8345173564d8fd0a35ce13b252b4507bb1092c5b88a",
+    "task": "task_39bd9ce8f9a8",
+    "dispatch": "ctx_6301df54d436",
+    "source_revision": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "policy_revision": "1b627a374d6a4e71c2b7c9ba0bc1cf8bdca07ab4",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "worker_startup_status": {
+      "runtime": "ready",
+      "reachable": true,
+      "verified_worker_session": "01a23dd9-d86e-7062-9eb8-97659187dcca",
+      "status_reply_line": 33
+    },
+    "schedulable_now": false,
+    "finding": "The [CUDA graph guide](https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/cuda-graphs.html) confirms device-evaluated conditions after dependencies. Per-replay defaults apply only when configured; this CUDA behavior does not establish B570 support.",
+    "limits": "The prior dflash report covers resident zero guards, known-empty graphs and packing, so novelty is incremental. Gunrock evidences frontier compaction, not persistent queues. Control lacks the claimed status JSON; startup success is worker-reported.",
+    "consumer": "Retrieve for a concrete frontier-compaction or conditional graph proposal. Distinguish known-empty capture, dynamic work admission and device support."
   }
 }
