@@ -14953,6 +14953,54 @@ ordinary route and the same runtime and clock gates, and keeps the same
 executable, request bodies, private seeds and cyclic order. The stopped
 run remains outside the comparison.
 
+The corrected startup comparison closes at `e5c502306` under
+`dflash2_prefill_jit_startup_speed_v2`. All nine fresh processes complete
+both 126,977-token requests with zero reuse, the same native work and 24
+output tokens per request. The owners close normally, all final model
+assets match, and there are no fresh Xe faults.
+
+| Startup preparation | First PP, median (range), tok/s | First client TTFT, median (s) | Launch to first output, median (s) |
+| --- | ---: | ---: | ---: |
+| None | 969.8 (969.7–976.3) | 131.137 | 183.499 |
+| Serial | 1001.0 (989.0–1007.5) | 127.041 | 183.851 |
+| Overlapped with model reading | 1006.6 (982.4–1006.8) | 126.365 | 180.305 |
+
+Overlap beats no preparation in all three blocks. The paired geometric
+time ratios are 0.973377 for first prefill, 0.973414 for first client TTFT
+and 0.974051 from launch to first output. Subsequent prefill and TTFT
+ratios are 1.000122 and 1.000116, with every pair below 1.005.
+Two of three overlapped first requests reach 1,000 tok/s. The overlap
+interval is 4.684–4.940 s. Serial preparation also reduces first-prefill
+time, while the launch-to-output ratio is 1.004365, outside the gain
+criterion. Overlap saves launch time in all three comparisons with serial
+preparation. The first-prefill time ratio against serial is 1.000607.
+The slowest serial model reading takes 41.872 s. These results establish
+the measured startup interval and first-use speed, with no claim about
+storage throughput or the cause of all startup variation.
+
+Advance the opt-in overlapped schedule to physical context, STOP,
+parked RAM RESTORE, agent sessions and sustained DFlash2. Use the exact
+timed engine and same-build full-context diagnostic on the buffered
+ordered-exp route. Verify the short decode-layout case, all 262,144
+physical positions, the RAM snapshot and the zero-output cancellation
+before measuring sustained decode. Keep the existing native fallbacks
+while these cases are open. The 24-token cap only measures prefill.
+Prefill and decode selection still need their separate model evidence.
+
+The closed timing cohorts have no remaining per-process output consumer.
+Keep the two external `record.json` files for the compact receipts and
+the original V1 `0/execution.json` with SHA-256
+`98f50e803ed1f3b68ae0a704b866ad7a3c5f42778675201c9c00e9479b319cac`
+for replaying V2's failed-observer witness. The context controller uses the
+closed V2 record and the retained native build. Retire the raw timing
+paths below under the measurement lock. Each inventory covers relative
+paths, types, regular-file sizes and SHA-256 values, and symlink targets.
+
+| State root | Paths | Entries | Regular bytes | Inventory SHA-256 | Retained record SHA-256 |
+| --- | --- | ---: | ---: | --- | --- |
+| `dflash2-prefill-jit-startup-speed-v1` | `1` through `8`, `host`, and `0/{bench,cache,engine-start.json,engine.stderr,config.json,launch.json,neo,owned,plan.json,tmp,validation.log}` | 178 | 12,509,023 | `31bd71b30cd82686b6b371f5bad8d2d24ed6a407813ccbc7bf85ff123d17f4bb` | `4c23e64b8f948c1e2f2d9158e6dbc770cf39b87d1ae0ff0b46179d067b4a1bee` |
+| `dflash2-prefill-jit-startup-speed-v2` | `0` through `8` and `host` | 1256 | 112,686,592 | `f82d8473f0daae2dbd18b58887b4012f6b795b3a71ad2b440ca0411376f765b0` | `3c5c0b2bf27656c9595ca71ebb3d1e662bc56e9f118ea52d687de581593050ff` |
+
 The JIT fixture build and four traces have no remaining executable or raw
 capture consumer. Verified the measured projection from Git, including
 1,328 project sources, 400 controllers, 1,476 actual compiler inputs, 30
