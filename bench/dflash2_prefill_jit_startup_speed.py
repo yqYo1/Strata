@@ -17,11 +17,13 @@ import dflash2_seeded_qsa_127k as workload
 startup = workload.startup
 reference = startup.speed.legacy
 bank, basis, require = workload.bank, workload.basis, workload.require
-KEY = 'dflash2_prefill_jit_startup_speed_v1'
+KEY = 'dflash2_prefill_jit_startup_speed_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 SELECTOR = 'STRATA_SYCL_PREFILL_QSA_JIT_STARTUP'
 WORKLOAD = 'cfcfd400e5b774f63fb354e9e691be28c9e62aa6'
+STOPPED = '43afe120132366f6f98678da840fbafb57f9d207'
+STOPPED_KEY = 'dflash2_prefill_jit_startup_speed_v1'
 READ, RUNS = workload.READ, workload.RUNS
 MODES = ('none', 'serial', 'overlap')
 ORDER = ('none', 'serial', 'overlap',
@@ -29,13 +31,41 @@ ORDER = ('none', 'serial', 'overlap',
          'overlap', 'none', 'serial')
 PLAN = dict(order=list(ORDER), read=READ, requests_per_process=RUNS, original_workload=WORKLOAD,
             scope='Three cyclic blocks with one startup-only selector, equal private NEO seed contents, '
-                  'the original short warm-up and two distinct exact 126977-token requests with thinking.',
+                  'the original short warm-up and two distinct exact 126977-token requests with thinking. '
+                  'Hold ordinary PLE scheduling fixed in all arms. Verify work against the stock length curve.',
             gates='Require verified bundle preparation and actual arena overlap, unchanged JIT route, '
                   'matched input and output work, closed ownership and no fresh faults. Report the serial '
                   'cost transfer and overlap-versus-serial result separately. To advance, overlap must win '
                   'at least two blocks and on geometric mean in launch to first output, first PP time and '
                   'client TTFT versus no preparation. Subsequent PP and TTFT each require mean ratio <=1.0025 '
-                  'and no ratio >1.005. Count 1000 tok/s crossings separately. No adoption from this screen.')
+                  'and no ratio >1.005. Count 1000 tok/s crossings separately. No adoption from this screen.',
+            stopped=STOPPED, stock_workload=workload.CURVE)
+
+
+def stock_work(workload_hashes, binary):
+    stopped = bank.previous.historic(STOPPED, STOPPED_KEY)
+    sample, = stopped['processes']
+    require(stopped['stage'] == 'failed' and not stopped['active'] and not stopped['passed']
+            and sample['index'] == 0 and sample['error'] == "RuntimeError('model process failed')"
+            and not sample['fresh_faults'] and stopped['arms']['none']['binary'] == binary,
+            'preserve the stopped early-PLE timing attempt')
+    previous = bank.B / STOPPED_KEY.replace('_', '-') / '0' / 'execution.json'
+    lifecycle = bank.previous.read(previous)
+    command, = lifecycle['commands']
+    require(not lifecycle['active'] and command['direct_child_reaped'] and command['session_empty']
+            and not command['survivors']
+            and command['error'] == "RuntimeError('actual PLE scheduling or timing observers differ from the plan')",
+            'require the exact terminal PLE observer mismatch')
+    length_curve = bank.previous.historic(workload.CURVE, reference.wait.curve.KEY)
+    controls = [p for p in length_curve['processes'] if p['read'] == READ]
+    require(build.retained.closed(length_curve, 'closed') and len(controls) == 2
+            and all(p['passed'] and p['ownership_closed'] and p['native_exit_code'] == 0 and not p['fresh_faults']
+                    and [s['request_sha256'] for s in p['samples'][:RUNS]] == workload_hashes for p in controls),
+            'recover the two independent stock-PLE controls and exact request bodies')
+    work = [[reference.prefill_work(frame) for frame in p['routes'][:RUNS]] for p in controls]
+    require(work[0] == work[1] and len(work[0]) == RUNS, 'stock PLE workload and native handoff differ')
+    return dict(frozen_prefill_work=work[0], length_curve_sha256=bank.signature(length_curve),
+                stopped_receipt_sha256=bank.sha(previous))
 
 
 def baseline():
@@ -61,21 +91,28 @@ def baseline():
     image = dict(binary=candidate['binaries']['strata'], native_source_commit=candidate['native_source_commit'],
                  native_build_sha256=digest)
     return dict(live, **image, seed=seed, arms={mode: image for mode in MODES},
-                request_hashes=original['request_hashes'], frozen_prefill_work=original['frozen_prefill_work'],
+                request_hashes=original['request_hashes'],
+                **stock_work(original['request_hashes'][str(READ)], image['binary']),
                 fixture_sha256=bank.signature(fixture), workload_sha256=bank.signature(original))
 
 
 def environment(row, plan):
-    env = startup.speed.seeded.environment(row, plan)
+    env = startup.speed.seeded.timing.environment(row, dict(plan, arm='stock'))
     require(SELECTOR not in env and env['STRATA_SYCL_PREFILL_QSA_MATH'] == 'bf16-prefix-ordered-exp'
-            and env['STRATA_SYCL_PREFILL_SAME_QUEUE'] == '1', 'preserve the ordered-exp prefill queue and settings')
-    return dict(env, **{SELECTOR: plan['arm'], 'STRATA_UNBUFFERED_LOAD': '0'})
+            and env['STRATA_SYCL_PREFILL_SAME_QUEUE'] == '1' and env['SYCL_CACHE_PERSISTENT'] == '0'
+            and not any(key.startswith('NEO_CACHE_') for key in env),
+            'preserve the ordered-exp prefill queue, baseline cache policy and settings')
+    return dict(env, NEO_CACHE_DIR=str(Path(plan['root']) / 'neo'), NEO_CACHE_PERSISTENT='1', NEO_CACHE_STATS='0',
+                **{SELECTOR: plan['arm'], 'STRATA_UNBUFFERED_LOAD': '0'})
 
 
 def route(text, plan):
-    found = startup.speed.seeded.route(text, plan)
+    found = reference.wait.route(text, dict(plan, arm='clean'))
+    timing = startup.speed.seeded.timing
     require(text.count('strata prefill: QSA ordered_exp selected_image=jit') == 1,
             'the long request must execute the selected JIT prefix')
+    require(timing.MARKER not in text and not any(prefix in text for prefix in timing.OBSERVED_LINES),
+            'the request must use ordinary PLE scheduling with observers disabled')
     return found
 
 
