@@ -342,8 +342,8 @@ private:
     uint64_t pending_copy_blobs_ = 0, pending_copy_bytes_ = 0;
     bool finish_expert_copies(std::string& err);
     friend struct VerifierRetirementTestAccess;
-    std::atomic<uint32_t> reached_{0};
     bool decode_route_weights_ = false;
+    std::atomic<uint32_t> reached_{0};
     enum class SegmentKind { layer, resident, pcie, first_pair };
     bool end_segment(int T, std::string& err, VerifyInput input, SegmentKind kind = SegmentKind::layer);
     void launch_work();
