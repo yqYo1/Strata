@@ -949196,7 +949196,7 @@
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
   },
   "cpu_iq3s_biased_grid_v1": {
-    "stage": "built",
+    "stage": "running",
     "complete": false,
     "passed": false,
     "ownership_closed": true,
@@ -949531,7 +949531,70 @@
       },
       "decision": "Each cell advances only if the median time improves in all three pairs. Require matching timed checksums and budget both clock reads against the fixed batch floor. Keep weight traffic logical. Production dispatch, other widths and model speed require separate validation."
     },
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "arm": 0,
+        "timer_read_seconds": 2.0592e-08,
+        "cases": {
+          "6": [
+            {
+              "seconds": 0.249677302,
+              "ns_per_expert": 325100.654,
+              "checksum": "-0.0010088608329823501"
+            },
+            {
+              "seconds": 0.247614051,
+              "ns_per_expert": 322414.129,
+              "checksum": "-0.0015132912494735251"
+            },
+            {
+              "seconds": 0.250224782,
+              "ns_per_expert": 325813.518,
+              "checksum": "-0.0020177216659647002"
+            },
+            {
+              "seconds": 0.249938216,
+              "ns_per_expert": 325440.385,
+              "checksum": "-0.0025221520824558752"
+            },
+            {
+              "seconds": 0.263636969,
+              "ns_per_expert": 343277.303,
+              "checksum": "-0.0030265824989470502"
+            }
+          ],
+          "32": [
+            {
+              "seconds": 0.251092671,
+              "ns_per_expert": 326943.582,
+              "checksum": "0.0010176084976212252"
+            },
+            {
+              "seconds": 0.248893742,
+              "ns_per_expert": 324080.393,
+              "checksum": "0.0015264127464318378"
+            },
+            {
+              "seconds": 0.256516935,
+              "ns_per_expert": 334006.426,
+              "checksum": "0.0020352169952424504"
+            },
+            {
+              "seconds": 0.248468,
+              "ns_per_expert": 323526.042,
+              "checksum": "0.002544021244053063"
+            },
+            {
+              "seconds": 0.250706306,
+              "ns_per_expert": 326440.503,
+              "checksum": "0.0030528254928636755"
+            }
+          ]
+        },
+        "ownership_closed": true
+      }
+    ],
     "binary": {
       "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-iq3s-biased-grid-v1/cpu_iq3s_biased_grid_v1",
       "sha256": "c8fdf31c17aeaf5ccf841a60b9ea4e87fae0537d68b399b9a6e3b468f56c9d2e",
