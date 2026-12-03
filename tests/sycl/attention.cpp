@@ -1,5 +1,6 @@
 #include "strata/kernels/native_qsa.hpp"
 #include "strata/kernels/qsa.hpp"
+#include "strata/sycl/checked_cleanup.hpp"
 #include "strata/sycl/compat/cuda_runtime.h"
 #include "strata/sycl/runtime.hpp"
 #include <algorithm>
