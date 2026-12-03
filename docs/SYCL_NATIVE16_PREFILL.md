@@ -15011,6 +15011,11 @@ thinking enabled. Confirm weak draft agreement from actual counters.
 The agent campaign keeps live prefix reuse and compares three independent
 process pairs with explicit `none` and `overlap` startup settings.
 Retain DFlash2's existing decode layout while validating both campaigns.
+The first agent pair matches native routes, token counts and expert work
+in all six turns. The overlap-to-control follow-up TTFT and TG ratios are
+1.007772 and 0.984853. The nominal 32K cases read 32,089 tokens in each
+arm. Complete the two remaining pairs before judging preservation.
+
 The seed-1 prose process closes on the timed image with 96,274 fresh input
 tokens, 982.6 prefill tok/s and 98.182 s client TTFT. It generates 9,648
 tokens with thinking and a visible answer at 10.208 tok/s, accepts 3,115
