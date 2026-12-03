@@ -23,6 +23,7 @@ CAPACITY, RECENT, OPENING = 262144, 8192, 128
 SWITCH_AFTER = 32
 OUTPUT_PREFIXES = (OPENING, 512, 1024)
 SCORES = ('cpu_jobs', 'logical_job_blob_bytes')
+DECODE_TARGET = 70
 
 
 def prompt_counts(lines, end):
@@ -192,6 +193,27 @@ def hindsight_bounds(suffix, stock, formats, profile, costs):
     return result
 
 
+def added_residency_floor(counts, stock, formats, costs, needed_ns):
+    """Lower-bound extra cache bytes if each saved expert can be loaded fractionally."""
+    if needed_ns <= 0:
+        return 0
+    opportunities = []
+    for hist, mask, (gu, down, size) in zip(counts, stock, formats, strict=True):
+        savings = Counter()
+        for (expert, width), jobs in hist.items():
+            if not mask >> expert & 1:
+                savings[expert] += jobs * costs[gu, down, width]
+        opportunities.extend((value, replay.aligned(size)) for value in savings.values() if value > 0)
+
+    allocated = 0
+    for gain, size in sorted(opportunities, key=lambda item: Fraction(item[0], item[1]), reverse=True):
+        if needed_ns <= gain:
+            return allocated + (needed_ns * size + gain - 1) // gain
+        allocated += size
+        needed_ns -= gain
+    return None
+
+
 def delayed_switch(receipt, stock, masks, formats, prefixes, stock_work, first_output, calibration, costs):
     """Conditional transfer-only break-even on the unchanged verifier routes."""
     rates = calibration['requested_GB_s']
@@ -284,7 +306,8 @@ def score_request(frame, sample, validated_route, profile, formats, read_trace, 
                 candidate_ms = (leaf['cpu_ns'] - modeled['modeled_saved_cpu_ns']) / (1e6 * sample['generated_tokens'])
                 require(candidate_ms > 0, 'modeled remaining CPU work must be positive')
                 modeled['cpu_ms_per_output'] = candidate_ms
-                modeled['cpu_ms_per_output_above_70_budget'] = max(0., candidate_ms - 1000 * leaf['thread_count'] / 70)
+                modeled['cpu_ms_per_output_above_70_budget'] = max(
+                    0., candidate_ms - 1000 * leaf['thread_count'] / DECODE_TARGET)
             delayed['whole_request_cpu_leaf_model'] = modeled
         results[name]['delayed_switch'] = delayed
     suffix_bytes = sum(widths) * replay.LAYERS * replay.ROUTE.size
@@ -298,6 +321,12 @@ def score_request(frame, sample, validated_route, profile, formats, read_trace, 
                 capped_hindsight_upper_savings=bound, cases=results)
     if leaf is not None:
         result['cpu_leaves'] = dict(leaf, cpu_ms_per_output=leaf['cpu_ns'] / (1e6 * sample['generated_tokens']))
+        cpu_budget = 1_000_000_000 * sample['generated_tokens'] * leaf['thread_count'] // DECODE_TARGET
+        needed_ns = max(0, leaf['cpu_ns'] - cpu_budget)
+        minimum_bytes = added_residency_floor(scopes['whole'], stock, formats, costs, needed_ns)
+        result['additional_residency_for_cpu_budget'] = dict(
+            target_tps=DECODE_TARGET, required_saved_cpu_ns=needed_ns,
+            fractional_payload_lower_bound_bytes=minimum_bytes)
         if 'modeled_cpu_ns' in bound:
             best_cpu_ms = max(0., (leaf['cpu_ns'] - bound['modeled_cpu_ns']) / (1e6 * sample['generated_tokens']))
             result['capped_hindsight_cpu_ms_per_output_lower_bound'] = best_cpu_ms

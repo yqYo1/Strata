@@ -2818,6 +2818,14 @@ change at this budget cannot meet the six-core work budget for 70 tok/s in
 that model. Use the gap between the bound and the prompt-derived choices
 to decide how much effort belongs in ranking versus kernel service time.
 
+For the same observed routes and qualified leaf costs, keep all stock
+residents and allow additional whole experts to remain in VRAM throughout
+decode. Sort CPU time saved per aligned byte and relax the final expert to
+a fraction. The resulting extra-byte lower bound for the six-core CPU
+budget prices memory expansion separately from replacement. Compare it
+with actual decode headroom and owner lifetimes. Transfer, GPU projection
+and scheduling costs still need measurement.
+
 At the same 42.27 GB/s reference, the stock route would need to avoid
 16.6% of its logical packed-weight reads for code and 25.7% for prose,
 even if the entire budget served weights. A fresh H2D upload also reads

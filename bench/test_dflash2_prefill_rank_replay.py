@@ -1,3 +1,4 @@
+from collections import Counter
 import itertools
 import unittest
 
@@ -41,3 +42,13 @@ class DecodeRankReplayTest(unittest.TestCase):
                             if sum(size for _, size in chosen) <= nbytes)
                 with self.subTest(swaps=swaps, nbytes=nbytes):
                     self.assertGreaterEqual(rank.relaxed_swap_bound(proposals, swaps, nbytes), exact)
+
+    def test_added_residency_keeps_stock_and_prices_grouped_cpu_work(self):
+        route = [Counter({(0, 1): 4, (1, 2): 2, (2, 4): 100}), Counter({(7, 1): 3})]
+        stock = [1 << 2, 0]
+        formats = [(22, 20, 1023), (21, 20, 2048)]
+        costs = {(22, 20, 1): 10, (22, 20, 2): 15, (21, 20, 1): 15}
+
+        for required, expected in ((0, 0), (40, 1024), (50, 1366), (116, None)):
+            with self.subTest(required=required):
+                self.assertEqual(rank.added_residency_floor(route, stock, formats, costs, required), expected)

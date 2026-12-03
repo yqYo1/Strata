@@ -60,6 +60,10 @@ PLAN = dict(primary.PLAN, order=list(ORDER), opening_outputs=rank.OPENING, tail_
     hindsight_bound='Use only the post-switch verifier trace to bound one same-layer update. '
                     'Relax the 96-swap and copy-byte caps independently and take the tighter upper bound '
                     'on work savings. Keep this reference out of the prompt-derived selectors and adoption gate.',
+    additional_residency='On the same fixed routes, keep every stock resident expert and use the qualified leaf costs. '
+                         'Use saved CPU time per aligned byte, with fractional loading allowed, to lower-bound the '
+                         'extra cache bytes needed to meet the CPU-only 70 tok/s budget. Use this bound only after '
+                         'the observer comparison passes. Ignore GPU and transfer time in this bound.',
     retention='Keep compact estimates, the native work and the rank/trace hashes. Review raw counts, routes '
               'and the extra observer build for retirement after replay closes.')
 
