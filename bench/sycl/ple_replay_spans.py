@@ -35,6 +35,9 @@ STORAGE_TIMEOUT = 150
 MAPPING_ORDER = ("direct", "mapped", "mapped", "direct")
 ALIGNMENT_ORDER = ("direct", "whole-record", "whole-record", "direct")
 STAGING_ORDER = ("direct", "staged", "staged", "direct")
+READ_SERVICE_ORDER = ("direct", "read-service", "read-service", "direct")
+READ_SERVICE_TIME_BAND = (0.95, 1.05)
+READ_SERVICE_FLAGS = {"-DSTRATA_PLE_REPLAY_READ_CLOCKS", "-Wl,--wrap=pread"}
 RECORD_BYTES = 128 * 1024
 REFERENCE_DIRECT_BYTES = 28_263_448_576
 MADV_PAGEOUT = getattr(mmap, "MADV_PAGEOUT", 21)  # Linux UAPI
@@ -191,6 +194,21 @@ def prepare_direct_file(file, size):
     return cache
 
 
+def read_service_metrics(fields, jobs, workers, first_ns, total_ns):
+    label, count, first_sum, first_active, total_sum, total_active = fields
+    count, first_sum, first_active, total_sum, total_active = map(
+        int, (count, first_sum, first_active, total_sum, total_active))
+    if (label != "read-service" or count != jobs
+            or not 0 < first_active <= min(first_ns, first_sum, total_active)
+            or not first_sum <= min(first_active * workers, total_sum)
+            or not 0 < total_active <= min(total_ns, total_sum)
+            or not total_sum <= total_active * workers):
+        raise ValueError("invalid pread interval coverage")
+    return dict(reads=count, first_sum_ns=first_sum, first_active_ns=first_active,
+                first_outside_ns=first_ns - first_active, total_sum_ns=total_sum,
+                total_active_ns=total_active, total_outside_ns=total_ns - total_active)
+
+
 def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms, *,
                     match_direct_cache, prefix_mib):
     geometry = storage_geometry({"model_assets": assets})
@@ -198,6 +216,7 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
     requests = sum(row[1] for row in chunks)
     requested = sum(row[2] for row in chunks)
     order = [row[0] for row in chunks]
+    read_service_comparison = tuple(method for _, method in arms) == READ_SERVICE_ORDER
     samples = []
     for workers, method in arms:
         if identity(file) != expected_file or digest(Path(command[0]).read_bytes()) != recipe["helper_sha256"]:
@@ -223,7 +242,9 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
                                       env=dict(recipe["environment"], STRATA_IO_THREADS=str(workers)))
         window_ns = time.monotonic_ns() - start
         counters = counter_delta(before)
-        measure, *ready = [line.split() for line in out.splitlines()]
+        lines = [line.split() for line in out.splitlines()]
+        read_service_fields = lines.pop(0) if method == "read-service" else None
+        measure, *ready = lines
         residency = None
         if method in ("mapped", "staged"):
             marker, pages, first, last, setup, rss = ready.pop()
@@ -269,8 +290,11 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
                       counters=counters, preceding_idle=idle,
                       mem_available_before=available_before, mem_available_after=available_ram(), residency=residency,
                       file_cache=cache, prefix=prefix)
+        if read_service_fields is not None:
+            sample["read_service"] = read_service_metrics(read_service_fields, issued, workers, times[0], elapsed)
         if samples and (sample["packed_fnv64"] != samples[0]["packed_fnv64"] or any(
-                prior["method"] == method and prior["returned_bytes"] != returned for prior in samples)):
+                (prior["method"] == method or read_service_comparison) and prior["returned_bytes"] != returned
+                for prior in samples)):
             raise ValueError("matched storage arms returned different data")
         samples.append(sample)
         print(json.dumps(dict(method=method, workers=workers, elapsed_ns=elapsed, first_chunk_ns=times[0],
@@ -280,7 +304,19 @@ def compare_storage(command, tokens, chunks, expected_file, assets, recipe, arms
         if (match_direct_cache and not prefix_bytes
                 and counters["zfs_direct_bytes"] * 100 < REFERENCE_DIRECT_BYTES * 99):
             raise ValueError("ZFS Direct I/O counter is below the matched-read reference")
-    return dict(geometry=geometry, requested_bytes=requested, issued=requests, samples=samples)
+    result = dict(geometry=geometry, requested_bytes=requested, issued=requests, samples=samples)
+    if read_service_comparison:
+        ratios = [dict(first=observed["ready_ns"][0] / direct["ready_ns"][0],
+                       total=observed["elapsed_ns"] / direct["elapsed_ns"])
+                  for direct, observed in ((samples[0], samples[1]), (samples[3], samples[2]))]
+        lower, upper = READ_SERVICE_TIME_BAND
+        result["read_service_decision"] = dict(
+            time_ratios=ratios, comparison_band=list(READ_SERVICE_TIME_BAND),
+            eligible=all(lower <= ratio <= upper for pair in ratios for ratio in pair.values()),
+            scope="Elapsed intervals inside pread, including kernel work and blocked workers. "
+                  "Whole replay and first chunk use the union of concurrent intervals. "
+                  "Time outside the union includes all work outside pread.")
+    return result
 
 
 def main():
@@ -297,6 +333,8 @@ def main():
                       help="compare 4 KiB spans with whole-record direct reads")
     arms.add_argument("--compare-staging", type=Path, metavar="BUILD_RECORD",
                       help="compare direct spans with sequential preparation into anonymous memory")
+    arms.add_argument("--compare-read-service", type=Path, metavar="BUILD_RECORD",
+                      help="measure elapsed pread coverage against matching direct-read controls")
     parser.add_argument("--prefix-mib", type=int, default=0,
                         help="prepare this many MiB from the start of the shard, using direct I/O for remaining reads")
     args = parser.parse_args()
@@ -335,12 +373,14 @@ def main():
     ids = request_tokens(assets, corpus, read, sample["request_sha256"])
     command, tokens = planner_input(helper, ids, gguf.data_start + tensor.offset, artifact["identity"]["bytes"])
     build_record = (args.compare_storage or args.compare_mapping or args.compare_record_alignment
-                    or args.compare_staging)
+                    or args.compare_staging or args.compare_read_service)
     if build_record:
         recipe = verify_build(build_record, helper, helper_sha)
         if (args.measurement_commit != recipe["measurement_commit"]
                 or args.prefix_mib != recipe.get("staging_prefix_mib", 0)):
             raise ValueError("the measurement or prefix size differs from the frozen recipe")
+        if args.compare_read_service and not READ_SERVICE_FLAGS.issubset(recipe["compiler_argv"]):
+            raise ValueError("the replay build record lacks the pread clocks")
     chunks, spans = sampled_spans(command, tokens, (len(ids) - 2) // 8192 + 1, artifact["identity"]["bytes"])
     if identity(path) != artifact["identity"] or digest(helper.read_bytes()) != helper_sha:
         raise ValueError("file identity changed during planning")
@@ -367,9 +407,12 @@ def main():
                 order = ALIGNMENT_ORDER
             elif args.compare_staging:
                 order = STAGING_ORDER
+            elif args.compare_read_service:
+                order = READ_SERVICE_ORDER
             replay_arms = [(16, method) for method in order]
         result["storage"] = compare_storage(command, tokens, chunks, artifact["identity"], assets, recipe, replay_arms,
-                                            match_direct_cache=bool(args.compare_record_alignment or args.compare_staging),
+                                            match_direct_cache=bool(args.compare_record_alignment or args.compare_staging
+                                                                    or args.compare_read_service),
                                             prefix_mib=args.prefix_mib)
     print(json.dumps(result))
 

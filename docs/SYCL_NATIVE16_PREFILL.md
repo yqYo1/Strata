@@ -17564,6 +17564,20 @@ Use this as a reason to examine backing-record traffic and collection
 latency separately. Use request-attributed device readings before
 estimating per-job media service or the gain from a smaller record.
 
+The [direct-read replay](../bench/sycl/ple_replay_spans.py) can time its own
+`pread` calls with the host-only build flags `-DSTRATA_PLE_REPLAY_READ_CLOCKS`
+and `-Wl,--wrap=pread`. The `--compare-read-service` mode uses the same
+production record planner and packed data digest in four fresh
+processes, with 16 workers and direct, observed, observed, direct order.
+It records the sum and union of elapsed `pread` intervals through the first
+chunk and through the entire replay, plus elapsed time outside that union.
+Both paired first-chunk and total times must fit the 5% observer band.
+Use this diagnostic to choose between worker scheduling and read-service
+experiments. The clock includes kernel work and preemption within each call.
+The replay uses the grouped empty-cache record plan on the exact measured
+technical-prose tokens. Physical NVMe service and model TTFT need separate
+measurement.
+
 The [worker comparison](https://github.com/yqYo1/Strata/commit/43dbd222110525b3066b8430bc1a8cb1546f1b09)
 closes four processes and 12 fresh 118,785-token requests with normal exits,
 verified final model assets and no new Xe fault. With 32 workers the first
