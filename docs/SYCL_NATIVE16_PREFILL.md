@@ -8638,8 +8638,14 @@ Gate/Up, hidden quantization, worker affinity and task boundaries fixed.
 Use three counterbalanced pairs each with a quiet sixth core and the
 same 128 MiB contender. Require bitwise output and guards, the expected
 count of single-token candidate rows, and gains in both Down and
-whole-pass medians in all pairs for an advancing scope. Whole-model
-speed and phase preservation still require independent model evidence.
+whole-pass medians in all pairs for an advancing scope. The
+[fixed replay controller](../bench/sycl/cpu_roofline/fixed_replay.py)
+selects this experiment with `--down-pair`. Its fixture has 178 eligible
+jobs and 455,680 eligible output rows per pass. Both arms count actual
+dispatches in per-worker cache lines; the prefill control exercises 51,200
+stock rows. The experiment builds the verifier and both replay arms with a
+single CPU-only build. Whole-model speed and phase preservation still
+require independent model evidence.
 
 The fixed-work comparison planned at `d8fd00bf4` exercises the production
 IQ3_S single-token gate/up entry with five workers and a reserved caller.
