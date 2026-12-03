@@ -27,8 +27,9 @@ PLAN = dict(order=list(ORDER), workload=WORKLOAD, read=READ, request_sha256=BODY
                   'Switch only the width-four DFlash2 query copy before each process starts.',
             clocks='Verify the frozen 96K thinking request and actual width-four captures. Report graph '
                    'setup, sustained decode, prefill and client TTFT independently.',
-            decision='Advance only if both pairs improve decode at matched work and the median '
-                     'paired prefill time and TTFT ratios are at most one. Keep individual samples. '
+            decision='Advance only if both pairs improve decode at matched work with identical '
+                     'reasoning and answer hashes, and the median paired prefill time and TTFT '
+                     'ratios are at most one. Keep individual samples. '
                      'Agent sessions, prose, physical context and RESTORE qualify separately.',
             stop='Stop on any changed work input, incorrect executed route, invalid clock, ownership or validation failure.')
 
@@ -85,9 +86,11 @@ def decision(processes):
                           decode_time_ratio=y['decode_ms'] / x['decode_ms'],
                           prefill_time_ratio=y['prompt_ms'] / x['prompt_ms'], ttft_ratio=y['ttft_s'] / x['ttft_s']))
     repeated_gain = all(pair['matched_work'] and pair['matched_prefill'] and pair['decode_time_ratio'] < 1 for pair in pairs)
+    outputs_kept = all(pair['same_output'] for pair in pairs)
     prefill_kept = all(statistics.median(pair[key] for pair in pairs) <= 1 for key in ('prefill_time_ratio', 'ttft_ratio'))
     return dict(pairs=pairs, repeated_decode_gain=repeated_gain, prefill_and_ttft_preserved=prefill_kept,
-                eligible_for_qualification=repeated_gain and prefill_kept, adopted=False)
+                outputs_preserved=outputs_kept,
+                eligible_for_qualification=repeated_gain and prefill_kept and outputs_kept, adopted=False)
 
 
 def experiment():

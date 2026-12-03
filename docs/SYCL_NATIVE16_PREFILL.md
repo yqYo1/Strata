@@ -17012,8 +17012,20 @@ uses two opposite-order pairs of the 96,204-input thinking-on code request
 after the four standard warmups.
 Check executed work, prompt clock and TTFT, graph capture cost, and decode
 time. Advance to the code/prose, agent and physical-context checks if both
-clean pairs improve decode with matched work and median prompt and TTFT
-preserved. Absolute scope and the 70 tok/s budget remain separate.
+clean pairs improve decode with matched work, unchanged reasoning and answer
+hashes, and median prompt and TTFT preserved. This comparison switches a
+bitwise copy on the same executable. Absolute scope and the 70 tok/s budget
+remain separate.
+
+The first consumer of the packed query is weighted RMS normalization. It
+can read every other 256-float row of the joint projection and write a
+packed normalized result directly. RoPE, attention and the gate then keep
+their current layouts. Compared with the single-copy-kernel arm, this
+would remove one dispatch per QSA layer and 1.125 MiB each of logical
+query reads and writes per width-four window. Defer this separate variant
+until the first comparison locates the gain in graph creation or sustained
+decode. Measure it against the single-copy-kernel arm with the same RMS
+reduction and separately test the strided input and untouched gate data.
 
 The request-wide code sample emits 3,195 tokens in 198.962 s. Its 645
 width-four windows spend 137.465 s in the measured verifier interval.
