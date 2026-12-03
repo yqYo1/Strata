@@ -2967,6 +2967,13 @@ The quality gate advances to three counterbalanced process pairs on the two
 original 96K thinking workloads. Match actual prefill work and measure decode,
 prefill time and TTFT separately. Agent, weak-draft and full-context
 qualification remain open.
+
+The first 96K pair closes at `43eb98b77` with matched prefill dispatch and
+no fresh Xe fault. Decode throughput rises 32.0% for code and 23.9% for prose.
+Output counts rise 43.5% and 69.3%, while client time to completion rises 6.9%
+and 32.6%. Keep the workload completion time alongside per-token speed.
+The candidate starts the reverse-order pair next.
+
 After the repeated speed comparison qualifies, use the
 [CPU top-five caller clocks](../bench/dflash2_decode_cpu_top5_clocks.py)
 on the same binary and both 96K requests. Keep the sealed speed record as
@@ -2986,6 +2993,9 @@ The parked case requests up to 16 outputs after restoring the checkpoint so
 the candidate's CPU cutoff executes after the anchor. Check active-state and
 short-retry parity within the candidate. The full-slot anchor must consume
 token 262,144, emit zero tokens and record zero omitted entries.
+The host check matches the saved launch arguments, model and drafter assets,
+all full-slot wires, and the replacement STOP plan. It verifies the new
+restore wire's 16-output limit before native execution.
 
 Use a fixed rank cutoff as the control for any adaptive follow-up. Match
 actual grouped CPU work and charge the selection overhead. The current

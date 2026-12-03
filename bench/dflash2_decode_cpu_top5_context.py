@@ -50,10 +50,12 @@ def experiment():
     def runtime():
         proof = clocks.baseline()
         native, identity = admission.checked_native()
+        shared = ('boot', 'driver', 'runtime_manifest', 'native_validation_probe', 'model_assets',
+                  'dflash2_assets', 'python_selected')
         require(native['binaries']['strata'] == proof['binary'] and native['native_source_commit'] == proof['native_source_commit']
                 and identity == proof['native_build_sha256'] and native['base_binary'] == original['binary']
                 and native['base_build_sha256'] == original['build_sha256']
-                and all(proof[k] == original[k] for k in ('boot', 'driver', 'runtime_manifest', 'native_validation_probe')),
+                and all(proof[k] == original[k] for k in shared),
                 'require the timed candidate projected onto the exact JIT context build')
         return native, dict(original, cpu_top5_speed_sha256=proof['cpu_top5_speed_sha256'],
                             stock_context_sha256=context_sha,
