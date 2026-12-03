@@ -11,6 +11,7 @@
 #endif
 #include <algorithm>
 #include <bit>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -532,19 +533,32 @@ void run(int cells,int cap,int queries,bool masked,bool extended,int live_cells=
 int main(int argc,char **argv) {
   try {
     std::cout.setf(std::ios::unitbuf);
-    require(argc==2 && (std::string(argv[1])=="--smoke" || std::string(argv[1])=="--component" ||
-                         std::string(argv[1])=="--packed-suffix"),"--smoke|--component|--packed-suffix required");
+    const std::string mode = argc == 2 ? argv[1] : "";
+    bool prepare_jit = false;
+#ifdef STRATA_QSA_PREFILL_JIT_PREPARE_TEST
+    prepare_jit = mode == "--prepare-jit-prefix";
+#endif
+    require(mode == "--smoke" || mode == "--component" || mode == "--packed-suffix" || prepare_jit,
+            "expected a QSA prefix fixture mode");
     const char *g=std::getenv("STRATA_TEST_MAIN_GATES");const bool gates=g && std::string(g)=="1";
     gate(gates,"before-runtime");rt=sycl_backend::runtime_for();
     std::cout<<"device="<<rt->device().get_info<sycl::info::device::name>()
              <<" driver="<<rt->device().get_info<sycl::info::device::driver_version>()<<'\n';
     gate(gates,"runtime-ready");
-    if (std::string(argv[1])=="--packed-suffix") {
+#ifdef STRATA_QSA_PREFILL_JIT_PREPARE_TEST
+    if (prepare_jit) {
+      const auto start = std::chrono::steady_clock::now();
+      require(prefill_qsa_bf16_ordered_exp_prepare_jit(&rt->compute()), "ordered-exp JIT bundle preparation");
+      const auto elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start);
+      std::cout << "QSA_JIT_PREPARED kernels=3 seconds=" << elapsed.count() << '\n';
+    }
+#endif
+    if (mode == "--packed-suffix" || prepare_jit) {
       run(97,33,3,false,false,71,true);
     } else {
       run(97,33,1,false,true,49);run(97,33,3,true,false,71);
     }
-    if (std::string(argv[1])=="--component") {
+    if (mode == "--component") {
       for (int width : {1,17,31,32,63,65,2051}) run(2113,width,3,true,false);
       run(262144,2051,1,false,false);run(262144,33,1,false,false,13);
     }

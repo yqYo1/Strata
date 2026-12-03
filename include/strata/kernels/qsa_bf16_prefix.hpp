@@ -42,6 +42,12 @@ bool qsa_bf16_prefix_kvvec4_batch(const uint16_t *q, const QsaAttnPools &pools,
 // The optional Arc build selects either image from its startup environment.
 bool prefill_qsa_bf16_ordered_exp_selects_aot();
 
+#if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST)
+// Fixture-only online preparation of the three ordered-exp kernels for the
+// selected queue's context and device. Does not submit tensor work.
+bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream);
+#endif
+
 // Experimental cached-Q/KVvec4 route: parallel exp2, ascending FP32 sum.
 // All SIMD16 lanes execute each indexed exchange; no tree-sum reassociation,
 // extra workgroup barrier, local memory or CPU arithmetic is introduced.

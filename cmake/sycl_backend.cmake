@@ -122,6 +122,10 @@ option(STRATA_SYCL_QSA_PREFILL_PREFIX_AOT "Precompile ordered-exp QSA prefill ke
 if(STRATA_SYCL_QSA_PREFILL_PREFIX_AOT)
   include(cmake/sycl_qsa_prefill_prefix_aot.cmake)
 endif()
+option(STRATA_SYCL_QSA_PREFILL_JIT_PREPARE_TEST "Build the ordered-exp QSA JIT preparation fixture" OFF)
+if(STRATA_SYCL_QSA_PREFILL_JIT_PREPARE_TEST)
+  target_compile_definitions(strata_kernels PRIVATE STRATA_QSA_PREFILL_JIT_PREPARE_TEST=1)
+endif()
 target_sources(strata_kernels PRIVATE src/kernels/sycl/qsa_topk_prefill_early.cpp)
 set_source_files_properties(src/kernels/sycl/qsa_topk_prefill_early.cpp PROPERTIES
   COMPILE_OPTIONS "-fno-fast-math;-ffp-contract=off")
@@ -638,6 +642,9 @@ if(STRATA_SYCL_TESTS)
   target_compile_definitions(sycl_qsa_bf16_prefix_ordered_exp_test PRIVATE
     qsa_bf16_prefix_batch=qsa_bf16_prefix_ordered_exp_batch STRATA_QSA_COMPARE_PREFIX33=1
     STRATA_QSA_COMPARE_PREFIX_STATE=1 STRATA_QSA_PACKED_GUARD=17)
+  if(STRATA_SYCL_QSA_PREFILL_JIT_PREPARE_TEST)
+    target_compile_definitions(sycl_qsa_bf16_prefix_ordered_exp_test PRIVATE STRATA_QSA_PREFILL_JIT_PREPARE_TEST=1)
+  endif()
   add_executable(sycl_qsa_bf16_prefix_ordered_exp_bench EXCLUDE_FROM_ALL tests/sycl/qsa_bf16_prefix_layout_bench.cpp)
   target_link_libraries(sycl_qsa_bf16_prefix_ordered_exp_bench PRIVATE strata_kernels)
   target_compile_features(sycl_qsa_bf16_prefix_ordered_exp_bench PRIVATE cxx_std_20)

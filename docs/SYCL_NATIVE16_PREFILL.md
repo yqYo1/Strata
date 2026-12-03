@@ -14713,6 +14713,36 @@ The AOT image fails decode preservation. Use the dual-image executable with
 JIT selected for the next DFlash2 comparisons. The near-capacity prefill
 and physical-context proofs remain scoped to their original plans.
 
+The next first-use experiment keeps the JIT kernels that serve as the
+decode-preserving reference. The earlier 118,785-token host trace measures
+4.031 s inside two ordered-exp `zeModuleCreate` intervals during the first
+request. The 126,977-token AOT result reaches 1,002.5 tok/s median, but the
+same-executable AOT comparison also slows matched-work decode in two of
+three pairs. Restricting AOT to the long route would still include those
+requests. Preserve the AOT results and test online preparation separately.
+
+Build `sycl_qsa_bf16_prefix_ordered_exp_test` with
+`STRATA_SYCL_QSA_PREFILL_JIT_PREPARE_TEST=ON` on the pinned Arc toolchain
+and leave AOT off. Use independent processes on this one executable with
+`--packed-suffix` and `--prepare-jit-prefix`, and equal private cache
+contents. The experimental build names only the ordered-exp full pack,
+suffix pack and attention kernels. The candidate asks SYCL for a filtered
+executable bundle on the existing in-order queue's context and device. It
+does so before the unchanged packed-suffix fixture starts. The bundle is
+released before the fixture, so runtime reuse needs direct evidence.
+[SYCL executable bundles](https://github.khronos.org/SYCL_Reference/iface/kernel-bundles.html)
+
+Match warmed and fresh packed outputs, the retained-page guard and bad-scale
+cases, and verify normal teardown with no fresh Xe fault. Use the bounded
+module collector to join successful launches to the same JIT kernel names
+and module identities in both arms. Require first-use module creation to
+move into preparation with no repeat of those creates during the unchanged
+work. An executable bundle reporting the kernel as present is insufficient.
+Before any model selection, establish whether preparation can overlap a
+named CPU-only startup interval. Compare readiness and full launch-to-output
+alongside first-prefill time and client TTFT. A lower ready-server PP time
+with a corresponding startup increase qualifies only cost relocation.
+
 The next sampled-prose, agent and conditions readers admit the dual-image
 JIT build when access to the older JIT build is denied. The GDN recipe
 recovers all 1,328 base files and six overlays using the older sealed
