@@ -29,6 +29,7 @@ ORDER = (0, 1, 1, 0, 0, 1)
 FLAGS = ('-O3', '-DNDEBUG', '-std=c++20', '-march=znver3', '-mtune=znver3', '-ffp-contract=off')
 TASKSET = '/usr/bin/taskset'
 CASES = (6, 32)
+MIN_BATCH_SECONDS = 0.100
 LIMITS = dict(wall=120, cpu=120, rss_cap=1 << 30, text_cap=2 << 20, file_cap=16 << 20, total_cap=128 << 20)
 STATS = re.compile(r'^experts=(\d+) sample=(\d+) seconds=(\d+\.\d+) ns_per_expert=(\d+\.\d+) checksum=(\S+)$')
 PLAN = dict(order=list(ORDER),
@@ -37,8 +38,9 @@ PLAN = dict(order=list(ORDER),
     evidence='Check all outputs bitwise before timing and exercise the signed-byte minimum fallback. Charge '
              'input correction once per pass, reused across six or 32 experts. Use the same pinned CPU, '
              'fixed equal work and five samples per case in six independent paired processes.',
+    timing=dict(minimum_batch_seconds=MIN_BATCH_SECONDS, timer_reads=10000, timer_fraction_limit=0.001),
     decision='Each cell advances only if the median time improves in all three pairs. Require matching timed '
-             'checksums and each sample to last at least 0.100 seconds. Keep weight traffic logical. '
+             'checksums and budget both clock reads against the fixed batch floor. Keep weight traffic logical. '
              'Production dispatch, other widths and model speed require separate validation.')
 need, sha = base.need, base.digest
 
@@ -182,19 +184,23 @@ def execute(action):
             f = row['fixture']
             output = run('gate-up', [TASKSET, '-c', str(row['cpu']), str(binary), str(arm), f['identity']['path'],
                                      str(f['gate']), str(f['up'])]).read_text().splitlines()
-            need(output and output[0] == '32 experts, four activation rows and the -128 fallback matched bitwise',
+            need(len(output) >= 2 and output[0] == '32 experts, four activation rows and the -128 fallback matched bitwise',
                  'exact arithmetic report missing')
+            timer = re.fullmatch(r'timer_seconds=(\d+\.\d+)', output[1])
+            need(timer is not None and 0 < 2 * float(timer[1]) < MIN_BATCH_SECONDS * PLAN['timing']['timer_fraction_limit'],
+                 'batch timer overhead exceeds the committed limit')
             cases = {str(case): [] for case in CASES}
-            for line in output[1:]:
+            for line in output[2:]:
                 m = STATS.fullmatch(line)
                 need(m is not None, 'bad CPU sample row')
                 case, sample, seconds, ns, checksum = m.groups()
-                need(case in cases and int(sample) == len(cases[case]) and float(seconds) >= 0.100
+                need(case in cases and int(sample) == len(cases[case]) and float(seconds) >= MIN_BATCH_SECONDS
                      and float(ns) > 0 and math.isfinite(float(checksum)), 'ineligible CPU sample')
                 cases[case].append(dict(seconds=float(seconds), ns_per_expert=float(ns), checksum=checksum))
             need(all(len(samples) == 5 for samples in cases.values()) and asset() == f and sha(binary) == row['binary']['sha256'],
                  'missing samples or changed expert fixture or executable')
-            row['processes'].append(dict(index=index, arm=arm, cases=cases, ownership_closed=True))
+            row['processes'].append(dict(index=index, arm=arm, timer_read_seconds=float(timer[1]),
+                                         cases=cases, ownership_closed=True))
             last = index == len(ORDER) - 1
             row.update(stage='closed' if last else 'running', passed=last, complete=last)
             if last:

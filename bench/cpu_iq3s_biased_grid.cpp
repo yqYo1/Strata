@@ -29,6 +29,7 @@ constexpr int kRows = 640;
 constexpr int kGroups = QK_K / 32;
 constexpr int kExpertCount = 32;
 constexpr int kBias = 16;
+constexpr double kMinimumBatchSeconds = 0.100;
 constexpr size_t kGateBlocks = kRows * kBlocks;
 constexpr size_t kGateBytes = kGateBlocks * sizeof(block_iq3_s);
 static_assert(QK_K == 256 && sizeof(block_iq3_s) == 110);
@@ -208,6 +209,21 @@ void validate(const GridTable& table, const std::vector<Expert>& experts, const 
     }
 }
 
+void verify_timer() {
+    using Clock = std::chrono::steady_clock;
+    constexpr int reads = 10000;
+    auto last = Clock::now();
+    const auto begin = last;
+    for (int i = 0; i < reads; ++i) {
+        const auto now = Clock::now();
+        require(now >= last, "nonmonotonic batch timer");
+        last = now;
+    }
+    const double seconds = std::chrono::duration<double>(last - begin).count() / reads;
+    require(seconds > 0 && 2 * seconds < kMinimumBatchSeconds * .001, "batch timer overhead exceeds 0.1 percent");
+    std::printf("timer_seconds=%.12f\n", seconds);
+}
+
 void time_case(const GridTable& table, const std::vector<Expert>& weights, const std::array<Activation, 4>& inputs,
                bool candidate, int expert_count, int passes) {
     Output out;
@@ -226,7 +242,7 @@ void time_case(const GridTable& table, const std::vector<Expert>& weights, const
         }
         const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
         if (sample >= 0) {
-            require(elapsed >= 0.100 && std::isfinite(checksum), "short or invalid timing batch");
+            require(elapsed >= kMinimumBatchSeconds && std::isfinite(checksum), "short or invalid timing batch");
             std::printf("experts=%d sample=%d seconds=%.9f ns_per_expert=%.3f checksum=%.17g\n",
                         expert_count, sample, elapsed, elapsed * 1e9 / (expert_count * passes), checksum);
         }
@@ -248,6 +264,7 @@ int main(int argc, char** argv) {
         minimum.front().qs[7] = std::numeric_limits<int8_t>::min();
         validate(table, weights, minimum, true);
         std::puts("32 experts, four activation rows and the -128 fallback matched bitwise");
+        verify_timer();
         time_case(table, weights, inputs, arm == "1", 6, 128);
         time_case(table, weights, inputs, arm == "1", kExpertCount, 24);
     } catch (const std::exception& e) {
