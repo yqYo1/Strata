@@ -944931,9 +944931,9 @@
     "stopped_receipt_sha256": "98f50e803ed1f3b68ae0a704b866ad7a3c5f42778675201c9c00e9479b319cac",
     "fixture_sha256": "9156679264158bebc9695e33629191f5e3fab988b7aa76f4e26869fb6b1e4234",
     "workload_sha256": "e2db0fcd72390bd5da2360f44d6c67d7ba4cd4d78a32e32e385dd907c68a5653",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "93b82bf5ff061934c6a65555b21e58ebb4c4315c",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -945338,6 +945338,16 @@
       "stopped": "43afe120132366f6f98678da840fbafb57f9d207",
       "stock_workload": "71ddd904661fbf61a04c70451843a4e6ae1d049c"
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 836,
       "sha256": "6d5115556f5cc8cd75bd889dcc5c3f3383fbd25f4f75f93cf5af9db6949c3b0f"
