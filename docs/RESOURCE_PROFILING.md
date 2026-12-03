@@ -2217,7 +2217,9 @@ last worker's completion latency and model speed need separate evidence.
 
 The active 96K decode reference logs that its 46.84 GiB CPU expert arena
 uses the anonymous 4 KiB fallback. The explicit hugetlb pool is empty, while
-Linux has process-advised transparent huge pages enabled. Ask whether page
+Linux has process-advised transparent huge pages enabled. The later 33K JIT
+confidence control also reports zero `AnonHugePages` and zero hugetlb bytes
+over 51.28 GiB of anonymous RSS at one live sample. Ask whether page
 size changes the price of the existing routed jobs before changing arena
 allocation. The [fixed replay page mode](../bench/sycl/cpu_roofline/fixed_replay.py)
 keeps the existing two rotating weight workloads and uses the measured decode
@@ -3646,12 +3648,48 @@ per-token decode speed and client completion before selecting either
 threshold for further qualification. The host check resolves all four
 launches and verifies that only the confidence value changes.
 
-The first retained-JIT `0.6` process closes with no fresh Xe fault. Code
-reads 33,213 tokens and produces 3,000 at 16.62 tok/s. Prose reads 33,283
-and produces 8,613 at 9.28 tok/s. Prose yields 1.690–1.691 outputs per
-window at 182.17–182.31 ms per window. This first process sets the control
-for the forward pair. The next process uses `0.35` with the same executable
-and request bodies.
+All four processes close normally with unchanged model assets and no fresh Xe
+fault. Each pair uses the same executable, exact request bodies and checked
+prefill dispatch. Code reads 33,213 fresh tokens and prose reads 33,283.
+
+| Pair order | Workload | `0.6` → `0.35` TG (tok/s) | Client completion (s) | Output tokens |
+| --- | --- | ---: | ---: | ---: |
+| `0.6`, `0.35` | Code | 16.624 → 16.497 | 229.066 → 226.548 | 3,000 → 2,935 |
+| `0.6`, `0.35` | Prose | 9.278 → 10.834 | 967.325 → 684.230 | 8,613 → 6,991 |
+| `0.35`, `0.6` | Code | 16.850 → 16.475 | 226.579 → 226.838 | 3,000 → 2,935 |
+| `0.35`, `0.6` | Prose | 11.842 → 10.896 | 732.101 → 680.583 | 8,208 → 6,991 |
+
+Both workloads miss the requirement for faster TG in both pairs. Code loses
+0.77% and 2.23%, and prose changes by +16.77% and −7.99%. Keep `0.6`.
+In prose, `0.35` narrows the repeated window cost to 164.05–165.16 ms and
+yields 1.788–1.789 outputs per window. The two `0.6` processes have matching
+reasoning hashes, with different answer lengths and inferred window costs
+of 182.17–182.31 and 142.09–142.21 ms. Client progress reaches 1,000 prose
+tokens at about 126–127 s in both, and 6,000 at about 736 and 537 s.
+These differences make the two stock prose rates separate observations.
+TTFT across all arms is 48.692–48.817 s for code and 39.055–39.122 s for
+prose. The comparison records all samples under `dflash2_confidence_speed_v1`.
+
+The four confidence process receipts match their terminal outcomes at
+`742ed244a`. The PLE observer reads the original committed `0.6` reference
+and the retained dual-image executable. The CPU top-five candidate at
+`ca77fa713` misses its speed gate, and its context and caller-clock stages
+require that gate. No remaining planned run needs its binary. Recovery
+matches the original build controller at `dae1a8da8`, 1,328 project files,
+1,477 compiler inputs, 142 fresh objects and all 13 executables. The original
+host artifact-cap refusal has a reaped child, an empty session and no survivors.
+The serialized cleanup retires the listed artifacts. Both root receipts
+and the executable hashes for the validated primary prefill and dual-image
+JIT references match after removal. The PLE observer is the named temporary
+third build; review retirement at clock bracket closure or a failed gate.
+
+| Closure scope under tuning state | Files retired | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-confidence-speed-v1/{0,1,2,3,host}` | 292 | 60,451,659 | `c43adbac8996e1c92a852dbda5629094b787306f1a4ea2fc965895a2ab443e44` |
+| `dflash2-decode-cpu-top5-native-v1/{build,cache,host,host_ownership.json,owned,ownership.json,source,tmp}` | 1,534 | 243,202,361 | `b618396cc67ce065a7dcdb4f4ae70eda989aa085c7db813d67b4cd38ca83d0d6` |
+
+The inventory includes sorted relative paths, file lengths and digests,
+directory entries and literal symlink targets.
 
 During prose generation in the first retained-JIT `0.6` process on December
 3, two passive reads of the same process's Linux accounting, 82 seconds
@@ -3659,7 +3697,61 @@ apart, found that `read_bytes` grew from 84,847,167,488 to 86,593,177,600.
 Major faults stayed at 10, minor faults increased by one and `VmSwap`
 was zero at both endpoints. The OS accounted about 21.3 MB/s of reads to
 the process during that generating interval. The counter has process scope.
-The identity of the file and the elapsed wait attributable to it remain open.
+This sample leaves file attribution and elapsed wait unresolved.
+During a separate 58.441 s prose interval at `0.35`, the process counter grew
+by 1,661,075,456 bytes, with both fault counts unchanged and `VmSwap` zero.
+That interval accounts for 649 additional output tokens. The samples cover
+different response segments and establish process-accounted reads in both arms.
+
+The reverse-order `0.35` process holds the 28,800,138,432-byte PLE shard open
+with `O_DIRECT` on the home ZFS dataset. Its configured recordsize is 128 KiB,
+with compression off and `primarycache=metadata`. The forward-pair draft and
+output counters bound the verified rows. Charging 8 KiB for each of the 16
+PLE heads per row allows about 1.29 GB of logical PLE data reads across each
+*entire* prose decode, before cache hits and excluding the 4 KiB keep-alives.
+Each observed partial process-counter delta is larger than that logical bound.
+An uncached direct read can issue a full ZFS record for a smaller slice, so
+the two counters do not establish the same volume. In a 34.945 s reverse-arm
+prose interval with 359 new outputs, the native process adds 25,067,520 `rchar`
+and 1,095,368,704 `read_bytes`. The home dataset adds 49,503,790 `nread`
+over the same interval, including activity from other processes. Use those
+values as separate counters. The live host sample has 25.49 GiB available
+and a 15.71 GiB locked-memory limit. Reuse the
+existing bounded PLE residence evidence for candidate sizing. Compare returned
+read bytes and exposed wait first, then isolate storage amplification or a
+bounded RAM policy if those clocks justify the work.
+[OpenZFS 2.4 direct I/O properties](https://openzfs.github.io/openzfs-docs/man/v2.4/7/zfsprops.7.html) ·
+[OpenZFS 2.4.1 direct-read implementation](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/dmu_direct.c#L273-L318).
+
+The final `0.6` control narrows the attribution. In both live intervals,
+the same 16 native threads account for the entire process read-counter
+increase. The worker count and page-sized reads match `DirectFile`'s POSIX
+pread pool, and the only regular input file open is the PLE shard. The
+amount charged by the OS averages 62.80 and 47.07 times the returned bytes.
+
+| Decode interval | Outputs in interval | Read calls | Returned bytes (`rchar`) | OS-accounted read bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Code, 35.482 s | 613 | 1,205 | 5,038,080 | 316,407,808 |
+| Prose, 27.299 s | 303 | 4,143 | 17,342,464 | 816,316,416 |
+
+The two intervals locate the incremental reads in the PLE worker pool.
+They establish neither time blocked on PLE nor per-device traffic. The prose
+interval averages 13.67 read calls per output. At unchanged I/O work per
+output, 70 tok/s would issue about 957 calls/s. Use measured collect times
+and request latency to judge the scheduling candidate before choosing a
+storage placement change.
+[POSIX PLE read workers](../src/platform/direct_file.cpp).
+
+A separate 50.878 s sample late in the final prose response adds 561
+outputs. The process counts 6,516 read calls, 27,299,840 returned bytes and
+1,288,830,976 `read_bytes`. Over the same interval the ZFS pool counts 6,521
+direct reads and 854,720,512 direct-read bytes, exactly 128 KiB per counted
+read. The pool's NVMe partition completes 2,260,720 512-byte read sectors,
+or 1,157,488,640 bytes across users of that partition. These counters describe
+different scopes. The similar direct-read counts and observed amplification
+support measuring PLE collect latency before changing placement or scheduling.
+[Linux block-layer counters](https://docs.kernel.org/block/stat.html) ·
+[OpenZFS direct-read I/O accounting](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/dmu_direct.c#L300-L318).
 
 The measured launch holds expert weights in its anonymous RAM arena and
 uses direct I/O for PLE. `Verifier::run` prepares the n-gram rows and calls
@@ -3670,8 +3762,30 @@ inside verifier staging in a separate decode observer. Keep those figures
 separate from the process counter and from wall time elsewhere in the
 verifier. If the measured wait is material, the next anchor token and its
 two committed predecessors are available before DFlash2 drafts the remaining
-rows. An early anchor ticket can overlap that part of drafting. Compare the
-extra I/O from splitting the original combined ticket as part of the change.
+rows. `Verifier::commit` advances host `ple_prev` before it returns, while
+`df2_after_window` receives the next anchor after the current output loop.
+Issue the next anchor read only when another decode window is eligible.
+Keep its host storage separate until the next verifier consumes it. The
+public one-token `PleTable::issue` leaves a pending flag that blocks the normal
+batch gather. A split implementation needs explicit anchor and tail ticket
+ownership and retirement at STOP, EOS and RESTORE. Compare its extra I/O
+against the original combined ticket.
+
+Local controller commit `d5b27103d` pins the projection of the `94e75098b`
+source onto the measured build. The seven projected files reverse to their
+original source hashes. The overlay adds the observer to the existing caller-clock
+mode for DFlash2 with a direct PLE reader. It reports one record per request.
+PLE gather time is contained in verifier staging. The reader's collect time
+is contained in the gather, with request rows, cache hits, shared pages,
+completed read bytes and keep-alive reads kept separately. The reader checks
+request IDs, staging containment and verifier row conservation. Build the
+isolated diagnostic after the confidence series and run the same-build host
+fixture. Run clean, observed, clean at `0.6` with matched warm-up work, measured
+output and routing work. The two completed `0.35` repeats match warm-up work,
+and the forward confidence pair changes warm-up draft offers. Require complete
+PLE records and the existing 1.10 observer limit before
+using the PLE share to size an early-anchor comparison. The controllers have
+source checks only so far.
 
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
