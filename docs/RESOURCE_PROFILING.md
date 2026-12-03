@@ -3507,6 +3507,16 @@ Classify every arm under its actual settings.
 [Earlier confidence-off results](https://github.com/yqYo1/Strata/commit/f6e5e5a08b6a3bea10db8c8a6e9990f217eb762c) ·
 [Primary-engine screen](https://github.com/yqYo1/Strata/commit/d808419b4).
 
+The default `0.6` Arc threshold is documented in the launcher against an
+A750 with IQ3_XXS, 298 expert slots and suffix drafting. The current B570
+uses IQ3_S, 1,256 expert slots and no suffix drafting. After the active
+speed campaign closes, the [confidence comparison](../bench/dflash2_confidence_speed.py)
+tests `0.6` and `0.35` in two counterbalanced process pairs on the retained
+JIT engine. Keep all ten experts and the original 33K code and prose
+requests. Verify the actual command line, prefill geometry, output yield,
+per-token decode speed and client completion before selecting either
+threshold for further qualification.
+
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
 This lower bound uses the measured candidate's CPU jobs per output and the
