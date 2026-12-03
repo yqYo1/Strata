@@ -14819,6 +14819,15 @@ paths. Commit each stage before advancing. The
 last receipt compares the two pairs. Retire the new generation once the
 paired decision closes or a gate leaves it without a remaining consumer.
 
+The JIT build closes at `7596aa873` with 12 executable hashes and no
+uncovered compiler inputs. The first fixture preparation stops before
+launch. The closed four-API collector's broad source-pin reader expects
+the current `prefill_attention_bank_generation.py` to match its historical
+revision. Recover the collector's exact source from Git and verify its
+sealed recipe, original descriptor input, generated callback source,
+executables and prior Arc fixture before retrying preparation. Keep the
+JIT build, fixture plan order and numerical and timing gates intact.
+
 Match warmed and fresh packed outputs, the retained-page guard and bad-scale
 cases, and verify normal teardown with no fresh Xe fault. Use the bounded
 module collector to join successful launches to JIT kernel names and
@@ -14828,6 +14837,25 @@ unchanged work. Capture a suffix-only interval and a second interval from
 the runtime-ready gate release to receipt of the suffix result. Both clocks use
 the host's RAW timestamps and include traced process handshakes. The
 preparation-inclusive clock exposes a cost shifted before the suffix.
+
+The four independent B570 processes close at `404bec78c`. Both prepared
+processes create the two SPIR-V modules before the suffix and reuse them
+for all 20 full-pack, eight suffix-pack and 28 attention launches. Both
+cold processes create them during the suffix. Each process checks 14
+packed-state transitions and four rejected extents, exits normally and
+records no fresh Xe fault. The kernel names and reported descriptor sizes
+match. The descriptor reports one byte for each module, so use the names,
+launch records and timing boundaries to establish reuse.
+
+| Pair | Suffix only, cold / prepared (s) | Runtime ready to result, cold / prepared (s) |
+| --- | ---: | ---: |
+| 0 and 1 | 4.046 / 0.064 | 4.046 / 3.992 |
+| 3 and 2 | 3.946 / 0.064 | 3.946 / 4.027 |
+
+Preparation itself takes 3.928 and 3.963 seconds. The two preparation-inclusive
+ratios are 0.9866 and 1.0205. Advance the measured reuse mechanism to a
+startup-overlap comparison. Keep these instrumented component clocks
+separate from model PP, TTFT and TG.
 
 The [buffered GGUF arena read](../src/core/expert_source.cpp) is a candidate
 startup overlap interval. Its workers read and pack expert weights into
@@ -14850,6 +14878,41 @@ first prompt took 130.7919 s. Reaching 1,000 tok/s at that point takes
 3.8149 s off the prompt. The separate 4.031 s QSA module observation makes
 the overlap worth measuring. Its contribution to the current critical
 path and preserved speed across the two phases still need joint evidence.
+Start with the 126,977-token request and three cyclic blocks of fresh
+processes. Compare serial to no preparation for visible cost transfer,
+then overlap to serial for the loader-overlap mechanism. Compare overlap
+to no preparation for end-to-end eligibility. Admit only buffered GGUF
+loads with the same source and observed route. Record load and preparation
+boundaries, a completion before publication, unchanged kernel selection,
+readiness, first and subsequent client output, and any failure or fallback.
+Keep capability checks and allocation on the main thread, give the worker
+its own context and device handles, and join before any subsequent GPU call.
+Use a bounded validation run before clean clocks. Keep the selected build
+opt-in until physical context, STOP/RESTORE, agent-session and sustained
+DFlash2 evidence is complete.
+
+The JIT fixture build and four traces have no remaining executable or raw
+capture consumer. Verified the measured projection from Git, including
+1,328 project sources, 400 controllers, 1,476 actual compiler inputs, 30
+link inputs and all 12 executables. Keep `record.json` in each directory
+for source recovery through the startup-overlap build. The verified
+primary and dual-image generations retain 23 executables. Retire only
+the listed paths under the measurement lock. Each inventory hashes
+sorted paths, regular file sizes and hashes, and symlink targets.
+
+| State root | Paths | Entries | Regular bytes | Inventory SHA-256 | Retained record SHA-256 |
+| --- | --- | ---: | ---: | --- | --- |
+| `dflash2-prefill-qsa-jit-prime-native-v1` | `build`, `cache`, `owned`, `ownership.json`, `source`, `tmp` | 1,526 | 225,563,974 | `7f38f3b8f4ed1ade5552bb1af09a8d743a1de3849337cbea9a3ce089a37a679b` | `3299fde0f9c1bf0caae854a62c91a910b52da1de9b2ac72dfc2300fc44693aab` |
+| `dflash2-prefill-qsa-jit-prime-0-v1` | `trace` | 7 | 496,486 | `ddb62c3daeacc190c549bafd53b47130ef480faf1a9243602458ee5edf3e6b06` | `f924753d52f20a460d12ff911a89f77939560524ab5a5281c9d576027207cf30` |
+| `dflash2-prefill-qsa-jit-prime-1-v1` | `trace` | 7 | 500,811 | `613f05cd348ce974b02bcbf4606af4078245898b1b7a426f8d4246435c5961f2` | `2773c1c9dc83c0d383068e8f183b79786eeccc4df19494c9921692b2866d8f53` |
+| `dflash2-prefill-qsa-jit-prime-2-v1` | `trace` | 7 | 500,811 | `a351ab0cb8652478623f2ee80b3ce85b5b09748ed27477992dfd74dde0672c0d` | `ff770c6c96e8f20fc9bf2451ffa1a589dcd5921514b7f51ebe02aa4c3c7eec05` |
+| `dflash2-prefill-qsa-jit-prime-3-v1` | `trace` | 7 | 493,879 | `f6b0bbaeb4c6357d1d94ab1487b17e27f8adac545de8c24778a23ebbe041a358` | `0ebd61c3ef097b7287421c22f46ceb863f6eccee79204e2480ff8beceb3870ab` |
+
+Removed the five listed artifact sets under the measurement lock, covering
+1,554 entries and 227,555,961 bytes. All five records and 23 retained
+executable hashes match after removal. The original four fixture outcomes
+remain at `404bec78c` and are indexed in the performance CSV. The active
+profiler result no longer duplicates those closed per-process receipts.
 
 The next sampled-prose, agent and conditions readers admit the dual-image
 JIT build when access to the older JIT build is denied. The GDN recipe
