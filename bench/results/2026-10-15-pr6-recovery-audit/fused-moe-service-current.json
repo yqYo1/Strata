@@ -940076,9 +940076,9 @@
       "environment_sha256": "249a9ae7de611da9c95e1b52943bd987925083f65f838250d03f5b908710b1c7"
     },
     "expert_manifest_sha256": "d9ac2dfa3ee63c55c9c6a6db26f72da0cec0ee41733f007e5cbbbba71617aa5d",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "7a56ace84b8eb18180f18c8a101f34faa1d6ac6a",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -940237,6 +940237,16 @@
       "previous_attempt": "ac74ecd95a5ba26cf8a4e84446a12aa9c8a18915",
       "stop": "Stop on a failed source, owner, runtime, fault, workload or accounting check. Preserve failed overhead or work comparisons without replacing samples."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 855,
       "sha256": "08e87b4efda24e35425bcac9c673410a51fe1e5dda20d277d991da659972d010"
