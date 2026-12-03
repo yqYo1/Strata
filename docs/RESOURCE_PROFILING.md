@@ -2946,9 +2946,27 @@ reconciliation request and its exact visible-answer scorer.
 [Short admission controller](../bench/dflash2_decode_cpu_top5_admission.py) ·
 [Task comparison](../bench/dflash2_decode_cpu_top5_quality.py).
 
-If both arms answer the held-out task correctly, compare the two original
-96K thinking workloads in three counterbalanced pairs. Match actual prefill
-work and measure repeated decode gains, prefill time and TTFT separately.
+The held-out 35,915-token reconciliation request passes on both arms at
+`cac8bd3bb`. Each fresh process uses the same binary and answers correctly.
+Both process an additional 48,221-token answer prompt after the thinking
+budget transition. Asset verification and owner closure pass with no fresh
+Xe faults or requested PCIe expert copies.
+
+| Measure | Stock | CPU top five |
+| --- | ---: | ---: |
+| Native output tokens | 15,151 | 15,105 |
+| Accepted / offered drafts | 10,379 / 11,482 | 10,280 / 10,894 |
+| Decode tok/s across both segments | 15.957 | 21.220 |
+| Client TTFT (s) | 71.276 | 70.232 |
+| Client time to completion (s) | 1,069.656 | 830.979 |
+| CPU expert jobs | 5,569,008 | 2,772,811 |
+
+CPU jobs per output fall by 50.1%. The request uses a single sample per arm.
+The different output and draft counts describe workload-level timing.
+The quality gate advances to three counterbalanced process pairs on the two
+original 96K thinking workloads. Match actual prefill work and measure decode,
+prefill time and TTFT separately. Agent, weak-draft and full-context
+qualification remain open.
 Use a fixed rank cutoff as the control for any adaptive follow-up. Match
 actual grouped CPU work and charge the selection overhead. The current
 route traces contain expert IDs. The verifier already publishes router
