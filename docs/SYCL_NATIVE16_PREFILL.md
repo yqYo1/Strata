@@ -15010,6 +15010,12 @@ fits within the model read. This one sustained sample misses the 40%
 weak-agreement screen. Keep the agent, other sustained workloads and
 default-selection decisions open. Keep the ordinary fallback and dual-image
 reference for their existing consumers while the overlapped image advances.
+The [original sampled result](https://github.com/yqYo1/Strata/commit/95780f6d59f7f4e17196dd1531e920250abe23b8)
+records the four warmups, completed request and route. Retire the closed
+`dflash2-prefill-jit-startup-sampled-continuation-v1` capture after checking
+that the pending agent run uses only the timed build and context evidence.
+Its 146 entries total 15,250,741 regular bytes with inventory SHA-256
+`a896d09ecc5ba5d74f4184131835d95e9344fa7b0076a7bdefa5565148787436`.
 
 The four closed context case directories under
 `dflash2-prefill-jit-startup-context-v1` have no remaining raw consumer.

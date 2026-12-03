@@ -3223,6 +3223,13 @@ and the candidate loses all three pairs at both working-set sizes. Keep the
 existing Gate/Up implementation. The comparison establishes whole-component
 time with the unchanged packed format. Actual cache misses and instruction
 throughput remain unmeasured. The result is `cpu_iq3s_biased_grid_v1`.
+The [original comparison](https://github.com/yqYo1/Strata/commit/201082363744282f07e32cd62fad9a0465792acc)
+preserves all batch samples and the rebuild recipe. After comparing the
+12 committed project inputs, 409 compiler inputs, 22 link inputs and
+the final executable, retire the standalone prototype and its private
+`cpu-iq3s-biased-grid-v1` root. It has 33 entries and 370,101 regular
+bytes with inventory SHA-256
+`78efcf38dd443e0512f40b883875d441871316211f2cb733f9c8ace68861253e`.
 
 The width-four clock capture on the same 96K code task records 645
 width-four windows out of 1,024, with 3,195 outputs and 1,133,707 CPU
