@@ -8683,6 +8683,15 @@ a subset of that Down interval is eligible for pairing. Compare both
 conditions to see whether the gain holds under shared-memory contention.
 Physical RAM traffic requires a separate measurement.
 
+The measured row-pair replay at `58e08be30` passes all 16 GGML bit and
+guard cases, four dispatch checks and 60 timing samples. The prefill
+control uses the stock rows in both arms. Geometric-mean candidate/reference
+ratios are 0.9684 for Down and 0.9959 for the full replay on quiet cores.
+With the 128 MiB contender, they are 0.9763 and 0.9910. The full quiet
+replay slows by 0.20% in one pair. The candidate fails the all-pair
+advancement rule, so keep the stock model path and archive this component's
+source, recipe and individual results after recovery checks.
+
 The fixed-work comparison planned at `d8fd00bf4` exercises the production
 IQ3_S single-token gate/up entry with five workers and a reserved caller.
 Of the 81 IQ3_S single-token expert jobs, the current pool partition leaves
