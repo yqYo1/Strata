@@ -955309,9 +955309,9 @@
       "accepted": 5364,
       "offered": 6108
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "0e962e9cb0458c1a995315d286a5a3e4a8f74274",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -955395,6 +955395,16 @@
       "spec_width": "4",
       "ordinary_prefill": "Require the mode-10 fallback, BF16 residuals in VRAM, checked expert bank and observed direct attention writes before the first native request footer."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 841,
       "sha256": "25442a9b367ff1433afb05abead3da8a62c811f622ef37d5bd683313c5118143"
