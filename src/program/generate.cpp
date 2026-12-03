@@ -7365,9 +7365,9 @@ int main(int argc, char** argv) {
 #ifdef STRATA_ENABLE_SYCL
             if (observe_handoff_memory && dec_windows > 0 && !cancelled && std::strcmp(finish, "cancel") != 0 &&
                 !mark_df2_handoff_memory("after-decode", n, read_from)) return 1;
-            const bool decode_complete = !cancelled && std::strcmp(finish, "cancel") != 0;
-            decode_service.finish(decode_complete);
+            decode_service.finish(!cancelled && std::strcmp(finish, "cancel") != 0);
             if (ple_before) {
+                const bool decode_complete = !cancelled && std::strcmp(finish, "cancel") != 0;
                 const auto after = ple_table.direct_io_totals();
                 const auto delta = after ? after->since(*ple_before) : std::nullopt;
                 const auto io = delta.value_or(strata::kernels::PleIoTotals{});
