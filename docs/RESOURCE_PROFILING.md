@@ -3757,6 +3757,12 @@ as removable elapsed time in the 50.878 s interval takes the segment from
 of the partition and leave application waits outside their scope. This is
 an accounting scenario for the storage component. Price overlap from the
 direct reader's exposed wait in the model.
+In a 63.206 s prose interval on the separate diagnostic build with clocks
+disabled, 699 outputs correspond to 9,833 native read calls and 41,140,224
+returned bytes. The pool reports 9,843 direct reads and 1,290,141,696 bytes,
+again 128 KiB per read. The NVMe partition reports 1,506,082,816 read bytes
+and 8.538 s of aggregate read ticks. The second sample reproduces the record
+geometry with separate boundaries and the same counter-scope limits.
 [Linux block-layer counters](https://docs.kernel.org/block/stat.html) ·
 [OpenZFS direct-read I/O accounting](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/dmu_direct.c#L300-L318).
 
@@ -3814,7 +3820,19 @@ input. The same-build host fixture passes seven accounting controls at
 `1a3b65d66`. The clean, observed, clean 33K plan is pinned at `383c4a5cb`
 and passes the frontend checks at `1124e2ac9`. The first clean native process
 starts with the verified diagnostic executable, DFlash2 confidence `0.6`,
-and both observers disabled. The profile and clean comparisons remain open.
+and both observers disabled. Both workloads finish and the benchmark owner
+closes with no fresh Xe fault. The post-run checker rejects the ranking line
+because it expects an absolute path in the diagnostic worktree. The executable
+uses the sealed ranking path from the primary worktree. Preserve the failed
+receipt at local `ac74ecd95`. The corrected reader at `7a56ace84` checks the
+planned absolute path and ranking hash, alongside the original capacity and
+route checks. It passes offline on the archived log and rejects a different
+path or slot count. That replay matches the original `0.6` control's output,
+reasoning, draft work and routes for both workloads, with 16.786 and 11.842
+tok/s on the diagnostic clean process. These are diagnostic observations.
+The corrected three-process plan at `68e2a0dda` uses the same executable and
+passes frontend admission at `27b16dcde`. The first clean arm starts with
+the executable and ranking hashes verified in the running process.
 
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
