@@ -2998,8 +2998,25 @@ All four processes exit normally without a fresh Xe fault. In the reverse
 pair, the candidate increases throughput again: 16.02 to 20.42 tok/s on
 code and 11.37 to 14.22 tok/s on prose. Its TTFT is 1.92% and 0.19% lower.
 Answer completion takes 327.19 versus 304.20 s for code and 1,119.01 versus
-851.55 s for prose. Keep the final pair and the original median PP and TTFT
-gates before advancing the candidate.
+851.55 s for prose.
+
+The final pair completes the original speed screen. All six
+processes match prompt work and exit normally without a fresh Xe fault.
+Within each arm, the output, reasoning, draft counts and CPU expert work
+repeat. The candidate wins all three TG pairs for each workload.
+
+| Workload | Stock TG range (tok/s) | Candidate TG range (tok/s) | Paired TG geomean | Median paired prefill time ratio | Median paired TTFT ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Code | 15.58–16.02 | 20.42–20.69 | 1.29998 | 1.001085 | 1.001116 |
+| Prose | 11.28–11.37 | 13.96–14.22 | 1.24295 | 0.998534 | 0.998352 |
+
+The code ratios miss the original `<= 1` gates. The candidate stays opt-in,
+and the caller and context brackets remain gated. Within-arm timing spread
+is larger than the median code difference. Its cause remains unresolved. Candidate answer
+completion increases in every pair as generation grows from 3,195 to 4,584
+tokens for code and 8,618 to 14,592 for prose. Both prose arms exceed the
+weak-draft acceptance threshold. Continue the independent confidence comparison
+with all experts on the retained JIT engine.
 
 The first pair also bounds time per verifier window from output and draft
 counts. Allow up to four final target positions that were verified but never
@@ -3018,7 +3035,7 @@ arithmetic holds the measured window time fixed. The 70 tok/s target needs
 shorter windows or wider windows with measured cost and yield. Attribute
 the remaining intervals with the caller clocks below.
 
-Both completed candidate processes report the same jobs and output counts.
+All three candidate processes report the same jobs and output counts.
 The verified 48-layer pack spans 1,510,400 to 2,662,400 bytes per expert.
 Multiplying each workload's observed CPU jobs per output by the two pack
 extremes brackets the logical packed visits. The bracket needs no assumption
@@ -3037,7 +3054,7 @@ large-copy reference by 2.89 and 3.28 times. This rules out transferring
 every remaining job as a fresh full expert at that rate. Measure work per
 miss and the exposed CPU/GPU waits before choosing a smaller staging policy.
 
-After the repeated speed comparison qualifies, use the
+If a new scoped comparison qualifies this route, use the
 [CPU top-five caller clocks](../bench/dflash2_decode_cpu_top5_clocks.py)
 on the same binary and both 96K requests. Keep the sealed speed record as
 the launch reference through this bracket. All three processes select the
