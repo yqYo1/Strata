@@ -928935,6 +928935,58 @@
     "active": false,
     "ownership_closed": true
   },
+  "dflash2_prefill_rank_retirement_v1": {
+    "stage": "verified",
+    "evidence": "8d4dc9ddf",
+    "candidate_consumer": "dflash2_decode_cpu_top5_native_v1",
+    "finished_generation": "334843d023fe23b3ff70e9e80c19ee0fc6d871a31aa7fd26d7c07b15800da978",
+    "retained_dual_image": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/strata",
+      "sha256": "f77b3b66cc365997529327640d1e0712e015b661a98295179c3a77288c31162b",
+      "bytes": 26898848
+    },
+    "roots": {
+      "rank_build": {
+        "paths": [
+          "build",
+          "cache",
+          "owned",
+          "ownership.json",
+          "source",
+          "tmp"
+        ],
+        "count": 2109,
+        "bytes": 227411185,
+        "sha256": "42f8bf9da1b2637af12f90793daf2b2cdf3501838e6aad1909c9c94781401da3",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rank-native-v1"
+      },
+      "rank_capture": {
+        "paths": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "host"
+        ],
+        "count": 569,
+        "bytes": 176577289,
+        "sha256": "a6e16f9f184b433e206b6b46dab079b72aa96c5e244b631030d6a5f94d604aab",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rank-capture-v1"
+      },
+      "rank_host": {
+        "paths": [
+          "execution.json",
+          "owned",
+          "plan.json"
+        ],
+        "count": 5,
+        "bytes": 4926,
+        "sha256": "c50d372289277b3d6285a92a391229f47fd5362e151e0fba10e6363d36b4e756",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rank-host-v1"
+      }
+    },
+    "reason": "The matched capture and top-k replay are committed. The candidate consumes the replay record and retained dual-image reference. Keep source and measurement receipts for recovery."
+  },
   "dflash2_decode_fixed_topk_replay_v1": {
     "source_commit": "c623bcc557dc80a87452a13e1cf77fcf75219977",
     "capture_sha256": "270fccd76a7822011a8fc2511ad5ce0ee47475d083e5801ea83e0754557ff031",
