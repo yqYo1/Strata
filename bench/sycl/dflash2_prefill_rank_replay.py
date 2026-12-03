@@ -116,9 +116,10 @@ def replay_segments(data, widths, positions):
     # Charge an entire verifier window to the interval in which it starts.
     boundaries = (SWITCH_AFTER, *OUTPUT_PREFIXES)
     counts = [[Counter() for _ in range(replay.LAYERS)] for _ in range(len(boundaries) + 1)]
-    for pos, jobs in zip(positions, replay.window_counts(data, widths), strict=True):
-        for total, layer in zip(counts[bisect_right(boundaries, pos)], jobs, strict=True):
-            total.update(layer)
+    for pos, window in zip(positions, replay.window_counts(data, widths), strict=True):
+        for total, expert_rows in zip(counts[bisect_right(boundaries, pos)], window, strict=True):
+            # Each (expert, row count) in a window is one grouped CPU job.
+            total.update(expert_rows.items())
     return counts
 
 
