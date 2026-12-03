@@ -926595,10 +926595,129 @@
       "commit": "283a782e98cd245da290f5ef5b5bf6fa4526293f",
       "sha256": "9d5b2da8915501c6efc99a683930496536e87079531c5b51aeea35e38db12a47"
     },
-    "stage": "prepared",
-    "passed": false,
-    "complete": false,
+    "stage": "closed",
+    "passed": true,
+    "complete": true,
     "active": false,
-    "ownership_closed": true
+    "ownership_closed": true,
+    "outcome": {
+      "host_probe_accepted": true,
+      "requests": [
+        {
+          "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+          "accepted": 23,
+          "offered": 23
+        },
+        {
+          "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+          "accepted": 23,
+          "offered": 23
+        },
+        {
+          "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+          "accepted": 23,
+          "offered": 23
+        }
+      ],
+      "native_exit_code": 0,
+      "providers": {
+        "initialized_ELFs": 37,
+        "sha256": "6a7434323eb08cd14d77b43fc469d69e56f19655b51b9e450d41e0d4adc42424",
+        "required_providers_verified": true,
+        "source": "glibc constructors;not speed or hardware utilization"
+      },
+      "validation": {
+        "pid": 3798504,
+        "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "threads_before": 1,
+        "preinit": 37,
+        "config_enabled": true,
+        "first_init": true,
+        "dispatch_result": 46,
+        "output_untouched": true,
+        "retained_reference_until_exit": true,
+        "runtime_teardown_qualified": false
+      },
+      "routes": [
+        {
+          "effective_share": 0,
+          "windows": 10,
+          "omitted": 10,
+          "copies": {
+            "submitted_blobs": 0,
+            "submitted_bytes": 0,
+            "completed_blobs": 0,
+            "completed_bytes": 0,
+            "host_view_groups": 0,
+            "gpu_miss_groups": 0,
+            "cpu_unique_misses": 9573,
+            "cpu_entries": 12590
+          },
+          "prompt_capture_widths": [
+            1,
+            4
+          ],
+          "decode_capture_widths": [
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "effective_share": 64,
+          "windows": 10,
+          "omitted": 0,
+          "copies": {
+            "submitted_blobs": 2218,
+            "submitted_bytes": 4550169600,
+            "completed_blobs": 2218,
+            "completed_bytes": 4550169600,
+            "host_view_groups": 2218,
+            "gpu_miss_groups": 2218,
+            "cpu_unique_misses": 7371,
+            "cpu_entries": 10279
+          },
+          "prompt_capture_widths": [],
+          "decode_capture_widths": [
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "effective_share": 0,
+          "windows": 10,
+          "omitted": 10,
+          "copies": {
+            "submitted_blobs": 0,
+            "submitted_bytes": 0,
+            "completed_blobs": 0,
+            "completed_bytes": 0,
+            "host_view_groups": 0,
+            "gpu_miss_groups": 0,
+            "cpu_unique_misses": 9573,
+            "cpu_entries": 12590
+          },
+          "prompt_capture_widths": [],
+          "decode_capture_widths": [
+            1,
+            2,
+            4
+          ]
+        }
+      ],
+      "ownership_closed": true,
+      "fresh_faults": [],
+      "boot_unchanged": true,
+      "driver_after": {
+        "pci": "/sys/bus/pci/devices/0000:05:00.0",
+        "driver": "xe",
+        "vendor": "0x8086",
+        "device": "0xe20c",
+        "kernel": "7.0.0-38-generic",
+        "devcoredump": false
+      },
+      "passed": true
+    }
   }
 }

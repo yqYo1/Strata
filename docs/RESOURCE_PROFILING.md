@@ -291,6 +291,15 @@ the run because it requires a short-prefill route marker that is emitted
 only with `STRATA_TRACE`. Preserve the failed gate and repeat the same case
 with tracing under a separate receipt before advancing to speed measurements.
 
+The traced case passes with the same executable and requests. It confirms
+the short cache-window prefill on all three requests and captures the prompt
+widths one and four only on the first. Decode captures widths one, two and
+four each time. Effective shares are 0, 64 and 0 of 256. The two zero-share
+requests omit all ten windows with zero copies, and the middle request
+completes all 2,218 copies without omitting a window. All output and draft
+counts match, the 15 model asset hashes pass, and the owner exits without a
+fresh Xe fault. This permits the same-executable clean speed comparison.
+
 The qualified 96K code caller ledger charges 0.205 s to 49,152
 copy-retirement calls across 198.961 s of decode. Removing the entire
 measured retirement interval would save about 0.10% of that request's
