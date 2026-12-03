@@ -3650,8 +3650,16 @@ The first retained-JIT `0.6` process closes with no fresh Xe fault. Code
 reads 33,213 tokens and produces 3,000 at 16.62 tok/s. Prose reads 33,283
 and produces 8,613 at 9.28 tok/s. Prose yields 1.690–1.691 outputs per
 window at 182.17–182.31 ms per window. This first process sets the control
-for the forward pair. The next process uses `0.35` with the same executable
-and request bodies.
+for the forward pair.
+
+The first `0.35` process also exits normally with no fresh Xe fault. It uses
+the same executable, request bodies and timed prefill dispatch. Code reaches
+16.50 tok/s in 226.548 s with 2,935 output tokens, against 16.62 tok/s in
+229.066 s with 3,000 tokens at `0.6`. Prose reaches 10.83 tok/s in 684.230 s
+with 6,991 output tokens, against 9.28 tok/s in 967.325 s with 8,613 tokens.
+Prose yields 1.788–1.789 outputs per window at 165.00–165.16 ms per window.
+The first pair favors `0.35` on both prose measures and misses the code
+throughput criterion. Repeat in reverse order before advancing either workload.
 
 During prose generation in the first retained-JIT `0.6` process on December
 3, two passive reads of the same process's Linux accounting, 82 seconds
@@ -3660,6 +3668,10 @@ Major faults stayed at 10, minor faults increased by one and `VmSwap`
 was zero at both endpoints. The OS accounted about 21.3 MB/s of reads to
 the process during that generating interval. The counter has process scope.
 The identity of the file and the elapsed wait attributable to it remain open.
+During a separate 58.441 s prose interval at `0.35`, the process counter grew
+by 1,661,075,456 bytes, with both fault counts unchanged and `VmSwap` zero.
+That interval accounts for 649 additional output tokens. The samples cover
+different response segments and establish process-accounted reads in both arms.
 
 The measured launch holds expert weights in its anonymous RAM arena and
 uses direct I/O for PLE. `Verifier::run` prepares the n-gram rows and calls
