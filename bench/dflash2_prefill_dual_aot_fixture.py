@@ -106,7 +106,11 @@ def prime_fixture_inputs(index):
             and all(proof[k] == base[k] for k in ('boot', 'driver', 'level_zero_driver', 'runtime_manifest',
                                                  'native_validation_probe')),
             'recover the closed filtered collector fixture without reopening its historical engine')
-    require(native['driver'] == base['driver'] and native['foundation']['runtime_manifest'] == base['runtime_manifest'],
+    build_runtime = native['foundation']['runtime_manifest']
+    fixture_runtime = base['runtime_manifest']
+    require(native['driver'] == base['driver'] and build_runtime['files'] == fixture_runtime['files']
+            and bank.sha(build_runtime['path']) == build_runtime['sha256'] == fixture_runtime['sha256']
+            == bank.sha(fixture_runtime['path']),
             'require the original Arc validation and module collector runtime')
     result = dict(base, fixture=native['binaries'][legacy.TARGET], fixture_case='suffix',
                   build_sha256=bank.signature(builder.compact(native)), native_source_commit=native['native_source_commit'],
@@ -143,7 +147,8 @@ def prime_experiment(index):
         argv[-1] = '--prepare-jit-prefix' if prepared else '--packed-suffix'
         return argv, env
 
-    def before_cases(io):
+    def observe_suffix(io):
+        phase['runtime_release_raw_ns'] = time.clock_gettime_ns(time.CLOCK_MONOTONIC_RAW)
         if prepared:
             prefix = 'QSA_JIT_PREPARED kernels=3 seconds='
             marker = io.line(30)
@@ -155,11 +160,16 @@ def prime_experiment(index):
         # The child cannot submit the first fixture kernel before this reply.
         phase['before_suffix_raw_ns'] = time.clock_gettime_ns(time.CLOCK_MONOTONIC_RAW)
         io.send(b'X')
+        require(io.line(30) == reference.SUFFIX_LINE, 'missing packed suffix result')
+        phase['suffix_result_raw_ns'] = time.clock_gettime_ns(time.CLOCK_MONOTONIC_RAW)
         return phase
 
     def modules(root, pid, begin, end, errors, expected):
+        release = phase['runtime_release_raw_ns']
         cut = phase['before_suffix_raw_ns']
-        require(begin < cut < end and expected == list(PRIME_TAGS), 'invalid staged JIT experiment interval')
+        complete = phase['suffix_result_raw_ns']
+        require(begin < release < cut < complete < end and expected == list(PRIME_TAGS),
+                'invalid staged JIT experiment interval')
         launches = census.launch_census(errors)['per_kernel'].values()
         selected = {}
         for tag in expected:
@@ -182,6 +192,7 @@ def prime_experiment(index):
         seen = {name for item in before + after for name in item['names']}
         require(seen == wanted, 'each launched ordered-exp kernel requires module provenance')
         result.update(arm=PRIME_ORDER[index], launches=selected, before_suffix=before, during_suffix=after,
+                      fixture_clock_ns=dict(suffix=complete - cut, runtime_release_to_suffix=complete - release),
                       control_position=not before and bool(after), preparation_reused=bool(before) and not after)
         if index == len(PRIME_ORDER) - 1:
             _, prior = prime_fixture_inputs(index)
@@ -195,13 +206,15 @@ def prime_experiment(index):
                                for m in trace['before_suffix'] + trace['during_suffix']})
 
             same_images = all(images(a) == images(b) for a, b in pairs)
+            clock_ratios = [{clock: b['fixture_clock_ns'][clock] / a['fixture_clock_ns'][clock]
+                             for clock in ('suffix', 'runtime_release_to_suffix')} for a, b in pairs]
             result['decision'] = dict(matched_launches=matched, matched_module_layouts=same_images,
                 repeatable_reuse=same_images and all(a['control_position'] and b['preparation_reused'] for a, b in pairs),
-                model_speed_qualified=False)
+                prepared_over_cold_fixture_clock_ratios=clock_ratios, model_speed_qualified=False)
         return result
 
     ctx.command, ctx.modules = launch, modules
-    return ctx, before_cases
+    return ctx, observe_suffix
 
 
 if __name__ == '__main__':
@@ -214,13 +227,14 @@ if __name__ == '__main__':
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         builder.guards.no_model_owners([])
         if prime:
-            ctx, phase = prime_experiment(int(case))
+            ctx, observe_suffix = prime_experiment(int(case))
             if action == 'prepare':
                 ctx.prepare(scope='Use a private fresh cache and the same JIT packed suffix in all four processes. '
                                   'Compare module creation before and after the first-use gate in cold, prepared, '
-                                  'prepared, cold order. A failed reuse signal does not alter the remaining order.')
+                                  'prepared, cold order. Record the suffix and preparation-inclusive fixture clocks '
+                                  'under the same trace. A failed reuse signal does not alter the remaining order.')
             else:
-                ctx.execute(prefixes=(reference.SUFFIX_LINE,), module_format='spirv', before_cases=phase)
+                ctx.execute(prefixes=(), module_format='spirv', before_cases=observe_suffix)
             sys.exit(0)
         ctx = experiment(image, case)
         if action == 'prepare':

@@ -14760,16 +14760,22 @@ The [build controller](../bench/dflash2_prefill_dual_aot_build.py) accepts
 source and recipe, reversibly applies four source deltas and configures the
 JIT-only probe. The [fixture controller](../bench/dflash2_prefill_dual_aot_fixture.py)
 accepts `--jit-prime INDEX prepare|run` with indices 0 through 3 in cold,
-prepared, prepared, cold order. Commit each stage before advancing. The
+prepared, prepared, cold order. It hashes both live provider manifests
+against their recorded digests and checks that their provider counts and
+contents match. The build and the collector keep their original manifest
+paths. Commit each stage before advancing. The
 last receipt compares the two pairs. Retire the new generation once the
 paired decision closes or a gate leaves it without a remaining consumer.
 
 Match warmed and fresh packed outputs, the retained-page guard and bad-scale
 cases, and verify normal teardown with no fresh Xe fault. Use the bounded
-module collector to join successful launches to the same JIT kernel names
-and module identities in both arms. Require first-use module creation to
-move into preparation with no repeat of those creates during the unchanged
-work. An executable bundle reporting the kernel as present is insufficient.
+module collector to join successful launches to JIT kernel names and
+compare the reported module formats and descriptor sizes. Require first-use
+module creation to move into preparation without repeating during the
+unchanged work. Capture a suffix-only interval and a second interval from
+the runtime-ready gate release to receipt of the suffix result. Both clocks use
+the host's RAW timestamps and include traced process handshakes. The
+preparation-inclusive clock exposes a cost shifted before the suffix.
 Before any model selection, establish whether preparation can overlap a
 named CPU-only startup interval. Compare readiness and full launch-to-output
 alongside first-prefill time and client TTFT. A lower ready-server PP time
