@@ -40,8 +40,8 @@ PLAN = dict(shares=list(CASES), output_cap=OUTPUT, thinking=True, limits=LIMITS,
                       'Review the owned output after committing the transition result.')
 
 
-def wire(ids, share):
-    return f'GEN {OUTPUT} pcie_frac={share} {",".join(map(str, ids))}\n'.encode('ascii')
+def wire(ids_csv, share):
+    return f'GEN {OUTPUT} pcie_frac={share} {ids_csv}\n'.encode('ascii')
 
 
 def inputs(revision):
@@ -75,7 +75,8 @@ def inputs(revision):
     args[args.index('--prompt-cache') + 1] = '0'
     ids = context.reset_prompt()
     require(len(ids) == READ, 'the pinned short thinking prompt changed')
-    commands = [wire(ids, share) for share in CASES]
+    ids_csv = ','.join(map(str, ids))
+    commands = [wire(ids_csv, share) for share in CASES]
     pins = control.pins(revision)
     paths = (THIS, context.THIS, 'tools/sycl/check_dflash2_model.py', 'tools/sycl/native_request_protocol.py',
              'tools/sycl/engine_once.py', 'tools/sycl/measurement_owner.py', 'tools/sycl/ur_validation.py',
@@ -92,8 +93,9 @@ def inputs(revision):
                   screen_sha256=bank.signature(observed),
                   boot=base['boot'], driver=base['driver'], command=[binary['path'], '--serve', *args],
                   environment_sha256=bank.signature(env), read_tokens=READ, plan=PLAN,
+                  prompt_ids_csv=ids_csv,
                   request_sha256=[sha256(data).hexdigest() for data in commands])
-    return frozen, env, commands, base
+    return frozen, env, base
 
 
 def send_request(io, data):
@@ -207,16 +209,19 @@ def main(action):
         build.builder.guards.no_model_owners([])
         if action == 'prepare':
             require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'one fresh transition case only')
-            row, _, _, _ = inputs(validation.git('rev-parse', 'HEAD').decode().strip())
+            row, _, _ = inputs(validation.git('rev-parse', 'HEAD').decode().strip())
             for name in ('tmp', 'cache'):
                 (ROOT / name).mkdir(mode=0o700, parents=True)
             save(dict(row, stage='prepared', passed=False, complete=False, active=False, ownership_closed=True))
         else:
             row = bank.previous.read(ROOT / 'record.json')
-            frozen, env, commands, base = inputs(row['source_commit'])
+            frozen, env, base = inputs(row['source_commit'])
             require(row == validation.committed(bank.RESULT, (KEY,)) and all(row[k] == v for k, v in frozen.items())
                     and row['stage'] == 'prepared' and row['ownership_closed'] and not row['active']
                     and not (ROOT / 'execution.json').exists(), 'commit the fresh and exact transition inputs')
+            commands = [wire(row['prompt_ids_csv'], share) for share in CASES]
+            require([sha256(data).hexdigest() for data in commands] == row['request_sha256'],
+                    'the committed native frames changed')
             run(row, env, commands, base)
 
 
