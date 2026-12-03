@@ -933780,9 +933780,9 @@
     "expert_ranking": "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "cpu_top5_admission_sha256": "dcfa74400b9dfd39a7b53caf2d32153604ae86bbe6f8f3ef89bd74f387f0b196",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "71d2ce4d52d7f05986849c7668a1cdeda89bb272",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -933860,6 +933860,16 @@
       "acceptance": "Require exact input and native/HTTP accounting, one checked omission marker per candidate segment, and a correct visible reconciliation answer in each arm. Preserve any failed or incomplete answer.",
       "limits": "This is a task screen. Report actual native generation length, draft acceptance, prompt time and TTFT. Repeated code, prose, agent, and full-context comparisons have their own gates."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 849,
       "sha256": "020a96f2d6207caeb39b191ef815639211562b61164d3ae1322c3e19440c42dd"
