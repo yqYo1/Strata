@@ -955309,13 +955309,13 @@
       "accepted": 5364,
       "offered": 6108
     },
-    "stage": "ready",
+    "stage": "closed",
     "source_commit": "0e962e9cb0458c1a995315d286a5a3e4a8f74274",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -955341,7 +955341,154 @@
         "environment_sha256": "7ce77fdba1675005ec89f6c12e37b1e2a40792e66a8a4e83de13f0a6644aeb32"
       }
     ],
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "arm": "dflash2",
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_identity": {
+          "pid": 2415385,
+          "start_ticks": 468205147,
+          "sid": 2415255
+        },
+        "evidence": {
+          "samples": [
+            {
+              "ok": true,
+              "err": null,
+              "ttft_s": 85.196,
+              "total_s": 1073.497,
+              "prompt_tokens": 53789,
+              "reused_tokens": 0,
+              "read_tokens": 53789,
+              "generated_tokens": 13168,
+              "prompt_tps": 359.3,
+              "prompt_tps_source": "engine",
+              "decode_tps": 14.2,
+              "decode_tps_source": "engine",
+              "prompt_ms": 149706.6,
+              "decode_ms": 923751.4,
+              "drafts_offered": 9214,
+              "drafts_accepted": 8025,
+              "finish_reason": "stop",
+              "request_sha256": "da2a1e1105ccaa493c39fb38e50bbd95dd1d59be55bf3192ed979e2e29efc3a4",
+              "stream_complete": true,
+              "truncated": false,
+              "generated_tokens_source": "usage",
+              "client_interval": {
+                "request_begin_monotonic_ns": 4682107247361820,
+                "first_output_monotonic_ns": 4682192443130999,
+                "request_end_monotonic_ns": 4683180745031392
+              },
+              "native_segments": [
+                {
+                  "prompt": 53789,
+                  "reused": 0,
+                  "read": 53789,
+                  "prompt_ms_rounded": 80394,
+                  "generated": 12291,
+                  "decode_ms_rounded": 864784,
+                  "accepted": 7466,
+                  "offered": 8551
+                },
+                {
+                  "prompt": 66095,
+                  "reused": 0,
+                  "read": 66095,
+                  "prompt_ms_rounded": 69313,
+                  "generated": 862,
+                  "decode_ms_rounded": 58967,
+                  "accepted": 559,
+                  "offered": 663
+                }
+              ]
+            }
+          ],
+          "observation": {
+            "eligibility": {
+              "eligible": true,
+              "agreement_eligible": true,
+              "speed_eligible": true,
+              "speed_ineligible_reasons": [],
+              "ineligible_reasons": [],
+              "acceptance_rate": 0.8709572389841546,
+              "usage_generated_tokens": 13168,
+              "completion_includes_thinking": true
+            },
+            "native_generated": 13153,
+            "api_generated": 13168,
+            "native_tg": 14.238679367630729,
+            "minimum_server_added_tokens": 15,
+            "native_generation_long_enough": true,
+            "weak_drafts_observed": false,
+            "reasoning_recoveries": 0,
+            "answer_correct": true,
+            "answer_error": null,
+            "answer_sha256": "f55f521d6059e75a5b31b925ecaf73bc203ba286a0c0ce7e534bdbb8d8dab295",
+            "thinking_sha256": "48694c096bfc3b81409efd1378e7a5efd9e56d707ded8959465754bff8f01420"
+          }
+        },
+        "routes": {
+          "expert_work": [
+            {
+              "submitted_blobs": 0,
+              "submitted_bytes": 0,
+              "completed_blobs": 0,
+              "completed_bytes": 0,
+              "host_view_groups": 0,
+              "gpu_miss_groups": 0,
+              "cpu_unique_misses": 4579377,
+              "cpu_entries": 5638737
+            },
+            {
+              "submitted_blobs": 0,
+              "submitted_bytes": 0,
+              "completed_blobs": 0,
+              "completed_bytes": 0,
+              "host_view_groups": 0,
+              "gpu_miss_groups": 0,
+              "cpu_unique_misses": 316561,
+              "cpu_entries": 407189
+            }
+          ],
+          "prefill_policy": [],
+          "prefill": {
+            "residual_gpu_rows": 53788,
+            "mode": 10,
+            "bank_slots": 32,
+            "bank_h2d_requested_bytes": 48997606400,
+            "direct_pieces": 336
+          }
+        },
+        "validation": {
+          "pid": 2415385,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_exit_code": 0,
+        "postconditions_complete": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "budgets": {
       "wall": 5400,
       "cpu": 21600,
@@ -955405,6 +955552,21 @@
         "passed": true
       }
     ],
+    "decision": {
+      "eligible": true,
+      "weak": false,
+      "accepted": 8025,
+      "offered": 9214,
+      "native_generated": 13153,
+      "draft_offers_per_native_output": 0.7005245951493956,
+      "native_tg": 14.238679367630729,
+      "client_ttft_s": 85.196,
+      "confirmation": {
+        "eligible_samples": 1,
+        "accepted_over_offered": 0.8709572389841546,
+        "confirmed": false
+      }
+    },
     "source_inputs": {
       "files": 841,
       "sha256": "25442a9b367ff1433afb05abead3da8a62c811f622ef37d5bd683313c5118143"
