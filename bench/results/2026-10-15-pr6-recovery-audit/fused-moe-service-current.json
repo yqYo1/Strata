@@ -928768,13 +928768,19 @@
         "tests/sycl/moe_rank_census_host.cpp": "3c3773bbbb72c1a53f77a25ec99e944b4578f4d271ea617bcb32487bff4334bf"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Collect prompt expert frequencies on the measured JIT request route.",
     "retention": "Keep this diagnostic build through the two-workload rank replay. Preserve the two serving references and retire the diagnostic after the replay.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rank-native-v1/build/CMakeCache.txt": "6f178c4bf10951610b9349bdc0d8d2729244ac36c7497dd866bb481e2d7227fd",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rank-native-v1/build/build.ninja": "caa8b8b78ab219ac116c0f3df3da1eea809f57cd9877b03b8675a5456ae60ee7",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rank-native-v1/build/compile_commands.json": "5820ad2b5f7f0b1288076c57d91775a8c6dc37199ee8e488eaa5cac2456debc7",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-rank-native-v1/build/CMakeFiles/rules.ninja": "dd4aac4dceade67dd5ac9cf7ab1cdc5a448f93611336e160b630e2c46d3e8da2"
+    },
     "controller_sources": {
       "files": 11,
       "sha256": "be9d28eb110505ab55c8a751d9e619bd40aab4ce1a8a210a4be8596a70d20db2"
