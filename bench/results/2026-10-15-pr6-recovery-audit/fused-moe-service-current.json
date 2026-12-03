@@ -934382,9 +934382,9 @@
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "cpu_top5_admission_sha256": "dcfa74400b9dfd39a7b53caf2d32153604ae86bbe6f8f3ef89bd74f387f0b196",
     "cpu_top5_quality_sha256": "ce99ef2cc573d467092b6453070a23fb494ec91d7b4ed4a9ac8e1485e4d62383",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "bfccf045885978f994c2d0c917e4fd7f29370dd4",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -934650,6 +934650,16 @@
       "stop": "Stop on source, runtime, workload, route, ownership or fault failure. Preserve the outcome. No speed-based exclusion, alternate extent or automatic adoption.",
       "decision": "With prefill work matched, require at least two faster pairs and geometric mean TG ratio > 1 for each workload. Require both median prefill-time and TTFT ratios <= 1 per workload to advance. Agent sessions, weak-draft classification and physical-context checks qualify separately."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 848,
       "sha256": "dc9ee69215e70ad166af1011086c91be4faa389af6fe40bd15e6d5ef72474a6f"
