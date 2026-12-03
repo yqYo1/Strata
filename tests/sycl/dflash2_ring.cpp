@@ -14,6 +14,7 @@
 #include <iostream>
 #include <memory>
 #include <numeric>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -26,6 +27,7 @@ using strata::sycl_backend::Allocation;
 using strata::sycl_backend::MemoryKind;
 using strata::sycl_backend::Runtime;
 constexpr int Width = 2560, Stride = 5 * Width, Heads = 8, HeadDim = 128;
+constexpr int DraftHeadType = 8;  // GGUF Q8_0
 void need(bool value, const char* why) { if (!value) throw std::runtime_error(why); }
 struct Drain {
     sycl::queue& q;
@@ -83,10 +85,10 @@ struct Harness {
 
     Harness(std::shared_ptr<Runtime> runtime, const std::string& pack, int n)
         : rt(std::move(runtime)), rows(n),
-          head(rt, strata::kernels::native_mmvq_weight_bytes(8, Width, 256), MemoryKind::Device),
+          head(rt, strata::kernels::native_mmvq_weight_bytes(DraftHeadType, Width, 256), MemoryKind::Device),
           taps(rt, size_t(n) * Stride * 4, MemoryKind::Device), vocab(256) {
         std::iota(vocab.begin(), vocab.end(), 100);
-        rt->compute().memset(head.data(), 0, head.size()).wait_and_throw();
+        prepare_head();
         set_rows(0, rows, 0);
         ok(df.load(pack, 0, error));
         ok(df.bind_raw([this](const int32_t* ids, int nrows, float* out, sycl::queue* q) {
@@ -96,9 +98,28 @@ struct Harness {
                 const size_t i = at[0];
                 out[i] = float((ids[i / Width] % 13) - 6) * 0.03125f + float(int(i % 17) - 8) * 0.015625f;
             });
-        }, head.data(), 8, int64_t(vocab.size()), vocab, error));
+        }, head.data(), DraftHeadType, int64_t(vocab.size()), vocab, error));
     }
     void ok(bool value) { if (!value) throw std::runtime_error(error); }
+    void prepare_head() {
+        // Deterministic distinct Q8_0 rows make the top-k read the draft hidden state.
+        constexpr size_t codes = 32;
+        constexpr uint16_t scale = 0x1800;  // FP16 2^-9
+        constexpr size_t block_bytes = sizeof(scale) + codes;
+        need(head.size() == vocab.size() * (Width / codes) * block_bytes, "synthetic Q8_0 head extent");
+        std::vector<uint8_t> weights(head.size());
+        std::mt19937 random(4096);
+        for (size_t offset = 0; offset < weights.size(); offset += block_bytes) {
+            std::memcpy(weights.data() + offset, &scale, sizeof(scale));
+            for (size_t i = 0; i < codes; ++i) {
+                const int code = int(random() & 31) - 16;
+                weights[offset + sizeof(scale) + i] = static_cast<uint8_t>(code);
+            }
+        }
+        auto& q = rt->compute();
+        Drain drain{q};
+        q.memcpy(head.data(), weights.data(), weights.size()).wait_and_throw();
+    }
     void set_rows(int begin, int n, int seed) {
         need(begin >= 0 && n >= 0 && begin <= rows && n <= rows - begin, "fixture input extent");
         std::vector<float> input(size_t(n) * Stride);

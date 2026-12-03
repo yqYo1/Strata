@@ -17057,6 +17057,8 @@ First compare separate same-build fixture processes at settings 0 and 1
 under the qualified Level Zero validation environment. Require identical
 draft IDs and probability bits at every width 1–7, guard and final-slot
 checks, and the new row-count receipt under `STRATA_DF2_TIMING=1`.
+Use the fixture's deterministic nonzero Q8_0 head so candidate selection
+depends on the hidden state as well as the stock codebooks.
 Use actual target-head parity and a 96K code/prose matched comparison
 before any adoption. Collect clean time with no tracing and charge the
 entire draft and target work. Keep stock CPU expert placement, the prefill
