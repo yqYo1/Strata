@@ -939414,9 +939414,9 @@
       "environment_sha256": "249a9ae7de611da9c95e1b52943bd987925083f65f838250d03f5b908710b1c7"
     },
     "expert_manifest_sha256": "d9ac2dfa3ee63c55c9c6a6db26f72da0cec0ee41733f007e5cbbbba71617aa5d",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "1a3b65d669b4d0a20cee37f38e88a4acab897170",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -939574,6 +939574,16 @@
       "confidence": "0.6",
       "stop": "Stop on a failed source, owner, runtime, fault, workload or accounting check. Preserve failed overhead or work comparisons without replacing samples."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 855,
       "sha256": "37079e91794a7588106bbcb5f30c468c23863be76d00f750c634b1ebb5023149"
