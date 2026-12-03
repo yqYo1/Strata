@@ -221,6 +221,9 @@ struct GpuPlanSink {
     /// SYCL opt-in: copy from an immutable resident HOST layer in mode0.
     /// This promises neither page locking, a device alias nor asynchronous DMA.
     bool host_layer_copy = false;
+    // Read-only mirrors for the current synchronous decode callback.
+    const int32_t* decode_route_ids = nullptr;
+    const float* decode_route_weights = nullptr;
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     struct DecodeT4Publication {
         void (*ready)(void*) noexcept;
@@ -243,6 +246,7 @@ struct ExpertDispatch {
     // Prompt/window reads keep the baseline CPU producer. Generation enters a
     // host-owned scope after prefill; each pool batch copies this selection.
     strata::kernels::cpu::NativeGuPhase native_gu_phase = strata::kernels::cpu::NativeGuPhase::Prefill;
+    double decode_cpu_tail_mass = -1.0;   ///< negative selects the original ranked CPU top-five trial
     strata::kernels::cpu::ExpertPool* pool = nullptr;
     ExpertSource* src = nullptr;
     RouterLookahead* lookahead = nullptr;   ///< CS-T: warms the next layer's predicted file-tier experts
@@ -413,6 +417,8 @@ void expert_pool_dispatch(void* user, const float* x_f, const int32_t* ids, cons
 /// Optional `hit_mask` supplies per-entry decisions already made by the per-layer GPU hit hook.
 /// A DFlash2-only host trial supplies `decode_top5_omitted` to omit CPU
 /// ranks 6–10 while preserving the original expert IDs and resident GPU plan.
+/// With a nonnegative `decode_cpu_tail_mass`, limit omitted weight to that
+/// fraction of each token's router weight sum.
 void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k,
                                 float* out, const uint8_t* hit_mask = nullptr,
                                 int64_t* decode_top5_omitted = nullptr);

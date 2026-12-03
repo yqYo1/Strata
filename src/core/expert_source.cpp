@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -1894,13 +1895,47 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
     if ((int64_t) d.act_multi.size() < n_tok) d.act_multi.resize((size_t) MAXT);
     const ExpertLayout& lay = expert_layout();
     const bool native = lay.native;
-    if (decode_top5_omitted && (!native || k != 10 || n_tok > 4 || !d.plan || n_tok * k > d.plan->cap ||
+    constexpr int max_cpu_tail_rows = 4;
+    const bool weighted_cpu_tail = decode_top5_omitted && d.decode_cpu_tail_mass != -1.0;
+    if (decode_top5_omitted && (!native || k != 10 || n_tok > max_cpu_tail_rows || !d.plan || n_tok * k > d.plan->cap ||
         !d.host_res || d.pcie_num != 0 || d.peer || d.remote_count != 0 || hit_mask || d.cpu_work_census ||
         d.native_gu_phase != NativeGuPhase::Decode)) {
         d.failed = true;
         d.fail = "DFlash2 CPU top-5 requires the local native decode plan and zero PCIe expert share";
         d.fail_layer = d.layers;
         return;
+    }
+    if (weighted_cpu_tail && (!(d.decode_cpu_tail_mass >= 0.0 && d.decode_cpu_tail_mass <= 1.0) ||
+                              d.plan->decode_route_ids != ids ||
+                              d.plan->decode_route_weights == nullptr)) {
+        d.failed = true;
+        d.fail = "DFlash2 CPU tail mass requires the current verifier's published router weights";
+        d.fail_layer = d.layers;
+        return;
+    }
+    double cpu_tail_budget[max_cpu_tail_rows] = {};
+    if (weighted_cpu_tail) {
+        const float* weights = d.plan->decode_route_weights;
+        for (int64_t t = 0; t < n_tok; ++t) {
+            double total = 0.0;
+            for (int64_t j = 0; j < k; ++j) {
+                const float weight = weights[t * k + j];
+                if (!std::isfinite(weight) || weight < 0.0f) {
+                    d.failed = true;
+                    d.fail = "DFlash2 CPU tail mass received an invalid router weight";
+                    d.fail_layer = d.layers;
+                    return;
+                }
+                total += weight;
+            }
+            if (!(total > 0.0)) {
+                d.failed = true;
+                d.fail = "DFlash2 CPU tail mass requires positive total router weight";
+                d.fail_layer = d.layers;
+                return;
+            }
+            cpu_tail_budget[t] = d.decode_cpu_tail_mass * total;
+        }
     }
     if (native && d.nact_multi.size() < (size_t) MAXT * kNativeActBytes) d.nact_multi.resize((size_t) MAXT * kNativeActBytes);
     if (d.job_of.size() != (size_t) d.n_expert) d.job_of.assign((size_t) d.n_expert, (int16_t) -1);
@@ -1919,6 +1954,7 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
     // ---- plan v0.3 P6: the GPU's share, decided and published FIRST so the GPU starts while the CPU works.
     // Distinct experts in routing order; resident ones and the last pcie_num/256 of the missed ones go to the GPU.
     const int64_t n = n_tok * k;
+    uint64_t weighted_omit_mask = 0;
     int32_t kind[kMaxWindowEntries];       // per entry: -1 CPU, 0 VRAM, 1 PCIe
     if (d.plan != nullptr && n <= kMaxWindowEntries && n <= d.plan->cap) {
         int64_t distinct[kMaxWindowEntries], first_of[kMaxWindowEntries];
@@ -2020,6 +2056,20 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
         P.counts[0] = groups;
         P.counts[1] = entries;
         P.counts[2] = fetches;
+        if (weighted_cpu_tail && d.decode_cpu_tail_mass > 0.0) {
+            const float* weights = P.decode_route_weights;
+            for (int64_t t = 0; t < n_tok; ++t) {
+                double omitted = 0.0;
+                for (int64_t j = k - 1; j >= 5; --j) {
+                    const int64_t i = t * k + j;
+                    if (kind[i] >= 0) continue;
+                    const double next = omitted + weights[i];
+                    if (next > cpu_tail_budget[t]) break;
+                    omitted = next;
+                    weighted_omit_mask |= uint64_t{1} << i;
+                }
+            }
+        }
         std::atomic_thread_fence(std::memory_order_seq_cst);
         pt("publish", fetches);
         if (P.publish) P.publish(P.ctx);
@@ -2101,7 +2151,8 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
                     std::memset(row, 0, (size_t) H * sizeof(float));
                 continue;
             }
-            if (decode_top5_omitted && j >= 5) {
+            if (decode_top5_omitted && j >= 5 &&
+                (!weighted_cpu_tail || ((weighted_omit_mask >> i) & 1u))) {
                 std::memset(row, 0, (size_t) H * sizeof(float));
                 ++*decode_top5_omitted;
                 continue;

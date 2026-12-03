@@ -6193,15 +6193,27 @@ int main(int argc, char** argv) {
         }
 #ifdef STRATA_ENABLE_SYCL
         const char* cpu_top5 = std::getenv("STRATA_SYCL_DFLASH2_CPU_TOP5");
-        const bool decode_cpu_top5 = cpu_top5 && std::strcmp(cpu_top5, "1") == 0;
+        const bool weighted_tail = cpu_top5 && std::strncmp(cpu_top5, "mass=", 5) == 0;
+        const bool decode_cpu_top5 = cpu_top5 && (std::strcmp(cpu_top5, "1") == 0 || weighted_tail);
         if (cpu_top5 && !decode_cpu_top5 && std::strcmp(cpu_top5, "0") != 0) {
-            std::printf("ERR STRATA_SYCL_DFLASH2_CPU_TOP5 accepts 0 or 1\n");
+            std::printf("ERR STRATA_SYCL_DFLASH2_CPU_TOP5 accepts 0, 1 or mass=<fraction>\n");
             return 1;
         }
         if (decode_cpu_top5 && (!use_df2 || n_stages != 1 || !native_pack || g.n_expert != 512 || ss.k != 10 ||
             o.spec > 4 || o.pcie_frac != 0.0 || drive.d.peer || drive.d.remote_count != 0 || !drive.d.usage.empty())) {
-            std::printf("ERR DFlash2 CPU top-5 requires single-card native spec4 and fixed expert placement\n");
+            std::printf("ERR DFlash2 CPU tail requires single-card native spec4 and fixed expert placement\n");
             return 1;
+        }
+        if (weighted_tail) {
+            const char* start = cpu_top5 + 5;
+            char* end = nullptr;
+            const double mass = std::strtod(start, &end);
+            if (end == start || *end || !(mass >= 0.0 && mass <= 1.0)) {
+                std::printf("ERR CPU tail mass must be a fraction between 0 and 1\n");
+                return 1;
+            }
+            drive.d.decode_cpu_tail_mass = mass;
+            ver.enable_decode_route_weights();
         }
 #endif
         // issue #29: a request whose heartbeat (tokens, prompt chunks, verify windows) stops for this long is stuck on
@@ -7606,7 +7618,10 @@ int main(int argc, char** argv) {
             else
                 std::snprintf(read_txt, sizeof(read_txt), "%lld", (long long) fresh);
 #ifdef STRATA_ENABLE_SYCL
-            if (decode_cpu_top5) {
+            if (weighted_tail) {
+                std::fprintf(stderr, "strata serve: DFLASH2_CPU_TAIL_MASS fraction=%.17g omitted_entries=%lld\n",
+                             drive.d.decode_cpu_tail_mass, (long long) drive.decode_top5_omitted);
+            } else if (decode_cpu_top5) {
                 std::fprintf(stderr, "strata serve: DFLASH2_CPU_TOP5 omitted_entries=%lld\n",
                              (long long) drive.decode_top5_omitted);
             }

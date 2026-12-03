@@ -2203,6 +2203,20 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
             const auto pool_start = sample_segments ? Clock::now() : Clock::time_point{};
 #endif
             {
+#ifdef STRATA_ENABLE_SYCL
+                struct ClearDecodeRoute {
+                    GpuPlanSink* sink;
+                    ~ClearDecodeRoute() {
+                        if (!sink) return;
+                        sink->decode_route_ids = nullptr;
+                        sink->decode_route_weights = nullptr;
+                    }
+                } route_scope{decode_route_weights_ && input == VerifyInput::decode ? &sink_ : nullptr};
+                if (route_scope.sink) {
+                    sink_.decode_route_ids = h_ids_ + (size_t) tb * ss.k;
+                    sink_.decode_route_weights = h_w_ + (size_t) tb * ss.k;
+                }
+#endif
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
                 struct ClearPublication {
                     GpuPlanSink* sink;

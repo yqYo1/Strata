@@ -3020,6 +3020,27 @@ tokens for code and 8,618 to 14,592 for prose. Both prose arms exceed the
 weak-draft acceptance threshold. Continue the independent confidence comparison
 with all experts on the retained JIT engine.
 
+The isolated weighted CPU-tail candidate accepts
+`STRATA_SYCL_DFLASH2_CPU_TOP5=mass=<fraction>` alongside the original stock
+and fixed-rank selections. It keeps every resident GPU contribution and
+CPU ranks one through five. For each token and layer it considers the
+remaining CPU ranks from the tail, with cumulative omitted mass bounded by
+the configured fraction of the token's total routed weight. The candidate
+reuses the verifier's mapped weights after the producing event. It validates
+the matching route IDs and weights before publishing the GPU plan and
+preserves the original normalization. The first prompt anchor
+uses the same unmodified callback as the existing trial.
+
+Start with the host dispatch fixture, then compare stock with `mass=0` on
+the same build to verify the weight handoff. A positive budget changes the
+inference and needs held-out task, answer length and draft-yield evidence.
+Measure the unchanged fixed-rank arm separately and preserve its original
+prefill/TTFT result. For a weighted arm, pin the budget, long code and prose,
+warmups and repeated admission criteria before timing. Compare the weighted
+variant with stock for the net effect and with fixed rank for the selective
+omission tradeoff. Check agent behavior, weak drafts, RESTORE and physical
+context before adoption.
+
 The six-process result at `ef07b407e` preserves prompt identities, individual
 timings, generated output and reasoning hashes, draft work, routing counts
 and ownership closure. After the first confidence process closed, retired

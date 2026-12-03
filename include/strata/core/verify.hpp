@@ -116,6 +116,9 @@ public:
     /// captures independent prompt/decode graphs per T; sampling is independent.
     bool run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool, void* user, int32_t* out,
              std::string& err, VerifyInput input = VerifyInput::decode);
+#ifdef STRATA_ENABLE_SYCL
+    void enable_decode_route_weights() noexcept { decode_route_weights_ = true; }
+#endif
     /// Diagnostics: row `t` of the last window's head logits (n_vocab floats) to the host. Valid after run().
     bool copy_logits(int t, float* host) const;
     int64_t vocab() const { return next_ ? next_->vocab() : n_vocab_; }
@@ -349,6 +352,7 @@ private:
     bool decode_t4_dispatch_ = false;
     bool decode_t4_audit_ = false;
     bool decode_t4_prefix_help_ = false;
+    bool decode_route_weights_ = false;
     bool decode_t4_window(VerifyInput input, int width) const noexcept {
         return decode_t4_dispatch_ && input == VerifyInput::decode && width == 4;
     }
