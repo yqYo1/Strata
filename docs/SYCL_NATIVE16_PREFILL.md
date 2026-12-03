@@ -17560,6 +17560,27 @@ close normally without a new Xe fault. Proceed to the 96K code comparison.
 The component replay times do not measure inference throughput or device
 bandwidth. The fixture's shared scratch limits its model applicability.
 
+The 96,204-input code comparison closes at `2aad1c57c`. All four
+independent processes produce 3,195 identical output tokens, accepting
+2,173 of 2,248 drafts with the same expert work and no fresh Xe fault.
+Each row shows reference / packed, irrespective of execution order.
+
+| Order | Prefill (tok/s) | Decode (tok/s) | TTFT (s) | Last width-four capture (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Reference first | 921.0 / 938.0 | 15.826 / 15.919 | 105.817 / 103.942 | 52.650 / 17.948 |
+| Packed first | 933.7 / 936.0 | 15.791 / 15.865 | 104.417 / 104.143 | 56.664 / 18.008 |
+
+The paired geometric mean change in decode time is -0.52%.
+Both pairs improve decode and preserve the median prefill and TTFT gates. The QSA selector advances to broader workload and context qualification. Keep the default and continue isolated drafter trim admission on V3.
+
+The four owned measurement directories `0` through `3` and `host` under
+`dflash2-decode-qsa-query-pack-speed-v1` are retired after the terminal
+record and original timing evidence are verified. The inventory contains
+561 entries and 60,278,216 regular bytes, SHA-256
+`267d1aaa005d1de0864132d8ef84f8279af4133b4e000cd35374df581218bda9`.
+Keep the compact published result and the sealed root receipt for the
+next qualified comparison.
+
 The old `dflash2-decode-qsa-query-pack-admission-v1` and `-v2` roots have
 no remaining raw consumer. Their terminal records match `f1975a0d5` and
 `e270356ac`; use those revisions to recover the original outcomes. V1
@@ -17600,6 +17621,26 @@ use four columns instead of eight, and four associated convolution,
 normalization or quantization submissions use the corresponding prefix.
 This reduces arithmetic and intermediates within those kernels. The
 same weight matrices are still read and the kernel count is unchanged.
+
+For the pinned five-layer Q4_0 pack, counting each context projection,
+block projection and selector projection at its call site gives
+282,378,240 logical weight bytes per draft. At spec4 and one to four
+committed input rows, final-layer trimming removes 284,426,240 integer
+MACs per draft, or 7.53–7.90% of the Q4 GEMM work. It leaves weight shapes,
+matrix call count and the context, selector and head work unchanged.
+These are counts from the actual pack header and call shapes. The
+prelaunch arithmetic does not establish GPU memory traffic or a measured
+latency reduction.
+
+A separate cache-locality prototype moves each layer's context K/V ring
+projection immediately before that layer's block QKV projection in the
+drafter's existing in-order queue. It preserves the two activation buffers,
+kernels and the synchronous target commit. Across five layers, the repeated
+K/V weight tensors account for 14,745,600 logical bytes per draft.
+The proposed reordering keeps the same logical work and may improve cache
+reuse. It has passed source application checks only. An isolated build and
+parity comparison must verify the complete ring, draft IDs/probabilities,
+committed-row and final-slot boundaries, cancellation and retirement.
 
 Use the shared query/drafter build above. The
 [drafter admission controller](../bench/dflash2_decode_drafter_trim_admission.py)
