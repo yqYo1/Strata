@@ -3850,6 +3850,22 @@ until a workload establishes a larger exposed wait. Use the released build
 slot for the independent DFlash2 weighted CPU-tail trial and check the
 zero and full weight-budget endpoints before testing task quality.
 
+The retirement audit matched the archived diagnostic recipe to 1,328 source
+files, 1,477 compiled inputs, 142 fresh objects and all 13 final executables.
+Both comparison records matched the archived process outcomes. Under the
+measurement lock, the following directories and ownership files were
+retired from the tuning state. The three root receipts and both validated
+reference executables retained their verified hashes.
+
+| Scope | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-ple-native-v1/{build,cache,host,owned,ownership.json,source,tmp}` | 1,534 | 227,339,708 | `3bbf8c6df83dc2483fae8e39cac639d5b32c31d5b69071ffa83efb581ae35501` |
+| `dflash2-decode-ple-clocks-v1/{0,1,2,host}` | 80 | 15,135,191 | `8307d05c946d9c63ecae371c7aea769bca751fa7da8cf760b53ed37f23b10011` |
+| `dflash2-decode-ple-clocks-v2/{0,1,2,host}` | 220 | 45,363,911 | `63f5d391e2367c25c784f4a88838e69d05c081f02319b8972e4486d794db0c86` |
+
+The inventory hashes sorted relative paths, entry kinds, regular file sizes,
+file hashes and literal link targets.
+
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
 This lower bound uses the measured candidate's CPU jobs per output and the
