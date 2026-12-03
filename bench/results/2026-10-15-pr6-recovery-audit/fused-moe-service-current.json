@@ -929161,9 +929161,9 @@
         6.291627483713936
       ]
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "152ce39e51d3e02f0044f2ab95a0c75391571b1c",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -929378,6 +929378,16 @@
       "headroom": "Retain only phase-bound decode graph capture free-memory readings for each width, when available. These round to 0.1 MiB and describe capture-time observations. An actual extra allocation requires a separate check of the memory budget, maximum allocation size and owner lifetimes.",
       "retention": "Keep compact estimates, the native work and the rank/trace hashes. Review raw counts, routes and the extra observer build for retirement after replay closes."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 850,
       "sha256": "f2a840b998461d95cef288d43048bd8837c98eb2d29586a8455e05c83ba9c835"
