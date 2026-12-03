@@ -30,36 +30,60 @@ OVERLAYS = {
 }
 
 
-def inputs(revision):
-    measured, _, digest, _ = timing.measured_receipts()
+def donor_source(measured, receipt):
     repaired = parent.previous.repaired
     observer = repaired.observer
     tap = observer.parent
     merge = tap.overlay.merge_delta
-
-    def receipt(stage):
-        row = bank.previous.read(stage.ROOT / 'record.json')
-        require(legacy.retained.closed(row, 'built')
-                and builder.compact(row) == validation.committed(bank.RESULT, (stage.KEY,)),
-                'build receipt changed: ' + stage.KEY)
-        return row
-
-    seed = receipt(tap)
-    source, payload, native, _ = tap.inputs(seed['source_commit'], historical_controls=True)
-    require(source['source_files'] == seed['source_files'] == bank.stage.hashed(payload)
-            and source['recipe'] == seed['recipe'], 'recover the original tap source from Git')
     # Recover closed ancestors from their source and receipts. Their retired
     # checkout and binary directories are outside this diagnostic's inputs.
-    for patch, files, row in ((observer.PATCH, observer.CHANGED, receipt(observer)),
-                              (repaired.PATCH, (repaired.UNIT,), receipt(repaired))):
+    base = receipt(tap.overlay.build.primary.ROOT, tap.overlay.build.primary.KEY)
+    require(base['native_source_commit'] == tap.overlay.BASE, 'the mode16 donor revision changed')
+    payload = dict(bank.stage.source.blobs(bank.P, base['native_source_commit'], base['source_files']))
+    require(bank.stage.hashed(payload) == base['source_files'], 'recover the exact primary source from Git')
+    overlays, patches = tap.overlay.two_pass_sources(payload)
+    payload.update(overlays)
+    two_pass = receipt(tap.overlay.TWO_PASS_BUILD_ROOT, tap.overlay.TWO_PASS_BUILD_KEY)
+    require(list(patches) == two_pass['native_deltas'] and bank.stage.hashed(payload) == two_pass['source_files'],
+            'two-pass source or patch order changed')
+    payload[tap.UNIT] = tap.project(payload)
+    require(bank.stage.hashed(payload) == receipt(tap.ROOT, tap.KEY)['source_files'], 'tap source changed')
+    for patch, files, stage in ((observer.PATCH, observer.CHANGED, observer),
+                                (repaired.PATCH, (repaired.UNIT,), repaired)):
         for path in files:
             payload[path] = merge(payload[path], path, patch + '^', patch)
-        require(bank.stage.hashed(payload) == row['source_files'], 'ancestor source changed: ' + patch)
+        require(bank.stage.hashed(payload) == receipt(stage.ROOT, stage.KEY)['source_files'],
+                'ancestor source changed: ' + patch)
     payload = parent.previous.projected_source(payload)
-    require(bank.stage.hashed(payload) == receipt(parent.previous)['source_files'], 'AOT ancestor source changed')
+    require(bank.stage.hashed(payload) == receipt(parent.previous.ROOT, parent.previous.KEY)['source_files'],
+            'AOT ancestor source changed')
     for path in parent.OVERLAYS:
         payload[path] = merge(payload[path], path, parent.PATCH + '^', parent.PATCH)
     require(bank.stage.hashed(payload) == measured['source_files'], 'recover the exact dual-image source from Git')
+    return payload
+
+
+def inputs(revision):
+    measured, _, digest, _ = timing.measured_receipts()
+    historical = validation.committed(bank.RESULT)
+
+    def receipt(root, key):
+        row = bank.previous.read(root / 'record.json')
+        require(legacy.retained.closed(row, 'built') and builder.compact(row) == historical[key],
+                'build receipt changed: ' + key)
+        return row
+
+    payload = donor_source(measured, receipt)
+    native, _ = builder.original.verify_original(expected=measured['foundation'])
+    require(native['external_inputs'] == measured['external_inputs']
+            and all(bank.sha(p) == h for p, h in measured['build_tools'].items())
+            and all(bank.sha(Path(pin['root']) / p) == h
+                    for pin in native['dependencies'] for p, h in pin['source_sha256'].items()),
+            'compiler inputs and dependencies changed')
+    repaired = parent.previous.repaired
+    observer = repaired.observer
+    tap = observer.parent
+    merge = tap.overlay.merge_delta
     require(HOST_SOURCE not in payload, 'rank test would replace a donor source')
     projected = {HOST_SOURCE: validation.git('show', f'{PATCH}:{HOST_SOURCE}')}
     for path in OVERLAYS.keys() - {HOST_SOURCE}:
@@ -70,7 +94,8 @@ def inputs(revision):
         projected[path] = after
     require(bank.stage.hashed(projected) == OVERLAYS, 'rank observer projection changed')
     controller_paths = (THIS, timing.THIS, parent.THIS, parent.previous.THIS, legacy.THIS,
-                        repaired.THIS, observer.THIS, tap.THIS, tap.overlay.THIS)
+                        repaired.THIS, observer.THIS, tap.THIS, tap.overlay.THIS,
+                        'bench/sycl/prefill_sweep_check.py')
     controllers = {p: validation.git('show', f'{revision}:{p}') for p in controller_paths}
     require(all((bank.P / p).read_bytes() == raw for p, raw in controllers.items()),
             'commit the rank build controllers first')
