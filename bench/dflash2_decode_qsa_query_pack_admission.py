@@ -16,7 +16,7 @@ import dflash2_decode_query_drafter_build as build
 bank, basis, primary, require = suite.bank, suite.basis, suite.primary, suite.require
 validation = basis.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_qsa_query_pack_admission_v1'
+KEY = 'dflash2_decode_qsa_query_pack_admission_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 FLAG = 'STRATA_SYCL_DECODE_QSA_PACK_QUERIES'
 REFERENCE, PACKED = 'reference', 'packed'

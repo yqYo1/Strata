@@ -129,7 +129,7 @@ void check_graph(cudaError_t status) {
 }
 
 struct QueryCopyGraphs {
-  cudaStream_t stream = &runtime->compute();
+  cudaStream_t stream = nullptr;
   std::array<cudaGraphExec_t, 12> layers{};
   cudaGraph_t recording = nullptr;
   cudaEvent_t done = nullptr;
@@ -139,12 +139,13 @@ struct QueryCopyGraphs {
     sycl_backend::checked_cleanup([&] {
       if (capturing)
         check_graph(cudaStreamEndCapture(stream, &recording));
-      check_graph(cudaStreamSynchronize(stream));
+      if (stream) check_graph(cudaStreamSynchronize(stream));
     }, [&] {
       for (auto graph : layers)
         if (graph) check_graph(cudaGraphExecDestroy(graph));
       if (recording) check_graph(cudaGraphDestroy(recording));
       if (done) check_graph(cudaEventDestroy(done));
+      if (stream) check_graph(cudaStreamDestroy(stream));
     }, "decode QSA query-copy graph retirement");
   }
 };
@@ -164,6 +165,7 @@ void query_copy_graph_cost(const float* from, Buffer<float>& output,
   constexpr int windows = 512, batches = 5;
   float* const to = output.data() + padding;
   QueryCopyGraphs owner;
+  check_graph(cudaStreamCreate(&owner.stream));
   check_graph(cudaEventCreateWithFlags(&owner.done, cudaEventDisableTiming));
   const auto capture_start = Clock::now();
   for (auto& layer : owner.layers) {

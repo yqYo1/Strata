@@ -17508,8 +17508,19 @@ fixture passed the runtime's borrowed compute queue to the compatibility
 capture API, which requires a stream registered by `cudaStreamCreate`.
 Preserve the failed smoke. Use a fixture-owned stream in the same runtime
 context for both arms and retire it after the graphs and completion event.
-Commit the corrected fixture and its build/admission plan before running a
-fresh traced smoke. The clean processes then
+V3 changes only the attention fixture's queue ownership. Rebuild the same
+13 targets from the pinned source and recipe. Retire the superseded V2
+build before preparing V3. Its underlying source recipe at `a01ed3c64`
+recovers 1,327 source inputs and 536 controller inputs, matching the actual
+compiler and linker inputs and all 13 final binaries. Both phase reference
+images remain available. In the external `dflash2-decode-query-drafter-native-v2`
+root, retire `build`, `source`, `owned`, `tmp`, `cache` and `ownership.json`
+as one inventory. The 2,097 entries contain 240,524,315 regular bytes, with
+inventory SHA-256 `f360d2d5e737b86fab9f06ec7c141009dee6f001cc11a0d4fafc6044cc5d531a`.
+Keep `record.json` as the exact historical build receipt. The failed
+admission result at `f1975a0d5` stays
+distinct from the fresh cohort, whose first two stages repeat eager correctness
+and graph correctness under tracing. The clean processes then
 measure 12 separate graphs with the same query
 scratch and the compatibility pitched-copy or packed-kernel entry.
 Record the initial capture and first replay separately from five warmed
