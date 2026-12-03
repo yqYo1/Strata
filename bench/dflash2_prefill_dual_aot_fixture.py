@@ -2,6 +2,7 @@
 
 import fcntl
 import hashlib
+import json
 import math
 from pathlib import Path
 import sys
@@ -19,6 +20,7 @@ TRACE_READER = 'tools/sycl/kernel_trace.py'
 SELECTOR = 'STRATA_SYCL_PREFILL_QSA_AOT'
 PRIME_ORDER = ('cold', 'prepared', 'prepared', 'cold')
 PRIME_TAGS = ('QsaOrderedExpJitPack', 'QsaOrderedExpJitSuffix', 'QsaOrderedExpJitAttention')
+FILTERED_COLLECTOR_BUILD = '0733520952c48ee086ca40c5dd17d5b2c02a201c'
 
 
 def key(image, case):
@@ -91,13 +93,43 @@ def prime_key(index):
     return f'dflash2_prefill_qsa_jit_prime_{index}_v1'
 
 
+def closed_filtered_collector(dossier):
+    collector = previous.collector.collector
+    historical = json.loads(probe.pti.blob(bank.P, FILTERED_COLLECTOR_BUILD,
+                                          str(probe.pti.RESULT.relative_to(bank.P))))
+    row = dossier[collector.KEY]
+    require(row == historical[collector.KEY] == bank.previous.read(collector.ROOT / 'record.json')
+            and row['stage'] == 'built' and row['passed'] and row['ownership_closed'] and not row['active'],
+            'require the original closed four-API collector build')
+    plan = row['plan']
+    pins = plan['source_inputs']
+    sources = dict(bank.stage.source.blobs(bank.P, plan['source_commit'], pins))
+    origin = collector.metadata.ROOT
+    original = dossier[collector.metadata.KEY]
+    source_trace = (origin / 'tracing.gen').read_bytes()
+    require(bank.stage.hashed(sources) == pins
+            and plan['api_callbacks'] == list(collector.APIS)
+            and original == bank.previous.read(origin / 'record.json')
+            and original['stage'] == 'built' and original['passed'] and original['ownership_closed']
+            and not original['active']
+            and plan['original_collector'] == probe.pti.verify_tools(dossier)
+            and bank.sha(origin / 'tracing.gen') == original['plan']['generated']['tracing.gen']
+            and bank.sha(origin / 'libunitrace_tool.so') == plan['reference_collector_sha256']
+            and all(bank.sha(collector.ROOT / name) == h for name, h in plan['generated'].items())
+            and (collector.ROOT / 'tracing.gen').read_bytes() == collector.module_only(source_trace)
+            and all(Path(item['path']).stat().st_size == item['bytes'] and bank.sha(item['path']) == item['sha256']
+                    for item in row['artifacts'].values()),
+            'the historical collector inputs, generated callback source or executables changed')
+    return row
+
+
 def prime_fixture_inputs(index):
     native = bank.previous.read(build.PRIME_ROOT / 'record.json')
     require(build.legacy.retained.closed(native, 'built'), 'build the coherent JIT-preparation fixture first')
     build.prime_check(native)
     base = probe.basis()
     dossier = probe.pti.committed_json(probe.pti.RESULT, bank.P)
-    tools = previous.collector.collector.built(dossier)
+    tools = closed_filtered_collector(dossier)
     proof = dossier[previous.collector.KEY]
     reference_outcome, = proof['outcomes']
     require(build.legacy.retained.closed(proof, 'closed') and reference_outcome['coverage'] == {'cases': 16}

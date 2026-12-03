@@ -14819,6 +14819,15 @@ paths. Commit each stage before advancing. The
 last receipt compares the two pairs. Retire the new generation once the
 paired decision closes or a gate leaves it without a remaining consumer.
 
+The JIT build closes at `7596aa873` with 12 executable hashes and no
+uncovered compiler inputs. The first fixture preparation stops before
+launch. The closed four-API collector's broad source-pin reader expects
+the current `prefill_attention_bank_generation.py` to match its historical
+revision. Recover the collector's exact source from Git and verify its
+sealed recipe, original descriptor input, generated callback source,
+executables and prior Arc fixture before retrying preparation. Keep the
+JIT build, fixture plan order and numerical and timing gates intact.
+
 Match warmed and fresh packed outputs, the retained-page guard and bad-scale
 cases, and verify normal teardown with no fresh Xe fault. Use the bounded
 module collector to join successful launches to JIT kernel names and
