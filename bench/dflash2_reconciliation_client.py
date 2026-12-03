@@ -37,6 +37,7 @@ class Workload:
     fixture_source: str
     build: Callable[[], dict]
     validate_answer: Callable[[str, dict], None]
+    request_parameters: tuple[tuple[str, int | float], ...] = ()
 
 
 RECONCILIATION = Workload('reconciliation', INPUT, WIRE_SHA256,
@@ -50,7 +51,8 @@ def require(condition, reason):
 
 def request_body(workload=RECONCILIATION):
     fixture = workload.build()
-    body = client.chat_body(fixture['messages'], OUTPUT_CAP, True)
+    body = client.chat_body(fixture['messages'], OUTPUT_CAP, True,
+                            request_overrides=dict(workload.request_parameters))
     require(hashlib.sha256(json.dumps(body).encode()).hexdigest() == workload.wire_sha256,
             'the generated workload wire body changed')
     return fixture, body
@@ -127,7 +129,8 @@ def collect(base, key, native_stderr, *, context, workload=RECONCILIATION):
     with Path(native_stderr).open('rb') as native:
         native.seek(0, 2)
         start = native.tell()
-        raw = client.chat(base, key, fixture['messages'], OUTPUT_CAP, True, timeout=2400)
+        raw = client.chat(base, key, fixture['messages'], OUTPUT_CAP, True, timeout=2400,
+                          payload=json.dumps(body).encode())
         history = history_row(before, client.http_json(base, '/metrics?requests=all', key))
         # The engine writes DONE to stdout before emitting its stderr footer.
         for _ in range(20):

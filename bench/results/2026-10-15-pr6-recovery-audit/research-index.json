@@ -42078,7 +42078,10 @@
     "dispatch": "ctx_d9cb68ab2ed1",
     "worker": "Orca Codex gpt-6-luna medium",
     "reviewer": "native Codex gpt-6-luna max",
-    "review_attempts": ["420-second timeout before digest", "bounded source-review retry passed"],
+    "review_attempts": [
+      "420-second timeout before digest",
+      "bounded source-review retry passed"
+    ],
     "owners_closed": true,
     "worker_terminal_end": "Scope timeout after accepted worker_done; terminal absent and no reclaimable worker.",
     "schedulable_now": false,
@@ -42106,7 +42109,11 @@
     "correction": "Equal output lengths alone do not establish identical token prefixes, verification work or answer quality. The report supplies interpretation and a possible follow-up, independent of the pending speed results.",
     "consumer": "Interpret the ranked-generation pairs. If output lengths shift, use a separate counterbalanced replay with the same token IDs and starting state to isolate execution cost. Keep natural answers for task evaluation.",
     "retention": "Keep the bounded report through the placement decision. Retired its control directory, startup proofs, review traces and source view after verifying the report and review hashes.",
-    "raw_retirement": {"files": 29, "bytes": 408851, "inventory_sha256": "b6c4cb44e29371cc9873c84cb7708b5028f7298c00afe4cef243ac2d2c800e66"}
+    "raw_retirement": {
+      "files": 29,
+      "bytes": 408851,
+      "inventory_sha256": "b6c4cb44e29371cc9873c84cb7708b5028f7298c00afe4cef243ac2d2c800e66"
+    }
   },
   "sparse-linear-algebra-fat-tail-methods-20261126": {
     "classification": "knowledge_collection",
@@ -42127,7 +42134,11 @@
     "correction": "Independent dense expert jobs have different data movement from split sparse rows. Published GPU and FPGA speed results are specific to their platforms and workloads.",
     "consumer": "Retrieve when a fixed-work capture distinguishes per-job format and width, worker tails, combine work and Arc copy and completion times. Require evidence of skew before choosing a partitioning test.",
     "retention": "Keep the bounded collection report for the named retrieval condition. Retired its control directory, startup proofs, review traces and source view after verifying the report and review hashes.",
-    "raw_retirement": {"files": 29, "bytes": 498537, "inventory_sha256": "c3c20b51be3fa5907f3e0d245f54b4d1b0d85cd170ac1da00bdcb825b7504668"}
+    "raw_retirement": {
+      "files": 29,
+      "bytes": 498537,
+      "inventory_sha256": "c3c20b51be3fa5907f3e0d245f54b4d1b0d85cd170ac1da00bdcb825b7504668"
+    }
   },
   "decode-explicit-copy-graph-ordering-20261126": {
     "classification": "decision_support",
@@ -42969,7 +42980,7 @@
     "owners_closed": true,
     "schedulable_now": false,
     "outcome": "The 11500-byte report limit was exceeded. The eight-minute scope expired before Orca completion. The dispatch was abandoned and its owned PTY retired.",
-    "finding": "Independent review found mostly repeated phase-attribution and driver-cache guidance. Older measured other-layer caller CPU rises 5.44\u20135.54 s. Current grouped results measure the PLE-subtracted wall remainder.",
+    "finding": "Independent review found mostly repeated phase-attribution and driver-cache guidance. Older measured other-layer caller CPU rises 5.44–5.54 s. Current grouped results measure the PLE-subtracted wall remainder.",
     "consumer": "Split caller CPU and minor-fault counts between the focused layer and the remaining run_impl intervals. Choose a module-creation or host-write attribution comparison only after the current route reproduces the residual.",
     "retirement": {
       "roots": [
@@ -43420,7 +43431,10 @@
     "dispatch": "ctx_6563109e013a",
     "ownership_closed": true,
     "outcome": "Scope deadline after file write. No worker_done received. Main fenced the dispatch and closed the exact terminal.",
-    "prior_preflight_failures": ["ctx_5510f89854b1: unsupervised dispatch", "ctx_ab600fcd35c0: incorrect check-input path"],
+    "prior_preflight_failures": [
+      "ctx_5510f89854b1: unsupervised dispatch",
+      "ctx_ab600fcd35c0: incorrect check-input path"
+    ],
     "draft": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/sycl-qsa-prefill-selector-evidence-20261201/report.md",
     "draft_sha256": "e15aee4528755210252afd785a57b77db99b09a79e332c5817232809b10eecce",
     "draft_bytes": 11435,
@@ -43428,7 +43442,10 @@
     "review_sha256": "9b66e7e78b7681917340ad6b30e497a7a068691da223fce52cb717707ec86522",
     "reviewer": "native Codex gpt-6-luna max",
     "finding": "Run the separate-image comparison with matched early PLE, cache seed and decode work first. The draft has no same-image runtime evidence and its ProgramManager citation is not pinned to the installed compiler.",
-    "previous_scopes": ["prefill-only-aot-module-boundary-20261129", "accelerator-pipeline-first-use-practices-20261130"],
+    "previous_scopes": [
+      "prefill-only-aot-module-boundary-20261129",
+      "accelerator-pipeline-first-use-practices-20261130"
+    ],
     "prerequisite": "Before another coexistence scope, recover installed-toolchain kernel IDs and device-image registration and define a JIT to AOT to JIT dispatch control for both prefill entrypoints.",
     "consumer": "Review the two-image 96K decision before selecting a coexistence experiment or retaining the draft."
   },
@@ -44348,5 +44365,62 @@
     "consumer": "Retrieve when selecting passive observations for a route-preserving fixed-work decode comparison.",
     "prerequisite": "One matched fixed-work comparison on the selected layout: verify identical route, input/output/work hashes and token count; collect boundary and low-rate passive deltas; run the specified observer-off/on overhead check. The receipt does not establish the required layout or replay seam.",
     "review_attempts": "Earlier native review launches failed directory admission and a runtime file-size limit, then timed out. The review with bounded prior metadata closed normally."
+  },
+  "zen3-iq3s-signed-grid-next-method-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-iq3s-signed-grid-next-method-20261204/report.md",
+    "report_sha256": "2e44a096fa94d672b3db9b59a61865af92e9c18a4f5767cd0c8a528e8b0c880d",
+    "report_bytes": 10496,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-iq3s-and-weak-agreement-20261204/review.json",
+    "review_sha256": "8e094f3676200a28f7349c54afeafbae6be460e26fc70bffe167dca8667cbd24",
+    "source_revision": "95780f6d59f7f4e17196dd1531e920250abe23b8",
+    "policy_revision": "5ff99b53e39d5f18bac86036cce0b96ae36c7a45",
+    "dispatch": "ctx_cfe0fbeba083",
+    "worker": "orca/gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "worker_startup_status": "ready and reachable in the original worker tool output",
+    "schedulable_now": false,
+    "finding": "Adds two exact CPU-only signed-weight AVX2 candidates and a comparison that separates codebook, sign/dot, and Gate/Up pairing costs; prior scope covered other scheduling hypotheses.",
+    "consumer": "If measured CPU Gate/Up service warrants a new isolated comparison, distinguish widened signed dot, codebook load and pairing costs. The widened-dot candidate is a proposal."
+  },
+  "dflash2-weak-agreement-after-seed1-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-weak-agreement-after-seed1-20261204/report.md",
+    "report_sha256": "f4764155622813bbba2363a47d08de429b41ccf5fbacdd378f32ab8b31d7cfc3",
+    "report_bytes": 9271,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-iq3s-and-weak-agreement-20261204/review.json",
+    "review_sha256": "8e094f3676200a28f7349c54afeafbae6be460e26fc70bffe167dca8667cbd24",
+    "source_revision": "95780f6d59f7f4e17196dd1531e920250abe23b8",
+    "policy_revision": "5ff99b53e39d5f18bac86036cce0b96ae36c7a45",
+    "dispatch": "ctx_50cc5166933b",
+    "worker": "orca/gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "worker_startup_status": "ready and reachable in the original worker tool output",
+    "schedulable_now": false,
+    "finding": "The seed-1 baseline produced 9,648 tokens: 3,115/5,036 accepted/offered (61.85%). Adds contradiction-audit and constraint-heavy code tasks beyond the prior single-dossier screen.",
+    "consumer": "Use the code-owned weak screen on the retained primary engine after the agent cohort. Its host counts and sampler controls are pinned in Git."
+  },
+  "xe2-ragged-gather-reuse-outside-llm-20261204": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_hold",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/xe2-ragged-gather-reuse-outside-llm-20261204/report.md",
+    "report_sha256": "79ef56b1205fa134c16ded375a3ba9e2f67d18a569dfbd74dd077045795d8141",
+    "report_bytes": 11952,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-xe2-ragged-gather-reuse-20261204/review.json",
+    "review_sha256": "91f56f1c322f3925909f853a2de8856823812e45caee4418f24e6ca6100f7f1c",
+    "source_revision": "03d644340c1469d1d0c87bad39e629d608635c11",
+    "policy_revision": "03d644340c1469d1d0c87bad39e629d608635c11",
+    "dispatch": "ctx_88957d7cd6be",
+    "worker": "orca/gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "worker_startup_status": "unconfirmed",
+    "schedulable_now": false,
+    "finding": "Useful rule: at most N−U loads are removable, so overlap detection and staging must repay setup. Retrieval cue: “Gunrock frontier compaction edge-centric GPU.”",
+    "consumer": "Retrieval only for a future named physical-page/slot overlap study. Worker startup IPC success was not established from the bounded record."
   }
 }
