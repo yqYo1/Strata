@@ -15011,12 +15011,15 @@ thinking enabled. Confirm weak draft agreement from actual counters.
 The agent campaign keeps live prefix reuse and compares three independent
 process pairs with explicit `none` and `overlap` startup settings.
 Retain DFlash2's existing decode layout while validating both campaigns.
-The first two agent pairs match native routes, token counts and expert work
-in all six turns. The overlap-to-control follow-up TTFT ratios are 1.007772
-and 1.000621, and the TG ratios are 0.984853 and 1.006610. At 16,098 fresh
-tokens, the same overlapped start saves 4.055 and 3.930 s of client TTFT
-in the two pairs. The nominal 32K cases read 32,089 tokens in each arm.
-Complete the third pair before judging preservation.
+All three pairs in `dflash2_prefill_jit_startup_agent_v1` close normally
+with matching follow-up routes and work and no fresh Xe faults. At 16,098
+fresh tokens, overlap raises median prefill from 529.2 to 610.2 tok/s and
+reduces median client TTFT from 30.582 to 26.536 s. The paired TTFT savings
+are 4.055, 3.930 and 4.010 s. Follow-up TTFT has a paired geometric time
+ratio of 0.998070. Follow-up decode throughput has a paired geometric
+ratio of 0.997656, below the frozen preservation floor of 1.0. The nominal
+32K prompt reads 32,089 fresh tokens in each process, below the 32,768-token
+floor. The startup option remains opt-in.
 
 The seed-1 prose process closes on the timed image with 96,274 fresh input
 tokens, 982.6 prefill tok/s and 98.182 s client TTFT. It generates 9,648
@@ -15024,9 +15027,9 @@ tokens with thinking and a visible answer at 10.208 tok/s, accepts 3,115
 of 5,036 drafts (61.85%), and finishes normally with quiet validation,
 unchanged model hashes and no fresh Xe fault. The 4.661 s JIT preparation
 fits within the model read. This one sustained sample misses the 40%
-weak-agreement screen. Keep the agent, other sustained workloads and
-default-selection decisions open. Keep the ordinary fallback and dual-image
-reference for their existing consumers while the overlapped image advances.
+weak-agreement screen. The agent result above closes the measured comparison.
+Broader sustained generation and default selection remain open. Keep the
+ordinary fallback and dual-image reference for their existing consumers.
 
 Allowing up to three unreported final positions gives 6,533–6,536 verifier
 windows, 1.476–1.477 outputs per window and 144.60–144.67 ms per window.
