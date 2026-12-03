@@ -3830,9 +3830,25 @@ route checks. It passes offline on the archived log and rejects a different
 path or slot count. That replay matches the original `0.6` control's output,
 reasoning, draft work and routes for both workloads, with 16.786 and 11.842
 tok/s on the diagnostic clean process. These are diagnostic observations.
-The corrected three-process plan at `68e2a0dda` uses the same executable and
-passes frontend admission at `27b16dcde`. The first clean arm starts with
-the executable and ranking hashes verified in the running process.
+The corrected three-process plan at `68e2a0dda` uses the same executable.
+All three processes close normally, with no fresh Xe faults and matching
+warmups and prefill dispatch. The full [archived outcome](https://github.com/yqYo1/Strata/blob/c9c10d307127e8aaccc07cb755199ab53b185bd7/bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+is under `dflash2_decode_ple_clocks_v2`.
+
+| Workload | Clean / observed / clean TG (tok/s) | Output tokens | Attribution |
+| --- | --- | --- | --- |
+| 33,213-input code | 16.814 / 16.803 / 16.784 | 3,000 / 3,000 / 3,000 | Matched work. Observer/clean decode-time ratios 1.00066 and 0.99890. |
+| 33,283-input prose | 11.832 / 11.633 / 11.848 | 8,208 / 6,827 / 8,208 | Observed output and draft work differ. Keep its PLE times as single-process diagnostics. |
+
+Code PLE gather takes 1.732 s in 178.543 s of decode, or 1.918 ms per
+window. The overlap bound for the anchor is 1.899 ms per window. Removing
+the entire gather would give 16.97 tok/s and leave 148.34 ms per window to
+remove at the observed yield to reach 70 tok/s. The expert pool and caller
+GPU layer wait take 94.65 and 78.06 ms per window. The observed prose gather
+takes 9.494 s of 586.877 s. Defer the [anchor implementation](https://github.com/yqYo1/Strata/commit/5e1ae0767b4ffb562a55d2c4cd3451e377a807d8)
+until a workload establishes a larger exposed wait. Use the released build
+slot for the independent DFlash2 weighted CPU-tail trial and check the
+zero and full weight-budget endpoints before testing task quality.
 
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
