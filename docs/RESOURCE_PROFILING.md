@@ -3057,7 +3057,20 @@ arithmetic holds the measured window time fixed. The 70 tok/s target needs
 shorter windows or wider windows with measured cost and yield. Attribute
 the remaining intervals with the caller clocks below.
 
-All three candidate processes report the same jobs and output counts.
+The separate 35,915-input reconciliation task at `b28fe6c18` gives a similar
+bound with both answers correct. Apply the width-four window-count estimate
+to each native segment because answer-room continuation starts a fresh
+generation. The stock and fixed-five arms emit 3.170–3.175 and 3.125–3.131
+tokens per estimated window. Elapsed decode falls from 198.27–198.60 to
+147.30–147.54 ms per window. At the latter cost, four outputs on every
+window would yield 27.11–27.16 tok/s. At the observed yield, the 70 tok/s
+budget is 44.65–44.72 ms per window. This held-out result makes the
+remaining verifier cost the priority for the next eligible caller-clock
+comparison. It uses one process per arm and estimates the windows from
+the native counts.
+
+In the 96K comparison, all three fixed-five processes report the same jobs
+and output counts for each workload.
 The verified 48-layer pack spans 1,510,400 to 2,662,400 bytes per expert.
 Multiplying each workload's observed CPU jobs per output by the two pack
 extremes brackets the logical packed visits. The bracket needs no assumption
