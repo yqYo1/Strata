@@ -32,6 +32,7 @@ OVERLAYS = {
 }
 FLAG = '-DSTRATA_QSA_PREFILL_STARTUP_JIT=1'
 ENABLE = '-DSTRATA_SYCL_QSA_PREFILL_STARTUP_JIT:BOOL=ON'
+QSA_FIXTURE = 'sycl_qsa_bf16_prefix_ordered_exp_test'
 TARGETS = [*legacy.TARGETS, 'expert_layout_test', 'file_expert_source_test']
 HOST_MARKERS = (
     'private buffered GGUF admits the control arm',
@@ -66,7 +67,7 @@ def inputs(revision):
             'the original JIT fixture source or recipe changed')
     proof = json.loads(validation.git('show', EVIDENCE + ':' + CPU_RESULT))
     cases = [proof[f'dflash2_prefill_qsa_jit_prime_{index}_v1'] for index in range(4)]
-    require(all(retained.closed(case, 'closed') and case['fixture'] == old['binaries'][legacy.TARGET]
+    require(all(retained.closed(case, 'closed') and case['fixture'] == old['binaries'][QSA_FIXTURE]
                 and case['build_sha256'] == bank.signature(builder.compact(old))
                 and case['outcomes'][0]['passed'] and not case['outcomes'][0]['fresh_faults'] for case in cases)
             and cases[-1]['outcomes'][0]['trace']['decision']['repeatable_reuse'],
