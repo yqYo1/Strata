@@ -25,7 +25,9 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -207,6 +209,54 @@ void arena() {
             }
     }
     check(exact, "every blob is [gate | up | down] of its expert, layer 1 from both files");
+
+#if defined(STRATA_ENABLE_SYCL)
+    {
+        using strata::core::ArenaExpertSource;
+        using strata::core::BufferedGgufLoadWork;
+        ArenaExpertSource source;
+        source.set_gguf(A.string());
+        const auto caller = std::this_thread::get_id();
+        const auto open = [&](const BufferedGgufLoadWork& work) {
+            err.clear();
+            return source.open(pack.string(), 2, NE, 3, err, 0, {}, &work);
+        };
+        const BufferedGgufLoadWork no_prepare;
+        check(open(no_prepare), "private buffered GGUF admits the control arm");
+        for (const bool overlap : {false, true}) {
+            std::thread::id preparer;
+            int calls = 0;
+            const BufferedGgufLoadWork prepare{[&] {
+                preparer = std::this_thread::get_id();
+                ++calls;
+            }, overlap};
+            const bool opened = open(prepare);
+            bool same = opened;
+            for (int64_t layer = 0; layer < 2 && same; ++layer) {
+                const auto view = source.resident_layer(layer);
+                same = view.data && view.bytes == L.blob_bytes(layer) * NE &&
+                    std::memcmp(view.data, dst.data() + L.layer_offset(layer), view.bytes) == 0;
+            }
+            check(opened && same && calls == 1 && (preparer != caller) == overlap,
+                  overlap ? "overlapped preparation joins and preserves every loaded byte"
+                          : "serial preparation runs on the caller and preserves every loaded byte");
+        }
+        const BufferedGgufLoadWork failed_preparation{[] {
+            throw std::runtime_error("test startup work failure");
+        }, true};
+        check(!open(failed_preparation) && err.find("test startup work failure") != std::string::npos &&
+                  !source.mapped() && !source.resident_layer(0).data,
+              "overlapped preparation failure joins before arena publication");
+
+        const auto hidden_shard = d.path / "unavailable-during-load.gguf";
+        const BufferedGgufLoadWork failed_read{[&] { fs::rename(B, hidden_shard); }, false};
+        const bool refused = !open(failed_read) && err.find("expert load was refused") != std::string::npos &&
+                             !source.mapped() && !source.resident_layer(0).data;
+        if (fs::exists(hidden_shard)) fs::rename(hidden_shard, B);
+        check(refused, "GGUF read failure after preparation does not publish a partial arena");
+        check(open(no_prepare) && source.resident_layer(1).data, "valid GGUF reopens after startup failures");
+    }
+#endif
 
     {   // CS-T: the same blobs from FileExpertSource reading the shards in place (no experts.bin in the pack)
         strata::core::FileExpertSource fs;

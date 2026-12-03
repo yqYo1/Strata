@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <condition_variable>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -663,6 +664,13 @@ private:
 #endif
 };
 
+// Startup work for a private buffered GGUF load. The callback owns its
+// inputs and must not access the arena or its read workers.
+struct BufferedGgufLoadWork {
+    std::function<void()> prepare;
+    bool overlap = false;
+};
+
 // ================================ THE RESIDENT ARENA (R2.1) ================================
 //
 // **THE MMAP ABOVE IS THE REVIEW'S FINDING C1 AND IT IS WORTH 2.2x.**  Read the comment on `FileExpertSource`
@@ -689,7 +697,8 @@ public:
     /// Allocates and loads `<pack_dir>/experts.bin`.  Prints nothing; the caller reports `note()` and the load
     /// rate, because those are the two numbers that say whether the arena is the one that was asked for.
     bool open(const std::string& pack_dir, int64_t n_layers, int64_t n_expert, int threads, std::string& err,
-              uint64_t max_pinned_bytes = 0, const std::string& shared_arena_file = {});
+              uint64_t max_pinned_bytes = 0, const std::string& shared_arena_file = {},
+              const BufferedGgufLoadWork* side_work = nullptr);
     /// Plan v0.3 P6: a native pack without experts.bin takes its experts from the model's GGUF: `native` is the
     /// --native shard, and native_experts.txt names the other shards beside it (per layer, or per role in v4).
     void set_gguf(const std::string& native) { gguf_ = native; }
