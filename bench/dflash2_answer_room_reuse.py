@@ -11,6 +11,7 @@ from strata_control.user_args import groups
 
 THIS = str(Path(__file__).resolve().relative_to(model.bank.P))
 KEY = 'dflash2_answer_room_reuse_v1'
+ROOT = model.bank.B / KEY.replace('_', '-')
 REFERENCE = 'c5ffe8f77'
 REFERENCE_KEY = 'dflash2_reconciliation_model_v1'
 CASE = model.reconciliation.RECONCILIATION
@@ -107,13 +108,13 @@ def experiment():
         row = baseline()
         return dict(row, cache_off_reference=reference(row))
 
-    ctx.KEY, ctx.ROOT = KEY, model.bank.B / KEY.replace('_', '-')
+    ctx.KEY, ctx.ROOT = KEY, ROOT
     ctx.configuration, ctx.baseline, ctx.routes = configured, baseline_with_reference, routes
     return ctx
 
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['client']:
-        model.collect(Path(sys.argv[2]), int(sys.argv[3]), case=CASE)
+        model.collect(Path(sys.argv[2]), int(sys.argv[3]), case=CASE, experiment_root=ROOT)
     else:
         model.clock.main(experiment())

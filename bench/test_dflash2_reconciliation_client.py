@@ -1,5 +1,11 @@
 import json
+import os
+from pathlib import Path
+import runpy
+import sys
+import tempfile
 import unittest
+from unittest import mock
 
 import dflash2_answer_room_reuse as live
 import dflash2_reconciliation_client as reconciliation
@@ -94,6 +100,19 @@ class ReconciliationAccounting(unittest.TestCase):
         self.assertEqual(config['user_args'], ['--spec', '4', '--prompt-cache', '1', '--prompt-cache-every', '0'])
         self.assertEqual(original['args'][1], '0')
         self.assertEqual(original['user_args'][3], '0')
+
+    def test_live_cache_client_accepts_its_separate_run_directory(self):
+        source = live.model.bank.P / live.THIS
+        with tempfile.TemporaryDirectory() as workspace:
+            parent = Path(workspace)
+            root = parent / live.ROOT.name / '0'
+            with (mock.patch.object(live.model.bank, 'B', parent),
+                  mock.patch.dict(os.environ, {'STRATA_MEASUREMENT_ROOT': str(root)}),
+                  mock.patch.object(sys, 'argv', [str(source), 'client', str(root), '18800']),
+                  mock.patch.object(live.model.bank.previous, 'read', side_effect=RuntimeError('read config')) as read):
+                with self.assertRaisesRegex(RuntimeError, 'read config'):
+                    runpy.run_path(str(source), run_name='__main__')
+                read.assert_called_once_with(root / 'config.json')
 
     def test_continuation_needs_target_and_drafter_reuse(self):
         score = self.score()
