@@ -954921,7 +954921,7 @@
     },
     "selected_arm": "retain",
     "selection_sha256": "e11f8ba2578f2e7d80a25ab117140cdfb0cb35effd759e8a618886655673cf77",
-    "stage": "ready",
+    "stage": "failed",
     "source_commit": "adc77ba4beb2bb41499cc8c1cc634c988fd4cafa",
     "host_passed": true,
     "ownership_closed": true,
@@ -954953,7 +954953,99 @@
         "environment_sha256": "6fc6ed53ef1524b845cabcab6a313ebbcfb2acbd6ec058b37e2f46f278e69762"
       }
     ],
-    "processes": [],
+    "processes": [
+      {
+        "index": 0,
+        "arm": "dflash2",
+        "complete": false,
+        "host_probe_accepted": false,
+        "native_identity": {
+          "pid": 2363608,
+          "start_ticks": 468090709,
+          "sid": 2363411
+        },
+        "evidence": {
+          "samples": [
+            {
+              "ok": true,
+              "err": null,
+              "ttft_s": 78.053,
+              "total_s": 649.603,
+              "prompt_tokens": 45755,
+              "reused_tokens": 0,
+              "read_tokens": 45755,
+              "generated_tokens": 8433,
+              "prompt_tps": 625.4,
+              "prompt_tps_source": "engine",
+              "decode_tps": 14.6,
+              "decode_tps_source": "engine",
+              "prompt_ms": 73156.3,
+              "decode_ms": 576424.4,
+              "drafts_offered": 6108,
+              "drafts_accepted": 5364,
+              "finish_reason": "stop",
+              "request_sha256": "ac27e058f6a708d97ab6b1b7b722dd4f9fed021c6f0eebf63a69845a6f6ffcf0",
+              "stream_complete": true,
+              "truncated": false,
+              "generated_tokens_source": "usage",
+              "client_interval": {
+                "request_begin_monotonic_ns": 4680959892901226,
+                "first_output_monotonic_ns": 4681037945937605,
+                "request_end_monotonic_ns": 4681609496596208
+              },
+              "native_segments": [
+                {
+                  "prompt": 45755,
+                  "reused": 0,
+                  "read": 45755,
+                  "prompt_ms_rounded": 73156,
+                  "generated": 8433,
+                  "decode_ms_rounded": 576424,
+                  "accepted": 5364,
+                  "offered": 6108
+                }
+              ]
+            }
+          ],
+          "observation": {
+            "eligibility": {
+              "eligible": true,
+              "agreement_eligible": true,
+              "speed_eligible": true,
+              "speed_ineligible_reasons": [],
+              "ineligible_reasons": [],
+              "acceptance_rate": 0.8781925343811395,
+              "usage_generated_tokens": 8433,
+              "completion_includes_thinking": true
+            },
+            "native_generated": 8433,
+            "api_generated": 8433,
+            "native_tg": 14.629845648449301,
+            "minimum_server_added_tokens": 0,
+            "native_generation_long_enough": true,
+            "weak_drafts_observed": false,
+            "reasoning_recoveries": 0,
+            "answer_correct": true,
+            "answer_error": null,
+            "answer_sha256": "ba70b804568015cd53f2866b5231e45170b6901d2f2ec82b9120b47509ccfcd8",
+            "thinking_sha256": "0173fbea291029323e30d690d9a542ac01662afbf99ad22f56450d3c08713dfb"
+          }
+        },
+        "error": "RuntimeError('require fresh long prefill before DFlash2')",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    ],
     "budgets": {
       "wall": 5400,
       "cpu": 21600,
