@@ -122,10 +122,14 @@ def verify_build(path, helper, helper_sha):
     recipe = json.loads(path.read_text())
     revision = recipe["source_commit"]
     python = Path(sys.executable).resolve()
+    compiler = Path(recipe["compiler_argv"][0])
     if (not re.fullmatch(r"[0-9a-f]{40}", revision) or recipe["helper_sha256"] != helper_sha
             or recipe["python"] != str(python) or recipe["python_sha256"] != digest(python.read_bytes())
             or Path(recipe["compiler_argv"][-1]).resolve() != helper):
         raise ValueError("the replay executable differs from its build record")
+    if (not compiler.is_absolute() or not compiler.is_file()
+            or digest(compiler.read_bytes()) != recipe["compiler_sha256"]):
+        raise ValueError("the replay compiler differs from its build record")
 
     modules = {Path(module.__file__).resolve() for module in sys.modules.copy().values()
                if getattr(module, "__file__", None)}

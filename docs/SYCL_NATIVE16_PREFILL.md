@@ -17578,6 +17578,21 @@ The replay uses the grouped empty-cache record plan on the exact measured
 technical-prose tokens. Physical NVMe service and model TTFT need separate
 measurement.
 
+Use the GCC 13 replay recipe above with both clock flags and the measured
+request at `f5cff31f24e794285afdf4ff5d5261169861dbdb`. The retained
+`dflash2-prefill-ple-replay-alignment-v3/recipe.json` hashes to
+`542058f74fb55babd75c89bc7c553c8c88b8db79374ded4bc62530115f3fcc5b`.
+Its 394 external inputs still match their hashes,
+including the compiler headers added by the clock code. Seven of its 15
+project inputs changed, including the record reader's resident-prefix
+interface. Build all three translation units from one committed checkout
+and verify the fresh dependency closure. Use the same Python interpreter and
+environment as that recipe. Recover the measurement asset manifest from
+`dflash2-prefill-ple-slot-wait-v1/record.json`, SHA-256
+`2b20e19b140579f9219c416a98623f45e405d15d11d58b138b672d555ab08eff`.
+The replay checks the original token digest, 215,633 reads, 15 ordered chunk
+publications and the packed data digest before using any elapsed intervals.
+
 The [worker comparison](https://github.com/yqYo1/Strata/commit/43dbd222110525b3066b8430bc1a8cb1546f1b09)
 closes four processes and 12 fresh 118,785-token requests with normal exits,
 verified final model assets and no new Xe fault. With 32 workers the first
