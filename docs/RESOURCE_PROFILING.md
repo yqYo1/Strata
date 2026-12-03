@@ -3678,11 +3678,12 @@ require that gate. No remaining planned run needs its binary. Recovery
 matches the original build controller at `dae1a8da8`, 1,328 project files,
 1,477 compiler inputs, 142 fresh objects and all 13 executables. The original
 host artifact-cap refusal has a reaped child, an empty session and no survivors.
-Keep both root receipts and the validated primary prefill and dual-image
-JIT references. The PLE observer is the named temporary third build; review
-its retirement after the clock bracket closes or its qualification gate fails.
+The serialized cleanup retires the listed artifacts. Both root receipts
+and the executable hashes for the validated primary prefill and dual-image
+JIT references match after removal. The PLE observer is the named temporary
+third build; review retirement at clock bracket closure or a failed gate.
 
-| Closure scope under tuning state | Files selected for retirement | Bytes | Inventory SHA-256 |
+| Closure scope under tuning state | Files retired | Bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
 | `dflash2-confidence-speed-v1/{0,1,2,3,host}` | 292 | 60,451,659 | `c43adbac8996e1c92a852dbda5629094b787306f1a4ea2fc965895a2ab443e44` |
 | `dflash2-decode-cpu-top5-native-v1/{build,cache,host,host_ownership.json,owned,ownership.json,source,tmp}` | 1,534 | 243,202,361 | `b618396cc67ce065a7dcdb4f4ae70eda989aa085c7db813d67b4cd38ca83d0d6` |
