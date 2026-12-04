@@ -17,12 +17,14 @@ replay, quota, require = prior.replay, prior.quota, prior.require
 bank, validation = capture.bank, capture.basis.validation
 THIS = str(Path(__file__).resolve().relative_to(bank.P))
 KEY = 'dflash2_decode_service_rank_replay_v1'
+REFINED_KEY = 'dflash2_decode_service_rank_replay_v2'
 HOLDOUT = 'dflash2_decode_service_rank_capture_v1'
 PREVIOUS = '308c855dd'
 PREVIOUS_KEY = 'dflash2_decode_placement_budget_speed_v1'
 BASELINE_BYTES = 1_004_236_800
 TRAIN = ('code_train', 'prose_train')
 WEIGHTS = (1, 2, 3)
+REFINED_WEIGHTS = tuple(range(50, 76))
 PLAN = dict(
     objectives=('distinct expert jobs', 'CPU leaf service'),
     code_weight_quarters=WEIGHTS,
@@ -37,6 +39,13 @@ PLAN = dict(
     limits='The modeled costs reuse stock per-format/per-width CPU leaf means. They exclude GPU, overlap, '
            'publication, transfer service, quality changes and whole-request timing.',
 )
+REFINED_PLAN = dict(PLAN, code_weight_quarters=None, code_weight_percent=REFINED_WEIGHTS,
+                    selection='Use the previously unresolved 50–75% code mixture interval. Choose the '
+                              'lowest worst leaf-service ratio to the previous half-budget map on the two '
+                              'training bodies. Break ties by lower copy bytes.',
+                    gates='Require improvement over half-budget on both training bodies and on the '
+                          'previously seen prose suffix, with jobs and bytes below stock on all three. '
+                          'Reserve the separate 96K code and prose bodies for independent screening.')
 INPUTS = (*prior.INPUTS, THIS, capture.THIS, 'bench/dflash2_decode_adapt_cost_replay.py',
           'tools/sycl/adaptive_cpu_leaf_evidence.py', 'tools/sycl/cpu_service_evidence.py',
           'tools/sycl/decode_footer.py', 'bench/dflash2_decode_route_snapshot_long.py',
@@ -77,11 +86,11 @@ def mode_counts(counts, formats, leaf):
         yield totals
 
 
-def swaps_at_budget(stock, sizes, first, second, code_quarters, denominators):
+def swaps_at_budget(stock, sizes, first, second, code_weight, weight_total, denominators):
     # Only two relative workload costs enter training. Multiplying by the other
     # denominator preserves exact normalized order without per-expert floats.
-    first_scale = code_quarters * denominators[1]
-    second_scale = (4 - code_quarters) * denominators[0]
+    first_scale = code_weight * denominators[1]
+    second_scale = (weight_total - code_weight) * denominators[0]
     victim_positions = defaultdict(list)
     members = set(stock)
     for index, (layer, _) in enumerate(stock):
@@ -118,7 +127,7 @@ def score(counts, masks, formats, leaf):
                 logical_job_blob_bytes=result['logical_job_blob_bytes'], leaf_cpu_ns=leaf_ns)
 
 
-def study():
+def study(*, refined=False):
     revision, raw, windows, masks, formats, observed = replay.inputs()
     pins = {}
     for name in dict.fromkeys(INPUTS):
@@ -153,21 +162,29 @@ def study():
 
     stock_scores = scores(stock)
     older_scores = scores(earlier)
+    plan = REFINED_PLAN if refined else PLAN
+    weight_name = 'code_weight_percent' if refined else 'code_weight_quarters'
+    previous = validation.committed(bank.RESULT, (KEY,)) if refined else None
+    if refined:
+        require(not previous['advance_to_capture'] and previous['stock'] == stock_scores
+                and previous['half_budget'] == older_scores and previous['training_bodies'][0]
+                != previous['training_bodies'][1], 'refinement requires the unchanged failed coarse screen')
 
     def worst_train(rows):
-        return max(Fraction(rows[name]['leaf_cpu_ns'], stock_scores[name]['leaf_cpu_ns']) for name in TRAIN)
+        reference = older_scores if refined else stock_scores
+        return max(Fraction(rows[name]['leaf_cpu_ns'], reference[name]['leaf_cpu_ns']) for name in TRAIN)
 
     candidates, ranks = [], []
     for metric, scale in (('jobs', None), ('leaf', leaf)):
         first, second = [list(mode_counts(workloads[name], formats, scale)) for name in TRAIN]
         denom = tuple(stock_scores[name]['leaf_cpu_ns' if scale else 'cpu_jobs'] for name in TRAIN)
-        for weight in WEIGHTS:
-            slots, used = swaps_at_budget(stock, sizes, first, second, weight, denom)
+        for weight in plan[weight_name]:
+            slots, used = swaps_at_budget(stock, sizes, first, second, weight, 100 if refined else 4, denom)
             require([sizes[l] for l, _ in slots] == slot_sizes and used <= BASELINE_BYTES,
                     'the ranked swap set exceeds the original allocation or copy budget')
             rank, requested = quota.global_profile(slots, order, sizes)
             require(requested == 968, 'unexpected packed-byte cap')
-            candidates.append(dict(metric=metric, code_weight_quarters=weight, one_way_bytes=used,
+            candidates.append(dict(metric=metric, **{weight_name: weight}, one_way_bytes=used,
                                    swaps=sum(a != b for a, b in zip(stock, slots, strict=True)),
                                    rank_sha256=quota.rank_sha256(rank), work=scores(slots)))
             ranks.append(quota.masks(slots))
@@ -182,25 +199,29 @@ def study():
     training = sorted({code_body['request_sha256'],
                        archive[replay.KEY]['processes'][0]['evidence']['samples'][-1]['request_sha256']})
     require(len(training) == 2, 'training requests must be distinct')
-    result = dict(source_commit=revision, source_sha256=pins, plan=PLAN, capture_commit=replay.CAPTURE,
+    result = dict(source_commit=revision, source_sha256=pins, plan=plan, capture_commit=replay.CAPTURE,
                   calibration_commit=cost.LEAF_RECORD, reference_commit=PREVIOUS, old_profile_sha256=bank.signature(old_profiles),
                   training_bodies=training, code_usage_sha256=usage_sha, prose_route_sha256=observed['routing_sha256'],
                   windows=dict(code_train=code_windows, prose_train=len(windows)//2, prose_suffix=(len(windows)+1)//2),
-                  stock=stock_scores, half_budget=older_scores, candidates=candidates,
-                  selected=pick, advance_to_capture=advance, model_speed_qualified=False, adopted=False)
+                  stock=stock_scores, half_budget=older_scores,
+                  candidates=([candidates[pick]] if refined else candidates), tested_candidates=len(candidates),
+                  coarse_screen_sha256=bank.signature(previous) if refined else None,
+                  selected=0 if refined else pick, advance_to_capture=advance, model_speed_qualified=False, adopted=False)
     return result, (masks, ranks[pick], quota.masks(earlier), formats, leaf, training)
 
 
 def main():
-    require(sys.executable == quota.PYTHON and len(sys.argv) == 2 and sys.argv[1] == 'study',
-            'use the pinned interpreter and study phase')
+    require(sys.executable == quota.PYTHON and len(sys.argv) == 2 and sys.argv[1] in ('study', 'refine'),
+            'use the pinned interpreter and one declared study phase')
+    refined = sys.argv[1] == 'refine'
+    key = REFINED_KEY if refined else KEY
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         bank.builder.guards.no_model_owners([])
         evidence = bank.previous.read(bank.RESULT)
-        require(KEY not in evidence, 'study already has a recorded outcome')
-        result, _ = study()
-        evidence[KEY] = result
+        require(key not in evidence, 'study already has a recorded outcome')
+        result, _ = study(refined=refined)
+        evidence[key] = result
         bank.stage.write(bank.RESULT, evidence)
         chosen = result['candidates'][result['selected']]
         print(json.dumps(dict(selected={k: v for k, v in chosen.items() if k != 'work'},
