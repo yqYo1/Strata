@@ -5060,22 +5060,22 @@ to zero in both arms of the next matched low-acceptance comparison. Keep
 the production confidence and adoption decision separate. Use a request with
 observed width-two windows for the width-two model comparison.
 
-Evaluate compact KV resolution at width two separately after this campaign.
-The archived 33,287-input prose trace at `b28a9372b` contains 1,987 width-two
-windows out of 6,485. The existing 256K K8V8 fixture at `34cbaf29c` reduces the
-width-two all-hit interval from 0.965 to 0.375 ms with cooperative resolution.
-Applying that difference to all twelve QSA layers would save 14.1 seconds in
-that captured workload if every interval were exposed. Measure the actual
-width-two compact resolution interval before choosing model coverage.
+The width-two compact KV component comparison closes at `74dc41a9d`.
+The exact two-query payload map and guards pass, including rollover and the
+physical 262,144-cell tail. Each of three independent scalar/cooperative/compact
+triples wins against both controls at 0, 16, 64 and 384 misses. Compared with
+cooperative planning, compact takes 0.070 versus 0.369 ms on all hits, and
+reduces the geometric mean interval by 10.4–14.4% on mixed misses. The
+[performance CSV](../bench/performance-records.csv) indexes the four cells.
+The fixture, recipe and individual samples recover from the original commits.
 
-Reuse the ordered map and payload oracle with two queries. Compare scalar,
-cooperative and compact resolution on all-hit and mixed-miss tiles, including
-invalid IDs, repeated pages across queries, epoch rollover and the final
-physical cell. Keep the copy launch and cache geometry fixed. If compact
-resolution wins the repeated width-two measurements, compare adding only
-width two to the long-context selector. Keep the current width-four choice,
-the residency threshold and prefill unchanged in both model arms. Require
-actual width-two replay on the measured request before attributing a gain.
+The archived 33,287-input prose request at `b28a9372b` executed 1,987 width-two
+windows out of 6,485. Compare adding long-context width two to the opt-in
+width-four policy above 20,480 cells. Use one coherent build and preserve
+the same prefill, placement, confidence and width-four route in both arms.
+Confirm actual width-two replay and matched work on the bounded recovered
+prompt before running the repeated thinking-enabled `bench.sh` workload.
+The component comparison establishes eligibility for this model test.
 
 The controllers consume committed outcomes and sealed root receipts.
 The per-process captures of these four closed campaigns have no remaining
