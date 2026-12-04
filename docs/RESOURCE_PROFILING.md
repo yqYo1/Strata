@@ -3625,18 +3625,31 @@ entire prefill path constant. The current timing evidence leaves the cause
 of the prefill difference unresolved.
 [Committed timing and decision](https://github.com/yqYo1/Strata/commit/ac3638fb3708cccaa6e73bc8629cb048af148e7d).
 
-Recover the original single-file placement implementation at `d3618e336`
-for this follow-up. Move profile loading, slot validation and construction
-of the three residency maps and source spans into the existing after-output
-admission, before the first placement publication. Keep the span list local
-until the complete plan validates against the ready stock cache. Preserve the
-32-output gate, 512-token output and context floors, cancellation semantics,
-checked commit, and stock restoration. A disabled or ineligible request
-must retain the ordinary prefill and first-output path. Compare the existing
-eager and new deferred preparation separately at the same map before the
-stock comparison. Include deferred preparation and both transfers in TG, and
-report whole-answer completion and output count because placement can change
-the generated trajectory. The original preservation failure remains recorded.
+The original single-file placement implementation at `d3618e336` is
+recovered in `4d0505920` with the current terminal-only context route kept
+separate. The follow-up moves profile loading, slot validation and the three
+residency maps and source spans behind the existing after-output admission,
+before the first placement publication. A local plan validates against the
+ready stock cache before becoming reusable. The 32-output gate, 512-token
+output and context floors, checked commit, stock restoration and cancellation
+remain part of the test. Invalid profiles retain the stock placement.
+
+Use the same executable and original 968-slot stock/blended pair. Run a
+stock control, `STRATA_SYCL_DFLASH2_DECODE_PHASE_PROFILE` with
+`STRATA_SYCL_DFLASH2_DECODE_PHASE_EAGER=1` as the eager control, and the
+same profile with the deferred default. Keep the common decode clock in each
+arm. A bounded traced admission must cover a short ineligible request, an
+eligible request and a subsequent request that starts on the stock map,
+STOP, a malformed profile refusal and physical-context completion. Require
+the deferred preparation's reported monotonic time to follow actual client
+first output and precede the first map installation. Both placement arms
+must publish the same spans and maps with checked retirement. Compare eager
+and deferred preparations at the same map before comparing either with
+stock. Charge deferred preparation and both transfers to decode time, and
+record whole-answer completion and output count because placement can change
+the generated trajectory. Revalidate the 262,144-token tail and live RESTORE
+on the same build. The original preservation failure remains recorded.
+The follow-up is source-only during the active trim comparison.
 
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and

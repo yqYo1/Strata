@@ -2819,6 +2819,14 @@ int main(int argc, char** argv) {
     }
     const char* decode_phase_profile = std::getenv("STRATA_SYCL_DFLASH2_DECODE_PHASE_PROFILE");
     if (decode_phase_profile && !*decode_phase_profile) decode_phase_profile = nullptr;
+    const char* decode_phase_eager_flag = std::getenv("STRATA_SYCL_DFLASH2_DECODE_PHASE_EAGER");
+    if (decode_phase_profile && decode_phase_eager_flag &&
+        std::strcmp(decode_phase_eager_flag, "0") && std::strcmp(decode_phase_eager_flag, "1")) {
+        std::fprintf(stderr, "strata serve: decode phase eager preparation requires 0 or 1\n");
+        return 2;
+    }
+    const bool decode_phase_eager = decode_phase_profile && decode_phase_eager_flag &&
+                                   std::strcmp(decode_phase_eager_flag, "1") == 0;
     const char* decode_phase_audit_flag = std::getenv("STRATA_SYCL_DFLASH2_DECODE_PHASE_AUDIT");
     const bool decode_phase_audit = decode_phase_profile && decode_phase_audit_flag &&
                                     std::strcmp(decode_phase_audit_flag, "1") == 0;
@@ -5627,81 +5635,95 @@ int main(int argc, char** argv) {
             const uint8_t* stock;
             const uint8_t* blend;
         };
-        std::vector<DecodePlacementSlot> decode_placement_slots;
-        std::vector<int32_t> decode_placement_stock, decode_placement_blend, decode_placement_mask;
-        if (decode_phase_profile) {
-            auto prepare_decode_placement = [&]() {
-                constexpr int64_t protected_slots = 132;
-                const int64_t slots = xcache.slots();
-                const auto* offsets = xcache.slot_offsets();
-                if (srcp != &arena_src || !d_res || xcache.per_layer_admission() ||
-                    !offsets || slots <= protected_slots || slots > std::numeric_limits<int32_t>::max() ||
-                    xcache.resident() != slots || profile.size() < size_t(slots) ||
-                    host_res.size() != size_t(g.n_layers) * size_t(g.n_expert)) {
-                    err = "decode phase profile requires the fully populated global cache and RAM arena";
+        struct DecodePlacementPlan {
+            std::vector<DecodePlacementSlot> slots;
+            std::vector<int32_t> stock, blend, mask;
+        };
+        DecodePlacementPlan decode_placement;
+        bool decode_placement_pending = decode_phase_profile != nullptr;
+        auto prepare_decode_placement = [&](int64_t emitted) -> bool {
+            const auto start = Clock::now();
+            DecodePlacementPlan plan;
+            constexpr int64_t protected_slots = 132;
+            const int64_t slots = xcache.slots();
+            const auto* offsets = xcache.slot_offsets();
+            if (srcp != &arena_src || !d_res || xcache.per_layer_admission() ||
+                !offsets || slots <= protected_slots || slots > std::numeric_limits<int32_t>::max() ||
+                !xcache.decode_ready() || xcache.resident() != slots || profile.size() < size_t(slots) ||
+                host_res.size() != size_t(g.n_layers) * size_t(g.n_expert)) {
+                err = "decode phase profile requires the fully populated global cache and RAM arena";
+                return false;
+            }
+            std::vector<std::pair<int32_t, int32_t>> blend;
+            int64_t profile_slots = 0;
+            if (!strata::core::read_expert_profile(decode_phase_profile, g.n_layers, g.n_expert,
+                                                  blend, profile_slots, err)) return false;
+            if (profile_slots < slots || blend.size() < size_t(slots)) {
+                err = "decode phase profile does not describe the whole cache";
+                return false;
+            }
+            const auto& layout = strata::kernels::cpu::expert_layout();
+            plan.stock = host_res;
+            plan.mask = host_res;
+            plan.blend.assign(host_res.size(), strata::core::kNotResident);
+            plan.slots.reserve(size_t(slots));
+            for (int32_t slot = 0; slot < slots; ++slot) {
+                const auto [old_layer, old_expert] = profile[size_t(slot)];
+                const auto [layer, expert] = blend[size_t(slot)];
+                const size_t old_key = size_t(old_layer * g.n_expert + old_expert);
+                const size_t key = size_t(layer * g.n_expert + expert);
+                const uint64_t bytes = layout.blob_bytes(layer);
+                const bool same = old_key == key;
+                if (plan.stock[old_key] != slot || xcache.slot_of(old_layer, old_expert) != slot ||
+                    plan.blend[key] != strata::core::kNotResident || !bytes ||
+                    bytes != layout.blob_bytes(old_layer) || bytes > offsets[slot + 1] - offsets[slot] ||
+                    (!same && (slot < protected_slots || host_res[key] != strata::core::kNotResident))) {
+                    err = "decode phase profile disagrees with cache slot " + std::to_string(slot);
                     return false;
                 }
-                std::vector<std::pair<int32_t, int32_t>> blend;
-                int64_t profile_slots = 0;
-                if (!strata::core::read_expert_profile(decode_phase_profile, g.n_layers, g.n_expert,
-                                                      blend, profile_slots, err)) return false;
-                if (profile_slots < slots || blend.size() < size_t(slots)) {
-                    err = "decode phase profile does not describe the whole cache";
+                plan.blend[key] = slot;
+                if (same) continue;
+                const auto outgoing = arena_src.resident_layer(old_layer);
+                const auto incoming = arena_src.resident_layer(layer);
+                auto matches = [&](const strata::core::ResidentExpertLayer& view) {
+                    return view.experts == g.n_expert && view.stride == bytes &&
+                        strata::core::ResidentExpertLayer::make(view.data, view.bytes, 0,
+                                                               g.n_expert, bytes).data;
+                };
+                if (!matches(outgoing) || !matches(incoming)) {
+                    err = "decode phase profile lacks a stable RAM source for slot " + std::to_string(slot);
                     return false;
                 }
-                const auto& layout = strata::kernels::cpu::expert_layout();
-                decode_placement_stock = host_res;
-                decode_placement_mask = host_res;
-                decode_placement_blend.assign(host_res.size(), strata::core::kNotResident);
-                decode_placement_slots.reserve(size_t(slots));
-                for (int32_t slot = 0; slot < slots; ++slot) {
-                    const auto [old_layer, old_expert] = profile[size_t(slot)];
-                    const auto [layer, expert] = blend[size_t(slot)];
-                    const size_t old_key = size_t(old_layer * g.n_expert + old_expert);
-                    const size_t key = size_t(layer * g.n_expert + expert);
-                    const uint64_t bytes = layout.blob_bytes(layer);
-                    const bool same = old_key == key;
-                    if (decode_placement_stock[old_key] != slot || xcache.slot_of(old_layer, old_expert) != slot ||
-                        decode_placement_blend[key] != strata::core::kNotResident || !bytes ||
-                        bytes != layout.blob_bytes(old_layer) || bytes > offsets[slot + 1] - offsets[slot] ||
-                        (!same && (slot < protected_slots || host_res[key] != strata::core::kNotResident))) {
-                        err = "decode phase profile disagrees with cache slot " + std::to_string(slot);
-                        return false;
-                    }
-                    decode_placement_blend[key] = slot;
-                    if (same) continue;
-                    const auto outgoing = arena_src.resident_layer(old_layer);
-                    const auto incoming = arena_src.resident_layer(layer);
-                    auto matches = [&](const strata::core::ResidentExpertLayer& view) {
-                        return view.experts == g.n_expert && view.stride == bytes &&
-                            strata::core::ResidentExpertLayer::make(view.data, view.bytes, 0,
-                                                                   g.n_expert, bytes).data;
-                    };
-                    if (!matches(outgoing) || !matches(incoming)) {
-                        err = "decode phase profile lacks a stable RAM source for slot " + std::to_string(slot);
-                        return false;
-                    }
-                    decode_placement_mask[old_key] = strata::core::kNotResident;
-                    decode_placement_slots.push_back({slot, int64_t(bytes),
-                        outgoing.data + uint64_t(old_expert) * bytes,
-                        incoming.data + uint64_t(expert) * bytes});
-                }
-                return true;
-            };
-            if (!prepare_decode_placement()) {
+                plan.mask[old_key] = strata::core::kNotResident;
+                plan.slots.push_back({slot, int64_t(bytes),
+                    outgoing.data + uint64_t(old_expert) * bytes,
+                    incoming.data + uint64_t(expert) * bytes});
+            }
+            decode_placement = std::move(plan);
+            const auto end = Clock::now();
+            const auto start_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(start.time_since_epoch());
+            std::fprintf(stderr, "strata decode placement: prepared emitted=%lld slots=%zu start_ns=%lld wall_ms=%.3f\n",
+                         (long long) emitted, decode_placement.slots.size(), (long long) start_ns.count(),
+                         std::chrono::duration<double, std::milli>(end - start).count());
+            return true;
+        };
+        auto load_decode_placement = [&](int64_t emitted) {
+            decode_placement_pending = false;
+            if (!prepare_decode_placement(emitted)) {
                 std::fprintf(stderr, "strata serve: decode phase profile inactive: %s\n", err.c_str());
-                decode_placement_slots.clear();
                 err.clear();
             }
-        }
+        };
+        if (decode_phase_eager) load_decode_placement(0);
         auto retire_decode_placement_device = [] {
             if (cudaDeviceSynchronize() != cudaSuccess)
                 strata::sycl_backend::cleanup_fail_stop("decode placement device retirement failed");
         };
-        auto switch_decode_placement = [&](bool to_blend, int64_t emitted, std::string& e) {
+        auto switch_decode_placement = [&](const DecodePlacementPlan& plan, bool to_blend,
+                                           int64_t emitted, std::string& e) {
             const auto start = Clock::now();
-            const auto& previous = to_blend ? decode_placement_stock : decode_placement_blend;
-            const auto& next = to_blend ? decode_placement_blend : decode_placement_stock;
+            const auto& previous = to_blend ? plan.stock : plan.blend;
+            const auto& next = to_blend ? plan.blend : plan.stock;
             if (!xcache.decode_ready() || host_res != previous) {
                 e = "decode placement requires the expected ready cache";
                 return false;
@@ -5715,11 +5737,11 @@ int main(int argc, char** argv) {
                 retire_decode_placement_device();
                 return false;
             };
-            if (!publish(decode_placement_mask)) return false;
+            if (!publish(plan.mask)) return false;
             const bool blocking = refill_blocking();
             uint64_t copied_bytes = 0;
             bool copied = true;
-            for (const auto& entry : decode_placement_slots) {
+            for (const auto& entry : plan.slots) {
                 const auto* source = to_blend ? entry.blend : entry.stock;
                 if (!(blocking ? xcache.fill_slot_blocking(entry.slot, source, e, entry.bytes)
                                : xcache.fill_slot_queued(entry.slot, source, e, entry.bytes))) {
@@ -5744,7 +5766,7 @@ int main(int argc, char** argv) {
                     e = "decode placement audit found a mismatched device residency map";
                     return false;
                 }
-                for (const auto* entry : {&decode_placement_slots.front(), &decode_placement_slots.back()}) {
+                for (const auto* entry : {&plan.slots.front(), &plan.slots.back()}) {
                     std::vector<uint8_t> payload(size_t(entry->bytes));
                     if (cudaMemcpy(payload.data(), xcache.device_slot(entry->slot), payload.size(),
                                    cudaMemcpyDeviceToHost) != cudaSuccess) {
@@ -5763,7 +5785,7 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "strata decode placement: profile=%s emitted=%lld slots=%zu "
                                  "h2d_bytes=%llu start_ns=%lld wall_ms=%.3f audit=%d\n",
                          to_blend ? "blend" : "stock", (long long) emitted,
-                         decode_placement_slots.size(), (unsigned long long) copied_bytes,
+                         plan.slots.size(), (unsigned long long) copied_bytes,
                          (long long) start_ns.count(),
                          std::chrono::duration<double, std::milli>(end - start).count(), int(decode_phase_audit));
             return true;
@@ -7414,17 +7436,22 @@ int main(int argc, char** argv) {
 #endif
             while (!cancelled && (produced_n < max_new || (terminal_ids && first_window))) {
 #ifdef STRATA_ENABLE_SYCL
-                if (!terminal_ids && !decode_placement_slots.empty() && !decode_placement_blended &&
+                if (!terminal_ids && (decode_placement_pending || !decode_placement.slots.empty()) &&
+                    !decode_placement_blended &&
                     produced_n >= 32 && max_new - produced_n >= 512 && o.max_context - p >= 512 &&
                     !stop_req.load()) {
-                    const bool committed = ver.wait_commit(err);
-                    if (!committed) retire_decode_placement_device();
-                    if (!committed || !switch_decode_placement(true, produced_n, err)) {
-                        std::printf("ERR %s\n", err.c_str());
-                        return 1;
-                    }
-                    decode_placement_blended = true;
+                    if (decode_placement_pending) load_decode_placement(produced_n);
                     if (stop_req.load()) { finish = "cancel"; break; }
+                    if (!decode_placement.slots.empty()) {
+                        const bool committed = ver.wait_commit(err);
+                        if (!committed) retire_decode_placement_device();
+                        if (!committed || !switch_decode_placement(decode_placement, true, produced_n, err)) {
+                            std::printf("ERR %s\n", err.c_str());
+                            return 1;
+                        }
+                        decode_placement_blended = true;
+                        if (stop_req.load()) { finish = "cancel"; break; }
+                    }
                 }
 #endif
                 int T = S_mtp;
@@ -7594,7 +7621,7 @@ int main(int argc, char** argv) {
             }
 #ifdef STRATA_ENABLE_SYCL
             if (decode_placement_blended) {
-                if (!switch_decode_placement(false, produced_n, err)) {
+                if (!switch_decode_placement(decode_placement, false, produced_n, err)) {
                     std::printf("ERR %s\n", err.c_str());
                     return 1;
                 }
