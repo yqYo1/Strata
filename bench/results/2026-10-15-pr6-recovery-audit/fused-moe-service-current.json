@@ -962496,7 +962496,7 @@
     "scope": "Fixed training-code routes priced at measured stock format/width CPU leaf means. The six-core rates cover only modeled leaves and omit GPU, scheduling and contention. The copy estimate is separate. No held-out latency or model throughput claim."
   },
   "cpu_iq3xxs_sign_expansion_v1": {
-    "stage": "built",
+    "stage": "checked",
     "source_commit": "d82a9237050d9047bdde485fcf50fc27ec9e8b4b",
     "dependency": {
       "origin": "https://github.com/ggml-org/llama.cpp",
@@ -962961,6 +962961,121 @@
     "same_build_library": {
       "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-iq3xxs-sign-expansion-v1/build/libexpert_cpu.a",
       "sha256": "82198224b92984394814438be801b6310ea6f7620e29fb8bd144f796399e45b4"
+    },
+    "correctness": {
+      "passed": true,
+      "single_cases_per_arm": 384,
+      "paired_cases_per_arm": 80,
+      "audited_entry_calls_per_arm": 80,
+      "pool_cases_per_arm": 28,
+      "pool_checksum": "e5d7a50a8e7d5ac5",
+      "prefill_pair_rows": 0,
+      "checks": [
+        {
+          "kind": "exact",
+          "arm": 0,
+          "passed": true,
+          "receipt": {
+            "pid": 3108015,
+            "direct_identity": {
+              "pid": 3108015,
+              "state": "D",
+              "ppid": 3107926,
+              "pgid": 3108015,
+              "sid": 3108015,
+              "start_ticks": 469819024,
+              "rss_bytes": 155648
+            },
+            "exit_code": 0,
+            "elapsed_seconds": 0.14775505755096674,
+            "observation_complete": true,
+            "direct_child_reaped": true,
+            "session_empty": true,
+            "session_anchored": true,
+            "errors": [],
+            "cleanup": [],
+            "peak_session_rss_bytes": 5464064
+          }
+        },
+        {
+          "kind": "pool",
+          "arm": 0,
+          "passed": true,
+          "receipt": {
+            "pid": 3108023,
+            "direct_identity": {
+              "pid": 3108023,
+              "state": "D",
+              "ppid": 3107926,
+              "pgid": 3108023,
+              "sid": 3108023,
+              "start_ticks": 469819039,
+              "rss_bytes": 135168
+            },
+            "exit_code": 0,
+            "elapsed_seconds": 0.4229323351755738,
+            "observation_complete": true,
+            "direct_child_reaped": true,
+            "session_empty": true,
+            "session_anchored": true,
+            "errors": [],
+            "cleanup": [],
+            "peak_session_rss_bytes": 16674816
+          }
+        },
+        {
+          "kind": "exact",
+          "arm": 1,
+          "passed": true,
+          "receipt": {
+            "pid": 3108038,
+            "direct_identity": {
+              "pid": 3108038,
+              "state": "R",
+              "ppid": 3107926,
+              "pgid": 3108038,
+              "sid": 3108038,
+              "start_ticks": 469819082,
+              "rss_bytes": 446464
+            },
+            "exit_code": 0,
+            "elapsed_seconds": 0.1310677630826831,
+            "observation_complete": true,
+            "direct_child_reaped": true,
+            "session_empty": true,
+            "session_anchored": true,
+            "errors": [],
+            "cleanup": [],
+            "peak_session_rss_bytes": 3985408
+          }
+        },
+        {
+          "kind": "pool",
+          "arm": 1,
+          "passed": true,
+          "receipt": {
+            "pid": 3108045,
+            "direct_identity": {
+              "pid": 3108045,
+              "state": "R",
+              "ppid": 3107926,
+              "pgid": 3108045,
+              "sid": 3108045,
+              "start_ticks": 469819095,
+              "rss_bytes": 311296
+            },
+            "exit_code": 0,
+            "elapsed_seconds": 0.4233779441565275,
+            "observation_complete": true,
+            "direct_child_reaped": true,
+            "session_empty": true,
+            "session_anchored": true,
+            "errors": [],
+            "cleanup": [],
+            "peak_session_rss_bytes": 17096704
+          }
+        }
+      ]
     },
     "project_inputs": {
       "files": 210,
