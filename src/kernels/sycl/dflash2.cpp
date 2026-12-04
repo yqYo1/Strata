@@ -14,6 +14,7 @@
 #include <sycl/sycl.hpp>
 #include "strata/sycl/launch.hpp"
 #include "strata/kernels/dflash2.hpp"
+#include "q6_dpas_component.hpp"
 // Signed packed-byte multiply, matching the upstream dp4a operand contract.
 inline int df2_dp4a(int a, int b, int acc) {
     for (int i = 0; i < 4; ++i)
@@ -30,6 +31,18 @@ inline int df2_dp4a(int a, int b, int acc) {
 #include <string>
 
 namespace strata::kernels {
+
+bool df2_decode_head_q6_c3_supported(int type, int k, int n, int64_t row_bytes, void* stream) {
+    constexpr int q6_k = 14; // GGUF Q6_K
+    return type == q6_k && k == 2560 && n == 106299 && row_bytes == (2560 / 256) * 210 &&
+           component::q6_dpas_b570_queue(stream);
+}
+
+void df2_decode_head_q6_c3(const void* weights, const void* q8, float* logits,
+                          int k, int n, void* stream) {
+    component::q6_dpas_c3_canonical(weights, q8, logits, k, n, 3, stream);
+}
+
 namespace {
 
 constexpr int HD = kDf2Hd;

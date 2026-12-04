@@ -11,6 +11,13 @@
 
 namespace strata::kernels {
 
+#ifdef STRATA_ENABLE_SYCL
+// Eager projection for the gathered 106,299-row Q6_K draft vocabulary on B570.
+bool df2_decode_head_q6_c3_supported(int type, int k, int n, int64_t row_bytes, void* stream);
+void df2_decode_head_q6_c3(const void* weights, const void* q8, float* logits,
+                          int k, int n, void* stream);
+#endif
+
 constexpr int kDf2Rows = 8;            ///< block rows (the anchor + 7 masks) and the most context rows one update takes
 constexpr int kDf2Kv = 8;              ///< K/V heads
 constexpr int kDf2Gqa = 4;             ///< query heads per K/V head

@@ -7678,6 +7678,10 @@ int main(int argc, char** argv) {
                          (long long) draft_offered, checks.size(), cancelled ? " (cancelled)" : "");
 #ifdef STRATA_ENABLE_SYCL
             const auto copy1 = ver.expert_copy_stats();
+            if (use_df2 && df2) {
+                std::fprintf(stderr, "strata serve: DFLASH2_DRAFT_HEAD q6_c3_calls=%llu\n",
+                             static_cast<unsigned long long>(df2->draft_head_c3_calls()));
+            }
             std::fprintf(stderr, "strata serve: SYCL_EXPERT_COPY submitted_blobs=%llu submitted_bytes=%llu "
                                  "completed_blobs=%llu completed_bytes=%llu host_view_groups=%lld "
                                  "gpu_miss_groups=%lld cpu_unique_misses=%lld cpu_entries=%lld\n",

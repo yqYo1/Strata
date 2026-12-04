@@ -89,6 +89,7 @@ public:
 
     uint64_t vram_bytes() const { return vram_; }
     int64_t n_draft_vocab() const { return n_dvocab_; }
+    uint64_t draft_head_c3_calls() const { return draft_head_c3_calls_; }
     int n_embd() const { return N_; }
     const std::vector<int>& tap_layers() const { return taps_; }
     sycl::queue* stream() const { return cs_; }
@@ -105,7 +106,7 @@ private:
     void record_kv_layer(int layer, int n, const uint8_t* xq, const float* xd, const int32_t* pos,
                          const std::string& prefix);
     bool record_kv(int n, const uint8_t* xq, const float* xd, const int32_t* pos, std::string& err);
-    bool record_block(std::string& err, int context_rows);
+    bool record_block(std::string& err, int context_rows, bool use_q6_c3);
     bool alloc(std::string& err);
     /// the host's staging of one launch: positions and rope tables (rows 0..7 context, 8..15 block), the anchor, then ONE copy to the device
     void stage(int n_ctx, int64_t pos0, int block_n, int64_t block_s, int32_t anchor);
@@ -125,6 +126,8 @@ private:
     EmbedFn embed_;
     const void* head_w_ = nullptr;
     int head_type_ = -1;
+    bool draft_head_c3_ = false;
+    uint64_t draft_head_c3_calls_ = 0;
     int64_t n_dvocab_ = 0;
     int32_t* dvocab_ = nullptr;
     uint8_t* dhead_ = nullptr;      ///< the draft vocabulary's head rows (owned), or null with head_w_ the whole head

@@ -71,6 +71,7 @@ void q6_dpas_c4_canonical(const void* canonical, const void* q8, float* output,
                          int k, int n, int columns, void* stream);
 
 // Three draft rows and an unpadded vocabulary tail on canonical Q6_K.
+bool q6_dpas_b570_queue(void* stream);
 void q6_dpas_c3_canonical(const void* canonical, const void* q8, float* output,
                          int k, int n, int columns, void* stream);
 

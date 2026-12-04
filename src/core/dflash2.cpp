@@ -34,6 +34,7 @@ constexpr int kTableFloats = 16 * 128;   // 16 rows x [cos 64, sin 64]
 constexpr size_t kMetaBytes = (size_t) (kMetaInts + kTableFloats) * 4;
 constexpr char kTrimFinalBlockEnv[] = "STRATA_SYCL_DFLASH2_TRIM_FINAL_BLOCK";
 constexpr char kInterleaveContextKVEnv[] = "STRATA_SYCL_DFLASH2_INTERLEAVE_CONTEXT_KV";
+constexpr char kDraftHeadC3Env[] = "STRATA_SYCL_DFLASH2_DRAFT_HEAD_C3";
 
 int dflash2_final_post_attention_rows(int draft_rows) {
     static const bool trim = [] {
@@ -271,6 +272,11 @@ bool Dflash2Drafter::bind_raw(EmbedFn embed, const void* head_w, int head_type, 
 
 bool Dflash2Drafter::bind(const WeightTable& wt, const NativeHead* head, const std::string& vocab_file, std::string& err) try {
     if (!loaded_ || failed_ || bound_) { err = "dflash2: bind requires a fresh loaded owner"; return false; }
+    const char* draft_head_option = std::getenv(kDraftHeadC3Env);
+    const bool request_q6_c3 = draft_head_option && std::strcmp(draft_head_option, "1") == 0;
+    if (draft_head_option && !request_q6_c3 && std::strcmp(draft_head_option, "0") != 0) {
+        throw std::invalid_argument("STRATA_SYCL_DFLASH2_DRAFT_HEAD_C3 requires 0 or 1");
+    }
     const OnDevice on_device(device_);
     if (head == nullptr || !head->loaded()) { err = "dflash2: the drafter needs the native head (--native)"; return false; }
     if(head->primary_packed()) {err="dflash2: experimental sole-packed head currently requires MTP4;use head mode0or1";return false;}
@@ -329,6 +335,8 @@ bool Dflash2Drafter::bind(const WeightTable& wt, const NativeHead* head, const s
         head_rows = (int64_t) vocab.size();
     }
     if (!bind_raw(embed, hw, head->type(), head_rows, vocab, err)) return false;
+    draft_head_c3_ = request_q6_c3 && dhead_ && kernels::df2_decode_head_q6_c3_supported(
+        head_type_, N_, static_cast<int>(n_dvocab_), row_bytes, cs_);
     std::fprintf(stderr, "strata dflash2: %lld-token draft head (%.1f MiB), drafter %.0f MiB of VRAM (Q4_0 weights)\n", (long long) n_dvocab_,
                  (double) (n_dvocab_ * row_bytes) / 1048576.0, (double) vram_ / 1048576.0);
     operation.complete = true;
@@ -402,7 +410,7 @@ bool Dflash2Drafter::record_kv(int n, const uint8_t* xq, const float* xd, const 
     return true;
 }
 
-bool Dflash2Drafter::record_block(std::string& err, int context_rows) {
+bool Dflash2Drafter::record_block(std::string& err, int context_rows, bool use_q6_c3) {
     using namespace kernels;
     try {
         const int B = kRows;
@@ -445,7 +453,11 @@ bool Dflash2Drafter::record_block(std::string& err, int context_rows) {
         native_quantize_q8_1(fn_ + N_, xq_, N_, ndraft_, cs_);   // rows 1..ndraft, the head's format
         df2_quant_rows(fn_ + N_, N_, ndraft_, xqp_, xdp_, cs_);   // and the selector projection's
         gemm({"candidate_selector.hidden_projection.weight"}, {hsel_}, ndraft_, xqp_, xdp_);
-        native_mmvq(head_type_, head_w_, xq_, logits_, N_, (int) n_dvocab_, ndraft_, cs_);
+        if (use_q6_c3) {
+            df2_decode_head_q6_c3(head_w_, xq_, logits_, N_, static_cast<int>(n_dvocab_), cs_);
+        } else {
+            native_mmvq(head_type_, head_w_, xq_, logits_, N_, static_cast<int>(n_dvocab_), ndraft_, cs_);
+        }
         df2_topk(logits_, (int) n_dvocab_, dvocab_, ndraft_, topscratch_, topval_, toptok_, cs_);
         df2_select(hsel_, topval_, toptok_, reinterpret_cast<const uint16_t*>(blob_ + find("candidate_selector.predecessor_codebook").off),
                    reinterpret_cast<const uint16_t*>(blob_ + find("candidate_selector.successor_codebook").off), rank_, ndraft_, d_meta_ + 16, d_out_,
@@ -641,6 +653,7 @@ bool Dflash2Drafter::begin_request(const int32_t* ids, int64_t n, int64_t resume
     }
     if (cold) *cold = false;
     ++ring_stats.requests;
+    draft_head_c3_calls_ = 0;
     last_rebuilt = last_missing = 0;
     last_ms = 0;
     last_swapped = false;
@@ -785,6 +798,7 @@ bool Dflash2Drafter::draft(const float* taps, int n_new, int64_t pos0, int32_t a
         throw std::invalid_argument("STRATA_SYCL_DFLASH2_INTERLEAVE_CONTEXT_KV requires 0 or 1");
     }();
     const int context_rows = interleave_context_kv && ndraft_ == 3 && n_new <= 4 ? n_new : 0;
+    const bool use_q6_c3 = draft_head_c3_ && ndraft_ == 3;
     const OnDevice on_device(device_);
     const Clock::time_point t0 = Clock::now();
     strata::sycl_backend::validate_device_span(taps, size_t(n_new) * taps_.size() * N_ * sizeof(float), *cs_);
@@ -793,7 +807,7 @@ bool Dflash2Drafter::draft(const float* taps, int n_new, int64_t pos0, int32_t a
     stage(n_new, pos0, kRows, s, anchor);
     log_stage(pos0, n_new);
     if (!prepare(taps, err) || !record_context(taps, n_new, err, context_rows == 0)
-            || !record_block(err, context_rows)) return false;
+            || !record_block(err, context_rows, use_q6_c3)) return false;
     cs_->memcpy(h_out_, d_out_, 64 * 4);
     log_fetch(n_new);
     cs_->wait_and_throw();
@@ -816,6 +830,7 @@ bool Dflash2Drafter::draft(const float* taps, int n_new, int64_t pos0, int32_t a
     if (interleave_setting && (timing_ || rounds == 0))
         std::fprintf(stderr, "strata dflash2: completed draft context_kv_interleaved=%d context_rows=%d draft_rows=%d\n",
                      context_rows != 0, n_new, ndraft_);
+    if (use_q6_c3) ++draft_head_c3_calls_;
     ++rounds;
     operation.complete = true;
     return true;

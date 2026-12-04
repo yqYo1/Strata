@@ -182,6 +182,11 @@ struct Q6DpasColumns {
             sycl::ext::intel::experimental::grf_size<128>};
     }
 };
+bool b570_with_fp16(const sycl::device& device) {
+    return device.get_info<sycl::info::device::vendor_id>() == 0x8086 &&
+           device.get_info<sycl::info::device::name>().find("B570") != std::string::npos &&
+           device.has(sycl::aspect::fp16);
+}
 } // namespace
 
 template <bool Canonical, int Columns = 4>
@@ -199,9 +204,7 @@ void launch(const void* weights, const void* q8, float* output,
     const size_t yb = size_t(n) * sizeof(float) * Columns;
     validate_spans({{output, yb}}, {{weights, wb}, {q8, xb}});
     validate_device_span(weights, wb, q); validate_device_span(q8, xb, q); validate_device_span(output, yb, q);
-    const auto device = q.get_device();
-    if (device.get_info<sycl::info::device::vendor_id>() != 0x8086 ||
-        device.get_info<sycl::info::device::name>().find("B570") == std::string::npos || !device.has(sycl::aspect::fp16))
+    if (!b570_with_fp16(q.get_device()))
         throw std::invalid_argument("Q6 DPAS component is scoped to B570/fp16");
     const size_t items = (size_t(n) + 15) / 16;
     const sycl::nd_range<1> range(((items + 3) / 4) * 4, 4);
@@ -221,6 +224,12 @@ void q6_dpas_c4(const uint16_t* packed, const void* q8, float* output,
 void q6_dpas_c4_canonical(const void* canonical, const void* q8, float* output,
                          int k, int n, int columns, void* stream) {
     launch<true>(canonical, q8, output, k, n, columns, stream);
+}
+
+bool q6_dpas_b570_queue(void* stream) {
+    if (!stream) return false;
+    auto& q = queue_for(stream);
+    return q.is_in_order() && b570_with_fp16(q.get_device());
 }
 
 void q6_dpas_c3_canonical(const void* canonical, const void* q8, float* output,
