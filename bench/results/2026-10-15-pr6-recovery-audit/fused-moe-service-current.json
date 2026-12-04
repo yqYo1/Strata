@@ -986297,7 +986297,7 @@
       "decision": "Compare the two adjacent steps and the end-to-end change within each triplet. Require matched actual prefill and decode work for exact substitution. For each contrast, require at least two decode wins, a paired geometric-mean gain, and median prefill and TTFT time ratios at or below one. Keep the individual results, including failed contrasts.",
       "limits": "Sustained speed is a separate result from the phase/dispatch checks. Agent sessions, full-context recovery and wider adoption remain separate gates."
     },
-    "stage": "configured",
+    "stage": "failed",
     "active": false,
     "passed": false,
     "complete": false,
@@ -986310,6 +986310,7 @@
       "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v1/build/compile_commands.json": "2febc684d88ad62a586d00d84b9a89b834cb513e42630100783c025366cdcb57",
       "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v1/build/CMakeFiles/rules.ninja": "485d08fb977a54fb2465663233e644283de58b2a5c0fff87f31fdadc53a21a3d"
     },
+    "error": "RuntimeError('compilefailed;inspect existing receipt')",
     "controller_sources": {
       "files": 16,
       "sha256": "170dfd32038616ad2999151f017ddbc25684cadb756ff49aa47029ca1262b3ec"
