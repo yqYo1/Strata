@@ -5053,9 +5053,11 @@ and confidence zero. It emits 8,839 tokens with thinking and an answer at
 It accepts 3,566 of 15,816 offered drafts (22.55%) and qualifies the
 single-process low-acceptance screen. All 5,272 width-four windows in the
 long request use compact resolution. The process closes cleanly with
-matching assets and no new Xe fault. Use confidence zero in both arms of
-a subsequent matched low-acceptance comparison. Keep the production
-confidence and adoption decision separate. Use a different request with
+matching assets and no new Xe fault. At the measured 1.675–1.676 outputs
+per verifier window, 70 tok/s gives about 24 ms per window for the entire
+decode path. The measured interval is about 193 ms per window. Set confidence
+to zero in both arms of the next matched low-acceptance comparison. Keep
+the production confidence and adoption decision separate. Use a request with
 observed width-two windows for the width-two model comparison.
 
 Evaluate compact KV resolution at width two separately after this campaign.
