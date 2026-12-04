@@ -4725,6 +4725,17 @@ device-only capability result. Before attributing model time, bracket one
 bounded decode capture with clean runs and match the request, result, actual
 dispatch and verifier work. The old host/call model overhead failure remains
 in force for that configuration.
+
+[The device-only model bracket](../bench/dflash2_decode_device_observer.py)
+uses the retained dual-image executable in its existing JIT setting. The
+three independent processes each run four ordinary warmups and the exact
+96,204-input thinking-on code request. Only the middle process loads the
+collector. The controller checks source, executable, runtime and actual
+route, then compares output, reasoning, draft work and expert counts. Check
+both observed/clean decode time ratios within a factor of 1.10 before using
+the guarded client decode interval. Retain the prompt and TTFT ratios for
+context. A failed overhead gate leaves the original fixture capability
+unchanged and prevents model attribution from the new trace.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 

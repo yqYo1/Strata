@@ -243,12 +243,22 @@ def run(index):
             'complete previous arms in order')
     plan = row['plans'][index]; root = Path(plan['root']); env = environment(row, plan)
     require(not (root/'execution.json').exists() and not (root/'launch.json').exists(), 'inspect the prior attempt')
+    native_plan = build.read(root / 'plan.json')
+    profiling = native_plan.get('native_profile')
+    native_record = dict(row, **{key: native_plan[key] for key in ('native_profile', 'resource_collection')
+                                 if key in native_plan})
     cursor = next(line.removeprefix('-- cursor: ') for line in subprocess.check_output(
         ['journalctl','-k','-b','-n','0','--show-cursor','--no-pager'],text=True,timeout=15).splitlines()
         if line.startswith('-- cursor: '))
     outcome = dict(index=index, arm=plan['arm'], complete=False, host_probe_accepted=False)
     owner = None
     start_clock = time.clock_gettime_ns(time.CLOCK_BOOTTIME) - time.monotonic_ns()
+    if profiling is not None:
+        from profile_split import clock_pair
+
+        require(profiling['mode'] == 'whole_request' and profiling['session'] is None,
+                'only the frozen device-only model observer is supported')
+        outcome['profile_clocks'] = [clock_pair()]
 
     def persist():
         build.stage.write(root/'execution.json', dict(outcome=outcome,active=bool(owner and owner.active),
@@ -267,10 +277,19 @@ def run(index):
                 text = line.decode().strip()
                 if text.startswith('Running the suite'):
                     require(not checked, 'duplicate suite start')
-                    outcome['native_identity'] = official.native_live(root, plan, row, env,
+                    outcome['native_identity'] = official.native_live(root, plan, native_record, env,
                         dict(runtime_files=providers), manifest, entry)
+                    if profiling is not None:
+                        namespace = Path('/proc/self/ns/time').readlink()
+                        for pid in (entry['pid'], outcome['native_identity']['pid']):
+                            require(Path('/proc', str(pid), 'ns/time').readlink() == namespace,
+                                    'native, client and controller need one time namespace')
+                        outcome['profile_clocks'].append(clock_pair())
                     checked = True
                     persist()
+                if profiling is not None and text.startswith('run '):
+                    require(checked and len(outcome['profile_clocks']) == 2, 'one traced long result required')
+                    outcome['profile_clocks'].append(clock_pair())
                 if text.startswith(('Running the suite','agent:','long generation:','32K prompt:','run ')):
                     print(f'Process{index} {plan["arm"]}: {text}',flush=True)
         require(checked, 'live provider identity not observed')
@@ -283,14 +302,13 @@ def run(index):
         entry, _, _ = owner.run('bench', plan['command'], env, P, interaction=observe, **row['budgets'])
         require(OWNER.closed(entry) and entry['exit_code'] == 0,
                 'official bench exit/ownership failed: ' + entry.get('error', 'output or return code'))
+        if profiling is not None:
+            require(len(outcome['profile_clocks']) == 3, 'missing traced request closure clock')
+            outcome['profile_clocks'].append(clock_pair())
         evidence = evidence_reader.read_complete_suite(root, WORKLOAD_ID)
         outcome['evidence'] = evidence
         if row['processes']:
             match_samples(evidence['samples'], row['processes'][0]['evidence']['samples'])
-        native_plan = build.read(root / 'plan.json')
-        native_record = row
-        if 'resource_collection' in native_plan:
-            native_record = dict(row, resource_collection=native_plan['resource_collection'])
         end = gen.native_end(root,native_record,dict(config=configuration(row,plan)),row['boot'],entry['pid'])
         log = (root/'engine.stderr').read_text()
         probe = validation.preload_evidence(log,end['native']['pid'])
@@ -298,6 +316,12 @@ def run(index):
                 and not re.search(r'UR_RESULT_ERROR_|ZE_RESULT_ERROR_|terminate called|teardown uncertain',log),
                 'unexpected engine/runtime validation')
         basis.comparison.require_quiet_validation(root)
+        if profiling is not None:
+            trace, = (root / 'trace').glob('*.json')
+            require(0 < trace.stat().st_size <= row['budgets']['file_cap']
+                    and not re.search(r'(?i)\[error\]|\[warning\]|lost events|dropped events|trace.{0,16}overflow', log),
+                    'finite device-only timeline without a collector loss diagnostic required')
+            outcome['device_trace'] = dict(path=str(trace), sha256=sha(trace), bytes=trace.stat().st_size)
         outcome.update(routes=routes(log,evidence['samples'],plan['arm']),validation=probe,native_exit_code=0)
         current(row)
         if index+1 == len(ORDER):

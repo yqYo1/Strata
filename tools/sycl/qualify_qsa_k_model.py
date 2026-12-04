@@ -137,14 +137,31 @@ def native_live(root, plan, row, env, rt, manifest, entry, *, benchmark_script=N
             str(Path('/proc', str(pid), 'exe').resolve()) == str(Path(plan['binary']['path']).resolve()),
             'owned native identity differs')
     expected = engine_once.native_environment(dict(native_validation_probe=row['native_validation_probe']), env)
+    extra_providers = set()
+    profiling = row.get('native_profile')
+    if profiling is not None:
+        from profile_split import UNITRACE_VERSION
+
+        require(profiling['mode'] == 'whole_request' and profiling['session'] is None
+                and claim['native_profile'] == profiling, 'unexpected device-only observer at native startup')
+        validation_library = expected['LD_PRELOAD']
+        collector = profiling['collector']['path']
+        expected.update(profiling['environment'])
+        expected.update(LD_PRELOAD=collector + ':' + validation_library,
+                        STRATA_UNITRACE_TARGET_PRELOAD=validation_library,
+                        UNITRACE_LD_PRELOAD_OLD=validation_library, ZE_ENABLE_TRACING_LAYER='1',
+                        INTEL_LIBITTNOTIFY64='libunitrace_tool.so', UNITRACE_VERSION=UNITRACE_VERSION,
+                        UNITRACE_DeviceTiming='1', UNITRACE_ChromeDeviceLogging='1',
+                        UNITRACE_ChromeEventBufferSize='128')
+        extra_providers.add(collector)
     current = dict(v.split(b'=', 1) for v in Path('/proc', str(pid), 'environ').read_bytes().split(b'\0') if b'=' in v)
     require(all(current.get(k.encode()) == v.encode() for k,v in expected.items()) and
             set(current) - {k.encode() for k in expected} <= {b'PWD', b'OLDPWD', b'SHLVL', b'_'},
             'native pre-exec environment differs')
     mapped = m.runtime.executable_mappings(Path('/proc', str(pid), 'maps').read_text())
-    require(mapped <= set(rt['runtime_files']) | {str(Path(plan['binary']['path']).resolve())} and
-            {row['native_validation_probe']['loader']['path'], row['native_validation_probe']['library']['path'],
-             env['ZE_ENABLE_ALT_DRIVERS']} <= mapped, 'native providers differ')
+    require(mapped <= set(rt['runtime_files']) | {str(Path(plan['binary']['path']).resolve())} | extra_providers and
+            ({row['native_validation_probe']['loader']['path'], row['native_validation_probe']['library']['path'],
+              env['ZE_ENABLE_ALT_DRIVERS']} | extra_providers) <= mapped, 'native providers differ')
     allowed = {v['realpath'] for v in manifest['inventory']['files'].values()}
     script = P / 'tools/strata_bench.py' if benchmark_script is None else benchmark_script
     d.python_runtime.check_running(entry['pid'], script, manifest['selected'], env, allowed, plan['command'][2:])
