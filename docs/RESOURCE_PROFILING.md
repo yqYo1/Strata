@@ -3733,6 +3733,10 @@ Both criteria pass on both bodies. The next placement test must check the
 actual installed slots, bounded switch and restoration, then charge both
 transitions in a paired native comparison. The model in this capture
 used stock placement. No native speed or quality gain is established.
+The [profile materializer](../bench/dflash2_decode_layer_placement_build.py)
+uses `budget-profiles` to recover the original slot order, verify the
+selected rank digest and write the stock and half-budget profiles for that
+native admission. The held-out counts do not participate in selection.
 
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and

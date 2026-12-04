@@ -1,8 +1,10 @@
 """Build the measured whole-horizon PLE engine with one decode generator overlay."""
 
+import fcntl
 import json
 from pathlib import Path
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True
 import dflash2_prefill_ple_record_window as grouped
@@ -53,6 +55,64 @@ def placement_rankings():
         require(capacity == 968, 'the recovered profile changed its original byte budget')
         rankings[name] = ranking
     return rankings
+
+
+def prepare_budget_profiles():
+    """Materialize only the slot order already qualified on both holdouts."""
+    import dflash2_decode_placement_budget_capture as capture
+
+    budget = capture.budget
+    holdout = validate.committed(bank.RESULT, (capture.KEY,))
+    require(grouped.wait.retained.closed(holdout, 'closed')
+            and holdout['decision']['advance_to_native_placement']
+            and [p['arm'] for p in holdout['processes']] == list(capture.capture.ORDER)
+            and all(p['passed'] and p['ownership_closed'] and not p['fresh_faults'] for p in holdout['processes']),
+            'both independent stock captures must qualify the frozen map')
+    revision = source.git(bank.P, 'rev-parse', 'HEAD').decode().strip()
+    inputs = (*budget.INPUTS, THIS, capture.THIS, capture.capture.THIS)
+    controls = source.pin(bank.P, inputs)['source_sha256']
+    require(set(controls) == set(inputs)
+            and bank.stage.hashed(dict(source.blobs(bank.P, revision, controls))) == controls,
+            'commit the exact profile and qualification readers')
+
+    stock_masks, candidate_masks, formats, selected_digest, _ = capture.placement()
+    require(selected_digest == holdout['frozen_rank_sha256'], 'holdout selected a different map')
+    order, stock, sizes, slot_bytes = quota.stock_geometry(bank.P / PROFILES_FILE, stock_masks, formats)
+    trained = budget.historic(budget.TRAINED, budget.TRAINED_KEY)
+    full = budget.measured_rankings(order, stock, sizes, trained['candidates'][3]['ranking_sha256'])
+    selected = [new if candidate_masks[new[0]] >> new[1] & 1 else old
+                for old, new in zip(stock, full, strict=True)]
+    changed = [i for i, (old, new) in enumerate(zip(stock, selected, strict=True)) if old != new]
+    expected = validate.committed(bank.RESULT, (budget.KEY,))
+    chosen = expected['candidates'][expected['selected_candidate_index']]
+    require(selected[:quota.PROTECTED] == stock[:quota.PROTECTED] and quota.masks(selected) == candidate_masks
+            and [p[0] for p in selected] == [p[0] for p in stock] and len(changed) == chosen['changed_slots']
+            and 2 * sum(slot_bytes[i] for i in changed) == chosen['requested_roundtrip_bytes'],
+            'recovered slots must preserve the protected prefix, layers and copy budget')
+
+    target = bank.B / 'dflash2-decode-placement-budget-profiles-v1'
+    require(not target.exists(), 'inspect existing materialized profiles before retrying')
+    with tempfile.TemporaryDirectory(prefix='placement-profiles-', dir=bank.B) as temp:
+        staged = Path(temp) / 'profiles'
+        staged.mkdir(mode=0o700)
+        files = {}
+        for name, slots in (('stock', stock), ('half-budget', selected)):
+            ranked, requested = quota.global_profile(slots, order, sizes)
+            rank_digest = quota.rank_sha256(ranked)
+            require(requested == 968 and (name == 'stock' or rank_digest == selected_digest),
+                    'materialized rank or packed cache capacity changed')
+            file = staged / (name + '.bin')
+            write_profile(file, ranked)
+            require(quota.read_profile(file) == ranked, 'profile readback changed the rank order')
+            files[name] = dict(path=str(target / file.name), bytes=file.stat().st_size,
+                               sha256=bank.sha(file), rank_sha256=rank_digest)
+        receipt = dict(source_commit=revision, controller_sources=controls, holdout_sha256=bank.signature(holdout),
+                       stock_slots=len(stock), protected_slots=quota.PROTECTED, changed_slots=len(changed),
+                       requested_roundtrip_bytes=chosen['requested_roundtrip_bytes'], profiles=files,
+                       model_executed=False)
+        (staged / 'record.json').write_text(json.dumps(receipt, indent=2) + '\n')
+        staged.rename(target)
+    print(json.dumps(receipt, indent=2))
 
 
 def build_inputs(revision):
@@ -160,4 +220,10 @@ def context():
 if __name__ == '__main__':
     action, = sys.argv[1:]
     require(sys.executable == bank.basis.reference.model.PYTHON, 'use the pinned build controller interpreter')
-    context().main(action)
+    if action == 'budget-profiles':
+        with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            builder.guards.no_model_owners([])
+            prepare_budget_profiles()
+    else:
+        context().main(action)
