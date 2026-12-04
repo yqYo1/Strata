@@ -103,6 +103,28 @@ workstation safety settings, then admit each executable with a bounded check
 before collecting speed. AOT versus JIT measures a build configuration change;
 oneMKL versus XMX is a separate comparison on the same AOT executable.
 
+The local upstream `origin/main` resolves to the recorded release commit
+and tree `96400300b94b1f309160ae0845baf5e8f36643f7`. Its release build uses
+Strata's CPU quantization and does not link ggml with parity tests disabled.
+The tag has no Git submodules or vendored `engine/third_party/sycl-tla` tree.
+Keep the first JIT and AOT builds on the release dependency defaults. Adding
+an external TLA checkout would enable another expert-kernel build option.
+Compare that separately if its actual execution path is relevant. Record
+the resolved oneMKL headers and libraries. The retained fork reference uses
+MKL 2026.1, while this host's `mkl/latest` now points to 2026.2.
+[Tagged SYCL build and dependency selection](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/CMakeLists.txt#L205).
+
+The tagged native parser recognizes the fork's measured arguments except
+`--prefill-strategy throughput`. For a settings-matched run, use the
+tagged engine's own prefill path with `--prefill 8192`, and verify the actual
+chunk, KV and expert placement before comparing timings. Keep this arm
+separate from the tagged defaults. The tag also supports `--prefill auto:N`
+with maxima of 8192, 16384 or 32768. A larger chunk is a separate prefill
+comparison, gated on memory admission and unchanged decode placement.
+Keep the same Qwen pack and observed native DFlash2 configuration for that
+comparison. Parser recognition does not establish model-asset compatibility.
+[Tagged native argument parser](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L2058).
+
 The tagged container wrapper forwards `UR_*`, `NEOReadDebugKeys` and
 `STRATA_COPY_ENGINE`, while bare `EnableDirectSubmission` needs explicit
 forwarding. Use the direct native launch above and verify the actual child
