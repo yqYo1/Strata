@@ -3908,6 +3908,19 @@ GDN-to-QSA boundary segments total 48.930 ms median graph time. Use a
 finer breakdown before choosing a kernel inside those segments, which
 cover operations on both sides of the boundary.
 
+The measured executable's compatibility adapter rebinds captured event
+aliases to the outer replay event. The guarded graph-envelope fixture
+checks that its timestamp reader rejects these aliases, and the legacy
+`gpu_stamp` implementation throws on SYCL. The ordinary SYCL recording
+contract also rejects profiling queries on events returned during capture.
+Intel's example for profiling enabled reusable events inside a graph
+uses native recording, which would change the path under measurement.
+Use the existing guarded ordinary-graph fixture to qualify any proposed
+observer on that adapter. Verify output, graph or replay identity and
+timestamp order, then bracket its effect before using it on a model.
+[SYCL graph recording contract and external events](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_oneapi_graph.asciidoc#8101-event-limitations) ·
+[Intel graph-region timing example](https://github.com/intel/llvm/blob/sycl/sycl/doc/syclgraph/SYCLGraphUsageGuide.md#timing-a-region-of-a-graph).
+
 Retired the closed V1 raw case directories below. The audit matches their
 local receipts to the committed outcomes, verifies each exit and confirms
 that the V2 baseline consumes only the compact speed evidence and the
