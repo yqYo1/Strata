@@ -45447,7 +45447,8 @@
     "review_sha256": "f789947a49b5a712cf92029de42f47cb9b46f53615c54855c8d6f4e04dec6de5",
     "finding": "Retrieval metadata: plan-level contribution separates fixed-work locality attribution from acceptance-sensitive whole-request outcomes using request-level holdouts.",
     "limits": "Define the layer-service metric and minimum improvement threshold; “improves in both” is not yet an operational admission gate.",
-    "consumer": "Register service clocks and whole-request gates on fresh held-out requests before testing any capacity-neutral placement change."
+    "consumer": "Register service clocks and whole-request gates on fresh held-out requests before testing any capacity-neutral placement change.",
+    "retired_intermediates": "Retired the immutable source view, closed control files and review logs or schema after preserving the report and digest. Inventory covers 21 entries and 135635 bytes, SHA-256 31ca0e4456d115be9bc3db77db43439dfb8201c0b56e030ff326f2cfc18c51e4."
   },
   "zen3-discrete-gpu-concurrent-memory-service-20261204": {
     "classification": "knowledge_collection",
@@ -45468,6 +45469,7 @@
     "review_sha256": "dcfd0dd107910cecb7227e57f65527815de28e0938c2a53d1e3e4a65b87ceeaf",
     "finding": "Coverage metadata: crossed read/write roles; physical-core sweep; disjoint/overlapped service; cache controls; AMD Zen 3 and Intel Xe.",
     "limits": "Add a direct, concrete citation for the AMD Zen 3 replay and event-scope claims.",
-    "consumer": "Retrieve the role-crossed service calibration when selecting an Arc-on-Zen 3 mapped-read or overlap experiment."
+    "consumer": "Retrieve the role-crossed service calibration when selecting an Arc-on-Zen 3 mapped-read or overlap experiment.",
+    "retired_intermediates": "Retired the immutable source view, closed control files and review logs or schema after preserving the report and digest. Inventory covers 25 entries and 187297 bytes, SHA-256 a08f1ad340bdecac92d2b472075f517ef04f9d0cb441f3ed09f4f96c96fdcea0."
   }
 }

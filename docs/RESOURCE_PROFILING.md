@@ -4243,6 +4243,17 @@ test a placement policy that reduces distinct CPU jobs. Whole-request
 throughput, quality, prefill preservation and physical context still need
 their matched comparisons.
 
+After verifying the pushed source, build inputs and all three timing
+receipts, retired the closed replay's temporary build and raw output.
+The exact timing receipts are recoverable from `b3a2698a9`, `004e411ab`
+and `83ffe5ba0`. Keep the sealed build `record.json` and the original
+layer-18 payload for a held-out replay comparison. All 23 phase-reference
+executables matched after retirement.
+
+| Removed scope | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-expert-replay-native-v1` except sealed `record.json` | 2,381 | 294,477,026 | `cc66a3e9b5132aa5b35e3d7188eaf7d16f78b448bb4a9ea641a89a8ce0e41c88` |
+
 The candidate at `e92ed21c0` keeps the existing normalization, FP32
 per-row dot order and up projection. It shares BF16 down and injection
 weight loads across four verifier rows and reduces the call from 12 to 9
