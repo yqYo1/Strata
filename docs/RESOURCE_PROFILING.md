@@ -4153,6 +4153,19 @@ map has 12 resident experts across 14 rows in this window. The half-budget
 map has seven across eight. This completes admission for fixed-work replay.
 The tracing run qualifies the capture only.
 
+With `427496254` reachable from the pushed primary, recovered the exact build
+inputs, recipe and executable identities and retired the completed diagnostic
+scopes under the measurement lock. Keep the three sealed receipts and
+the 41,384-byte long payload with SHA-256
+`370f8608e397f86efb3868c38d9d7d48a0040b337b1f4e4bac5517cdbbcdf13f` for the
+fixed-work replay. All 23 phase-reference executables matched after retirement.
+
+| Removed scope | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-route-snapshot-native-v2/{build,cache,owned,ownership.json,source,tmp}` | 2,093 | 223,721,486 | `9d5e2fae0ecb55df36ebeb02b0f31923bfc37afa2a1db01bc4fb05616272ad5a` |
+| `dflash2-decode-route-snapshot-check-v3/{control,snapshot}` | 203 | 23,110,426 | `b0e23de7da9c40772950fd1cf80b4da291af99ab35edc67269839a2f2dc6c3db` |
+| `dflash2-decode-route-snapshot-long-v2/{host,0/*}` except the long payload | 144 | 15,298,627 | `f753cbc579ca456500d39468c24ae79da0132fa9776b2c01324760f6eaae1f10` |
+
 Retired the V1 `control` and `snapshot` directories and the V2 `control`
 directory and `snapshot` descendants except `route-snapshot.bin`.
 Their closed owners and evidence are verified on the pushed primary.

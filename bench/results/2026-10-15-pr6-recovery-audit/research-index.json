@@ -45403,7 +45403,8 @@
     "review_sha256": "cc74bab3401a0ccec205ed3e3bb5cd7bbfb7545f69fc75efb654054fc1b26df2",
     "finding": "The distinct proposed contribution is exact-adjacency merging with unchanged useful bytes and explicit gates; the report identifies no measured benefit.",
     "limits": "Qualify the recommendation: actual first-chunk extent handling, completion, short-read, and fallback behavior is unverified because the reader/planner inputs were unavailable.",
-    "consumer": "When preparing the next first-use PLE pilot, load the exact reader and first-gather trace. Compare adjacency merging against the pinned current I/O planner at equal useful bytes and idle/cache state."
+    "consumer": "When preparing the next first-use PLE pilot, load the exact reader and first-gather trace. Compare adjacency merging against the pinned current I/O planner at equal useful bytes and idle/cache state.",
+    "retired_intermediates": "Retired the immutable source view, closed control receipts, review logs and schema. Inventory covers 30 entries and 2623740 bytes, SHA-256 1956aeef8737fc3b27427376b758f6fbfb7e483be5c178b348b1f9e1593ad1c5. The report and short review remain."
   },
   "heterogeneous-ordered-sparse-reduction-20261204": {
     "classification": "knowledge_collection",
@@ -45424,6 +45425,7 @@
     "review_sha256": "e44247beb30458c1966e84116a318ed32d291aa7be4a4c102d594ee0d143eaf5",
     "finding": "The report distinguishes addressable bytes from measured PCIe traffic, so its feasibility conclusion remains qualitative.",
     "limits": "Add source-specific details and limits from the cited sparse implementation, clearly separating its results from proposed extrapolations and inherited findings.",
-    "consumer": "Retrieve only when choosing the transfer or combination method for a held-routing replay. The ordered schedules are qualitative references; use local CPU, GPU and byte measurements for the decision."
+    "consumer": "Retrieve only when choosing the transfer or combination method for a held-routing replay. The ordered schedules are qualitative references; use local CPU, GPU and byte measurements for the decision.",
+    "retired_intermediates": "Retired the immutable source view, closed control receipts, review logs and schema. Inventory covers 29 entries and 1459146 bytes, SHA-256 157db1c4f3eb5a41789363daccb4f80812eaf46d3fc0dc87cd875139b563b692. The report and short review remain."
   }
 }
