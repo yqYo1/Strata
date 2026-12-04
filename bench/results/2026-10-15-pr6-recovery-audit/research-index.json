@@ -45627,5 +45627,36 @@
     "finding": "The reviewed supplement distinguishes page faults, warmed translation cost and DRAM service. It identifies an applicability constraint for the pinned read-only expert data mapping and compares anonymous or shared staging as alternatives.",
     "consumer": "Retrieve for an active mapped CPU expert path after establishing the local kernel/filesystem and observing translation cost. No follow-up is eligible until those prerequisites exist.",
     "schedulable_now": false
+  },
+  "exact-ragged-spmm-tile-crossovers-20261205": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed",
+    "source_revision": "0db5650a99eb9697982d6303b8e73a7043763674",
+    "task": "task_5a2554ab1fc1",
+    "dispatch": "ctx_406d6ace4705",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/exact-ragged-spmm-tile-crossovers-20261205/report.md",
+    "report_bytes": 6986,
+    "report_sha256": "7a751ab3a701d943979622b6279bf616729588ea2a4b0b17f849985586383c6e",
+    "reviewer": "native-codex-gpt-6-luna-max",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/exact-ragged-spmm-tile-crossovers-20261205-v2/review.md",
+    "review_sha256": "54d127d6654e53dbc80cf55c338a5c1652b86be72802a0331266c5d7419c2a70",
+    "finding": "The reviewed format-conversion and ragged-group crossover synthesis is distinct from earlier placement studies. Reduction ownership partly overlaps earlier publication work.",
+    "correction": "The format-conversion break-even assumes equal dispatch costs. Charge the dispatch-cost difference when they differ.",
+    "consumer": "Retrieve for an actual width-one or width-four routed-group comparison after pinning group count, row lengths, structure reuse, dense width and output overlap. No measured Strata crossover.",
+    "schedulable_now": false
+  },
+  "xe2-draft-exact-topk-device-pipeline-20261205": {
+    "classification": "decision_support",
+    "stage": "closed_without_accepted_report",
+    "source_revision": "0db5650a99eb9697982d6303b8e73a7043763674",
+    "task": "task_2d103830a114",
+    "dispatch": "ctx_d2f5092fd7ec",
+    "owners_closed": true,
+    "partial_report_bytes": 7178,
+    "partial_report_sha256": "19ec3397046295e8315afeda1b9e1d4043f932994e3da492b2ecc918f7617268",
+    "finding": "Orca reports process exit without an accepted completion. The report has no qualification or implementation decision.",
+    "consumer": "Revisit only if matched profiling after the C3 trial identifies a material draft top-k cost.",
+    "schedulable_now": false
   }
 }
