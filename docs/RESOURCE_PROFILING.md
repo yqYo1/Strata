@@ -3338,6 +3338,17 @@ and draft counts, matched long prefill dispatch, at least three decode wins,
 positive geometric-mean decode gain, and median prefill-time and TTFT ratios
 at or below one. Use the sustained answer and context checks before adoption.
 
+The three short model processes close at `d755e362c` with one shared
+32-token prefix, verified runtime assets and no fresh Xe fault. The delayed
+32-output case omits zero entries. The delayed 48-output case first changes
+dispatch after 33 emitted tokens, the next eligible window on that route.
+Its observed 3,018 omitted entries agree with the captured ranks. Both
+48-output processes produce the same output IDs and accept all 32 offered
+drafts. CPU jobs fall from 14,412 to 11,900 for this diagnostic. The clean
+96K code comparison consumes the committed admission and the new build.
+Keep the build through the paired checks; retire the short raw capture at
+the next serialized cleanup after confirming that its proof is in Git.
+
 In the 96K comparison, all three fixed-five processes report the same jobs
 and output counts for each workload.
 The verified 48-layer pack spans 1,510,400 to 2,662,400 bytes per expert.

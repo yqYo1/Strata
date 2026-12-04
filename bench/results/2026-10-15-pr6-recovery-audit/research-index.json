@@ -45493,5 +45493,29 @@
     "owners_closed": true,
     "schedulable_now": false,
     "outcome": "The worker timed out before worker_done. Its saved 8,725-byte draft exceeded the 7,500-byte report cap. No report was admitted or used for implementation. Exact terminal closure verified."
+  },
+  "dflash2-delayed-answer-quality-coverage-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "3881fd14695da09338e604baa7f4e7de2dd1b075",
+    "dispatch": "ctx_f4fb4d5045d8",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-delayed-answer-quality-coverage-20261204/report.md",
+    "report_sha256": "301e32a32c4ba8a7cc4c58225338576eb0c8dd042aa02ee5542813b1b2f818c3",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-dflash2-delayed-answer-quality-coverage-20261204/review.json",
+    "review_sha256": "aa7b35f90fe5fbbbcde00cd2e7b19a44367d652f29fec5417bf20c4a90f1f",
+    "consumer": "Use for delayed top-five answer qualification. Check repair after a dependency changes and constrained planning against independent exact answers. Confirm the existing repair fixture actually covers dependency changes. Require observed omission after output 32 in the candidate and treat draft acceptance as a separate metric."
+  },
+  "speculative-target-work-reduction-methods-20261204": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed",
+    "source_revision": "3881fd14695da09338e604baa7f4e7de2dd1b075",
+    "dispatch": "ctx_7cd866e480fe",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/speculative-target-work-reduction-methods-20261204/report.md",
+    "report_sha256": "17ae660daf518dc72a732e6641560067e50917634b54df17d4132a679c91e357",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-speculative-target-work-reduction-methods-20261204/review.json",
+    "review_sha256": "3b4c145d2b2ce64e49ffdee7e189cf5c0869e65b3652878244a7ceb28f5befa8",
+    "consumer": "Retrieve for weak-draft stopping. Compare matched target-verifier work at different supported widths before attributing an improvement to fewer target rows. The report supplies a proposed discriminator and external designs, with no new local timing or deployment qualification."
   }
 }
