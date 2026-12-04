@@ -3528,17 +3528,22 @@ verifying their Git inputs and the remaining comparison's receipt dependencies.
 [Arc dispatch record](https://github.com/yqYo1/Strata/commit/6598c34ce) ·
 [Matched model comparison](https://github.com/yqYo1/Strata/blob/d30e22fc0/bench/dflash2_decode_iq2_packed_speed.py).
 
-The independent draft-head candidate at local source `b6828c510` keeps
+The independent draft-head candidate at local source `74d0a1f0f` keeps
 the existing 106,299-row gathered Q6_K allocation and compares three
 quantized activations of length 2,560. Generic MMVQ already reuses its
 decoded weight across columns inside each work-group. The candidate changes
 the dot products to XMX with 16 output rows per item and preserves the
 activation and output layout. Both arms use the drafter's eager in-order
-queue and wait after each projection, matching the dependency between draft
-rounds. The build and device controllers select `--draft-c3` for bounded
-small and full-head checks followed by three clean timing processes. The
-fixture charges per-launch dispatch and completion. Build and device results
-are pending until the active top-five cohort releases the GPU.
+queue. The fixture waits after each projection to charge its dispatch and
+completion. The production queue continues from the head into top-k and
+candidate selection before the draft result is consumed. The build and device
+controllers select `--draft-c3` for bounded small and full-head checks,
+then three clean timing processes. A source preflight recovered all 31 runtime
+inputs and the original recipe from Git and the sealed build receipts. The
+retired snapshot executable is unnecessary for this fixture build. The C3
+host check gives its existing output budget a private directory to exclude
+the CMake products. Build and device results are pending a serialized slot
+after the active IQ2_S comparison.
 
 The [CPU top-five context check](../bench/dflash2_decode_cpu_top5_context.py)
 uses the candidate's paired diagnostic and serving executables after speed
