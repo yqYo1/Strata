@@ -44982,5 +44982,32 @@
     "finding": "The reviewed method uses phase shifts and matched overlap controls to distinguish a slower concurrent phase from slower isolated service.",
     "limits": "Conditional methods reference. Resource attribution requires validated system-specific counters.",
     "consumer": "Retrieve when a frozen model or fixture replay exhibits concurrent-phase latency changes."
+  },
+  "zen3-iq2s-single-gate-high-scale-20261204": {
+    "classification": "decision_support",
+    "stage": "reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-iq2s-single-gate-high-scale-20261204/report.md",
+    "report_bytes": 11130,
+    "report_sha256": "e5daa28eb5e3f0087520ec2953ad3a10aaf10a7ac8ba782983cf11a82ba9d8ad",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-zen3-iq2s-single-gate-high-scale-20261204/review.json",
+    "review_sha256": "4cab00241ffc2e9fcddbd10adeafa4306fef3f62dfd146b327bf070992da0eb7",
+    "task": "task_025ef0541679",
+    "dispatch": "ctx_ce9fbf6fc6a0",
+    "source_revision": "6de18538adecfd6ad72529096d1f3a46b3c6627f",
+    "policy_revision": "6de18538adecfd6ad72529096d1f3a46b3c6627f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "schedulable_now": false,
+    "worker_startup_status": {
+      "runtime": "ready",
+      "graph": "ready",
+      "reachable": true,
+      "verified_worker_session": "01a23eb8-c826-7353-ba35-c52ab8f552c4",
+      "status_reply_line": 25
+    },
+    "finding": "Two IQ2_S CPU proposals group qh selector extraction or reuse a scale across adjacent chunks.",
+    "limits": "Source methods only. The shared-scale proposal needs a precise chunk-to-scale mapping before implementation. The review establishes bounded novelty and no measured gain.",
+    "consumer": "If an IQ2_S CPU expert route becomes material, verify all selector cases, accumulation range, FMA ordering and provenance before a matched real-row comparison."
   }
 }
