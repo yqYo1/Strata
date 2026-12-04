@@ -988669,5 +988669,185 @@
     },
     "environment_sha256": "bd106359fa27c27843b5497c277eb57068e535f87dc914ce5e511a2e2013eb2b",
     "runtime_files_sha256": "8770527eb21d363d3b9b633d0a2bf3a3364fc3c0d135f71399ed4c82270c3c51"
+  },
+  "dflash2_decode_q6_c3_speed_v1": {
+    "stage": "closed",
+    "complete": true,
+    "ownership_closed": true,
+    "archived_evidence_commit": "779c9924a013b62391a295f6d6d5c4bc357cf87b",
+    "native_source_commit": "87da5272dede9ca43592b0c9b71ca035c8c5c693",
+    "binary_sha256": "581a77422ecbdf33980431c1a2c8a577d02fbeef2cac632c637cb8b151dd6d15",
+    "configuration": "Pinned bench.sh thinking-on 96K code request after four standard warmups. Same B570 executable, stock expert ranking and prefill route, fixed DFlash2 spec4. Only the three-column draft-head switch differs.",
+    "actual_read_tokens": 96204,
+    "context_tokens": 262144,
+    "thinking": true,
+    "order": [
+      "reference",
+      "c3",
+      "c3",
+      "reference"
+    ],
+    "admission_evidence_commit": "2830ca196",
+    "component_evidence_commit": "7496b6725",
+    "decision": {
+      "pairs": [
+        {
+          "matched_work": true,
+          "matched_prefill": true,
+          "same_output": true,
+          "decode_time_ratio": 0.9902569666726359,
+          "prefill_time_ratio": 0.9998966313522959,
+          "ttft_ratio": 0.9999513273044087
+        },
+        {
+          "matched_work": true,
+          "matched_prefill": true,
+          "same_output": true,
+          "decode_time_ratio": 0.9935149846272947,
+          "prefill_time_ratio": 1.0016660976442473,
+          "ttft_ratio": 1.0017039424359562
+        }
+      ],
+      "repeated_decode_gain": true,
+      "prefill_and_ttft_preserved": false,
+      "outputs_preserved": true,
+      "eligible_for_qualification": false,
+      "adopted": false
+    },
+    "processes": [
+      {
+        "index": 0,
+        "arm": "reference",
+        "sample": {
+          "read_tokens": 96204,
+          "reused_tokens": 0,
+          "generated_tokens": 3195,
+          "drafts_accepted": 2173,
+          "drafts_offered": 2248,
+          "prompt_ms": 102545.6,
+          "prompt_tps": 938.2,
+          "ttft_s": 102.727,
+          "decode_ms": 199352.7,
+          "request_sha256": "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd",
+          "output_sha256": "35881aafc077b1fae90d814ba9039612b1bdf678f9b3d8aa4b032e1f6444cad0",
+          "reasoning_sha256": "2d1ee7821e447134c0b6f61b2557cfa9249889764cfecb3e3910e5d889f87685"
+        },
+        "tg_tps": 16.026870967887568,
+        "q6_c3_calls": 0,
+        "expert_work": {
+          "submitted_blobs": 0,
+          "submitted_bytes": 0,
+          "completed_blobs": 0,
+          "completed_bytes": 0,
+          "host_view_groups": 0,
+          "gpu_miss_groups": 0,
+          "cpu_unique_misses": 1133707,
+          "cpu_entries": 1411108
+        },
+        "native_exit_code": 0,
+        "fresh_faults": [],
+        "ownership_closed": true
+      },
+      {
+        "index": 1,
+        "arm": "c3",
+        "sample": {
+          "read_tokens": 96204,
+          "reused_tokens": 0,
+          "generated_tokens": 3195,
+          "drafts_accepted": 2173,
+          "drafts_offered": 2248,
+          "prompt_ms": 102535.0,
+          "prompt_tps": 938.3,
+          "ttft_s": 102.722,
+          "decode_ms": 197410.4,
+          "request_sha256": "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd",
+          "output_sha256": "35881aafc077b1fae90d814ba9039612b1bdf678f9b3d8aa4b032e1f6444cad0",
+          "reasoning_sha256": "2d1ee7821e447134c0b6f61b2557cfa9249889764cfecb3e3910e5d889f87685"
+        },
+        "tg_tps": 16.18455765248437,
+        "q6_c3_calls": 1023,
+        "expert_work": {
+          "submitted_blobs": 0,
+          "submitted_bytes": 0,
+          "completed_blobs": 0,
+          "completed_bytes": 0,
+          "host_view_groups": 0,
+          "gpu_miss_groups": 0,
+          "cpu_unique_misses": 1133707,
+          "cpu_entries": 1411108
+        },
+        "native_exit_code": 0,
+        "fresh_faults": [],
+        "ownership_closed": true
+      },
+      {
+        "index": 2,
+        "arm": "c3",
+        "sample": {
+          "read_tokens": 96204,
+          "reused_tokens": 0,
+          "generated_tokens": 3195,
+          "drafts_accepted": 2173,
+          "drafts_offered": 2248,
+          "prompt_ms": 102685.8,
+          "prompt_tps": 936.9,
+          "ttft_s": 102.878,
+          "decode_ms": 198151.0,
+          "request_sha256": "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd",
+          "output_sha256": "35881aafc077b1fae90d814ba9039612b1bdf678f9b3d8aa4b032e1f6444cad0",
+          "reasoning_sha256": "2d1ee7821e447134c0b6f61b2557cfa9249889764cfecb3e3910e5d889f87685"
+        },
+        "tg_tps": 16.124066999409543,
+        "q6_c3_calls": 1023,
+        "expert_work": {
+          "submitted_blobs": 0,
+          "submitted_bytes": 0,
+          "completed_blobs": 0,
+          "completed_bytes": 0,
+          "host_view_groups": 0,
+          "gpu_miss_groups": 0,
+          "cpu_unique_misses": 1133707,
+          "cpu_entries": 1411108
+        },
+        "native_exit_code": 0,
+        "fresh_faults": [],
+        "ownership_closed": true
+      },
+      {
+        "index": 3,
+        "arm": "reference",
+        "sample": {
+          "read_tokens": 96204,
+          "reused_tokens": 0,
+          "generated_tokens": 3195,
+          "drafts_accepted": 2173,
+          "drafts_offered": 2248,
+          "prompt_ms": 102515.0,
+          "prompt_tps": 938.4,
+          "ttft_s": 102.703,
+          "decode_ms": 199444.4,
+          "request_sha256": "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd",
+          "output_sha256": "35881aafc077b1fae90d814ba9039612b1bdf678f9b3d8aa4b032e1f6444cad0",
+          "reasoning_sha256": "2d1ee7821e447134c0b6f61b2557cfa9249889764cfecb3e3910e5d889f87685"
+        },
+        "tg_tps": 16.01950217704784,
+        "q6_c3_calls": 0,
+        "expert_work": {
+          "submitted_blobs": 0,
+          "submitted_bytes": 0,
+          "completed_blobs": 0,
+          "completed_bytes": 0,
+          "host_view_groups": 0,
+          "gpu_miss_groups": 0,
+          "cpu_unique_misses": 1133707,
+          "cpu_entries": 1411108
+        },
+        "native_exit_code": 0,
+        "fresh_faults": [],
+        "ownership_closed": true
+      }
+    ],
+    "retirement_consumer": "Verify the original build receipt, exact source and recipe against all outputs, then retire the experimental generation and closed captures. Preserve the validated dual-image executable."
   }
 }

@@ -3572,14 +3572,17 @@ candidate medians are 2.360, 2.357 and 2.367 ms, for a geometric time ratio
 of 0.5112. This advances the shape to a serving comparison.
 [Original C3 device result](https://github.com/yqYo1/Strata/commit/7496b6725).
 
-The serving trial should select the C3 projection only at the DFlash2 draft
-head on the measured Q6_K width and shape. Keep the generic projection for
-other shapes and preserve the existing prefill route. At the request-wide
-code sample's 1,024 windows, one critical-path saving of 2.258 ms per window
-would remove about 2.31 seconds from 198.96 seconds. The production drafter
-may execute a different number of head projections and overlap work on the
-queue. Check actual dispatch, draft decisions, generated output, prefill and
-TTFT in the model comparison before making a throughput claim.
+The [closed serving comparison](https://github.com/yqYo1/Strata/commit/779c9924a013b62391a295f6d6d5c4bc357cf87b)
+uses the same B570 executable for both arms and counterbalances the
+96,204-input thinking-enabled code request. Both C3 processes execute
+1,023 projections, with the same 3,195 generated tokens, reasoning, draft
+acceptance and expert work as their controls. Decode rates are 16.027 to
+16.185 and 16.020 to 16.124 tok/s, a paired geometric-mean gain of 0.818%.
+The median paired prefill time rises 0.078% and TTFT rises 0.083%. The
+predeclared preservation gate fails, and the cause of those small timing
+differences remains unresolved. C3 stays unadopted. The original commit
+preserves the native source, recipes and full receipts. The performance
+CSV and `dflash2_decode_q6_c3_speed_v1` retain the four long-request samples.
 
 The [CPU top-five context check](../bench/dflash2_decode_cpu_top5_context.py)
 uses the candidate's paired diagnostic and serving executables after speed
