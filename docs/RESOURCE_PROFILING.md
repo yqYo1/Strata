@@ -3380,6 +3380,25 @@ Prefill takes 13 ms longer and client TTFT increases by 25 ms. This first
 pair leaves the repeated prefill and TTFT preservation gates open. Continue
 the counterbalanced order and retain the individual samples and output work.
 
+The [reverse-order pair](https://github.com/yqYo1/Strata/commit/5f680c918)
+matches its warmups and prefill work, with normal exits and no new Xe fault.
+Stock and delayed repeat their own output and reasoning hashes, draft counts
+and expert work from the first pair. In stock/delayed order, decode is
+15.881/19.583 tok/s, PP is 937.1/929.3 tok/s and client TTFT is
+102.872/103.706 s. The 23.31% TG gain accompanies 0.859 s more prefill,
+0.834 s more TTFT and 54.032 s more decode on the longer output. The
+four-pair gate remains open. There are now two decode wins and two
+increases in both first-long prefill and TTFT.
+
+The final-window emission bound gives 1,817–1,821 verifier windows for
+each delayed sample. The whole decode time implies 139.6–140.5 ms per
+window. At the same output yield, 70 tok/s allows 39.2–39.3 ms per window.
+Even four emitted tokens per window at the observed cost would give at
+most 28.7 tok/s. This bound prices timing and yield separately. Attribution
+still needs the observer bracket on the exact qualified route. Its host
+replay checks the committed inputs and actual clean log. Synthetic
+brackets verify rejection of a changed cutoff or excess observer overhead.
+
 The short GPU and host captures have no raw consumer after `d755e362c`.
 Retired `stock`, `delayed-short`, `delayed-long` and `host` under
 `dflash2-decode-cpu-top5-delayed-admission-v1` after checking their owners
