@@ -4711,7 +4711,9 @@ files, build command and both collector/launcher files still match. Keep the
 first refusal and admit only the reviewed new host hash. When qualifying the
 rebuilt fixture, recover its closed-build Python inputs from Git and check
 the actual compiler and linker inputs. The fresh device plan pins its own
-current host inputs separately.
+current host inputs separately. At `0a4b6bca8`, all 13 startup, lifecycle and
+device-reader host controls pass, and the device-only plan prepares without
+loading the GPU.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 
