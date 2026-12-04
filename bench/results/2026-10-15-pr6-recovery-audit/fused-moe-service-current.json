@@ -994633,13 +994633,19 @@
       ],
       "previous_build_failure": "7722c6460"
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Current committed SYCL source with a default-off width-four KV planner.",
     "retention": "Keep the known-good JIT build. Use the candidate for same-build host policy, short admission and matched 96K tests before wider model qualification.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-native-v2/build/CMakeCache.txt": "019fe6fbebf277c6e523daa4436414fcbdaecd4eaf7938b6e3082d5f59ae5fb4",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-native-v2/build/build.ninja": "5e7fffd870c40e95d5563b6e8fcc25fcb3c3ad54db619d85d2b73599e74e0c32",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-native-v2/build/compile_commands.json": "a5fad4e615c1f227095148a980a157cddee9342cf59c7ca9223f0db767e8c86c",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-native-v2/build/CMakeFiles/rules.ninja": "410754b03f065e664ec12ffd90c3e6a9020e8d8f1d2df875eb41db02a0574f11"
+    },
     "controller_sources": {
       "files": 712,
       "sha256": "71d0335752df58be3f850bb809bf56dee3f0da6efdc90cea42479148c228a0f9"
