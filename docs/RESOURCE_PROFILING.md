@@ -4741,6 +4741,15 @@ pass. Three separate decision checks cover matched work, excess decode
 overhead and changed output. The generated 96K plan binds native source
 `8daac5da9` and executable SHA-256 `f77b3b66…`. Its benchmark and server
 frontend probes also pass before launch.
+
+[The offline window reducer](../bench/sycl/dflash2_device_window.py) requires
+the original committed comparison to admit attribution and rechecks the
+saved trace's size and digest. It keeps observed kernel and copy interval
+unions, their overlap, and the largest named kernel services. Commands
+crossing the guarded client window contribute clipped time and separately
+reported full requested payload. Foreign device lanes, duplicate instances
+and host callbacks fail reduction. The reducer and its host controls are
+independent of the running capture's pinned inputs.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 
