@@ -4852,6 +4852,49 @@ four and the final physical cell. Include 0, 16, 64 and 384 misses plus mixed
 runs around tile boundaries. A clean component win must include mixed misses
 before a model comparison with prefill and decode independently checked.
 
+The compact planner at `fdfaf0628` adds one decode-owned component entry.
+It leaves the serving selector on the existing implementation. Its valid
+tiles compact candidate misses and skip the leader scan on all-hit tiles.
+A group barrier orders table reads before miss publication and hit marks
+before eviction. Invalid tiles and tiles beginning after invalid IDs use
+the original ordered scan. The CLOCK hand and copy dispatch are unchanged.
+
+The first fixture used a 17-slot shape with the existing graph generator's
+513-cell row. The unguarded host fixture copy overflowed the selection
+vector and the child exited by SIGABRT (`156d0ab28`). The next fixture
+enlarged its allocation and rejected oversized input rows before copying.
+It produced all 20 exact replay records, but the controller expected only
+the final marker and terminated that child (`1a7cca677`). Both native PIDs
+were confirmed gone, and neither receipt records a fresh Xe fault. The final
+trial reuses the exact resized build and checks each replay record. All 20
+small Arc graph replays and the five large map/extent cases through cell
+262143 pass, including rollover and invalid inputs. The four interleaved
+miss cases each pass two exact replays. Maps, counters, K/V payloads and
+guards agree with the oracle.
+
+All nine timed processes close normally with quiet validation and no new
+Xe fault. Each uses width four, 2,051 cells per query, the same K8V8
+layout and the same 5,120-slot residency. Timing includes graph launch and
+completion. Every compact arm beats both controls at every density in all
+three counterbalanced triples.
+
+| Missing pages | Scalar median (ms) | Cooperative median (ms) | Compact median (ms) | Compact / cooperative paired geometric ratio |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 1.867117 | 0.693983 | 0.095120 | 0.136954 |
+| 16 | 3.354212 | 2.249863 | 1.655382 | 0.735691 |
+| 64 | 3.425175 | 2.315801 | 1.730375 | 0.746910 |
+| 384 | 4.059515 | 2.982224 | 2.394745 | 0.803210 |
+
+[Closed component comparison](https://github.com/yqYo1/Strata/commit/ec02b08706cc8cd34d7dd199fd92e18dc6368e03).
+Advance to opt-in model dispatch at width four only, using the existing
+DFlash2 decode, streamed K8V8 and shape predicates. Keep the same prefill
+and other verifier widths in both arms. Verify actual graph dispatch,
+output and cache state first, then use matched thinking-enabled 96K code
+and prose requests. Preserve independent prefill/TTFT measurements and
+repeat the physical-context and RESTORE cases before selecting a default.
+Measure model throughput and physical bus traffic separately. Retain the
+compact fixture through model dispatch qualification.
+
 Retired the closed V1 raw case directories below. The audit matches their
 local receipts to the committed outcomes, verifies each exit and confirms
 that the V2 baseline consumes only the compact speed evidence and the
