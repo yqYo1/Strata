@@ -3755,7 +3755,15 @@ protected slots. Readback reproduces the selected digest for all 486
 changes and the 2,008,473,600-byte round trip. The exact file identities
 and source recipe are recorded under `dflash2_decode_placement_budget_profiles_v1`.
 
-The native trial consumes these profiles and the committed holdout result.
+The native placement check at `01197b300` uses these profiles on the
+retained primary engine with only the owned decode generator projected.
+All three bounded owners close without a fresh Xe fault. The 486-slot
+switch and restoration request 1,004,236,800 bytes each and take
+339.769–349.567 ms together in the two audited cases. The three capped
+controls match stock output and state after restoration. The injected
+failure drains the first copy, verifies the masked map and exits before
+another verifier window. Use the paired 96K plan for actual throughput.
+
 After verifying both trace hashes and the terminal result against
 `d82a92370`, retired the capture's `0`, `1` and `host` directories. The
 287-entry inventory totals 91,699,876 regular bytes and hashes to
