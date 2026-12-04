@@ -3505,24 +3505,28 @@ gain. Its other two pairs save about 2% of pool time. Model throughput
 remains pending. The measured DFlash2 launch already sets
 `STRATA_IQ2_PAIR=1`. Use that as the serving reference. Compare pairing
 disabled, the existing paired route and the packed-index route in the
-same executable to isolate each step. Keep this candidate isolated while
-the 96K comparison pins the prior controller. The source-only audit
-reconstructs all 1,328 inputs from the measured after-32 build. Its five
-reversible changes cover the two CPU units, their header, scoped CMake
-option and same-build phase fixture. The phase fixture checks dispatch
-and exact output for prefill, single-token decode and two-token decode
-in all three modes. Run it before bounded Arc dispatch checks and the
-frozen three-way comparison, with the same prefill route, placement and
-native settings in every arm except the IQ2 selector. Replay of the recorded
-launch binds the paired reference and exact benchmark command. Synthetic
-observer rows verify the dispatch gate, and timing controls verify that
-all three comparisons enforce the preservation criteria. Prepare the new
-native generation after retiring the current after-32 generation.
-Retire the completed CPU
-fixture and captures at the next serialized review after checking the
-build recipe and compiler inputs against the committed source.
-[Bounded admission](https://github.com/yqYo1/Strata/blob/29e74a989/bench/dflash2_decode_iq2_packed_admission.py) ·
-[Matched model comparison](https://github.com/yqYo1/Strata/blob/29e74a989/bench/dflash2_decode_iq2_packed_speed.py).
+same executable to isolate each step. The build reconstructs 1,328 source
+inputs from the measured after-32 build and projects five changed files.
+The first compile failed because the older native expert source lacked
+`<cstring>`. The corrected build records 143 fresh objects and 14 linked
+executables. The original host runner exceeded its artifact cap by including
+the build tree. The same phase fixture passes all three modes with an
+isolated output directory and the original budget. It checks prefill,
+single-token decode and two-token decode with exact output and guards.
+[Build record](https://github.com/yqYo1/Strata/commit/02c841922eed843934164ff292ee7aad934d756e) ·
+[Host record](https://github.com/yqYo1/Strata/commit/e77fb9486).
+
+All three Arc processes read 82 tokens, produce the same 32 outputs, accept
+23 of 23 drafts and close normally with quiet runtime validation and zero
+new Xe faults. Each processes 1,685,120 IQ2_S single-token rows. Both paired
+settings pair every such row, while the unpaired control pairs zero. Each
+case records zero expert blob transfers. The timed comparison uses the same
+source, executable and prefill route with the three startup selectors and
+the frozen code and prose inputs. Retire the failed first build and completed
+CPU fixture and short captures at the next eligible serialized review after
+verifying their Git inputs and the remaining comparison's receipt dependencies.
+[Arc dispatch record](https://github.com/yqYo1/Strata/commit/6598c34ce) ·
+[Matched model comparison](https://github.com/yqYo1/Strata/blob/d30e22fc0/bench/dflash2_decode_iq2_packed_speed.py).
 
 The independent draft-head candidate at local source `b6828c510` keeps
 the existing 106,299-row gathered Q6_K allocation and compares three
