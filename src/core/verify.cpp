@@ -92,7 +92,7 @@ bool decode_clock_geometry(VerifyInput input, int width, bool split, int64_t fir
 // Diagnostic handoff for one ordinary DFlash2 decode window. Capture the
 // completed doorbell payload before the CPU pool or a later layer can reuse it.
 struct DecodeRouteSnapshot {
-    static constexpr int layer = 2, width = 4, embedding = 2560, top_k = 10, experts = 512;
+    static constexpr int layer = 18, width = 4, embedding = 2560, top_k = 10, experts = 512;
     std::array<float, width * embedding> activations;
     std::array<int32_t, width * top_k> ids;
     std::array<float, width * top_k> weights;
