@@ -8,7 +8,7 @@ import sys
 
 sys.dont_write_bytecode = True
 import dflash2_decode_cpu_top5_build as delayed
-from official_model_sources import merge_delta
+from official_model_sources import merge_delta, once
 
 
 bank, recovery, require = delayed.bank, delayed.recovery, delayed.require
@@ -23,6 +23,7 @@ CPU_PATCH = '017cbd1e6a02d9bc376b401c486354f094e914b5'
 MODEL_PATCH = 'aa795cb808a1acc545368bbe6e31d5e6dffce527'
 CPU_UNITS = ('src/kernels/cpu/native_expert.cpp', 'src/kernels/cpu/iq2_pair_avx2.cpp')
 HOST_SOURCE = 'tests/cpu/iq2_phase.cpp'
+CMAKE = 'CMakeLists.txt'
 HOST_TARGET = 'sycl_iq2_phase_scope_test'
 DEFINE = '-DSTRATA_CPU_IQ2_PACKED_INDEX_FIXTURE=1'
 OPTION = '-DSTRATA_CPU_IQ2_PACKED_INDEX:BOOL=ON'
@@ -30,11 +31,37 @@ HOST_SUCCESS = ('iq2_phase_scope cases=12 pair={enabled} prefill_pair_rows=0 dec
                 'NT2_reference=PASS bits=PASS guards=PASS scope_restore=PASS\n')
 
 
+def cmake_projection(original):
+    before = validation.git('show', f'{MODEL_PATCH}^:{CMAKE}')
+    proposed = validation.git('show', f'{MODEL_PATCH}:{CMAKE}')
+    anchors = (
+        (b'option(STRATA_NATIVE_EXPERTS "Native (IQ) expert support through ggml-cpu" ON)\n',
+         b'option(STRATA_CPU_IQ2_PACKED_INDEX ', b'\nendif()\n'),
+        (b'  target_compile_definitions(strata_kernels_cpu PUBLIC STRATA_NATIVE_EXPERTS=1)\n',
+         b'  if(STRATA_CPU_IQ2_PACKED_INDEX)\n', b'\n  endif()\n'),
+    )
+    additions = []
+    for anchor, begin, end in anchors:
+        start = proposed.index(begin)
+        addition = proposed[start:proposed.index(end, start) + len(end)]
+        additions.append((anchor, anchor + addition))
+    projected, reversed_patch = original, proposed
+    for anchor, expanded in additions:
+        projected = once(projected, anchor, expanded)
+        reversed_patch = once(reversed_patch, expanded, anchor)
+    require(reversed_patch == before, 'CMake patch must only add the option and scoped targets')
+    recovered = projected
+    for anchor, expanded in additions:
+        recovered = once(recovered, expanded, anchor)
+    require(recovered == original, 'CMake projection must reverse to the measured reference')
+    return projected
+
+
 def inputs(revision):
     proof = json.loads(validation.git('show', f'{COMPONENT}:{COMPONENT_PATH}'))
     require(legacy.retained.closed(proof, 'closed') and proof['passed'] and proof['complete']
             and proof['plan']['source']['revision'] == CPU_PATCH and proof['plan']['packed_index']
-            and len(proof['processes'] if 'processes' in proof else proof['measure_evidence']) == 6
+            and len(proof['measure_evidence']) == 6
             and proof['eligible_down_formats'] == [20, 42]
             and all(d['performance_gate_passed'] for d in proof['decisions']),
             'require the closed two-format Zen 3 pool comparison')
@@ -50,7 +77,7 @@ def inputs(revision):
     overlays = {}
     for patch, paths in (
         (CPU_PATCH, (*CPU_UNITS, 'include/strata/kernels/cpu/iq2_pair_avx2.hpp')),
-        (MODEL_PATCH, ('CMakeLists.txt', HOST_SOURCE)),
+        (MODEL_PATCH, (HOST_SOURCE,)),
     ):
         for path in paths:
             original = payload[path]
@@ -58,6 +85,7 @@ def inputs(revision):
             require(updated != original and merge_delta(updated, path, patch, patch + '^') == original,
                     'the isolated source projection must reverse: ' + path)
             overlays[path] = updated
+    overlays[CMAKE] = cmake_projection(payload[CMAKE])
     source_files = bank.stage.hashed(payload | overlays)
     require({p for p in source_files if source_files[p] != measured['source_files'][p]} == set(overlays),
             'a source outside the announced projection changed')
