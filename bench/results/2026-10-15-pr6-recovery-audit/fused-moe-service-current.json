@@ -987976,7 +987976,7 @@
         }
       }
     },
-    "stage": "running",
+    "stage": "failed",
     "source_commit": "157bf1bcde17ea543c2852d1d76161c184ab3a09",
     "host_passed": true,
     "ownership_closed": true,
@@ -988378,6 +988378,42 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "index": 1,
+        "arm": "device-only",
+        "complete": false,
+        "host_probe_accepted": false,
+        "profile_clocks": [
+          {
+            "raw_before_ns": 4745254989043461,
+            "monotonic_ns": 4745292206987820,
+            "raw_after_ns": 4745254989043862
+          },
+          {
+            "raw_before_ns": 4745315475765921,
+            "monotonic_ns": 4745352694165635,
+            "raw_after_ns": 4745315475767203
+          }
+        ],
+        "native_identity": {
+          "pid": 834039,
+          "start_ticks": 474529384,
+          "sid": 833842
+        },
+        "error": "RuntimeError('official bench exit/ownership failed: output or return code')",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
       }
     ],
     "budgets": {
