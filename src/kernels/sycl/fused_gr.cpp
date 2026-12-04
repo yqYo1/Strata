@@ -11,6 +11,7 @@ namespace strata::kernels {
 namespace {
 using namespace sycl_backend;
 constexpr int N = 2560, HC = 4, LR = 320, D = N * HC;
+constexpr int decode_rows = 4;
 float sigmoid(float x) { return 1.f / (1.f + sycl::exp(-x)); }
 namespace e = sycl::ext::intel::esimd;
 namespace ex = sycl::ext::intel::experimental::esimd;
@@ -65,6 +66,59 @@ void down_esimd(FusedGrArgs a, void *stream) {
             const float v = scalar_fma(.25f, dot, 0.f);
             a.lo[row] = v / (1.f + sycl::exp(-v));
           } else a.inject_out[row - LR] = dot;
+        }
+      });
+}
+
+void down_esimd_decode4(std::array<FusedGrArgs, decode_rows> args, void *stream) {
+  const int rows = LR + (args[0].w_inject ? HC : 0);
+  queue_for(stream).parallel_for(
+      sycl::nd_range<1>(rows * 8, 16),
+      [=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+        constexpr int group = 16;
+        e::slm_init<group * decode_rows * sizeof(float)>();
+        const int tid = it.get_local_linear_id();
+        const int row = it.get_global_linear_id() / 8, warp = tid % 8;
+        const uint16_t *w = row < LR ? args[0].w_down + size_t(row) * D
+                                     : args[0].w_inject + size_t(row - LR) * D;
+        F16 acc[decode_rows][2];
+#pragma unroll
+        for (int t = 0; t < decode_rows; ++t) {
+          acc[t][0] = 0.f;
+          acc[t][1] = 0.f;
+        }
+        for (int first = warp * 32; first < D / 2; first += 256) {
+#pragma unroll
+          for (int j = 0; j < 2; ++j) {
+            const int pair = first + j * 16;
+            const auto bits = e::block_load<uint32_t, 16>(reinterpret_cast<const uint32_t *>(w) + pair);
+            e::simd<uint32_t, 16> b0 = bits << 16, b1 = bits & 0xffff0000u;
+            const F16 even(b0.bit_cast_view<float>()), odd(b1.bit_cast_view<float>());
+#pragma unroll
+            for (int t = 0; t < decode_rows; ++t) {
+              auto values = e::block_load<float, 32>(args[t].xn + 2 * pair);
+              acc[t][j] = ex::fma(even, F16(values.select<16, 2>(0)), acc[t][j]);
+              acc[t][j] = ex::fma(odd, F16(values.select<16, 2>(1)), acc[t][j]);
+            }
+          }
+        }
+#pragma unroll
+        for (int t = 0; t < decode_rows; ++t)
+          e::slm_scalar_store<float>((t * group + tid) * sizeof(float), reduce16(acc[t][0] + acc[t][1]));
+        e::barrier();
+        if (!warp) {
+#pragma unroll
+          for (int t = 0; t < decode_rows; ++t) {
+            F16 sums = 0.f;
+            sums.select<8, 1>(0) = e::slm_block_load<float, 8>((t * group + tid) * sizeof(float));
+            const float dot = reduce16(sums + F16(0.f));
+            if (row < LR) {
+              const float v = scalar_fma(.25f, dot, 0.f);
+              args[t].lo[row] = v / (1.f + sycl::exp(-v));
+            } else {
+              args[t].inject_out[row - LR] = dot;
+            }
+          }
         }
       });
 }
@@ -144,8 +198,7 @@ void valid(const FusedGrArgs &a) {
       validate_spans({out[i]}, {in[j]});
   }
 }
-void launch(FusedGrArgs a, void *stream) {
-  auto &q = queue_for(stream);
+void launch_norm(FusedGrArgs a, sycl::queue &q) {
   float norm_width = float(N);
   q.submit([&](sycl::handler &h) {
     sycl::local_accessor<float, 1> part(32, h);
@@ -198,6 +251,10 @@ void launch(FusedGrArgs a, void *stream) {
           }
         });
   });
+}
+void launch(FusedGrArgs a, void *stream) {
+  auto &q = queue_for(stream);
+  launch_norm(a, q);
   if (a.xn) {
     down_esimd(a, stream);
     up_esimd(a, stream);
@@ -284,6 +341,20 @@ void launch(FusedGrArgs a, void *stream) {
   });
   finish(stream, done);
 }
+
+void validate_decode_row_pair(const FusedGrArgs &writer, const FusedGrArgs &other) {
+  const Span writes[] = {{writer.apply ? writer.R_out : nullptr, D * 4}, {writer.lo, LR * 4},
+      {writer.rs, HC * 4}, {writer.w_inject ? writer.inject_out : nullptr, HC * 4},
+      {writer.mixed, N * 4}, {writer.xn, D * 4}, {writer.gates, D * 4}};
+  const Span accessed[] = {{other.R, D * 4}, {other.apply ? other.bo_prev : nullptr, N * 4},
+      {other.apply ? other.inj_prev : nullptr, HC * 4}, {other.lo, LR * 4}, {other.rs, HC * 4},
+      {other.w_inject ? other.inject_out : nullptr, HC * 4}, {other.mixed, N * 4},
+      {other.xn, D * 4}, {other.gates, D * 4}};
+  for (Span write : writes)
+    if (write.pointer)
+      for (Span access : accessed)
+        if (access.pointer) validate_spans({write}, {access});
+}
 } // namespace
 bool fused_gr_supported(int64_t n, int64_t hc, int64_t lr) {
   return n == N && hc == HC && lr == LR;
@@ -330,6 +401,31 @@ void fused_gr_read_multi(const FusedGrArgs *a, int T, float *scratch,
   for (int t = 0; t < T; ++t)
     launch(args[t], stream);
 }
+void fused_gr_read_decode4_down(const FusedGrArgs *a, float *scratch, void *stream) {
+  if (!a || !scratch)
+    throw std::invalid_argument("SYCL batched decode down requires four rows and workspace");
+  validate_spans({{scratch, decode_rows * D * sizeof(float)}}, {});
+  std::array<FusedGrArgs, decode_rows> args;
+  for (int t = 0; t < decode_rows; ++t) {
+    args[t] = a[t];
+    args[t].xn = scratch + size_t(t) * D;
+    valid(args[t]);
+    if (a[t].w_norm != a[0].w_norm || a[t].w_down != a[0].w_down ||
+        a[t].w_up != a[0].w_up || a[t].w_inject != a[0].w_inject || a[t].eps != a[0].eps)
+      throw std::invalid_argument("SYCL batched decode down requires common weights and epsilon");
+  }
+  // Hoisting normalization across rows is valid only for independent buffers.
+  for (int t = 0; t < decode_rows; ++t)
+    for (int u = 0; u < decode_rows; ++u)
+      if (t != u) validate_decode_row_pair(args[t], args[u]);
+  auto &q = queue_for(stream);
+  for (const auto &row : args)
+    launch_norm(row, q);
+  down_esimd_decode4(args, stream);
+  for (const auto &row : args)
+    up_esimd(row, stream);
+}
+
 void fused_gr_check() { (void)sycl_backend::runtime_for(); }
 int fused_gr_variant() {
   return 0;
