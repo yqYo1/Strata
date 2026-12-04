@@ -1668,6 +1668,14 @@ of switching to the paired dot from the benefit of changing its signs.
 Check route and work counts, full pool time and the original prefill
 dispatch. Keep deployment selection pending.
 
+At the original code work mix, applying the 3.47–4.69% rotating-weight
+component reductions to the full 30.17–30.26 CPU ms of eligible Gate/Up
+work would save 1.05–1.42 CPU ms per output, or 0.67–0.91% of the measured
+CPU leaf budget. This sensitivity assumes the same reduction on every
+eligible job, prior to any placement change. Use it to size the pool
+measurement and prioritize changes that remove whole groups of expert
+jobs. The comparison does not estimate CPU/GPU overlap or model TG.
+
 The fixed-quota ranking replay at `410332a8f` uses the separate native
 varied-prose capture at `b28a9372b`. Its 33,287-input, 11,783-output request
 uses 6,485 verifier windows. Replay of the incumbent conserves 4,668,262 CPU
