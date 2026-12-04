@@ -988534,7 +988534,7 @@
     "pti_revision": "4b6d74294cdc72766c00a9211fe2e4261ee94244",
     "included_kernel": "StrataCompatWindowProduce",
     "unfiltered_sha256": "bd7d28bc8de54fe46e21518494e026dc921b3f8d0386a5db5d70f8a6d073e07b",
-    "stage": "ready",
+    "stage": "closed",
     "host": {
       "passed": true,
       "tests": 8,
@@ -988560,11 +988560,96 @@
         "LD_DEBUG": "libs"
       }
     },
-    "outcome": null,
+    "outcome": {
+      "passed": true,
+      "complete": true,
+      "host_probe_accepted": true,
+      "clock_domain": "CLOCK_MONOTONIC_RAW",
+      "clock_bounds": {
+        "phases": {
+          "before-runtime": {
+            "raw_ns": 4750182221509354,
+            "monotonic_ns": 4750219470078730,
+            "boottime_ns": 4750219470081165
+          },
+          "runtime-ready": {
+            "raw_ns": 4750182229992052,
+            "monotonic_ns": 4750219478561555,
+            "boottime_ns": 4750219478561895
+          },
+          "captured": {
+            "raw_ns": 4750182266624548,
+            "monotonic_ns": 4750219515194753,
+            "boottime_ns": 4750219515194863
+          },
+          "window-drained": {
+            "raw_ns": 4750182271289477,
+            "monotonic_ns": 4750219519859719,
+            "boottime_ns": 4750219519859849
+          },
+          "before-exit": {
+            "raw_ns": 4750182274587962,
+            "monotonic_ns": 4750219523158251,
+            "boottime_ns": 4750219523158472
+          }
+        },
+        "capture_begin": 4750182221509354,
+        "begin": 4750182266624548,
+        "end": 4750182271289477,
+        "capture_end": 4750182376051857
+      },
+      "native_exit_code": 0,
+      "native_execution_complete": true,
+      "numerical_and_guard_check_passed": true,
+      "validation": {
+        "pid": 1029583,
+        "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "threads_before": 1,
+        "preinit": 37,
+        "config_enabled": true,
+        "first_init": true,
+        "dispatch_result": 46,
+        "output_untouched": true,
+        "retained_reference_until_exit": true,
+        "runtime_teardown_qualified": false
+      },
+      "mapped_ELF_files": 35,
+      "mapped_ELF_sha256": "acce0d82a9dfae1fb992e58bb6de6ee2c2f94addff4ede67679aa8e96d04c004",
+      "ownership_closed": true,
+      "fresh_faults": [],
+      "boot_unchanged": true,
+      "driver_after": {
+        "pci": "/sys/bus/pci/devices/0000:05:00.0",
+        "driver": "xe",
+        "vendor": "0x8086",
+        "device": "0xe20c",
+        "kernel": "7.0.0-38-generic",
+        "devcoredump": false
+      },
+      "pti_revision": "4b6d74294cdc72766c00a9211fe2e4261ee94244",
+      "unitrace_system_time": "1",
+      "trace": {
+        "graph_route": "ordinary",
+        "attribution": "device IDs and owned drained RAW gates",
+        "kernels": 4,
+        "copies": 5,
+        "inner_replays": 3,
+        "final_replays": 1,
+        "host_calls": 0,
+        "device_barriers": 0,
+        "unique_replay_and_copy_instances": 9,
+        "model_coverage_qualified": false,
+        "observer_overhead_qualified": false,
+        "included_kernel": "StrataCompatWindowProduce",
+        "sha256": "10dcb36f064b2fc30252ed43cedc5643c7b9349654acf60d1b530bc479e3196f",
+        "bytes": 4582,
+        "collection_active_from_exec": true
+      }
+    },
     "active": false,
     "ownership_closed": true,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "budget": {
       "wall": 240,
       "cpu": 240,
