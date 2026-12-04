@@ -29,13 +29,15 @@ DEFINE = '-DSTRATA_CPU_IQ2_PACKED_INDEX_FIXTURE=1'
 OPTION = '-DSTRATA_CPU_IQ2_PACKED_INDEX:BOOL=ON'
 
 MODES = ('0', '1', 'packed-index')
+REFERENCE_MODE = '1'
 COMPARISON = dict(
     selector='STRATA_IQ2_PAIR',
+    reference=REFERENCE_MODE,
     order=[list(MODES[i:] + MODES[:i]) for i in range(len(MODES))],
     workloads=['regular-code', 'varied-prose'],
     contrasts=[['0', '1'], ['1', 'packed-index'], ['0', 'packed-index']],
     admission='Pass the same-build phase fixture in all three modes. In separate bounded Arc requests, '
-              'audit zero paired work in stock, positive paired NT1 work in both paired settings, '
+              'audit zero paired work with pairing disabled and positive paired NT1 work in both paired settings, '
               'and confirm the same prompt handoff, output, DFlash2 draft work and closed owners.',
     scope='Use nine independent first-long processes per workload with the same exact 96K prompt and '
           'standard warmups. Keep the prefill, resident placement, DFlash2 settings and stock tail policy '
@@ -211,7 +213,7 @@ def main(action):
         if action == 'prepare':
             require(not (delayed.DELAYED_ROOT / 'build').exists(),
                     'release the concluded after-32 candidate generation before projecting its successor')
-            legacy.prepare(scope='Same DFlash2 prefill and placement, with stock, paired and packed CPU decode modes.',
+            legacy.prepare(scope='Same DFlash2 prefill and placement, with unpaired, paired and packed-index CPU decode modes.',
                            retention='Keep both measured phase references and this candidate through its isolated comparisons.')
         elif action == 'host':
             host()

@@ -100,9 +100,10 @@ def experiment(workload):
 
     def environment(row, plan):
         env = base_env(row, plan)
-        require(not any(key in env for key in (admission.FLAG, stock.FLAG, 'STRATA_TRACE', 'STRATA_DECODE_TIMING'))
+        require(env.get(admission.FLAG) == build.REFERENCE_MODE
+                and not any(key in env for key in (stock.FLAG, 'STRATA_TRACE', 'STRATA_DECODE_TIMING'))
                 and env.get(admission.AUDIT, '0') == env.get('STRATA_CPU_WORK_CENSUS', '0') == '0',
-                'require clean stock tail and no inherited IQ2 selector')
+                'require the measured IQ2_S paired reference and clean stock-tail settings')
         return dict(env, **{admission.FLAG: plan['arm']})
 
     def current(row):

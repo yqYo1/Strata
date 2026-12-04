@@ -61,9 +61,9 @@ def inputs(revision):
     for index, mode in enumerate(MODES):
         root = ROOT / mode
         env = suite.native_environment(base, ctx.environment(base, dict(root=str(root), index=index, arm=mode)))
-        require(not any(k in env for k in (FLAG, stock.FLAG, 'STRATA_TRACE'))
+        require(env.get(FLAG) == build.REFERENCE_MODE and not any(k in env for k in (stock.FLAG, 'STRATA_TRACE'))
                 and env.get(AUDIT, '0') == env.get('STRATA_CPU_WORK_CENSUS', '0') == '0',
-                'unexpected inherited selector or observer')
+                'require the measured IQ2_S paired reference without observers')
         env.update({FLAG: mode, AUDIT: '1', 'STRATA_TRACE': '1', 'LD_DEBUG': 'libs',
                     'UR_ENABLE_LAYERS': 'UR_LAYER_PARAMETER_VALIDATION',
                     'UR_LOG_VALIDATION': f'level:warning;flush:warning;output:file,{root / "validation.log"}'})
