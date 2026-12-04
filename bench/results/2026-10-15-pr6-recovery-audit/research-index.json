@@ -45543,5 +45543,38 @@
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-device-prefill-cold-specialization-cache-practices-20261204/review.json",
     "review_sha256": "2dc045871209a21039510ceaf7ab9d1ed57c4e1eeeba00ad87847a097b0c0099",
     "consumer": "Retrieve when a first-use prefill trial needs to distinguish reusable device executables from warmup and hidden JIT time. Check live hits, compile service, model reads and client TTFT on a pinned binary and cache scope. No new local cache effect was measured."
+  },
+  "dflash2-sparse-verifier-scratch-init-20261204": {
+    "classification": "decision_support",
+    "stage": "closed_without_delivery",
+    "source_revision": "7aeedc773245112e112e02fe22ad6962e2e0c7f5",
+    "task": "task_1dee1a907029",
+    "dispatch": "ctx_0c4e1780424a",
+    "owners_closed": true,
+    "worker_outcome": "Original report worker exceeded its 720-second runtime budget. No report was delivered.",
+    "wall_budget_seconds": 720,
+    "cpu_quota_percent": 3,
+    "scope_cpu_seconds": 21.372277,
+    "schedulable_now": false,
+    "consumer": "Retry the nonempty scratch-initialization decision in a later research wave with a narrower pinned input bundle and a higher CPU quota. The original worker used nearly all 21.6 permitted CPU seconds. Recheck measured sparse dispatch geometry before retrying."
+  },
+  "accelerator-stable-sparse-placement-compaction-20261204": {
+    "classification": "knowledge_collection",
+    "stage": "timed_out_over_budget_draft",
+    "source_revision": "7aeedc773245112e112e02fe22ad6962e2e0c7f5",
+    "task": "task_908fbce537be",
+    "dispatch": "ctx_a88e58c9fd86",
+    "owners_closed": true,
+    "worker_outcome": "Original report worker exceeded its 720-second runtime budget. A 10189-byte draft exceeds its 6800-byte report limit. No completion was delivered.",
+    "wall_budget_seconds": 720,
+    "cpu_quota_percent": 3,
+    "scope_cpu_seconds": 21.316422,
+    "schedulable_now": false,
+    "draft": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/accelerator-stable-sparse-placement-compaction-20261204/report.md",
+    "draft_bytes": 10189,
+    "draft_sha256": "8ad6e99225c413c7ea24287d8f0b8ebc10fff6a56fc4d2e6977250b4d5e0df2e",
+    "report_limit_bytes": 6800,
+    "native_review": "The initial file cap stopped the reviewer. The isolated retry reached its own runtime deadline. No digest was produced.",
+    "consumer": "Hold the draft for the next bounded retention review. Before any new review, pin a small related-index excerpt and a specific placement question, and limit scope to the proposed reuse. The draft remains unqualified."
   }
 }
