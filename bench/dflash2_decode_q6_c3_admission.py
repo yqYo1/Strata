@@ -13,7 +13,7 @@ import dflash2_prefill_dual_aot_continuation as reference
 bank, basis, require = scaffold.bank, scaffold.basis, scaffold.require
 suite, primary, validation = scaffold.suite, scaffold.primary, scaffold.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_q6_c3_admission_v1'
+KEY = 'dflash2_decode_q6_c3_admission_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 ORDER = ('reference', 'c3')
 FLAG = 'STRATA_SYCL_DFLASH2_DRAFT_HEAD_C3'
@@ -59,6 +59,9 @@ def inputs(revision):
                 'commit the exact short admission input ' + name)
         pins[name] = bank.sha(path)
     cfg = primary.speed.generation.configuration(base, dict(root=str(ROOT), index=0))
+    ranking_index = cfg['args'].index('--expert-profile') + 1
+    require(cfg['args'][ranking_index] == base['expert_ranking'],
+            'the effective ranking must match the measured configuration')
     prompt = suite.request_ids(Path(cfg['tokenizer']))
     request = (prompt['ids'], OUTPUT)
     require(prompt['thinking'] and len(request[0]) == INPUT and prompt['generated'] == OUTPUT
@@ -82,6 +85,7 @@ def inputs(revision):
     return dict(source_commit=revision, source_inputs=dict(files=len(pins), sha256=bank.signature(pins)),
                 native_source_commit=row['native_source_commit'], build_sha256=identity,
                 boot=base['boot'], driver=base['driver'], runtime_manifest=base['runtime_manifest'],
+                expert_ranking=base['expert_ranking'], expert_ranking_sha256=base['expert_ranking_sha256'],
                 cases=cases, plan=PLAN, wire_sha256=prompt['wire_sha256']), envs, base, request
 
 
@@ -89,7 +93,8 @@ def run(row, envs, base, request, arm):
     case = row['cases'][ORDER.index(arm)]
 
     def inspect(_, text, outcome):
-        primary.continuation.standard.profiles.check_profile_startup(text, 'original')
+        primary.continuation.standard.profiles.check_profile_startup(
+            text, 'original', path=Path(row['expert_ranking']))
         basis.comparison.shared.models.model_pins(base['configuration'], base['model_assets'], full=False)
         require(all(bank.sha(p) == h for p, h in base['dflash2_assets'].items()), 'DFlash2 assets changed')
         calls, = map(int, FOOTER.findall(text))
