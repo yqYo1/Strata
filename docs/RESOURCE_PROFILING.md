@@ -4614,6 +4614,34 @@ timestamp order, then bracket its effect before using it on a model.
 [SYCL graph recording contract and external events](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_oneapi_graph.asciidoc#8101-event-limitations) ·
 [Intel graph-region timing example](https://github.com/intel/llvm/blob/sycl/sycl/doc/syclgraph/SYCLGraphUsageGuide.md#timing-a-region-of-a-graph).
 
+The Intel extension specifies graph-owned native handles for implicit queue
+recording as well as explicit nodes. The installed oneAPI 2026.2 headers
+expose that API, and the selected model recipe uses the Level Zero v2
+adapter. In the inspected Intel LLVM source at `fbccb466cc`, Level Zero
+reports no subgraph support. SYCL passes the parent command buffer into
+the callback. The v2 append call holds that buffer's command-list mutex
+through the callback, and retrieving the native graph handle locks the
+same mutex again. This source path implies a self-deadlock with normal
+locking. Intel excludes the matching ordinary-recording test on v2.
+The inspected source is a reference for this inference. The installed
+runtime was identified from the retained recipe, and the callback was
+left unexecuted on it.
+[Native-command contract](https://github.com/intel/llvm/blob/fbccb466cc122c294a6c746dcf0d37e45ff70f3c/sycl/doc/extensions/experimental/sycl_ext_codeplay_enqueue_native_command.asciidoc#sycl-graph-interaction) ·
+[SYCL command-buffer path](https://github.com/intel/llvm/blob/fbccb466cc122c294a6c746dcf0d37e45ff70f3c/sycl/source/detail/scheduler/commands.cpp#L3185-L3260) ·
+[Level Zero v2 locks](https://github.com/intel/llvm/blob/fbccb466cc122c294a6c746dcf0d37e45ff70f3c/unified-runtime/source/adapters/level_zero/v2/command_buffer.cpp#L795-L833) ·
+[Excluded upstream test](https://github.com/intel/llvm/blob/fbccb466cc122c294a6c746dcf0d37e45ff70f3c/sycl/test-e2e/Graph/NativeCommand/level-zero_usm_D2H_copy.cpp#L1-L15).
+
+For the width-four GDN-to-QSA breakdown, use the ordinary adapter's
+active-from-exec collector control above as the next capability check.
+Requalify its provider and kernel-instance joins on the retained small
+fixture before a model run. Collect a bounded trace that includes graph
+construction, then restrict attribution to predeclared warmed windows.
+Join the GDN and QSA kernel instances within their existing replay
+envelope and include quiet bracketing runs with the same model work.
+The existing full-model collector failed its decode overhead bound.
+Preserve that outcome and require a fresh bound before interpreting the
+new intervals as representative of quiet execution.
+
 Retired the closed V1 raw case directories below. The audit matches their
 local receipts to the committed outcomes, verifies each exit and confirms
 that the V2 baseline consumes only the compact speed evidence and the
