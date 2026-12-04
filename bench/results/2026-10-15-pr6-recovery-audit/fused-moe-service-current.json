@@ -979767,5 +979767,287 @@
       "model_speed_qualified": false,
       "adopted": false
     }
+  },
+  "dflash2_decode_expert_replay_clock_bracket_v1": {
+    "stage": "failed",
+    "source_commit": "7245f1e72e6198444830904b244fdd26bb099f8f",
+    "measurement_source_sha256": "a63b0bbb1b3af61f65f089ee0192b0c1fd26612dd239ebdda1b7315c8045ad0c",
+    "native_build_source_commit": "77bcba03a12f984ea47fee47d98ff6cd62516c61",
+    "native_source_commit": "d55c912b6448671688b09022c195bd27c282a69b",
+    "build_sha256": "f71818eba8e2d07a0b356eee3579eab671152491448e1ee1514367ed29f61dc8",
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/build/sycl_decode_expert_replay",
+      "sha256": "728625896007f36a42fede02cfedb7b4b783213f0e6744a25484f4b047adfba3",
+      "bytes": 15981416
+    },
+    "replay_inputs": {
+      "capture_commit": "427496254",
+      "snapshot": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-route-snapshot-long-v2/0/route-snapshot.bin",
+        "bytes": 41384,
+        "sha256": "370f8608e397f86efb3868c38d9d7d48a0040b337b1f4e4bac5517cdbbcdf13f",
+        "request": 5,
+        "position": 96249,
+        "window": 9,
+        "layer": 18,
+        "width": 4,
+        "route_entries": 40,
+        "distinct_experts": 37
+      },
+      "placements": {
+        "stock": {
+          "resident_experts": 12,
+          "resident_rows": 14
+        },
+        "half-budget": {
+          "resident_experts": 7,
+          "resident_rows": 8
+        }
+      },
+      "map_sha256": "9a6ff77d69019f7a97741bc6cab6a7a85192fb2fef55bae8e527424f83ffb7c9",
+      "masks_sha256": "111eb061987cf310c93d9692f04f3304ce6fd0a075b18f5e9f284b39d4bbe753",
+      "manifest": "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/native_experts.txt",
+      "shard": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+      "weights_sha256": "ed0b15aa9e52e3e6341a5fce3f03059d64edc8023e7c2446315682a139dbccb4",
+      "weights_bytes": 80512000,
+      "source_manifest": {
+        "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/native_experts.txt": {
+          "identity": {
+            "realpath": "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/native_experts.txt",
+            "dev": 40,
+            "ino": 2653896,
+            "bytes": 3304,
+            "mtime_ns": 1791009280472529749,
+            "ctime_ns": 1791009280472529749
+          },
+          "sha256": "d9ac2dfa3ee63c55c9c6a6db26f72da0cec0ee41733f007e5cbbbba71617aa5d"
+        },
+        "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf": {
+          "identity": {
+            "realpath": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+            "dev": 40,
+            "ino": 2640848,
+            "bytes": 54817524224,
+            "mtime_ns": 1791009083688077826,
+            "ctime_ns": 1791009083692077878
+          },
+          "sha256": "4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3"
+        }
+      },
+      "layout": [
+        18,
+        18,
+        20,
+        17694720000,
+        2176000,
+        20460359936,
+        20785239296,
+        19987579136
+      ]
+    },
+    "plan": {
+      "order": [
+        "forward",
+        "profile",
+        "reverse",
+        "profile",
+        "forward"
+      ],
+      "placements": [
+        "stock",
+        "half-budget"
+      ],
+      "batches": 4,
+      "repetitions": 32,
+      "limits": {
+        "wall": 240,
+        "cpu": 900,
+        "rss_cap": 4294967296,
+        "text_cap": 25165824,
+        "file_cap": 33554432,
+        "total_cap": 67108864
+      },
+      "minimum_batch_ms": 10,
+      "maximum_clock_fraction": 0.01,
+      "profile_wall_factor": 1.1,
+      "scope": "Frozen layer-18 activations, route order and packed weights. Use the production CPU dispatch and ordinary resident/combine graphs. Validate both placements against their respective all-CPU and all-GPU outputs. Shared expert output is fixed at zero; surrounding layers and device activation quantization are outside the timed window.",
+      "clocks": "Bracket each device-clock process with adjacent independent clean processes. For each placement, compare its integrated wall median to each of those controls. Keep the same 1.10 factor and use device envelopes only from passing brackets.",
+      "limits_of_claim": "This is a single captured routing window with warmed weights. Both maps keep their original membership. Report the local direction without a model speed claim or a placement-adoption gate."
+    },
+    "processes": [
+      {
+        "mode": "forward",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/build/sycl_decode_expert_replay",
+          "forward",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-route-snapshot-long-v2/0/route-snapshot.bin",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/masks.bin",
+          "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+          "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+          "20460359936",
+          "20785239296",
+          "19987579136"
+        ],
+        "environment_sha256": "df144e1aa7b5d624e24f1c6969face650dab1ba5af4fd0e68663f40646198cae",
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "setup": {
+          "bytes": "80512000",
+          "upload_ms": "14.516245",
+          "workers": "5"
+        },
+        "first": [
+          {
+            "arm": "0",
+            "total_ms": "3.796674"
+          },
+          {
+            "arm": "1",
+            "total_ms": "2.579644"
+          }
+        ],
+        "timer_ms": 3e-05,
+        "samples": [
+          {
+            "batch": 0,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 63.334511,
+            "pool_ms": 55.076127,
+            "cpu_ms": 53.167345,
+            "tail_ms": 8.258384,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 0,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 78.84746,
+            "pool_ms": 70.91054,
+            "cpu_ms": 69.233732,
+            "tail_ms": 7.93692,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 1,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 74.247617,
+            "pool_ms": 66.261239,
+            "cpu_ms": 64.540409,
+            "tail_ms": 7.986378,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 1,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 59.712184,
+            "pool_ms": 54.192067,
+            "cpu_ms": 52.432203,
+            "tail_ms": 5.520117,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 2,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 62.339889,
+            "pool_ms": 56.766412,
+            "cpu_ms": 54.883436,
+            "tail_ms": 5.573477,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 2,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 90.728607,
+            "pool_ms": 84.577912,
+            "cpu_ms": 82.623403,
+            "tail_ms": 6.150695,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 3,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 119.879605,
+            "pool_ms": 107.644101,
+            "cpu_ms": 105.028117,
+            "tail_ms": 12.235504,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 3,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 61.268852,
+            "pool_ms": 53.579933,
+            "cpu_ms": 51.801917,
+            "tail_ms": 7.688919,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          }
+        ],
+        "validation": {
+          "pid": 136847,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "native_identity": {
+          "pid": 136847,
+          "start_ticks": 472815424,
+          "sid": 136847,
+          "pgid": 136847
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
+    "complete": false,
+    "passed": false,
+    "active": false,
+    "ownership_closed": true,
+    "original_timing_sha256": "12926b16a43a73aa8898aa0faa5c123809e3fd5ab11524f8c046551872336e6b",
+    "error": "TypeError(\"unsupported operand type(s) for /: 'str' and 'str'\")"
   }
 }
