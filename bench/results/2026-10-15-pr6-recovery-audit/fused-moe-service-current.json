@@ -936291,6 +936291,137 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "mode": "time1",
+        "provider_admission": [
+          {
+            "phase": 0,
+            "mapped_files": 9
+          },
+          {
+            "phase": 1,
+            "mapped_files": 32
+          }
+        ],
+        "host_probe_accepted": true,
+        "environment_sha256": "54acdea10945320cc6590ecc06b7483a653ad168ba138163d39a149c2746e950",
+        "native_identity": {
+          "pid": 867169,
+          "state": "S",
+          "ppid": 866577,
+          "pgid": 867169,
+          "sid": 867169,
+          "start_ticks": 474615303,
+          "rss_bytes": 60637184
+        },
+        "native_exit_code": 0,
+        "numerical": [
+          {
+            "k": 2560,
+            "n": 106299,
+            "checked_outputs": 318897,
+            "oracle_rows": 545,
+            "max_abs_error": 6.103515625e-05
+          },
+          {
+            "k": 2560,
+            "n": 106299,
+            "checked_outputs": 318897,
+            "oracle_rows": 545,
+            "max_abs_error": 6.103515625e-05
+          }
+        ],
+        "timing": {
+          "index": 1,
+          "timer_overhead_ns": 812,
+          "samples": {
+            "2560x106299": {
+              "0": [
+                {
+                  "wall_ns": 1182054815,
+                  "cpu_ns": 1176359637,
+                  "submit_wall_ns": 11209453,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 1184407454,
+                  "cpu_ns": 1180808372,
+                  "submit_wall_ns": 11918371,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 1182125903,
+                  "cpu_ns": 1180950800,
+                  "submit_wall_ns": 11722696,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 1184440920,
+                  "cpu_ns": 1182597751,
+                  "submit_wall_ns": 11974849,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 1182155302,
+                  "cpu_ns": 1180512872,
+                  "submit_wall_ns": 11388480,
+                  "launches": 256
+                }
+              ],
+              "1": [
+                {
+                  "wall_ns": 603167936,
+                  "cpu_ns": 602030479,
+                  "submit_wall_ns": 9985486,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 607817787,
+                  "cpu_ns": 606495531,
+                  "submit_wall_ns": 10513488,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 603372607,
+                  "cpu_ns": 602028279,
+                  "submit_wall_ns": 10160415,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 608718054,
+                  "cpu_ns": 606652476,
+                  "submit_wall_ns": 11351058,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 602467883,
+                  "cpu_ns": 601457090,
+                  "submit_wall_ns": 9611892,
+                  "launches": 256
+                }
+              ]
+            }
+          },
+          "median_ns": {
+            "2560x106299": {
+              "0": 4617794.1484375,
+              "1": 2356924.24609375
+            }
+          }
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
     "plan": {
