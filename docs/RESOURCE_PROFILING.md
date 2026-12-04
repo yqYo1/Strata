@@ -3438,9 +3438,10 @@ paths, kinds, file sizes and content hashes or link targets is
 The closed four-pair decision releases the after-32 generation. Git
 recovery verifies 1,328 native sources, 15 controllers, 1,477 compiler
 inputs, 30 linker inputs, 142 objects and the 13 original executables.
-The two serving references retain all 23 verified executables. The
-planned removal keeps each root's sealed `record.json` and all committed
-measurements. The manifest is `dfcb6bd7b87507030dba9f44356ca2abf9bb6d95c42ce4a75c4bb0a04ebe021f`.
+Removed 363,774,888 regular bytes under the measurement lock. Each root's
+sealed `record.json` and all committed measurements remain available. All
+23 retained serving executables match after removal. The manifest is
+`dfcb6bd7b87507030dba9f44356ca2abf9bb6d95c42ce4a75c4bb0a04ebe021f`.
 Inventory hashes cover sorted relative paths, file kinds, regular byte
 counts and file hashes or symlink targets.
 
