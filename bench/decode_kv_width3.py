@@ -22,16 +22,11 @@ bank, basis, require = retained.bank, retained.basis, retained.require
 sha, write, validation = bank.sha, bank.stage.write, basis.validation
 owner_api = bank.builder.ownership
 PRIMARY = retained.PRIMARY.ROOT
-COMPACT_WIDTH4 = __name__ == '__main__' and sys.argv[1:2] == ['--compact']
-COMPACT_WIDTH2 = __name__ == '__main__' and sys.argv[1:2] == ['--compact-width2']
-COMPACT = COMPACT_WIDTH4 or COMPACT_WIDTH2
+COMPACT = __name__ == '__main__' and sys.argv[1:2] == ['--compact']
 COMPACT_BUILD_KEY = 'decode_kv_compact_misses_v2'
-COMPACT_MODEL_SOURCE = '784e7eeb5fc95f51f57a929535d1dba58b2fd4a9'
-KEY = 'decode_kv_compact_misses_v3' if COMPACT_WIDTH4 else 'decode_kv_width3_v1'
-if COMPACT_WIDTH2:
-    KEY = 'decode_kv_compact_width2_v1'
+KEY = 'decode_kv_compact_misses_v3' if COMPACT else 'decode_kv_width3_v1'
 ROOT = bank.B / KEY.replace('_', '-')
-BUILD = (bank.B / COMPACT_BUILD_KEY.replace('_', '-') if COMPACT_WIDTH4 else ROOT) / 'fixture-build'
+BUILD = (bank.B / COMPACT_BUILD_KEY.replace('_', '-') if COMPACT else ROOT) / 'fixture-build'
 TARGET = 'sycl_kv_copy_groups_bench'
 FIXTURE = 'tools/sycl/kv_copy_groups_bench.cpp'
 RESOLVERS = ('src/kernels/sycl/kv_stream.cpp', 'src/kernels/sycl/decode_kv_stream.cpp')
@@ -44,10 +39,8 @@ ARMS = (('scalar', 'cooperative', 'compact', 'compact', 'scalar', 'cooperative',
          'cooperative', 'compact', 'scalar') if COMPACT else
         ('scalar', 'cooperative', 'cooperative', 'scalar', 'scalar', 'cooperative'))
 MISSES = (0, 16, 64, 384) if COMPACT else (0, 384, 1539)
-WIDTH = 4 if COMPACT_WIDTH4 else 3
+WIDTH = 4 if COMPACT else 3
 VERB_PREFIX = '--planner-compact-' if COMPACT else '--planner-width3-'
-if COMPACT_WIDTH2:
-    WIDTH, VERB_PREFIX = 2, '--planner-compact-width2-'
 STAGES = ('smoke', 'validate', *(str(i) for i in range(len(ARMS))))
 TRACE_CASES = {} if COMPACT else {
     'trace-scalar-0': ('scalar', 0), 'trace-cooperative-0': ('cooperative', 0),
@@ -76,9 +69,9 @@ PLAN = dict(
               'Retire the fixture and routine logs after the decisions and build recovery are verified. '
               'Reuse the retained runtime archive and keep the selected serving executable.')
 if COMPACT:
-    width_name = 'two' if COMPACT_WIDTH2 else 'four'
-    PLAN.update(samples_per_arm=len(MISSES) * 3, width=WIDTH,
-        scope=f'Compare scalar, existing cooperative, and stable compact-miss planners on width {width_name}. '
+    PLAN.update(samples_per_arm=len(MISSES) * 3, width=WIDTH, supporting_evidence='f599982d7',
+        previous_failures=['156d0ab28', '1a7cca677'], reused_build='74d7cd581',
+        scope='Compare scalar, existing cooperative, and stable compact-miss planners on width four. '
               'Interleave misses at four densities with fixed K8V8, 65536 logical and 5120 resident pages, '
               'selection capacity 2051 and unchanged copy geometry and eviction policy.',
         validation='Trace only the small device case first. Qualify map/payload and guards with duplicate '
@@ -87,11 +80,6 @@ if COMPACT:
                  'control and a win against both in at least two of three counterbalanced triples. '
                  'On the all-hit shape require both geometric mean ratios <= 1.',
         trace='Small validation tracing only. Timed arms have quiet parameter validation.')
-    if COMPACT_WIDTH2:
-        PLAN.update(supporting_evidence=['34cbaf29c', 'b28a9372b'], model_resolver_commit=COMPACT_MODEL_SOURCE)
-    else:
-        PLAN.update(supporting_evidence='f599982d7', previous_failures=['156d0ab28', '1a7cca677'],
-                    reused_build='74d7cd581')
 
 
 def inputs(revision):
@@ -107,11 +95,6 @@ def inputs(revision):
     files = dict(bank.stage.source.blobs(bank.P, revision, sorted(controls)))
     require(files.keys() == controls and all((bank.P / p).read_bytes() == raw for p, raw in files.items()),
             'commit the exact fixture and its controllers')
-    if COMPACT_WIDTH2:
-        resolver_inputs = OVERLAYS[1:]
-        production = dict(bank.stage.source.blobs(bank.P, COMPACT_MODEL_SOURCE, resolver_inputs))
-        require(production == {name: files[name] for name in resolver_inputs},
-                'use the compact resolver from the measured serving image')
     original = dict(bank.stage.source.blobs(bank.P, live['native_source_commit'], CONTRACT))
     require(original.keys() == set(CONTRACT)
             and all((PRIMARY / 'source' / p).read_bytes() == raw
@@ -221,9 +204,8 @@ def observations(lines, stage):
             require(len(graphs) == 5 and all(s['phase'] == 'planner_context_graph'
                     and s['fmt'] == 1 and s['last_cell'] == 262143 and s['replay'] == i
                     and s['oracle_exact'] is True and type(s['fingerprint_fnv64']) is int
-                    and (not COMPACT_WIDTH2 or (s['nq'] == 2 and s['cooperative'] is True))
                     for i, s in enumerate(graphs)) and lines[5:] == [
-                        *(f'compact_miss_width{WIDTH}=PASS missing={m} replays=2' for m in MISSES),
+                        *(f'compact_miss_width4=PASS missing={m} replays=2' for m in MISSES),
                         'compact_miss_validation=PASS'], 'incomplete full-context or mixed compact-miss cases')
             return dict(graph_fingerprints=[s['fingerprint_fnv64'] for s in graphs], exact_miss_cases=list(MISSES))
         recorded = [json.loads(line) for line in lines]
@@ -479,7 +461,7 @@ def main(action):
         revision = validation.git('rev-parse', 'HEAD').decode().strip()
         fields, _, _, _ = inputs(revision)
         stage = 'prepared'
-        if COMPACT_WIDTH4:
+        if COMPACT:
             old = validation.committed(bank.RESULT, (COMPACT_BUILD_KEY,))
             receipt = bank.previous.read(BUILD / 'record.json')
             require(old['stage'] == 'failed' and old['processes'][0]['traced_graph_replays'] == 20

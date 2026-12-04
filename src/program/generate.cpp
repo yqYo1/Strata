@@ -7239,6 +7239,8 @@ int main(int argc, char** argv) {
             std::array<WidthTime, strata::kernels::kVerifyMaxT + 1> verify_widths{};
             const bool count_verify_widths = dec_timing && use_df2;
             const bool audit_compact_kv = use_df2 && std::getenv("STRATA_SYCL_DECODE_KV_COMPACT");
+            int64_t compact_kv_width2_windows = 0;
+            int64_t compact_kv_width2_replays = 0;
             int64_t compact_kv_width4_windows = 0;
             int64_t compact_kv_selected_windows = 0;
 #endif
@@ -7392,9 +7394,14 @@ int main(int argc, char** argv) {
                         ++timing.windows;
                         timing.verify_ms += verify_ms;
                     }
-                    if (audit_compact_kv && T == 4) {
-                        ++compact_kv_width4_windows;
-                        compact_kv_selected_windows += ver.last_compact_kv_replay();
+                    if (audit_compact_kv) {
+                        if (T == 2) {
+                            ++compact_kv_width2_windows;
+                            compact_kv_width2_replays += ver.last_compact_kv_replay();
+                        } else if (T == 4) {
+                            ++compact_kv_width4_windows;
+                            compact_kv_selected_windows += ver.last_compact_kv_replay();
+                        }
                     }
 #endif
                     ++dec_windows; dec_T += T;
@@ -7685,6 +7692,8 @@ int main(int argc, char** argv) {
                          (long long) draft_offered, checks.size(), cancelled ? " (cancelled)" : "");
 #ifdef STRATA_ENABLE_SYCL
             if (audit_compact_kv) {
+                std::fprintf(stderr, "strata serve: KV_COMPACT_WIDTH2 windows=%lld replays=%lld\n",
+                             (long long) compact_kv_width2_windows, (long long) compact_kv_width2_replays);
                 std::fprintf(stderr, "strata serve: KV_COMPACT_WINDOWS width4=%lld\n",
                              (long long) compact_kv_width4_windows);
                 std::fprintf(stderr, "strata serve: KV_COMPACT_REPLAYS width4=%lld\n",

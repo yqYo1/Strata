@@ -30,15 +30,17 @@ struct VerifyKvShape {
     bool streamed_int8 = false;
 };
 
-enum class VerifyCompactKvMode : uint8_t { off, all, long_context };
+enum class VerifyCompactKvMode : uint8_t { off, all, long_context, long_context_width2 };
 // The qualified K8V8 layout holds 5,120 four-token pages in VRAM.
 inline constexpr int64_t kVerifyCompactKvResidentCells = 5120 * 4;
 
 constexpr bool select_verify_compact_kv(VerifyCompactKvMode mode, VerifyInput input,
                                         int window, int64_t position) {
-    return input == VerifyInput::decode && window == 4 &&
-        (mode == VerifyCompactKvMode::all ||
-         (mode == VerifyCompactKvMode::long_context && position >= kVerifyCompactKvResidentCells));
+    if (input != VerifyInput::decode) return false;
+    if (mode == VerifyCompactKvMode::all) return window == 4;
+    return position >= kVerifyCompactKvResidentCells &&
+        ((mode == VerifyCompactKvMode::long_context && window == 4) ||
+         (mode == VerifyCompactKvMode::long_context_width2 && (window == 2 || window == 4)));
 }
 
 // 34cbaf29c: all six cells improved in each of three independent process
@@ -51,10 +53,10 @@ constexpr bool decode_verify_coalesced_kv(bool enabled, VerifyInput input,
         s.head_dim == 256 && s.selection_capacity == 2051;
 }
 
-// ec02b0870 measured compact misses with four queries in one verifier window.
+// Compact misses are measured at four (ec02b0870) and two queries (74dc41a9d).
 constexpr bool decode_verify_compact_kv(bool enabled, VerifyInput input,
                                         int window, const VerifyKvShape& s) {
-    return window == 4 && s.queries == window && decode_verify_coalesced_kv(enabled, input, s);
+    return s.queries == window && decode_verify_coalesced_kv(enabled, input, s);
 }
 
 // e44575158:q6_dense_c4_component_v2: these four non-head shapes won in

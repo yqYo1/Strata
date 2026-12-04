@@ -658,7 +658,8 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
     if (kv_compact && std::strcmp(kv_compact, "0") != 0) {
         if (std::strcmp(kv_compact, "1") == 0) decode_kv_compact_ = VerifyCompactKvMode::all;
         else if (std::strcmp(kv_compact, "long") == 0) decode_kv_compact_ = VerifyCompactKvMode::long_context;
-        else { err = "verify: STRATA_SYCL_DECODE_KV_COMPACT must be 0, 1 or long"; return false; }
+        else if (std::strcmp(kv_compact, "long2") == 0) decode_kv_compact_ = VerifyCompactKvMode::long_context_width2;
+        else { err = "verify: STRATA_SYCL_DECODE_KV_COMPACT must be 0, 1, long or long2"; return false; }
     }
     const bool compact_kv_enabled = decode_kv_compact_ != VerifyCompactKvMode::off;
     if (compact_kv_enabled && (decode_kv_coalesced_ || tap_req_.empty() || max_t != 4)) {

@@ -360,11 +360,11 @@ void graph_contract(Fixture &f,bool cooperative=false) {
 // Main-authored extension of the owned fixture/oracle. Keep the candidate's
 // graph parameters fixed while refreshing input contents and persistent state.
 void planner_context_graph(Fixture &f, int queries = 4, bool cooperative = true) {
-  require(queries >= 2 && queries <= 4 && f.shape.blocks == 65536 &&
+  require((queries == 3 || queries == 4) && f.shape.blocks == 65536 &&
           f.shape.page == 4 && f.shape.slots >= 1025,
           "fixed physical-context planner fixture geometry");
   Case base("planner_context_tail",f.shape);
-  if (queries < 4)
+  if (queries == 3)
     base.cap = qsa_selection_width(262144, qsa_real_shapes());
   for(int qi=0;qi<queries;++qi) {
     std::vector<int32_t> row;
@@ -381,11 +381,9 @@ void planner_context_graph(Fixture &f, int queries = 4, bool cooperative = true)
   State previous=base.before;
   for(int pass=0;pass<5;++pass) {
     auto c=base;c.before=previous;
-    if (pass == 1) {
-      c.widths.front() = 1;
-      if (queries == 4) c.widths[1] = 255;
-      if (queries >= 3) c.widths[size_t(queries - 2)] = 256;
-    }
+    if (pass == 1)
+      c.widths = queries == 3 ? std::vector<int32_t>{1, 256, 257}
+                             : std::vector<int32_t>{1, 255, 256, 257};
     if (pass == 2 || pass == 4)
       std::fill(c.widths.begin(), c.widths.end(), 0);
     if(pass==3) c.before.ctl[0]=INT_MAX;
@@ -399,8 +397,8 @@ void planner_context_graph(Fixture &f, int queries = 4, bool cooperative = true)
     });
     const auto fingerprint=check(f,in,expected,payload);
     std::cout << "{\"phase\":\"planner_context_graph\",\"fmt\":" << f.shape.fmt;
-    if (queries < 4)
-      std::cout << ",\"nq\":" << queries << ",\"cooperative\":" << (cooperative ? "true" : "false");
+    if (queries == 3)
+      std::cout << ",\"nq\":3,\"cooperative\":" << (cooperative ? "true" : "false");
     std::cout
               << ",\"last_cell\":262143,\"replay\":" << pass
               << ",\"oracle_exact\":true,\"fingerprint_fnv64\":" << fingerprint << "}\n";
@@ -582,7 +580,7 @@ void planner_perf_validation(std::shared_ptr<Runtime> rt, sycl::queue &q,
 
 const std::vector<int> compact_miss_counts{0, 16, 64, 384};
 
-void compact_miss_validation(std::shared_ptr<Runtime> rt, sycl::queue &q, bool smoke, int queries) {
+void compact_miss_validation(std::shared_ptr<Runtime> rt, sycl::queue &q, bool smoke) {
   {
     const Shape shape{1043, 1031, 4, 1, 64, kKvInt8};
     Fixture f(shape, rt, q);
@@ -616,9 +614,9 @@ void compact_miss_validation(std::shared_ptr<Runtime> rt, sycl::queue &q, bool s
   const Shape shape{65536, 5120, 4, 2, 256, kKvInt8};
   Fixture f(shape, rt, q);
   f.cooperative_resolver = decode_kv_stream_resolve_compact_misses;
-  planner_context_graph(f, queries, true);
+  planner_context_graph(f, 4, true);
   for (int missing : compact_miss_counts) {
-    const auto c = planner_case(shape, queries, missing, true);
+    const auto c = planner_case(shape, 4, missing, true);
     Input in(f, c);
     const auto expected = resolve(shape, c);
     const auto payload = expected_payload(shape, c.before, expected);
@@ -630,7 +628,7 @@ void compact_miss_validation(std::shared_ptr<Runtime> rt, sycl::queue &q, bool s
       (void)timed(f, in, 0, false, graph.get());
       (void)check(f, in, expected, payload);
     }
-    std::cout << "compact_miss_width" << queries << "=PASS missing=" << missing << " replays=2\n";
+    std::cout << "compact_miss_width4=PASS missing=" << missing << " replays=2\n";
   }
   f.source_exact();
   std::cout << "compact_miss_validation=PASS\n";
@@ -772,15 +770,7 @@ int main(int argc,char **argv) {
     }
     if(mode=="--help") {
       require(argc<=2,"help takes no extra args");
-      std::cout << "sycl_kv_copy_groups_bench --host-env|--validate|--validate-exhaustive|"
-                   "--planner-smoke|--planner-validate|--planner-benchmark scalar|cooperative|"
-                   "--planner-width3-smoke|--planner-width3-validate|--planner-width3-benchmark scalar|cooperative|"
-                   "--planner-width3-trace ARM MISSES|--planner-compact-smoke|--planner-compact-validate|"
-                   "--planner-compact-benchmark scalar|cooperative|compact|"
-                   "--planner-compact-width2-smoke|--planner-compact-width2-validate|"
-                   "--planner-compact-width2-benchmark scalar|cooperative|compact|"
-                   "--benchmark GROUPS SAMPLES|--event-benchmark GROUPS SAMPLES|"
-                   "--graph-benchmark GROUPS SAMPLES|--graph-event-benchmark GROUPS SAMPLES\n";
+      std::cout << "sycl_kv_copy_groups_bench --host-env|--validate|--validate-exhaustive|--planner-smoke|--planner-validate|--planner-benchmark scalar|cooperative|--planner-width3-smoke|--planner-width3-validate|--planner-width3-benchmark scalar|cooperative|--planner-width3-trace ARM MISSES|--planner-compact-smoke|--planner-compact-validate|--planner-compact-benchmark scalar|cooperative|compact|--benchmark GROUPS SAMPLES|--event-benchmark GROUPS SAMPLES|--graph-benchmark GROUPS SAMPLES|--graph-event-benchmark GROUPS SAMPLES\n";
       return 0;
     }
     const bool graph=mode=="--graph-benchmark"||mode=="--graph-event-benchmark";
@@ -791,13 +781,9 @@ int main(int argc,char **argv) {
     const bool width_three_validation = mode == "--planner-width3-validate";
     const bool width_three_timing = mode == "--planner-width3-benchmark";
     const bool width_three_trace = mode == "--planner-width3-trace";
-    const std::string compact_width2_prefix = "--planner-compact-width2-";
-    const bool compact_width2 = mode.rfind(compact_width2_prefix, 0) == 0;
-    const std::string compact_prefix = compact_width2 ? compact_width2_prefix : "--planner-compact-";
-    const int compact_width = compact_width2 ? 2 : 4;
-    const bool compact_smoke = mode == compact_prefix + "smoke";
-    const bool compact_validation = compact_smoke || mode == compact_prefix + "validate";
-    const bool compact_timing = mode == compact_prefix + "benchmark";
+    const bool compact_smoke = mode == "--planner-compact-smoke";
+    const bool compact_validation = compact_smoke || mode == "--planner-compact-validate";
+    const bool compact_timing = mode == "--planner-compact-benchmark";
     const bool planner_speed = mode == "--planner-benchmark" || width_three_timing || compact_timing;
     const bool planner_arm = planner_speed || width_three_trace;
     const bool planner = mode == "--planner-validate" || smoke || planner_arm
@@ -830,8 +816,8 @@ int main(int argc,char **argv) {
     const auto planner_widths = width_three_validation || width_three_timing
         ? std::vector<int>{3} : std::vector<int>{2, 4};
     if (width_three_trace) planner_width3_trace(rt, q, arm == "cooperative", trace_misses);
-    else if (compact_validation) compact_miss_validation(rt, q, compact_smoke, compact_width);
-    else if (compact_timing) planner_benchmark(rt, q, arm != "scalar", {compact_width}, true,
+    else if (compact_validation) compact_miss_validation(rt, q, compact_smoke);
+    else if (compact_timing) planner_benchmark(rt, q, arm != "scalar", {4}, true,
         arm == "compact" ? decode_kv_stream_resolve_compact_misses : decode_kv_stream_resolve_coalesced);
     else if(planner_speed) planner_benchmark(rt,q,arm=="cooperative",planner_widths);
     else if(smoke) planner_smoke(rt,q);

@@ -241,7 +241,7 @@ public:
     // Optional Q6 route/capture/replay snapshot;owner only,after request drain.
     bool report_q6_routes(std::FILE* file, uint64_t request) const;
     bool last_compact_kv_replay() const {
-        return last_input_ == VerifyInput::decode && last_t_ == 4 &&
+        return last_input_ == VerifyInput::decode && (last_t_ == 2 || last_t_ == 4) &&
             window_graphs_.at(last_input_, last_t_).kv_compact_calls != 0;
     }
 #endif

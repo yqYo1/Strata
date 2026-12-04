@@ -43,9 +43,9 @@ int main() try {
                 need(strata::core::decode_verify_coalesced_kv(enabled,phase,shape)==expected,
                     "KV planner escaped measured phase/window set");
                 for (int window = 0; window <= 9; ++window) {
-                    const bool compact_expected = enabled && phase == VerifyInput::decode && window == 4 && queries == 4;
+                    const bool compact_expected = expected && window == queries;
                     need(decode_verify_compact_kv(enabled, phase, window, shape) == compact_expected,
-                         "compact KV planner escaped the width-four decode window");
+                         "compact KV planner escaped the measured decode windows");
                 }
                 kv_selected+=expected;
             }
@@ -60,14 +60,20 @@ int main() try {
             auto shape=kv;shape.*member+=delta;
             need(!strata::core::decode_verify_coalesced_kv(true,VerifyInput::decode,shape),
                 "unmeasured KV geometry selected");
-            need(!decode_verify_compact_kv(true,VerifyInput::decode,4,shape),
-                "unmeasured compact KV geometry selected");
+            for (int width : {2, 4}) {
+                shape.queries = width;
+                need(!decode_verify_compact_kv(true,VerifyInput::decode,width,shape),
+                    "unmeasured compact KV geometry selected");
+            }
         }
     auto nonstreamed=kv;nonstreamed.streamed_int8=false;
     need(!strata::core::decode_verify_coalesced_kv(true,VerifyInput::decode,nonstreamed),
         "KV planner selected a non-streamed/other-format cache");
-    need(!decode_verify_compact_kv(true,VerifyInput::decode,4,nonstreamed),
-        "compact KV planner selected a non-streamed/other-format cache");
+    for (int width : {2, 4}) {
+        nonstreamed.queries = width;
+        need(!decode_verify_compact_kv(true,VerifyInput::decode,width,nonstreamed),
+            "compact KV planner selected a non-streamed/other-format cache");
+    }
 
     using strata::core::VerifyCompactKvMode;
     using strata::core::select_verify_compact_kv;
@@ -75,10 +81,14 @@ int main() try {
         for (int width : {1, 2, 3, 4, 5, 8})
             for (int64_t position : {0, 1068, 20479, 20480, 20481, 96204, 262140}) {
                 const bool width_four = phase == VerifyInput::decode && width == 4;
+                const bool width_two_or_four = phase == VerifyInput::decode && (width == 2 || width == 4);
                 need(!select_verify_compact_kv(VerifyCompactKvMode::off, phase, width, position)
                      && select_verify_compact_kv(VerifyCompactKvMode::all, phase, width, position) == width_four
                      && select_verify_compact_kv(VerifyCompactKvMode::long_context, phase, width, position) ==
-                        (width_four && position >= 20480), "long KV policy escaped phase, width or residency boundary");
+                        (width_four && position >= 20480)
+                     && select_verify_compact_kv(VerifyCompactKvMode::long_context_width2, phase, width, position) ==
+                        (width_two_or_four && position >= 20480),
+                     "long KV policy escaped phase, width or residency boundary");
             }
     for (bool opt_in_c5 : {false, true}) {
         int dpas_selected = 0;
