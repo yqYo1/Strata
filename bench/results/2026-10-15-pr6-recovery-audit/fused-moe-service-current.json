@@ -975063,7 +975063,7 @@
         }
       }
     ],
-    "stage": "running",
+    "stage": "closed",
     "outcomes": {
       "stock": {
         "arm": "stock",
@@ -975386,10 +975386,332 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "batched": {
+        "arm": "batched",
+        "host_probe_accepted": true,
+        "request": {
+          "prompt": 82,
+          "generated": 128,
+          "output_sha256": "c43e5c86c284616959b39276755f1daf4bacd256d621e4d22bcf2bda93521df4",
+          "accepted": 62,
+          "offered": 73,
+          "finish": "length"
+        },
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 4072203,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 37,
+          "sha256": "6a7434323eb08cd14d77b43fc469d69e56f19655b51b9e450d41e0d4adc42424",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "gr_work": {
+          "captures": [
+            [
+              4,
+              96,
+              96
+            ]
+          ],
+          "windows": [
+            [
+              81,
+              1
+            ],
+            [
+              82,
+              2
+            ],
+            [
+              84,
+              2
+            ],
+            [
+              86,
+              4
+            ],
+            [
+              90,
+              4
+            ],
+            [
+              94,
+              4
+            ],
+            [
+              98,
+              4
+            ],
+            [
+              102,
+              4
+            ],
+            [
+              106,
+              4
+            ],
+            [
+              110,
+              4
+            ],
+            [
+              114,
+              4
+            ],
+            [
+              118,
+              1
+            ],
+            [
+              119,
+              3
+            ],
+            [
+              122,
+              2
+            ],
+            [
+              124,
+              3
+            ],
+            [
+              127,
+              1
+            ],
+            [
+              128,
+              2
+            ],
+            [
+              130,
+              4
+            ],
+            [
+              134,
+              2
+            ],
+            [
+              136,
+              1
+            ],
+            [
+              137,
+              1
+            ],
+            [
+              138,
+              1
+            ],
+            [
+              139,
+              3
+            ],
+            [
+              142,
+              2
+            ],
+            [
+              143,
+              3
+            ],
+            [
+              146,
+              1
+            ],
+            [
+              147,
+              2
+            ],
+            [
+              148,
+              2
+            ],
+            [
+              150,
+              1
+            ],
+            [
+              151,
+              1
+            ],
+            [
+              152,
+              1
+            ],
+            [
+              153,
+              1
+            ],
+            [
+              154,
+              1
+            ],
+            [
+              155,
+              1
+            ],
+            [
+              156,
+              2
+            ],
+            [
+              158,
+              1
+            ],
+            [
+              159,
+              2
+            ],
+            [
+              160,
+              2
+            ],
+            [
+              162,
+              1
+            ],
+            [
+              163,
+              1
+            ],
+            [
+              164,
+              2
+            ],
+            [
+              165,
+              1
+            ],
+            [
+              166,
+              1
+            ],
+            [
+              167,
+              1
+            ],
+            [
+              168,
+              4
+            ],
+            [
+              169,
+              1
+            ],
+            [
+              170,
+              4
+            ],
+            [
+              174,
+              1
+            ],
+            [
+              175,
+              1
+            ],
+            [
+              176,
+              2
+            ],
+            [
+              178,
+              1
+            ],
+            [
+              179,
+              3
+            ],
+            [
+              182,
+              2
+            ],
+            [
+              184,
+              2
+            ],
+            [
+              186,
+              2
+            ],
+            [
+              188,
+              1
+            ],
+            [
+              189,
+              1
+            ],
+            [
+              190,
+              1
+            ],
+            [
+              191,
+              3
+            ],
+            [
+              194,
+              1
+            ],
+            [
+              195,
+              1
+            ],
+            [
+              196,
+              1
+            ],
+            [
+              197,
+              4
+            ],
+            [
+              200,
+              3
+            ],
+            [
+              201,
+              2
+            ],
+            [
+              202,
+              4
+            ],
+            [
+              206,
+              4
+            ]
+          ]
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "ownership_closed": true,
     "active": false
   }
