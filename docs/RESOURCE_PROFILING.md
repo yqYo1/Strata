@@ -4137,6 +4137,22 @@ Keep the existing guard and change the payload layer, reader and plan
 together. The short diagnostic checks the new capture contract. The 96K
 replay still requires a tier change in the actual captured rows.
 
+The layer-18 observer passes the paired 82-input check at `67abd1133`.
+Both processes emit the same 128 tokens, accept 62 of 73 drafts and
+complete the same four observed positions. The snapshot binds position 130
+to the continuation IDs. The pinned maps move six of the 40 captured rows,
+two to GPU and four to CPU.
+
+The guarded 96K capture at `427496254` matches the original 96,204 inputs,
+3,195 outputs, 2,173 of 2,248 accepted drafts, and the original output,
+reasoning and expert work. It exits normally with no fresh Xe fault.
+Request 5, window 9, position 96,249 yields 40 ordered routes across 37
+experts. Both layer-18 maps hold 26 experts. Seven routes move from GPU to
+CPU and one from CPU to GPU, for seven changed distinct experts. The stock
+map has 12 resident experts across 14 rows in this window. The half-budget
+map has seven across eight. This completes admission for fixed-work replay.
+The tracing run qualifies the capture only.
+
 Retired the V1 `control` and `snapshot` directories and the V2 `control`
 directory and `snapshot` descendants except `route-snapshot.bin`.
 Their closed owners and evidence are verified on the pushed primary.
@@ -4163,12 +4179,14 @@ For the placement replay, let each map partition the same ordered IDs
 into host and resident work. Verify conservation of expert/row pairs,
 including each destination in the weighted combine. Keep the production
 quantizers, CPU-pool publish callback and resident graph, and retire the
-layer 2 combine before reading its distinct output. The continuation of
-the real graph also runs layer 3 attention and routing. Treat a replay
-ending at `bo_` as a measurement of expert work and its handoff, with
-the QSA work measured separately. The capture and replay require their
-own committed fixtures. Refuse a path with an active layer-2 drafter tap,
-control vector, different width or an unfinished event.
+layer 18 combine before reading its distinct output. The continuation of
+the real graph also runs layer 19 attention and routing. Time the CPU pool,
+resident graph and final combine using separate completion boundaries.
+Report critical-path wall time and account for overlap before interpreting
+those intervals. Time initial weight placement separately from replay. The
+capture and replay require their own committed fixtures. Refuse a path with
+an active layer-18 drafter tap, control vector, different width or an
+unfinished event.
 
 The candidate at `e92ed21c0` keeps the existing normalization, FP32
 per-row dot order and up projection. It shares BF16 down and injection
