@@ -986650,5 +986650,60 @@
         "sha256": "127f56da4ef03642b41dd1683cb10a6c5351ce598c9e9f9ce736504bb5f5b723"
       }
     }
+  },
+  "dflash2_decode_iq2_packed_host_v2": {
+    "plan": {
+      "source_commit": "d30e22fc0f0d29d53eec937963ef1652f964c26a",
+      "sources": {
+        "bench/dflash2_decode_iq2_packed_admission.py": "ed092de945c27394cdc5139bcdfcd8dd8abce31d20cdeb2ebbe89c950971461b",
+        "bench/dflash2_decode_iq2_packed_build.py": "e3041613b6140070610f83de3346906585d15fdbd2227d744c80d83463f23b41",
+        "tools/sycl/measurement_owner.py": "bddd0c5e5020e882ca3404679420faec11e820dabce2ed4c72ef82b4c9c0874a"
+      },
+      "native_build_sha256": "df67d5dc85ee210513c82e6b3337e692ba8236d6690e7edebda5f0ce4cb65e84",
+      "original_attempt": "efae515142482d24c5e4c75444ece1dd34506a9f",
+      "binary": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/build/sycl_iq2_phase_scope_test",
+        "sha256": "6151ddab643a89f9307a048cc668e04f9dab670267d732a5ae6d27cf6888b715",
+        "bytes": 3473600
+      },
+      "cases": {
+        "0": {
+          "command": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/build/sycl_iq2_phase_scope_test",
+            "--pair=0"
+          ],
+          "environment_sha256": "d2c901a1f6990eb35e31bee5758786f85ece676f062e532f98358b6dcb677491",
+          "stdout_sha256": "c1de4716a166b8f74b6fe3c67498529390103e200ce3157fa578ee4ffb5dd3ad"
+        },
+        "1": {
+          "command": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/build/sycl_iq2_phase_scope_test",
+            "--pair=1"
+          ],
+          "environment_sha256": "207a1992072128ae89698dcee754efe0bf46b5419d11eed0af3f76bd9a3e715e",
+          "stdout_sha256": "352b62481a028fb129e730b97eb2262c411ca1f96fdbf2243958f22981f71e98"
+        },
+        "packed-index": {
+          "command": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/build/sycl_iq2_phase_scope_test",
+            "--pair=packed-index"
+          ],
+          "environment_sha256": "0d21272e5d5dcfce25ea2599b74c72bb23d2703a8f1f7aa106274de9859c36ff",
+          "stdout_sha256": "c3e60adfff21d5f407aa38b523bb78414feaa0880dd755edb48b226745262517"
+        }
+      },
+      "limits": {
+        "wall": 30,
+        "cpu": 30,
+        "rss_cap": 1073741824,
+        "text_cap": 262144,
+        "file_cap": 1048576,
+        "total_cap": 2097152
+      }
+    },
+    "stage": "prepared",
+    "passed": false,
+    "outcomes": {},
+    "ownership_closed": true
   }
 }
