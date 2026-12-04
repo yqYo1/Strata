@@ -5046,6 +5046,18 @@ The standard agent suite passes short-context preservation. Keep compact
 opt-in while qualifying sustained low-acceptance generation and compact
 replay during live reuse on a long agent session.
 
+The [untruncated-draft screen](https://github.com/yqYo1/Strata/commit/65df2ade2ae82e44ee190cb8e6fd5b4dbcf63351)
+uses the original sampled 96,274-token prose body, the four standard warmups
+and confidence zero. It emits 8,839 tokens with thinking and an answer at
+8.679 tok/s. Prefill is 936.8 tok/s and client TTFT is 102.958 seconds.
+It accepts 3,566 of 15,816 offered drafts (22.55%) and qualifies the
+single-process low-acceptance screen. All 5,272 width-four windows in the
+long request use compact resolution. The process closes cleanly with
+matching assets and no new Xe fault. Use confidence zero in both arms of
+a subsequent matched low-acceptance comparison. Keep the production
+confidence and adoption decision separate. Use a different request with
+observed width-two windows for the width-two model comparison.
+
 Evaluate compact KV resolution at width two separately after this campaign.
 The archived 33,287-input prose trace at `b28a9372b` contains 1,987 width-two
 windows out of 6,485. The existing 256K K8V8 fixture at `34cbaf29c` reduces the
