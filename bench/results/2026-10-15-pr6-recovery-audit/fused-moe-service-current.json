@@ -988848,6 +988848,55 @@
         "ownership_closed": true
       }
     ],
-    "retirement_consumer": "Verify the original build receipt, exact source and recipe against all outputs, then retire the experimental generation and closed captures. Preserve the validated dual-image executable."
+    "retirement": {
+      "archive_commit": "779c9924a013b62391a295f6d6d5c4bc357cf87b",
+      "retained_binary": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-dual-aot-native-v1/build/strata",
+        "sha256": "f77b3b66cc365997529327640d1e0712e015b661a98295179c3a77288c31162b",
+        "bytes": 26898848
+      },
+      "retired_native_sha256": "581a77422ecbdf33980431c1a2c8a577d02fbeef2cac632c637cb8b151dd6d15",
+      "retired_component_sha256": "05723a2bb91d22d2d4d383782733cd6ce52764fe2a5e17f58e22e669d8803cb5",
+      "inventory": {
+        "dflash2-decode-q6-c3-native-v1": {
+          "files": 1793,
+          "bytes": 232423790,
+          "sha256": "17eda120b42180f05f12fa03552b18cee8d53d23a737d369deb504872df22ca4",
+          "archive_evidence_key": "dflash2_decode_q6_c3_native_v1"
+        },
+        "dflash2-decode-q6-c3-admission-v1": {
+          "files": 47,
+          "bytes": 11647656,
+          "sha256": "14ec7948d2434ed88f654cd6553ea8990a4f82011c05072996473819eeda14cc",
+          "archive_evidence_key": "dflash2_decode_q6_c3_admission_v1"
+        },
+        "dflash2-decode-q6-c3-admission-v2": {
+          "files": 93,
+          "bytes": 23289010,
+          "sha256": "c0436fe13298253231159f3d6a377d98413ba72e45538635aad69b1e3228bccb",
+          "archive_evidence_key": "dflash2_decode_q6_c3_admission_v2"
+        },
+        "dflash2-decode-q6-c3-speed-v1": {
+          "files": 293,
+          "bytes": 60833710,
+          "sha256": "d6f75e7ad1ae1c320526861ff0524fa8b426003719188e5685aa548ad6eecdcc",
+          "archive_evidence_key": "dflash2_decode_q6_c3_speed_v1"
+        },
+        "q6-draft-c3-component-v1": {
+          "files": 60,
+          "bytes": 41284386,
+          "sha256": "36ecffcef2fc88053061c5ffa8e02eebb7d03f08efba20b6e6f9972239266bdc",
+          "archive_evidence_key": "q6_draft_c3_component_build_v1"
+        },
+        "q6-draft-c3-check-v1": {
+          "files": 21,
+          "bytes": 4405179,
+          "sha256": "78be96a81f7df14e1d264242d8c0ac51a96212ac12fcddac630aefc4855f422d",
+          "archive_evidence_key": "q6_draft_c3_component_check_v1"
+        }
+      },
+      "stage": "verified_for_retirement",
+      "reason": "The closed comparison stopped at the prefill and TTFT gate. The two exact build recipes, Git sources, actual compiler and linker inputs, binaries and closed result receipts were checked. The original commits and compact individual results are reachable on feature/sycl."
+    }
   }
 }
