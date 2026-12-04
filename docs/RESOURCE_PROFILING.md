@@ -4097,8 +4097,34 @@ normally with no fresh Xe fault. It rejected the newer explicit-width
 selector. Its trace starts nine width-four windows and its selector never
 arms the observer. Keep that failure. The second plan uses the retained
 adapter's `wall:1` selector and a 128-output cap to reach four sampled
-windows. Bind the reader to the committed build, model input and completed
-replay before admitting placement tests.
+windows. The paired check at `0d57c34a1` emits the same 128 tokens, accepts
+62 of 73 drafts and reaches the same sampled positions 130, 168, 170 and
+197 in both processes. The capture matches the emitted anchor and first
+output at position 130. It holds 40 ordered route entries for 30 distinct
+experts. Both owners close normally with unchanged assets and no fresh Xe
+fault. This validates the producer and reader on the 82-input case.
+The two pinned placements classify the same six resident experts and
+eight resident entries in this payload. Use it to verify replay input and
+combine handling. Verify that the long capture exposes different actual
+residency before using it to compare the placement change.
+For the long case, use the exact 96,204-input thinking code body and four
+original warmups, the retained stock placement and `wall:5` on the same
+image. Bind the snapshot to the first completed sampled position, pin the
+selected layer's expert shard hashes and use a single guarded case before
+measuring either placement. The short check supplies no sustained speed
+or long-context performance evidence.
+
+Retired the V1 `control` and `snapshot` directories and the V2 `control`
+directory and `snapshot` descendants except `route-snapshot.bin`.
+Their closed owners and evidence are verified on the pushed primary.
+V1 has 104 entries and 11,532,628 regular bytes (SHA-256
+`e9773275a383927b71eb485236664a606f53102d427a9dce7cbf2c0b1f1822a7`).
+V2 has 201 entries and 23,069,118 regular bytes (SHA-256
+`aba7ecb977b4164f166823997bb6ac5169d543c088838d071005dbf4f9e02c07`).
+The digests cover relative path, type, byte count and file digest or
+symlink target. Preserve both sealed receipts and the 41,384-byte short
+payload for the next replay reader check. Revisit its retention when the
+96K payload is verified.
 
 For the placement replay, let each map partition the same ordered IDs
 into host and resident work. Verify conservation of expert/row pairs,
