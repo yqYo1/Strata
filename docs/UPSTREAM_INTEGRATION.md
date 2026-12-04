@@ -67,6 +67,37 @@ discovery, configuration, API and UI items for the pending function ledger.
 [Tagged Intel width policy](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/terminal/strata_control/intel_spec.py#L81) ·
 [Tagged drafter arguments](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/terminal/strata_control/drafting.py#L1822).
 
+For the unmodified comparison, the existing Niko ghq clone has the peeled
+release at `origin/main`; its checked-out legacy `main` is a different source.
+Materialize an isolated view at `781d7d55abe30e99eb9394a8601f68536cf99f6c`.
+Use a direct `engine/sycl` CMake Release/Ninja build of `strata`, with the
+release's parity-off, fast-IQ and `-Wl,--build-id=sha1` settings. Pin the
+oneAPI 2026.2 compiler, MKL, runtime/provider, build dependencies and commands
+before the serialized build. Use a fresh build root for each device-code
+configuration. The native launch uses the tagged
+`engine/sycl/serve/server_intel.py --engine strata --config <config> --host 127.0.0.1`
+with the matching local Qwen assets and the measured executable. Record both
+the requested and final native arguments, including pack, draft vocabulary,
+effective draft width, context, KV placement and chunk size. Preserve the
+workstation safety settings, then admit each executable with a bounded check
+before collecting speed. AOT versus JIT measures a build configuration change;
+oneMKL versus XMX is a separate comparison on the same AOT executable.
+
+The tagged `tools/bench.sh` changes into `terminal` and requires
+`terminal/.venv/bin/python`. The tag contains `terminal/tools/strata_bench.py`
+and its three local imports `ab_engine.py`, `agent_turns_bench.py` and
+`serve_load.py`. These files belong to the same source view as the shell
+entrypoint. Use that same client against both separately owned localhost
+servers with `--long --think --runs 3`. This includes the agent suite by
+default. Record actual fresh 32K input counts and separate startup from request
+TTFT. The tagged long prompt caps generation at 24 tokens and the agent caps
+each turn at 64. Use one identical revision of the fork's maintained
+`--long-generation` extension against both servers for sustained generation,
+including thinking and observed drafter agreement. Keep these long-generation
+samples distinct from the tagged suite's short continuation clocks.
+[Tagged shell entrypoint](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/tools/bench.sh) ·
+[Tagged benchmark client](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/terminal/tools/strata_bench.py).
+
 The import record covers 630 changed paths in its named scope, including the
 current setup/model catalog, Python control and server/API/Web code, CLI
 integrations, packing/tokenizer helpers and upstream host tests. It preserves
