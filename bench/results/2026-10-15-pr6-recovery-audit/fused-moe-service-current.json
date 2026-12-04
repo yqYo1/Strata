@@ -973094,9 +973094,9 @@
       "cpu_unique_misses": 1133707,
       "cpu_entries": 1411108
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "8058d07fe6de1f9b5518976d53c05b4077487ec8",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -973164,6 +973164,16 @@
       "stop": "Stop on source, runtime, workload, route, ownership or fault failure. Preserve the outcome. No speed-based exclusion, alternate extent or automatic adoption.",
       "limits": "Attribution input only. A change in assigned rows admits fixed-work replay, without inferring speed or physical traffic. No adoption or speed claim."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 841,
       "sha256": "e48c99dbc56e5c36a07122f5f959812ecbe0f2951f83c50fb66615ef48b58746"
