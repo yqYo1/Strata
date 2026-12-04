@@ -3,6 +3,7 @@
 from collections import Counter
 from dataclasses import dataclass
 import fcntl
+from fractions import Fraction
 import json
 from pathlib import Path
 import sys
@@ -13,10 +14,14 @@ import dflash2_decode_blended_rank_replay as blend
 
 replay, quota, require = blend.replay, blend.quota, blend.require
 THIS = str(Path(__file__).resolve().relative_to(replay.ROOT))
+KEY = 'dflash2_decode_placement_budget_replay_v1'
 TRAINED = '03d0b3cac'
 PLACEMENT = 'ac3638fb3708cccaa6e73bc8629cb048af148e7d'
 TRAINED_KEY = 'dflash2_decode_blended_rank_replay_v1'
 PLACEMENT_KEY = 'dflash2_decode_phase_placement_speed_v1'
+INPUTS = (THIS, blend.THIS, quota.THIS, 'bench/dflash2_decode_residency_replay.py', replay.PROFILE,
+          'tools/make_profile.py', 'tools/sycl/cpu_work_census.py', 'tools/sycl/measurement_guards.py',
+          'tools/gguf_reader.py', 'third_party/ggml/ggml-common.h')
 
 
 @dataclass(frozen=True)
@@ -100,11 +105,28 @@ def select_within_budget(stock, swaps, budget):
     return slots, used, changed
 
 
-def analyze():
+def select_candidate(points, stock, full):
+    criteria = [(name, key) for name in blend.TRAINING for key in blend.METRICS]
+    gain = {pair: stock[pair[0]][pair[1]] - full[pair[0]][pair[1]] for pair in criteria}
+    require(all(value > 0 for value in gain.values()), 'the full map must improve both training workloads')
+
+    recovery = [min(Fraction(stock[name][key] - point['work'][name][key], gain[name, key])
+                    for name, key in criteria) for point in points]
+    eligible = [i for i, value in enumerate(recovery) if value > 0]
+    sufficient = [i for i in eligible if recovery[i] >= Fraction(1, 2)]
+    if sufficient:
+        return min(sufficient, key=lambda i: points[i]['requested_roundtrip_bytes'])
+    return max(eligible, key=recovery.__getitem__, default=None)
+
+
+def study():
     revision = replay.git('rev-parse', 'HEAD').decode().strip()
-    for name in (THIS, blend.THIS, quota.THIS, 'tools/make_profile.py'):
-        require((replay.ROOT / name).read_bytes() == replay.git('show', revision + ':' + name),
+    source_digests = {}
+    for name in INPUTS:
+        data = (replay.ROOT / name).read_bytes()
+        require(data == replay.git('show', revision + ':' + name),
                 'commit the exact bounded replay inputs: ' + name)
+        source_digests[name] = replay.sha(data)
     trace_revision, data, windows, masks, formats, observed = replay.inputs()
     require(trace_revision == revision, 'the source revision changed while preparing the replay')
     archive = json.loads(replay.git('show', replay.CAPTURE + ':' + replay.EVIDENCE))
@@ -126,7 +148,7 @@ def analyze():
     swaps = order_swaps(stock, selected, sizes, workloads, stock_scores)
     full_bytes = sum(s.bytes for s in swaps)
 
-    points = []
+    points, rankings = [], []
     for divisor in (8, 4, 2):
         budget = full_bytes // divisor
         slots, used, changed = select_within_budget(stock, swaps, budget)
@@ -136,12 +158,32 @@ def analyze():
         points.append(dict(one_way_budget_bytes=budget, requested_roundtrip_bytes=2 * used,
                            changed_slots=changed, rank_sha256=quota.rank_sha256(ranking),
                            work=workload_scores(workloads, slots, formats)))
-    return dict(source_commit=revision, ranking_training_commit=TRAINED, timing_commit=PLACEMENT,
-                capture_commit=replay.CAPTURE, code_usage_sha256=code_hash,
-                prose_trace_sha256=observed['routing_sha256'],
-                stock=stock_scores, full=dict(changed_slots=len(swaps),
-                    requested_roundtrip_bytes=2 * full_bytes, work=full_scores),
-                candidates=points, live_performance_measured=False)
+        rankings.append(ranking)
+    # Select from the training workloads only. The reserved suffix can reject
+    # the selection without changing which subset was picked.
+    selected = select_candidate(points, stock_scores, full_scores)
+    training_bodies = sorted({archive[key]['processes'][0]['evidence']['samples'][-1]['request_sha256']
+                              for key in (blend.CODE_RUN, replay.KEY)})
+    advance = selected is not None and all(points[selected]['work']['prose_suffix'][key]
+                                           < stock_scores['prose_suffix'][key] for key in blend.METRICS)
+    result = dict(source_commit=revision, source_sha256=source_digests,
+                  ranking_training_commit=TRAINED, timing_commit=PLACEMENT,
+                  capture_commit=replay.CAPTURE, code_usage_sha256=code_hash,
+                  prose_trace_sha256=observed['routing_sha256'], training_request_sha256=training_bodies,
+                  stock=stock_scores, full=dict(changed_slots=len(swaps),
+                      requested_roundtrip_bytes=2 * full_bytes, work=full_scores),
+                  candidates=points, selected_candidate_index=selected,
+                  advance_to_independent_capture=advance, live_performance_measured=False)
+    placement = None
+    if advance:
+        mask = quota.masks(rankings[selected][:quota.EXPECTED_SLOTS])
+        placement = (masks, mask, formats, points[selected]['rank_sha256'], training_bodies)
+    return result, placement
+
+
+def analyze():
+    result, _ = study()
+    return result
 
 
 if __name__ == '__main__':

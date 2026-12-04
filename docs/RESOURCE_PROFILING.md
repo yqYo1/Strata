@@ -3647,9 +3647,23 @@ original 75/25 code/prose weighting, normalized by each workload's stock
 logical weight bytes and each swap's transfer bytes. The reserved prose
 suffix stays out of selection. Require exact reconstruction of the original
 profile hashes, slot geometry and replay totals before scoring the subsets.
-The earlier 96K result scores the full map only. A subset needs its own
-independent 96K route check. Compare stock and candidate under matched
-operating conditions before attributing live speed.
+Select the smallest copy budget that preserves at least half the full map's
+reduction in jobs and logical packed bytes on both training workloads. If none
+does, select the positive candidate with the best worst recovery across those
+four metrics. Verify that the chosen map also improves both metrics on the
+reserved prose suffix and commit its score and rank digest. The suffix
+validates the choice without participating in the ranking.
+
+The [independent capture](../bench/dflash2_decode_placement_budget_capture.py)
+reconstructs that committed subset and verifies the same rank digest against
+the closed training evidence before capture and scoring. Use one stock
+process for each of the existing independent 96K code and prose bodies.
+Require their original body identities, native work reconciliation and both
+replay metrics to improve on each. Keep the stock native placement during this
+test. A positive result permits a separate native placement trial with the
+same prefill route and matched speed conditions. Revisit the raw captures
+after the independent replay closes, retaining only required samples and
+evidence in Git unless the placement trial needs their actual bytes.
 
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and
