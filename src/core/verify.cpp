@@ -49,9 +49,11 @@
 #include "strata/kernels/verify_kernels.hpp"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -86,6 +88,44 @@ bool decode_clock_geometry(VerifyInput input, int width, bool split, int64_t fir
     return input == VerifyInput::decode && !split && first == 0 && end == layers &&
            layers == segment_clocks::layers && width == segment_clocks::configuration().width;
 }
+
+// Diagnostic handoff for one ordinary DFlash2 decode window. Capture the
+// completed doorbell payload before the CPU pool or a later layer can reuse it.
+struct DecodeRouteSnapshot {
+    static constexpr int layer = 2, width = 4, embedding = 2560, top_k = 10, experts = 512;
+    std::array<float, width * embedding> activations;
+    std::array<int32_t, width * top_k> ids;
+    std::array<float, width * top_k> weights;
+    bool captured = false;
+
+    void copy_payload(const float* x, const int32_t* indices, const float* w) {
+        std::copy_n(x, activations.size(), activations.begin());
+        std::copy_n(indices, ids.size(), ids.begin());
+        std::copy_n(w, weights.size(), weights.begin());
+        captured = true;
+    }
+
+    bool write(const char* path, std::uint64_t request, std::uint64_t position,
+               const int32_t* tokens, const int32_t* output) const {
+        if (!captured || !std::all_of(ids.begin(), ids.end(), [](int32_t id) { return id >= 0 && id < experts; }) ||
+            !std::all_of(activations.begin(), activations.end(), [](float x) { return std::isfinite(x); }) ||
+            !std::all_of(weights.begin(), weights.end(), [](float w) { return std::isfinite(w); })) return false;
+        const std::array<std::uint64_t, 8> header{
+            request, position, segment_clocks::first_sampled_window, layer, width, embedding, top_k, experts};
+        auto* file = std::fopen(path, "wbx");
+        if (!file) return false;
+        const auto put = [file](const auto* values, std::size_t count) {
+            return std::fwrite(values, sizeof(*values), count, file) == count;
+        };
+        const bool written = put("STRATAR1", 8) && put(header.data(), header.size()) &&
+            put(tokens, width) && put(output, width) && put(activations.data(), activations.size()) &&
+            put(ids.data(), ids.size()) && put(weights.data(), weights.size());
+        const bool closed = std::fclose(file) == 0;
+        if (!written || !closed) std::remove(path);
+        return written && closed;
+    }
+};
+
 using CacheReader = std::optional<detail::CacheScratchState::Reader>;
 bool enter_cache_reader(const VerifyHits& hits, CacheReader& guard, std::string& err) {
     if (!hits.cache_owner) return true;
@@ -2046,6 +2086,22 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const bool sample_segments = sample_window && segment_clocks::configuration().device;
     const bool sample_resident = sample_segments && segment_clocks::configuration().resident;
     const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
+    const char* route_snapshot_path = sample_window ? segment_request->route_snapshot_path() : nullptr;
+    std::unique_ptr<DecodeRouteSnapshot> route_snapshot;
+    if (route_snapshot_path) {
+        constexpr int layer = DecodeRouteSnapshot::layer;
+        const char* native_capture = std::getenv("STRATA_SYCL_VERIFY_NATIVE_CAPTURE");
+        if (!native_capture || std::strcmp(native_capture, "0") != 0 || pos0 < 0 ||
+            T != DecodeRouteSnapshot::width || g.n_embd != DecodeRouteSnapshot::embedding ||
+            ss.k != DecodeRouteSnapshot::top_k || g.n_expert != DecodeRouteSnapshot::experts ||
+            tap_req_.empty() || std::find(tap_req_.begin(), tap_req_.end(), layer) != tap_req_.end() ||
+            strata::kernels::cvec().loaded() || is_qsa_layer(g, layer) || !is_qsa_layer(g, layer + 1) ||
+            next_ || !pool || !overlap_gpu_ || early_pcie_ || !h_x_ || !h_ids_ || !h_w_) {
+            err = "verify: decode route snapshot needs the ordinary four-token DFlash2 handoff";
+            return false;
+        }
+        route_snapshot.reset(new DecodeRouteSnapshot);
+    }
     if (!service::measure(service::capture_setup, [&] {
             return capture(T, err, input) && capture_commit(err);
         })) return false;
@@ -2165,6 +2221,8 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         }
         if (released_.load()) { err = "verify: the window was released"; return false; }
         reached_.store(want);
+        if (route_snapshot && l == DecodeRouteSnapshot::layer)
+            route_snapshot->copy_payload(h_x_, h_ids_, h_w_);
 #else
         auto last_flush = a;
         uint32_t spins = 0;
@@ -2435,6 +2493,10 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     }
     for (int t = 0; t < T; ++t) out[t] = ((volatile int32_t*) h_out_)[t];
 #ifdef STRATA_ENABLE_SYCL
+    if (route_snapshot && !route_snapshot->write(route_snapshot_path, segment_request->id(), pos0, tokens, out)) {
+        err = "verify: writing completed decode route snapshot failed";
+        return false;
+    }
     // Optional complete-window diagnostic. It includes rejected draft rows;
     // the ordinary emitted-token dump cannot check those. No reads when unset.
     static const char* window_dump = std::getenv("STRATA_SYCL_VERIFY_LOGITS");

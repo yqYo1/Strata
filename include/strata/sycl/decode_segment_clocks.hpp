@@ -43,6 +43,7 @@ inline Config configuration() {
 // The 48-layer, unsplit verifier has 49 sequential layer segments.
 // Segment i contains the previous layer's post and the incoming layer's pre.
 constexpr unsigned layers = 48;
+constexpr unsigned first_sampled_window = 9;
 struct Sample {
     compat::GraphEnvelopeTimestamps device;
     std::int64_t host_wait_ns;
@@ -76,11 +77,19 @@ public:
     Request& operator=(const Request&) = delete;
 
     bool sample_next_window() {
-        if (windows_ >= 12 || ++windows_ <= 8) return false;
+        if (windows_ >= 12 || ++windows_ < first_sampled_window) return false;
         if (configuration().device && !samples_) samples_ = std::make_unique<std::array<Sample, layers + 1>>();
         if (configuration().resident && !resident_) resident_ = std::make_unique<std::array<ResidentSample, layers>>();
         return true;
     }
+
+    const char* route_snapshot_path() const {
+        if (windows_ != first_sampled_window || configuration().device) return nullptr;
+        static const char* path = std::getenv("STRATA_SYCL_DECODE_ROUTE_SNAPSHOT");
+        return path && *path ? path : nullptr;
+    }
+
+    std::uint64_t id() const { return id_; }
 
     void record(unsigned segment, cudaEvent_t completion, std::int64_t host_wait_ns) {
         auto& sample = samples_->at(segment);

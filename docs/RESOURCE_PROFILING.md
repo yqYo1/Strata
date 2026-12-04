@@ -4080,6 +4080,20 @@ shard hashes and the exact completed replay. The older routing-only
 capture writes zero in the weight field and lacks the activation rows.
 It still supplies the existing CPU sign comparison's seeded workload.
 
+The diagnostic producer uses `wall:5:4` and
+`STRATA_SYCL_DECODE_ROUTE_SNAPSHOT` in private launch storage. It stages
+the first sampled window's layer-2 payload after the checked incoming
+layer event. It writes one exclusive `STRATAR1` file after completion of
+both window streams and any head sampling. The file starts with the
+eight-byte tag, eight unsigned 64-bit fields (request, position, window,
+layer, width, embedding, top-k, expert count), and the four input and four
+verifier output token IDs as signed 32-bit values. The contiguous FP32
+activations, signed 32-bit route IDs and FP32 weights follow in token order.
+The 41,384-byte total uses the pinned x86 host's little-endian representation.
+The normal launch leaves the capture disabled. This producer has source
+evidence only. Bind the reader to the committed build, model input and
+completed replay before admitting placement tests.
+
 For the placement replay, let each map partition the same ordered IDs
 into host and resident work. Verify conservation of expert/row pairs,
 including each destination in the weighted combine. Keep the production
