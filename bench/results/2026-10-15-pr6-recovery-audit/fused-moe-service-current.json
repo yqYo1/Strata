@@ -990049,6 +990049,145 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "filtered": {
+        "arm": "filtered",
+        "host_probe_accepted": true,
+        "native_identity": {
+          "pid": 1108140,
+          "start_ticks": 475213155,
+          "sid": 1108140
+        },
+        "window": {
+          "begin": 4752272442627027,
+          "end": 4752284045188663
+        },
+        "request": {
+          "output_sha256": "4b66e19e095b34d72e6e67b84a33435377db08eca843c23fd7788008d33f3c60",
+          "generated": 128,
+          "accepted": 72,
+          "offered": 87
+        },
+        "native_ms": {
+          "prefill": 119864.1,
+          "decode": 16402.5
+        },
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 1108140,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "expert_work": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          42047,
+          53458
+        ],
+        "trace": {
+          "bytes": 42425197,
+          "sha256": "9d40ef4ce820f2a59b9cdfec80a51696451993cce6f7d7b90839c8e03884a8b6",
+          "summary": {
+            "window_ns": 11602561636,
+            "observed_GPU_union_ns": 1290331712,
+            "observed_kernel_union_ns": 1237420527,
+            "observed_copy_union_ns": 35885416,
+            "observed_copy_kernel_overlap_ns": 0,
+            "time_outside_observed_GPU_intervals_ns": 10312229924,
+            "whole_capture_GPU_events": 84568,
+            "window_GPU_events": {
+              "copy": 41566,
+              "kernel": 7392,
+              "fill": 5376
+            },
+            "outside_window_events": 30234,
+            "boundary_crossing_events": {},
+            "contained_requested_payload_bytes": {
+              "copy/H2D": 474240,
+              "copy/D2H": 385856,
+              "fill/D": 1054310400,
+              "copy/D2D": 48029696,
+              "copy/D2M": 768
+            },
+            "crossing_requested_payload_bytes": {},
+            "top_kernels": [
+              {
+                "name": "strata::kernels::resolve_impl(strata::kernels::KvStreamMap const&, strata::kernels::QsaAttnPools const&, strata::kernels::KvHostPools const&, int, int const*, int const*, long, long, strata::kernels::QsaShapes const&, void*, unsigned int, bool)::{lambda()#1}",
+                "name_sha256": "4dc7f0b990f4bfb2c25c433dd3938724d0ef2551c495d32093b435af45b4a9c3",
+                "calls": 672,
+                "clipped_service_ns": 855879509
+              },
+              {
+                "name": "strata::kernels::(anonymous namespace)::recurrence(float*, float const*, float const*, float const*, int, float const*, float const*, float const*, float const*, float, float*, int, int, int, int const*, bool, int, void*, unsigned short*)::{lambda(sycl::_V1::handler&)#1}::operator()(sycl::_V1::handler&) const::{lambda(sycl::_V1::nd_item<1>)#1}",
+                "name_sha256": "b2470058aea8a3e9576dce0744db219f070ddc4afbf7b11471863653d91aed8a",
+                "calls": 4032,
+                "clipped_service_ns": 130558326
+              },
+              {
+                "name": "strata::kernels::qsa_block_scores(float const*, float const*, float const*, int const*, long, long, strata::kernels::QsaShapes const&, float*, void*, long)::{lambda(sycl::_V1::nd_item<1>)#1}",
+                "name_sha256": "9637960f7a5f660add1893d7ec20948a3bff41455a55a0287cc1b4c4614695df",
+                "calls": 672,
+                "clipped_service_ns": 93736515
+              },
+              {
+                "name": "strata::kernels::resolve_impl(strata::kernels::KvStreamMap const&, strata::kernels::QsaAttnPools const&, strata::kernels::KvHostPools const&, int, int const*, int const*, long, long, strata::kernels::QsaShapes const&, void*, unsigned int, bool)::{lambda(sycl::_V1::nd_item<1>)#1}",
+                "name_sha256": "48ac0feb0b2e8592aa0081d92ef923757a13d55a22af0c756efb5508b18e3dd7",
+                "calls": 672,
+                "clipped_service_ns": 80528768
+              },
+              {
+                "name": "strata::kernels::(anonymous namespace)::launch<1, false>(float const*, strata::kernels::QsaAttnPools, int const*, int const*, long, strata::kernels::QsaShapes, float*, float*, long, void*)::{lambda(sycl::_V1::handler&)#1}::operator()(sycl::_V1::handler&) const::{lambda(sycl::_V1::nd_item<1>)#1}",
+                "name_sha256": "0d216ab2d7746e5e4c0451f563d20e606d806a2c9eea12e140a4c44e4eb871e0",
+                "calls": 672,
+                "clipped_service_ns": 66231062
+              },
+              {
+                "name": "strata::kernels::(anonymous namespace)::launch<1, false>(float const*, strata::kernels::QsaAttnPools, int const*, int const*, long, strata::kernels::QsaShapes, float*, float*, long, void*)::{lambda(sycl::_V1::id<1>)#1}",
+                "name_sha256": "702c71b7ba77aed39f2be565ffef4ef6f22e90d3dd1ace9997c462611086c394",
+                "calls": 672,
+                "clipped_service_ns": 10486347
+              }
+            ],
+            "limits": "Coverage is the recorded events in the guarded client window. Service sums may overlap. Requested payload and event gaps do not measure physical bus traffic, device idle or resource saturation."
+          },
+          "selected_families": {
+            "recurrence": {
+              "calls": 4032,
+              "clipped_service_ns": 130558326
+            },
+            "qsa_block_scores": {
+              "calls": 672,
+              "clipped_service_ns": 93736515
+            },
+            "QsaAttnPools": {
+              "calls": 2688,
+              "clipped_service_ns": 1013125686
+            }
+          }
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "active": false,
