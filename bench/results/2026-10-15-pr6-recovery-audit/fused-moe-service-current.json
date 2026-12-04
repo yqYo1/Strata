@@ -973823,5 +973823,137 @@
     "ownership_closed": true,
     "active": false,
     "scope": "Traced four-row SYCL down projection. Check exact outputs and cross-row alias rejection."
+  },
+  "dflash2_decode_gr_down_graph_v1": {
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "e92ed21c0208aefe624fae3f0ffbbcd8062e40fa",
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_build_sha256": "2c5a07598021aa071d6bd7a9a59b7449ca9e2dc1a70e964d1dd6ed96c5eae9a1",
+    "parity_commit": "692168b9ce30fd40e69ac9d169078d3e9028918c",
+    "source_commit": "e64136359f52fcf63fb4a0c9375daeab850bd220",
+    "input_sha256": {
+      "bench/dflash2_decode_gr_down_graph.py": "630fb27531c730d25244aefabc65940a7eb4524c1b0e789a368583766d36f1ab",
+      "bench/sycl/decode_gr_down_graph.cpp": "1cf0925203766b2037aa8da4d332ce4fbaa2264520c62c1d4c522c7cadfadcb7",
+      "bench/decode_qsa_score_grid.py": "25ba29a627a689d3e77fca054760fc3bdf6e5a65b5d8317a8356d022d5b5451a",
+      "bench/sycl/build_prefill_mixed_gather.py": "f434b6ad6cc3034cc718e3248ce3c6d43e03a71c8edca3a598acb30ca6951802",
+      "bench/dflash2_decode_gr_down_check.py": "c9585eef49c82f2285e110f9cf96248e48911c121fcf31d487e11a00046d7c0f",
+      "bench/dflash2_primary_checks.py": "a3cd26bd465d7ef57944e641d22bc689a6c7939f3c9e8cba387ac5d39538c2c7",
+      "bench/dflash2_decode_gr_down_build.py": "34eec10cbc43c344d1ffbacf4fe13f6bf563dd9cbc9acb5ac6a7040a90d83afa"
+    },
+    "overlay_sha256": {
+      "bench/sycl/decode_gr_down_graph.cpp": "1cf0925203766b2037aa8da4d332ce4fbaa2264520c62c1d4c522c7cadfadcb7"
+    },
+    "compile_database_sha256": "79664d0a18260e571ca7e47fc2d3d41e2f6768c8f6b94f93e028475360099bd6",
+    "parent_environment_sha256": "128467ef6dab2148ca8d3e84637ea2738b67d62d3a281629c47cf6d497194b2f",
+    "commands": [
+      [
+        "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-DSTRATA_CPU_SERVICE_PROFILE=1",
+        "-DSTRATA_ENABLE_SYCL=1",
+        "-DSTRATA_VERSION=\"0.1.38\"",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-native-v1/source/include",
+        "-I/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-native-v1/source/include/strata/sycl/compat",
+        "-fsycl-id-queries-range=size_t",
+        "-Wno-error=deprecated-declarations",
+        "--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-fsycl",
+        "-fsycl-id-queries-range=size_t",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-MD",
+        "-MF",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-graph-v1/fixture-build/gr-graph.o.d",
+        "-o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-graph-v1/fixture-build/gr-graph.o",
+        "-c",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-graph-v1/fixture-build/bench/sycl/decode_gr_down_graph.cpp"
+      ],
+      [
+        "/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-v",
+        "-fsycl-id-queries-range=size_t",
+        "-Wno-error=deprecated-declarations",
+        "--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-O3",
+        "-DNDEBUG",
+        "-Wl,-t",
+        "-fsycl",
+        "-fsycl-id-queries-range=size_t",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-graph-v1/fixture-build/gr-graph.o",
+        "-o",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-graph-v1/fixture-build/decode_gr_down_graph",
+        "libstrata_kernels.a",
+        "libstrata_core.a",
+        "libstrata_sycl_runtime.a"
+      ]
+    ],
+    "archives": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-native-v1/build/libstrata_kernels.a": "980fa639a143d4a7685ceee1c8466d12d578fdc34c8febb55d63add2d3ccd74a",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-native-v1/build/libstrata_core.a": "326d8021487c56bbaae79e883fd75a9758964e50458101cec08e5fd2a26e1392",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-native-v1/build/libstrata_sycl_runtime.a": "0bca85b59d8d31f524493788dc31fb649064bdbdab06a718936b21c340032d76"
+    },
+    "plan": {
+      "stages": {
+        "smoke": "smoke",
+        "0": "forward",
+        "1": "reverse",
+        "2": "forward"
+      },
+      "width": 4,
+      "layers": 12,
+      "sweeps": 64,
+      "pairs": 5,
+      "limits": {
+        "wall": 300,
+        "cpu": 600,
+        "rss_cap": 4294967296,
+        "text_cap": 25165824,
+        "file_cap": 33554432,
+        "total_cap": 67108864
+      },
+      "profiling": {
+        "mode": "profile",
+        "sweeps": 5,
+        "after": "closed"
+      },
+      "scope": "Compare pending-write and injection GR reads, twelve distinct BF16 matrices, shared scratch per arm. Check actual 12 or 9 nodes, exact arm outputs and every guarded field at every layer.",
+      "eligibility": "First sweep and graph setup are separate. Record five alternating clean pairs per process, three independent processes. Floor 10 ms and wall timer cost at most 1%. Need three pair wins and median candidate/stock below one in each process.",
+      "profile_scope": "Sum the twelve disjoint graph envelopes separately from sweep wall time. Use ordinary adapter timestamps and leave them off in clean comparisons."
+    },
+    "stage": "prepared",
+    "processes": [],
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "model_speed_qualified": false
   }
 }
