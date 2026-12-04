@@ -998686,8 +998686,26 @@
     },
     "native_source_commit": "784e7eeb5fc95f51f57a929535d1dba58b2fd4a9",
     "native_build_sha256": "feb1e67edb28a2f357f2c236ec7a06ec8d849371abe1577a8812e7194e1bbaf1",
-    "stage": "prepared",
-    "outcomes": {},
+    "stage": "running",
+    "outcomes": {
+      "host": {
+        "arm": "host",
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    },
     "active": false,
     "complete": false,
     "passed": false,
