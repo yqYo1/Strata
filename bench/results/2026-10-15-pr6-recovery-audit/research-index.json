@@ -45009,5 +45009,59 @@
     "finding": "Two IQ2_S CPU proposals group qh selector extraction or reuse a scale across adjacent chunks.",
     "limits": "Source methods only. The shared-scale proposal needs a precise chunk-to-scale mapping before implementation. The review establishes bounded novelty and no measured gain.",
     "consumer": "If an IQ2_S CPU expert route becomes material, verify all selector cases, accumulation range, FMA ordering and provenance before a matched real-row comparison."
+  },
+  "accelerator-compiled-module-cold-cache-contracts-20261204": {
+    "classification": "knowledge collection",
+    "stage": "native_reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/accelerator-compiled-module-cold-cache-contracts-20261204/report.md",
+    "report_bytes": 8552,
+    "report_sha256": "369b6d2c51f5501bf865860997741e372873e4930f71550174ce2ef9a175e672",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-accelerator-compiled-module-cold-cache-contracts-20261204/review.json",
+    "review_sha256": "3b37f35661a7d8d20503fa024011d112d5fd86576bbbabc94c909f72461defe5",
+    "task": "task_b67812665090",
+    "dispatch": "ctx_6f7a1434bb6f",
+    "source_revision": "a6351db735ede40dfc4ac7ff545e4c923a7952ff",
+    "policy_revision": "a6351db735ede40dfc4ac7ff545e4c923a7952ff",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "schedulable_now": false,
+    "worker_startup_status": {
+      "runtime": "ready",
+      "graph": "ready",
+      "reachable": true,
+      "verified_worker_session": "01a23ef6-162e-7833-b154-43cd748fc844",
+      "status_reply_line": 25
+    },
+    "finding": "Adds a SYCL–Vulkan cache-contract comparison and finite cold-start decision criteria; complements prior runtime-identity and attribution work.",
+    "limits": "No technical error is evidenced here. However, the report attributes conclusions to b570_oneapi_2026_2_aot_jit_20261114j, whose prior.json entry is empty; mark that attribution unverified.",
+    "consumer": "Retrieve when first-use ordered-exp latency misses budget despite the supported SYCL cache being enabled; use phase-separated cold, cached, and warm timings to choose warm-up or offline preparation."
+  },
+  "dflash2-rejected-window-ple-read-reuse-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-rejected-window-ple-read-reuse-20261204/report.md",
+    "report_bytes": 10394,
+    "report_sha256": "4bc6ce5c949a2f79bb5b148b576927047ac69783576ead5e2b14b91181e135f9",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-dflash2-rejected-window-ple-read-reuse-20261204/review.json",
+    "review_sha256": "bbe48821d507cbe7ae1b8e3742905a49564713f9cb1fcfded7fe42ff928420bb",
+    "task": "task_bf6539b18b52",
+    "dispatch": "ctx_51ad21a1100c",
+    "source_revision": "a6351db735ede40dfc4ac7ff545e4c923a7952ff",
+    "policy_revision": "a6351db735ede40dfc4ac7ff545e4c923a7952ff",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "schedulable_now": false,
+    "worker_startup_status": {
+      "runtime": "ready",
+      "graph": "ready",
+      "reachable": true,
+      "verified_worker_session": "01a23ef6-1654-7352-9e10-8faae5752fa9",
+      "status_reply_line": 25
+    },
+    "finding": "A focused extension of the prior cache-handoff, I/O-attribution, and record-coalescing work: it targets rejected DFlash2 verifier windows and proposes a bounded raw-record replay comparison.",
+    "limits": "Qualify “substantial reuse”: the live DFlash2 reader, cache configuration and ownership, token-to-row mapping, and cross-window lifetime are unverified. Treat RESTORE behavior as a requirement, not an established model-lifetime fact. Record touches and process read_bytes are not physical I/O attribution; summed read time is not exposed critical-path latency.",
+    "consumer": "Once exact verifier row-ID windows and ticket/consumer lifetime are confirmed, run a matched baseline versus bounded raw-record-cache replay. Check byte-identical gathers, logical payload and returned bytes, correlated I/O counters against a no-read control, and verifier dependency-path wait. Defer if those prerequisites remain unavailable."
   }
 }
