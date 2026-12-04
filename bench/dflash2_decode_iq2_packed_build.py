@@ -14,14 +14,15 @@ from official_model_sources import merge_delta, once
 bank, recovery, require = delayed.bank, delayed.recovery, delayed.require
 builder, legacy, validation = recovery.builder, recovery.legacy, delayed.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_iq2_packed_native_v1'
+KEY = 'dflash2_decode_iq2_packed_native_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 TREE = ROOT / 'source'
 COMPONENT = '2ca53de6f1b6fb12803a092c18f848b73f95c786'
 COMPONENT_PATH = 'bench/results/2026-10-15-pr6-recovery-audit/cpu-iq2-packed-index-current.json'
 CPU_PATCH = '017cbd1e6a02d9bc376b401c486354f094e914b5'
 MODEL_PATCH = 'aa795cb808a1acc545368bbe6e31d5e6dffce527'
-CPU_UNITS = ('src/kernels/cpu/native_expert.cpp', 'src/kernels/cpu/iq2_pair_avx2.cpp')
+NATIVE_EXPERT = 'src/kernels/cpu/native_expert.cpp'
+CPU_UNITS = (NATIVE_EXPERT, 'src/kernels/cpu/iq2_pair_avx2.cpp')
 HOST_SOURCE = 'tests/cpu/iq2_phase.cpp'
 CMAKE = 'CMakeLists.txt'
 HOST_TARGET = 'sycl_iq2_phase_scope_test'
@@ -106,6 +107,13 @@ def inputs(revision):
             updated = merge_delta(original, path, patch + '^', patch)
             require(updated != original and merge_delta(updated, path, patch, patch + '^') == original,
                     'the isolated source projection must reverse: ' + path)
+            if path == NATIVE_EXPERT:
+                # The component base already included <cstring>. The measured
+                # model base needs it explicitly for the projected selector.
+                anchor = b'#include <cstdlib>\n'
+                include = b'#include <cstring>\n'
+                require(include not in updated, 'the model-base headers changed')
+                updated = once(updated, anchor, anchor + include)
             overlays[path] = updated
     overlays[CMAKE] = cmake_projection(payload[CMAKE])
     source_files = bank.stage.hashed(payload | overlays)
