@@ -5085,6 +5085,16 @@ Confirm actual width-two replay and matched work on the bounded recovered
 prompt before running the repeated thinking-enabled `bench.sh` workload.
 The component comparison establishes eligibility for this model test.
 
+The archived prose request generated 11,783 tokens in 1,151.62 seconds of
+decode. Applying the observed scalar-to-compact interval difference at each
+miss count to 1,987 windows and 12 QSA layers gives 18.39–21.14 seconds of
+unoverlapped savings if every call has that fixture geometry and exposes the
+whole interval. This is 1.60–1.84% of the archived decode time. The same output
+count at 70 tok/s allows 168.33 seconds in total. Measure the improvement on
+the whole request, including graph dispatch and dependencies, before choosing
+another KV-only candidate. CPU expert work and the GPU critical path remain
+the priorities for reducing the larger gap.
+
 The controllers consume committed outcomes and sealed root receipts.
 The per-process captures of these four closed campaigns have no remaining
 consumer. The long live-reuse controller uses the original standard
