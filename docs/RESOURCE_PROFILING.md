@@ -3891,6 +3891,23 @@ windows at positions 96249, 96253, 96257 and 96261 take 187.135, 183.627,
 198.858 and 203.127 ms. The first device-observed run uses this control to
 check the clock overhead. Placement attribution needs the full bracket.
 
+The stock device arm at `77af4a4a9` matches the wall control's request,
+output, verifier work and sample positions. All postconditions pass with
+zero new Xe faults. Measured window-time ratios are 1.0723, 1.0450, 0.9716
+and 1.0305. The whole-decode time ratio is 1.0042. Both overhead checks
+pass the fixed 1.10 bound. The medians of the four summed GPU graph
+intervals and the disjoint inter-graph intervals are 93.625 and 97.880 ms.
+The host wait and CPU pool callback clocks cover overlapping intervals.
+
+At width four, four emitted tokens allow at most 57.143 ms per window at
+70 tok/s. Holding the observed median graph time fixed would allow only
+42.72 tok/s at that output yield even if all gaps vanished. Use this bound
+for these width-four samples. Improving the graph time, increasing actual
+verifier yield, or both is required alongside waiting-time work. The 12
+GDN-to-QSA boundary segments total 48.930 ms median graph time. Use a
+finer breakdown before choosing a kernel inside those segments, which
+cover operations on both sides of the boundary.
+
 Retired the closed V1 raw case directories below. The audit matches their
 local receipts to the committed outcomes, verifies each exit and confirms
 that the V2 baseline consumes only the compact speed evidence and the

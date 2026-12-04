@@ -15109,8 +15109,11 @@ keys. `count-settlement` checks their actual rendered lengths and request
 hashes. The first preparation binds all three bodies. Measure the three
 in order and retain high-agreement and wrong-answer results alongside
 passing results. The existing context, thinking, native output, exact
-answer, stop and draft offer/acceptance gates apply. Host and model
-validation of the new workloads remain pending.
+answer, stop and draft offer/acceptance gates apply. On `b47646a77`, the
+six weak-workload tests and nine client tests pass. The retained tokenizer
+and chat template count 42,207, 42,178 and 42,197 input tokens for seeds 1,
+2 and 3. Model accuracy, generated length and draft acceptance still
+require the owned native comparison.
 
 Retire the closed `dflash2-weak-contradiction-audit-seed1-model-v1`
 capture after the offline replay. V2 reads its compact Git evidence.
