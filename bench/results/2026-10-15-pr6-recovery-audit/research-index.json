@@ -45700,5 +45700,29 @@
     "next_scope": "After readiness proof, validate bounded drain, copy/fill visibility, and overflow under the same gate.",
     "schedulable_now": false,
     "worker_readiness": "Orca accepted completion. Worker-side runtime and graph readiness could not be verified from the report or the available transcript."
-  }
-}
+  },
+  "compact-kv-exact-96k-first-prefill-20261205": {
+    "classification": "decision support",
+    "stage": "reviewed",
+    "task": "task_6c65da0c72e9",
+    "dispatch": "ctx_904587de056b",
+    "worker": "term_6f4c7e61-37de-4bf0-8b58-bd32cef47a90",
+    "source_revision": "07b587a1223f2092403cdb054cb0a737d82099f0",
+    "policy_revision": "07b587a1223f2092403cdb054cb0a737d82099f0",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/compact-kv-exact-96k-first-prefill-20261205/report.md",
+    "report_bytes": 6083,
+    "report_sha256": "8dadac45cc765b604c009542d5d8d98b87ba463a755076eb7e3ecf72efe02de3",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/compact-kv-exact-96k-first-prefill-20261205/review.md",
+    "review_sha256": "3489cbd60ae1ee1c10995e4d8eddbef3ae4ebbc944dca33f8a81558b803b84dc",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "worker_startup_status": {
+      "runtime": "ready",
+      "graph": "ready",
+      "verified_in_review": true
+    },
+    "finding": "The original matched speed comparison preserves a decode gain and fails its prefill/TTFT gate. The selector is capture-time, and warmup histories can differ without proving a causal prefill regression.",
+    "limits": "The later 128-output phase diagnostic is native-only. Its near-neutral prefill and first-output behavior cannot discharge the original serving gate.",
+    "consumer": "Use the reviewed phase evidence when validating the new long-context graph policy. Require identical warmup routes and matched standard 96K sustained comparisons in three counterbalanced pairs.",
+    "schedulable_now": false
+  }}
