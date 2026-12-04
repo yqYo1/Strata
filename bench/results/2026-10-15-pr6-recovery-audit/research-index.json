@@ -44928,5 +44928,32 @@
     "finding": "An all-CPU plan has a 409,600-byte result slab. Packing its rows preserves that size. Reducing them in the existing FP32 order before transfer leaves a 40,960-byte sum.",
     "limits": "The small transfer is a reduction result, not packed h=0 rows. Preserve one multiply plus nine ordered FMAs per output and the separate shared GPU addition. Mixed resident or staged work needs ordered individual rows. Existing publication and full-copy evidence remains separate.",
     "consumer": "Use the independent host-reduction fixture at 9254f53f6 only for completed empty-GPU plans. Charge CPU arithmetic and handoff to its time, compare both completion clocks and verify route frequency before any native speed trial."
+  },
+  "upstream-v025-b570-queue-safety-20261204": {
+    "classification": "decision_support",
+    "stage": "reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/upstream-v025-b570-queue-safety-20261204/report.md",
+    "report_bytes": 10109,
+    "report_sha256": "a5018a1b693fec6012c4bca376680068ab90de9302caca052d6416d3a7ae7cb0",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-upstream-v025-b570-queue-safety-20261204/review.json",
+    "review_sha256": "8739b476eab55c814f120617a4499780b61166dbf94834b7d121377ca1f93ada",
+    "task": "task_ef027101a3e4",
+    "dispatch": "ctx_26f137ebfacf",
+    "source_revision": "44a639668c4b93b2bb244d1551229cc328ccd3c3",
+    "policy_revision": "44a639668c4b93b2bb244d1551229cc328ccd3c3",
+    "upstream_revision": "781d7d55abe30e99eb9394a8601f68536cf99f6c",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "schedulable_now": false,
+    "worker_startup_status": {
+      "runtime": "ready",
+      "reachable": true,
+      "verified_worker_session": "01a23e9c-982c-7c92-8c48-ec591de31c85",
+      "status_reply_line": 27
+    },
+    "finding": "Tagged native copy selector accepts STRATA_COPY_ENGINE=0. UR_* and NEOReadDebugKeys pass the container wrapper, unlike bare EnableDirectSubmission. Tagged prefill keeps its own in-order SYCL queue.",
+    "limits": "Source only. No matching fork same-queue selector found or queue safety established. First native reviewer timed out; the scoped retry returned the recorded digest.",
+    "consumer": "Pin actual child runtime controls and execute one five-minute bounded queue check before an unmodified 32K and agent comparison. Revisit source-view retention when the admission is closed."
   }
 }

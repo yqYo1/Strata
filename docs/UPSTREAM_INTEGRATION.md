@@ -83,6 +83,23 @@ workstation safety settings, then admit each executable with a bounded check
 before collecting speed. AOT versus JIT measures a build configuration change;
 oneMKL versus XMX is a separate comparison on the same AOT executable.
 
+The tagged container wrapper forwards `UR_*`, `NEOReadDebugKeys` and
+`STRATA_COPY_ENGINE`, while bare `EnableDirectSubmission` needs explicit
+forwarding. Use the direct native launch above and verify the actual child
+receives `UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1`, `NEOReadDebugKeys=1` and
+`EnableDirectSubmission=0` before native runtime initialization. Set
+`STRATA_COPY_ENGINE=0` in the bounded admission to disable upstream's native
+Level Zero copy engine. This still leaves the upstream prefill copy helper's
+separate in-order SYCL queue. The source audit found no equivalent to this
+fork's same-queue policy. Before the 32K suite, allow up to five minutes
+for one pinned startup and a short transfer/compute check of the actual
+queue dependency and normal owner teardown. Treat these controls as a
+common safety envelope across the unmodified default and tuned settings.
+The source audit has no runtime qualification.
+[Tagged wrapper](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/serve/strata-sycl.sh#L29) ·
+[Tagged native copy selector](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/core/copy_queue.cpp#L75) ·
+[Tagged prefill copy queue](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/include/strata/prefill_copy_queue.hpp#L9).
+
 The tagged `tools/bench.sh` changes into `terminal` and requires
 `terminal/.venv/bin/python`. The tag contains `terminal/tools/strata_bench.py`
 and its three local imports `ab_engine.py`, `agent_turns_bench.py` and
