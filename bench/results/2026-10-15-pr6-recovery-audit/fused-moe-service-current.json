@@ -997910,6 +997910,129 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "index": 2,
+        "arm": "compact",
+        "host_probe_accepted": true,
+        "native_identity": {
+          "pid": 1412133,
+          "start_ticks": 476017774,
+          "sid": 1412133
+        },
+        "requests": [
+          {
+            "read": 82,
+            "generated": 1,
+            "output_sha256": "4c9f01ba9b7eeea9900cd9cbab1fcf8abba5eca628cf63960aec216e83a4b107",
+            "accepted": 0,
+            "offered": 0,
+            "prefill_ms": 24562.7,
+            "decode_ms": 207.8,
+            "native_first_ms": 24784.037268
+          },
+          {
+            "read": 96204,
+            "generated": 128,
+            "output_sha256": "4b66e19e095b34d72e6e67b84a33435377db08eca843c23fd7788008d33f3c60",
+            "accepted": 72,
+            "offered": 87,
+            "prefill_ms": 104953.4,
+            "decode_ms": 10061.1,
+            "native_first_ms": 105092.635442
+          }
+        ],
+        "native_exit_code": 0,
+        "providers": {
+          "initialized_ELFs": 37,
+          "sha256": "6a7434323eb08cd14d77b43fc469d69e56f19655b51b9e450d41e0d4adc42424",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "routes": {
+          "width4_replays": [
+            0,
+            21
+          ],
+          "expert_work": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              427,
+              427
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              42047,
+              53458
+            ]
+          ],
+          "captures": [
+            {
+              "phase": "prompt",
+              "width": 4,
+              "scalar_calls": 12,
+              "compact_calls": 0
+            },
+            {
+              "phase": "prompt",
+              "width": 1,
+              "scalar_calls": 12,
+              "compact_calls": 0
+            },
+            {
+              "phase": "decode",
+              "width": 1,
+              "scalar_calls": 12,
+              "compact_calls": 0
+            },
+            {
+              "phase": "decode",
+              "width": 1,
+              "scalar_calls": 12,
+              "compact_calls": 0
+            },
+            {
+              "phase": "decode",
+              "width": 4,
+              "scalar_calls": 0,
+              "compact_calls": 12
+            },
+            {
+              "phase": "decode",
+              "width": 2,
+              "scalar_calls": 12,
+              "compact_calls": 0
+            },
+            {
+              "phase": "decode",
+              "width": 3,
+              "scalar_calls": 12,
+              "compact_calls": 0
+            }
+          ]
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
     "active": false,
