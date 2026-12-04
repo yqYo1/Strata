@@ -38,6 +38,22 @@ The exact tagged unmodified comparison and full function ledger remain
 pending while the fork's 96K comparison runs.
 [v0.2.25 release](https://github.com/Niko1221/Strata/releases/tag/v0.2.25).
 
+At that tag, the Linux release recipe compiles `engine/sycl` with
+`STRATA_SYCL_PARITY=OFF`, `STRATA_SYCL_IQ_DECODE_FAST=ON` and no AOT device.
+The Linux dense GEMM dispatcher chooses oneMKL by default. Selecting the
+engine's own GEMM takes `STRATA_DENSE_XMX=1` in this build. The ESIMD tile
+also requires the `STRATA_XMX_SG16` compile definition that CMake enables
+for Battlemage AOT. For the B570 comparison, build the same tagged sources
+first with release-style JIT, then with `STRATA_SYCL_AOT=bmg-g21`. Compare
+the default dense dispatcher in both and isolate the own GEMM and ESIMD
+choices on the latter executable with the same drafter. Verify actual
+`T >= 32`, aligned operand/leading-dimension and K-multiple-of-16 dispatch
+before attributing any change to the ESIMD tile. Preserve the qualified
+workstation runtime settings and measure with the tagged `tools/bench.sh`
+after the serialized build and admission checks.
+[Tagged Linux build recipe](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/tools/packaging/build_sycl_linux.sh) ·
+[Tagged dense GEMM dispatcher](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/prefill/gemm.dp.cpp#L826).
+
 The import record covers 630 changed paths in its named scope, including the
 current setup/model catalog, Python control and server/API/Web code, CLI
 integrations, packing/tokenizer helpers and upstream host tests. It preserves
