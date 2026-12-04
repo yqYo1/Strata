@@ -961729,9 +961729,9 @@
         "read_tokens": 96274
       }
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "2d9da2f1e9fac90805de55636a5cd2025e1f90f3",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -961840,6 +961840,16 @@
       "evidence": "Reconstruct the exact previously recorded replay and verify its selected rank before launch. Require the stock replay to reconcile with native job and entry counts. Advance only with fewer CPU jobs and fewer logical packed bytes on both bodies. Do not reselect using these bodies. This diagnostic establishes neither live speed nor actual RAM or PCIe traffic.",
       "stop": "Stop on source, runtime, workload, route, ownership or fault failure. Preserve the outcome. No speed-based exclusion, alternate extent or automatic adoption."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 842,
       "sha256": "6b634cddfdfd0442c2b32700561d379f55a80fe508a0fdd42ce1cce4dea01e8e"
