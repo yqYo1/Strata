@@ -4177,8 +4177,8 @@ After verifying the pushed result and fixture hash, retired `down4` under
 `dflash2-decode-gr-down-check-v1`. Its 24 entries hold 1,173,676 regular
 bytes with inventory SHA-256
 `c6395c22804663ea93407d5a91ea72d552dc3e5296c7eadbd4470c9a65388ce4`.
-The compact result and original receipt remain. Keep the coherent build
-through the planned component comparison, then review its retention.
+The compact result and original receipt remain. The coherent build
+supplied the verified archives for the component comparison below.
 
 For the component comparison, keep the actual four-row geometry, baseline
 dispatch and checked completion, and charge validation and recording
@@ -4197,6 +4197,17 @@ the median sum of the 12 graph envelopes moves from 2.299 to 1.553 ms.
 Normal owner closure, quiet validation and zero fresh Xe faults apply to
 both cohorts. The separate first replay and capture samples remain in
 `dflash2_decode_gr_down_graph_v1`. These stages qualify a model comparison.
+
+The coherent fixture and graph scopes are closed. Recovered the original
+1,327 native files, build recipe, 1,476 compiler inputs, 30 link inputs,
+140 objects and twelve executables. The linked graph fixture matches its
+690 compile inputs and 27 link inputs. Retired the paths below after the
+evidence was pushed. All 23 phase-reference executables match after cleanup.
+
+| Removed scope | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-gr-down-native-v1/{build,cache,owned,ownership.json,source,tmp}` | 2,095 | 224,539,200 | `ca834662e0b0bc0a9267e0f2765a9d30f19f5d4e36731bdabb4c9f933883f204` |
+| `dflash2-decode-gr-down-graph-v1/{fixture-build,smoke,0,1,2,profile}` | 101 | 1,271,170 | `c546942aa6ea98761ae5bcd9e75a7b5e4cb413933dd98b3ef59f00f0560dc72a` |
 
 The opt-in model candidate at `ead063aac` uses only decode graphs with
 four rows. Its capture receipt records actual batched-down reads and all
