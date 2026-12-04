@@ -3386,12 +3386,22 @@ Stock and delayed repeat their own output and reasoning hashes, draft counts
 and expert work from the first pair. In stock/delayed order, decode is
 15.881/19.583 tok/s, PP is 937.1/929.3 tok/s and client TTFT is
 102.872/103.706 s. The 23.31% TG gain accompanies 0.859 s more prefill,
-0.834 s more TTFT and 54.032 s more decode on the longer output. The
-four-pair gate remains open. There are now two decode wins and two
-increases in both first-long prefill and TTFT.
+0.834 s more TTFT and 54.032 s more decode on the longer output.
+
+The [third pair](https://github.com/yqYo1/Strata/commit/9e7b9c68a)
+matches the warmups and prefill route, with normal exits and no new Xe
+fault. In stock/delayed order, decode is 15.562/19.346 tok/s, PP is
+938.4/926.3 tok/s and client TTFT is 102.712/104.050 s. The 24.32% TG
+gain accompanies 1.342 s more prefill, 1.338 s more TTFT and 53.040 s
+more decode on the longer output. Output and expert work repeat within
+each arm. Each of the first three pairs has a greater-than-one time
+ratio for both first prefill and TTFT. Even if the last pair contributes
+the smallest ratio, the four-pair median is at least 1.004248 for
+prefill and 1.004175 for TTFT. Complete the frozen order for the full
+measurement record. The candidate already misses both preservation gates.
 
 The final-window emission bound gives 1,817–1,821 verifier windows for
-each delayed sample. The whole decode time implies 139.6–140.5 ms per
+each delayed sample. The whole decode time implies 139.6–142.2 ms per
 window. At the same output yield, 70 tok/s allows 39.2–39.3 ms per window.
 Even four emitted tokens per window at the observed cost would give at
 most 28.7 tok/s. This bound prices timing and yield separately. Attribution
@@ -3463,9 +3473,17 @@ remains pending. Keep this candidate isolated
 while the 96K comparison pins the prior controller. The next native
 comparison first prices the existing paired producer against stock and
 then changes only index assembly with pairing enabled in both arms.
-Keep the same DFlash2 settings and prefill route. Retire the completed
-CPU fixture and captures at the next serialized review after checking the
+Keep the same DFlash2 settings and prefill route. The source-only audit
+reconstructs all 1,328 inputs from the measured after-32 build. Its five
+reversible changes cover the two CPU units, their header, scoped CMake
+option and same-build phase fixture. The phase fixture checks dispatch
+and exact output for prefill, single-token decode and two-token decode
+in all three modes. Run it before bounded Arc dispatch checks and the
+frozen three-way comparison. Prepare the new native generation after
+retiring the current after-32 generation. Retire the completed CPU
+fixture and captures at the next serialized review after checking the
 build recipe and compiler inputs against the committed source.
+[Model projection and comparison plan](https://github.com/yqYo1/Strata/blob/090ce3d2a/bench/dflash2_decode_iq2_packed_build.py).
 
 The independent draft-head candidate at local source `b6828c510` keeps
 the existing 106,299-row gathered Q6_K allocation and compares three
