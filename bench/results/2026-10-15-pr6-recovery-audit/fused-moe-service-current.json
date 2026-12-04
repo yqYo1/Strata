@@ -987426,9 +987426,9 @@
     "expert_ranking": "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "iq2_admission_sha256": "812baeea6453ece5308cd9e06534d8db782eea37d3bb6b4f11f8240fa443e904",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "6598c34ce12c8420ddc904d367558e5e0210438a",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -987872,6 +987872,16 @@
         ]
       ]
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 846,
       "sha256": "4a8f09c63ed39a26fbf44f2a4ab68e3de61ccb8c05e3affaa0a37ad32c2b52d8"
