@@ -991662,7 +991662,7 @@
     "build_receipt_sha256": "22a6b4b9fb73b8599ecf0926ca498cbe6cbdc392df2a8b21402937200365ae3d",
     "compiled_inputs": 672,
     "linked_inputs": 25,
-    "stage": "7",
+    "stage": "closed",
     "processes": [
       {
         "stage": "smoke",
@@ -993945,11 +993945,413 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "stage": "8",
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-kv-compact-misses-v2/fixture-build/sycl_kv_copy_groups_bench",
+          "--planner-compact-benchmark",
+          "scalar"
+        ],
+        "environment_sha256": "eefb5112bedcc7333c680919c047ff74affbd4db2a247a630a2b6b49927410d9",
+        "arm": "scalar",
+        "samples": [
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 0,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 0,
+            "calls": 512,
+            "elapsed_ns": 957345216,
+            "ns_per_call": 1869814.875,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 5.424841857673209e-05,
+            "calibration_ns": 956062633,
+            "warmup_ns": 615933172,
+            "requested_host_payload_bytes_per_call": 0,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          },
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 0,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 1,
+            "calls": 512,
+            "elapsed_ns": 955900743,
+            "ns_per_call": 1866993.638671875,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 5.433039400828251e-05,
+            "calibration_ns": 956062633,
+            "warmup_ns": 615933172,
+            "requested_host_payload_bytes_per_call": 0,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          },
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 0,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 2,
+            "calls": 512,
+            "elapsed_ns": 955963710,
+            "ns_per_call": 1867116.62109375,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 5.432681539762634e-05,
+            "calibration_ns": 956062633,
+            "warmup_ns": 615933172,
+            "requested_host_payload_bytes_per_call": 0,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          },
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 16,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 0,
+            "calls": 256,
+            "elapsed_ns": 858680341,
+            "ns_per_call": 3354220.08203125,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 3.024086002686301e-05,
+            "calibration_ns": 856969562,
+            "warmup_ns": 644351321,
+            "requested_host_payload_bytes_per_call": 67584,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          },
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 16,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 1,
+            "calls": 256,
+            "elapsed_ns": 858766872,
+            "ns_per_call": 3354558.09375,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 3.0237812899703936e-05,
+            "calibration_ns": 856969562,
+            "warmup_ns": 644351321,
+            "requested_host_payload_bytes_per_call": 67584,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          },
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 16,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 2,
+            "calls": 256,
+            "elapsed_ns": 858947207,
+            "ns_per_call": 3355262.52734375,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 3.0231464504895935e-05,
+            "calibration_ns": 856969562,
+            "warmup_ns": 644351321,
+            "requested_host_payload_bytes_per_call": 67584,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          },
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 64,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 0,
+            "calls": 256,
+            "elapsed_ns": 876285976,
+            "ns_per_call": 3422992.09375,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 2.9633284922044673e-05,
+            "calibration_ns": 874240727,
+            "warmup_ns": 658743876,
+            "requested_host_payload_bytes_per_call": 270336,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          },
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 64,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 1,
+            "calls": 256,
+            "elapsed_ns": 876766855,
+            "ns_per_call": 3424870.52734375,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 2.9617031998774633e-05,
+            "calibration_ns": 874240727,
+            "warmup_ns": 658743876,
+            "requested_host_payload_bytes_per_call": 270336,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          },
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 64,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 2,
+            "calls": 256,
+            "elapsed_ns": 877166731,
+            "ns_per_call": 3426432.54296875,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 2.9603530414789524e-05,
+            "calibration_ns": 874240727,
+            "warmup_ns": 658743876,
+            "requested_host_payload_bytes_per_call": 270336,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          },
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 384,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 0,
+            "calls": 256,
+            "elapsed_ns": 1039564687,
+            "ns_per_call": 4060799.55859375,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 2.4978947750655944e-05,
+            "calibration_ns": 1038683904,
+            "warmup_ns": 515834775,
+            "requested_host_payload_bytes_per_call": 1622016,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          },
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 384,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 1,
+            "calls": 256,
+            "elapsed_ns": 1039203890,
+            "ns_per_call": 4059390.1953125,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 2.498762009060609e-05,
+            "calibration_ns": 1038683904,
+            "warmup_ns": 515834775,
+            "requested_host_payload_bytes_per_call": 1622016,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          },
+          {
+            "phase": "planner_sample",
+            "nq": 4,
+            "missing": 384,
+            "unique_pages": 2052,
+            "cooperative": false,
+            "compacted": false,
+            "rep": 2,
+            "calls": 256,
+            "elapsed_ns": 1038807410,
+            "ns_per_call": 4057841.4453125,
+            "clock_pair_ns": 20.2869,
+            "timer_fraction": 2.4997157076497942e-05,
+            "calibration_ns": 1038683904,
+            "warmup_ns": 515834775,
+            "requested_host_payload_bytes_per_call": 1622016,
+            "oracle_exact": true,
+            "graph_nodes": 2
+          }
+        ],
+        "provider_sha256": "5c8800987d38f7a1094c2cd97bd65972f45e987ab2282c80ed0b40e3e6d86687",
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 1179326,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 1179326,
+          "start_ticks": 475397679,
+          "sid": 1179326,
+          "pgid": 1179326
+        },
+        "native_exit_code": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "ownership_closed": true,
-    "model_qualified": false
+    "model_qualified": false,
+    "decision": {
+      "cells": [
+        {
+          "missing": 0,
+          "process_medians_ns": [
+            1866643.53125,
+            693982.9145507812,
+            95119.51586914062,
+            94956.54272460938,
+            1867599.392578125,
+            692524.76171875,
+            698859.8002929688,
+            95521.64050292969,
+            1867116.62109375
+          ],
+          "ratios": {
+            "scalar": [
+              0.05095751506740215,
+              0.0508441709190785,
+              0.05115997545293848
+            ],
+            "cooperative": [
+              0.13706319546888554,
+              0.13711645846271325,
+              0.136682122026315
+            ]
+          },
+          "geometric_mean_time_ratio": {
+            "scalar": 0.05098705324430062,
+            "cooperative": 0.13695378864971
+          },
+          "faster": true
+        },
+        {
+          "missing": 16,
+          "process_medians_ns": [
+            3354212.0390625,
+            2247518.037109375,
+            1656239.998046875,
+            1655381.84765625,
+            3353835.60546875,
+            2253539.921875,
+            2249863.416015625,
+            1654969.87890625,
+            3354558.09375
+          ],
+          "ratios": {
+            "scalar": [
+              0.4937791584904671,
+              0.49357870879448934,
+              0.4933495955815119
+            ],
+            "cooperative": [
+              0.7369195577967566,
+              0.734569568343361,
+              0.7355868214600795
+            ]
+          },
+          "geometric_mean_time_ratio": {
+            "scalar": 0.49356912308722745,
+            "cooperative": 0.7356913533248829
+          },
+          "faster": true
+        },
+        {
+          "missing": 64,
+          "process_medians_ns": [
+            3425786.75,
+            2315801.22265625,
+            1731465.41015625,
+            1729899.337890625,
+            3425175.05078125,
+            2321183.98828125,
+            2313978.546875,
+            1730374.552734375,
+            3424870.52734375
+          ],
+          "ratios": {
+            "scalar": [
+              0.5054212467125252,
+              0.5050542854725195,
+              0.5052379466374787
+            ],
+            "cooperative": [
+              0.7476744520284171,
+              0.7452659274853739,
+              0.7477919599000712
+            ]
+          },
+          "geometric_mean_time_ratio": {
+            "scalar": 0.5052378040634079,
+            "cooperative": 0.7469098720251582
+          },
+          "faster": true
+        },
+        {
+          "missing": 384,
+          "process_medians_ns": [
+            4061642.5546875,
+            2961661.74609375,
+            2394728.734375,
+            2394745.4296875,
+            4059515.32421875,
+            3002187.37890625,
+            2982223.953125,
+            2395994.900390625,
+            4059390.1953125
+          ],
+          "ratios": {
+            "scalar": [
+              0.5895961306617856,
+              0.5899091981253616,
+              0.590235179450685
+            ],
+            "cooperative": [
+              0.8085760426670939,
+              0.7976668766624248,
+              0.8034255435041758
+            ]
+          },
+          "geometric_mean_time_ratio": {
+            "scalar": 0.5899134450487842,
+            "cooperative": 0.8032104577238188
+          },
+          "faster": true
+        }
+      ],
+      "eligible_for_model_check": true
+    }
   }
 }
