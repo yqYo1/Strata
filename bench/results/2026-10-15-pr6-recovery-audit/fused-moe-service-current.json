@@ -989189,8 +989189,54 @@
       "bytes": 2329704,
       "sha256": "e7626aedf7e5bdb983c74f9d3c2e00c52468756853afb69beb37c12b671a2f5c"
     },
-    "stage": "prepared",
-    "outcomes": {},
+    "stage": "failed",
+    "outcomes": {
+      "reference": {
+        "arm": "reference",
+        "host_probe_accepted": false,
+        "native_identity": {
+          "pid": 1066504,
+          "start_ticks": 475114463,
+          "sid": 1066504
+        },
+        "window": {
+          "begin": 4751183018438973,
+          "end": 4751185601712312
+        },
+        "request": {
+          "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+          "generated": 32,
+          "accepted": 23,
+          "offered": 23
+        },
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 1066504,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "error": "RuntimeError('unexpected native validation, prefill or width-four decode route')",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    },
     "active": false,
     "complete": false,
     "passed": false,
