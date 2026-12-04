@@ -27,6 +27,26 @@ CMAKE = 'CMakeLists.txt'
 HOST_TARGET = 'sycl_iq2_phase_scope_test'
 DEFINE = '-DSTRATA_CPU_IQ2_PACKED_INDEX_FIXTURE=1'
 OPTION = '-DSTRATA_CPU_IQ2_PACKED_INDEX:BOOL=ON'
+
+MODES = ('0', '1', 'packed-index')
+COMPARISON = dict(
+    selector='STRATA_IQ2_PAIR',
+    order=[list(MODES[i:] + MODES[:i]) for i in range(len(MODES))],
+    workloads=['regular-code', 'varied-prose'],
+    contrasts=[['0', '1'], ['1', 'packed-index'], ['0', 'packed-index']],
+    admission='Pass the same-build phase fixture in all three modes. In separate bounded Arc requests, '
+              'audit zero paired work in stock, positive paired NT1 work in both paired settings, '
+              'and confirm the same prompt handoff, output, DFlash2 draft work and closed owners.',
+    scope='Use nine independent first-long processes per workload with the same exact 96K prompt and '
+          'standard warmups. Keep the prefill, resident placement, DFlash2 settings and stock tail policy '
+          'fixed. Leave admission observers absent from the clean processes.',
+    decision='Compare the two adjacent steps and the end-to-end change within each triplet. Require '
+             'matched actual prefill and decode work for exact substitution. For each contrast, require '
+             'at least two decode wins, a paired geometric-mean gain, and median prefill and TTFT '
+             'time ratios at or below one. Keep the individual results, including failed contrasts.',
+    limits='Sustained speed is a separate result from the phase/dispatch checks. Agent sessions, '
+           'full-context recovery and wider adoption remain separate gates.',
+)
 HOST_SUCCESS = ('iq2_phase_scope cases=12 pair={enabled} prefill_pair_rows=0 decode_dispatch=PASS '
                 'NT2_reference=PASS bits=PASS guards=PASS scope_restore=PASS\n')
 
@@ -102,6 +122,7 @@ def inputs(revision):
     fields.update(source_commit=revision, native_source_commit=MODEL_PATCH,
         native_base_commit=measured['native_source_commit'], base_binary=measured['binaries']['strata'],
         base_build_sha256=bank.signature(compact), source_files=source_files, controller_sources=controls,
+        decode_comparison=COMPARISON,
         projection=dict(measured['projection'], iq2_packed_overlays=bank.stage.hashed(overlays),
                         iq2_component_record=COMPONENT, iq2_component_sha256=bank.signature(proof)),
         recipe=dict(configure=configure, targets=[*recipe['targets'], HOST_TARGET],
@@ -149,7 +170,7 @@ def host():
         lambda: bank.stage.write(ROOT / 'host_ownership.json', owner.commands))
     result = dict(passed=False, binary=binary, cases=[])
     try:
-        for mode in ('0', '1', 'packed-index'):
+        for mode in MODES:
             env = dict(row['recipe']['environment'], STRATA_IQ2_PAIR=mode, STRATA_IQ2_PAIR_AUDIT='1',
                        STRATA_IQ_SINGLE_EXACT='0', STRATA_IQ_MT_MIN='2')
             entry, out, err = owner.run(mode, [binary['path'], '--pair=' + mode], env, TREE,
@@ -179,7 +200,7 @@ def main(action):
         fields, _, _, _ = inputs(revision)
         print(json.dumps(dict(source_files=len(fields['source_files']),
             overlays=fields['projection']['iq2_packed_overlays'], configure_flag=OPTION,
-            targets=len(fields['recipe']['targets'])), sort_keys=True))
+            targets=len(fields['recipe']['targets']), order=COMPARISON['order']), sort_keys=True))
         return
     require(action in ('prepare', 'configure', 'compile', 'host'), 'select one build stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
