@@ -69,17 +69,20 @@ discovery, configuration, API and UI items for the pending function ledger.
 
 The tagged Linux SYCL DFlash2 path requests width six and confidence 0.6.
 The engine saves the draft vocabulary path and clears the MTP layer
-argument before loading. With no explicit `--draft-cap` or `--mtp-max-t`,
-the verifier allocates for six rows and the drafter's head walks up to
-five proposals. Those two options can reduce the effective window, and
-the serve-loop confidence rule and first-window guard further limit
-actual work. Retain the default width in the first unmodified run. In a
-separate B570 setting comparison, hold the drafter pack, confidence, KV,
-expert placement, prefill and compiler mode fixed and compare the default
-with an explicit width four. Record admitted memory, executed widths and
-drafts per window. The fork's own 96K width-five test gave 14.29 tok/s
+argument before loading. Suffix drafting is on by default in the engine.
+When enabled with `--spec 6` and no explicit `--mtp-max-t`, it reserves
+eight verifier rows and leaves the DFlash2 window maximum at six.
+With suffix drafting and lookup chaining disabled, the same DFlash2
+setting reserves six verifier rows. The head proposes up to five
+tokens, subject to `--draft-cap` and `--mtp-max-t`. Confidence and the
+first-window rule can further limit executed width. Keep the first
+unmodified setting intact. For a separate four-versus-six comparison,
+hold the draft sources, pack, confidence, KV, expert placement, prefill
+and compiler mode fixed. Record the allocated capacity, executed widths
+and drafts per window. The fork's own 96K width-five test gave 14.29 tok/s
 versus 15.81 at width four with a different output path. It leaves the
 upstream width result open and the fork's width-four selection in place.
+[Tagged suffix capacity rule](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L2588) ·
 [Tagged drafter initialization](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L4533) ·
 [Tagged verifier and drafter capacity](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L7934) ·
 [Fork width comparison](RESOURCE_PROFILING.md#dflash2-expert-service-and-placement).
