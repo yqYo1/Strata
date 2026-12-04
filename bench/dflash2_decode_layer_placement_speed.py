@@ -140,9 +140,8 @@ def baseline():
                 archived_requests=requests)
 
 
-def environment(row, plan):
+def environment(row, plan, *, budget=False):
     require(plan['arm'] in ORDER, 'unexpected placement arm')
-    budget = KEY == BUDGET_KEY
     route = primary.curve if budget else horizon
     env = route.environment(row, dict(plan, arm=checked.PREFILL_CACHE))
     require(not any(name in env for name in (checked.SELECTOR, checked.CLOCK, checked.AUDIT, checked.FAULT)),
@@ -153,8 +152,8 @@ def environment(row, plan):
     return env
 
 
-def routes(text, samples, arm):
-    row = bank.previous.read(ROOT / 'record.json')
+def routes(text, samples, arm, *, root=ROOT, budget=False):
+    row = bank.previous.read(root / 'record.json')
     geometry = tuple(row.get('transition_geometry', checked.GEOMETRY))
     clocks = horizon.clocks
     manifest = bank.P / clocks.EXPERT_LAYOUT
@@ -163,7 +162,7 @@ def routes(text, samples, arm):
     require('decode phase profile inactive' not in text, 'placement admission failed')
     require(tuple(s['workload'] for s in samples if s.get('workload') in primary.WORKLOADS) == primary.WORKLOADS,
             'require the original code and prose order')
-    if KEY == BUDGET_KEY:
+    if budget:
         report = primary.routes(text, samples, 'dflash2')
     else:
         report = horizon.routes(text, samples, checked.PREFILL_CACHE)
@@ -261,14 +260,14 @@ def placement_cost(stock, blend, route):
                 fixed_unit_cost_break_even_tokens=break_even)
 
 
-def decision(processes):
+def decision(processes, *, budget=False):
     require(tuple(p['arm'] for p in processes) == ORDER
             and all(p['passed'] and p['complete'] and p['ownership_closed'] and p['native_exit_code'] == 0
                     and not p['fresh_faults'] for p in processes)
             and len({(p['native_identity']['pid'], p['native_identity']['start_ticks']) for p in processes}) == len(ORDER),
             'six independent clean placement processes are required')
     pairs = {name: [] for name in primary.WORKLOADS}
-    prefill = PREFILL if KEY == BUDGET_KEY else (*PREFILL, 'ple_record_window_chunks')
+    prefill = PREFILL if budget else (*PREFILL, 'ple_record_window_chunks')
     for left, right in zip(processes[::2], processes[1::2], strict=True):
         stock, blend = (left, right) if left['arm'] == 'stock' else (right, left)
         for name in pairs:
@@ -301,15 +300,15 @@ def decision(processes):
 
 
 def experiment(*, budget=False):
-    global KEY, ROOT
     ctx = primary.experiment()
     base_pins = ctx.pins if budget else horizon.experiment().pins
     current = ctx.current
-    if budget:
-        KEY, ROOT = BUDGET_KEY, bank.B / BUDGET_KEY.replace('_', '-')
-    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
-    ctx.baseline, ctx.protocol, ctx.environment = (budget_baseline, BUDGET_PLAN, environment) if budget else (baseline, PLAN, environment)
-    ctx.routes, ctx.evidence_reader.decide = routes, decision
+    ctx.KEY = BUDGET_KEY if budget else KEY
+    ctx.ROOT, ctx.THIS, ctx.ORDER = bank.B / ctx.KEY.replace('_', '-'), THIS, ORDER
+    ctx.baseline, ctx.protocol = (budget_baseline, BUDGET_PLAN) if budget else (baseline, PLAN)
+    ctx.environment = lambda row, plan: environment(row, plan, budget=budget)
+    ctx.routes = lambda text, samples, arm: routes(text, samples, arm, root=ctx.ROOT, budget=budget)
+    ctx.evidence_reader.decide = lambda processes: decision(processes, budget=budget)
 
     def pins(revision):
         values = base_pins(revision)
