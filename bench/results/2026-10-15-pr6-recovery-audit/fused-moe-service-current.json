@@ -981299,5 +981299,158 @@
     "advance_to_capture": false,
     "model_speed_qualified": false,
     "adopted": false
+  },
+  "dflash2_decode_service_rank_replay_v2": {
+    "source_commit": "7312f61499a54a2a3da90d63f5fc86dab9102000",
+    "source_sha256": {
+      "bench/dflash2_decode_placement_budget_replay.py": "5a40b794b8905cf1848e5f28ba00314ee89ce95c0347cac0a65715e7be0b538a",
+      "bench/dflash2_decode_blended_rank_replay.py": "ccffcf44ed6b02c27717e1a0c642132aceb0021efab24c0016c9f8e64366febe",
+      "bench/dflash2_decode_layer_quota_replay.py": "1485d58b49e4f86eca53122790ff0d860b678872329a971f0e0dfee1d6869a94",
+      "bench/dflash2_decode_residency_replay.py": "17ce5d984ea19596e749f71c5aea278ce5e6bcb1917f4d9e076771617f0d429d",
+      "data/expert-profile.bin": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
+      "tools/make_profile.py": "7afbd361e2afedcc1aa87a0e51b026a6177462c646901f9056a3f81f2224986d",
+      "tools/sycl/cpu_work_census.py": "37038e04a8192ca3d3e1a8a1790a65db22110737630a30be43db64899ee3d1c6",
+      "tools/sycl/measurement_guards.py": "794e332c70aca0acadad4f26d0414548e023a02fd27b72ed78fc773674423ec8",
+      "tools/gguf_reader.py": "d50c752f5e258ce62d9a2bc5588719e593042daeee578c016c5b0b64c10d03f6",
+      "third_party/ggml/ggml-common.h": "0061131b615c5721fc88a78feeb22c1f8c450f1c2646a317d80796a653bf595c",
+      "bench/dflash2_decode_service_rank_replay.py": "8f8d62f9da43d439eb1aa4aeed4ef33ffb14b660e123dd7242dd5afb067e7833",
+      "bench/dflash2_blend_independent_capture.py": "0f093bdc6c28c980f33a1c30441c7050dab3a2636f46d07315fc5f2b9db45015",
+      "bench/dflash2_decode_adapt_cost_replay.py": "6a6e6ccaf858278cd51fa6854c7a9f0d62e187ce2e30e2f9afde8e04e7290376",
+      "tools/sycl/adaptive_cpu_leaf_evidence.py": "94d934558b6958f012db582edffcbe2a5d6b35460b9e5f6fdc12d352bb394c3e",
+      "tools/sycl/cpu_service_evidence.py": "3bf72fa64a0f68970749445dab4528d81350e6f22b42e284dc79cb44a1c22b00",
+      "tools/sycl/decode_footer.py": "6e7bf40ed4b08c5dbaeb0ec977715239a177b6aa537bb2d2b048a6599bb0838c",
+      "bench/dflash2_decode_route_snapshot_long.py": "3bbb5c14b9ccf6535409822d8037e945d2c7af4e73dcb0398588c1a15377b7e4",
+      "bench/dflash2_decode_route_snapshot_check.py": "7283351ac73e4d33f5ff85b50a033769b5511957d750cd0b308f42d173eb9652"
+    },
+    "plan": {
+      "objectives": [
+        "distinct expert jobs",
+        "CPU leaf service"
+      ],
+      "code_weight_quarters": null,
+      "one_way_bytes": 1004236800,
+      "selection": "Use the previously unresolved 50–75% code mixture interval. Choose the lowest worst leaf-service ratio to the previous half-budget map on the two training bodies. Break ties by lower copy bytes.",
+      "gates": "Require improvement over half-budget on both training bodies and on the previously seen prose suffix, with jobs and bytes below stock on all three. Reserve the separate 96K code and prose bodies for independent screening.",
+      "held_out": "On the independent model captures, require fewer jobs and leaf CPU ns than stock on both routes and a lower leaf CPU cost than the previous half-budget map on both routes.",
+      "limits": "The modeled costs reuse stock per-format/per-width CPU leaf means. They exclude GPU, overlap, publication, transfer service, quality changes and whole-request timing.",
+      "code_weight_percent": [
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75
+      ]
+    },
+    "capture_commit": "b28a9372bc1943812a87d170402435cc1c7425f0",
+    "calibration_commit": "6bbd3e3e1cab1415a4bba7df675c729bf4213d59",
+    "reference_commit": "308c855dd",
+    "old_profile_sha256": "9a6ff77d69019f7a97741bc6cab6a7a85192fb2fef55bae8e527424f83ffb7c9",
+    "training_bodies": [
+      "4105a52cee04afa6e39ec6f3dcfea67e4f68d1af2e860ac40398c18d832b076c",
+      "4391123df8617cb8f73dd1e74bd6c95c33d22e0374145e5cb5cb7cf863018f9d"
+    ],
+    "code_usage_sha256": "4f875eaadfefd52b98bcedf9a74ba400522cb0d5b71e833253c7323c942610bb",
+    "prose_route_sha256": "08dce3920dea2de8752b16cbbbaddc07e9486515dfde39264c92fa116b27926f",
+    "windows": {
+      "code_train": 1345,
+      "prose_train": 3242,
+      "prose_suffix": 3243
+    },
+    "stock": {
+      "code_train": {
+        "cpu_jobs": 1449976,
+        "cpu_entries": 1812670,
+        "logical_job_blob_bytes": 2956400972800,
+        "leaf_cpu_ns": 642050384813
+      },
+      "prose_train": {
+        "cpu_jobs": 2086626,
+        "cpu_entries": 2622986,
+        "logical_job_blob_bytes": 4262941440000,
+        "leaf_cpu_ns": 926060797434
+      },
+      "prose_suffix": {
+        "cpu_jobs": 2581636,
+        "cpu_entries": 3359952,
+        "logical_job_blob_bytes": 5266123776000,
+        "leaf_cpu_ns": 1151921521363
+      }
+    },
+    "half_budget": {
+      "code_train": {
+        "cpu_jobs": 1286201,
+        "cpu_entries": 1553491,
+        "logical_job_blob_bytes": 2617143168000,
+        "leaf_cpu_ns": 563973727721
+      },
+      "prose_train": {
+        "cpu_jobs": 1952680,
+        "cpu_entries": 2421446,
+        "logical_job_blob_bytes": 3985870208000,
+        "leaf_cpu_ns": 862548668215
+      },
+      "prose_suffix": {
+        "cpu_jobs": 2444970,
+        "cpu_entries": 3154688,
+        "logical_job_blob_bytes": 4980898508800,
+        "leaf_cpu_ns": 1086291807647
+      }
+    },
+    "candidates": [
+      {
+        "metric": "leaf",
+        "code_weight_percent": 73,
+        "one_way_bytes": 1003980800,
+        "swaps": 492,
+        "rank_sha256": "e92cf36a88a7d1e6f76fef46b7359676c04e96931877603036d7f064935228a5",
+        "work": {
+          "code_train": {
+            "cpu_jobs": 1276019,
+            "cpu_entries": 1534470,
+            "logical_job_blob_bytes": 2597922099200,
+            "leaf_cpu_ns": 558754029304
+          },
+          "prose_train": {
+            "cpu_jobs": 1929046,
+            "cpu_entries": 2386796,
+            "logical_job_blob_bytes": 3943641676800,
+            "leaf_cpu_ns": 852123812103
+          },
+          "prose_suffix": {
+            "cpu_jobs": 2428964,
+            "cpu_entries": 3125983,
+            "logical_job_blob_bytes": 4953985792000,
+            "leaf_cpu_ns": 1079004971620
+          }
+        }
+      }
+    ],
+    "tested_candidates": 52,
+    "coarse_screen_sha256": "c3bcd859081364ffb8e3cf3dbff2a142c65fa967355fd6a456a0cc33c36d278f",
+    "selected": 0,
+    "advance_to_capture": true,
+    "model_speed_qualified": false,
+    "adopted": false
   }
 }
