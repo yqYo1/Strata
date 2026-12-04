@@ -4998,6 +4998,15 @@ zero in every warmup and match the width-four count for the long request.
 Check the matched prefill work, decode gains and median paired PP/TTFT
 preservation before proceeding to wider model qualification.
 
+The [same-build admission](https://github.com/yqYo1/Strata/commit/c35320c07)
+passes host policy and both native processes. The three actual inputs
+are 82, 96,204 and 82 tokens. All 192 output IDs, draft totals and expert
+work match. Width-four replay counts are 7, 21 and 7 in both arms.
+The long-context arm uses compact for 0, 21 and 0 replays and records
+one checked compact-to-scalar graph replacement on the final request.
+Both native owners close normally with quiet validation and no fresh
+Xe faults. Advance to the six standard processes with the same image.
+
 The raw admission, timing and phase directories below are retired.
 Their local compact receipts match the original commits on pushed
 `feature/sycl`. The V2 reference consumes the short receipt and
