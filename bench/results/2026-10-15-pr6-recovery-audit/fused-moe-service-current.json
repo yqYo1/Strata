@@ -986320,5 +986320,205 @@
       "sha256": "f6db36424f7c5185046963830d68a686e8d4875376316559807732fe5625c7e8"
     },
     "foundation_sha256": "18ad20d96078ec3748509af556a90c78bf3fa05666d662179ace9db27dd5b736"
+  },
+  "dflash2_decode_iq2_packed_native_v2": {
+    "source_commit": "aef6272adb3b1eff413e31b289544aa14b28c24f",
+    "native_source_commit": "aa795cb808a1acc545368bbe6e31d5e6dffce527",
+    "native_base_commit": "a95636ea93e8adf354d0b7e526d3e6d5e2fd545d",
+    "base_binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-cpu-top5-delayed-native-v1/build/strata",
+      "sha256": "4a35846c4516612b4704378a9ebdb9c3ce290fb53ba425c116d098802d1b59ed",
+      "bytes": 26907424
+    },
+    "base_build_sha256": "70599a1988b6a4dc6946d60934566b342c0e0ab5581ce80f40407b944cc4c10f",
+    "projection": {
+      "generator_sha256": "e65b6ea18b578c5ed163cf127b703ced730c50c44347734b8d65f3b35678d030",
+      "original_speed": "5db982fd8a3e112d941bf54321ea1436373eebd47aef2797f953a398f6a4056b",
+      "extra_aot_finalizations": [
+        [
+          "strata_qsa_prefill_prefix_image",
+          "CMakeFiles/strata_qsa_prefill_prefix_aot.dir/src/kernels/sycl/qsa_bf16_prefix.cpp.o",
+          "strata_qsa_prefill_prefix_image.o",
+          "strata_qsa_prefill_prefix_host.o"
+        ]
+      ],
+      "iq2_packed_overlays": {
+        "src/kernels/cpu/native_expert.cpp": "0d8e08ded763617158f3b912d0213742accf6f85bfbe25e58d8925bf684fef51",
+        "src/kernels/cpu/iq2_pair_avx2.cpp": "4ce6c7534734c0947887537ab6c42a867cb549f590be994b03612e68e3d59a86",
+        "include/strata/kernels/cpu/iq2_pair_avx2.hpp": "582c7ac2893036d674cb0d67bd186d240eac2ba0fb3cc1cf0921f2b582814e8c",
+        "tests/cpu/iq2_phase.cpp": "41261cc8b7ae0cc85cd571a2c9a3bf43a10b5ba8634c237280bd0c058b179f79",
+        "CMakeLists.txt": "c9fff8456794b332983527b4a0b555403f4e4eb2b1001df6e62a0cf9aa655e31"
+      },
+      "iq2_component_record": "2ca53de6f1b6fb12803a092c18f848b73f95c786",
+      "iq2_component_sha256": "7dcba6d4d02065d042e8401be6ffc96698c75421c338e97dd5009e8506de97c0"
+    },
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "external_inputs": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/adaptive-payload-audit-model-v2/external-inputs.json",
+      "sha256": "146c394792d6c6a632735c1019e1b1d7184b223a18a882d6318b70924e883c4b"
+    },
+    "build_tools": {
+      "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
+      "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb"
+    },
+    "recipe": {
+      "configure": [
+        "/usr/bin/cmake",
+        "-S",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/source",
+        "-B",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/build",
+        "-G",
+        "Ninja",
+        "-DCMAKE_CXX_COMPILER=/opt/intel/oneapi/compiler/2026.2/bin/icpx",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+        "-DMKL_DIR=/opt/intel/oneapi/mkl/2026.1/lib/cmake/mkl",
+        "-DSTRATA_BUILD_CONVERSATION_TESTS:BOOL=ON",
+        "-DSTRATA_BUILD_PREFILL_HOST_TESTS:BOOL=ON",
+        "-DSTRATA_BUILD_TESTS:BOOL=OFF",
+        "-DSTRATA_CPU_ARCH:STRING=znver3",
+        "-DSTRATA_ENABLE_CUDA:BOOL=OFF",
+        "-DSTRATA_ENABLE_HIP:BOOL=OFF",
+        "-DSTRATA_ENABLE_SYCL:BOOL=ON",
+        "-DSTRATA_GGML_DIR:PATH=/home/yayoi/ghq/github.com/ggml-org/llama.cpp/.worktree/dep-ggml-3cf-xe-e32-20261011",
+        "-DSTRATA_MMQ_KQUANTS:BOOL=OFF",
+        "-DSTRATA_NATIVE_EXPERTS:BOOL=ON",
+        "-DSTRATA_ORCA_Q4KS_MMQ:BOOL=OFF",
+        "-DSTRATA_PORTABLE:BOOL=OFF",
+        "-DSTRATA_PREFILL_MMQ:BOOL=OFF",
+        "-DSTRATA_SYCL_AOT_DOUBLE_GRF:BOOL=OFF",
+        "-DSTRATA_SYCL_TESTS:BOOL=ON",
+        "-DSTRATA_WERROR:BOOL=ON",
+        "-DSTRATA_SYCL_VLLM_XE2_NATIVE16=ON",
+        "-DSTRATA_SYCL_DEVICE_ARCH=",
+        "-DSYCL_TLA_SOURCE_DIR=/home/yayoi/ghq/github.com/intel/sycl-tla/.worktree/strata-native16-87f",
+        "-DCMAKE_CXX_FLAGS=-fsycl-id-queries-range=size_t -Wno-error=deprecated-declarations --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-t",
+        "-DSTRATA_CPU_SERVICE_PROFILE:BOOL=ON",
+        "-DSTRATA_SYCL_PREFILL_NATIVE_COPY=ON",
+        "-DSTRATA_SYCL_QSA_PREFILL_PREFIX_AOT:BOOL=ON",
+        "-DSTRATA_CPU_IQ2_PACKED_INDEX:BOOL=ON"
+      ],
+      "targets": [
+        "strata",
+        "prefill_moe_routes_test",
+        "prefill_moe_workspace_test",
+        "sycl_expert_bank_test",
+        "sycl_moe_down_scatter_bench",
+        "sycl_native16_paired_gemm_bench",
+        "strata_full_context_diagnostic",
+        "full_context_diagnostic_host_test",
+        "sycl_conversation_transfer_test",
+        "sycl_conversation_snapshot_test",
+        "sycl_dflash2_test",
+        "sycl_qsa_bf16_prefix_ordered_exp_test",
+        "sycl_expert_dispatch_bounds_test",
+        "sycl_iq2_phase_scope_test"
+      ],
+      "environment": {
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/home/yayoi",
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib:/opt/intel/oneapi/umf/1.2/lib:/opt/intel/oneapi/mkl/2026.1/lib",
+        "ONEAPI_DEVICE_SELECTOR": "level_zero:gpu",
+        "UR_ADAPTERS_FORCE_LOAD": "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+        "UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD": "1",
+        "NEOReadDebugKeys": "1",
+        "EnableDirectSubmission": "0",
+        "STRATA_SYCL_PREFILL_SAME_QUEUE": "1",
+        "STRATA_SYCL_VERIFY_NATIVE_CAPTURE": "0",
+        "SYCL_CACHE_PERSISTENT": "0",
+        "ZES_ENABLE_SYSMAN": "0",
+        "UR_ENABLE_LAYERS": "UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION",
+        "UR_LOG_TRACING": "level:info;flush:info;output:stderr",
+        "UR_LOG_VALIDATION": "level:warning;flush:warning;output:stderr",
+        "UR_LOG_LOADER": "level:warning;flush:warning;output:stderr",
+        "UR_LOG_LEVEL_ZERO": "level:warning;flush:warning;output:stderr",
+        "TMPDIR": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/tmp",
+        "XDG_CACHE_HOME": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/cache",
+        "STRATA_IQ_SINGLE_EXACT": "0",
+        "STRATA_IQ3_PAIR": "1",
+        "STRATA_IQ3_PAIR_AUDIT": "1",
+        "STRATA_CPU_SERVICE": "0",
+        "STRATA_SYCL_DECODE_Q6_COLUMNS": "1",
+        "STRATA_SYCL_DECODE_Q6_CENTERING": "0",
+        "STRATA_SYCL_DECODE_SERVICE_PROFILE": "0",
+        "STRATA_SYCL_DECODE_Q6_NATIVE_HALF": "0",
+        "STRATA_SYCL_Q6_ROUTE_AUDIT": "0",
+        "STRATA_SYCL_DECODE_Q6_DPAS_HEAD": "0",
+        "STRATA_SYCL_DECODE_Q6_DPAS_DENSE": "0",
+        "STRATA_PREFILL_HEAD_HOST_BACKING": "0",
+        "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
+      }
+    },
+    "decode_comparison": {
+      "selector": "STRATA_IQ2_PAIR",
+      "reference": "1",
+      "order": [
+        [
+          "0",
+          "1",
+          "packed-index"
+        ],
+        [
+          "1",
+          "packed-index",
+          "0"
+        ],
+        [
+          "packed-index",
+          "0",
+          "1"
+        ]
+      ],
+      "workloads": [
+        "regular-code",
+        "varied-prose"
+      ],
+      "contrasts": [
+        [
+          "0",
+          "1"
+        ],
+        [
+          "1",
+          "packed-index"
+        ],
+        [
+          "0",
+          "packed-index"
+        ]
+      ],
+      "admission": "Pass the same-build phase fixture in all three modes. In separate bounded Arc requests, audit zero paired work with pairing disabled and positive paired NT1 work in both paired settings, and confirm the same prompt handoff, output, DFlash2 draft work and closed owners.",
+      "scope": "Use nine independent first-long processes per workload with the same exact 96K prompt and standard warmups. Keep the prefill, resident placement, DFlash2 settings and stock tail policy fixed. Leave admission observers absent from the clean processes.",
+      "decision": "Compare the two adjacent steps and the end-to-end change within each triplet. Require matched actual prefill and decode work for exact substitution. For each contrast, require at least two decode wins, a paired geometric-mean gain, and median prefill and TTFT time ratios at or below one. Keep the individual results, including failed contrasts.",
+      "limits": "Sustained speed is a separate result from the phase/dispatch checks. Agent sessions, full-context recovery and wider adoption remain separate gates."
+    },
+    "stage": "prepared",
+    "active": false,
+    "passed": false,
+    "complete": false,
+    "ownership_closed": true,
+    "scope": "Same DFlash2 prefill and placement, with unpaired, paired and packed-index CPU decode modes.",
+    "retention": "Keep both measured phase references and this candidate through its isolated comparisons.",
+    "controller_sources": {
+      "files": 16,
+      "sha256": "f9cfd842a13d27d1a88b5f50a5e8927f4b7400e05747b4a315672b1c0df26309"
+    },
+    "source_files": {
+      "files": 1328,
+      "sha256": "bce6a846e369ed0c23975e973aac216d31121391b557fa8ed2b690bee31ce31c"
+    },
+    "foundation_sha256": "18ad20d96078ec3748509af556a90c78bf3fa05666d662179ace9db27dd5b736"
   }
 }
