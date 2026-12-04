@@ -94,6 +94,8 @@ def request(io, payload, prompt, output):
 
 
 def observations(text, arm, requests):
+    require(requests[0]['offered'] == 0 and requests[1]['offered'] > 0,
+            'unexpected speculation in the warmup or timed request')
     routes = trial.capture_routes(text, arm == 'compact')
     headers = list(re.finditer(primary.footer.HEADER, text, re.M))
     require(len(headers) == len(requests) == text.count('strata serve: KV_COMPACT_WINDOWS') == 2,
@@ -141,7 +143,7 @@ def decision(results):
                 serving_qualified=False, adopted=False)
 
 
-def run(row, environment, base, payloads, index):
+def run(row, environment, base, payloads, index, *, geometry=None, inspect=observations):
     case = row['cases'][index]
     root = Path(case['root'])
     require(not (root / 'execution.json').exists(), 'inspect any prior attempt before launch')
@@ -149,6 +151,8 @@ def run(row, environment, base, payloads, index):
     owner = model.owner_module.Owner(root / 'owned', lambda: bank.stage.write(
         root / 'execution.json', dict(active=bool(owner.active), commands=owner.commands)))
     cursor = pilot.profile.cursor()
+    if geometry is None:
+        geometry = ((PLAN['warmup_input'], PLAN['warmup_output']), (PLAN['input'], PLAN['output']))
 
     def exchange(io, entry):
         info = {}
@@ -159,10 +163,8 @@ def run(row, environment, base, payloads, index):
         proc = Path('/proc', str(entry['pid']))
         require((proc / 'exe').resolve() == Path(base['binary']['path']).resolve(), 'unexpected native executable')
         out['native_identity'] = identity(entry['pid'])
-        out['requests'] = [request(io, payloads[0], PLAN['warmup_input'], PLAN['warmup_output']),
-                           request(io, payloads[1], PLAN['input'], PLAN['output'])]
-        require(out['requests'][0]['offered'] == 0 and out['requests'][1]['offered'] > 0,
-                'unexpected speculation in the warmup or timed request')
+        out['requests'] = [request(io, payload, prompt, output)
+                           for payload, (prompt, output) in zip(payloads, geometry, strict=True)]
         io.send(b'QUIT\n')
         io.exit(90)
 
@@ -182,7 +184,7 @@ def run(row, environment, base, payloads, index):
             environment=environment, native_validation_probe=base['native_validation_probe'],
             runtime_manifest=base['runtime_manifest']))
         trial.reference.jit_profile(log, base['expert_ranking'])
-        out['routes'] = observations(log, case['arm'], out['requests'])
+        out['routes'] = inspect(log, case['arm'], out['requests'])
         out['host_probe_accepted'] = True
     except BaseException as error:
         out['error'] = repr(error)

@@ -68,6 +68,18 @@ int main() try {
         "KV planner selected a non-streamed/other-format cache");
     need(!decode_verify_compact_kv(true,VerifyInput::decode,4,nonstreamed),
         "compact KV planner selected a non-streamed/other-format cache");
+
+    using strata::core::VerifyCompactKvMode;
+    using strata::core::select_verify_compact_kv;
+    for (auto phase : {VerifyInput::prompt, VerifyInput::decode, static_cast<VerifyInput>(255)})
+        for (int width : {1, 2, 3, 4, 5, 8})
+            for (int64_t position : {0, 1068, 20479, 20480, 20481, 96204, 262140}) {
+                const bool width_four = phase == VerifyInput::decode && width == 4;
+                need(!select_verify_compact_kv(VerifyCompactKvMode::off, phase, width, position)
+                     && select_verify_compact_kv(VerifyCompactKvMode::all, phase, width, position) == width_four
+                     && select_verify_compact_kv(VerifyCompactKvMode::long_context, phase, width, position) ==
+                        (width_four && position >= 20480), "long KV policy escaped phase, width or residency boundary");
+            }
     for (bool opt_in_c5 : {false, true}) {
         int dpas_selected = 0;
         for (bool ready : {false, true}) for (bool exact : {false, true})
@@ -214,6 +226,22 @@ int main() try {
     decode.q6_dpas_head_calls = 1;
     decode.q6_dpas_dense_calls = {40,14,22,5};
     need(!decode.ready, "a partial graph cache became replayable");
+    need(!decode.reusable_for_kv(false) && !decode.reusable_for_kv(true), "partial KV route became reusable");
+    need(prompt.reusable_for_kv(false) && !prompt.reusable_for_kv(true), "prompt KV route changed");
+    VerifyWindowGraphCache<int>::Window changing_kv;
+    changing_kv.layer = {31}; changing_kv.ready = true;
+    need(changing_kv.reusable_for_kv(false) && !changing_kv.reusable_for_kv(true),
+         "scalar capture accepted for compact decode");
+    int retired_kv = 0;
+    changing_kv.clear([&](int handle) { retired_kv = handle; });
+    need(retired_kv == 31 && !changing_kv.reusable_for_kv(false) && !changing_kv.reusable_for_kv(true),
+         "scalar capture survived route retirement");
+    changing_kv.layer = {32}; changing_kv.compact_kv = true; changing_kv.ready = true;
+    need(!changing_kv.reusable_for_kv(false) && changing_kv.reusable_for_kv(true),
+         "compact capture accepted for a subsequent short request");
+    changing_kv.clear([&](int handle) { retired_kv = handle; });
+    need(retired_kv == 32 && !changing_kv.compact_kv && changing_kv.layer.empty(),
+         "compact retirement left a stale route");
     need(prompt.kv_scalar_calls==10 && prompt.kv_coalesced_calls==0 &&
          decode.kv_scalar_calls==0 && decode.kv_coalesced_calls==10 &&
          cache.at(VerifyInput::decode,1).kv_coalesced_calls==0,

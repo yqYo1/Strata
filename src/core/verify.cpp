@@ -654,14 +654,17 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
     }
     decode_kv_coalesced_ = kv_coalesced && std::strcmp(kv_coalesced, "1") == 0;
     const char* kv_compact = std::getenv("STRATA_SYCL_DECODE_KV_COMPACT");
-    if (kv_compact && std::strcmp(kv_compact, "0") != 0 && std::strcmp(kv_compact, "1") != 0) {
-        err = "verify: STRATA_SYCL_DECODE_KV_COMPACT must be 0 or 1"; return false;
+    decode_kv_compact_ = VerifyCompactKvMode::off;
+    if (kv_compact && std::strcmp(kv_compact, "0") != 0) {
+        if (std::strcmp(kv_compact, "1") == 0) decode_kv_compact_ = VerifyCompactKvMode::all;
+        else if (std::strcmp(kv_compact, "long") == 0) decode_kv_compact_ = VerifyCompactKvMode::long_context;
+        else { err = "verify: STRATA_SYCL_DECODE_KV_COMPACT must be 0, 1 or long"; return false; }
     }
-    decode_kv_compact_ = kv_compact && kv_compact[0] == '1';
-    if (decode_kv_compact_ && (decode_kv_coalesced_ || tap_req_.empty() || max_t != 4)) {
+    const bool compact_kv_enabled = decode_kv_compact_ != VerifyCompactKvMode::off;
+    if (compact_kv_enabled && (decode_kv_coalesced_ || tap_req_.empty() || max_t != 4)) {
         err = "verify: compact KV requires DFlash2 spec4 with the cooperative KV opt-in disabled"; return false;
     }
-    if (decode_kv_coalesced_ || decode_kv_compact_) {
+    if (decode_kv_coalesced_ || compact_kv_enabled) {
         try {
             if (strata::kernels::kv_stream_copy_group_cap_from_text(
                     std::getenv("STRATA_SYCL_KV_COPY_GROUPS")) != 0) {
@@ -1424,7 +1427,7 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
                 const VerifyKvShape kv_shape{n, st.map.n_blocks, st.map.n_slots,
                     s.page_size, s.n_head_kv, s.head_dim, cap_,
                     st.kv_mode == 1 && qsa_kv_format(st) == kKvInt8};
-                if (decode_verify_compact_kv(decode_kv_compact_, input, T, kv_shape)) {
+                if (decode_verify_compact_kv(graph_window.compact_kv, input, T, kv_shape)) {
                     decode_kv_stream_resolve_compact_misses(st.map, qsa_attn_pools(st), st.host,
                         kKvInt8, sel_ + (size_t) tb * cap_, step_ + tb * kStepCount,
                         n, cap_, s, cs, 0);
@@ -1847,13 +1850,28 @@ bool Verifier::end_segment(int T, std::string& err, VerifyInput input, SegmentKi
 }
 #endif
 
-bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
+bool Verifier::capture(int T, std::string& err, VerifyInput input, bool compact_kv) try {
     if(dense_retired_ || head_detached_){err="verify: head is detached for prompt";return false;}
 #ifdef STRATA_ENABLE_SYCL
     auto& window = window_graphs_.at(input, T);
-    if (window.ready) {
+    if (window.reusable_for_kv(compact_kv)) {
         if (q6_route_audit_) ++window.q6_cache_hits;
         return true;
+    }
+    if (window.ready) {
+        // A context can grow past residency, or a new request can go back
+        // below it. Replace only this window after its readers have drained.
+        using strata::sycl_backend::cleanup_fail_stop;
+        if (!wait_commit(err)) cleanup_fail_stop("verify KV route commit drain");
+        if (cudaStreamSynchronize(cs_) != cudaSuccess) cleanup_fail_stop("verify KV route compute drain");
+        if (cudaStreamSynchronize(copy_) != cudaSuccess) cleanup_fail_stop("verify KV route copy drain");
+        if (released_.load()) { err = "verify: released during KV route drain"; return false; }
+        const bool previous_compact_kv = window.compact_kv;
+        window.clear([](cudaGraphExec_t exec) {
+            if (cudaGraphExecDestroy(exec) != cudaSuccess) cleanup_fail_stop("verify KV route graph retirement");
+        });
+        std::fprintf(stderr, "strata verify KV_COMPACT_SWITCH: tokens=%d old=%d new=%d\n",
+                     T, int(previous_compact_kv), int(compact_kv));
     }
     if (q6_route_audit_ && q6_capture_sequence_ == std::numeric_limits<uint64_t>::max()) {
         err = "verify: Q6 capture identity exhausted"; return false;
@@ -1867,6 +1885,7 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
         err = "verify: begin capture failed";
         return false;
     }
+    window.compact_kv = compact_kv;
     const bool recorded = record_window(T, cs_, err, input) && end_segment(T, err, input);
     const size_t steps = static_cast<size_t>(le_ - lb_) * static_cast<size_t>(groups_[T]);
     if (!recorded || window.layer.size() != steps + 1 ||
@@ -1910,7 +1929,7 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
                  static_cast<unsigned long long>(window.kv_coalesced_calls));
     if (!tap_req_.empty())
         std::fprintf(stderr, "strata verify KV_COMPACT: phase=%s tokens=%d enabled=%d calls=%llu\n",
-                     input == VerifyInput::prompt ? "prompt" : "decode", T, int(decode_kv_compact_),
+                     input == VerifyInput::prompt ? "prompt" : "decode", T, int(decode_kv_compact_ != VerifyCompactKvMode::off),
                      static_cast<unsigned long long>(window.kv_compact_calls));
     std::fprintf(stderr, "strata verify centering: phase=%s tokens=%d enabled=%d centered_calls=%llu columns_calls=%llu\n",
                  input == VerifyInput::prompt ? "prompt" : "decode", T, decode_q6_centering_ ? 1 : 0,
@@ -1928,6 +1947,7 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
         std::fprintf(stderr, "strata verify: %zu shared/hit graphs can overlap CPU experts\n", window.resident.size());
     return true;
 #else
+    (void) compact_kv;
     if (exec_[T] != nullptr) return true;
     if (begin_verify_capture(cs_, T) != cudaSuccess) {
         err = "verify: begin capture failed";
@@ -2134,12 +2154,13 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         }
         route_snapshot.reset(new DecodeRouteSnapshot);
     }
+    const bool compact_kv = select_verify_compact_kv(decode_kv_compact_, input, T, pos0);
     if (!service::measure(service::capture_setup, [&] {
-            return capture(T, err, input) && capture_commit(err);
+            return capture(T, err, input, compact_kv) && capture_commit(err);
         })) return false;
     service::Part stage_service(service::staging);
 #else
-    if (!capture(T, err, input) || !capture_commit(err)) return false;
+    if (!capture(T, err, input, false) || !capture_commit(err)) return false;
 #endif
     VDBG("captured; staging\n");
     const Clock::time_point t0 = Clock::now();

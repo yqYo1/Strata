@@ -4968,6 +4968,33 @@ standard comparison failed. The next serving comparison needs identical
 prior decode work in the two arms, the standard 96K request with sustained
 thinking output and client TTFT, and matched prefill and decode routes.
 
+The prospective `STRATA_SYCL_DECODE_KV_COMPACT=long` policy selects the
+compact width-four decode planner starting at absolute position 20,480,
+the resident-cell capacity of the measured K8V8 layout. The per-layer
+geometry guard still applies. Short requests use scalar. A change of
+planner reuses the existing graph slot only after the pending commit and
+both stream owners drain, then retires that slot before recording the
+replacement. Prompt graphs and the shared session storage retain their
+owners. The `0` default and the original `1` experiment keep their behavior.
+
+The [build controller](../bench/dflash2_decode_kv_compact_long_build.py)
+requires the previous phase result and checks the five native source
+changes against the previous manifest. Keep the validated dual-image
+fallback. Rebuild the entire candidate after the verifier layout change.
+The previous compact executable has no live consumer once its exact
+source, recipe, and executable inputs are recovered. Its build receipt
+remains a provenance input to the successor.
+
+The [next comparison](../bench/dflash2_decode_kv_compact_long_trial.py)
+first checks same-build host policy and native short, long, short
+requests. Require matching outputs and expert work and actual graph
+retirement in both directions. For the sustained screen, use three
+counterbalanced pairs of fresh official `bench.sh` processes and keep
+all four warmups in both arms. The actual compact replay count must be
+zero in every warmup and match the width-four count for the long request.
+Check the matched prefill work, decode gains and median paired PP/TTFT
+preservation before proceeding to wider model qualification.
+
 The raw admission, timing and phase directories below are retired.
 Their local compact receipts match the original commits on pushed
 `feature/sycl`. The V2 reference consumes the short receipt and
@@ -4976,8 +5003,7 @@ failure. The V2 logs supplied the phase diagnosis and a pinned excerpt
 for its independent review. The phase receipt keeps the individual
 clocks, work counters and route checks. The hashes cover sorted child
 and relative paths, file kinds, sizes, and digests or link targets.
-Retain the candidate and fallback executables for the next serving
-comparison.
+The coherent successor and validated fallback serve the next comparison.
 
 The failed V1 serving build at `7722c6460` produced six host fixtures.
 The retirement check recovered all 1,367 source files, matched the

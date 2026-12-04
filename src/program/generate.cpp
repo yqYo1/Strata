@@ -7240,6 +7240,7 @@ int main(int argc, char** argv) {
             const bool count_verify_widths = dec_timing && use_df2;
             const bool audit_compact_kv = use_df2 && std::getenv("STRATA_SYCL_DECODE_KV_COMPACT");
             int64_t compact_kv_width4_windows = 0;
+            int64_t compact_kv_selected_windows = 0;
 #endif
             const int64_t decode_hits0 = drive.d.cache_hits;
             // CS-T: the RAM and file tiers of this request (the mmap source; 0 with the arena)
@@ -7391,7 +7392,10 @@ int main(int argc, char** argv) {
                         ++timing.windows;
                         timing.verify_ms += verify_ms;
                     }
-                    if (audit_compact_kv && T == 4) ++compact_kv_width4_windows;
+                    if (audit_compact_kv && T == 4) {
+                        ++compact_kv_width4_windows;
+                        compact_kv_selected_windows += ver.last_compact_kv_replay();
+                    }
 #endif
                     ++dec_windows; dec_T += T;
                 }
@@ -7680,9 +7684,12 @@ int main(int argc, char** argv) {
                          decode_ms > 0 ? 1000.0 * produced_n / decode_ms : 0.0, (long long) draft_accepted,
                          (long long) draft_offered, checks.size(), cancelled ? " (cancelled)" : "");
 #ifdef STRATA_ENABLE_SYCL
-            if (audit_compact_kv)
+            if (audit_compact_kv) {
                 std::fprintf(stderr, "strata serve: KV_COMPACT_WINDOWS width4=%lld\n",
                              (long long) compact_kv_width4_windows);
+                std::fprintf(stderr, "strata serve: KV_COMPACT_REPLAYS width4=%lld\n",
+                             (long long) compact_kv_selected_windows);
+            }
             const auto copy1 = ver.expert_copy_stats();
             std::fprintf(stderr, "strata serve: SYCL_EXPERT_COPY submitted_blobs=%llu submitted_bytes=%llu "
                                  "completed_blobs=%llu completed_bytes=%llu host_view_groups=%lld "

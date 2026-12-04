@@ -240,6 +240,10 @@ public:
     void reset_query_profile() { query_profile_ = {}; }
     // Optional Q6 route/capture/replay snapshot;owner only,after request drain.
     bool report_q6_routes(std::FILE* file, uint64_t request) const;
+    bool last_compact_kv_replay() const {
+        return last_input_ == VerifyInput::decode && last_t_ == 4 &&
+            window_graphs_.at(last_input_, last_t_).kv_compact_calls != 0;
+    }
 #endif
     int64_t windows = 0;
     /// STRATA_VERIFY_PROFILE=1 - GPU stage times of the windows since the last call (ms per
@@ -249,7 +253,7 @@ public:
 private:
     void signal_gpu_waits();
     bool drain_gpu_waits(int timeout_ms);
-    bool capture(int T, std::string& err, VerifyInput input);
+    bool capture(int T, std::string& err, VerifyInput input, bool compact_kv);
     strata::kernels::SamplerParams sampling_ = [] {
         strata::kernels::SamplerParams s;
         s.greedy = true;
@@ -316,7 +320,7 @@ private:
     VerifyInput last_input_ = VerifyInput::decode;
     bool decode_qsa_score_grid_ = false;
     bool decode_kv_coalesced_ = false; // immutable opt-in; qualified INT8/C2,C4 only
-    bool decode_kv_compact_ = false; // immutable DFlash2 width-four experiment
+    VerifyCompactKvMode decode_kv_compact_ = VerifyCompactKvMode::off;
     bool decode_q6_columns_ = false; // immutable after init; opt-in model candidate
     bool decode_q6_centering_ = false; // independent opt-in;18 measured column shapes only
     bool decode_q6_native_half_ = false; // immutable;26-cell incumbent intersection

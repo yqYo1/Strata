@@ -30,6 +30,17 @@ struct VerifyKvShape {
     bool streamed_int8 = false;
 };
 
+enum class VerifyCompactKvMode : uint8_t { off, all, long_context };
+// The qualified K8V8 layout holds 5,120 four-token pages in VRAM.
+inline constexpr int64_t kVerifyCompactKvResidentCells = 5120 * 4;
+
+constexpr bool select_verify_compact_kv(VerifyCompactKvMode mode, VerifyInput input,
+                                        int window, int64_t position) {
+    return input == VerifyInput::decode && window == 4 &&
+        (mode == VerifyCompactKvMode::all ||
+         (mode == VerifyCompactKvMode::long_context && position >= kVerifyCompactKvResidentCells));
+}
+
 // 34cbaf29c: all six cells improved in each of three independent process
 // pairs. Keep this model-trial opt-in separate from prompt and other shapes.
 constexpr bool decode_verify_coalesced_kv(bool enabled, VerifyInput input,
@@ -160,6 +171,9 @@ public:
                  q6_replay_started = 0, q6_replay_completed = 0;
         bool q6_routes_complete = true;
         bool ready = false; // A nonempty partial capture must never be replayed.
+        bool compact_kv = false;
+
+        bool reusable_for_kv(bool selected) const { return ready && compact_kv == selected; }
 
         void record_q6(int n_in, int n_out, int columns, VerifyQ6Route route) {
             const std::size_t arm = static_cast<std::size_t>(route);
@@ -195,6 +209,7 @@ public:
             q6_capture_id = q6_cache_hits = q6_replay_started = q6_replay_completed = 0;
             q6_routes_complete = true;
             ready = false;
+            compact_kv = false;
         }
     };
 
