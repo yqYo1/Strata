@@ -4215,6 +4215,12 @@ and emits 128 tokens in each arm, including thinking, with matching output
 hashes, an identical verifier sequence and 62 of 73 drafts accepted.
 Capture receipts confirm zero batched reads out of 96 in stock and all 96
 in the candidate. Both processes close normally with zero new Xe faults.
+Retired the short comparison's `stock` and `batched` directories under
+`dflash2-decode-gr-down-model-check-v1` after verifying the pushed result,
+engine hash and long plan's receipt dependency. Its 204 entries held
+23,099,774 bytes with inventory SHA-256
+`af7ccc2a3e6161586dd80664375492b82f672b28e025bbd036a745860b024cde`.
+The long comparison uses the retained result receipt.
 The next comparison holds the pinned 96K code body and setup fixed.
 Charge model setup and TTFT separately from sustained generation. Prose,
 agent sessions, physical context and RESTORE require separate evidence.
