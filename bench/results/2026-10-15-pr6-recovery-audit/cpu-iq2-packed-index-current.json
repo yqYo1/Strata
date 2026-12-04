@@ -286,10 +286,17 @@
     "retention": "Retain the old phase references. This CPU-only fixture lives through its bounded comparison; keep compact per-format samples and retire build/captures at closure.",
     "packed_index": true
   },
-  "stage": "prepared",
-  "passed": false,
-  "complete": false,
+  "stage": "built",
+  "passed": true,
+  "complete": true,
   "active": false,
   "GPU_executed": false,
-  "model_adoption_qualified": false
+  "model_adoption_qualified": false,
+  "binary": {
+    "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/cpu-iq2-packed-index-v1/build/cpu_iq2_pool",
+    "sha256": "94d1afa763df4ba3d98b2126cfb5e083233f676ef4c1306f919239b775b01634",
+    "bytes": 2575120
+  },
+  "compile_commands_sha256": "ad4099a2b5bd564762bdff553db566c412278bda3c7ee2a1f2c9352e3f110b5e",
+  "ownership_closed": true
 }
