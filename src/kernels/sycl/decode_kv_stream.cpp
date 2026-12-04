@@ -282,7 +282,7 @@ static void decode_kv_stream_resolve_impl(
               const int cached = resident[size_t(j)];
               if (cached >= 0 && cached < m.n_slots)
                 continue;
-                mark_miss(m, b, need);
+              mark_miss(m, b, need);
             }
           }
           // No later prefetch may race the preceding leader's miss marks.

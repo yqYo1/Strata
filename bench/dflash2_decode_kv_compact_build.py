@@ -11,7 +11,7 @@ from dflash2_primary_foundation_proof import historical_foundation
 bank, builder, legacy = donor.bank, donor.builder, donor.legacy
 source, require, validation = donor.source, donor.require, donor.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_kv_compact_native_v1'
+KEY = 'dflash2_decode_kv_compact_native_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 TREE = ROOT / 'source'
 POLICY = 'sycl_verify_window_policy_test'
@@ -49,8 +49,14 @@ def inputs(revision):
             'require the closed, eligible width-four component comparison')
     pins = source.pin(bank.P, (*legacy.primary.PREFIXES, *CONTROLLERS))['source_sha256']
     payload = dict(source.blobs(bank.P, revision, pins))
+    measured = dict(source.blobs(bank.P, COMPONENT_SOURCE, KV_UNITS))
+    # The serving recipe treats misleading indentation as an error. Verify the
+    # exact whitespace repair against the tested implementation.
+    before, after = b'\n                mark_miss(m, b, need);\n', b'\n              mark_miss(m, b, need);\n'
+    require(measured[KV_UNITS[0]].count(before) == 1, 'unexpected component preimage')
+    measured[KV_UNITS[0]] = measured[KV_UNITS[0]].replace(before, after, 1)
     require(bank.stage.hashed(payload) == pins and set(REQUIRED) <= pins.keys()
-            and all(payload[name] == raw for name, raw in source.blobs(bank.P, COMPONENT_SOURCE, KV_UNITS)),
+            and all(payload[name] == raw for name, raw in measured.items()),
             'the complete model source or measured KV implementation changed')
     old, new = str(donor.ROOT), str(ROOT)
     recipe = base['recipe']
@@ -65,7 +71,8 @@ def inputs(revision):
                 component_sha256=bank.signature(component),
                 recipe=dict(configure=configure, targets=TARGETS, environment={
                     k: v.replace(old, new) for k, v in recipe['environment'].items()}),
-                projection=dict(extra_aot_finalizations=[list(legacy.FINALIZATION)])), payload, native, base
+                projection=dict(extra_aot_finalizations=[list(legacy.FINALIZATION)],
+                                previous_build_failure='7722c6460')), payload, native, base
 
 
 def check(row, committed=True):
