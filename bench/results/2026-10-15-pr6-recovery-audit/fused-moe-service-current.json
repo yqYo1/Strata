@@ -936095,6 +936095,71 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "mode": "validate-full",
+        "provider_admission": [
+          {
+            "phase": 0,
+            "mapped_files": 21
+          },
+          {
+            "phase": 1,
+            "mapped_files": 34
+          }
+        ],
+        "host_probe_accepted": true,
+        "environment_sha256": "e6fda3c6273289156a208fda7d1bc17d5f68a6d281e2f48ebd8c9bc04a73e93a",
+        "native_identity": {
+          "pid": 865079,
+          "state": "S",
+          "ppid": 864208,
+          "pgid": 865079,
+          "sid": 865079,
+          "start_ticks": 474609747,
+          "rss_bytes": 61161472
+        },
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 865079,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "numerical": [
+          {
+            "k": 2560,
+            "n": 106299,
+            "checked_outputs": 318897,
+            "oracle_rows": 545,
+            "max_abs_error": 6.103515625e-05
+          },
+          {
+            "k": 2560,
+            "n": 106299,
+            "checked_outputs": 318897,
+            "oracle_rows": 545,
+            "max_abs_error": 3.81469726562e-05
+          }
+        ],
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
     "plan": {
