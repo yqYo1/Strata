@@ -3400,11 +3400,21 @@ the smallest ratio, the four-pair median is at least 1.004248 for
 prefill and 1.004175 for TTFT. Complete the frozen order for the full
 measurement record. The candidate already misses both preservation gates.
 
-The [last candidate process](https://github.com/yqYo1/Strata/commit/b719532bf)
-closes without a new Xe fault. It emits 5,575 tokens at 19.211 tok/s and
-accepts 3,472 of 3,685 drafts. The earlier candidate processes emit 4,998
-tokens. Retain this distinct work and compare it with the final paired
-control in the frozen order.
+The final pair completes the frozen order. In stock/delayed order, decode
+is 15.968/19.211 tok/s, PP is 894.9/930.7 tok/s and client TTFT is
+107.689/103.554 s. The delayed process emits 5,575 tokens and accepts 3,472 of
+3,685 drafts. It spends 90.103 s longer in decode for that output. The
+other three candidate processes emit 4,998 tokens.
+
+All eight processes close normally without a new Xe fault. Decode
+throughput improves in all four pairs by a geometric mean of
+22.725%. The median paired prefill-time ratio is
+1.004247825 and the median TTFT ratio is
+1.004175210. Both exceed the predeclared preservation limit.
+The after-32 route is rejected for adoption. The prepared held-out answer
+comparison has no native outcome and is closed to further runs on this
+generation. Preserve its preparation record with the timing evidence.
+[Closed four-pair measurement](https://github.com/yqYo1/Strata/commit/26944f8a07fe9ceeef622045c89bab0ac65bb865).
 
 The final-window emission bound gives 1,817–1,821 verifier windows for
 each of the first three delayed samples. Their whole decode time implies
@@ -3424,6 +3434,21 @@ all 36 reference and candidate executables match. The inventory covers
 313 entries and 36,180,223 regular bytes. SHA-256 over ordered scope-relative
 paths, kinds, file sizes and content hashes or link targets is
 `25934582588d0bbd6b9f16b0a7c6d3caceea74dd9dd207e84a81ef796c7ccda3`.
+
+The closed four-pair decision releases the after-32 generation. Git
+recovery verifies 1,328 native sources, 15 controllers, 1,477 compiler
+inputs, 30 linker inputs, 142 objects and the 13 original executables.
+The two serving references retain all 23 verified executables. The
+planned removal keeps each root's sealed `record.json` and all committed
+measurements. The manifest is `dfcb6bd7b87507030dba9f44356ca2abf9bb6d95c42ce4a75c4bb0a04ebe021f`.
+Inventory hashes cover sorted relative paths, file kinds, regular byte
+counts and file hashes or symlink targets.
+
+| State root | Paths | Entries | Regular bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-decode-cpu-top5-delayed-native-v1` | `build`, `cache`, `owned`, `ownership.json`, `source`, `tmp` | 2,105 | 243,278,177 | `14fc07e862c0e1a0dc99cbc629ef6c996abceb07dcd695c3be7a56e1af609f3a` |
+| `dflash2-decode-cpu-top5-delayed-speed-regular-code-v1` | `0`–`7`, `host` | 1,125 | 120,469,065 | `5a0ab1c4d5a13e4ec0d622d168e74bce883d79a5853ce0fc2039213ac2d7c50f` |
+| `dflash2-delayed-top5-revision-review-model-v1` | `0`, `1`, `host` | 15 | 27,646 | `74160cd0af62a3d19f64772d6e8ee3c05603dfb4a8035df3240237fcbcfff957` |
 
 In the 96K comparison, all three fixed-five processes report the same jobs
 and output counts for each workload.
