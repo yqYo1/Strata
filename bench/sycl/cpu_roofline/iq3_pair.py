@@ -40,6 +40,8 @@ METADATA = Path('/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-i
 MODEL = Path('/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S')
 ORDER = (0, 1, 1, 0, 0, 1)
 TARGETS = ('cpu_iq_single_exact_test', 'cpu_iq3_pair', 'cpu_service_pool_test')
+EXPANDED_SIGNS = False
+SIGN_TARGET = 'cpu_iq3xxs_sign'
 PROJECT = ('bench/sycl/cpu_roofline', 'src/kernels/cpu', 'include', 'third_party/ggml',
     'tests/core/iq_single_exact_test.cpp', 'tests/core/cpu_service_pool_test.cpp',
     'tools/sycl/measurement_owner.py',
@@ -162,8 +164,9 @@ def prepare():
          len(prior['decision']['cells']) == 8 and all(c['component_gain_qualified'] for c in prior['decision']['cells']),
          'committed direct component gain required before production entry')
     helper = 'src/kernels/cpu/iq_single_avx2.cpp'
-    need(hashlib.sha256(git(P, 'show', prior['source_commit'] + ':' + helper)).hexdigest() == digest(P / helper),
-         'preserve measured pair arithmetic')
+    if not EXPANDED_SIGNS:
+        need(hashlib.sha256(git(P, 'show', prior['source_commit'] + ':' + helper)).hexdigest() == digest(P / helper),
+             'preserve measured pair arithmetic')
     need(git(GGML, 'rev-parse', 'HEAD').decode().strip() == GGML_REV, 'official GGML revision')
     project, dependency = pins(P, revision, PROJECT), pins(GGML, GGML_REV, ('ggml',))
     need(digest(SDK) == SDK_SHA, 'existing official SDK inventory changed')
@@ -176,8 +179,10 @@ def prepare():
         TMPDIR=str(ROOT / 'tmp'), XDG_CACHE_HOME=str(ROOT / 'cache'))
     host = host_inventory(env)
     allowed.update(host['files'])
-    tools = {str(Path(p).resolve()):digest(p) for p in
-        (CC, CXX, '/usr/bin/cmake', '/usr/bin/ninja', '/usr/bin/git', '/usr/bin/ldd', sys.executable)}
+    tool_paths = [CC, CXX, '/usr/bin/cmake', '/usr/bin/ninja', '/usr/bin/git', sys.executable]
+    if not EXPANDED_SIGNS:
+        tool_paths.append('/usr/bin/ldd')
+    tools = {str(Path(p).resolve()): digest(p) for p in tool_paths}
     allowed.update(tools)
     for directory in Path('/usr/share').glob('cmake-*/Modules'):
         for path in directory.rglob('*'):
@@ -227,6 +232,25 @@ def prepare():
         budgets=dict(build_wall=300, build_cpu=1200, build_rss=8 << 30, check_wall=60, check_text_cap=64 << 10,
             measure_wall=180, measure_rss=1 << 30,
             text_cap=1 << 20, file_cap=16 << 20, total_cap=384 << 20))
+    if EXPANDED_SIGNS:
+        row.pop('selected_direct_component_evidence')
+        row['reference_pair_evidence'] = dict(commit=PRIOR_EVIDENCE, key='cpu_iq3_pair_component_v2',
+            scope='Existing packed IQ3_XXS pair. This run changes only its sign producer.')
+        row['configure'].append('-DSTRATA_CPU_IQ3XXS_SIGN_TEST=ON')
+        row['environment']['STRATA_IQ3_PAIR_AUDIT'] = '0'
+        row['protocol'].update(
+            question='Does bit expansion of IQ3_XXS signs reduce paired NT1 Gate/Up time on Zen 3?',
+            correctness='Keep the stock arithmetic and pool checks. In every timed process, compare all '
+                        '128 sign codes in all four lanes and both real-model row slices against GGML. '
+                        'Require bitwise output, finite values, canaries and actual direct-call counts.',
+            comparison='One ELF. Compare the table and BMI2/AVX2 sign producers in the same paired dot. '
+                       'Keep packed storage, codebook, integer and float operations outside sign decoding, '
+                       'affinity and environment fixed. Cover the original eight hot/rotating cells.',
+            stopping='Stop on the first input, ownership, numerical, canary, timer or budget failure. '
+                     'Keep that outcome. Inspect source, compiler recipe and fixture results.')
+        row['retention'] = ('CPU-only component. Keep this executable and its two same-library checks '
+                            'through the six timed runs. Recover the exact build and retain compact '
+                            'individual samples before retiring the output. No model adoption follows.')
     save(row)
     print('Prepared CPU-only pair plan;commit before compilation.', flush=True)
 
@@ -241,7 +265,8 @@ def load():
          identity(row['fixture']['shard']) == row['fixture']['file_identity'], 'machine/model drift')
     need(all(digest(p) == h for p,h in row['tools'].items()), 'compiler/tool drift')
     for binary in row.get('binaries', {}).values():
-        need(digest(binary['path']) == binary['sha256'], 'CPU ELF drift')
+        need(digest(binary['path']) == binary['sha256'] and
+             ('bytes' not in binary or Path(binary['path']).stat().st_size == binary['bytes']), 'CPU ELF drift')
     if 'same_build_library' in row:
         need(digest(row['same_build_library']['path']) == row['same_build_library']['sha256'], 'shared CPU archive drift')
     need(all(digest(p) == h for p,h in row.get('runtime_inputs', {}).items()), 'CPU runtime library drift')
@@ -281,13 +306,16 @@ def build_check(row, root, *, iq3s=False, build_root=None, required_units=None):
     for name in required_units:
         matches = [x for x in units if x['file'] == str(P / name)
             and (name != 'bench/sycl/cpu_roofline/iq3_pair.cpp' or
-                 ('-DSTRATA_BENCH_IQ3S_PAIR=1' in shlex.split(x['command'])) == iq3s)]
+                 (('-DSTRATA_BENCH_IQ3S_PAIR=1' in shlex.split(x['command'])) == iq3s and
+                  ('-DSTRATA_BENCH_IQ3XXS_SIGN=1' in shlex.split(x['command'])) == EXPANDED_SIGNS))]
         need(len(matches) == 1, 'unique compile unit: ' + name)
         argv = shlex.split(matches[0]['command'])
         need(Path(argv[0]).resolve() == Path(CXX).resolve() and '-O3' in argv and
             '-march=znver3' in argv and '-DNDEBUG' in argv and
             '-DSTRATA_CPU_SERVICE_PROFILE=1' in argv and not any(x in argv
                 for x in ('-ffast-math', '-Ofast', '-fsycl')), 'unplanned CPU flags')
+        if EXPANDED_SIGNS:
+            need('-DSTRATA_CPU_IQ3XXS_SIGN_FIXTURE=1' in argv, 'missing sign comparison compile flag')
     cache = (build_root / 'CMakeCache.txt').read_text()
     need(all(re.search('^' + key + ':BOOL=OFF$', cache, re.M) for key in
         ('GGML_CUDA', 'GGML_HIP', 'GGML_SYCL', 'GGML_OPENMP', 'GGML_BACKEND_DL')),
@@ -374,7 +402,11 @@ def execute(stage):
             row['build_evidence'] = build_check(row, root)
             row['binaries'] = {name:dict(path=str(ROOT / 'build' / name), sha256=digest(ROOT / 'build' / name)) for name in TARGETS}
             row['runtime_inputs'] = {}
-            for name in TARGETS:
+            if EXPANDED_SIGNS:
+                row['runtime_inputs'].update(row['host_link_inputs']['files'])
+                for binary in row['binaries'].values():
+                    binary['bytes'] = Path(binary['path']).stat().st_size
+            for name in (() if EXPANDED_SIGNS else TARGETS):
                 _, out, _ = run('links-' + name, ['/usr/bin/ldd', str(ROOT / 'build' / name)], 10)
                 need(not any(v in out.read_text().lower() for v in ('sycl', 'libze_', 'cuda', 'amdhip', 'libur_')), 'GPU runtime linked')
                 for path in re.findall(r'(/[^\s]+)', out.read_text()):
@@ -387,7 +419,7 @@ def execute(stage):
         elif stage == 'check':
             checks, checksums = [], []
             for case in row['check_plan']:
-                env = dict(row['environment'], STRATA_IQ3_PAIR=str(case['arm']))
+                env = dict(row['environment'], STRATA_IQ3_PAIR=str(case['arm']), STRATA_IQ3_PAIR_AUDIT='1')
                 entry, out, err = run(case['label'], case['argv'], row['budgets']['check_wall'],
                     cpu=60, text=row['budgets']['check_text_cap'], environment=env)
                 need(not err.stat().st_size, 'fixture stderr')
@@ -408,10 +440,12 @@ def execute(stage):
         else:
             f = row['fixture']
             need(fixture_hash(f) == f['sha256'], 'actual model range drift')
-            argv = [row['binaries']['cpu_iq3_pair']['path'], f['shard'], *[str(f[k]) for k in
+            target = SIGN_TARGET if EXPANDED_SIGNS else 'cpu_iq3_pair'
+            argv = [row['binaries'][target]['path'], f['shard'], *[str(f[k]) for k in
                 ('gate', 'up', 'down', 'blob_bytes', 'total_experts')], str(ORDER[index]), str(index)]
+            env = row['environment'] if EXPANDED_SIGNS else dict(row['environment'], STRATA_IQ3_PAIR=str(ORDER[index]))
             entry, out, err = run('measure', argv, row['budgets']['measure_wall'],
-                rss=row['budgets']['measure_rss'], environment=dict(row['environment'], STRATA_IQ3_PAIR=str(ORDER[index])))
+                rss=row['budgets']['measure_rss'], environment=env)
             need(not err.stat().st_size, 'CPU component stderr')
             rows = [json.loads(line) for line in out.read_text().splitlines()]
             samples = [v for v in rows if v['kind'] == 'sample']
@@ -423,6 +457,13 @@ def execute(stage):
             need(inputs[0]['arm'] == ORDER[index] and inputs[0]['process'] == index and
                 inputs[0]['experts'] == 252 and inputs[0]['group'] == 6 and
                 inputs[0]['blob_bytes'] == f['blob_bytes'], 'actual native input identity')
+            call_count = 'timed_dispatch_calls'
+            if EXPANDED_SIGNS:
+                actual = inputs[0]
+                need(actual['gu_type'] == 18 and actual['production_entry'] == 0 and
+                     actual['reference'] == 'IQ3_XXS pair lookup signs' and
+                     actual['candidate'] == 'IQ3_XXS pair expanded signs', 'actual IQ3_XXS sign comparison identity')
+                call_count = 'timed_direct_calls'
             if row['processes']:
                 first = row['processes'][0]['input']
                 need(all(first[k] == inputs[0][k] for k in ('CPU', 'experts', 'blob_bytes',
@@ -430,7 +471,7 @@ def execute(stage):
                     'stop first actual input/core/fingerprint mismatch')
             need(all(s['arm'] == ORDER[index] and s['process'] == index and s['wall_s'] >= .25 and
                 s['passes'] < 1000000 and s['timer_s'] < .001 * s['fastest_warm_pass_s'] and
-                s['outputs_match_untimed_reference'] and s['timed_dispatch_calls'] == s['expert_calls'] and
+                s['outputs_match_untimed_reference'] and s[call_count] == s['expert_calls'] and
                 s['timed_nt1_rows'] == s['row_ops'] and s['timed_pair_rows'] == ORDER[index] * s['row_ops']
                 for s in samples), 'sample identity/duration/output/actual dispatch gate')
             need({(s['rows'], s['pack'], s['stream'], s['rep']) for s in samples} ==
@@ -440,7 +481,10 @@ def execute(stage):
             row['processes'].append(dict(index=index, arm=ORDER[index], input=inputs[0], samples=samples,
                 validation_cases=2016, validation_before_and_after=True, passed=True, receipt=receipt(entry)))
             if index == 5:
-                row.update(stage='closed', decision=decision(row['processes']), complete=True, passed=True)
+                result = decision(row['processes'])
+                if EXPANDED_SIGNS:
+                    result['next'] = 'A repeat gain on rotating weights permits a separate production-pool comparison.'
+                row.update(stage='closed', decision=result, complete=True, passed=True)
         need(pins(P, frozen['source_commit'], PROJECT) == frozen['project_inputs'] and
              pins(GGML, GGML_REV, ('ggml',)) == frozen['ggml_inputs'] and machine() == frozen['machine'], 'post-stage source/machine drift')
         need(time.monotonic() < deadline, 'whole stage deadline')
@@ -455,9 +499,16 @@ def execute(stage):
 
 
 if __name__ == '__main__':
-    need(len(sys.argv) == 2, 'use prepare|build|check|0..5')
+    args = sys.argv[1:]
+    if args[:1] == ['--expanded-signs']:
+        EXPANDED_SIGNS = True
+        ROOT = B / 'cpu-iq3xxs-sign-expansion-v1'
+        KEY = 'cpu_iq3xxs_sign_expansion_v1'
+        TARGETS = ('cpu_iq_single_exact_test', SIGN_TARGET, 'cpu_service_pool_test')
+        args = args[1:]
+    need(len(args) == 1, 'use [--expanded-signs] prepare|build|check|0..5')
     with (B / 'owned-v0141-measurement.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         guards.no_model_owners([])
-        if sys.argv[1] == 'prepare': prepare()
-        else: execute(sys.argv[1])
+        if args[0] == 'prepare': prepare()
+        else: execute(args[0])

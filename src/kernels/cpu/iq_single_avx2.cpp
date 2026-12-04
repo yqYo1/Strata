@@ -4,9 +4,14 @@
 // Keep the original integer lanes, FMA order and horizontal float reduction.
 #include "strata/kernels/cpu/iq_avx2.hpp"
 #include "strata/kernels/cpu/native_expert.hpp"
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <limits>
+#if defined(STRATA_CPU_IQ3XXS_SIGN_FIXTURE) && \
+    !(defined(__clang__) && (defined(__znver3__) || defined(__znver3)) && defined(__BMI2__))
+#error "IQ3_XXS sign expansion fixture requires Clang or icpx targeting Zen 3 with BMI2"
+#endif
 #if defined(__clang__) && (defined(__znver3__) || defined(__znver3))
 #include <immintrin.h>
 #include <stdint.h>
@@ -142,6 +147,34 @@ __attribute__((noinline)) void iq3xxs_dot(int n, float * GGML_RESTRICT s, size_t
 // Main-authored pair scheduling of the GGML IQ3_XXS arithmetic above. Decode
 // packed bytes with memcpy so neither scale/sign loads nor padded rows assume
 // an unaligned typed object. Only the activation is shared between gate/up.
+static inline __m256i iq3xxs_signs_lookup(uint32_t gas) {
+    const auto sign = [&](unsigned shift) {
+        int64_t value;
+        std::memcpy(&value, keven_signs_q2xs + 8 * ((gas >> shift) & 127), sizeof value);
+        return value;
+    };
+    return _mm256_set_epi64x(sign(21), sign(14), sign(7), sign(0));
+}
+
+#if defined(STRATA_CPU_IQ3XXS_SIGN_FIXTURE) && defined(__BMI2__)
+static inline __m256i iq3xxs_signs_expand(uint32_t gas) {
+    // Place each 7-bit index in its own byte. The three folds put the
+    // parity of bits 0–6 at bit 7, without crossing a byte at that bit.
+    const uint32_t indices = _pdep_u32(gas, 0x7f7f7f7f);
+    uint32_t parity = indices ^ (indices << 4);
+    parity ^= parity << 2;
+    parity ^= parity << 1;
+    const auto packed = _mm256_set1_epi32(std::bit_cast<int32_t>(
+        indices | (parity & 0x80808080)));
+    const auto replicate = _mm256_set_epi64x(0x0303030303030303LL,
+        0x0202020202020202LL, 0x0101010101010101LL, 0);
+    const auto bit = _mm256_set1_epi64x(std::bit_cast<int64_t>(0x8040201008040201ULL));
+    const auto set = _mm256_cmpeq_epi8(_mm256_and_si256(_mm256_shuffle_epi8(packed, replicate), bit), bit);
+    return _mm256_or_si256(set, _mm256_set1_epi8(1));
+}
+#endif
+
+template <__m256i (*DecodeSigns)(uint32_t)>
 static inline __m256i iq3xxs_pair_chunk(const uint8_t* block, int p, __m256i q8) {
     const auto* q3 = block + offsetof(block_iq3_xxs, qs) + 8 * p;
     uint32_t gas;
@@ -149,16 +182,12 @@ static inline __m256i iq3xxs_pair_chunk(const uint8_t* block, int p, __m256i q8)
     const auto grid = _mm256_set_epi32(iq3xxs_grid[q3[7]], iq3xxs_grid[q3[6]],
         iq3xxs_grid[q3[5]], iq3xxs_grid[q3[4]], iq3xxs_grid[q3[3]],
         iq3xxs_grid[q3[2]], iq3xxs_grid[q3[1]], iq3xxs_grid[q3[0]]);
-    const auto sign = [&](unsigned shift) {
-        int64_t value;
-        std::memcpy(&value, keven_signs_q2xs + 8 * ((gas >> shift) & 127), sizeof value);
-        return value;
-    };
-    const auto signs = _mm256_set_epi64x(sign(21), sign(14), sign(7), sign(0));
+    const auto signs = DecodeSigns(gas);
     const auto dot = _mm256_maddubs_epi16(grid, _mm256_sign_epi8(q8, signs));
     return _mm256_madd_epi16(dot, _mm256_set1_epi16(2 * (gas >> 28) + 1));
 }
 
+template <__m256i (*DecodeSigns)(uint32_t)>
 __attribute__((noinline)) void iq3xxs_pair_dot(const uint8_t* GGML_RESTRICT g,
     const uint8_t* GGML_RESTRICT u, const uint8_t* GGML_RESTRICT activation,
     float& gout, float& uout) {
@@ -172,8 +201,8 @@ __attribute__((noinline)) void iq3xxs_pair_dot(const uint8_t* GGML_RESTRICT g,
         for (int p = 0; p < 8; ++p) {
             const auto a = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(
                 ab + offsetof(block_q8_K, qs) + 32 * p));
-            gi = _mm256_add_epi32(gi, iq3xxs_pair_chunk(gb, p, a));
-            ui = _mm256_add_epi32(ui, iq3xxs_pair_chunk(ub, p, a));
+            gi = _mm256_add_epi32(gi, iq3xxs_pair_chunk<DecodeSigns>(gb, p, a));
+            ui = _mm256_add_epi32(ui, iq3xxs_pair_chunk<DecodeSigns>(ub, p, a));
         }
         // Combining the two integer streams is exact: even with |q8|=128,
         // each lane is bounded by8*4*62*128*31=7872512, below INT32_MAX.
@@ -439,8 +468,9 @@ __attribute__((noinline)) void iq3s_dot(int n, float * GGML_RESTRICT s, size_t b
 }
 
 } // namespace
-bool iq3xxs_pair_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* act,
-                        float* ff, int r0, int r1) {
+template <__m256i (*DecodeSigns)(uint32_t)>
+static bool iq3xxs_pair_rows(const NativeFmt& f, const uint8_t* blob, const void* act,
+                            float* ff, int r0, int r1) {
     constexpr size_t rows = 640, blocks = 10;
     if (f.gu_type != 18 || f.gu_act != 15 || f.n_embd != 2560 || f.n_ff != 640 ||
         !blob || !act || !ff || r0 < 0 || r1 < r0 || r1 > 640 ||
@@ -464,11 +494,33 @@ bool iq3xxs_pair_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* ac
     for (int r = r0; r < r1; ++r) {
         const auto* g = blob + size_t(r) * f.gu_row;
         float gv, uv;
-        iq3xxs_pair_dot(g, g + f.up_off, activation, gv, uv);
+        iq3xxs_pair_dot<DecodeSigns>(g, g + f.up_off, activation, gv, uv);
         ff[r] = (gv / (1.f + std::exp(-gv))) * uv;
     }
     return true;
 }
+
+bool iq3xxs_pair_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* act,
+                        float* ff, int r0, int r1) {
+    return iq3xxs_pair_rows<iq3xxs_signs_lookup>(f, blob, act, ff, r0, r1);
+}
+
+#if defined(STRATA_CPU_IQ3XXS_SIGN_FIXTURE) && defined(__BMI2__)
+bool iq3xxs_pair_gu_rows_expanded_signs(const NativeFmt& f, const uint8_t* blob, const void* act,
+                                       float* ff, int r0, int r1) {
+    return iq3xxs_pair_rows<iq3xxs_signs_expand>(f, blob, act, ff, r0, r1);
+}
+
+bool iq3xxs_sign_expansion_matches_table() {
+    for (uint32_t i = 0; i < 128; ++i) {
+        const uint32_t gas = i | ((i ^ 0x23) << 7) | ((i ^ 0x56) << 14) |
+                             ((i ^ 0x7f) << 21) | ((i & 15) << 28);
+        const auto equal = _mm256_cmpeq_epi8(iq3xxs_signs_lookup(gas), iq3xxs_signs_expand(gas));
+        if (_mm256_movemask_epi8(equal) != -1) return false;
+    }
+    return true;
+}
+#endif
 
 bool iq3s_pair_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* act,
                       float* ff, int r0, int r1) {

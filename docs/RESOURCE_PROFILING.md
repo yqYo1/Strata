@@ -1633,6 +1633,28 @@ the next kernel check. Keep expert placement, scheduling and GPU service
 reduction in scope for the throughput target. These budgets use summed
 CPU leaf time under fixed work and ideal core utilization.
 
+The IQ3_XXS sign comparison targets the largest measured single-token
+Gate/Up bin. The direct paired reference builds a 32-lane sign vector from
+four table entries per chunk. The fixture candidate uses BMI2 PDEP to place
+the four seven-bit codes in separate bytes, restores each parity bit with
+unsigned XOR folds, then expands them into the same AVX2 signs. Both arms
+use the original packed grid, activation sign instruction, integer scales,
+block FMA order and final reduction. The candidate is independently authored
+from this fork's IQ3_XXS layout and the instruction contract. It leaves the
+ordinary decode and prefill dispatch alone.
+[PDEP instruction contract](https://www.intel.com/content/dam/develop/external/us/en/documents/cpp_compiler_classic.pdf#page=1475).
+
+Use [the existing pair controller](../bench/sycl/cpu_roofline/iq3_pair.py)
+with `--expanded-signs` once the current capture closes. Compile the
+CPU-only Zen 3 fixture with the same packed model slices, compiler and
+GGML oracle. Each timed process checks all 128 sign indices in each of the
+four positions and compares actual rows bitwise against GGML. The six
+processes use the existing opposite-order cells for 128 and 640 rows on
+hot and rotating expert sets, with the original timer and guard checks.
+Require a repeat gain on rotating weights before using a decode-pool
+comparison. Kernel timing, CPU/GPU overlap and sustained model timing
+remain separate gates.
+
 The fixed-quota ranking replay at `410332a8f` uses the separate native
 varied-prose capture at `b28a9372b`. Its 33,287-input, 11,783-output request
 uses 6,485 verifier windows. Replay of the incumbent conserves 4,668,262 CPU
