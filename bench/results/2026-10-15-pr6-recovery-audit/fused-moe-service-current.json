@@ -987382,7 +987382,7 @@
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
   },
   "compat_profile_device_fixture_v1": {
-    "stage": "prepared",
+    "stage": "built",
     "toolchain": {
       "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
       "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb",
@@ -987423,11 +987423,32 @@
         "sha256": "4ad04b2b5ec540309724373c3f61a108dfe9e4511dbb33b7a1a4565117aaab7b"
       }
     },
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "active": false,
     "ownership_closed": true,
     "consumer": "Device-only collector capability on the guarded ordinary compatibility adapter.",
+    "actual_inputs": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/compat-profile-device-fixture-v1/actual-inputs.json",
+      "sha256": "b1e0c779ebd6a9c3d8a40936c12a4f2a226e87ca20e011b94d451acbdf653535",
+      "compiler_files": 711,
+      "owned_generated_files": 0,
+      "external_link_files": 24,
+      "uncovered": 0,
+      "translation_units": [
+        "tests/sycl/profile_compat_window.cpp",
+        "src/sycl/runtime.cpp",
+        "src/sycl/compat.cpp",
+        "src/sycl/command_profile.cpp"
+      ],
+      "source_commit": "f4f83be4f0af9ad42d36ac72ad2e927db5a02c0d"
+    },
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/compat-profile-device-fixture-v1/build/sycl_profile_compat_window",
+      "sha256": "5046a53558a3d6858aefd5c0d2b335b02cccdd35a43b805e0966e5ea707f37b1",
+      "bytes": 293864,
+      "source_commit": "f4f83be4f0af9ad42d36ac72ad2e927db5a02c0d"
+    },
     "project": {
       "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/compat-profile-device-fixture-v1/source",
       "revision": "f4f83be4f0af9ad42d36ac72ad2e927db5a02c0d",
@@ -987492,7 +987513,29 @@
       ]
     },
     "build_environment_sha256": "0fb7b58030361176798529fda1aba7bab2a050477995673744109c3a2dc56b74",
-    "commands": [],
+    "commands": [
+      {
+        "label": "configure",
+        "exit_code": 0,
+        "ownership_closed": true,
+        "error": null,
+        "errors": []
+      },
+      {
+        "label": "compile",
+        "exit_code": 0,
+        "ownership_closed": true,
+        "error": null,
+        "errors": []
+      },
+      {
+        "label": "dependencies",
+        "exit_code": 0,
+        "ownership_closed": true,
+        "error": null,
+        "errors": []
+      }
+    ],
     "controller": {
       "root": "/home/yayoi/orca/workspaces/Strata/sycl",
       "revision": "950f32237bad37653df89e5b68433aecc9c71feb",
