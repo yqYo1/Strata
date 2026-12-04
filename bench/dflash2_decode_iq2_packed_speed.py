@@ -24,13 +24,13 @@ WORK = ('phase', 'request_sha256', 'prompt_tokens', 'read_tokens', 'reused_token
 
 def baseline(workload):
     reference = retained.closed_jit_baseline()
-    native, identity = admission.native_build()
+    native, identity, host_identity = admission.native_build()
     audit = basis.validation.committed(bank.RESULT, (admission.KEY,))
     plan = audit['plan']
     engine = native['binaries']['strata']
     require(audit == bank.previous.read(admission.ROOT / 'record.json')
             and build.legacy.retained.closed(audit, 'closed')
-            and plan['build_sha256'] == identity and plan['binary'] == engine
+            and plan['build_sha256'] == identity and plan['phase_host_sha256'] == host_identity and plan['binary'] == engine
             and tuple(audit['outcomes']) == build.MODES
             and all(o['passed'] and o['ownership_closed'] and o['native_exit_code'] == 0 and not o['fresh_faults']
                     for o in audit['outcomes'].values())

@@ -18,24 +18,111 @@ validation = basis.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_decode_iq2_packed_admission_v1'
 ROOT = bank.B / KEY.replace('_', '-')
+HOST_KEY = 'dflash2_decode_iq2_packed_host_v2'
+HOST_ROOT = bank.B / HOST_KEY.replace('_', '-')
+BUILT = '02c841922eed843934164ff292ee7aad934d756e'
+FIRST_HOST = 'efae515142482d24c5e4c75444ece1dd34506a9f'
+HOST_LIMITS = dict(wall=30, cpu=30, rss_cap=1 << 30, text_cap=256 << 10,
+                   file_cap=1 << 20, total_cap=2 << 20)
 MODES = build.MODES
 FLAG = build.COMPARISON['selector']
 AUDIT = 'STRATA_IQ2_PAIR_AUDIT'
 
 
-def native_build():
+def checked_build():
     row = bank.previous.read(build.ROOT / 'record.json')
-    require(build.legacy.retained.closed(row, 'built'), 'finish the coherent packed-index build')
     build.check(row)
-    phase = row['iq2_phase_host']
-    require(phase['passed'] and phase['binary'] == row['binaries'][build.HOST_TARGET]
-            and tuple(phase['cases']) == MODES and row['decode_comparison'] == build.COMPARISON,
-            'require every exact same-build CPU phase check')
-    return row, bank.signature(build.builder.compact(row))
+    saved = build.builder.compact(row)
+    require(saved == bank.previous.historic(FIRST_HOST, build.KEY), 'retain the original failed host attempt')
+    recovered = dict(saved, ownership_closed=True)
+    refusal = recovered.pop('iq2_phase_host')
+    entry = row['commands'][-1]
+    require(recovered == bank.previous.historic(BUILT, build.KEY)
+            and recovered['stage'] == 'built' and recovered['passed'] and recovered['complete']
+            and refusal['binary'] == row['binaries'][build.HOST_TARGET] and not refusal['passed'] and not refusal['cases']
+            and len(row['commands']) == 3 and not row['active']
+            and all(build.builder.ownership.closed(item) for item in row['commands'][:-1])
+            and entry['argv'] == [refusal['binary']['path'], '--pair=0']
+            and entry['error'] == "RuntimeError('artifact cap')" and not entry['observation_complete']
+            and entry['direct_child_reaped'] and entry['session_empty'] and not entry['survivors'],
+            'require the unchanged build and the reaped output-budget refusal')
+    return row, bank.signature(recovered)
+
+
+def host_plan(revision, build_row, identity):
+    owner_source = Path(build.builder.ownership.__file__).resolve().relative_to(bank.P).as_posix()
+    sources = {}
+    for name in (THIS, build.THIS, owner_source):
+        path = bank.P / name
+        require(path.read_bytes() == validation.git('show', f'{revision}:{name}'), 'commit the host input: ' + name)
+        sources[name] = bank.sha(path)
+    binary = build_row['binaries'][build.HOST_TARGET]
+    env = dict(build_row['recipe']['environment'], TMPDIR=str(HOST_ROOT / 'tmp'),
+               XDG_CACHE_HOME=str(HOST_ROOT / 'cache'), STRATA_IQ2_PAIR_AUDIT='1',
+               STRATA_IQ_SINGLE_EXACT='0', STRATA_IQ_MT_MIN='2')
+    cases = {}
+    for mode in MODES:
+        expected = ('iq2_phase_scope packed_index=PASS\n' if mode == 'packed-index' else '') + \
+            build.HOST_SUCCESS.format(enabled=int(mode != '0'))
+        cases[mode] = dict(command=[binary['path'], '--pair=' + mode],
+                          environment_sha256=bank.signature(dict(env, STRATA_IQ2_PAIR=mode)),
+                          stdout_sha256=sha256(expected.encode()).hexdigest())
+    return dict(source_commit=revision, sources=sources, native_build_sha256=identity, original_attempt=FIRST_HOST,
+                binary=binary, cases=cases, limits=HOST_LIMITS), env
+
+
+def host_stage(action):
+    native, identity = checked_build()
+    if action == 'prepare-host':
+        require(not HOST_ROOT.exists() and HOST_KEY not in validation.committed(bank.RESULT), 'fresh host probe required')
+        plan, _ = host_plan(validation.git('rev-parse', 'HEAD').decode().strip(), native, identity)
+        for name in ('tmp', 'cache'):
+            (HOST_ROOT / name).mkdir(parents=True, mode=0o700)
+        stock.save(dict(plan=plan, stage='prepared', passed=False, outcomes={}, ownership_closed=True),
+                   root=HOST_ROOT, key=HOST_KEY)
+        return
+
+    row = bank.previous.read(HOST_ROOT / 'record.json')
+    plan, env = host_plan(row['plan']['source_commit'], native, identity)
+    require(row == validation.committed(bank.RESULT, (HOST_KEY,)) and row['stage'] == 'prepared'
+            and plan == row['plan'] and not (HOST_ROOT / 'execution.json').exists(), 'check the committed host plan')
+    owners = build.builder.ownership
+    owner = owners.Owner(HOST_ROOT / 'owned', lambda: bank.stage.write(HOST_ROOT / 'execution.json', owner.commands))
+    try:
+        for mode, case in plan['cases'].items():
+            entry, out, err = owner.run(mode, case['command'], dict(env, STRATA_IQ2_PAIR=mode),
+                                        build.TREE, **plan['limits'])
+            receipt = dict(exit_code=entry['exit_code'], error=entry.get('error'), ownership_closed=owners.closed(entry),
+                           stdout_sha256=bank.sha(out), stderr_bytes=err.stat().st_size)
+            row['outcomes'][mode] = receipt
+            require(receipt['ownership_closed'] and receipt['exit_code'] == 0 and receipt['stderr_bytes'] == 0
+                    and receipt['stdout_sha256'] == case['stdout_sha256']
+                    and bank.sha(plan['binary']['path']) == plan['binary']['sha256'], 'host phase failed: ' + mode)
+        row.update(stage='closed', passed=True)
+    except BaseException as error:
+        row.update(stage='failed', error=repr(error))
+        raise
+    finally:
+        row['ownership_closed'] = owner.active is None and all(owners.closed(entry) for entry in owner.commands)
+        stock.save(row, root=HOST_ROOT, key=HOST_KEY)
+    print('All three CPU phase modes passed on the retained executable.', flush=True)
+
+
+def native_build():
+    native, identity = checked_build()
+    phase = validation.committed(bank.RESULT, (HOST_KEY,))
+    plan, _ = host_plan(phase['plan']['source_commit'], native, identity)
+    require(phase == bank.previous.read(HOST_ROOT / 'record.json') and phase['plan'] == plan
+            and phase['stage'] == 'closed' and phase['passed'] and phase['ownership_closed']
+            and tuple(phase['outcomes']) == MODES and native['decode_comparison'] == build.COMPARISON
+            and all(r['ownership_closed'] and r['exit_code'] == 0 and r['stderr_bytes'] == 0
+                    and r['stdout_sha256'] == plan['cases'][mode]['stdout_sha256']
+                    for mode, r in phase['outcomes'].items()), 'require every exact same-build CPU phase check')
+    return native, identity, bank.signature(phase)
 
 
 def inputs(revision):
-    native, identity = native_build()
+    native, identity, host_identity = native_build()
     ctx = retained.jit_experiment()
     base = ctx.baseline()
     binary = native['binaries']['strata']
@@ -76,6 +163,7 @@ def inputs(revision):
     require(all(env == normalized[0] for env in normalized), 'another native setting changed')
     fields = dict(source_commit=revision, source_inputs=dict(files=len(pins), sha256=bank.signature(pins)),
         cases=cases, binary=binary, native_source_commit=native['native_source_commit'], build_sha256=identity,
+        phase_host_sha256=host_identity,
         wire_sha256=probe['wire_sha256'], read_tokens=len(request[0]), output_cap=request[1],
         reference_build=base['native_build_sha256'], profile=base['expert_ranking'],
         profile_sha256=base['expert_ranking_sha256'], boot=base['boot'], driver=base['driver'],
@@ -124,12 +212,14 @@ def run(row, environments, request, base, mode):
 
 
 def main(action):
-    require(sys.executable == basis.reference.model.PYTHON and action in ('prepare', *MODES),
+    require(sys.executable == basis.reference.model.PYTHON and action in ('prepare-host', 'host', 'prepare', *MODES),
             'use the pinned Python and the next IQ2_S admission stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         bank.builder.guards.no_model_owners([])
-        if action == 'prepare':
+        if action in ('prepare-host', 'host'):
+            host_stage(action)
+        elif action == 'prepare':
             require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'one IQ2_S admission cohort')
             plan, _, _, _ = inputs(validation.git('rev-parse', 'HEAD').decode().strip())
             for case in plan['cases'].values():
