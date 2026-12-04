@@ -1678,6 +1678,17 @@ selectors runs first. Keep other dispatch choices and worker affinity fixed.
 Check route and work counts, full pool time and the original prefill
 dispatch. Keep deployment selection pending.
 
+The [pool controller](../bench/sycl/cpu_roofline/fixed_replay.py) now
+accepts `--iq3-signs` for this comparison. It takes the existing `prepare`,
+`build`, `check` and `measure` stages under the measurement lock. The
+same-build phase fixture checks the prefill and decode routes for every
+selector. The eight captured batches provide a second check of actual
+decode rows and identical outputs, followed by nine clean timing processes.
+Each process records the mixed pool replay and the IQ3_XXS width-two and
+width-four cells. A cell advances only when both whole-pool and Gate/Up
+times improve in every paired block for its comparison. Build and runtime
+checks wait for the GPU measurement boundary.
+
 At the original code work mix, applying the 3.47–4.69% rotating-weight
 component reductions to the full 30.17–30.26 CPU ms of eligible Gate/Up
 work would save 1.05–1.42 CPU ms per output, or 0.67–0.91% of the measured
