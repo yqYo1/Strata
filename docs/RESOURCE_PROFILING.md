@@ -5033,8 +5033,18 @@ output tokens, active state, expert work and two width-four windows match.
 The long arm runs both of those windows through the compact resolver.
 Each arm returns to scalar for the 82-token reset. All owners close
 normally with no new Xe faults, and the final 15 asset hashes match.
-The [standard agent comparison](../bench/dflash2_decode_kv_compact_long_agent.py)
-uses the same serving build and checks live reuse and phase preservation.
+The [standard agent comparison](https://github.com/yqYo1/Strata/commit/56fa37bf660a0c17e2d6fcfd1e0385a4557c91fe)
+closes three same-build pairs. All six processes match output, reasoning,
+live reuse and expert work. The follow-up phase gate passes with paired
+prefill time, client TTFT and decode throughput ratios of 0.99149, 0.98944
+and 1.02521. Pair three has a 1.00709 TTFT ratio. The largest agent prompt
+is 14,391 tokens, so the six turns use scalar KV in both arms. The separate
+32,089-fresh prompt exercises all six compact width-four windows in each new
+arm. That extent is below the 32,768-token long-prefill gate. Every owner
+closes cleanly, with matching final model assets and no new Xe faults.
+The standard agent suite passes short-context preservation. Keep compact
+opt-in while qualifying sustained low-acceptance generation and compact
+replay during live reuse on a long agent session.
 
 Evaluate compact KV resolution at width two separately after this campaign.
 The archived 33,287-input prose trace at `b28a9372b` contains 1,987 width-two
