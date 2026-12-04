@@ -199,21 +199,39 @@ def decision(processes):
                 model_speed_qualified=False, adopted=False)
 
 
+def measurement_sources(row):
+    revision = validation.git('rev-parse', 'HEAD').decode().strip()
+    build_inputs = row['controller_sources']
+    routing_inputs = (capture.quota.THIS, Path(capture.quota.replay.__file__).relative_to(bank.P).as_posix(),
+                      'tools/make_profile.py')
+    names = set(build_inputs) | set(routing_inputs)
+    committed = dict(bank.stage.source.blobs(bank.P, revision, sorted(names)))
+    require(committed.keys() == names, 'missing committed replay controller input')
+    exact = bank.stage.hashed(committed)
+    require(all((bank.P / name).read_bytes() == raw for name, raw in committed.items())
+            and all(exact[name] == digest for name, digest in build_inputs.items() if name != THIS),
+            'a build or live measurement input changed')
+    return revision, exact
+
+
 def measure(ctx):
     row = bank.previous.read(ROOT / 'record.json')
     ctx.check(row, historical=True)
     require(RESULT not in validation.committed(bank.RESULT), 'the fixed-work result already exists')
     base = capture.primary.retained.baseline()
+    revision, sources = measurement_sources(row)
     data = row['replay_inputs']
     probe = base['native_validation_probe']
     binary = row['binaries'][TARGET]
-    result = dict(stage='running', source_commit=row['source_commit'], native_source_commit=row['native_source_commit'],
+    result = dict(stage='running', source_commit=revision, measurement_source_sha256=bank.signature(sources),
+                  native_build_source_commit=row['source_commit'], native_source_commit=row['native_source_commit'],
                   build_sha256=bank.signature(ctx.builder.compact(row)), binary=binary, replay_inputs=data,
                   plan=PLAN, processes=[], complete=False, passed=False, active=False, ownership_closed=True)
     try:
         for index, mode in enumerate(STAGES):
             case = ROOT / 'measure' / str(index)
             require(not case.exists() and bank.sha(binary['path']) == binary['sha256']
+                    and measurement_sources(row) == (revision, sources)
                     and bank.sha(ROOT / 'masks.bin') == data['masks_sha256']
                     and replay_inputs()[0] == data, 'fixture or frozen inputs changed before execution')
             for folder in ('tmp', 'cache'):
