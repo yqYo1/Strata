@@ -17494,6 +17494,18 @@ has source evidence only. Use it to distinguish layers where GPU work
 is already hidden by the CPU pool from layers where it remains queued
 at CPU return before choosing a scheduling change.
 
+The two native inputs of this observer at `addf0da7c` can be projected
+onto the recorded observer image `7c3c01b25`. Reconstruct its inputs from
+the archived native base and ordered deltas and match their original
+build hashes first. Preserve that image's original capture predicate,
+which has no separate T4 schedule, when applying the focused resident
+instrumentation. The reversible projection gives verifier SHA-256
+`868f2ddeb07a990333832bb3301e8d03d54043f7e0d36cbe9ba75e24efdf0321`
+and observer header SHA-256
+`738495451d5cdea90d4fa1540d79927a5fc094d2a3c6ecec7c2df89000054b0f`.
+This verifies source recovery for those two inputs. Recreate the full
+recipe and verify the retained generations before compiling or timing.
+
 The measured width-four image selects the reference QSA block scorer and
 the 512-work-item fused GDN verifier. Its prefill GDN column setting does
 not select a decode kernel. The envelope above includes both operations,
