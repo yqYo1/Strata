@@ -973948,8 +973948,66 @@
       "eligibility": "First sweep and graph setup are separate. Record five alternating clean pairs per process, three independent processes. Floor 10 ms and wall timer cost at most 1%. Need three pair wins and median candidate/stock below one in each process.",
       "profile_scope": "Sum the twelve disjoint graph envelopes separately from sweep wall time. Use ordinary adapter timestamps and leave them off in clean comparisons."
     },
-    "stage": "built",
-    "processes": [],
+    "stage": "smoke",
+    "processes": [
+      {
+        "stage": "smoke",
+        "mode": "smoke",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-graph-v1/fixture-build/decode_gr_down_graph",
+          "smoke"
+        ],
+        "environment_sha256": "5c9d0ac3bfa312c3b033832cdc43533d41be6ccbcdb646ded6bad0699e234f19",
+        "ownership_closed": true,
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "setup_ms": {
+          "0": {
+            "recording_ms": 317.67426,
+            "first_sweep_ms": 1.768087
+          },
+          "1": {
+            "recording_ms": 0.921796,
+            "first_sweep_ms": 0.354016
+          }
+        },
+        "samples": [],
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 4017194,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 4017194,
+          "start_ticks": 472043498,
+          "sid": 4017194,
+          "pgid": 4017194
+        },
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "active": false,
     "ownership_closed": true,
     "complete": false,
