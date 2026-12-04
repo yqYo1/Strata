@@ -4159,6 +4159,23 @@ the QSA work measured separately. The capture and replay require their
 own committed fixtures. Refuse a path with an active layer-2 drafter tap,
 control vector, different width or an unfinished event.
 
+The candidate at `e92ed21c0` keeps the existing normalization, FP32
+per-row dot order and up projection. It shares BF16 down and injection
+weight loads across four verifier rows and reduces the call from 12 to 9
+kernel submissions. It also checks cross-row buffer overlap before
+submitting any work. The upper bound is 19,906,560 fewer logical weight
+bytes per injected call. Actual VRAM traffic, register use, submission
+cost and graph service are open measurements.
+
+Qualify the fixture on the coherent source projection first. For the
+next component comparison, keep the actual four-row geometry, baseline
+dispatch and checked completion, and charge validation and recording
+separately from replay. Rotate distinct down/up weight allocations to
+avoid measuring a single hot matrix. Check each layer's exact output
+outside the timed region. Separate the first replay, warmed completion
+time and instrumented graph service. Advance to a long model comparison
+only after a repeated component gain. Keep the up projection independent.
+
 The measured executable's compatibility adapter rebinds captured event
 aliases to the outer replay event. The guarded graph-envelope fixture
 checks that its timestamp reader rejects these aliases, and the legacy
