@@ -1,4 +1,4 @@
-"""Build the measured whole-horizon PLE engine with one decode generator overlay."""
+"""Build retained prefill engines with a request-scoped decode placement overlay."""
 
 import fcntl
 import json
@@ -23,6 +23,12 @@ PREIMAGE = 'be65a4811e953e3299dea61e802d09c59071f025'
 NATIVE_BASE = '968e71988953dca3d98037d3b3fec9f903bdfd6f'
 CANDIDATE = '398d6480ba395ec9cfb1eede5daa1303ea974470'
 GENERATOR = 'src/program/generate.cpp'
+BUDGET_KEY = 'dflash2_decode_placement_budget_native_v1'
+BUDGET_ROOT = bank.B / BUDGET_KEY.replace('_', '-')
+BUDGET_PROFILES_KEY = 'dflash2_decode_placement_budget_profiles_v1'
+BUDGET_PROFILES_ROOT = bank.B / BUDGET_PROFILES_KEY.replace('_', '-')
+QUERY_BUILD = 'bench/dflash2_decode_query_drafter_build.py'
+ADMISSION = 'bench/dflash2_decode_layer_placement_check.py'
 PROFILES_FILE = 'data/expert-profile.bin'
 PROFILE_SLOTS = 'tests/data/dflash2_decode_layer_placement_slots.json'
 EXPERT_LAYOUT = 'tests/data/native_experts/iq3_s.txt'
@@ -90,7 +96,7 @@ def prepare_budget_profiles():
             and 2 * sum(slot_bytes[i] for i in changed) == chosen['requested_roundtrip_bytes'],
             'recovered slots must preserve the protected prefix, layers and copy budget')
 
-    target = bank.B / 'dflash2-decode-placement-budget-profiles-v1'
+    target = BUDGET_PROFILES_ROOT
     require(not target.exists(), 'inspect existing materialized profiles before retrying')
     with tempfile.TemporaryDirectory(prefix='placement-profiles-', dir=bank.B) as temp:
         staged = Path(temp) / 'profiles'
@@ -113,6 +119,51 @@ def prepare_budget_profiles():
         (staged / 'record.json').write_text(json.dumps(receipt, indent=2) + '\n')
         staged.rename(target)
     print(json.dumps(receipt, indent=2))
+
+
+def budget_profiles():
+    import dflash2_decode_placement_budget_capture as capture
+
+    receipt_path = BUDGET_PROFILES_ROOT / 'record.json'
+    receipt = bank.previous.read(receipt_path)
+    committed = validate.committed(bank.RESULT, (BUDGET_PROFILES_KEY,))
+    holdout = validate.committed(bank.RESULT, (capture.KEY,))
+    require(committed == dict(receipt, receipt_sha256=bank.sha(receipt_path))
+            and receipt['holdout_sha256'] == bank.signature(holdout)
+            and holdout['decision']['advance_to_native_placement'] and not receipt['model_executed'],
+            'require the materialized profiles and their original stock holdout')
+    profiles = receipt['profiles']
+    require(set(profiles) == {'stock', 'half-budget'}
+            and all(p['path'] == str(BUDGET_PROFILES_ROOT / (name + '.bin'))
+                    and Path(p['path']).stat().st_size == p['bytes'] and bank.sha(p['path']) == p['sha256']
+                    for name, p in profiles.items()), 'the budget profile files changed')
+    require(profiles['half-budget']['rank_sha256'] == holdout['frozen_rank_sha256'],
+            'the installed profile must be the preselected budget candidate')
+    return committed
+
+
+def budget_context():
+    ctx = load('decode_budget_native_build', bank.P / QUERY_BUILD)
+    ctx.KEY, ctx.ROOT, ctx.TREE = BUDGET_KEY, BUDGET_ROOT, BUDGET_ROOT / 'source'
+    ctx.TARGETS = list(ctx.primary.TARGETS)
+    ctx.CONTROLLERS = (*ctx.CONTROLLERS, THIS, ADMISSION, PROFILES_FILE, EXPERT_LAYOUT)
+
+    def inputs(revision, *, historical=False):
+        fields, payload, original = ctx.retained_inputs(revision, historical=historical)
+        overlay = dict(source.blobs(bank.P, CANDIDATE, (GENERATOR,)))
+        expected = dict(source.blobs(bank.P, NATIVE_BASE, (GENERATOR,)))
+        require(payload[GENERATOR] == expected[GENERATOR] != overlay[GENERATOR]
+                and fields['controller_sources']['LICENSE'] == ctx.LICENSE_HASH,
+                'project only the owned placement generator onto the selected primary source')
+        materialized = budget_profiles()
+        payload.update(overlay)
+        fields.update(native_source_commit=CANDIDATE, overlays=bank.stage.hashed(overlay),
+                      source_files=bank.stage.hashed(payload), profiles=materialized['profiles'],
+                      profile_proof_sha256=bank.signature(materialized))
+        return fields, payload, original
+
+    ctx.inputs = inputs
+    return ctx
 
 
 def build_inputs(revision):
@@ -220,10 +271,25 @@ def context():
 if __name__ == '__main__':
     action, = sys.argv[1:]
     require(sys.executable == bank.basis.reference.model.PYTHON, 'use the pinned build controller interpreter')
-    if action == 'budget-profiles':
+    if action.startswith('budget-'):
         with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             builder.guards.no_model_owners([])
-            prepare_budget_profiles()
+            stage = action.removeprefix('budget-')
+            if stage == 'profiles':
+                prepare_budget_profiles()
+            else:
+                require(stage in ('prepare', 'configure', 'compile'), 'choose a budget build stage')
+                ctx = budget_context()
+                require(not (bank.B / 'dflash2-decode-query-drafter-native-v3/build').exists(),
+                        'complete the exact-source review and retire the preceding candidate first')
+                ctx.builder.ROOT, ctx.builder.KEY, ctx.builder.TARGETS = ctx.ROOT, ctx.KEY, ctx.TARGETS
+                ctx.builder.check, ctx.builder.save = ctx.check, ctx.save
+                if stage == 'prepare':
+                    ctx.prepare('Unchanged prefill with opt-in decode placement from the two stock holdouts.',
+                                'Third generation through switch, STOP, failure and paired long-input checks. '
+                                'Revisit at the first failed gate or matched comparison closure.')
+                else:
+                    ctx.builder.execute(stage)
     else:
         context().main(action)
