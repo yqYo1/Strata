@@ -229,7 +229,7 @@ def delayed_quality(name):
             outcomes[p['arm']] = dict(answer_correct=observed['answer_correct'], normal_stop=sample['finish_reason'] == 'stop',
                                       generated=observed['native_generated'], drafts_accepted=sample['drafts_accepted'],
                                       drafts_offered=sample['drafts_offered'], omissions=p['routes']['delayed_omissions'])
-        exercised = bool(outcomes['cpu-top5']['omissions'])
+        exercised = any(segment['emitted_after_cut'] > 0 for segment in outcomes['cpu-top5']['omissions'])
         return dict(outcomes=outcomes, delayed_route_exercised=exercised,
                     answer_preservation_passed=exercised and all(r['answer_correct'] and r['normal_stop'] for r in outcomes.values()),
                     model_speed_qualified=False, adopted=False)
@@ -282,7 +282,8 @@ def delayed_quality(name):
                 (cut, omitted), = markers
                 require(first_output <= cut < first_output + 4 and cut <= segment['generated'] and omitted > 0,
                         'invalid delayed native cutoff')
-                omissions.append(dict(segment=i, start_after_outputs=cut, omitted_entries=omitted))
+                omissions.append(dict(segment=i, start_after_outputs=cut, omitted_entries=omitted,
+                                      emitted_after_cut=segment['generated'] - cut))
             elif arm != 'stock':
                 require(segment['generated'] < first_output + 4, 'delayed dispatch missing beyond the last eligible cutoff')
             start = header.end()
