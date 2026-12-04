@@ -3664,6 +3664,18 @@ The selected rank digest and each original score are stored under
 `dflash2_decode_placement_budget_replay_v1` in the service result. Actual
 throughput and transfer overlap remain unmeasured.
 
+Use the [CPU leaf cost replay](../bench/dflash2_decode_adapt_cost_replay.py)
+with `--placement-budget` to price the same 486-slot map on the training
+code. Bind both leaf observations to that request's body, output, thought,
+draft counts and exact format-by-width CPU jobs. Reconcile the stock sum
+to the two observed clocks within per-job rounding. Apply the same unit
+costs to the candidate's remaining jobs. Compare estimated CPU time per
+output against the 85.71 ms available from six fully available cores at
+70 tok/s. Report the estimated copy time separately. This calculation
+preserves the selection and estimates neither CPU/GPU overlap nor held-out
+latency. It helps price the remaining CPU work before selecting further
+changes to the verifier and CPU expert kernels.
+
 The [independent capture](../bench/dflash2_decode_placement_budget_capture.py)
 reconstructs that committed subset and verifies the same rank digest against
 the closed training evidence before capture and scoring. Use one stock
