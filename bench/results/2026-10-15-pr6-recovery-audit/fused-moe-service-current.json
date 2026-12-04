@@ -969047,9 +969047,9 @@
         "3edf82c039d3117fbdc90bbeb11317d24a6ce4cc2a44b9e049d9a97cc7524b0a"
       ]
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "e3348edb366253e6a61cf7250121b0092971c54e",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -969243,6 +969243,16 @@
       "limits": "Graph elapsed time, gaps, host waits and pool time are overlapping views. Summarize each placement separately. If output paths differ, comparing their four window costs is conditional on those paths. No hardware saturation, fixed-work speed or route adoption follows.",
       "stop": "Stop on the first source, ownership, route, placement, clock footprint or validation failure. Preserve overhead or work-matching failures in the decision."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 842,
       "sha256": "85b73869075c3c7070477191e8b87919361333856bef5343fe1d16f5cbcd8ccb"
