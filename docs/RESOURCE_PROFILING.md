@@ -4981,9 +4981,12 @@ The [build controller](../bench/dflash2_decode_kv_compact_long_build.py)
 requires the previous phase result and checks the five native source
 changes against the previous manifest. Keep the validated dual-image
 fallback. Rebuild the entire candidate after the verifier layout change.
-The previous compact executable has no live consumer once its exact
-source, recipe, and executable inputs are recovered. Its build receipt
-remains a provenance input to the successor.
+The previous compact executable served the closed phase comparison.
+Retirement recovered all 1,367 source files and checked the original
+recipe, 1,484 compiler inputs, 30 link inputs, 142 objects and all 13
+executables. All 12 fallback executables retain their hashes. The
+previous compact build receipt remains a provenance input for the
+successor.
 
 The [next comparison](../bench/dflash2_decode_kv_compact_long_trial.py)
 first checks same-build host policy and native short, long, short
@@ -5020,6 +5023,7 @@ executables match before and after retirement. Keep the failure receipt.
 | `dflash2-decode-kv-compact-native-v1/{build,cache,owned,source,tmp}` | 1,476 | 33,819,647 | `3eaeaba9d8f56cc62b57b6f6a44f2080bbcc2db2c642970113fda58fd1d2ac84` |
 | `dflash2-decode-kv-compact-speed-v2/{0,1,2,3,host}` | 294 | 60,811,145 | `d41e4fcff0cb07851a2881fe6e2409920fa9d96e23e486980daf58aed3128b2a` |
 | `dflash2-decode-kv-compact-phase-v1/{0,1,2,3}` | 238 | 51,304,116 | `a4f0c17062ee8535ee867e7a865fa74e0c6119d7b5701644b857ff0996622db2` |
+| `dflash2-decode-kv-compact-native-v2/{build,cache,owned,source,tmp}` | 1,569 | 229,681,160 | `6d1141115f0e4ba093622e800a827996b51eb0354dc7b35774a67030374db601` |
 
 The two filtered traces supplied the kernel identities, sizes and guarded
 intervals now available in `54264fd41` and `f599982d7`. The sole V1 compact
