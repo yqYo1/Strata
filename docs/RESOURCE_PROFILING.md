@@ -4714,6 +4714,17 @@ the actual compiler and linker inputs. The fresh device plan pins its own
 current host inputs separately. At `0a4b6bca8`, all 13 startup, lifecycle and
 device-reader host controls pass, and the device-only plan prepares without
 loading the GPU.
+
+The committed device plan at `1e3c188d8` passes on the rebuilt fixture.
+All five drained RAW gates close normally. The active-from-exec trace
+contains 13 unique instances: eight kernels and five copies in the expected
+order, with three inner replays and one final replay. The trace has zero host
+calls. Numerical and guard checks pass, the process and collector session
+close, the boot is unchanged, and no fresh Xe fault appears. Keep this as a
+device-only capability result. Before attributing model time, bracket one
+bounded decode capture with clean runs and match the request, result, actual
+dispatch and verifier work. The old host/call model overhead failure remains
+in force for that configuration.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 
