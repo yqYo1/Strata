@@ -1002356,9 +1002356,9 @@
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "compact_long_admission_sha256": "1404ad0bebe9c91070a729593766e3253956ccf93b6a7dfd9fef24181ef5e49b",
     "compact_context_sha256": "3facacfda1bef0eac5c7f9b750df619536bb3651d3cfbda08ab5ee4c59fc10ac",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "a972d6a171798b27816f3c5f1a65c73d3ebafb76",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1002599,6 +1002599,16 @@
       "stop": "Stop on the first input, runtime, ownership, validation, fault or incomplete suite failure. No speed-based exclusions or default adoption. The existing long-generation decision stays separate.",
       "admission": "Require the exact eligible 96K speed result and closed same-build final-slot and RAM RESTORE checks."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 859,
       "sha256": "df6649ae8d4d4637181b5e19fcdbf9f046a9f3adda4ed09cbc5709b55314e295"
