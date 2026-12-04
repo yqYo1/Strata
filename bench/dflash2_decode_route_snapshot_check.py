@@ -41,15 +41,14 @@ PLAN = dict(order=list(ORDER), output_cap=OUTPUT, selector='wall:1', context=262
                    'adoption. Stop on the first admission or outcome failure.')
 
 
-def snapshot(path, request, position, continuation):
+def read_payload(path, request, position):
     require(path.is_file() and path.stat().st_size == FORMAT.size, 'route snapshot is missing or has the wrong extent')
     raw = path.read_bytes()
     tag, rid, pos, window, layer, width, embd, top, experts, *fields = FORMAT.unpack(raw)
     require(tag == b'STRATAR1' and (rid, pos, window, layer, width, embd, top, experts) == (
         request, position, 9, 2, WIDTH, EMBEDDING, TOP_K, EXPERTS), 'wrong request, window, layer or payload geometry')
     inputs, outputs = fields[:WIDTH], fields[WIDTH:2 * WIDTH]
-    require(0 <= pos < len(continuation) - 1 and inputs[0] == continuation[pos] and outputs[0] == continuation[pos + 1]
-            and all(0 <= t < 248320 for t in (*inputs, *outputs)), 'snapshot tokens do not identify the completed replay')
+    require(all(0 <= t < 248320 for t in (*inputs, *outputs)), 'invalid verifier token IDs')
     start = 2 * WIDTH
     end = start + WIDTH * EMBEDDING
     activations = fields[start:end]
@@ -58,8 +57,17 @@ def snapshot(path, request, position, continuation):
             and all(0 <= expert < EXPERTS for expert in ids)
             and all(len(set(ids[row:row + TOP_K])) == TOP_K for row in range(0, len(ids), TOP_K)),
             'invalid activation or routing payload')
-    return dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest(), request=rid, position=pos,
-                window=window, layer=layer, width=width, route_entries=len(ids), distinct_experts=len(set(ids)))
+    receipt = dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest(), request=rid, position=pos,
+                   window=window, layer=layer, width=width, route_entries=len(ids), distinct_experts=len(set(ids)))
+    return receipt, (inputs[0], outputs[0]), ids
+
+
+def snapshot(path, request, position, continuation):
+    receipt, token_pair, _ = read_payload(path, request, position)
+    require(0 <= position < len(continuation) - 1
+            and token_pair == tuple(continuation[position:position + 2]),
+            'snapshot tokens do not identify the completed replay')
+    return receipt
 
 
 def inputs(revision):
