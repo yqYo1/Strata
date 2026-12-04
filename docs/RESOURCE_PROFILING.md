@@ -1665,6 +1665,9 @@ The next comparison uses the dispatch-inclusive decode pool on matched
 captured jobs. Compare ordinary GGML, the existing opt-in pair with its
 table, and the same pair with expanded signs. This separates the effect
 of switching to the paired dot from the benefit of changing its signs.
+Set `STRATA_IQ3_PAIR` to `0`, `1`, or `expanded` before starting the
+CPU-only sign fixture. Run the existing pool check for each value before
+timing to verify the selected IQ3_XXS row count and prefill dispatch.
 Check route and work counts, full pool time and the original prefill
 dispatch. Keep deployment selection pending.
 
