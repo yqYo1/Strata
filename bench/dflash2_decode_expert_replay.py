@@ -19,6 +19,7 @@ validation = bank.basis.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_decode_expert_replay_native_v1'
 RESULT = 'dflash2_decode_expert_replay_timing_v1'
+CLOCK_RESULT = 'dflash2_decode_expert_replay_clock_bracket_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 TARGET = 'sycl_decode_expert_replay'
 SOURCE = 'd55c912b6448671688b09022c195bd27c282a69b'
@@ -45,6 +46,11 @@ PLAN = dict(order=list(STAGES), placements=list(PLACEMENTS), batches=BATCHES, re
             limits_of_claim='This is a single captured routing window with warmed weights. Both maps keep '
                             'their original membership. Report the local direction without a model speed '
                             'claim or a placement-adoption gate.')
+CLOCK_STAGES = ('forward', 'profile', 'reverse', 'profile', 'forward')
+CLOCK_PLAN = dict(PLAN, order=list(CLOCK_STAGES),
+                  clocks='Bracket each device-clock process with adjacent independent clean processes. '
+                         'For each placement, compare its integrated wall median to each of those controls. '
+                         'Keep the same 1.10 factor and use device envelopes only from passing brackets.')
 
 
 def replay_inputs():
@@ -199,6 +205,21 @@ def decision(processes):
                 model_speed_qualified=False, adopted=False)
 
 
+def clock_decision(processes):
+    require(tuple(p['mode'] for p in processes) == CLOCK_STAGES and
+            len({(p['native_identity']['pid'], p['native_identity']['start_ticks'])
+                 for p in processes}) == len(CLOCK_STAGES), 'independent adjacent clock controls required')
+    medians = [[statistics.median(r['total_ms'] for r in p['samples'] if r['arm'] == arm) for arm in range(2)]
+               for p in processes]
+    bounds = []
+    factor = PLAN['profile_wall_factor']
+    for index in (1, 3):
+        ratios = [[medians[index][arm] / medians[ref][arm] for arm in range(2)] for ref in (index - 1, index + 1)]
+        bounds.append(dict(profile=index, before=index - 1, after=index + 1, wall_ratios=ratios,
+                           eligible=all(1 / factor <= v <= factor for pair in ratios for v in pair)))
+    return dict(brackets=bounds, model_speed_qualified=False, adopted=False)
+
+
 def measurement_sources(row):
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
     build_inputs = row['controller_sources']
@@ -214,22 +235,32 @@ def measurement_sources(row):
     return revision, exact
 
 
-def measure(ctx):
+def measure(ctx, *, bracket=False):
     row = bank.previous.read(ROOT / 'record.json')
     ctx.check(row, historical=True)
-    require(RESULT not in validation.committed(bank.RESULT), 'the fixed-work result already exists')
+    key, modes, plan = (CLOCK_RESULT, CLOCK_STAGES, CLOCK_PLAN) if bracket else (RESULT, STAGES, PLAN)
+    require(key not in validation.committed(bank.RESULT), 'the fixed-work result already exists')
     base = capture.primary.retained.baseline()
     revision, sources = measurement_sources(row)
     data = row['replay_inputs']
     probe = base['native_validation_probe']
     binary = row['binaries'][TARGET]
+    identity = bank.signature(ctx.builder.compact(row))
+    folder = ROOT / ('clock-bracket' if bracket else 'measure')
     result = dict(stage='running', source_commit=revision, measurement_source_sha256=bank.signature(sources),
                   native_build_source_commit=row['source_commit'], native_source_commit=row['native_source_commit'],
-                  build_sha256=bank.signature(ctx.builder.compact(row)), binary=binary, replay_inputs=data,
-                  plan=PLAN, processes=[], complete=False, passed=False, active=False, ownership_closed=True)
+                  build_sha256=identity, binary=binary, replay_inputs=data,
+                  plan=plan, processes=[], complete=False, passed=False, active=False, ownership_closed=True)
+    if bracket:
+        prior = validation.committed(bank.RESULT, (RESULT,))
+        require(prior == bank.previous.read(ROOT / 'timing.json') and capture.primary.retained.closed(prior, 'closed')
+                and prior['binary'] == binary and prior['build_sha256'] == identity and prior['replay_inputs'] == data
+                and not prior['decision']['profile_qualified'] and prior['processes'][0]['checked_placements'] == 2,
+                'reverify prior same-image parity and the original unqualified device clocks')
+        result['original_timing_sha256'] = bank.signature(prior)
     try:
-        for index, mode in enumerate(STAGES):
-            case = ROOT / 'measure' / str(index)
+        for index, mode in enumerate(modes):
+            case = folder / str(index)
             require(not case.exists() and bank.sha(binary['path']) == binary['sha256']
                     and measurement_sources(row) == (revision, sources)
                     and bank.sha(ROOT / 'masks.bin') == data['masks_sha256']
@@ -273,22 +304,24 @@ def measure(ctx):
                 outcome['passed'] &= outcome.get('driver_after') == row['driver']
                 result['processes'].append(outcome)
             require(outcome['passed'], 'device validation or owned teardown failed')
-        result.update(stage='closed', complete=True, passed=True, decision=decision(result['processes']))
+        decide = clock_decision if bracket else decision
+        result.update(stage='closed', complete=True, passed=True, decision=decide(result['processes']))
     except BaseException as error:
         result.update(stage='failed', error=repr(error))
         raise
     finally:
         result['ownership_closed'] = all(p['ownership_closed'] for p in result['processes'])
         current = bank.previous.read(bank.RESULT)
-        current[RESULT] = result
+        current[key] = result
         bank.stage.write(bank.RESULT, current)
-        bank.stage.write(ROOT / 'timing.json', result)
+        bank.stage.write(ROOT / ('clock-bracket.json' if bracket else 'timing.json'), result)
 
 
 if __name__ == '__main__':
     action, = sys.argv[1:]
     require(sys.executable == bank.basis.reference.model.PYTHON
-            and action in ('prepare', 'configure', 'compile', 'measure'), 'use the pinned interpreter and one stage')
+            and action in ('prepare', 'configure', 'compile', 'measure', 'clock-bracket'),
+            'use the pinned interpreter and one stage')
     ctx = build_context()
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -300,7 +333,7 @@ if __name__ == '__main__':
             ctx.prepare(scope='Bounded fixed-routed expert replay on the qualified stock DFlash2 engine source.',
                         retention='Temporary third image for the fixed-work capture. Keep both phase references '
                                   'and review this image and capture intermediates at comparison closure.')
-        elif action == 'measure':
-            measure(ctx)
+        elif action in ('measure', 'clock-bracket'):
+            measure(ctx, bracket=action == 'clock-bracket')
         else:
             builder.execute(action)
