@@ -14,9 +14,8 @@ import dflash2_primary_continuation as primary
 bank, require = primary.bank, primary.require
 validation = primary.basis.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_route_snapshot_long_v1'
+KEY = 'dflash2_decode_route_snapshot_long_v2'
 ROOT = bank.B / KEY.replace('_', '-')
-SHORT = '0d57c34a1'
 REFERENCE = '9261c4b44'
 PLACEMENT = '308c855dd'
 PLACEMENT_KEY = 'dflash2_decode_placement_budget_speed_v1'
@@ -27,7 +26,7 @@ PLAN = dict(primary.PLAN, order=[WORKLOAD],
     scope='Capture the ninth width-four handoff of the original stock 96K thinking code request and its four warm-ups.',
     route='Use the historical wall:5 selector, original expert profile and exact short-qualified native build.',
     evidence='Require matched request bodies, completed production window positions, output and draft work, tier maps '
-             'and input assets. Compare the two pinned maps on the same 40 ordered layer-two routes.',
+             f'and input assets. Compare the two pinned maps on the same 40 ordered layer-{short.build.LAYER} routes.',
     limits='Attribution input only. A change in assigned rows admits fixed-work replay, without inferring speed or '
            'physical traffic. No adoption or speed claim.')
 
@@ -60,9 +59,9 @@ def baseline():
     base = primary.retained.baseline()
     require(native['base_binary'] == base['binary'] and native['base_build_sha256'] == base['native_build_sha256'],
             'the capture does not derive from the original speed image')
-    proof = bank.previous.historic(SHORT, short.KEY)
+    proof = validation.committed(bank.RESULT, (short.KEY,))
     identity = bank.signature(build.builder.compact(native))
-    require(proof == validation.committed(bank.RESULT, (short.KEY,))
+    require(proof == bank.previous.read(short.ROOT / 'record.json')
             and primary.retained.closed(proof, 'closed') and proof['build_sha256'] == identity
             and all(c['binary'] == native['binaries']['strata'] for c in proof['cases'])
             and all(p['passed'] and p['native_exit_code'] == 0 and not p['fresh_faults'] for p in proof['outcomes'].values()),
@@ -90,13 +89,16 @@ def baseline():
             'the resident map does not describe the original decode placement')
 
     manifest = Path(args[args.index('--pack') + 1]) / 'native_experts.txt'
-    spec, = (line.split() for line in manifest.read_text().splitlines() if line.startswith('2 '))
-    require(len(spec) == 8 and bank.sha(manifest) == base['model_assets'][str(manifest)]['sha256'],
+    layer = short.build.LAYER
+    spec, = (line.split() for line in manifest.read_text().splitlines() if line.startswith(f'{layer} '))
+    require(len(spec) == 8 and bank.sha(manifest) == base['model_assets'][str(manifest)]['sha256']
+            and (maps['stock'][layer] ^ maps['half-budget'][layer]).bit_count() == 34,
             'the selected layer must use the checked default expert shard')
     shard = args[args.index('--native') + 1]
     weights = {p: base['model_assets'][p] for p in (str(manifest), shard)}
     return dict(base, binary=native['binaries']['strata'], native_source_commit=native['native_source_commit'],
-                native_build_sha256=identity, profiles=profiles, snapshot_weights=weights, layer_layout=list(map(int, spec)),
+                native_build_sha256=identity, profiles=profiles, short_capture_sha256=bank.signature(proof),
+                snapshot_weights=weights, layer_layout=list(map(int, spec)),
                 stock_work=work, stock_expert_work=evidence[0]['routes'][WORKLOAD]['expert_work'])
 
 
@@ -126,11 +128,14 @@ def routes(text, samples, arm):
     layer = snapshot['layer']
     by_profile = {name: {expert for expert in counts if mask[layer] >> expert & 1}
                   for name, mask in read_maps(row['profiles']).items()}
-    moves = by_profile['stock'] ^ by_profile['half-budget']
+    to_cpu = by_profile['stock'] - by_profile['half-budget']
+    to_gpu = by_profile['half-budget'] - by_profile['stock']
+    moves = to_cpu | to_gpu
     return dict(snapshot=snapshot, positions=list(samples_by_pos),
                 placements={name: dict(resident_experts=len(entries), resident_rows=sum(counts[e] for e in entries))
                             for name, entries in by_profile.items()},
-                changed_experts=len(moves), changed_rows=sum(counts[e] for e in moves))
+                changed_experts=len(moves), changed_rows=sum(counts[e] for e in moves),
+                rows_to_cpu=sum(counts[e] for e in to_cpu), rows_to_gpu=sum(counts[e] for e in to_gpu))
 
 
 def decision(processes):

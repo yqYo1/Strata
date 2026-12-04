@@ -17,10 +17,10 @@ from native_request_protocol import RequestProtocol
 bank, basis, primary, require = suite.bank, suite.basis, suite.primary, suite.require
 validation = basis.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_route_snapshot_check_v2'
+KEY = 'dflash2_decode_route_snapshot_check_v3'
 ROOT = bank.B / KEY.replace('_', '-')
-FIRST_RESULT = '80e68f392'
-FIRST_KEY = 'dflash2_decode_route_snapshot_check_v1'
+PREVIOUS_RESULT = '0d57c34a1'
+PREVIOUS_KEY = 'dflash2_decode_route_snapshot_check_v2'
 ORDER = ('control', 'snapshot')
 SELECTOR = 'STRATA_SYCL_DECODE_SEGMENT_CLOCK_REQUEST'
 FLAG = 'STRATA_SYCL_DECODE_ROUTE_SNAPSHOT'
@@ -29,13 +29,12 @@ WIDTH, EMBEDDING, TOP_K, EXPERTS = 4, 2560, 10, 512
 FORMAT = struct.Struct('<8s8Q8i10240f40i40f')
 PAYLOAD = 'route-snapshot.bin'
 PLAN = dict(order=list(ORDER), output_cap=OUTPUT, selector='wall:1', context=262144,
-            rationale='The retained adapter accepts wall:<request> and fixes the width at four. The first 64-output '
-                      'control launched nine width-four windows and rejected the newer selector syntax. Use 128 '
-                      'outputs to reach all four sampled windows without changing draft settings.',
+            rationale='Use the qualified wall:<request> selector and 128-output case to reach four sampled '
+                      'width-four windows with the original draft settings.',
             scope='Hold the executable, 82-input thinking prompt and ordinary graph fixed. Enable the route '
                   'snapshot in one independent short process with the qualified parameter-validation settings.',
             checks='Require the same completed width-four positions and output/draft work. Bind the exact '
-                   'layer-2 payload to completed window 9 and the emitted anchor and first output at its position. '
+                   f'layer-{build.LAYER} payload to completed window 9 and the emitted anchor and first output at its position. '
                    'Require valid extents, finite nonzero activations and nonduplicated ordered expert IDs.',
             limits='A short observed correctness check. Scope excludes sustained timing, placement speed and '
                    'adoption. Stop on the first admission or outcome failure.')
@@ -46,7 +45,8 @@ def read_payload(path, request, position):
     raw = path.read_bytes()
     tag, rid, pos, window, layer, width, embd, top, experts, *fields = FORMAT.unpack(raw)
     require(tag == b'STRATAR1' and (rid, pos, window, layer, width, embd, top, experts) == (
-        request, position, 9, 2, WIDTH, EMBEDDING, TOP_K, EXPERTS), 'wrong request, window, layer or payload geometry')
+        request, position, 9, build.LAYER, WIDTH, EMBEDDING, TOP_K, EXPERTS),
+        'wrong request, window, layer or payload geometry')
     inputs, outputs = fields[:WIDTH], fields[WIDTH:2 * WIDTH]
     require(all(0 <= t < 248320 for t in (*inputs, *outputs)), 'invalid verifier token IDs')
     start = 2 * WIDTH
@@ -71,10 +71,10 @@ def snapshot(path, request, position, continuation):
 
 
 def inputs(revision):
-    original = bank.previous.historic(FIRST_RESULT, FIRST_KEY)
-    require(original == validation.committed(bank.RESULT, (FIRST_KEY,)) and original['stage'] == 'failed'
-            and original['ownership_closed'] and original['outcomes']['control']['native_exit_code'] == 0,
-            'preserve the original selector failure and operating result')
+    previous = bank.previous.historic(PREVIOUS_RESULT, PREVIOUS_KEY)
+    require(previous == validation.committed(bank.RESULT, (PREVIOUS_KEY,)) and primary.retained.closed(previous, 'closed')
+            and previous['outcomes']['snapshot']['snapshot']['layer'] == 2,
+            'require the original short capture and completed layer-2 result')
     ctx = build.context()
     native = bank.previous.read(build.ROOT / 'record.json')
     ctx.check(native, historical=True)
@@ -92,7 +92,7 @@ def inputs(revision):
     cfg = primary.speed.generation.configuration(base, dict(root=str(ROOT), index=0))
     prompt = suite.request_ids(Path(cfg['tokenizer']))
     ids = prompt['ids']
-    require(len(ids) == 82 and prompt['thinking'], 'the original short thinking prompt changed')
+    require(len(ids) == 82 and ids == previous['ids'] and prompt['thinking'], 'the original short thinking prompt changed')
     bins, envs = [], {}
     binary = native['binaries']['strata']
     for index, arm in enumerate(ORDER):
