@@ -3411,15 +3411,18 @@ miss and the exposed CPU/GPU waits before choosing a smaller staging policy.
 
 If a new scoped comparison qualifies this route, use the
 [CPU top-five caller clocks](../bench/dflash2_decode_cpu_top5_clocks.py)
-on the same binary and both 96K requests. Keep the sealed speed record as
-the launch reference through this bracket. All three processes select the
-same candidate. The middle process adds the request and caller clocks.
-Require the same prefill work, output, draft work, CPU work and omitted
-entries across the three processes. Account for omitted rows separately from
-CPU jobs and resident GPU rows. Compare the caller's native wait and thread
-CPU time within each region and use the observed output yield to calculate
-the time budget at 70 tok/s. Physical memory traffic and GPU saturation
-remain separate questions.
+with `--after-warmup regular-code` or `--after-warmup varied-prose`.
+Each bracket uses the same executable, launch settings and first-long
+workload from its own qualifying speed record. Run clean, observed and
+clean processes in that order. Only the middle process enables the request
+and caller clocks. Require matching warmups, prefill work, generated output,
+draft work, CPU work and the delayed cutoff and omission count. Require
+both observed decode times to stay within a factor of 1.10 of the clean
+times. Compare the caller's native wait and thread CPU time within each
+region and use the measured output yield to calculate the budget at
+70 tok/s. The bracket measures the whole generation, including the initial
+stock windows. Physical memory traffic and GPU saturation need separate
+measurements.
 
 The independent draft-head candidate at local source `b6828c510` keeps
 the existing 106,299-row gathered Q6_K allocation and compares three
