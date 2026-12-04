@@ -4167,8 +4167,14 @@ submitting any work. The upper bound is 19,906,560 fewer logical weight
 bytes per injected call. Actual VRAM traffic, register use, submission
 cost and graph service are open measurements.
 
-Qualify the fixture on the coherent source projection first. For the
-next component comparison, keep the actual four-row geometry, baseline
+The traced Arc fixture passes all four pending-write and injection
+combinations on the coherent 12-target build. The candidate's residual,
+normalization, down values, gates, injection and mixed output match the
+per-row path bitwise. The cross-row output alias is rejected. The owner
+closes normally with quiet parameter validation and no fresh Xe fault.
+See `dflash2_decode_gr_down_check_v1` for the exact fixture and result.
+
+For the component comparison, keep the actual four-row geometry, baseline
 dispatch and checked completion, and charge validation and recording
 separately from replay. Rotate distinct down/up weight allocations to
 avoid measuring a single hot matrix. Check each layer's exact output
