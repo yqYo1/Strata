@@ -15099,6 +15099,19 @@ rate includes both native segments. The same-build live-cache comparison
 below isolates that replay. Both workload screens miss the 40% threshold.
 Keep the recorded samples and advance the QSA query-copy comparison.
 
+The same controller's `settlement-audit` case expands the visible exact
+answer to 72 account rows drawn from a 128-account register. Each row
+reports the winning settlement or void IDs and the integer net amount.
+The oracle applies the date cutoff before revision precedence, resolves
+duplicate deliveries and charges the account fee for each winning settled
+transaction. Three prespecified seeds produce distinct ledgers and answer
+keys. `count-settlement` checks their actual rendered lengths and request
+hashes. The first preparation binds all three bodies. Measure the three
+in order and retain high-agreement and wrong-answer results alongside
+passing results. The existing context, thinking, native output, exact
+answer, stop and draft offer/acceptance gates apply. Host and model
+validation of the new workloads remain pending.
+
 Retire the closed `dflash2-weak-contradiction-audit-seed1-model-v1`
 capture after the offline replay. V2 reads its compact Git evidence.
 Its 139 entries hold 12,646,546 regular bytes, with inventory SHA-256

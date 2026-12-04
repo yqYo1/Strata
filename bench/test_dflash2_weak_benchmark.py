@@ -6,7 +6,10 @@ import json
 import unittest
 
 import dflash2_weak_benchmark as weak
-from dflash2_weak_workloads import contradiction_audit, revision_review, validate_answer
+from dflash2_weak_workloads import (
+    SETTLEMENT_QUERIES, contradiction_audit, revision_review, settlement_audit, settlement_result,
+    validate_answer, validate_settlement_answer,
+)
 
 
 class WeakWorkloads(unittest.TestCase):
@@ -40,6 +43,33 @@ class WeakWorkloads(unittest.TestCase):
         self.assertEqual(client.request_body(case)[1], body)
         with self.assertRaisesRegex(ValueError, 'wire body changed'):
             client.request_body(replace(case, request_parameters=()))
+
+    def test_settlement_resolves_revision_before_charge(self):
+        accounts = 'account,fee_minor\na,5\n'
+        events = ('id,account,transaction,revision,posted,state,units,unit_minor\n'
+                  'd3,a,delivery,3,32,settled,9,20\n'
+                  'b2,a,deposit,2,31,void,9,15\n'
+                  'd2,a,delivery,2,31,settled,8,20\n'
+                  'b1,a,deposit,1,21,settled,6,20\n'
+                  'd2,a,delivery,2,31,settled,8,20\n')
+        expected = dict(a=dict(net_minor=155, effective=['b2', 'd2']))
+        self.assertEqual(settlement_result(accounts, events, ['a'], 31), expected)
+
+    def test_settlement_seeds_have_complete_distinct_answer_keys(self):
+        cases = [settlement_audit(seed) for seed in weak.SEEDS]
+        self.assertEqual(cases[0], settlement_audit(weak.SEEDS[0]))
+        self.assertEqual(sum(len(c['expected']) for c in cases), SETTLEMENT_QUERIES * len(cases))
+        self.assertEqual(len(set().union(*(c['expected'] for c in cases))), SETTLEMENT_QUERIES * len(cases))
+        explanation = 'Each charge uses the winning revision and the fee in the account table. ' * 9
+        expected = cases[0]['expected']
+        validate_settlement_answer(f'{explanation}\n```json\n{json.dumps(expected)}\n```', expected)
+        missing = dict(cases[0]['expected'])
+        missing.pop(next(iter(missing)))
+        with self.assertRaisesRegex(ValueError, 'differs'):
+            validate_settlement_answer(f'{explanation}\n```json\n{json.dumps(missing)}\n```', expected)
+        loose = {key: dict(value, net_minor=float(value['net_minor'])) for key, value in expected.items()}
+        with self.assertRaisesRegex(ValueError, 'integers'):
+            validate_settlement_answer(f'{explanation}\n```json\n{json.dumps(loose)}\n```', expected)
 
     def test_only_eligible_repeats_confirm_weak_agreement(self):
         def sample(accepted=120, offered=400, finish='stop', correct=True, native_long=True):
