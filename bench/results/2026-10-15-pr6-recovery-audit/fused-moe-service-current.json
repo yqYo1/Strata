@@ -965822,9 +965822,9 @@
       486,
       1004236800
     ],
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "01197b3001ef16abda13a99022075015b48f08ae",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -966091,6 +966091,16 @@
       "timing": "First nonempty client output precedes the one-time preparation and installation. Charge both transitions and preparation to candidate decode. Charge final commit retirement to both arms. Record native prefill and client TTFT separately. Reconcile native verification width counts with target rows and drafts to report time and output per window and the 70 tok/s window budget at observed yield. Record requested H2D bytes and the wall spans of preparation, installation and restoration. Estimate a break-even output length after the observed stock prefix, assuming its per-token cost matches the paired stock arm. The estimate assumes those unit costs and output paths persist. Bound logical CPU packed-weight visits using the pinned expert layout and the actual verified rows. Physical bus and RAM traffic require separate evidence.",
       "decision": "Require equal fresh prompt and logical prefill work, at least two decode wins and a geometric mean rate ratio above one per workload, and paired median prefill and TTFT ratios at most one. Placement may change the output and the accepted drafts. Require separate task, weak-draft, agent and full-context qualification before adoption."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 839,
       "sha256": "1561dc58a3a64ce2b17a1dda320615735b3d55387097c77890ead9befe5b5e8b"
