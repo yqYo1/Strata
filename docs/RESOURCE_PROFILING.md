@@ -3400,9 +3400,16 @@ the smallest ratio, the four-pair median is at least 1.004248 for
 prefill and 1.004175 for TTFT. Complete the frozen order for the full
 measurement record. The candidate already misses both preservation gates.
 
+The [last candidate process](https://github.com/yqYo1/Strata/commit/b719532bf)
+closes without a new Xe fault. It emits 5,575 tokens at 19.211 tok/s and
+accepts 3,472 of 3,685 drafts. The earlier candidate processes emit 4,998
+tokens. Retain this distinct work and compare it with the final paired
+control in the frozen order.
+
 The final-window emission bound gives 1,817–1,821 verifier windows for
-each delayed sample. The whole decode time implies 139.6–142.2 ms per
-window. At the same output yield, 70 tok/s allows 39.2–39.3 ms per window.
+each of the first three delayed samples. Their whole decode time implies
+139.6–142.2 ms per window. At the same output yield, 70 tok/s allows
+39.2–39.3 ms per window.
 Even four emitted tokens per window at the observed cost would give at
 most 28.7 tok/s. This bound prices timing and yield separately. Attribution
 still needs the observer bracket on the exact qualified route. Its host
@@ -3469,21 +3476,27 @@ physical cores. [Source and original measurements](https://github.com/yqYo1/Stra
 
 Both formats pass the component gate. Format 20 has a larger first-pair
 gain. Its other two pairs save about 2% of pool time. Model throughput
-remains pending. Keep this candidate isolated
-while the 96K comparison pins the prior controller. The next native
-comparison first prices the existing paired producer against stock and
-then changes only index assembly with pairing enabled in both arms.
-Keep the same DFlash2 settings and prefill route. The source-only audit
+remains pending. The measured DFlash2 launch already sets
+`STRATA_IQ2_PAIR=1`. Use that as the serving reference. Compare pairing
+disabled, the existing paired route and the packed-index route in the
+same executable to isolate each step. Keep this candidate isolated while
+the 96K comparison pins the prior controller. The source-only audit
 reconstructs all 1,328 inputs from the measured after-32 build. Its five
 reversible changes cover the two CPU units, their header, scoped CMake
 option and same-build phase fixture. The phase fixture checks dispatch
 and exact output for prefill, single-token decode and two-token decode
 in all three modes. Run it before bounded Arc dispatch checks and the
-frozen three-way comparison. Prepare the new native generation after
-retiring the current after-32 generation. Retire the completed CPU
+frozen three-way comparison, with the same prefill route, placement and
+native settings in every arm except the IQ2 selector. Replay of the recorded
+launch binds the paired reference and exact benchmark command. Synthetic
+observer rows verify the dispatch gate, and timing controls verify that
+all three comparisons enforce the preservation criteria. Prepare the new
+native generation after retiring the current after-32 generation.
+Retire the completed CPU
 fixture and captures at the next serialized review after checking the
 build recipe and compiler inputs against the committed source.
-[Model projection and comparison plan](https://github.com/yqYo1/Strata/blob/090ce3d2a/bench/dflash2_decode_iq2_packed_build.py).
+[Bounded admission](https://github.com/yqYo1/Strata/blob/29e74a989/bench/dflash2_decode_iq2_packed_admission.py) ·
+[Matched model comparison](https://github.com/yqYo1/Strata/blob/29e74a989/bench/dflash2_decode_iq2_packed_speed.py).
 
 The independent draft-head candidate at local source `b6828c510` keeps
 the existing 106,299-row gathered Q6_K allocation and compares three
