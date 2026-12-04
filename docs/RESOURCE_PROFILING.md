@@ -3811,6 +3811,26 @@ effective DRAM demand for the live route and CPU arithmetic cost remain
 open. Give reductions in whole expert jobs priority over small changes
 to one dot-product bin.
 
+The six-process clean comparison closes at `308c855dd`. Both workloads
+match actual prefill work across all three pairs. Every process verifies
+the model assets, exits normally and records zero fresh Xe faults.
+
+| 96K workload | Median PP, stock / blend (tok/s) | Median TTFT, stock / blend (s) | Median TG, stock / blend (tok/s) | Paired TG geometric ratio |
+| --- | ---: | ---: | ---: | ---: |
+| First long code request | 929.67 / 930.87 | 104.908 / 104.719 | 15.752 / 17.255 | 1.09624 |
+| Subsequent prose request | 1038.11 / 1037.31 | 92.924 / 93.003 | 11.344 / 11.606 | 1.02255 |
+
+The prose prompt-time and TTFT ratios exceed one in all three pairs. Their
+paired medians are 1.000837 and 1.000850, so the candidate misses the
+prefill-preservation gate and remains opt-in. The code rates increase on
+all three pairs, with 3,195 stock and 2,879 blend outputs and different
+verifier work. Prose produces 8,618–9,011 stock and 8,446 blend outputs.
+The 486-slot round trip requests 2,008,473,600 H2D bytes per switch/restore
+pair. Preparation and both copies take 335.711–353.673 ms across the six
+candidate requests. Use the width-four bracket below to attribute the
+change in service and waiting across placements. A phase-preservation
+retest would need a separate first-long control for each workload.
+
 The placement build's compiled verifier and clock header retain the
 original width-four observer. The source hashes match its build receipts.
 It accepts `wall:5` and `5` for the wall and device arms at native request
