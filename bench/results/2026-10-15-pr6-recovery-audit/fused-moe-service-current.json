@@ -965129,7 +965129,7 @@
       486,
       1004236800
     ],
-    "stage": "running",
+    "stage": "closed",
     "outcomes": {
       "stock": {
         "arm": "stock",
@@ -965548,10 +965548,56 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "copy-failure": {
+        "arm": "copy-failure",
+        "host_probe_accepted": true,
+        "copy_failure": {
+          "emitted": 33,
+          "prefix_sha256": "ee22d6c6dfeb79a68d4f9bb66d6e4a7c96ff318f514594f81da88d73c156f5f8",
+          "error": "ERR decode placement test: stopped after one queued copy",
+          "queued_copies": 1,
+          "copied_bytes": 1971200,
+          "first_slot": 132,
+          "drained": true,
+          "masked": true
+        },
+        "native_exit_code": 1,
+        "validation": {
+          "pid": 3210918,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 37,
+          "sha256": "6a7434323eb08cd14d77b43fc469d69e56f19655b51b9e450d41e0d4adc42424",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "final_assets_verified": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "ownership_closed": true,
     "active": false,
     "source_count": 825,
