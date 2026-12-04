@@ -4188,6 +4188,23 @@ outside the timed region. Separate the first replay, warmed completion
 time and instrumented graph service. Advance to a long model comparison
 only after a repeated component gain. Keep the up projection independent.
 
+The ordinary-graph comparison rotates 12 disjoint BF16 weight spans and
+checks every layer bitwise. Across three independent processes, the five
+paired 64-sweep batches each improve. The process median ratios are 0.778,
+0.784 and 0.785. The median across processes is 2.360 ms per stock sweep
+and 1.846 ms per batched-down sweep. In the separate profiled process,
+the median sum of the 12 graph envelopes moves from 2.299 to 1.553 ms.
+Normal owner closure, quiet validation and zero fresh Xe faults apply to
+both cohorts. The separate first replay and capture samples remain in
+`dflash2_decode_gr_down_graph_v1`. These stages qualify a model comparison.
+
+The opt-in model candidate at `ead063aac` uses only decode graphs with
+four rows. Its capture receipt records actual batched-down reads and all
+GR reads. First confirm the selection and exact short generation output
+on both arms. Then compare the pinned 96K code and prose requests with
+matched prefill work and decode verification. Charge model setup and TTFT
+separately from sustained generation and preserve phase-specific eligibility.
+
 The measured executable's compatibility adapter rebinds captured event
 aliases to the outer replay event. The guarded graph-envelope fixture
 checks that its timestamp reader rejects these aliases, and the legacy
