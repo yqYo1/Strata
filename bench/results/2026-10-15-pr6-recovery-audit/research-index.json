@@ -45247,5 +45247,25 @@
     "finding": "Relative to prior rows, the report adds a specific pre-dot CPU Q8_K/SYCL Q8_1 activation boundary. Prior rows cover placement/full-model divergence and post-router replay. Its staged oracle separates input, operand/decode/dot, projection, and later acceptance.",
     "limits": "The report supports a source-visible candidate, not the first boundary actually exercised: it claims no runtime arithmetic, and dispatch remains conditional and unverified. The oracle is a proposed protocol, not an executed fixture; acceptance needs a qualified frozen workload.",
     "consumer": "Probe 256 Gate/Up values, max 127 per 32-block, with \u00b12.5 ties. Freeze input, route and IQ3_S weights; capture dispatch, decoded Q and block dots. Earlier input/route divergence falsifies \u201cfirst\u201d; equal Q/dots weakens numeric impact. Then check accepted tokens on a frozen verifier segment."
+  },
+  "dflash2-ordinary-graph-native-timestamp-node-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "398d6480ba395ec9cfb1eede5daa1303ea974470",
+    "policy_revision": "31679a78b83258ecadae175385cce3fd026292d0",
+    "task": "task_8935926a65ec",
+    "dispatch": "ctx_3c3b6924c5b3",
+    "worker": "Orca gpt-6-luna medium",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-ordinary-graph-native-timestamp-node-20261204/report.md",
+    "report_bytes": 8116,
+    "report_sha256": "6c907ef5b43ce1f899197ff56e04041ee4cc299373a36723c55a451a4810b2f5",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-dflash2-ordinary-graph-native-timestamp-node-20261204/review.json",
+    "review_sha256": "72892ba01ca883e914bc6c7b7e47ac9e84f4f77742939f79c7437345a813aa91",
+    "reviewer": "native Codex gpt-6-luna max",
+    "schedulable_now": false,
+    "finding": "Prior rows cover replay aliases, bounded GPU clocks, and GDN\u2192QSA boundaries. This adds native timestamp writes, but native-list ownership and ordinary-capture edge support remain unproven for the provider.",
+    "limits": "Clarify that explicit add(handler) does not prove ordinary capture can insert the node. Keep global ticks separate from SYCL profiling nanoseconds; require graph provenance for the native handle, and rely on replay completion rather than an optional append event.",
+    "consumer": "Before device execution, first prove the pinned provider's ordinary-capture finalize callback supplies the executable graph-owned native list and preserves edges to adjacent SYCL nodes. Then run the guarded fixture; refuse the route if proof fails."
   }
 }

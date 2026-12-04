@@ -18,6 +18,7 @@ SERVING_UNITS = ((GENERATOR, 'strata'), (GENERATOR, 'strata_full_context_diagnos
 IQ3_UNITS = (*SERVING_UNITS, ('src/core/expert_source.cpp', 'strata_engine'),
              ('src/core/verify.cpp', 'strata_engine'))
 IQ3_CPU_RESULT = 'bench/results/2026-10-15-pr6-recovery-audit/cpu-fixed-expert-iq3xxs-width-signs-current.json'
+IQ3_RETAINED_CPU_RESULT = 'bench/results/2026-10-15-pr6-recovery-audit/cpu-fixed-expert-iq3xxs-retained-table-current.json'
 CANDIDATES = (
     ('ranked-refill', refill, SERVING_UNITS),
     ('small-kv', small_kv, (*SERVING_UNITS, ('src/core/layer.cpp', 'strata_engine'), ('tests/sycl/kv.cpp', 'sycl_kv_test'))),
@@ -56,12 +57,14 @@ def dependencies(depfile, build, tree, candidate, unchanged):
     return files
 
 
-def iq3_projection(current=None, *, historical=False):
+def iq3_projection(current=None, *, historical=False, retained_table=False):
     if current is None:
-        current = validation.committed(bank.P / IQ3_CPU_RESULT)
+        current = validation.committed(bank.P / (IQ3_RETAINED_CPU_RESULT if retained_table else IQ3_CPU_RESULT))
     checks = current['processes'][:len(current['check_order'])]
+    modes = ({'table', 'table-width2-expanded'} if retained_table else
+             {'stock', 'width4-table', 'width2-expanded', 'by-width'})
     require(current['stage'] in ('checked', 'closed') and current['ownership_closed'] and not current['active']
-            and {p['mode'] for p in checks} == {'stock', 'width4-table', 'width2-expanded', 'by-width'}
+            and len(checks) == len(modes) and {p['mode'] for p in checks} == modes
             and all(p['owner']['exit_code'] == 0 for p in checks)
             and len({p['prefill_decode_phase_proof']['checksum'] for p in checks}) == 1,
             'require the checked stock, separate and combined CPU sign routes')
@@ -78,9 +81,9 @@ def iq3_projection(current=None, *, historical=False):
     return 'iq3-window-signs', project_revision, payload, IQ3_UNITS
 
 
-def run(window_signs=False):
+def run(mode=None):
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
-    controllers = refill.CONTROLLERS if window_signs else small_kv.CONTROLLERS
+    controllers = refill.CONTROLLERS if mode else small_kv.CONTROLLERS
     _, base, original, payload, _ = refill.retained_build_inputs(revision, (THIS, *controllers))
     old_root = refill.primary.ROOT
     old_tree, build = old_root / 'source', old_root / 'build'
@@ -93,7 +96,7 @@ def run(window_signs=False):
                  base['actual_inputs']['generated'])
     unchanged = {str(Path(p).resolve()): h for p, h in unchanged.items()}
     owner_module = refill.builder.ownership
-    candidates = (iq3_projection(),) if window_signs else (
+    candidates = (iq3_projection(retained_table=mode == '--iq3-retained-table'),) if mode else (
         (label, spec.PATCH, payload | spec.overlay(payload), units) for label, spec, units in CANDIDATES)
     for label, project_revision, projection, units in candidates:
         files = bank.stage.hashed(projection)
@@ -124,9 +127,10 @@ def run(window_signs=False):
 
 
 if __name__ == '__main__':
-    require(sys.executable == bank.basis.reference.model.PYTHON and sys.argv[1:] in ([], ['--iq3-window-signs']),
+    require(sys.executable == bank.basis.reference.model.PYTHON and
+            sys.argv[1:] in ([], ['--iq3-window-signs'], ['--iq3-retained-table']),
             'use the pinned Python and one syntax check mode')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         refill.builder.guards.no_model_owners([])
-        run(window_signs=bool(sys.argv[1:]))
+        run(mode=sys.argv[1] if len(sys.argv) == 2 else None)

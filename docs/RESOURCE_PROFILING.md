@@ -1751,20 +1751,39 @@ width-two cell, with every pair faster. The width-four table gives
 1.0067/1.0012 in its cell and misses the repeated gain criterion. The
 combined selector gives 0.9720/0.9597 at width two and 0.9896/0.9834 at
 width four. Its mixed-pass ratio is 0.9862 for total pool time, with one
-pair above one. Advance `width2-expanded` alone to the model build.
-Keep the other observations as component results.
+pair above one. Of the separately scoped changes, width-two expansion meets the gate
+against selector `0` on its own shape. The mixed pass and other settings
+remain component observations.
+
+Recovering the retained 96K launch shows `STRATA_IQ3_PAIR=1` in the
+prefill, continuation and placement timing references. Close the first
+native plan before compilation. Its `0` and `width2-expanded` arms would
+replace the existing table path outside the measured width. The CPU
+results against selector `0` remain valid within their original scope.
+`table-width2-expanded` keeps the retained table producer at all other
+decode widths. The `--iq3-retained-table` replay binds that incremental
+change against selector `1` on the same executable with four independent
+pairs. Prefill retains its reference selection and the model build can
+advance only from the width-two CPU cell in this corrected comparison.
 
 The [native build controller](../bench/dflash2_decode_iq3_window_build.py)
-binds the original width-scoped CPU source and closed timing evidence.
-It admits each selector on its eligible width and the combined selector
-when both widths and the mixed CPU pass qualify against stock. Build one
-coherent executable using the retained primary's Zen 3 and JIT recipe.
-The current source differs from the historical prefill reference outside
-the IQ3 change. First check this executable with selector `0` against
-the retained phase references. Then compare each eligible selector on
-the same executable, using separate processes, fixed placement and the
-same prefill strategy. Use the 96K thinking code and prose workloads,
-then task, agent, physical last-slot and RESTORE checks before adoption.
+uses the retained primary's Zen 3 and JIT recipe. Check the candidate
+executable with selector `1` against the retained phase references. Then
+compare it with `table-width2-expanded` in separate processes, keeping
+placement and prefill configuration fixed. Use the 96K thinking code
+and prose workloads, then task, agent, physical last-slot and RESTORE
+checks before adoption.
+
+The completed width-scoped CPU build recovers 213 project inputs and
+641 actual compiler inputs, plus 22 external link inputs and both final
+executables. The corrected replay consumes its committed result. Retire
+its built outputs and the uncompiled first native plan's source view.
+Preserve both original root receipts.
+
+| Scope under tuning state | Entries | Bytes | Inventory SHA-256 | Retained `record.json` SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| `cpu-fixed-expert-iq3xxs-width-signs-v1/{build,cache,compiler-inputs.json,execution.json,external-inputs.json,owned-build,owned-check,owned-measure,replay.txt,tmp}` | 187 | 19,885,969 | `89b9a07ea9661a941041a5260edb33760e62b89213a847104152f82a2ed01604` | `414f856d7b44e7376f8cbf42bb599677a3aa27d5b54a560c0ed3c85673ff6349` |
+| `dflash2-decode-iq3-window-native-v1/{source,owned,tmp,cache}` | 1,420 | 19,209,563 | `bd19c6bdfae386ebc83bd54805d18c7345046c19d673d373d4b534f08744cb5f` | `a9acca4de0d4e3c672465ff8910cc6200761ad3cfaf386c00cbfbf22fb6cc971` |
 
 Retire the completed IQ3_XXS comparison and the rejected SMT comparison
 before building the width-scoped fixture. Their original Git sources and

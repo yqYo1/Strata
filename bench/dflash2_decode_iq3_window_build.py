@@ -11,7 +11,7 @@ import dflash2_candidate_sycl_syntax as syntax
 
 bank, require, validation = syntax.bank, syntax.require, syntax.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_iq3_window_native_v1'
+KEY = 'dflash2_decode_iq3_window_native_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 VERIFY_UNITS = {name for name, _ in syntax.IQ3_UNITS} | {
     'src/kernels/cpu/native_expert.cpp',
@@ -22,19 +22,14 @@ VERIFY_UNITS = {name for name, _ in syntax.IQ3_UNITS} | {
 
 def eligible_selectors(cpu):
     require(cpu['stage'] == 'closed' and cpu['ownership_closed'] and not cpu['active']
-            and not cpu['gpu_executed'] and len(cpu['processes']) == 20
-            and cpu['iq3_sign_selectors'] == {'stock': '0', 'width4-table': 'width4-table',
-                                             'width2-expanded': 'width2-expanded', 'by-width': 'by-width'},
-            'close the complete width-scoped CPU replay before selecting model arms')
-    eligibility = {cell['width']: {comparison['candidate']: comparison['eligible']
-                                  for comparison in cell['comparisons'] if comparison['reference'] == 'stock'}
-                   for cell in cpu['iq3_sign_result']}
-    selectors = [mode for width, mode in ((2, 'width2-expanded'), (4, 'width4-table'))
-                 if eligibility[width][mode]]
-    if len(selectors) == 2 and all(eligibility[width]['by-width'] for width in (0, 2, 4)):
-        selectors.append('by-width')
-    require(selectors, 'no width-scoped CPU improvement qualifies for a model comparison')
-    return ['0', *selectors]
+            and not cpu['gpu_executed'] and len(cpu['processes']) == 10
+            and cpu['iq3_sign_selectors'] == {'table': '1', 'table-width2-expanded': 'table-width2-expanded'},
+            'close the retained-table width-two CPU replay before selecting model arms')
+    width_two, = (cell for cell in cpu['iq3_sign_result'] if cell['width'] == 2)
+    pair, = width_two['comparisons']
+    require(pair['reference'] == 'table' and pair['candidate'] == 'table-width2-expanded' and pair['eligible'],
+            'the width-two CPU improvement must repeat against the retained table path')
+    return ['1', 'table-width2-expanded']
 
 
 def context():
@@ -46,12 +41,12 @@ def context():
 
     def inputs(revision, *, historical=False):
         fields, _, original = ctx.retained_inputs(revision, historical=historical)
-        cpu = json.loads(validation.git('show', f'{revision}:{syntax.IQ3_CPU_RESULT}'))
+        cpu = json.loads(validation.git('show', f'{revision}:{syntax.IQ3_RETAINED_CPU_RESULT}'))
         if not historical:
-            require(cpu == validation.committed(bank.P / syntax.IQ3_CPU_RESULT),
+            require(cpu == validation.committed(bank.P / syntax.IQ3_RETAINED_CPU_RESULT),
                     'the width-scoped CPU result changed')
         selectors = eligible_selectors(cpu)
-        _, project_revision, payload, _ = syntax.iq3_projection(cpu, historical=historical)
+        _, project_revision, payload, _ = syntax.iq3_projection(cpu, historical=historical, retained_table=True)
         files = bank.stage.hashed(payload)
         require(files.keys() >= VERIFY_UNITS
                 and '-DSTRATA_CPU_ARCH:STRING=znver3' in fields['recipe']['configure'],
@@ -59,7 +54,7 @@ def context():
         fields.update(native_source_commit=project_revision, source_files=files,
                       overlays={p: files[p] for p in sorted(VERIFY_UNITS)},
                       cpu_evidence_sha256=bank.signature(cpu), eligible_iq3_selectors=selectors,
-                      controls='One coherent executable. Verify stock against the retained phase references, then compare only the qualified selectors.')
+                      controls='Compare the retained table baseline and width-two expansion on one coherent executable.')
         return fields, payload, original
 
     ctx.inputs = inputs

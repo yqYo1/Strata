@@ -179,7 +179,7 @@ void native_quant_h(const NativeFmt& f, const float* h, void* dst) {
 
 DecodeIq3xxsSigns decode_iq3xxs_signs(int window_width) noexcept {
     using Signs = DecodeIq3xxsSigns;
-    enum class Selection { Off, Table, Expanded, WidthFour, WidthTwo, ByWidth };
+    enum class Selection { Off, Table, Expanded, WidthFour, WidthTwo, ByWidth, TableWithWidthTwo };
     static const Selection selection = [] {
         const char* value = std::getenv("STRATA_IQ3_PAIR");
         if (!value) return Selection::Off;
@@ -190,8 +190,15 @@ DecodeIq3xxsSigns decode_iq3xxs_signs(int window_width) noexcept {
         if (std::strcmp(value, "width4-table") == 0) return Selection::WidthFour;
         if (std::strcmp(value, "width2-expanded") == 0) return Selection::WidthTwo;
         if (std::strcmp(value, "by-width") == 0) return Selection::ByWidth;
+        if (std::strcmp(value, "table-width2-expanded") == 0) return Selection::TableWithWidthTwo;
         return Selection::Off;
     }();
+    if (selection == Selection::TableWithWidthTwo) {
+#if defined(__clang__) && (defined(__znver3__) || defined(__znver3)) && defined(__BMI2__)
+        if (window_width == 2) return Signs::Expanded;
+#endif
+        return Signs::Table;
+    }
     if (selection == Selection::Table ||
         (window_width == 4 && (selection == Selection::WidthFour || selection == Selection::ByWidth)))
         return Signs::Table;

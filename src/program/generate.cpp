@@ -6309,10 +6309,10 @@ int main(int argc, char** argv) {
         const bool iq3_audit_enabled = iq3_audit_env && std::strcmp(iq3_audit_env, "1") == 0;
         const char* iq3_pair_env = std::getenv("STRATA_IQ3_PAIR");
         using Iq3Signs = strata::kernels::cpu::DecodeIq3xxsSigns;
+        const auto iq3_default = strata::kernels::cpu::decode_iq3xxs_signs(0);
         const auto iq3_width_two = strata::kernels::cpu::decode_iq3xxs_signs(2);
         const auto iq3_width_four = strata::kernels::cpu::decode_iq3xxs_signs(4);
-        const bool iq3_by_width = strata::kernels::cpu::decode_iq3xxs_signs(0) == Iq3Signs::Off &&
-            (iq3_width_two != Iq3Signs::Off || iq3_width_four != Iq3Signs::Off);
+        const bool iq3_by_width = iq3_width_two != iq3_default || iq3_width_four != iq3_default;
         if (iq3_audit_enabled && (!iq3_pair_env ||
             (std::strcmp(iq3_pair_env, "0") && std::strcmp(iq3_pair_env, "1") && !iq3_by_width))) {
             std::printf("ERR IQ3 audit requires an explicit startup selector\n");
@@ -7463,6 +7463,7 @@ int main(int argc, char** argv) {
                 const auto expanded = end.expanded_rows - iq3_audit_begin.expanded_rows;
                 if (expanded > paired || paired > rows ||
                     (!iq3_by_width && (expanded != 0 || paired != (iq3_pair_selected ? rows : 0))) ||
+                    (iq3_by_width && iq3_default == Iq3Signs::Table && paired != rows) ||
                     (iq3_by_width && iq3_width_two == Iq3Signs::Off && expanded != 0) ||
                     (iq3_by_width && iq3_width_four == Iq3Signs::Off && expanded != paired)) {
                     std::printf("ERR unexpected IQ3 decode dispatch\n");

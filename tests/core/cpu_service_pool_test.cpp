@@ -125,11 +125,13 @@ void run(cpu::ExpertPool& pool,bool enabled,uint64_t& checksum) {
         {Phase::Prefill, 2}, {Phase::Decode, 2}};
     const char* selector = std::getenv("STRATA_IQ3_PAIR");
     const std::string_view selected = selector ? selector : "";
-    const bool by_width = selected == "width4-table" || selected == "width2-expanded" || selected == "by-width";
+    const bool retain_table = selected == "table-width2-expanded";
+    const bool by_width = selected == "width4-table" || selected == "width2-expanded" || selected == "by-width" || retain_table;
     if (by_width) {
         for (const int width : {0, 1, 3, 5})
-            require(cpu::decode_iq3xxs_signs(width) == cpu::DecodeIq3xxsSigns::Off,
-                    "unsupported verifier width selected paired signs");
+            require(cpu::decode_iq3xxs_signs(width) ==
+                        (retain_table ? cpu::DecodeIq3xxsSigns::Table : cpu::DecodeIq3xxsSigns::Off),
+                    "other verifier widths must retain their previous selection");
     }
     for (int fmt=0;fmt<7;++fmt) {
         require(svc::kTypes[fmt][0]==kPairs[fmt][0] && svc::kTypes[fmt][1]==kPairs[fmt][1],"format labels");
@@ -159,9 +161,9 @@ void run(cpu::ExpertPool& pool,bool enabled,uint64_t& checksum) {
             const auto after=pool.service_snapshot();
             counters(before,after,fmt,n,enabled && phase==cpu::NativeGuPhase::Decode);
             if (route_before.enabled) {
-                const bool table = selected == "1" ||
+                const bool table = selected == "1" || (retain_table && width != 2) ||
                     (width == 4 && (selected == "width4-table" || selected == "by-width"));
-                bool expanded = width == 2 && (selected == "width2-expanded" || selected == "by-width");
+                bool expanded = width == 2 && (selected == "width2-expanded" || selected == "by-width" || retain_table);
 #if defined(STRATA_CPU_IQ3XXS_SIGN_FIXTURE) && defined(__BMI2__)
                 expanded = expanded || selected == "expanded";
 #endif

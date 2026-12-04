@@ -990,7 +990,8 @@ int main(int argc,char** argv) try {
         const char* value = std::getenv("STRATA_IQ3_PAIR");
         const std::string_view selector = value ? value : "";
         require((selector == "0" || selector == "1" || selector == "expanded" || selector == "width4-table" ||
-                selector == "width2-expanded" || selector == "by-width") && (mode == "check" || mode == "measure"),
+                selector == "width2-expanded" || selector == "by-width" || selector == "table-width2-expanded") &&
+                (mode == "check" || mode == "measure"),
                 "set the IQ3 sign selector before launching one replay stage");
         route_replay(argv[2], topo, 5, mode == "measure", -1, {}, "iq3-signs");
     } else
