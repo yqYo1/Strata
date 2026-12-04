@@ -1008509,13 +1008509,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Keep existing opt-in width four. Add width two only through long2 on the same complete build.",
     "retention": "Keep the verified width-four image for long live reuse and weak drafting. Keep the dual-image rollback for both comparisons. Retire the width-two generation after a failed model gate, or select the succeeding generation after the model and context comparisons.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-width2-native-v1/build/CMakeCache.txt": "3d28afcee2828e4a435173444c8e2762095d52d4d387d9cec5258023751eebc7",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-width2-native-v1/build/build.ninja": "ed6cb5a31963db20b8a1f4927251e362c95d9fad7593a7bef01c9675f8bc07d0",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-width2-native-v1/build/compile_commands.json": "8b7b0e5b7496739f1a3d8db5e6dcb65a29d97ab47c392dd88f0e7942cd71c406",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-width2-native-v1/build/CMakeFiles/rules.ninja": "65a058deb9b2ce709f7656edfa6d63c5b45e97094956c2bc3147e054338d43c6"
+    },
     "controller_sources": {
       "files": 717,
       "sha256": "a4d7e1df6025aeb50ed2aef742517c7afb1e186567f5f44e6d409ba8e8f925e5"
