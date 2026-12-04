@@ -156,7 +156,7 @@ static inline __m256i iq3xxs_signs_lookup(uint32_t gas) {
     return _mm256_set_epi64x(sign(21), sign(14), sign(7), sign(0));
 }
 
-#ifdef __BMI2__
+#if defined(STRATA_CPU_IQ3XXS_SIGN_FIXTURE) && defined(__BMI2__)
 static inline __m256i iq3xxs_signs_expand(uint32_t gas) {
     // Place each 7-bit index in its own byte. The three folds put the
     // parity of bits 0–6 at bit 7, without crossing a byte at that bit.
@@ -505,18 +505,12 @@ bool iq3xxs_pair_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* ac
     return iq3xxs_pair_rows<iq3xxs_signs_lookup>(f, blob, act, ff, r0, r1);
 }
 
-#ifdef __BMI2__
+#if defined(STRATA_CPU_IQ3XXS_SIGN_FIXTURE) && defined(__BMI2__)
 bool iq3xxs_pair_gu_rows_expanded_signs(const NativeFmt& f, const uint8_t* blob, const void* act,
                                        float* ff, int r0, int r1) {
     return iq3xxs_pair_rows<iq3xxs_signs_expand>(f, blob, act, ff, r0, r1);
 }
-#else
-bool iq3xxs_pair_gu_rows_expanded_signs(const NativeFmt&, const uint8_t*, const void*, float*, int, int) {
-    return false;
-}
-#endif
 
-#ifdef STRATA_CPU_IQ3XXS_SIGN_FIXTURE
 bool iq3xxs_sign_expansion_matches_table() {
     for (uint32_t i = 0; i < 128; ++i) {
         const uint32_t gas = i | ((i ^ 0x23) << 7) | ((i ^ 0x56) << 14) |
@@ -576,9 +570,6 @@ bool iq256_single_gu_rows(int type, const uint8_t* blob, size_t row, size_t up_o
 #else
 namespace strata::kernels::cpu {
 bool iq3xxs_pair_gu_rows(const NativeFmt&, const uint8_t*, const void*, float*, int, int) {
-    return false;
-}
-bool iq3xxs_pair_gu_rows_expanded_signs(const NativeFmt&, const uint8_t*, const void*, float*, int, int) {
     return false;
 }
 bool iq3s_pair_gu_rows(const NativeFmt&, const uint8_t*, const void*, float*, int, int) {

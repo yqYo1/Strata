@@ -2159,14 +2159,8 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
                 }
             }
 #endif
-            if (!published) {
-                int decode_window_width = 0;
-#ifdef STRATA_ENABLE_SYCL
-                if (d.plan && d.plan->decode_window_width == n_tok)
-                    decode_window_width = d.plan->decode_window_width;
-#endif
-                d.pool->run_split_multi_native(fmt, d.jobs_multi.data(), njobs, d.native_gu_phase, decode_window_width);
-            }
+            if (!published)
+                d.pool->run_split_multi_native(fmt, d.jobs_multi.data(), njobs, d.native_gu_phase);
         } catch (...) {
             std::fprintf(stderr, "strata: native expert pool failed before completion; retaining owners and aborting\n");
             strata::core::release_gpu_waits(stderr);

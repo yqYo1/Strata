@@ -164,7 +164,7 @@ public:
     void run_split_multi(ExpertJobMulti* jobs, int n);
     /// Plan v0.3 P6: the same for a native pack's layer (ggml-cpu arithmetic, `nact` activations).
     void run_split_multi_native(const NativeFmt& f, ExpertJobMulti* jobs, int n,
-                                NativeGuPhase phase = NativeGuPhase::Decode, int decode_window_width = 0);
+                                NativeGuPhase phase = NativeGuPhase::Decode);
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     static bool supports_decode_native_by_expert(const NativeFmt& format) noexcept;
     struct DecodePublication {
@@ -304,7 +304,6 @@ private:
     };
     const NativeFmt* nfmt_ = nullptr;
     NativeGuPhase native_gu_phase_ = NativeGuPhase::Prefill;
-    DecodeIq3xxsSigns native_iq3xxs_signs_ = DecodeIq3xxsSigns::Off;
     std::vector<SplitBufMulti> split_multi_;
     PoolAffinity affinity_ = PoolAffinity::All;
     CpuTopology topo_;

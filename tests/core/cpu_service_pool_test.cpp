@@ -14,7 +14,6 @@
 #include <exception>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -119,20 +118,6 @@ void counters(const svc::Snapshot& before,const svc::Snapshot& after,
 }
 
 void run(cpu::ExpertPool& pool,bool enabled,uint64_t& checksum) {
-    using Phase = cpu::NativeGuPhase;
-    struct Case { Phase phase; int width; };
-    constexpr Case cases[] = {{Phase::Prefill, 4}, {Phase::Decode, 4},
-        {Phase::Prefill, 2}, {Phase::Decode, 2}};
-    const char* selector = std::getenv("STRATA_IQ3_PAIR");
-    const std::string_view selected = selector ? selector : "";
-    const bool retain_table = selected == "table-width2-expanded";
-    const bool by_width = selected == "width4-table" || selected == "width2-expanded" || selected == "by-width" || retain_table;
-    if (by_width) {
-        for (const int width : {0, 1, 3, 5})
-            require(cpu::decode_iq3xxs_signs(width) ==
-                        (retain_table ? cpu::DecodeIq3xxsSigns::Table : cpu::DecodeIq3xxsSigns::Off),
-                    "other verifier widths must retain their previous selection");
-    }
     for (int fmt=0;fmt<7;++fmt) {
         require(svc::kTypes[fmt][0]==kPairs[fmt][0] && svc::kTypes[fmt][1]==kPairs[fmt][1],"format labels");
         cpu::NativeFmt f;std::string error;
@@ -140,7 +125,8 @@ void run(cpu::ExpertPool& pool,bool enabled,uint64_t& checksum) {
         require(supported,error.c_str());
         const Inputs input(f);std::array<std::vector<uint8_t>,kBlobs> blobs;
         for (int b=0;b<kBlobs;++b) blobs[b]=weights(f,19u+uint32_t(7*fmt+b));
-        for (const auto [phase, width] : cases) {
+        for (const auto phase:{cpu::NativeGuPhase::Prefill,cpu::NativeGuPhase::Decode,
+                               cpu::NativeGuPhase::Prefill,cpu::NativeGuPhase::Decode}) {
             References refs;
             for (int b=0;b<kBlobs;++b) for (int nt=1;nt<=kT;++nt)
                 refs[b][nt-1]=reference(f,blobs[b],input,nt,phase);
@@ -156,25 +142,24 @@ void run(cpu::ExpertPool& pool,bool enabled,uint64_t& checksum) {
             }
             const auto before=pool.service_snapshot();
             const auto route_before=cpu::iq3_gu_audit_snapshot();
-            pool.run_split_multi_native(f,jobs.data(),n,phase,width);
+            pool.run_split_multi_native(f,jobs.data(),n,phase);
             const auto route_after=cpu::iq3_gu_audit_snapshot();
             const auto after=pool.service_snapshot();
             counters(before,after,fmt,n,enabled && phase==cpu::NativeGuPhase::Decode);
             if (route_before.enabled) {
-                const bool table = selected == "1" || (retain_table && width != 2) ||
-                    (width == 4 && (selected == "width4-table" || selected == "by-width"));
-                bool expanded = width == 2 && (selected == "width2-expanded" || selected == "by-width" || retain_table);
+                const char* selected=std::getenv("STRATA_IQ3_PAIR");
+                require(selected, "IQ3 selection fixed before exec");
+                bool use_pair = std::strcmp(selected, "1") == 0;
 #if defined(STRATA_CPU_IQ3XXS_SIGN_FIXTURE) && defined(__BMI2__)
-                expanded = expanded || selected == "expanded";
+                use_pair = use_pair || std::strcmp(selected, "expanded") == 0;
 #endif
-                require(table || expanded || by_width || selected == "0",
+                require(use_pair || std::strcmp(selected, "0") == 0,
                         "IQ3 selection fixed before exec");
                 const uint64_t rows=f.gu_type==18 ? uint64_t((n+kT-1)/kT)*kF : 0;
-                const uint64_t paired = phase == Phase::Decode && (table || expanded) ? rows : 0;
+                const uint64_t paired=phase==cpu::NativeGuPhase::Decode && use_pair ? rows : 0;
                 require(route_after.enabled && !route_before.overflow && !route_after.overflow &&
                         route_after.nt1_rows-route_before.nt1_rows==rows &&
-                        route_after.pair_rows-route_before.pair_rows==paired &&
-                        route_after.expanded_rows-route_before.expanded_rows == (expanded ? paired : 0),
+                        route_after.pair_rows-route_before.pair_rows==paired,
                         "actual pool IQ3 NT1/phase routing");
             }
             for (int e=0;e<n;++e) for (int t=0;t<kT;++t) {

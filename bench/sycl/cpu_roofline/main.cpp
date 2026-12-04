@@ -493,7 +493,7 @@ struct ReplayBatch {
 #endif
         (void) by_expert;
         pool.run_split_multi_native(*format, jobs.data(), static_cast<int>(jobs.size()),
-                                    cpu::NativeGuPhase::Decode, width);
+                                    cpu::NativeGuPhase::Decode);
     }
 
     void validate(cpu::ExpertPool& pool, bool by_expert = false) {
@@ -777,8 +777,7 @@ void report_iq3_sign_replay(std::span<ReplayBatch> batches, cpu::ExpertPool& poo
     }
     const auto after = cpu::iq3_gu_audit_snapshot();
     require(after.enabled == before.enabled && !after.overflow && after.nt1_rows >= before.nt1_rows &&
-            after.pair_rows >= before.pair_rows && after.expanded_rows >= before.expanded_rows,
-            "invalid IQ3 dispatch counts");
+            after.pair_rows >= before.pair_rows, "invalid IQ3 dispatch counts");
     uint64_t digest = 14695981039346656037ULL;
     for (const auto& batch : batches) {
         for (const auto& job : batch.jobs) {
@@ -793,7 +792,6 @@ void report_iq3_sign_replay(std::span<ReplayBatch> batches, cpu::ExpertPool& poo
               << "\",\"audit\":" << (after.enabled ? "true" : "false")
               << ",\"nt1_rows\":" << after.nt1_rows - before.nt1_rows
               << ",\"pair_rows\":" << after.pair_rows - before.pair_rows
-              << ",\"expanded_rows\":" << after.expanded_rows - before.expanded_rows
               << ",\"output_fnv64\":" << digest << "}\n";
 }
 #endif
@@ -987,11 +985,9 @@ int main(int argc,char** argv) try {
 #ifdef STRATA_CPU_IQ3XXS_SIGN_FIXTURE
     if (argc == 4 && std::string_view(argv[1]) == "replay-iq3-signs") {
         const std::string_view mode(argv[3]);
-        const char* value = std::getenv("STRATA_IQ3_PAIR");
-        const std::string_view selector = value ? value : "";
-        require((selector == "0" || selector == "1" || selector == "expanded" || selector == "width4-table" ||
-                selector == "width2-expanded" || selector == "by-width" || selector == "table-width2-expanded") &&
-                (mode == "check" || mode == "measure"),
+        const char* selector = std::getenv("STRATA_IQ3_PAIR");
+        require(selector && (std::string_view(selector) == "0" || std::string_view(selector) == "1" ||
+                std::string_view(selector) == "expanded") && (mode == "check" || mode == "measure"),
                 "set the IQ3 sign selector before launching one replay stage");
         route_replay(argv[2], topo, 5, mode == "measure", -1, {}, "iq3-signs");
     } else

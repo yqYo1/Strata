@@ -15,10 +15,6 @@ bank, require, validation = refill.bank, refill.require, refill.validation
 THIS = str(Path(__file__).resolve().relative_to(bank.P))
 GENERATOR = 'src/program/generate.cpp'
 SERVING_UNITS = ((GENERATOR, 'strata'), (GENERATOR, 'strata_full_context_diagnostic'))
-IQ3_UNITS = (*SERVING_UNITS, ('src/core/expert_source.cpp', 'strata_engine'),
-             ('src/core/verify.cpp', 'strata_engine'))
-IQ3_CPU_RESULT = 'bench/results/2026-10-15-pr6-recovery-audit/cpu-fixed-expert-iq3xxs-width-signs-current.json'
-IQ3_RETAINED_CPU_RESULT = 'bench/results/2026-10-15-pr6-recovery-audit/cpu-fixed-expert-iq3xxs-retained-table-current.json'
 CANDIDATES = (
     ('ranked-refill', refill, SERVING_UNITS),
     ('small-kv', small_kv, (*SERVING_UNITS, ('src/core/layer.cpp', 'strata_engine'), ('tests/sycl/kv.cpp', 'sycl_kv_test'))),
@@ -57,34 +53,9 @@ def dependencies(depfile, build, tree, candidate, unchanged):
     return files
 
 
-def iq3_projection(current=None, *, historical=False, retained_table=False):
-    if current is None:
-        current = validation.committed(bank.P / (IQ3_RETAINED_CPU_RESULT if retained_table else IQ3_CPU_RESULT))
-    checks = current['processes'][:len(current['check_order'])]
-    modes = ({'table', 'table-width2-expanded'} if retained_table else
-             {'stock', 'width4-table', 'width2-expanded', 'by-width'})
-    require(current['stage'] in ('checked', 'closed') and current['ownership_closed'] and not current['active']
-            and len(checks) == len(modes) and {p['mode'] for p in checks} == modes
-            and all(p['owner']['exit_code'] == 0 for p in checks)
-            and len({p['prefill_decode_phase_proof']['checksum'] for p in checks}) == 1,
-            'require the checked stock, separate and combined CPU sign routes')
-    project_revision = current['source_commit']
-    source = bank.stage.source
-    names = source.git(bank.P, 'ls-tree', '-r', '--name-only', '-z',
-                       project_revision, '--', *refill.primary.PREFIXES)
-    paths = names.decode().rstrip('\0').split('\0')
-    payload = dict(source.blobs(bank.P, project_revision, paths))
-    require(payload.keys() == set(paths), 'the checked IQ3 source could not be recovered')
-    if not historical:
-        require(all(bank.sha(bank.P / p) == digest for p, digest in bank.stage.hashed(payload).items()),
-                'the checked IQ3 worktree inputs changed')
-    return 'iq3-window-signs', project_revision, payload, IQ3_UNITS
-
-
-def run(mode=None):
+def run():
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
-    controllers = refill.CONTROLLERS if mode else small_kv.CONTROLLERS
-    _, base, original, payload, _ = refill.retained_build_inputs(revision, (THIS, *controllers))
+    _, base, original, payload, _ = refill.retained_build_inputs(revision, (THIS, *small_kv.CONTROLLERS))
     old_root = refill.primary.ROOT
     old_tree, build = old_root / 'source', old_root / 'build'
     db = build / 'compile_commands.json'
@@ -96,9 +67,8 @@ def run(mode=None):
                  base['actual_inputs']['generated'])
     unchanged = {str(Path(p).resolve()): h for p, h in unchanged.items()}
     owner_module = refill.builder.ownership
-    candidates = (iq3_projection(retained_table=mode == '--iq3-retained-table'),) if mode else (
-        (label, spec.PATCH, payload | spec.overlay(payload), units) for label, spec, units in CANDIDATES)
-    for label, project_revision, projection, units in candidates:
+    for label, spec, units in CANDIDATES:
+        projection = payload | spec.overlay(payload)
         files = bank.stage.hashed(projection)
         with TemporaryDirectory(prefix='strata-' + label + '-syntax-') as directory:
             root = Path(directory)
@@ -116,7 +86,7 @@ def run(mode=None):
                 args = command(database, name, target, old_tree, tree, build, depfile, original['toolchain'])
                 entry, out, err = owner.run(str(index), args, env, build, **LIMITS)
                 stderr = err.read_text().splitlines()
-                print(json.dumps(dict(candidate=label, source=project_revision, unit=name, target=target,
+                print(json.dumps(dict(candidate=label, source=spec.PATCH, unit=name, target=target,
                                       status=entry.get('exit_code'), diagnostics=stderr, controller=revision)), flush=True)
                 require(owner_module.closed(entry) and entry['exit_code'] == 0 and not out.read_bytes()
                         and stderr in ([], [DRIVER_WARNING]), 'unexpected compiler failure or diagnostic')
@@ -127,10 +97,8 @@ def run(mode=None):
 
 
 if __name__ == '__main__':
-    require(sys.executable == bank.basis.reference.model.PYTHON and
-            sys.argv[1:] in ([], ['--iq3-window-signs'], ['--iq3-retained-table']),
-            'use the pinned Python and one syntax check mode')
+    require(sys.executable == bank.basis.reference.model.PYTHON and len(sys.argv) == 1, 'use the pinned Python')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         refill.builder.guards.no_model_owners([])
-        run(mode=sys.argv[1] if len(sys.argv) == 2 else None)
+        run()

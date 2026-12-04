@@ -1761,18 +1761,27 @@ native plan before compilation. Its `0` and `width2-expanded` arms would
 replace the existing table path outside the measured width. The CPU
 results against selector `0` remain valid within their original scope.
 `table-width2-expanded` keeps the retained table producer at all other
-decode widths. The `--iq3-retained-table` replay binds that incremental
-change against selector `1` on the same executable with four independent
-pairs. Prefill retains its reference selection and the model build can
-advance only from the width-two CPU cell in this corrected comparison.
+decode widths. The corrected comparison against selector `1` closes at
+[`330a1f864`](https://github.com/yqYo1/Strata/commit/330a1f864fac3162d52f717de09233d047d7c297)
+with two audited cases, eight timing processes and 120 eligible samples.
+The 62,080 paired rows are conserved and only 20,480 width-two rows use
+expansion. The replay output and prefill/decode checksums agree. The width-two
+pool ratios are 0.9560, 1.0888, 0.9757 and 0.9812. Geometric-mean ratios are
+0.9991 for the pool and 0.9955 for Gate/Up. The second pair is slower in both
+clocks and also varies in the unchanged width-four cell. Keep all four pairs
+and the original gate failure. Retain the production table selection and
+retire the scoped experiment and unexecuted native controller. No model
+build or GPU job launched for the corrected comparison.
 
-The [native build controller](../bench/dflash2_decode_iq3_window_build.py)
-uses the retained primary's Zen 3 and JIT recipe. Check the candidate
-executable with selector `1` against the retained phase references. Then
-compare it with `table-width2-expanded` in separate processes, keeping
-placement and prefill configuration fixed. Use the 96K thinking code
-and prose workloads, then task, agent, physical last-slot and RESTORE
-checks before adoption.
+The corrected fixture recovery matches 213 project inputs, 641 compiler
+inputs, 22 external link inputs, the recorded recipe and both executables.
+Retired the completed `cpu-fixed-expert-iq3xxs-retained-table-v1` descendants
+except `record.json` after verifying owner closure and reachability of the
+source and result on `feature/sycl`. The 163-entry inventory contains
+19,826,334 regular bytes, SHA-256
+`5141e49b2951f54f51279358163385a038ab6b93a38d47dc203659483482ffbf`.
+The retained receipt SHA-256 is
+`f9abd0dc290d5eed23d07ea8757b0757d11f9fa6b2ffc0f1f7850efaa8b88ae4`.
 
 The completed width-scoped CPU build recovers 213 project inputs and
 641 actual compiler inputs, plus 22 external link inputs and both final
