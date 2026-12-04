@@ -4946,6 +4946,28 @@ controller reports the native input-to-first-token interval separately
 from prefill and decode. Adoption still requires the standard serving
 comparison, its client TTFT gate, and the wider correctness cases.
 
+The [closed phase diagnostic](https://github.com/yqYo1/Strata/commit/c88c4748579318d02dd02605bd43c29406c1dbf2)
+observes zero width-four warmup replays and 21 width-four long-request
+replays in every process. All four match output IDs, expert work and
+72 of 87 accepted drafts, with normal exits and no fresh Xe faults.
+
+| Pair and arm | Native prefill (s) | Native first token (s) | 128-token decode (s) |
+| --- | ---: | ---: | ---: |
+| 1 scalar | 104.2699 | 104.4043 | 10.3063 |
+| 1 compact | 104.2068 | 104.3847 | 10.2130 |
+| 2 compact | 104.9534 | 105.0926 | 10.0611 |
+| 2 scalar | 105.3022 | 105.4442 | 10.4776 |
+
+Both pairs show lower prefill and native first-token times with the
+compact planner. Their paired median reductions are 0.196% and 0.176%,
+and the paired geometric decode throughput gain is 2.51%. The 2.4%
+prefill difference from the first standard pair did not recur in this
+diagnostic. The different warmup history and bounded native-only client
+prevent attributing that difference to warmup alone. Keep the earlier
+standard comparison failed. The next serving comparison needs identical
+prior decode work in the two arms, the standard 96K request with sustained
+thinking output and client TTFT, and matched prefill and decode routes.
+
 The raw short-admission and V1 timing directories below are retired.
 Their local compact receipts match the original commits on pushed
 `feature/sycl`. The V2 reference consumes the short receipt and
