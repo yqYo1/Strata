@@ -981656,9 +981656,9 @@
         "read_tokens": 96274
       }
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "68a681ee7d977ad25ca45b700f3c6625dfb085b6",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -981768,6 +981768,16 @@
       "stop": "Stop on source, runtime, workload, route, ownership or fault failure. Preserve the outcome. No speed-based exclusion, alternate extent or automatic adoption.",
       "limits": "Keep the training-selected map frozen. All three scores replay the observed stock routes. There is no map installation, physical bandwidth or speed qualification in this scope."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 846,
       "sha256": "0ea9acdd57c58aaeb52fe0ea6acc01ec6d18a5cb1bb5d7bc660307b562ebca8c"
