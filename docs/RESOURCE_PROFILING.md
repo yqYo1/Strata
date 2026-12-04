@@ -4968,13 +4968,16 @@ standard comparison failed. The next serving comparison needs identical
 prior decode work in the two arms, the standard 96K request with sustained
 thinking output and client TTFT, and matched prefill and decode routes.
 
-The raw short-admission and V1 timing directories below are retired.
+The raw admission, timing and phase directories below are retired.
 Their local compact receipts match the original commits on pushed
 `feature/sycl`. The V2 reference consumes the short receipt and
 executable identities. The corrected reader already replayed the V1
-failure. The hashes cover sorted child and relative paths, file kinds,
-sizes, and digests or link targets. Keep the V2 logs for the phase
-comparison and the validated fallback executable.
+failure. The V2 logs supplied the phase diagnosis and a pinned excerpt
+for its independent review. The phase receipt keeps the individual
+clocks, work counters and route checks. The hashes cover sorted child
+and relative paths, file kinds, sizes, and digests or link targets.
+Retain the candidate and fallback executables for the next serving
+comparison.
 
 The failed V1 serving build at `7722c6460` produced six host fixtures.
 The retirement check recovered all 1,367 source files, matched the
@@ -4989,6 +4992,8 @@ executables match before and after retirement. Keep the failure receipt.
 | `dflash2-decode-kv-compact-speed-v1/{0,1,2,3,host}` | 82 | 15,175,226 | `8a5d4ad7a6bdf4a35392823589f5b311c1d888ec642b8a49220fe8c8fe0edc18` |
 | `dflash2-decode-kv-compact-admission-v1/{host,scalar,compact}` | 96 | 23,355,983 | `a8732e431e6a6c6d44d837c2ebf63a824f42a9503e635bba417f41f87c632dfa` |
 | `dflash2-decode-kv-compact-native-v1/{build,cache,owned,source,tmp}` | 1,476 | 33,819,647 | `3eaeaba9d8f56cc62b57b6f6a44f2080bbcc2db2c642970113fda58fd1d2ac84` |
+| `dflash2-decode-kv-compact-speed-v2/{0,1,2,3,host}` | 294 | 60,811,145 | `d41e4fcff0cb07851a2881fe6e2409920fa9d96e23e486980daf58aed3128b2a` |
+| `dflash2-decode-kv-compact-phase-v1/{0,1,2,3}` | 238 | 51,304,116 | `a4f0c17062ee8535ee867e7a865fa74e0c6119d7b5701644b857ff0996622db2` |
 
 The two filtered traces supplied the kernel identities, sizes and guarded
 intervals now available in `54264fd41` and `f599982d7`. The sole V1 compact
