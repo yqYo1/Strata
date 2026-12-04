@@ -4792,14 +4792,15 @@ coverage or copy traffic for the request.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 
-For the next guarded fixture run, use `tools/sycl/profile_compat_device.py
---filtered` with `prepare`, `host`, and `check` in that order. The plan links
-the same-build unfiltered control, starts the collector before graph capture,
-and sets `UNITRACE_IncludeKernels` to `StrataCompatWindowProduce`.
-The eight host controls precede the device check. Expect four produce
-intervals and five copies across the same drained gates, with matching
-numerical guards, provider identity and normal closure. Keep the filter
-capability result separate from model attribution and timing.
+The [filtered fixture result](https://github.com/yqYo1/Strata/commit/a0d3d9610)
+uses the same executable as the unfiltered control. The collector starts
+before graph capture with `UNITRACE_IncludeKernels=StrataCompatWindowProduce`.
+Eight host controls pass. The 4,582-byte device trace contains exactly four
+produce intervals and five copies across the five drained gates. There are
+zero host API events. Numerical and guard checks pass, the provider and boot
+match, and all owners close with no fresh Xe fault. Before a long-model
+bracket, use a bounded diagnostic request to verify the model kernel names
+and size the retained copy records. Measure observer overhead separately.
 
 Retired the closed V1 raw case directories below. The audit matches their
 local receipts to the committed outcomes, verifies each exit and confirms
