@@ -85,7 +85,8 @@ def baseline():
     maps = read_maps(profiles)
     args = base['validated_dflash2_args']
     profile = Path(args[args.index('--expert-profile') + 1])
-    require(quota.masks(quota.read_profile(profile)[:quota.EXPECTED_SLOTS]) == maps['stock'],
+    require('--expert-cache-per-layer' in args
+            and quota.replay.expected_membership(profile, quota.EXPECTED_SLOTS) == maps['stock'],
             'the resident map does not describe the original decode placement')
 
     manifest = Path(args[args.index('--pack') + 1]) / 'native_experts.txt'
@@ -159,7 +160,7 @@ def experiment():
 
     def pins(revision):
         sources = original_pins(revision)
-        for name in (THIS, short.THIS, short.build.THIS, quota.THIS, 'tools/make_profile.py',
+        for name in (THIS, short.THIS, short.build.THIS, quota.THIS, 'tools/make_profile.py', 'tools/sycl/cpu_work_census.py',
                      'bench/sycl/decode_segment_clocks.py', 'bench/sycl/decode_segment_envelopes.py'):
             path = bank.P / name
             require(path.read_bytes() == validation.git('show', f'{revision}:{name}'), 'commit the exact capture reader: ' + name)
