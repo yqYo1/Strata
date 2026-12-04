@@ -56,8 +56,9 @@ def dependencies(depfile, build, tree, candidate, unchanged):
     return files
 
 
-def iq3_projection():
-    current = validation.committed(bank.P / IQ3_CPU_RESULT)
+def iq3_projection(current=None, *, historical=False):
+    if current is None:
+        current = validation.committed(bank.P / IQ3_CPU_RESULT)
     checks = current['processes'][:len(current['check_order'])]
     require(current['stage'] in ('checked', 'closed') and current['ownership_closed'] and not current['active']
             and {p['mode'] for p in checks} == {'stock', 'width4-table', 'width2-expanded', 'by-width'}
@@ -70,8 +71,10 @@ def iq3_projection():
                        project_revision, '--', *refill.primary.PREFIXES)
     paths = names.decode().rstrip('\0').split('\0')
     payload = dict(source.blobs(bank.P, project_revision, paths))
-    require(payload.keys() == set(paths) and all(bank.sha(bank.P / p) == digest
-            for p, digest in bank.stage.hashed(payload).items()), 'the checked IQ3 worktree inputs changed')
+    require(payload.keys() == set(paths), 'the checked IQ3 source could not be recovered')
+    if not historical:
+        require(all(bank.sha(bank.P / p) == digest for p, digest in bank.stage.hashed(payload).items()),
+                'the checked IQ3 worktree inputs changed')
     return 'iq3-window-signs', project_revision, payload, IQ3_UNITS
 
 

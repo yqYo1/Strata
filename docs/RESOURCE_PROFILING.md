@@ -1743,6 +1743,18 @@ and `verify.cpp` pass with 810, 811, 719 and 877 verified dependencies.
 This check covers the new SYCL call sites. Model qualification still
 requires a coherent linked build and a separate same-binary comparison.
 
+The [native build controller](../bench/dflash2_decode_iq3_window_build.py)
+binds the original width-scoped CPU source and closed timing evidence.
+It admits each selector on its eligible width and the combined selector
+when both widths and the mixed CPU pass qualify against stock. Build one
+coherent executable using the retained primary's Zen 3 and JIT recipe.
+The current source differs from the historical prefill reference outside
+the IQ3 change. First check this executable with selector `0` against
+the retained phase references. Then compare each eligible selector on
+the same executable, using separate processes, fixed placement and the
+same prefill strategy. Use the 96K thinking code and prose workloads,
+then task, agent, physical last-slot and RESTORE checks before adoption.
+
 Retire the completed IQ3_XXS comparison and the rejected SMT comparison
 before building the width-scoped fixture. Their original Git sources and
 recipes recover 213/212 project inputs, 641/634 compiler inputs and 22
