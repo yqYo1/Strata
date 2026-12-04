@@ -4288,17 +4288,55 @@ with route tracing enabled. It closes normally without a fresh Xe fault.
 On the same ordered route, the new map reduces the estimated CPU leaf cost
 from 502.080 s under stock placement and 442.421 s under the previous
 half-budget placement to 438.432 s. The job counts are 1,133,707,
-1,008,491 and 1,000,473, respectively. The prose capture is still required.
+1,008,491 and 1,000,473, respectively. The prose process at `a9698bc8f`
+reads 96,274 fresh tokens and generates 9,171 at 11.4 tok/s with tracing.
+It closes without a fresh Xe fault. The estimated CPU leaf cost is
+1,629.539 s stock, 1,514.784 s with half-budget and 1,496.281 s with
+the new map. The new map improves the estimate against half-budget by
+0.90% on code and 1.22% on prose. Both fixed-route gates allow a native
+placement trial. Neither process installs the new map.
 
-After both captures close, extend the existing residency bound to these two
-independent routes. Price the achieved maps and the ideal same-layer map
-with the same verified CPU leaf costs. Also compute optimistic bounds for
-the original copy limit and for static allocation with a global byte budget.
-The latter can move slots between layers and use fractional experts. At
-the observed output count, compare the CPU service left after each relaxation
-with the 85.71 CPU ms per output available to six cores at 70 tok/s. Use
-the comparison to decide how much scope remains for placement alone. The
-oracle sees each fixed route in advance and never defines a deployable map.
+The [residency calculation](../bench/dflash2_decode_residency_oracle.py)
+at `a9698bc8f` checks the original captures and prices each fixed route
+using the same CPU leaf costs. Its copy-limited case permits fractional
+swaps within layers under the existing 1,004,236,800-byte one-way limit.
+Its global cases allow fractional experts, redistribute the 2,575,206,400
+resident bytes across layers, and ignore copy time. Each case knows all
+future expert routes. It does not supply a deployable map.
+
+| Projected CPU leaf ms per emitted token | Code | Prose |
+| --- | ---: | ---: |
+| Stock | 157.15 | 177.68 |
+| Service-ranked map | 137.22 | 163.15 |
+| Ideal under the existing copy limit | 133.16 | 129.52 |
+| Ideal per-layer slots, no copy limit | 122.92 | 112.68 |
+| Ideal global bytes, current capacity | 121.41 | 109.54 |
+| Ideal global bytes, 256 MiB more | 117.63 | 105.01 |
+| Ideal global bytes, 512 MiB more | 114.04 | 100.80 |
+| Ideal global bytes, 768 MiB more | 110.61 | 96.82 |
+| Budget at 70 tok/s on six fully available cores | 85.71 | 85.71 |
+
+Even the best relaxed budgets exceed the full CPU leaf budget on both
+routes. The 768 MiB case is a hypothetical capacity and assumes stock
+cost per job. Admission, device work, actual DDR traffic, overlap and any
+new routing are outside this calculation. Prioritize the delayed top-five
+admission and speed comparison, which can omit CPU operations directly.
+The selected service-ranked map remains available for independent native
+comparison. Retain the existing stock serving reference.
+
+The closed capture table and bound result preserve the useful rows and
+identities in Git. The native placement plan consumes the frozen map and
+committed comparison, so retire the raw cases, frontend probes and duplicate
+bound output after checking the owners, inventory and 23 reference executables.
+Keep the sealed `record.json`. The inventory hashes ordered relative paths,
+types, regular-file sizes and digests or symlink targets.
+
+| Path under `dflash2-decode-service-rank-capture-v1` | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `0` | 141 | 29,580,139 | `8b773bbc8dacfe5f9b3755f5b09b1ff5b6ef2a538f3776293baf2b80781a5bf8` |
+| `1` | 141 | 61,090,490 | `aef208d441376baf49f74e7a96a4d0c81d28bb6c30b49d48592ea6cc3aa895a7` |
+| `host` | 5 | 22,098 | `9d60ca76db384b600ba10ee22488d91c41793c93e0a047e16a8953081c7630e3` |
+| `independent-service-bound.json` | 1 | 2,804 | `de416d3e56db87f300b879968eb5e0a3b8f2c2bc6a527955e65e70d6b9e8d864` |
 
 The candidate at `e92ed21c0` keeps the existing normalization, FP32
 per-row dot order and up projection. It shares BF16 down and injection

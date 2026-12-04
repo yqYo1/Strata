@@ -982396,5 +982396,89 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_decode_independent_service_bound_v1": {
+    "source_commit": "a9698bc8f59e8863b6605c52b8a4829b5c5ea8f4",
+    "capture_source_commit": "68a681ee7d977ad25ca45b700f3c6625dfb085b6",
+    "budgets_bytes": [
+      2575206400,
+      2843641856,
+      3112077312,
+      3380512768
+    ],
+    "fixed_slots": 132,
+    "one_way_copy_budget_bytes": 1004236800,
+    "physical_cores": 6,
+    "target_tok_s": 70,
+    "cases": {
+      "regular-code": {
+        "generated_tokens": 3195,
+        "routing_sha256": "34599fe3d72846bbb3ee3fe24080fdc501f7c53699f00a93e678c91a5066789a",
+        "leaf_cpu_ns_at_target": 273857142857,
+        "measured_route_costs": {
+          "stock": {
+            "cpu_jobs": 1133707,
+            "cpu_entries": 1411108,
+            "logical_job_blob_bytes": 2312898073600,
+            "leaf_cpu_ns": 502080409586
+          },
+          "half_budget": {
+            "cpu_jobs": 1008491,
+            "cpu_entries": 1213290,
+            "logical_job_blob_bytes": 2053676876800,
+            "leaf_cpu_ns": 442420822220
+          },
+          "service_ranked": {
+            "cpu_jobs": 1000473,
+            "cpu_entries": 1199033,
+            "logical_job_blob_bytes": 2038646886400,
+            "leaf_cpu_ns": 438432498948
+          }
+        },
+        "ideal_same_layer_cpu_ns": 392719016930,
+        "copy_budget_cpu_ns_lower_bound": 425456510127,
+        "global_cpu_ns_lower_bounds": [
+          387915227630,
+          375842864095,
+          364366400057,
+          353389610554
+        ]
+      },
+      "varied-prose": {
+        "generated_tokens": 9171,
+        "routing_sha256": "68e94e34020af87a402e56de88ed1e5efc24dc8b4968b28dcc67944c2bad3f4b",
+        "leaf_cpu_ns_at_target": 786085714285,
+        "measured_route_costs": {
+          "stock": {
+            "cpu_jobs": 3637953,
+            "cpu_entries": 4786784,
+            "logical_job_blob_bytes": 7427830886400,
+            "leaf_cpu_ns": 1629538554952
+          },
+          "half_budget": {
+            "cpu_jobs": 3400589,
+            "cpu_entries": 4406616,
+            "logical_job_blob_bytes": 6936770150400,
+            "leaf_cpu_ns": 1514784357476
+          },
+          "service_ranked": {
+            "cpu_jobs": 3360082,
+            "cpu_entries": 4340443,
+            "logical_job_blob_bytes": 6865230643200,
+            "leaf_cpu_ns": 1496281184194
+          }
+        },
+        "ideal_same_layer_cpu_ns": 1033415593434,
+        "copy_budget_cpu_ns_lower_bound": 1187785780820,
+        "global_cpu_ns_lower_bounds": [
+          1004634631000,
+          963041621557,
+          924398598584,
+          887936685658
+        ]
+      }
+    },
+    "scope": "Hindsight fixed-route CPU leaf cost with measured stock prices. Independent per-workload oracles may select different maps and are never used to train a placement. The copy bound permits a fractional same-layer replacement. The global bounds also relax layer quotas and omit copy costs. No actual memory admission, latency, or device speed is measured.",
+    "output_sha256": "c75ccca852dc9c27c1d9472e2fd46e9b19d79679359de8c22a7ad9874fa460cf"
   }
 }
