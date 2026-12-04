@@ -4798,9 +4798,25 @@ before graph capture with `UNITRACE_IncludeKernels=StrataCompatWindowProduce`.
 Eight host controls pass. The 4,582-byte device trace contains exactly four
 produce intervals and five copies across the five drained gates. There are
 zero host API events. Numerical and guard checks pass, the provider and boot
-match, and all owners close with no fresh Xe fault. Before a long-model
-bracket, use a bounded diagnostic request to verify the model kernel names
-and size the retained copy records. Measure observer overhead separately.
+match, and all owners close with no fresh Xe fault.
+
+The first [short-model pilot](../bench/dflash2_decode_filtered_pilot.py)
+closed its reference normally, but its controller required a route log the
+launch had not enabled. The failed receipt stays at `b1c4a5dcb`. V2 enables
+the same route logging in both processes. Both consume 82 inputs, generate
+the same 32 tokens, accept 23 of 23 drafts, and exercise the width-four
+verifier. Both exit normally with no fresh Xe fault.
+
+The filtered model trace is 21,243,697 bytes. Between the first native
+token and DONE it records 648 recurrence, 108 QSA block-score and 432 QSA
+attention intervals. Their clipped service sums are 22.889, 9.621 and
+24.339 ms at this short shape. The same window still records 9,287 copy and
+864 fill events. A compact re-encoding of the events gives 1,683,519 bytes
+for copy and fill versus 545,266 for selected kernels. Size the retained
+copy/fill output before the 96K bracket and qualify the observer cost on
+matched requests. Those short-request service times do not locate the
+dominant kernel at 96K. Keep the trace through the long-capture sizing
+review, then retain the compact result and release the raw capture.
 
 Retired the closed V1 raw case directories below. The audit matches their
 local receipts to the committed outcomes, verifies each exit and confirms
