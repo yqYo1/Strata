@@ -1733,6 +1733,16 @@ agent and physical-context qualification. The audited model footer keeps
 legacy `IQ3_GU_DELTA` stable and gives the width-scoped modes a separate
 `IQ3_GU_WIDTH_DELTA` record.
 
+The checked CPU states at `9825f8f94` conserve 62,080 eligible NT1 rows.
+The width-four control selects 41,600 table rows. The width-two control
+selects 20,480 expanded rows. The combined control selects both with the
+same output and prefill/decode fixture checksums as stock. The committed
+`560cf9ceb` syntax runner checks the committed source with the retained
+oneAPI compiler settings. Both generator targets, `expert_source.cpp`
+and `verify.cpp` pass with 810, 811, 719 and 877 verified dependencies.
+This check covers the new SYCL call sites. Model qualification still
+requires a coherent linked build and a separate same-binary comparison.
+
 Retire the completed IQ3_XXS comparison and the rejected SMT comparison
 before building the width-scoped fixture. Their original Git sources and
 recipes recover 213/212 project inputs, 641/634 compiler inputs and 22
