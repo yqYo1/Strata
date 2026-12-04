@@ -17775,6 +17775,14 @@ before 09:23:11 JST. The update repeated JSON parsing. The affected interval
 was within the active trimmed process and its performance effect is
 unmeasured. Retain the original sample and the frozen decision rule.
 
+The four-process comparison closes at `561cffce9` without a fresh Xe fault.
+Code decode time moves by +0.71% and −0.68% in the two pairs, with identical
+emitted tokens and draft counts. Code prefill and TTFT each drift upward in
+both pairs. Prose emits different outputs and draft counts. Its decode
+time moves by −2.33% and +10.98% as the amount of generation changes.
+The frozen matched-work and timing gates fail. Keep the ordinary drafter
+selected and leave QSA query packing on its independent qualification path.
+
 The [decode GDN fixture](../bench/sycl/gdn_columns.cpp) isolates a read-only
 width-four recurrence using the fork's own column schedule. The candidate
 uses 192 work-groups of 128 lanes, reduces work-group barriers per row and
