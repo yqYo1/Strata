@@ -1733,6 +1733,19 @@ agent and physical-context qualification. The audited model footer keeps
 legacy `IQ3_GU_DELTA` stable and gives the width-scoped modes a separate
 `IQ3_GU_WIDTH_DELTA` record.
 
+Retire the completed IQ3_XXS comparison and the rejected SMT comparison
+before building the width-scoped fixture. Their original Git sources and
+recipes recover 213/212 project inputs, 641/634 compiler inputs and 22
+external link inputs each. The executable hashes, compiler databases and
+original replay descriptors match. The width-scoped experiment consumes
+the committed IQ3_XXS result and the shared original route capture,
+which remains available. Keep both original root receipts.
+
+| Scope under tuning state | Entries | Bytes | Inventory SHA-256 | Retained `record.json` SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| `cpu-fixed-expert-iq3xxs-signs-v1/{build,cache,compiler-inputs.json,execution.json,external-inputs.json,owned-build,owned-check,owned-measure,replay.txt,tmp}` | 169 | 19,810,710 | `8161d3669d877db62dbb345af2ca1f4dd829902c0c1e8e83b559a6c2e147cda6` | `10244a5ccb09b7b329c23f3409a3bcbc98b52544f9be9a46a17b4260fbe4698a` |
+| `cpu-fixed-expert-smt-v1/{build,cache,compiler-inputs.json,execution.json,external-inputs.json,owned-build,owned-check,owned-measure,replay.txt,tmp}` | 160 | 16,218,250 | `194803925475836abb69b77c22f2f0f7e19a86beaf63a94d0deb2ccf10e21c9e` | `d0e6b4d9efc4727969e5941b3d44e15ee872ccc3205aa265ece3427261cf0782` |
+
 At the original code work mix, applying the 3.47–4.69% rotating-weight
 component reductions to the full 30.17–30.26 CPU ms of eligible Gate/Up
 work would save 1.05–1.42 CPU ms per output, or 0.67–0.91% of the measured
