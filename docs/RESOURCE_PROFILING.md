@@ -4236,6 +4236,16 @@ The next comparison holds the pinned 96K code body and setup fixed.
 Charge model setup and TTFT separately from sustained generation. Prose,
 agent sessions, physical context and RESTORE require separate evidence.
 
+The 96K counterbalanced comparison at `9dcc2e8fd` matches generation,
+expert work and prefill dispatch in all four processes. Each emits 3,195
+tokens and accepts 2,173 of 2,248 drafts. The candidate improves decode
+throughput by 0.13% and 1.04% in the two pairs (geometric mean 0.58%).
+Median paired prefill-time and TTFT ratios are 1.000488 and 1.000541.
+The predeclared phase-preservation gate requires both ratios at most one.
+The candidate closes without promotion. A conditional follow-up can use
+matched ordinary segment envelopes on a rebuilt image. The immediate
+placement work proceeds with the independent layer-18 capture plan.
+
 The measured executable's compatibility adapter rebinds captured event
 aliases to the outer replay event. The guarded graph-envelope fixture
 checks that its timestamp reader rejects these aliases, and the legacy
