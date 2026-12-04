@@ -962155,5 +962155,31 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "dflash2_decode_placement_budget_cpu_leaf_v1": {
+    "source_commit": "4725f0e58dc4b5daf9aeb379a17180eee74a7714",
+    "source_sha256": {
+      "bench/dflash2_decode_adapt_cost_replay.py": "6a6e6ccaf858278cd51fa6854c7a9f0d62e187ce2e30e2f9afde8e04e7290376",
+      "tools/sycl/adaptive_cpu_leaf_evidence.py": "94d934558b6958f012db582edffcbe2a5d6b35460b9e5f6fdc12d352bb394c3e",
+      "tools/sycl/cpu_service_evidence.py": "3bf72fa64a0f68970749445dab4528d81350e6f22b42e284dc79cb44a1c22b00",
+      "tools/sycl/decode_footer.py": "6e7bf40ed4b08c5dbaeb0ec977715239a177b6aa537bb2d2b048a6599bb0838c"
+    },
+    "placement_source_commit": "561cffce90540616c89eec0a3c8fdbce4a3d3e2a",
+    "rank_sha256": "192178b17d3ec2728db3148688eeba67d10dd12eadc7f095bd52169d3df39789",
+    "calibration_commit": "6bbd3e3e1cab1415a4bba7df675c729bf4213d59",
+    "request_sha256": "4391123df8617cb8f73dd1e74bd6c95c33d22e0374145e5cb5cb7cf863018f9d",
+    "outputs": 4111,
+    "observed_stock_leaf_cpu_ns": [
+      641797142605,
+      642304262471
+    ],
+    "modeled_stock_leaf_cpu_ns": 642050384813,
+    "modeled_candidate_leaf_cpu_ns": 563973727721,
+    "ideal_stock_leaf_only_tps": 38.417545699601256,
+    "ideal_candidate_leaf_only_tps": 43.73607986966791,
+    "leaf_cpu_ns_per_output_budget_at_70": 85714285.71428572,
+    "requested_roundtrip_bytes": 2008473600,
+    "reference_copy_seconds": 0.3192614210777301,
+    "scope": "Fixed training-code routes priced at measured stock format/width CPU leaf means. The six-core rates cover only modeled leaves and omit GPU, scheduling and contention. The copy estimate is separate. No held-out latency or model throughput claim."
   }
 }

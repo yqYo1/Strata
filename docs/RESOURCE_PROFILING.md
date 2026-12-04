@@ -3676,6 +3676,17 @@ preserves the selection and estimates neither CPU/GPU overlap nor held-out
 latency. It helps price the remaining CPU work before selecting further
 changes to the verifier and CPU expert kernels.
 
+The corrected controller at `4725f0e58` reconciles both stock CPU leaf
+clocks and all 28 format/width groups on the 4,111-output code request.
+This estimates 156.18 CPU ms per output for stock and 137.19 for the
+selected map, a 12.16% reduction. The six-core leaf-only rate moves from
+38.42 to 43.74 tok/s. Reaching 70 tok/s requires another 37.52% cut to
+the candidate's CPU leaf time at this work mix, before scheduler or GPU
+costs. The requested round trip at the separate 6.291 GB/s large-copy
+reference is 0.319 s. The initial invocation at `d98390889` stopped before
+the replay because the entrypoint omitted its module argument.
+The compact result is `dflash2_decode_placement_budget_cpu_leaf_v1`.
+
 The [independent capture](../bench/dflash2_decode_placement_budget_capture.py)
 reconstructs that committed subset and verifies the same rank digest against
 the closed training evidence before capture and scoring. Use one stock
@@ -3686,6 +3697,13 @@ test. A positive result permits a separate native placement trial with the
 same prefill route and matched speed conditions. Revisit the raw captures
 after the independent replay closes, retaining only required samples and
 evidence in Git unless the placement trial needs their actual bytes.
+
+The first independent request closes at `2c59258ac` after processing
+96,204 fresh inputs and generating 3,195 tokens with no new Xe fault.
+Stock routes reconcile over 1,024 verification windows. Applying the
+frozen map to those routes removes 125,216 CPU jobs (11.04%) and
+259,221,196,800 logical weight bytes (11.21%). The second independent
+prose route still has to meet both admission criteria.
 
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and
