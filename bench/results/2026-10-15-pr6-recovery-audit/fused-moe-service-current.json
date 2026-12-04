@@ -984322,9 +984322,9 @@
     "expert_ranking": "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "delayed_admission_sha256": "6c6412b22f5b7bcc6e153e99afa0a67a501bfbb1cf588fc4ab916b95b64541dd",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "d755e362c1580e727c6ccda7d81f68d7ae9d42c0",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -984688,6 +984688,16 @@
       "workload": "regular-code",
       "limits": "First-long rates, prefill/TTFT preservation and native output work are measured. Answer quality, cross-workload draft classification, agent sessions and full context qualify separately."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 845,
       "sha256": "5db1a2f0835307db47c94e5447eb81f402c93ff925129c76f1a46660f72cc732"
