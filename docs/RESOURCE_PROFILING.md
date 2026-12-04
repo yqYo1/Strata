@@ -3625,31 +3625,26 @@ entire prefill path constant. The current timing evidence leaves the cause
 of the prefill difference unresolved.
 [Committed timing and decision](https://github.com/yqYo1/Strata/commit/ac3638fb3708cccaa6e73bc8629cb048af148e7d).
 
-The original single-file placement implementation at `d3618e336` is
-recovered in `4d0505920` with the current terminal-only context route kept
-separate. The follow-up moves profile loading, slot validation and the three
-residency maps and source spans behind the existing after-output admission,
-before the first placement publication. A local plan validates against the
-ready stock cache before becoming reusable. The 32-output gate, 512-token
-output and context floors, checked commit, stock restoration and cancellation
-remain part of the test. Invalid profiles retain the stock placement.
+The later per-layer build at `398d6480b` already defers preparation until
+after first output. That six-process comparison at `ba12854cc` fails its
+performance gate, with code and prose geometric TG ratios of 1.014 and
+0.955. Two blended repetitions with the same emitted and verified work
+differ by about 120 seconds on code, almost entirely between completed
+installation and restoration. The sub-second transition cannot explain
+that spread. The independently prepared global eager/deferred projection
+at `4c5f7fd75` has no runtime evidence. Keep its source in Git history and
+the stock placement active. Both historical profiles use 1,256 actual
+slots. The global loader's requested `--expert-cache 968` expresses the
+packed byte budget, and the profile fills those 1,256 slots.
 
-Use the same executable and original 968-slot stock/blended pair. Run a
-stock control, `STRATA_SYCL_DFLASH2_DECODE_PHASE_PROFILE` with
-`STRATA_SYCL_DFLASH2_DECODE_PHASE_EAGER=1` as the eager control, and the
-same profile with the deferred default. Keep the common decode clock in each
-arm. A bounded traced admission must cover a short ineligible request, an
-eligible request and a subsequent request that starts on the stock map,
-STOP, a malformed profile refusal and physical-context completion. Require
-the deferred preparation's reported monotonic time to follow actual client
-first output and precede the first map installation. Both placement arms
-must publish the same spans and maps with checked retirement. Compare eager
-and deferred preparations at the same map before comparing either with
-stock. Charge deferred preparation and both transfers to decode time, and
-record whole-answer completion and output count because placement can change
-the generated trajectory. Revalidate the 262,144-token tail and live RESTORE
-on the same build. The original preservation failure remains recorded.
-The follow-up is source-only during the active trim comparison.
+Screen smaller changes to the same map before another model comparison.
+Replay a subset of the 979 disjoint stock-to-blend substitutions at fixed
+one-way transfer budgets. Retain the original layer quotas, slot sizes and
+132 protected slots. Use code and the prose prefix to order substitutions
+and score the untouched prose suffix independently. Keep the new map
+conditional on a separate 96K capture. This addresses how many different
+experts need to change and the associated transfer cost. Compare stock and
+candidate under matched operating conditions before attributing live speed.
 
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and
