@@ -3930,6 +3930,29 @@ ratios are 1.0042 for stock and 0.9991 for blend. Both pass the frozen
 body. Cross-placement attribution remains conditional on their actual
 workloads, and the prior prefill-preservation decision still applies.
 
+Retire the closed timing captures, placement build and completed CPU sign
+component build below. The historical placement reader recovers 1,327
+project inputs, 1,475 compiler inputs, 30 link inputs, 139 objects, the
+recorded recipe and all 11 executables. The CPU component's original
+`d82a92370` source and GGML revisions recover 210 and 1,376 inputs. Its
+recipe, 628 compiler inputs, 22 external link inputs, three executables
+and the same-build archive match. The next CPU pool comparison consumes
+`ff88ddd5e` and the original routing capture, and builds its own two
+targets. The fixed-routing experiment needs a new capture. Keep the
+materialized placement profiles for that comparison.
+
+| Scope under tuning state | Entries | Bytes | Inventory SHA-256 | Retained `record.json` SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| `dflash2-decode-placement-budget-native-v1/{build,cache,owned,ownership.json,source,tmp}` | 2,093 | 223,778,762 | `e4f88d6ccbf5dc06ba6f5d7f58e9a7273285b367c79b00bf163d83f11689ee0f` | `3c52a25b95355fa53899515c9602249d63e0e7f12bef256d370131231c0a72c8` |
+| `dflash2-decode-placement-window-clocks-v2/{0,1,2,3,host}` | 565 | 60,342,277 | `2216cc21a72749233d003bcf5d51d08c0fd9702bd9ef52f87c69db498eee8122` | `6b77530c769fad1d8f5be16ccb55cd1c32b8cdd72368ac46baec2ee602a8454f` |
+| `cpu-iq3xxs-sign-expansion-v1/{build,cache,compiler-inputs.json,execution.json,external-inputs.json,owned-0,owned-1,owned-2,owned-3,owned-4,owned-5,owned-build,owned-check,tmp}` | 163 | 23,062,274 | `4ffb3b8df825596826ec0e21eeb6e111392c2c1de81428488e3544e49d86ce7d` | `70af5b797c09c2d821542827bc34f0dd1f577a9f9e4e2ecb38a4428b8f70e0e6` |
+
+Each inventory hashes the sorted path, type, byte count and file digest
+or symlink target. Preserve the two validated native phase references
+for the weak-draft and prefill comparisons. The IQ3_XXS pool comparison
+is the additional temporary CPU fixture build through its correctness
+and timing screens.
+
 Use zero-based layer 2 of the four-token code window for the first
 fixed-routing capture. `doorbell_publish` writes the four FP32 expert
 input rows, ordered top-10 IDs and combine weights to `h_x_`, `h_ids_`
