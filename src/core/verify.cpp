@@ -1016,6 +1016,10 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     if(dense_retired_ || head_detached_){err="verify: head is detached for prompt";return false;}
     using namespace strata::kernels;
 #ifdef STRATA_ENABLE_SYCL
+    const char* gr_down4 = std::getenv("STRATA_SYCL_VERIFY_GR_DOWN4");
+    const bool audit_gr_down4 = gr_down4 && input == VerifyInput::decode && T == 4;
+    const bool use_gr_down4 = audit_gr_down4 && std::strcmp(gr_down4, "1") == 0;
+    int gr_reads = 0, gr_down4_reads = 0;
     auto& graph_window = window_graphs_.at(input, T);
     graph_window.kv_scalar_calls = graph_window.kv_coalesced_calls = 0;
     graph_window.qsa_reference_calls = graph_window.qsa_grid_calls = 0;
@@ -1238,8 +1242,17 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
                 a.eps = EPS; a.lo = lo_ + t * g.hc_lr; a.rs = rs_ + t * HC;
                 a.inject_out = inj_out + t * HC; a.mixed = mixed_ + t * N;
             }
-            fused_gr_read_multi(fa, n, xn_ + (size_t) tb * HC * N, cs, (prof_on_ && grp == 0) ? prof_ : nullptr,
-                                (int) (l * kProfPer + (half == 0 ? 27 : 30)));
+            float* workspace = xn_ + (size_t) tb * HC * N;
+            auto* stamps = (prof_on_ && grp == 0) ? prof_ : nullptr;
+#ifdef STRATA_ENABLE_SYCL
+            if (audit_gr_down4) ++gr_reads;
+            if (use_gr_down4 && n == 4 && !stamps) {
+                fused_gr_read_decode4_down(fa, workspace, cs);
+                ++gr_down4_reads;
+                return;
+            }
+#endif
+            fused_gr_read_multi(fa, n, workspace, cs, stamps, (int) (l * kProfPer + (half == 0 ? 27 : 30)));
         };
         gr_read_group(0, pending, inj2_, inj_);
         stamp(l, 1, grp);
@@ -1748,6 +1761,8 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     }
     stamp(g.n_layers, 1, 0);
 #ifdef STRATA_ENABLE_SYCL
+    if (audit_gr_down4)
+        std::fprintf(stderr, "strata verify decode GR: T=4 batched_down=%d reads=%d\n", gr_down4_reads, gr_reads);
     if (input == VerifyInput::decode && T == 4 && std::getenv("STRATA_TRACE"))
         std::fprintf(stderr, "strata verify decode MoE combine: T=4 fused=%lld layers=%lld\n",
                      static_cast<long long>(decode_combine ? le_ - lb_ : 0),
