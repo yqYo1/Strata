@@ -5036,6 +5036,23 @@ normally with no new Xe faults, and the final 15 asset hashes match.
 The [standard agent comparison](../bench/dflash2_decode_kv_compact_long_agent.py)
 uses the same serving build and checks live reuse and phase preservation.
 
+Evaluate compact KV resolution at width two separately after this campaign.
+The archived 33,287-input prose trace at `b28a9372b` contains 1,987 width-two
+windows out of 6,485. The existing 256K K8V8 fixture at `34cbaf29c` reduces the
+width-two all-hit interval from 0.965 to 0.375 ms with cooperative resolution.
+Applying that difference to all twelve QSA layers would save 14.1 seconds in
+that captured workload if every interval were exposed. Measure the actual
+width-two compact resolution interval before choosing model coverage.
+
+Reuse the ordered map and payload oracle with two queries. Compare scalar,
+cooperative and compact resolution on all-hit and mixed-miss tiles, including
+invalid IDs, repeated pages across queries, epoch rollover and the final
+physical cell. Keep the copy launch and cache geometry fixed. If compact
+resolution wins the repeated width-two measurements, compare adding only
+width two to the long-context selector. Keep the current width-four choice,
+the residency threshold and prefill unchanged in both model arms. Require
+actual width-two replay on the measured request before attributing a gain.
+
 The agent controller consumes the committed outcomes and sealed root
 receipts. The three closed campaigns below have no remaining consumer for
 their per-process captures. The inventory hashes sorted paths, types,
