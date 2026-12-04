@@ -17619,6 +17619,23 @@ Each row shows reference / packed, irrespective of execution order.
 The paired geometric mean change in decode time is -0.52%.
 Both pairs improve decode and preserve the median prefill and TTFT gates. The QSA selector advances to broader workload and context qualification. Keep the default and continue isolated drafter trim admission on V3.
 
+The [broader workload controller](../bench/dflash2_decode_qsa_query_pack_workloads.py)
+reuses the exact V3 executable and the closed code comparison. It prepares
+two opposite-order pairs for the 96,274-input thinking prose and two for
+the standard six-turn thinking agent suite with live prefix reuse. Keep
+drafter trimming disabled throughout. Both arms enable the existing native
+route audit. Bind each query-packing capture to the completed width-four
+replay delta, accounting for graph retirement and recapture. Compare only
+matched work and retain divergent requests with their observed clocks. The
+prose draft class comes from the measured acceptance. Agent reports phase
+clocks, reused extents and actual fresh tokens for the nominal 32K case.
+
+This qualifies route coverage and audits preservation on the broader
+workloads. Reserve clean comparison, physical-context fill and RESTORE
+for their own stages. Use the retained V3 only after the current trim
+owner closes. Keep the original code trial and this audited cohort
+distinct when deciding whether to adopt query packing.
+
 The four owned measurement directories `0` through `3` and `host` under
 `dflash2-decode-qsa-query-pack-speed-v1` are retired after the terminal
 record and original timing evidence are verified. The inventory contains
