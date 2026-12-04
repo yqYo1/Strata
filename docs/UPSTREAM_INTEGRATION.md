@@ -350,12 +350,11 @@ in [SYCL_NATIVE16_PREFILL.md](SYCL_NATIVE16_PREFILL.md) and the single
 and its old speed figures remain in [their original document revision](https://github.com/yqYo1/Strata/blob/0820688a4ff14947b659d96bff112ed293559ca8/docs/UPSTREAM_INTEGRATION.md);
 they do not describe the current selected engines.
 
-The fork's verified default is `cc464282e`, published through PR 242.
-The next promotion is open in PR 243. The selected DFlash2 source and closed
-performance rows retain their original revisions in the primary history,
-including the closed width-four decode attribution at `e0cb8fc25`. Check
-that the remaining model comparisons can resolve their pinned inputs before
-retiring the verification worktree. Keep automatic head deletion disabled.
-When the protected default publishes a squash snapshot, merge the updated
-default back into the primary, verify reachability again and pull the clean
-ghq mirror. [Fork PR 243](https://github.com/yqYo1/Strata/pull/243).
+The fork's verified default is `f6e943ea3`, published through PR 308. PR 309
+proposes the exact tree at `5ecce83dd`, including the four-process placement
+timing close. The protected branch policy rejected the ordinary squash
+request. Repository auto-merge is disabled. The PR remains open.
+The original measured commits are reachable from `feature/sycl`. When the
+PR merges through the protected workflow, verify the published tree, pull
+the clean ghq mirror, merge the default into the primary and retire the
+temporary publication branch. [Fork PR 309](https://github.com/yqYo1/Strata/pull/309).
