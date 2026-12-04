@@ -142,12 +142,17 @@ struct Harness {
         return out;
     }
     void forward(int p, int count = Drafter::kDrafts, bool probabilities = true) {
+        forward_from(p, p, 1, count, probabilities);
+    }
+    void forward_from(int tap, int64_t position, int committed, int count, bool probabilities) {
+        need(tap >= 0 && tap < rows && committed > 0 && committed <= rows - tap,
+             "fixture committed input extent");
         std::array<int32_t, Drafter::kDrafts + 2> ids;
         std::array<float, Drafter::kDrafts + 2> probs;
         ids.fill(-1234567);
         probs.fill(-12345.0f);
         df.set_max_drafts(count);
-        ok(df.draft(at(p), 1, p, 42, std::span(ids).subspan(1, Drafter::kDrafts),
+        ok(df.draft(at(tap), committed, position, 42, std::span(ids).subspan(1, Drafter::kDrafts),
             probabilities ? std::span(probs).subspan(1, Drafter::kDrafts) : std::span<float>{}, error));
         need(ids.front() == -1234567 && ids.back() == -1234567 &&
              probs.front() == -12345.0f && probs.back() == -12345.0f, "draft output guards");
@@ -163,7 +168,7 @@ struct Harness {
             if (!probabilities) need(probs[i + 1] == -12345.0f, "omitted probabilities untouched");
         }
         if (probabilities) {
-            std::cout << "dflash2 draft parity position=" << p << " count=" << count;
+            std::cout << "dflash2 draft parity position=" << position << " count=" << count;
             for (int i = 1; i <= count; ++i)
                 std::cout << ' ' << ids[i] << '/' << std::bit_cast<uint32_t>(probs[i]);
             std::cout << '\n';
@@ -260,6 +265,72 @@ void small(const std::shared_ptr<Runtime>& rt, const std::string& pack) {
     }
 }
 
+// Compare the draft's ring update against the context-only producer on the
+// same owner. Seed old payloads in the aliased slots on each arm so that a
+// missing layer write cannot pass by reading a previous reference snapshot.
+void kv_adjacency(const std::shared_ptr<Runtime>& rt, const std::string& pack) {
+    constexpr int context_capacity = 262144;
+    constexpr int prefix_rows = 4;
+    constexpr int draft_taps = 8;
+    constexpr int proposals = 3;
+    Harness h(rt, pack, 12);
+    int cases = 0;
+    for (int committed = 1; committed <= 4; ++committed) {
+        const int64_t wrapped = 2 * int64_t(Drafter::kRing) - 2;
+        const int64_t near_end = context_capacity - 1 - committed;
+        for (int64_t position : {wrapped, near_end}) {
+            auto seed = [&] {
+                h.df.reset();
+                h.ok(h.df.context(h.at(0), committed, position - Drafter::kRing, h.error));
+                h.ok(h.df.context(h.at(4), prefix_rows, position - prefix_rows, h.error));
+            };
+            seed();
+            const auto before = h.read();
+            h.ok(h.df.context(h.at(draft_taps), committed, position, h.error));
+            const auto expected = h.read();
+            for (int l = 0; l < 5; ++l) {
+                for (int kind = 0; kind < 2; ++kind) {
+                    bool changed = false;
+                    for (int r = 0; r < committed; ++r)
+                        changed |= std::memcmp(cell(before, l, kind, 0, position + r),
+                                               cell(expected, l, kind, 0, position + r), HeadDim * sizeof(float)) != 0;
+                    need(changed, "stale key and value payloads must differ in every layer");
+                }
+            }
+            seed();
+            h.forward_from(draft_taps, position, committed, proposals, true);
+            const auto actual = h.read();
+            compare(expected, actual, position - prefix_rows, position + committed);
+            const int64_t live = std::count_if(actual.tags.begin(), actual.tags.end(), [&](int64_t value) {
+                return value >= 0 && (value >> 32) == actual.epoch;
+            });
+            need(live == prefix_rows + committed, "only the committed and prefix rows have live tags");
+            std::cout << "dflash2 ring kv_adjacency position=" << position
+                      << " committed=" << committed << " PASS\n";
+            ++cases;
+        }
+    }
+    need(cases == 8 && h.embed_calls == cases && h.df.rounds == cases,
+         "all wrapped and physical-tail draft updates completed");
+
+    h.df.reset();
+    h.forward_from(0, 0, 5, proposals, true);
+    need(h.df.rounds == cases + 1, "five committed rows complete on the ordinary schedule");
+    pass("kv_adjacency_five_row_fallback");
+
+    h.df.reset();
+    std::array<int32_t, Drafter::kDrafts> ids;
+    ids.fill(-1234567);
+    h.fail_embed = true;
+    need(!h.df.draft(h.at(0), 4, 0, 42, ids, {}, h.error) && h.embed_calls == cases + 2
+         && h.error.find("intentional host embedding refusal") != std::string::npos,
+         "failed embedding closes a partially submitted context update");
+    need(!h.df.prepare(h.at(0), h.error) && h.df.rounds == cases + 1
+         && std::all_of(ids.begin(), ids.end(), [](int32_t value) { return value == -1234567; }),
+         "failed context update does not publish draft rows or permit reuse");
+    pass("kv_adjacency_failed_owner");
+}
+
 void full(const std::shared_ptr<Runtime>& rt, const std::string& pack) {
     constexpr int Count = Drafter::kRing + 16, Prefix = 256;
     Harness h(rt, pack, Count);
@@ -324,14 +395,24 @@ void full(const std::shared_ptr<Runtime>& rt, const std::string& pack) {
 
 int main(int argc, char** argv) try {
     const bool supervised = argc == 4 && std::string(argv[3]) == "--supervised";
-    need((argc == 3 || supervised) && (std::string(argv[1]) == "--small" || std::string(argv[1]) == "--full"),
-         "usage: sycl_dflash2_ring_test --small|--full PACK [--supervised]");
-    const bool is_small = std::string(argv[1]) == "--small";
+    need(argc == 3 || supervised, "usage: sycl_dflash2_ring_test --small|--full|--kv-adjacency PACK [--supervised]");
+    const std::string mode = argv[1];
+    need(mode == "--small" || mode == "--full" || mode == "--kv-adjacency", "unknown DFlash2 ring check");
     std::cout << "dflash2 ring: stock draft weights,synthetic target,no performance claim\n" << std::flush;
     auto runtime = strata::sycl_backend::runtime_for(0);
-    if (is_small) small(runtime, argv[2]); else full(runtime, argv[2]);
+    int cases;
+    if (mode == "--small") {
+        small(runtime, argv[2]);
+        cases = 7;
+    } else if (mode == "--full") {
+        full(runtime, argv[2]);
+        cases = 5;
+    } else {
+        kv_adjacency(runtime, argv[2]);
+        cases = 10;
+    }
     runtime->wait();
-    std::cout << "dflash2 ring " << (is_small ? "small" : "full") << " cases=" << (is_small ? 7 : 5) << " PASS\nDF2_RING_WAIT\n" << std::flush;
+    std::cout << "dflash2 ring " << mode.substr(2) << " cases=" << cases << " PASS\nDF2_RING_WAIT\n" << std::flush;
     if (supervised) {
         std::string command;
         need(bool(std::getline(std::cin, command)) && command == "QUIT", "Main runtime-map retirement gate");

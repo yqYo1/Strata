@@ -101,9 +101,11 @@ private:
     const Tensor& find(const std::string& name) const;
     const float* f32(const std::string& name) const { return reinterpret_cast<const float*>(blob_ + find(name).off); }
     void gemm(std::initializer_list<const char*> names, std::initializer_list<float*> outs, int ncols, const uint8_t* xq, const float* xd);
-    bool record_context(const float* taps, int n, std::string& err);
+    bool record_context(const float* taps, int n, std::string& err, bool project_kv = true);
+    void record_kv_layer(int layer, int n, const uint8_t* xq, const float* xd, const int32_t* pos,
+                         const std::string& prefix);
     bool record_kv(int n, const uint8_t* xq, const float* xd, const int32_t* pos, std::string& err);
-    bool record_block(std::string& err);
+    bool record_block(std::string& err, int context_rows);
     bool alloc(std::string& err);
     /// the host's staging of one launch: positions and rope tables (rows 0..7 context, 8..15 block), the anchor, then ONE copy to the device
     void stage(int n_ctx, int64_t pos0, int block_n, int64_t block_s, int32_t anchor);

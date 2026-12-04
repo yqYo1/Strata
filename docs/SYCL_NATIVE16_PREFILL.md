@@ -15099,6 +15099,22 @@ rate includes both native segments. The same-build live-cache comparison
 below isolates that replay. Both workload screens miss the 40% threshold.
 Keep the recorded samples and advance the QSA query-copy comparison.
 
+The same controller's `settlement-audit` case expands the visible exact
+answer to 72 account rows drawn from a 128-account register. Each row
+reports the winning settlement or void IDs and the integer net amount.
+The oracle applies the date cutoff before revision precedence, resolves
+duplicate deliveries and charges the account fee for each winning settled
+transaction. Three prespecified seeds produce distinct ledgers and answer
+keys. `count-settlement` checks their actual rendered lengths and request
+hashes. The first preparation binds all three bodies. Measure the three
+in order and retain high-agreement and wrong-answer results alongside
+passing results. The existing context, thinking, native output, exact
+answer, stop and draft offer/acceptance gates apply. On `b47646a77`, the
+six weak-workload tests and nine client tests pass. The retained tokenizer
+and chat template count 42,207, 42,178 and 42,197 input tokens for seeds 1,
+2 and 3. Model accuracy, generated length and draft acceptance still
+require the owned native comparison.
+
 Retire the closed `dflash2-weak-contradiction-audit-seed1-model-v1`
 capture after the offline replay. V2 reads its compact Git evidence.
 Its 139 entries hold 12,646,546 regular bytes, with inventory SHA-256
@@ -17428,6 +17444,18 @@ payload before passing its activations and expert IDs to the CPU pool.
 Measure the preceding GPU segment and host publication separately before
 selecting a scheduling or kernel change for width four.
 
+The same matched code request has 1,133,707 unique CPU expert jobs across
+3,272 verifier rows. Its pinned expert manifest gives 2.202–2.457 TB of
+logical packed-weight visits, or 48.25–53.83 GB/s at 70 tok/s. If DDR
+supplied every weight visit at the 33.72 GB/s sequential calibration,
+at least 30.1% of the lower bound would need to be avoided or supplied
+elsewhere. Charging the current 8.91 ms synchronous drafter first leaves
+35.66 ms per window and raises that conditional fraction to 44.1%, even
+if CPU expert work could use the entire remainder. The actual expert
+access pattern and cache reuse remain unmeasured. Use this budget to
+prioritize candidates that reduce host weight visits or move their
+computation over candidates that only shorten submission.
+
 Use the existing width observer image to sample width-four windows 9–12
 of native request 5. Run the original 96K code input and its four warmups
 in both processes with the original model, prefill route, input checksum,
@@ -17460,10 +17488,53 @@ and arithmetic utilization remain unmeasured. In the separate request-wide
 code run, the top-level caller spends 79.53 ms of thread CPU time in the
 80.01 ms layer completion interval, averaged over its 1,024 windows.
 
+The opt-in `STRATA_SYCL_DECODE_SEGMENT_CLOCK_REQUEST=overlap:5:4` observer
+divides the 99.13 ms inter-layer interval further on the same unsplit
+width-four geometry. It records the already submitted shared and resident
+graph between successive layer graphs, reading its timestamps only after
+the following layer completion or the final existing stream drain. Reuse
+the existing event query at CPU-pool return to count ready, pending and
+still-unsubmitted graphs. The device intervals before, inside and after
+the resident graph sum to the old device gap; host pool clocks are a
+separate view. The observer adds no completion wait or execution dependency.
+
+On a coherent build, compare `wall:5:4` with `overlap:5:4` using the same
+96,204-input code, stock placement and four warm-ups. Require the four
+window positions, actual output and verifier/expert work to match. The
+[envelope reader](../bench/sycl/decode_segment_envelopes.py) checks 192
+completed resident graphs inside the matching device gaps, with ordered
+timestamps and no missing or invalid readiness states. Use the existing
+10% local and request overhead bracket. The reader has synthetic checks
+for missing, duplicated and out-of-gap measurements. The added observer
+has source evidence only. Use it to distinguish layers where GPU work
+is already hidden by the CPU pool from layers where it remains queued
+at CPU return before choosing a scheduling change.
+
+The two native inputs of this observer at `addf0da7c` can be projected
+onto the recorded observer image `7c3c01b25`. Reconstruct its inputs from
+the archived native base and ordered deltas and match their original
+build hashes first. Preserve that image's original capture predicate,
+which has no separate T4 schedule, when applying the focused resident
+instrumentation. The reversible projection gives verifier SHA-256
+`868f2ddeb07a990333832bb3301e8d03d54043f7e0d36cbe9ba75e24efdf0321`
+and observer header SHA-256
+`738495451d5cdea90d4fa1540d79927a5fc094d2a3c6ecec7c2df89000054b0f`.
+This verifies source recovery for those two inputs. Recreate the full
+recipe and verify the retained generations before compiling or timing.
+
 The measured width-four image selects the reference QSA block scorer and
 the 512-work-item fused GDN verifier. Its prefill GDN column setting does
 not select a decode kernel. The envelope above includes both operations,
 so their separate costs remain open.
+
+The reviewed boundary proposal is between the preceding MoE output `bo_`
+and the next layer's gated-residual read. The measured argument list uses
+no control vector. With QSA every fourth layer, the preceding layer
+indices are 2, 6, …, 46, outside the SYCL drafter's 5, 15, 25, 35 and 45
+tap indices. A new fused route must check these conditions at capture,
+including the existing `pending` predicate and PLE handling. First price
+the MoE combine and the gated-residual read within the observed envelope.
+The previous 51.00 ms includes other operations and is not a fusion budget.
 
 The QSA query/gate split is a separate decode candidate inside that GPU
 interval. The SYCL compatibility pitched copy submits one device copy per
@@ -17573,6 +17644,34 @@ Each row shows reference / packed, irrespective of execution order.
 The paired geometric mean change in decode time is -0.52%.
 Both pairs improve decode and preserve the median prefill and TTFT gates. The QSA selector advances to broader workload and context qualification. Keep the default and continue isolated drafter trim admission on V3.
 
+The [broader workload controller](../bench/dflash2_decode_qsa_query_pack_workloads.py)
+reuses the exact V3 executable and the closed code comparison. It prepares
+two opposite-order pairs for the 96,274-input thinking prose and two for
+the standard six-turn thinking agent suite with live prefix reuse. Keep
+drafter trimming disabled throughout. Both arms enable the existing native
+route audit. Bind each query-packing capture to the completed width-four
+replay delta, accounting for graph retirement and recapture. Compare only
+matched work and retain divergent requests with their observed clocks. The
+prose draft class comes from the measured acceptance. Agent reports phase
+clocks, reused extents and actual fresh tokens for the nominal 32K case.
+
+This qualifies route coverage and audits preservation on the broader
+workloads. Reserve clean comparison, physical-context fill and RESTORE
+for their own stages. Defer this pending QSA cohort in favor of the
+independently qualified half-budget placement trial. Rebuild V3 from
+the exact recipe at `382aa7f37` before resuming the broader cohort at
+`86fc21e0f`. Keep the original code trial and this audited cohort
+distinct when deciding whether to adopt query packing.
+
+The V3 retirement inventory covers `build`, `cache`, `owned`,
+`ownership.json`, `source` and `tmp` under `dflash2-decode-query-drafter-native-v3`.
+The exact C++ projection `f399e8d78`, recipe `382aa7f37`, 1,477 compiler
+inputs, 30 link inputs, 141 objects and 13 executables all verify. The
+2,097-entry inventory contains 240,524,631 regular bytes and has SHA-256
+`98513a5bf24236cdfef34cda7c70312e53a1f01046f57fcbf9894ec4b9debe46`.
+Keep the sealed V3 `record.json`, the original code timing and fixture
+results, and the 23 verified executables in the two phase references.
+
 The four owned measurement directories `0` through `3` and `host` under
 `dflash2-decode-qsa-query-pack-speed-v1` are retired after the terminal
 record and original timing evidence are verified. The inventory contains
@@ -17638,9 +17737,27 @@ drafter's existing in-order queue. It preserves the two activation buffers,
 kernels and the synchronous target commit. Across five layers, the repeated
 K/V weight tensors account for 14,745,600 logical bytes per draft.
 The proposed reordering keeps the same logical work and may improve cache
-reuse. It has passed source application checks only. An isolated build and
-parity comparison must verify the complete ring, draft IDs/probabilities,
-committed-row and final-slot boundaries, cancellation and retirement.
+reuse. The default-off `STRATA_SYCL_DFLASH2_INTERLEAVE_CONTEXT_KV` selector
+applies to three draft proposals with one to four committed input rows.
+The context-only and rebuild entries retain their full K/V pass. The same
+queue writes each layer's ring before its attention consumes the shared
+position tags. Context and block quantization retain distinct buffers.
+
+Use a coherent build for the changed drafter header. The stock-pack ring
+fixture's `--kv-adjacency` mode seeds different payloads at aliased slots,
+then compares K/V for all five layers and the valid tag count against the
+context-only producer. It covers four committed extents at wrap and four
+at the last legal draft anchor, a five-row fallback and a failed embed
+with unchanged outputs and a retired owner. Compare output IDs and
+probability bits across separate selector-off and selector-on processes.
+Check the completed-draft route receipt for every fixture extent with
+timing enabled. Keep QSA packing and final-layer trimming off in both
+arms. Start model checks only after the retained trim comparison closes
+and the new fixture verifies the actual route on both arms. Qualify
+STOP, RESTORE and full target context independently of drafter slot bounds.
+The refactoring and fixture are source-only while the 96K trim job is live.
+An isolated timing comparison must establish a drafter benefit before
+considering a longer clean model comparison.
 
 Use the shared query/drafter build above. The
 [drafter admission controller](../bench/dflash2_decode_drafter_trim_admission.py)
@@ -17655,8 +17772,20 @@ Then compare the 82-input, 32-output request with the actual target head.
 Require the same token IDs and draft counts and a first completed draft
 reporting eight or four final rows for the corresponding selection.
 The engine emits this receipt only for an explicit selector and after
-the first draft for each owner completes and validates. The
-[long-input comparison](../bench/dflash2_decode_drafter_trim_speed.py)
+the first draft for each owner completes and validates.
+
+The same-build admission closes at `5f01ace03`. The ring fixture checks all
+draft counts 1–7, identical draft IDs and probability bits, output guards,
+the final drafter slot and failed-owner containment. Both real target-head
+processes produce the same 32 tokens from the 82-input request and accept
+all 23 offered drafts. The first completed draft reports eight final rows
+on the reference and four on the trimmed route. All four owners close
+normally without a new Xe fault. Advance the isolated 96K comparison.
+Keep the sealed admission receipt. The four raw case directories contain
+254 entries and 41,597,891 regular bytes, with SHA-256 inventory
+`84aafe6b606a7d4978487e0b9e817e7555411753b86b111f5cee4f0a1fb77087`.
+
+The [long-input comparison](../bench/dflash2_decode_drafter_trim_speed.py)
 uses two opposite-order pairs on the existing 96K code and prose inputs.
 It binds that receipt to each timed request and verifies the stock QSA
 copy route. Require matched model work, output and reasoning hashes,
@@ -17667,6 +17796,19 @@ fixed. Qualify full target context and RESTORE separately.
 If both isolated speed comparisons pass, compare both selections enabled
 with each surviving single selection, at the same placement and inputs.
 Keep the independent outcomes and verify the executed routes in every arm.
+
+Process 1's prose decode overlapped a CPU-side research-index update just
+before 09:23:11 JST. The update repeated JSON parsing. The affected interval
+was within the active trimmed process and its performance effect is
+unmeasured. Retain the original sample and the frozen decision rule.
+
+The four-process comparison closes at `561cffce9` without a fresh Xe fault.
+Code decode time moves by +0.71% and −0.68% in the two pairs, with identical
+emitted tokens and draft counts. Code prefill and TTFT each drift upward in
+both pairs. Prose emits different outputs and draft counts. Its decode
+time moves by −2.33% and +10.98% as the amount of generation changes.
+The frozen matched-work and timing gates fail. Keep the ordinary drafter
+selected and leave QSA query packing on its independent qualification path.
 
 The [decode GDN fixture](../bench/sycl/gdn_columns.cpp) isolates a read-only
 width-four recurrence using the fork's own column schedule. The candidate

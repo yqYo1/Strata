@@ -3,8 +3,10 @@
 import csv
 import hashlib
 import io
+import json
+import random
 
-from dflash2_reconciliation_fixture import validate_answer
+from dflash2_reconciliation_fixture import JSON_BLOCK, validate_answer
 
 
 VERSION = 'weak-agreement-v1'
@@ -13,6 +15,10 @@ REVIEW_CASES = 210
 SITES = ('coast', 'harbor', 'inland')
 VALUES = ('hold', 'release', 'reschedule', 'reinspect')
 QUESTIONS = (7, 19, 47, 68, 94, 116, 135, 157)
+SETTLEMENT_CASE = 'settlement-audit'
+SETTLEMENT_ACCOUNTS = 128
+SETTLEMENT_QUERIES = 72
+SETTLEMENT_CUTOFF = 31
 
 
 def ledger(fields, rows):
@@ -176,4 +182,82 @@ sorted arrays of the selected record IDs).
     return dict(messages=[dict(role='user', content=prompt)], expected=review_result(text, tasks))
 
 
-CASES = {'contradiction-audit': contradiction_audit, 'revision-review': revision_review}
+def settlement_result(accounts_csv, events_csv, requested, cutoff):
+    fees = {row['account']: int(row['fee_minor']) for row in read_rows(accounts_csv)}
+    latest = {}
+    for row in read_rows(events_csv):
+        if int(row['posted']) > cutoff:
+            continue
+        slot = (row['account'], row['transaction'])
+        previous = latest.get(slot)
+        if previous is None or int(row['revision']) > int(previous['revision']):
+            latest[slot] = row
+        elif row['revision'] == previous['revision'] and row != previous:
+            raise ValueError('conflicting deliveries of one settlement revision')
+    answer = {account: dict(net_minor=0, effective=[]) for account in requested}
+    for (account, _), row in latest.items():
+        if account not in answer:
+            continue
+        answer[account]['effective'].append(row['id'])
+        if row['state'] == 'settled':
+            answer[account]['net_minor'] += int(row['units']) * int(row['unit_minor']) - fees[account]
+    for value in answer.values():
+        value['effective'].sort()
+    return answer
+
+
+def settlement_audit(seed=1):
+    """Build a reproducible ledger whose visible answer needs many exact rows."""
+    rng = random.Random(f'{SETTLEMENT_CASE}:{seed}')
+    accounts, events = [], []
+    for i in range(SETTLEMENT_ACCOUNTS):
+        account = f'AC-{seed}-{i:03d}'
+        accounts.append((account, rng.randint(1, 9)))
+        for transaction in ('deposit', 'delivery'):
+            posted = rng.randint(10, 20)
+            for rev, day in enumerate((posted, posted + 2, rng.randint(26, 35), rng.randint(32, 39)), 1):
+                event = (f'{seed}-{i:03d}-{transaction[0]}{rev}', account, transaction, rev, day,
+                         'void' if rng.randrange(4) == 0 else 'settled', rng.randint(3, 42), rng.randint(7, 98))
+                events.append(event)
+                if rev == 2:
+                    events.append(event)
+    requested = sorted(rng.sample([account for account, _ in accounts], SETTLEMENT_QUERIES))
+    accounts_csv = ledger(('account', 'fee_minor'), shuffled(accounts))
+    events_csv = ledger(('id', 'account', 'transaction', 'revision', 'posted', 'state', 'units', 'unit_minor'),
+                        shuffled(events))
+    prompt = f"""Reconcile the settlement register as of posted day {SETTLEMENT_CUTOFF}.
+Resolve each (account, transaction) independently. Ignore events posted after
+that day, then keep the highest numeric revision of each transaction. Duplicate
+deliveries are identical and count once. A winning void revision supersedes the
+older revisions and contributes zero. A winning settled revision contributes
+units times unit_minor, minus the account's fee_minor. All arithmetic is in
+integer minor units. Sum those contributions for each requested account.
+
+Requested accounts, one complete answer row per account:
+{', '.join(requested)}
+
+BEGIN ACCOUNT TABLE
+{accounts_csv}END ACCOUNT TABLE
+
+BEGIN EVENT TABLE
+{events_csv}END EVENT TABLE
+
+Write a visible audit explanation of at least 512 characters. Explain how
+duplicates, voids and the cutoff affect the result. Finish with one fenced json
+object whose keys are exactly the requested accounts. Each value has exactly
+two fields: net_minor (the calculated integer), and effective (the sorted list
+of winning event IDs, including winning void revisions).
+"""
+    return dict(messages=[dict(role='user', content=prompt)],
+                expected=settlement_result(accounts_csv, events_csv, requested, SETTLEMENT_CUTOFF))
+
+
+def validate_settlement_answer(text, expected):
+    validate_answer(text, expected)
+    actual = json.loads(JSON_BLOCK.search(text)[1])
+    if any(type(row['net_minor']) is not int for row in actual.values()):
+        raise ValueError('settlement amounts must be JSON integers')
+
+
+CASES = {'contradiction-audit': contradiction_audit, 'revision-review': revision_review,
+         SETTLEMENT_CASE: settlement_audit}

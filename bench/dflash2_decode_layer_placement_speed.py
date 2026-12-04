@@ -14,13 +14,13 @@ primary = horizon.primary
 build, bank, require, validation = checked.build, checked.bank, checked.require, checked.validation
 KEY = 'dflash2_decode_layer_placement_speed_v1'
 ROOT = bank.B / KEY.replace('_', '-')
+BUDGET_KEY = 'dflash2_decode_placement_budget_speed_v1'
 THIS = 'bench/dflash2_decode_layer_placement_speed.py'
 WORKLOAD_REFERENCE = '0ccac0010d1041dbf211e9b3580dd6d42bdbe4a0'
 WORKLOAD_REFERENCE_PROCESS = 4
 ORDER = ('stock', 'blend', 'blend', 'stock', 'stock', 'blend')
 EVENT = re.compile(checked.EVENT.pattern.removesuffix('audit=1$') + r'audit=0$', re.M)
-PREFILL = ('residual_gpu_rows', 'direct_pieces', 'kv', 'bank_h2d_requested_bytes', 'placement_preserved',
-           'ple_record_window_chunks')
+PREFILL = ('residual_gpu_rows', 'direct_pieces', 'kv', 'bank_h2d_requested_bytes', 'placement_preserved')
 PLAN = dict(primary.PLAN, order=list(ORDER),
     scope='One coherent executable and measured initial layer-local placement. Fix the ordinary PLE cache '
           'and whole-request record window for both arms. Alternate stock and delayed placement in three '
@@ -38,6 +38,53 @@ PLAN = dict(primary.PLAN, order=list(ORDER),
              'the output and the accepted drafts. Require separate task, weak-draft, agent and full-context '
              'qualification before adoption.',
     stop='Stop on the first source, runtime, ownership, workload, actual route or validation failure.')
+BUDGET_PLAN = dict(PLAN,
+    scope='Use the retained primary prefill with the original per-layer stock map in every process. '
+          'Compare stock and the 486-slot map after first output, using the exact two independent '
+          '96K thinking bodies in code then prose order. Keep long-input first use and subsequent '
+          'requests separate. Use three counterbalanced process pairs and charge both copies.')
+
+
+def budget_baseline():
+    import dflash2_decode_placement_budget_capture as capture
+
+    native = bank.previous.read(build.BUDGET_ROOT / 'record.json')
+    ctx = build.budget_context()
+    ctx.check(native)
+    proof = validation.committed(bank.RESULT, (checked.BUDGET_KEY,))
+    holdout = validation.committed(bank.RESULT, (capture.KEY,))
+    identity = bank.signature(ctx.builder.compact(native))
+    geometry, first_copy = checked.budget_geometry(native)
+    outcomes = proof['outcomes']
+    binary = native['binaries']['strata']
+    require(build.grouped.wait.retained.closed(proof, 'closed') and tuple(outcomes) == checked.ORDER
+            and len(proof['requests']) == 5 and proof['transition_geometry'] == geometry
+            and proof['first_copy'] == first_copy and proof['profiles'] == native['profiles']
+            and proof['build_sha256'] == identity and proof['native_source_commit'] == native['native_source_commit']
+            and all(proof['cases'][arm]['binary'] == binary and out['passed'] and out['ownership_closed']
+                    and out['final_assets_verified'] and not out['fresh_faults']
+                    and out['native_exit_code'] == (1 if arm == 'copy-failure' else 0)
+                    for arm, out in outcomes.items())
+            and outcomes['copy-failure']['copy_failure']['masked']
+            and outcomes['copy-failure']['copy_failure']['drained']
+            and outcomes['blend']['requests'][3]['finish'] == 'cancel',
+            'require the exact budget build and successful switch, restore, STOP and copy-failure checks')
+    row = primary.retained.baseline()
+    require(proof['prefill_build_sha256'] == row['native_build_sha256'] == native['base_build_sha256']
+            and holdout['binary'] == row['binary']
+            and proof['model_assets_sha256'] == bank.signature(row['model_assets'])
+            and proof['drafter_assets_sha256'] == bank.signature(row['dflash2_assets']),
+            'require the prefill reference and model assets common to the proof and holdout')
+    manifest = bank.P / build.EXPERT_LAYOUT
+    args = row['validated_dflash2_args']
+    actual_layout = Path(args[args.index('--pack') + 1]) / 'native_experts.txt'
+    require(manifest.read_bytes() == actual_layout.read_bytes(), 'the expert layout changed')
+    row['base_physical_context_sha256'] = row.pop('physical_context_sha256')
+    return dict(row, binary=binary, native_source_commit=native['native_source_commit'],
+                native_build_sha256=identity, native_context_qualified=False,
+                placement_validation_sha256=bank.signature(proof), qualified_profiles=proof['profiles'],
+                archived_requests=holdout['independent_bodies'], expert_manifest_sha256=bank.sha(manifest),
+                transition_geometry=geometry)
 
 
 def baseline():
@@ -93,19 +140,21 @@ def baseline():
                 archived_requests=requests)
 
 
-def environment(row, plan):
+def environment(row, plan, *, budget=False):
     require(plan['arm'] in ORDER, 'unexpected placement arm')
-    env = horizon.environment(row, dict(plan, arm=checked.PREFILL_CACHE))
+    route = primary.curve if budget else horizon
+    env = route.environment(row, dict(plan, arm=checked.PREFILL_CACHE))
     require(not any(name in env for name in (checked.SELECTOR, checked.CLOCK, checked.AUDIT, checked.FAULT)),
             'unexpected placement setting in the measured template')
     env[checked.CLOCK] = '1'
     if plan['arm'] == 'blend':
-        env[checked.SELECTOR] = row['qualified_profiles']['blend']['path']
+        env[checked.SELECTOR] = row['qualified_profiles']['half-budget' if budget else 'blend']['path']
     return env
 
 
-def routes(text, samples, arm):
-    row = bank.previous.read(ROOT / 'record.json')
+def routes(text, samples, arm, *, root=ROOT, budget=False):
+    row = bank.previous.read(root / 'record.json')
+    geometry = tuple(row.get('transition_geometry', checked.GEOMETRY))
     clocks = horizon.clocks
     manifest = bank.P / clocks.EXPERT_LAYOUT
     require(bank.sha(manifest) == row['expert_manifest_sha256'], 'the qualified expert layout changed')
@@ -113,7 +162,10 @@ def routes(text, samples, arm):
     require('decode phase profile inactive' not in text, 'placement admission failed')
     require(tuple(s['workload'] for s in samples if s.get('workload') in primary.WORKLOADS) == primary.WORKLOADS,
             'require the original code and prose order')
-    report = horizon.routes(text, samples, checked.PREFILL_CACHE)
+    if budget:
+        report = primary.routes(text, samples, 'dflash2')
+    else:
+        report = horizon.routes(text, samples, checked.PREFILL_CACHE)
     start = 0
     for header, sample in zip(re.finditer(primary.footer.HEADER, text, re.M), samples, strict=True):
         frame = text[start:header.start()]
@@ -149,7 +201,7 @@ def routes(text, samples, arm):
                 prepare_ms = float(elapsed)
                 prepare_start = int(prepare_ns)
                 prepare_done = prepare_start + round(prepare_ms * 1_000_000)
-                require(int(emitted) == install and int(slots) == checked.GEOMETRY[0]
+                require(int(emitted) == install and int(slots) == geometry[0]
                         and first < prepare_start < when[0] and prepare_ms > 0 and prepare_done <= when[0] + 500,
                         'profile preparation must be timed after first client output and before installation')
                 report[name]['placement_preparation'] = dict(wall_ms=prepare_ms,
@@ -161,7 +213,7 @@ def routes(text, samples, arm):
                     and first < when[0] < when[1] < end and restore_done <= end + 500
                     and all(value > 0 for value in ms) and install_done <= when[1] + 500
                     and 0 < prepare_ms + sum(ms) < sample['decode_ms']
-                    and all(tuple(map(int, e[2:4])) == checked.GEOMETRY for e in events),
+                    and all(tuple(map(int, e[2:4])) == geometry for e in events),
                     'transition extent, client ordering or charged decode time changed')
             report[name]['transitions'] = [dict(profile=e[0], emitted=int(e[1]), wall_ms=float(e[5]),
                                                 requested_h2d_bytes=int(e[3]),
@@ -208,13 +260,14 @@ def placement_cost(stock, blend, route):
                 fixed_unit_cost_break_even_tokens=break_even)
 
 
-def decision(processes):
+def decision(processes, *, budget=False):
     require(tuple(p['arm'] for p in processes) == ORDER
             and all(p['passed'] and p['complete'] and p['ownership_closed'] and p['native_exit_code'] == 0
                     and not p['fresh_faults'] for p in processes)
             and len({(p['native_identity']['pid'], p['native_identity']['start_ticks']) for p in processes}) == len(ORDER),
             'six independent clean placement processes are required')
     pairs = {name: [] for name in primary.WORKLOADS}
+    prefill = PREFILL if budget else (*PREFILL, 'ple_record_window_chunks')
     for left, right in zip(processes[::2], processes[1::2], strict=True):
         stock, blend = (left, right) if left['arm'] == 'stock' else (right, left)
         for name in pairs:
@@ -224,7 +277,7 @@ def decision(processes):
             pairs[name].append(dict(tg=rates, tg_ratio=rates[1] / rates[0],
                 prefill_time_ratio=b['prompt_ms'] / a['prompt_ms'], ttft_ratio=b['ttft_s'] / a['ttft_s'],
                 matched_prefill=all(a[k] == b[k] for k in ('request_sha256', 'read_tokens'))
-                    and all(control[k] == candidate[k] for k in PREFILL),
+                    and all(control[k] == candidate[k] for k in prefill),
                 placement_cost=placement_cost(a, b, candidate),
                 actual_work=[decode_work(a, control), decode_work(b, candidate)]))
     summary = {}
@@ -246,12 +299,16 @@ def decision(processes):
                 observed_draft_classes=classes, adopted=False)
 
 
-def experiment():
+def experiment(*, budget=False):
     ctx = primary.experiment()
-    base_pins, current = horizon.experiment().pins, ctx.current
-    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
-    ctx.baseline, ctx.protocol, ctx.environment = baseline, PLAN, environment
-    ctx.routes, ctx.evidence_reader.decide = routes, decision
+    base_pins = ctx.pins if budget else horizon.experiment().pins
+    current = ctx.current
+    ctx.KEY = BUDGET_KEY if budget else KEY
+    ctx.ROOT, ctx.THIS, ctx.ORDER = bank.B / ctx.KEY.replace('_', '-'), THIS, ORDER
+    ctx.baseline, ctx.protocol = (budget_baseline, BUDGET_PLAN) if budget else (baseline, PLAN)
+    ctx.environment = lambda row, plan: environment(row, plan, budget=budget)
+    ctx.routes = lambda text, samples, arm: routes(text, samples, arm, root=ctx.ROOT, budget=budget)
+    ctx.evidence_reader.decide = lambda processes: decision(processes, budget=budget)
 
     def pins(revision):
         values = base_pins(revision)
@@ -276,4 +333,7 @@ def experiment():
 
 
 if __name__ == '__main__':
-    primary.clock.main(experiment())
+    budget = len(sys.argv) > 1 and sys.argv[1] == '--budget'
+    if budget:
+        del sys.argv[1]
+    primary.clock.main(experiment(budget=budget))

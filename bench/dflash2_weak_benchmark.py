@@ -1,5 +1,6 @@
-"""Screen two exact thinking workloads for weak draft agreement at confidence 0.6."""
+"""Screen exact thinking workloads for weak draft agreement at confidence 0.6."""
 
+from functools import partial
 import hashlib
 import json
 from pathlib import Path
@@ -9,7 +10,7 @@ import sys
 sys.dont_write_bytecode = True
 import dflash2_primary_33k_generation as ordinary
 import dflash2_reconciliation_model as model
-from dflash2_weak_workloads import CASES, validate_answer
+from dflash2_weak_workloads import CASES, SETTLEMENT_CASE, validate_answer, validate_settlement_answer
 from serve.frontend import ChatTemplate
 from strata_tokenizer import Tokenizer
 
@@ -47,6 +48,10 @@ def workload(name, seed):
     plan = client.long_generation.sampling_plan('qwen-thinking', seed)
     parameters = client.long_generation.sampling_request(plan, 0)
     build = CASES[name]
+    answer_validator = validate_answer
+    if name == SETTLEMENT_CASE:
+        build = partial(build, seed)
+        answer_validator = validate_settlement_answer
     messages = build()['messages']
     body = client.chat_body(messages, model.reconciliation.OUTPUT_CAP, True, request_overrides=parameters)
     template = ChatTemplate(paths['chat_template.jinja'])
@@ -65,7 +70,7 @@ def workload(name, seed):
             'weak workload does not fit the fresh-input and context envelope')
     wire = hashlib.sha256(json.dumps(body).encode()).hexdigest()
     case = model.reconciliation.Workload(f'weak-{name}-seed{seed}', input_tokens, wire, FIXTURE,
-                                        build, validate_answer, tuple(parameters.items()))
+                                        build, answer_validator, tuple(parameters.items()))
     return case, dict(rendered_sha256=hashlib.sha256(text.encode()).hexdigest(), sampling=plan)
 
 
@@ -130,6 +135,18 @@ def experiment(name, seed):
                                'independent process and retain all eligible and ineligible observations.',
                     ordinary_prefill='Require the mode-10 fallback, BF16 residuals in VRAM, checked expert bank '
                                      'and observed direct attention writes before the first native request footer.')
+    if name == SETTLEMENT_CASE:
+        cohort = {}
+        for sample_seed in SEEDS:
+            member, member_proof = (case, proof) if sample_seed == seed else workload(name, sample_seed)
+            cohort[str(sample_seed)] = dict(input_tokens=member.input_tokens, wire_sha256=member.wire_sha256,
+                                            rendered_sha256=member_proof['rendered_sha256'])
+        require(len({m['wire_sha256'] for m in cohort.values()}) == len(SEEDS),
+                'each settlement trial needs its own frozen request')
+        protocol.update(screen_order=[SETTLEMENT_CASE], frozen_cohort=cohort,
+                        scope='Three prespecified settlement ledgers on the retained primary image. '
+                              'Keep every independently completed seed, including wrong answers and high agreement. '
+                              'Advance through the frozen seed order regardless of observed draft acceptance.')
     earlier = []
     ctx = model.experiment(case, source=THIS, protocol=protocol, decide=lambda rows: decision(rows, earlier))
     ctx.KEY = key(name, seed)
@@ -143,11 +160,12 @@ def experiment(name, seed):
                     for option, value in (('--draft-conf', '0.6'), ('--spec', '4'))),
                 'use the retained DFlash2 offer filter and width')
         earlier.clear()
-        if name != SCREEN_ORDER[0] or seed > 1:
+        if name != SETTLEMENT_CASE and (name != SCREEN_ORDER[0] or seed > 1):
             selected['first_screen_v1'] = first_screen(selected)
         if seed > 1:
             earlier.extend(previous_case(name, s, selected) for s in SEEDS if s < seed)
-            require(earlier[0]['weak'], 'the first request did not qualify for independent weak repeats')
+            if name != SETTLEMENT_CASE:
+                require(earlier[0]['weak'], 'the first request did not qualify for independent weak repeats')
         return selected
 
     def checked_configuration(row, plan):
@@ -183,6 +201,10 @@ if __name__ == '__main__':
         for name in SCREEN_ORDER:
             case, proof = workload(name, 1)
             print(name, case.input_tokens, case.wire_sha256, proof['rendered_sha256'])
+    elif sys.argv[1:] == ['count-settlement']:
+        for seed in SEEDS:
+            case, proof = workload(SETTLEMENT_CASE, seed)
+            print(case.name, case.input_tokens, case.wire_sha256, proof['rendered_sha256'])
     else:
         name, raw_seed, action = sys.argv[1:]
         require(name in CASES and raw_seed in tuple(map(str, SEEDS)), 'select a fixed workload and seed')

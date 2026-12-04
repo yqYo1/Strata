@@ -23,6 +23,7 @@ models = bank.basis.comparison.shared.models
 KEY = 'dflash2_decode_layer_placement_check_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = 'bench/dflash2_decode_layer_placement_check.py'
+BUDGET_KEY = 'dflash2_decode_placement_budget_check_v1'
 ORDER = ('stock', 'blend', 'copy-failure')
 PREFILL_CACHE = 'stock'
 GEOMETRY = (979, 2_010_419_200)
@@ -48,12 +49,61 @@ LIMITS = dict(wall=720, cpu=1800, rss_cap=104 << 30, text_cap=12 << 20,
               total_cap=512 << 20, file_cap=12 << 20)
 
 
+def budget_mode():
+    global KEY, ROOT
+    KEY = BUDGET_KEY
+    ROOT = bank.B / KEY.replace('_', '-')
+
+
+def budget_geometry(native):
+    profiles = native['profiles']
+    materialized = build.budget_profiles()
+    require(profiles == materialized['profiles'] and build.bank.signature(materialized) == native['profile_proof_sha256'],
+            'require the same frozen budget proofs used for this build')
+    quota = build.quota
+    formats = quota.replay.manifest_formats(bank.P / build.EXPERT_LAYOUT)
+    _, stock_slots, _, slot_bytes = quota.stock_geometry(
+        STOCK_PROFILE, quota.replay.expected_membership(STOCK_PROFILE), formats)
+    count = materialized['stock_slots']
+    stock_rank = quota.read_profile(Path(profiles['stock']['path']))
+    blend_rank = quota.read_profile(Path(profiles['half-budget']['path']))
+    blend = blend_rank[:count]
+    stock_set = set(stock_slots)
+    require(count == len(stock_slots) == len(blend) and stock_rank[:count] == stock_slots
+            and len(set(blend)) == count
+            and all(old[0] == new[0] for old, new in zip(stock_slots, blend, strict=True))
+            and len(stock_rank) == len(blend_rank) == len(set(stock_rank)) == len(set(blend_rank))
+            and set(stock_rank) == set(blend_rank), 'profile and original per-layer cache geometry diverge')
+    changes = [i for i, (old, new) in enumerate(zip(stock_slots, blend, strict=True)) if old != new]
+    per_direction = sum(slot_bytes[i] for i in changes)
+    require(len(changes) == materialized['changed_slots'] == 486 and changes[0] >= quota.PROTECTED
+            and all(blend[i] not in stock_set for i in changes)
+            and 2 * per_direction == materialized['requested_roundtrip_bytes'],
+            'require the selected slot, capacity and copy budget')
+    return [len(changes), per_direction], [changes[0], slot_bytes[changes[0]]]
+
+
 def inputs(revision):
-    native = bank.previous.read(build.ROOT / 'record.json')
+    budget = KEY == BUDGET_KEY
+    ctx = build.budget_context() if budget else build.context()
+    native = bank.previous.read((build.BUDGET_ROOT if budget else build.ROOT) / 'record.json')
     require(build.grouped.wait.retained.closed(native, 'built'), 'finish the coherent placement build')
-    build.context().check(native)
-    base = horizon.baseline()
-    require(base['native_build_sha256'] == native['prefill_build_sha256'],
+    ctx.check(native)
+    if budget:
+        import dflash2_primary_prefill_curve as curve
+        import dflash2_primary_retained as retained
+        base = retained.baseline()
+        route = curve
+        prefill_sha = native['base_build_sha256']
+        geometry, first_copy = budget_geometry(native)
+        blend_name = 'half-budget'
+    else:
+        base = horizon.baseline()
+        route = horizon
+        prefill_sha = native['prefill_build_sha256']
+        geometry, first_copy = list(GEOMETRY), list(FIRST_COPY)
+        blend_name = 'blend'
+    require(base['native_build_sha256'] == prefill_sha,
             'same measured prefill basis required')
     models.model_pins(base['configuration'], base['model_assets'], full=False)
     profiles = native['profiles']
@@ -67,7 +117,7 @@ def inputs(revision):
     require(set(own_pins) == set(controllers)
             and bank.stage.hashed(dict(build.source.blobs(bank.P, revision, own_pins))) == own_pins,
             'commit the exact model checker, tokenizer and protocol')
-    pins = horizon.experiment().pins(revision) | own_pins
+    pins = route.experiment().pins(revision) | own_pins
     args = list(base['validated_dflash2_args'])
     locked = {'--expert-cache': '1256', '--expert-profile': str(STOCK_PROFILE), '--adapt-swaps': '0',
               '--prompt-cache': '1', '--prompt-cache-every': '0', '--pcie-frac': '0', '--spec': '4',
@@ -84,7 +134,7 @@ def inputs(revision):
     binary = native['binaries']['strata']
     for index, arm in enumerate(ORDER):
         directory = ROOT / arm
-        env = horizon.environment(base, dict(root=str(directory), index=index, arm=PREFILL_CACHE))
+        env = route.environment(base, dict(root=str(directory), index=index, arm=PREFILL_CACHE))
         require(not any(name in env for name in (CLOCK, AUDIT, SELECTOR, FAULT)),
                 'unexpected placement setting in the measured prefill template')
         env = native_environment(base, env)
@@ -92,7 +142,7 @@ def inputs(revision):
                    UR_LOG_VALIDATION=f'level:warning;flush:warning;output:file,{directory / "validation.log"}',
                    **{CLOCK: '1'})
         if arm != 'stock':
-            env.update({SELECTOR: profiles['blend']['path'], AUDIT: '1'})
+            env.update({SELECTOR: profiles[blend_name]['path'], AUDIT: '1'})
         if arm == 'copy-failure':
             require('STRATA_REFILL_BLOCKING' not in env, 'copy failure test needs the measured queued copies')
             env[FAULT] = '1'
@@ -103,14 +153,16 @@ def inputs(revision):
                 prefill_cache=PREFILL_CACHE,
                 boot=base['boot'], driver=base['driver'], native_source_commit=native['native_source_commit'],
                 build_sha256=bank.signature(builder.compact(native)), profiles=profiles,
-                prefill_build_sha256=native['prefill_build_sha256'],
+                prefill_build_sha256=prefill_sha,
                 model_assets_sha256=bank.signature(base['model_assets']),
                 drafter_assets_sha256=bank.signature(base['dflash2_assets']),
                 scope='Use the actual 1,256-slot per-layer stock placement in both processes. After the '
                       'first emitted tokens, finish one switch and cancel a second just after audited '
                       'publication. Compare fresh capped controls and all active-state hashes after restoration. '
                       'In a separate owner, stop after one queued copy and require the audited masked error exit.',
-                first_copy=list(FIRST_COPY), limits=dict.fromkeys(ORDER, LIMITS))
+                first_copy=first_copy, limits=dict.fromkeys(ORDER, LIMITS))
+    if budget:
+        plan['transition_geometry'] = geometry
     return plan, base, environments
 
 
@@ -215,7 +267,7 @@ def inspect_copy_failure(text, row, sample):
             and not STATE.search(text), 'publication, another window or request completion after failure')
     prepare = PREPARE.findall(before)
     require(len(prepare) == before.count('strata decode placement prepare:') == 1
-            and tuple(map(int, prepare[0][:2])) == (emitted, GEOMETRY[0]),
+            and tuple(map(int, prepare[0][:2])) == (emitted, row.get('transition_geometry', GEOMETRY)[0]),
             'require the one prepared extent before the fault')
     reference = row['outcomes']['stock']['requests'][1]
     require(reference['prefixes'][str(emitted)] == sample['prefix_sha256'],
@@ -238,6 +290,7 @@ def verification_work(frame, emitted, accepted, offered):
 
 def inspect_model(text, row, arm, requests):
     stock.check_loader(text, str(STOCK_PROFILE), per_layer=True)
+    geometry = tuple(row.get('transition_geometry', GEOMETRY))
     states = list(STATE.finditer(text))
     require(len(states) == len(requests) and 'decode phase profile inactive' not in text
             and not re.search(r'^strata mtp: .*loaded', text, re.M), 'unexpected model placement or state record')
@@ -263,12 +316,12 @@ def inspect_model(text, row, arm, requests):
         install, restored = [int(e[1]) for e in events]
         install_ns, restore_ns = [int(e[4]) for e in events]
         require(32 <= install <= 35 and install <= restored == req['generated'] and install_ns < restore_ns
-                and all(tuple(map(int, e[2:4])) == GEOMETRY for e in events), 'unexpected switch position or payload')
+                and all(tuple(map(int, e[2:4])) == geometry for e in events), 'unexpected switch position or payload')
         require(req['first_ns'] < install_ns if index == 1 else req['stop_trigger_ns'] == install_ns,
                 'first native output or the STOP trigger differs')
         if prepare:
             (emitted, slots, prepare_ns, elapsed), = prepare
-            require(int(emitted) == install and int(slots) == GEOMETRY[0]
+            require(int(emitted) == install and int(slots) == geometry[0]
                     and req['first_ns'] < int(prepare_ns) < install_ns and float(elapsed) > 0,
                     'profile preparation must begin after first native output and before installation')
             req['placement_preparation'] = dict(emitted=int(emitted), slots=int(slots),
@@ -383,4 +436,8 @@ def main(action):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    action, = sys.argv[1:]
+    if action.startswith('budget-'):
+        budget_mode()
+        action = action.removeprefix('budget-')
+    main(action)
