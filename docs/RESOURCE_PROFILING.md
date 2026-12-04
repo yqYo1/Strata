@@ -4201,6 +4201,48 @@ capture and replay require their own committed fixtures. Refuse a path with
 an active layer-18 drafter tap, control vector, different width or an
 unfinished event.
 
+The fixed layer-18 replay at `b3a2698a9` uses the captured activations,
+ordered router weights and all 37 real packed experts. It validates both
+placements against tier-specific all-CPU and all-GPU reference rows and
+checks the weighted combine and output guards. The replay sets the common
+shared-expert contribution to zero and prepares the device activation
+before timing. It uses the production CPU dispatcher, five-worker pool,
+resident projection and mapped combine. The original weight source and
+adjacent model layers are outside this component.
+
+| Median per replay from 12 clean batch pairs | Stock | Half-budget |
+| --- | ---: | ---: |
+| Routed rows on CPU | 26 | 32 |
+| Distinct CPU experts | 25 | 30 |
+| CPU pool-run time (ms) | 1.971 | 2.383 |
+| Dispatch to pool return (ms) | 2.031 | 2.442 |
+| End-to-end wall time (ms) | 2.235 | 2.692 |
+| Resident graph ready at pool return | 384 / 384 | 384 / 384 |
+
+The half-budget placement takes 1.098–1.457 times the stock wall time in
+the matched pairs, with a geometric mean of 1.213. The measured CPU
+pool-run increase accounts for most of the wall increase. One logical visit
+per distinct CPU expert accounts for 54.40 and 65.28 MB, or about 27.6 and
+27.4 GB/s when divided by those median times. These quotients count the
+weight footprint once. Physical DDR traffic, cache reuse and arithmetic
+utilization remain unmeasured.
+
+The first device-clock process misses the original clean wall bracket.
+The first adjacent-control attempt at `004e411ab` stops after its first
+clean control because the launcher overwrites the case directory variable.
+The corrected same-binary experiment at `83ffe5ba0` completes all five
+processes without new Xe faults. Its second profile has wall ratios
+0.946/0.974 against the preceding control and 0.980/0.953 against the
+following control, in stock/half-budget order. The first profile misses
+the bound against its preceding stock control at 0.875. In the accepted
+profile, median resident graph service is 0.573/0.351 ms, combine service
+is 0.085/0.101 ms, and the intervening device-clock gap is 1.220/1.882 ms.
+The gap includes both host-side progress and submission latency. Keep the
+local conclusion and use fresh held-out requests and more layer shapes to
+test a placement policy that reduces distinct CPU jobs. Whole-request
+throughput, quality, prefill preservation and physical context still need
+their matched comparisons.
+
 The candidate at `e92ed21c0` keeps the existing normalization, FP32
 per-row dot order and up projection. It shares BF16 down and injection
 weight loads across four verifier rows and reduces the call from 12 to 9
