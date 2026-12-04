@@ -973948,7 +973948,7 @@
       "eligibility": "First sweep and graph setup are separate. Record five alternating clean pairs per process, three independent processes. Floor 10 ms and wall timer cost at most 1%. Need three pair wins and median candidate/stock below one in each process.",
       "profile_scope": "Sum the twelve disjoint graph envelopes separately from sweep wall time. Use ordinary adapter timestamps and leave them off in clean comparisons."
     },
-    "stage": "0",
+    "stage": "1",
     "processes": [
       {
         "stage": "smoke",
@@ -974112,6 +974112,124 @@
           "start_ticks": 472049853,
           "sid": 4019591,
           "pgid": 4019591
+        },
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "stage": "1",
+        "mode": "reverse",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-graph-v1/fixture-build/decode_gr_down_graph",
+          "reverse"
+        ],
+        "environment_sha256": "770cbc008fae81d3d8bd4b9d99888222b86332ace5b0f8be016cf44c1306e17a",
+        "ownership_closed": true,
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "setup_ms": {
+          "1": {
+            "recording_ms": 322.113944,
+            "first_sweep_ms": 4.24546
+          },
+          "0": {
+            "recording_ms": 4.855789,
+            "first_sweep_ms": 4.346471
+          }
+        },
+        "samples": [
+          {
+            "batch": 0,
+            "arm": 1,
+            "ms": 122.333824,
+            "clock_ms": 3e-05
+          },
+          {
+            "batch": 0,
+            "arm": 0,
+            "ms": 149.751127,
+            "clock_ms": 3e-05
+          },
+          {
+            "batch": 1,
+            "arm": 0,
+            "ms": 149.535451,
+            "clock_ms": 3e-05
+          },
+          {
+            "batch": 1,
+            "arm": 1,
+            "ms": 117.483594,
+            "clock_ms": 3e-05
+          },
+          {
+            "batch": 2,
+            "arm": 1,
+            "ms": 117.797596,
+            "clock_ms": 3e-05
+          },
+          {
+            "batch": 2,
+            "arm": 0,
+            "ms": 164.686338,
+            "clock_ms": 3e-05
+          },
+          {
+            "batch": 3,
+            "arm": 0,
+            "ms": 149.895309,
+            "clock_ms": 3e-05
+          },
+          {
+            "batch": 3,
+            "arm": 1,
+            "ms": 117.46508,
+            "clock_ms": 3e-05
+          },
+          {
+            "batch": 4,
+            "arm": 1,
+            "ms": 117.527016,
+            "clock_ms": 3e-05
+          },
+          {
+            "batch": 4,
+            "arm": 0,
+            "ms": 150.323705,
+            "clock_ms": 3e-05
+          }
+        ],
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 4020937,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 4020937,
+          "start_ticks": 472052967,
+          "sid": 4020937,
+          "pgid": 4020937
         },
         "fresh_faults": [],
         "boot_unchanged": true,
