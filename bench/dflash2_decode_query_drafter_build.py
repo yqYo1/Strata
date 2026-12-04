@@ -43,7 +43,7 @@ TARGETS = list(dict.fromkeys([*primary.TARGETS, QSA_FIXTURE, DRAFT_FIXTURE]))
 CONTROLLERS = (THIS, retained.THIS, primary.THIS, 'LICENSE', 'bench/sycl', 'tools/sycl', *bank.basis.POLICIES)
 
 
-def inputs(revision, *, historical=False):
+def retained_inputs(revision, *, historical=False):
     reference = retained.baseline()
     base = bank.previous.read(primary.ROOT / 'record.json')
     require(reference['native_source_commit'] == BASE, 'the retained source image changed')
@@ -71,6 +71,22 @@ def inputs(revision, *, historical=False):
 
     payload = dict(source.blobs(bank.P, BASE, base['source_files']))
     require(bank.stage.hashed(payload) == base['source_files'], 'cannot recover the verified DFlash2 source image')
+    old, new = str(primary.ROOT), str(ROOT)
+    base_recipe = base['recipe']
+    configure = [arg.replace(old, new) for arg in base_recipe['configure']]
+    require(configure[2:5] == [str(TREE), '-B', str(ROOT / 'build')]
+            and base_recipe['targets'] == primary.TARGETS, 'the retained configure recipe changed')
+    recipe = dict(configure=configure, targets=TARGETS,
+                  environment={key: value.replace(old, new) for key, value in base_recipe['environment'].items()})
+    fields = dict(source_commit=revision, native_base_commit=BASE, controller_sources=controls,
+                  recipe=recipe, foundation=foundation, external_inputs=base['external_inputs'],
+                  build_tools=base['build_tools'], driver=reference['driver'],
+                  base_binary=reference['binary'], base_build_sha256=reference['native_build_sha256'])
+    return fields, payload, original
+
+
+def inputs(revision, *, historical=False):
+    fields, payload, original = retained_inputs(revision, historical=historical)
     changed = {}
     for before, patch, files in ((QSA_BEFORE, QSA_PATCH, QSA_PROJECTED),
                                 (DRAFT_BEFORE, DRAFT_PATCH, DRAFT_PROJECTED)):
@@ -81,7 +97,8 @@ def inputs(revision, *, historical=False):
                     'cannot isolate the decode source change: ' + name)
             changed[name] = new
     require(bank.stage.hashed(changed) == PROJECTED, 'the committed projection changed')
-    require(controls['LICENSE'] == LICENSE_HASH, 'the comparison uses the original repository license')
+    require(fields['controller_sources']['LICENSE'] == LICENSE_HASH,
+            'the comparison uses the original repository license')
     fixture = dict(source.blobs(bank.P, revision, (QUERY_FIXTURE_SOURCE,)))
     require(fixture[QUERY_FIXTURE_SOURCE] != changed[QUERY_FIXTURE_SOURCE]
             and (historical or (bank.P / QUERY_FIXTURE_SOURCE).read_bytes() == fixture[QUERY_FIXTURE_SOURCE]),
@@ -89,20 +106,9 @@ def inputs(revision, *, historical=False):
     changed.update(fixture)
     payload.update(changed)
 
-    old, new = str(primary.ROOT), str(ROOT)
-    base_recipe = base['recipe']
-    configure = [arg.replace(old, new) for arg in base_recipe['configure']]
-    require(configure[2:5] == [str(TREE), '-B', str(ROOT / 'build')]
-            and base_recipe['targets'] == primary.TARGETS, 'the retained configure recipe changed')
-    recipe = dict(configure=configure, targets=TARGETS,
-                  environment={key: value.replace(old, new) for key, value in base_recipe['environment'].items()})
-    fields = dict(source_commit=revision, native_source_commit=DRAFT_PATCH, native_base_commit=BASE,
+    fields.update(native_source_commit=DRAFT_PATCH,
                   candidate_origins=dict(query_pack=[QSA_BEFORE, QSA_PATCH], drafter_trim=[DRAFT_BEFORE, DRAFT_PATCH]),
-                  overlays=bank.stage.hashed(changed), source_files=bank.stage.hashed(payload),
-                  controller_sources=controls, recipe=recipe, foundation=foundation,
-                  external_inputs=base['external_inputs'], build_tools=base['build_tools'],
-                  driver=reference['driver'], base_binary=reference['binary'],
-                  base_build_sha256=reference['native_build_sha256'])
+                  overlays=bank.stage.hashed(changed), source_files=bank.stage.hashed(payload))
     return fields, payload, original
 
 
@@ -139,7 +145,8 @@ def save(row):
     primary.publish(row)
 
 
-def prepare():
+def prepare(scope='Exact retained engine with default-off query packing and drafter row trimming.',
+            retention='Keep the validated primary image and this coherent candidate through the independent screens.'):
     require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'one fresh decode candidate build')
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
     fields, payload, _ = inputs(revision)
@@ -151,8 +158,7 @@ def prepare():
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(raw)
     row = dict(fields, stage='prepared', commands=[], active=False, passed=False, complete=False,
-               ownership_closed=True, scope='Exact retained engine with default-off query packing and drafter row trimming.',
-               retention='Keep the validated primary image and this coherent candidate through the independent screens.')
+               ownership_closed=True, scope=scope, retention=retention)
     check(row, committed=False)
     save(row)
 

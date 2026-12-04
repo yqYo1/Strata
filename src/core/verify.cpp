@@ -1752,8 +1752,10 @@ bool Verifier::end_segment(int T, std::string& err, VerifyInput input, SegmentKi
         return false;
     }
     cudaGraphExec_t exec = nullptr;
-    const bool profile = kind == SegmentKind::layer && !decode_t4_window(input, T) &&
-        decode_clock_geometry(input, T, split_, lb_, le_, g_->n_layers) && segment_clocks::configuration().device;
+    const auto clock_config = segment_clocks::configuration();
+    const bool timed_graph = kind == SegmentKind::layer || (kind == SegmentKind::resident && clock_config.resident);
+    const bool profile = timed_graph && !decode_t4_window(input, T) &&
+        decode_clock_geometry(input, T, split_, lb_, le_, g_->n_layers) && clock_config.device;
     const cudaError_t ie = profile ? strata::sycl_backend::compat::graph_instantiate_profiled(&exec, graph)
                                    : cudaGraphInstantiate(&exec, graph, 0);
     if(head_recapture_checked_ && ie!=cudaSuccess)strata::sycl_backend::cleanup_fail_stop("verify head segment instantiate");
@@ -2042,6 +2044,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const bool sample_window = segment_request && !decode_t4 &&
         decode_clock_geometry(input, T, split_, lb_, le_, g.n_layers) && segment_request->sample_next_window();
     const bool sample_segments = sample_window && segment_clocks::configuration().device;
+    const bool sample_resident = sample_segments && segment_clocks::configuration().resident;
     const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
     if (!service::measure(service::capture_setup, [&] {
             return capture(T, err, input) && capture_commit(err);
@@ -2188,6 +2191,10 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         const Clock::time_point b = Clock::now();
 #ifdef STRATA_ENABLE_SYCL
         if (sample_segments) {
+            // On this queue, the incoming layer event retires the preceding
+            // resident graph before launch_work can overwrite work_done_.
+            if (sample_resident && k > 0 && work_launched_)
+                segment_request->record_completed_resident(static_cast<unsigned>(k - 1), work_done_);
             segment_request->record(static_cast<unsigned>(k), layer_done_,
                 std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count());
         }
@@ -2239,6 +2246,8 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #ifdef STRATA_ENABLE_SYCL
         if (overlap_gpu_ && work_launched_ && work_status_ == cudaSuccess) {
             const auto status = query_event(work_done_, QueryPoint::resident_pool_return);
+            if (sample_resident)
+                segment_request->record_resident_pool_return(static_cast<unsigned>(k), status);
             if (status == cudaSuccess) ++work_ready_at_pool_return;
             else if (status == cudaErrorNotReady) ++work_pending_at_pool_return;
             else work_status_ = status;
@@ -2333,6 +2342,8 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const auto final_wait_start = sample_segments ? Clock::now() : Clock::time_point{};
     const cudaError_t se = service::measure(service::final_compute_wait, [&] { return cudaStreamSynchronize(cs_); });
     if (sample_segments && se == cudaSuccess) {
+        if (sample_resident && work_launched_)
+            segment_request->record_completed_resident(segment_clocks::layers - 1, work_done_);
         segment_request->record(segment_clocks::layers, layer_done_,
             std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - final_wait_start).count());
     }

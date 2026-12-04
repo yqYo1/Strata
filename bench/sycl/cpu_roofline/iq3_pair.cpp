@@ -33,6 +33,16 @@ constexpr bool direct_iq3s = true;
 #else
 constexpr bool direct_iq3s = false;
 #endif
+#ifdef STRATA_BENCH_IQ3XXS_SIGN
+constexpr bool direct_sign = true;
+constexpr const char* reference_name = "IQ3_XXS pair lookup signs";
+constexpr const char* candidate_name = "IQ3_XXS pair expanded signs";
+#else
+constexpr bool direct_sign = false;
+constexpr const char* reference_name = direct_iq3s ? "GGML IQ3_S two-dot GU" : "native_gu_rows/decode IQ3PAIR0";
+constexpr const char* candidate_name = direct_iq3s ? "iq3s_pair_gu_rows/direct" : "native_gu_rows/decode IQ3PAIR1";
+#endif
+constexpr bool direct_component = direct_iq3s || direct_sign;
 constexpr int gu_type = direct_iq3s ? 21 : 18;
 constexpr float sentinel = 123.0f;
 enum class Entry { Oracle, Production };
@@ -144,13 +154,21 @@ struct Inputs {
                 dot(H, &u, 0, weights[e].data() + fmt.up_off + r * fmt.gu_row, 0, act, 0, 1);
                 out[r] = (g / (1.f + std::exp(-g))) * u;
             }
+#ifdef STRATA_BENCH_IQ3XXS_SIGN
+        } else {
+            const auto pair = arm ? cpu::iq3xxs_pair_gu_rows_expanded_signs : cpu::iq3xxs_pair_gu_rows;
+            need(pair(fmt, weights[e].data(), act, out, begin, end),
+                "direct IQ3_XXS pair refused the admitted layout");
+        }
+#else
         } else if constexpr (direct_iq3s) {
             need(cpu::iq3s_pair_gu_rows(fmt, weights[e].data(), act, out, begin, end),
                 "direct IQ3_S pair refused the admitted layout");
         } else { const void* ap[]{act}; float* fp[]{out};
             cpu::native_gu_rows(fmt, weights[e].data(), ap, 1, fp, begin, end,
                 cpu::NativeGuPhase::Decode); }
-        if constexpr (direct_iq3s) if (entry == Entry::Production) {
+#endif
+        if constexpr (direct_component) if (entry == Entry::Production) {
             ++direct_calls; direct_rows += end - begin;
             direct_pair_rows += arm ? end - begin : 0;
         }
@@ -190,8 +208,8 @@ int main(int argc, char** argv) try {
     need(single && std::string(single) == "0", "reference requires SINGLE_EXACT=0");
     const char* pair = std::getenv("STRATA_IQ3_PAIR");
     const char* audit = std::getenv("STRATA_IQ3_PAIR_AUDIT");
-    need(pair && std::string(pair) == (direct_iq3s ? "0" : std::to_string(arm)) && audit &&
-        std::string(audit) == (direct_iq3s ? "0" : "1"),
+    need(pair && std::string(pair) == (direct_component ? "0" : std::to_string(arm)) && audit &&
+        std::string(audit) == (direct_component ? "0" : "1"),
         "comparison selection/audit must be fixed before exec");
     need(!std::getenv("STRATA_IQ_MT_MIN") && !std::getenv("STRATA_IQ2_PAIR_AUDIT"),
         "no alternate NT rule or GU audit");
@@ -200,6 +218,9 @@ int main(int argc, char** argv) try {
     cpu_set_t mask; CPU_ZERO(&mask);
     need(!sched_getaffinity(0, sizeof mask, &mask) && CPU_COUNT(&mask) == 1 &&
         CPU_ISSET(cores[0], &mask), "actual affinity");
+#ifdef STRATA_BENCH_IQ3XXS_SIGN
+    need(cpu::iq3xxs_sign_expansion_matches_table(), "IQ3_XXS sign index parity or lane mismatch");
+#endif
     std::cout << std::setprecision(12);
     const auto setup = Clock::now(); Inputs in(argv, arm); const double setup_s = elapsed(setup);
     std::cout << "{\"kind\":\"input\",\"arm\":" << arm << ",\"process\":" << process <<
@@ -209,9 +230,8 @@ int main(int argc, char** argv) try {
             in.weight_hashes.size() * sizeof(in.weight_hashes[0])) <<
         "\",\"activation_input_fingerprint_fnv1a64\":\"" << hash(in.act_hashes.data(),
             sizeof(in.act_hashes)) << "\",\"activation_bytes\":" << in.fmt.act_bytes <<
-        ",\"reference\":\"" << (direct_iq3s ? "GGML IQ3_S two-dot GU" : "native_gu_rows/decode IQ3PAIR0") <<
-        "\",\"candidate\":\"" << (direct_iq3s ? "iq3s_pair_gu_rows/direct" : "native_gu_rows/decode IQ3PAIR1") <<
-        "\",\"production_entry\":" << !direct_iq3s << "}" << std::endl;
+        ",\"reference\":\"" << reference_name << "\",\"candidate\":\"" << candidate_name <<
+        "\",\"production_entry\":" << !direct_component << "}" << std::endl;
     in.validate();
     for (int rows : {FF, 128}) for (bool pack : {false, true}) for (bool stream : {false, true}) {
         for (auto& out : in.outputs) out.fill(sentinel);
@@ -237,7 +257,7 @@ int main(int argc, char** argv) try {
             const double scheduled = cpu_seconds() - cpu0;
             const auto after = cpu::iq3_gu_audit_snapshot();
             const uint64_t calls = passes * jobs, active = calls * rows;
-            if constexpr (direct_iq3s) {
+            if constexpr (direct_component) {
                 need(!before.enabled && !after.enabled &&
                     in.direct_calls - direct_calls == calls && in.direct_rows - direct_rows == active &&
                     in.direct_pair_rows - direct_pair_rows == (arm ? active : 0),
@@ -258,10 +278,10 @@ int main(int argc, char** argv) try {
                 ",\"wall_s\":" << wall << ",\"cpu_s\":" << scheduled << ",\"timer_s\":" << cost <<
                 ",\"fastest_warm_pass_s\":" << fastest <<
                 ",\"unique_GU_bytes\":" << jobs * 2 * rows * in.fmt.gu_row <<
-                (direct_iq3s ? ",\"timed_direct_calls\":" : ",\"timed_dispatch_calls\":") <<
-                    (direct_iq3s ? in.direct_calls - direct_calls : after.calls - before.calls) <<
-                ",\"timed_nt1_rows\":" << (direct_iq3s ? in.direct_rows - direct_rows : after.nt1_rows - before.nt1_rows) <<
-                ",\"timed_pair_rows\":" << (direct_iq3s ? in.direct_pair_rows - direct_pair_rows : after.pair_rows - before.pair_rows) <<
+                (direct_component ? ",\"timed_direct_calls\":" : ",\"timed_dispatch_calls\":") <<
+                    (direct_component ? in.direct_calls - direct_calls : after.calls - before.calls) <<
+                ",\"timed_nt1_rows\":" << (direct_component ? in.direct_rows - direct_rows : after.nt1_rows - before.nt1_rows) <<
+                ",\"timed_pair_rows\":" << (direct_component ? in.direct_pair_rows - direct_pair_rows : after.pair_rows - before.pair_rows) <<
                 ",\"outputs_match_untimed_reference\":true}" << std::endl;
         }
         in.check();

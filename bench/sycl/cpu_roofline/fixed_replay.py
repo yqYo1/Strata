@@ -113,6 +113,12 @@ SCHEDULE_MODE = False
 PUBLICATION_MODE = False
 HANDOFF_MODE = False
 PREFIX_HELP_MODE = False
+IQ3_SIGNS_MODE = False
+IQ3_SIGN_ARMS = ('stock', 'table', 'expanded')
+IQ3_SIGN_SELECTOR = dict(zip(IQ3_SIGN_ARMS, ('0', '1', 'expanded')))
+IQ3_SIGN_CMAKE = '-DSTRATA_CPU_IQ3XXS_SIGN_TEST=ON'
+IQ3_SIGN_POOL_TARGET = 'cpu_service_pool_test'
+IQ3_SIGN_EVIDENCE = 'ff88ddd5e939c5b608396f7072dcf31af4ab9606'
 HANDOFF_ARMS = ((6, 'handoff-split'), (5, 'handoff-split'), (5, 'handoff-expert'), (5, 'handoff-early'))
 PREFIX_HELP_ARMS = ((5, 'handoff-early'), (6, 'handoff-prefix-help'))
 SCHEDULE_PROTOCOL = (
@@ -265,6 +271,27 @@ def select_prefix_help():
     CHECK_ORDER = [(0, *arm) for arm in HANDOFF_ARMS]
     ORDER = [(round_id, *arm) for round_id, arms in enumerate(
         (HANDOFF_ARMS, HANDOFF_ARMS[::-1], HANDOFF_ARMS)) for arm in arms]
+
+
+def select_iq3_signs():
+    global IQ3_SIGNS_MODE, ROOT, BUILD, RESULT, PROTOCOL, CHECK_ORDER, ORDER
+    IQ3_SIGNS_MODE = True
+    ROOT = B / 'cpu-fixed-expert-iq3xxs-signs-v1'
+    BUILD = ROOT / 'build'
+    RESULT = recipe.RESULT.with_name('cpu-fixed-expert-iq3xxs-signs-current.json')
+    PROTOCOL = (
+        'Time eight original captured routing batches with five pinned CPU workers and a reserved caller. '
+        'Use identical production row splitting, seeded activations and packed weights. Compare ordinary '
+        'decode, paired Gate/Up with table signs, and the same pair with expanded signs in three cyclic blocks. '
+        'Require exact guarded outputs and dispatch row counts, plus the same-build phase fixture for each selector. '
+        'Time the mixed replay and both width-two and width-four IQ3_XXS shapes without dispatch auditing. '
+        'Require every paired Gate/Up and whole-pool ratio below one for a repeatable gain in a cell. '
+        'Judge table versus stock, expansion versus table, and expansion versus stock separately. '
+        'Use the mixed result to decide whether either selector warrants a model comparison.'
+    )
+    CHECK_ORDER = [(0, 5, arm) for arm in IQ3_SIGN_ARMS]
+    ORDER = [(round_id, 5, arm) for round_id in range(len(IQ3_SIGN_ARMS))
+             for arm in IQ3_SIGN_ARMS[round_id:] + IQ3_SIGN_ARMS[:round_id]]
 
 
 def atomic_json(path, data):
@@ -422,6 +449,14 @@ def prepare():
     project = recipe.pins(P, revision, PROJECT)
     ggml = recipe.pins(recipe.GGML, recipe.GGML_REV, ('ggml',))
     fixture = fixture_from_capture()
+    if IQ3_SIGNS_MODE:
+        prior = json.loads(git(P, 'show', f'{IQ3_SIGN_EVIDENCE}:{recipe.RESULT.relative_to(P)}'))
+        prior = prior['cpu_iq3xxs_sign_expansion_v1']
+        need(prior['stage'] == 'closed' and prior['complete'] and prior['passed']
+             and prior['ownership_closed'] and not prior['active'] and len(prior['processes']) == 6
+             and len(prior['decision']['cells']) == 8
+             and all(cell['component_gain_qualified'] for cell in prior['decision']['cells']),
+             'recover the six-process IQ3_XXS sign-expansion component result')
     if HANDOFF_MODE:
         relative = (RESULT.parent / 'cpu-fixed-expert-schedule-current.json').relative_to(P)
         prior = json.loads(git(P, 'show', f'b4500d7f5:{relative}'))
@@ -519,6 +554,13 @@ def prepare():
     if SMT_MODE:
         row['budgets'].update(SMT_BUDGETS)
         row['smt_shapes'] = [list(shape) for shape in smt_shapes(fixture)]
+    if IQ3_SIGNS_MODE:
+        row['configure'].append(IQ3_SIGN_CMAKE)
+        row['build'].insert(row['build'].index('--parallel'), IQ3_SIGN_POOL_TARGET)
+        row['schedule_shapes'] = [list(shape) for shape in scheduling_shapes(fixture) if shape[0] in (0, 18)]
+        row['iq3_sign_selectors'] = IQ3_SIGN_SELECTOR
+        row['iq3_sign_evidence_commit'] = IQ3_SIGN_EVIDENCE
+        row['budgets'].update(run_wall=60, run_cpu=300)
     save(row)
     print('Prepared fixed CPU replay; commit the plan before compiling.', flush=True)
 
@@ -575,6 +617,15 @@ def load():
              and row['budgets']['run_wall'] == 60
              and row['budgets'].get('run_cpu', 180) == (180 if PUBLICATION_MODE else 300),
              'fixed decode scheduling inputs')
+    if IQ3_SIGNS_MODE:
+        need(row['environment']['STRATA_IQ_SINGLE_EXACT'] == row['environment']['STRATA_IQ3_PAIR']
+             == row['environment']['STRATA_CPU_SERVICE'] == '0'
+             and row['iq3_sign_selectors'] == IQ3_SIGN_SELECTOR
+             and row['configure'][-1] == IQ3_SIGN_CMAKE and IQ3_SIGN_POOL_TARGET in row['build']
+             and row['schedule_shapes'] == [list(shape) for shape in scheduling_shapes(row['fixture'])
+                                            if shape[0] in (0, 18)]
+             and row['iq3_sign_evidence_commit'] == IQ3_SIGN_EVIDENCE,
+             'fixed IQ3 signs source, selectors and timing shapes')
     return row
 
 
@@ -587,6 +638,10 @@ def verify_binary(row):
     need(sha(ROOT / 'replay.txt') == row['replay_input_sha256'] and
          all(recipe.identity(path) == identity for path, identity in row['weights']['shards'].items()),
          'route descriptor or model shard identity changed')
+    if IQ3_SIGNS_MODE:
+        pool = row['iq3_sign_pool_binary']
+        need(Path(pool['path']).stat().st_size == pool['bytes'] and sha(pool['path']) == pool['sha256'],
+             'same-build prefill/decode phase fixture changed')
 
 
 def locality_summary(fixture, mode, by_kind, timed):
@@ -663,7 +718,7 @@ def summaries(row, text, mode, cores, timed):
     rows = [json.loads(line) for line in text.splitlines()]
     by_kind = {kind: [v for v in rows if v['kind'] == kind]
                for kind in ('replay_placement', 'replay_input', 'timer_check', 'sample', 'closed',
-                            'locality_input', 'locality_workers', 'locality_pages')}
+                            'locality_input', 'locality_workers', 'locality_pages', 'iq3_sign_replay')}
     need(sum(map(len, by_kind.values())) == len(rows) and
          by_kind['closed'] == [dict(kind='closed', passed=True)] and rows[-1] == by_kind['closed'][0],
          'complete CPU replay output required')
@@ -685,11 +740,27 @@ def summaries(row, text, mode, cores, timed):
     need(placement['host_cpu'] == host and placement['workers'] == workers
          and placement['caller_computes'] == host_works, 'replay caller and worker placement')
     result = dict(mode=mode, cores=cores, placement=placement)
-    schedule = mode in SCHEDULE_ARMS or HANDOFF_MODE
+    if IQ3_SIGNS_MODE:
+        proof, = by_kind['iq3_sign_replay']
+        nt1 = sum(len(tokens) == 1 for batch in json.loads(fixture['blocks']) if batch['fmt'][0] == 18
+                  for _, tokens in batch['jobs'])
+        selector = IQ3_SIGN_SELECTOR[mode]
+        expected_rows = 0 if timed else nt1 * 640
+        need(cores == 5 and nt1 == 97 and proof['selector'] == selector and proof['audit'] is (not timed)
+             and type(proof['output_fnv64']) is int and 0 <= proof['output_fnv64'] < 1 << 64
+             and proof['nt1_rows'] == expected_rows
+             and proof['pair_rows'] == (expected_rows if selector != '0' else 0),
+             'IQ3_XXS production Gate/Up work or output proof differs')
+        result['iq3_sign_replay'] = proof
+    else:
+        need(not by_kind['iq3_sign_replay'], 'unexpected IQ3 sign replay evidence')
+    schedule = mode in SCHEDULE_ARMS or HANDOFF_MODE or IQ3_SIGNS_MODE
     early = mode in ('handoff-early', 'handoff-prefix-help')
     if schedule:
-        need(((cores, mode) in HANDOFF_ARMS if HANDOFF_MODE else cores == 6)
-             and all(v.get('schedule') == mode for v in
+        expected_schedule = 'iq3-signs' if IQ3_SIGNS_MODE else mode
+        valid_cores = 5 if IQ3_SIGNS_MODE else 6
+        need(((cores, mode) in HANDOFF_ARMS if HANDOFF_MODE else cores == valid_cores)
+             and all(v.get('schedule') == expected_schedule for v in
              by_kind['replay_input'] + by_kind['timer_check'] + by_kind['sample']),
              'wrong decode expert schedule')
     if mode in LOCALITY_ARMS:
@@ -764,9 +835,11 @@ def summaries(row, text, mode, cores, timed):
                      'invalid early-publication timing or call count')
         cell = dict(gu=gu, width=width, median_s_per_pass=statistics.median(
             v['wall_s'] / v['iterations'] for v in cell_samples))
-        if SMT_MODE:
+        if SMT_MODE or IQ3_SIGNS_MODE:
             for clock in ('gu_s', 'down_s'):
                 cell[clock] = statistics.median(s[clock] / s['iterations'] for s in cell_samples)
+        if IQ3_SIGNS_MODE:
+            need(cell['gu_s'] > 0, 'missing IQ3 signs Gate/Up service time')
         if early:
             cell.update(prefix_s_per_pass=statistics.median(s['prefix_s'] / s['iterations'] for s in cell_samples),
                         tail_s_per_pass=statistics.median(s['tail_s'] / s['iterations'] for s in cell_samples),
@@ -863,8 +936,9 @@ def execute(stage):
 
     owner = owned.Owner(scope, persist=persist)
 
-    def run(label, argv, *, build=False, observe=False):
-        env = row['observer_environment'] if observe else row['environment']
+    def run(label, argv, *, build=False, observe=False, environment=None):
+        env = environment if environment is not None else (
+            row['observer_environment'] if observe else row['environment'])
         entry, out, err = owner.run(label, argv, env, ROOT,
             wall=row['budgets']['build_wall' if build else 'run_wall'],
             rss_cap=row['budgets']['build_rss' if build else 'run_rss'],
@@ -884,7 +958,10 @@ def execute(stage):
             if CONTENTION_MODE:
                 overlay = ROOT / 'native-overlay'
                 required = tuple(str(overlay / name) if name == CONTENTION_POOL else name for name in REQUIRED)
-            row['build_evidence'] = recipe.build_check(row, scope, build_root=BUILD, required_units=required)
+            if IQ3_SIGNS_MODE:
+                required += ('src/kernels/cpu/iq_single_avx2.cpp', 'tests/core/cpu_service_pool_test.cpp')
+            row['build_evidence'] = recipe.build_check(row, scope, build_root=BUILD, required_units=required,
+                                                       expanded_signs=IQ3_SIGNS_MODE)
             if CONTENTION_MODE:
                 dependencies = {str((BUILD / line.strip()).resolve()) for line in
                                 (scope / 'deps.stdout').read_text().splitlines() if line.startswith('    ') and line.strip()}
@@ -894,6 +971,10 @@ def execute(stage):
                      'the compiler used live files outside the sealed CPU source overlay')
             binary = BUILD / 'cpu_roofline'
             row['binary'] = dict(path=str(binary), bytes=binary.stat().st_size, sha256=sha(binary))
+            if IQ3_SIGNS_MODE:
+                phase_fixture = BUILD / IQ3_SIGN_POOL_TARGET
+                row['iq3_sign_pool_binary'] = dict(path=str(phase_fixture), bytes=phase_fixture.stat().st_size,
+                                                  sha256=sha(phase_fixture))
             _, out, _ = run('runtime', ['/usr/bin/ldd', str(binary)])
             info = out.read_text()
             row['runtime_inputs'] = {str(Path(p).resolve()): sha(Path(p).resolve())
@@ -908,10 +989,24 @@ def execute(stage):
             cases = CHECK_ORDER if stage == 'check' else ORDER
             for i, (round_id, cores, mode) in enumerate(cases):
                 verify_binary(row)
+                environment = None
+                phase_proof = None
                 if LOCALITY_PAGES:
                     need(locality_page_policy() == row['page_policy'], 'page policy changed during the comparison')
                 if PUBLICATION_MODE:
                     args = ['replay-publication-check', str(ROOT / 'replay.txt')]
+                elif IQ3_SIGNS_MODE:
+                    environment = dict(row['environment'], STRATA_IQ3_PAIR=IQ3_SIGN_SELECTOR[mode],
+                                       STRATA_IQ3_PAIR_AUDIT='1' if stage == 'check' else '0')
+                    args = ['replay-iq3-signs', str(ROOT / 'replay.txt'), stage]
+                    if stage == 'check':
+                        pool = row['iq3_sign_pool_binary']['path']
+                        proof, proof_out, proof_err = run(f'phase-{i}', [pool, '0'], environment=environment)
+                        checksum = re.fullmatch(r'cpu_service_pool PASS observer=0 formats=7 nt=1\.\.4 cases=28 '
+                                                r'checksum_fnv1a64_le=([0-9a-f]{16})', proof_out.read_text().strip())
+                        need(checksum is not None and proof_err.stat().st_size == 0,
+                             'phase fixture must verify stock prefill and actual decode selection')
+                        phase_proof = dict(checksum=checksum[1], owner=recipe.receipt(proof))
                 elif CONTENTION_MODE:
                     args = ['replay-contention', str(ROOT / 'replay.txt'), mode, stage]
                 elif SMT_MODE:
@@ -927,7 +1022,8 @@ def execute(stage):
                     args = ['replay', str(ROOT / 'replay.txt'), str(cores), stage]
                 else:
                     args = ['replay-scan', str(cores), str(row['fixture']['unique_bytes']), stage]
-                entry, out, err = run(f'case-{i}', [row['binary']['path'], *args], observe=LOCALITY_MODE and stage == 'check')
+                entry, out, err = run(f'case-{i}', [row['binary']['path'], *args],
+                                      observe=LOCALITY_MODE and stage == 'check', environment=environment)
                 need(err.stat().st_size == 0, 'replay emitted stderr')
                 text = out.read_text()
                 if CONTENTION_MODE:
@@ -936,7 +1032,15 @@ def execute(stage):
                     data = publication_summary(row, text)
                 else:
                     data = summaries(row, text, mode, cores, stage == 'measure')
+                if IQ3_SIGNS_MODE:
+                    data['environment_sha256'] = recipe.fingerprint(environment)
+                    if phase_proof is not None:
+                        data['prefill_decode_phase_proof'] = phase_proof
                 row['processes'].append(dict(round=round_id, **data, owner=recipe.receipt(entry)))
+            if IQ3_SIGNS_MODE:
+                need(len({p['prefill_decode_phase_proof']['checksum'] for p in row['processes'][:len(CHECK_ORDER)]}) == 1
+                     and len({p['iq3_sign_replay']['output_fnv64'] for p in row['processes']}) == 1,
+                     'phase fixture or captured replay output differs across selectors')
             need(weights(row['fixture']) == row['weights'], 'expert weight slices changed during replay')
             if stage == 'check':
                 if PUBLICATION_MODE:
@@ -963,6 +1067,8 @@ def execute(stage):
                     row['handoff_result'] = handoff_result(measured)
                 elif SCHEDULE_MODE:
                     row['schedule_result'] = schedule_result(measured)
+                elif IQ3_SIGNS_MODE:
+                    row['iq3_sign_result'] = iq3_sign_result(measured)
                 else:
                     row['medians_s_per_pass'] = {mode: {
                         str(cores): statistics.median(x['median_s_per_pass'] for x in measured
@@ -976,7 +1082,7 @@ def execute(stage):
         row.update(active=bool(owner.active), ownership_closed=not owner.active and all(owned.closed(e) for e in owner.commands))
         save(row)
     result = next((row[k] for k in ('locality_pairs', 'contention_result', 'smt_result', 'schedule_result', 'handoff_result', 'prefix_help_result',
-                                    'medians_s_per_pass')
+                                    'iq3_sign_result', 'medians_s_per_pass')
                    if k in row), {})
     print(row['stage'], result, flush=True)
 
@@ -1085,6 +1191,24 @@ def prefix_help_result(measured):
     return results
 
 
+def iq3_sign_result(measured):
+    by_run = {(p['round'], p['mode']): p['schedule_cells'] for p in measured}
+    need(len(by_run) == len(ORDER), 'expected one process per IQ3 sign arm and block')
+    comparisons = (('stock', 'table'), ('table', 'expanded'), ('stock', 'expanded'))
+    results = []
+    for i, (gu, width) in enumerate(((0, 0), (18, 2), (18, 4))):
+        cell = dict(gu=gu, width=width, comparisons=[])
+        for before, after in comparisons:
+            paired = [(by_run[block, before][i], by_run[block, after][i]) for block in range(3)]
+            full = [b['median_s_per_pass'] / a['median_s_per_pass'] for a, b in paired]
+            gate = [b['gu_s'] / a['gu_s'] for a, b in paired]
+            cell['comparisons'].append(dict(reference=before, candidate=after, pool_ratios=full, gu_ratios=gate,
+                pool_geomean=statistics.geometric_mean(full), gu_geomean=statistics.geometric_mean(gate),
+                eligible=all(ratio < 1 for ratio in (*full, *gate))))
+        results.append(cell)
+    return results
+
+
 if __name__ == '__main__':
     if sys.argv[1:2] in (['--locality'], ['--pages']):
         select_locality(pages=sys.argv.pop(1) == '--pages')
@@ -1106,6 +1230,9 @@ if __name__ == '__main__':
     elif sys.argv[1:2] == ['--prefix-help']:
         sys.argv.pop(1)
         select_prefix_help()
+    elif sys.argv[1:2] == ['--iq3-signs']:
+        sys.argv.pop(1)
+        select_iq3_signs()
     stages = ('prepare', 'build', 'check') if PUBLICATION_MODE else ('prepare', 'build', 'check', 'measure')
     need(sys.executable == '/home/yayoi/.local/share/strata-sycl/venv/bin/python3' and len(sys.argv) == 2
          and sys.argv[1] in stages, 'pinned Python and one declared CPU replay stage required')

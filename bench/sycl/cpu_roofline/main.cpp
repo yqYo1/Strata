@@ -767,6 +767,35 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
     if (page_trial) report_backing("after");
 }
 
+#ifdef STRATA_CPU_IQ3XXS_SIGN_FIXTURE
+void report_iq3_sign_replay(std::span<ReplayBatch> batches, cpu::ExpertPool& pool, bool timing) {
+    const std::string_view selector(std::getenv("STRATA_IQ3_PAIR"));
+    const auto before = cpu::iq3_gu_audit_snapshot();
+    require(before.enabled != timing && !before.overflow, "separate IQ3 dispatch audit from timing");
+    if (before.enabled) {
+        for (auto& batch : batches) batch.run(pool);
+    }
+    const auto after = cpu::iq3_gu_audit_snapshot();
+    require(after.enabled == before.enabled && !after.overflow && after.nt1_rows >= before.nt1_rows &&
+            after.pair_rows >= before.pair_rows, "invalid IQ3 dispatch counts");
+    uint64_t digest = 14695981039346656037ULL;
+    for (const auto& batch : batches) {
+        for (const auto& job : batch.jobs) {
+            for (int t = 0; t < job.nt; ++t) {
+                const auto* bytes = reinterpret_cast<const uint8_t*>(job.out[t]);
+                for (size_t i = 0; i < cpu::H * sizeof(float); ++i)
+                    digest = (digest ^ bytes[i]) * 1099511628211ULL;
+            }
+        }
+    }
+    std::cout << "{\"kind\":\"iq3_sign_replay\",\"selector\":\"" << selector
+              << "\",\"audit\":" << (after.enabled ? "true" : "false")
+              << ",\"nt1_rows\":" << after.nt1_rows - before.nt1_rows
+              << ",\"pair_rows\":" << after.pair_rows - before.pair_rows
+              << ",\"output_fnv64\":" << digest << "}\n";
+}
+#endif
+
 void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int threads, bool timing,
                   int locality_batch = -1, std::string_view layout = {}, std::string_view schedule = {},
                   std::string_view contention = {}, cpu::PoolAffinity affinity = cpu::PoolAffinity::All) {
@@ -818,6 +847,7 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
     }
 
     const bool handoff = schedule.starts_with("handoff-");
+    const bool iq3_signs = schedule == "iq3-signs";
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     const bool caller_helps_prefix = schedule == "handoff-prefix-help";
     const bool early = schedule == "handoff-early" || caller_helps_prefix;
@@ -895,7 +925,7 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
         }
         if (!schedule.empty()) {
             for (int gu : {18, 21}) for (int width : {2, 4}) {
-                if (handoff && width != 4) continue;
+                if ((handoff && width != 4) || (iq3_signs && gu != 18)) continue;
                 std::vector<ReplayBatch*> selected;
                 uint64_t shape_bytes = 0, shape_jobs = 0;
                 for (auto& batch : batches) {
@@ -924,6 +954,9 @@ void route_replay(const char* descriptor, const cpu::CpuTopology& topo, int thre
         }
         validate();
     }
+#ifdef STRATA_CPU_IQ3XXS_SIGN_FIXTURE
+    if (iq3_signs) report_iq3_sign_replay(batches, pool, timing);
+#endif
 }
 
 int main(int argc,char** argv) try {
@@ -947,6 +980,16 @@ int main(int argc,char** argv) try {
         require((schedule == "split" || schedule == "by-expert") &&
                 (mode == "measure" || mode == "check"), "expert schedule replay arm");
         route_replay(argv[2], topo, 6, mode == "measure", -1, {}, schedule);
+    } else
+#endif
+#ifdef STRATA_CPU_IQ3XXS_SIGN_FIXTURE
+    if (argc == 4 && std::string_view(argv[1]) == "replay-iq3-signs") {
+        const std::string_view mode(argv[3]);
+        const char* selector = std::getenv("STRATA_IQ3_PAIR");
+        require(selector && (std::string_view(selector) == "0" || std::string_view(selector) == "1" ||
+                std::string_view(selector) == "expanded") && (mode == "check" || mode == "measure"),
+                "set the IQ3 sign selector before launching one replay stage");
+        route_replay(argv[2], topo, 5, mode == "measure", -1, {}, "iq3-signs");
     } else
 #endif
     if (argc == 5 && std::string_view(argv[1]) == "replay") {

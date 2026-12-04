@@ -11,13 +11,20 @@
 
 namespace strata::sycl_backend::decode_segment_clocks {
 
-struct Config { std::uint64_t request; bool device; int width = 4; };
+struct Config {
+    std::uint64_t request;
+    bool device;
+    int width = 4;
+    bool resident = false;
+};
 inline Config configuration() {
     static const auto config = []() -> Config {
         const char* text = std::getenv("STRATA_SYCL_DECODE_SEGMENT_CLOCK_REQUEST");
         if (!text) return {};
         const bool wall_only = std::strncmp(text, "wall:", 5) == 0;
+        const bool resident = std::strncmp(text, "overlap:", 8) == 0;
         if (wall_only) text += 5;
+        if (resident) text += 8;
         std::uint64_t value = 0;
         const char* end = text + std::strlen(text);
         auto parsed = std::from_chars(text, end, value);
@@ -25,7 +32,7 @@ inline Config configuration() {
             parsed.ptr[1] >= '1' && parsed.ptr[1] <= '4';
         if (parsed.ec == std::errc{} && (parsed.ptr == end || explicit_width)) {
             const int width = explicit_width ? parsed.ptr[1] - '0' : 4;
-            return {value, value != 0 && !wall_only, width};
+            if (!resident || width == 4) return {value, value != 0 && !wall_only, width, resident};
         }
         std::fprintf(stderr, "strata decode segment clocks: invalid request or width\n");
         return {};
@@ -43,6 +50,14 @@ struct Sample {
     int status;
 };
 
+enum class ResidentAtPoolReturn { unsubmitted, pending, ready, error };
+
+struct ResidentSample {
+    compat::GraphEnvelopeTimestamps device{};
+    int status = int(cudaErrorNotReady);
+    ResidentAtPoolReturn at_pool_return = ResidentAtPoolReturn::unsubmitted;
+};
+
 class Request;
 inline thread_local Request* active = nullptr;
 
@@ -51,6 +66,7 @@ class Request {
     std::uint64_t id_;
     unsigned windows_ = 0;
     std::unique_ptr<std::array<Sample, layers + 1>> samples_;
+    std::unique_ptr<std::array<ResidentSample, layers>> resident_;
 public:
     explicit Request(std::uint64_t id) : previous_(active), id_(id) {
         active = id != 0 && configuration().request == id ? this : nullptr;
@@ -62,6 +78,7 @@ public:
     bool sample_next_window() {
         if (windows_ >= 12 || ++windows_ <= 8) return false;
         if (configuration().device && !samples_) samples_ = std::make_unique<std::array<Sample, layers + 1>>();
+        if (configuration().resident && !resident_) resident_ = std::make_unique<std::array<ResidentSample, layers>>();
         return true;
     }
 
@@ -70,10 +87,23 @@ public:
         sample.host_wait_ns = host_wait_ns;
         sample.pool_callback_ns = 0;
         sample.status = int(compat::graph_completion_timestamps(completion, &sample.device));
+        if (resident_ && segment < layers) resident_->at(segment) = {};
     }
 
     void record_pool(unsigned segment, std::int64_t elapsed_ns) {
         samples_->at(segment).pool_callback_ns = elapsed_ns;
+    }
+
+    void record_resident_pool_return(unsigned segment, cudaError_t status) {
+        auto& sample = resident_->at(segment);
+        if (status == cudaSuccess) sample.at_pool_return = ResidentAtPoolReturn::ready;
+        else if (status == cudaErrorNotReady) sample.at_pool_return = ResidentAtPoolReturn::pending;
+        else sample.at_pool_return = ResidentAtPoolReturn::error;
+    }
+
+    void record_completed_resident(unsigned segment, cudaEvent_t completion) {
+        auto& sample = resident_->at(segment);
+        sample.status = int(compat::graph_completion_timestamps(completion, &sample.device));
     }
 
     void emit_window(std::int64_t position, std::int64_t elapsed_ns, int width) const {
@@ -95,6 +125,16 @@ public:
                 " host_wait_ns=%" PRId64 " pool_callback_ns=%" PRId64 "\n",
                 id_, windows_, position, qsa_interval, i, s.status, d.available_fields,
                 d.submit, d.start, d.end, d.timer_resolution, s.host_wait_ns, s.pool_callback_ns);
+        }
+        if (resident_) {
+            for (unsigned i = 0; i < resident_->size(); ++i) {
+                const auto& sample = (*resident_)[i];
+                const auto& d = sample.device;
+                std::fprintf(stderr, "strata decode resident: request=%" PRIu64 " window=%u pos=%" PRId64
+                    " layer=%u status=%d fields=%u start=%" PRIu64 " end=%" PRIu64 " resolution_ns=%" PRIu64
+                    " at_pool_return=%d\n", id_, windows_, position, i, sample.status, d.available_fields,
+                    d.start, d.end, d.timer_resolution, static_cast<int>(sample.at_pool_return));
+            }
         }
     }
 };

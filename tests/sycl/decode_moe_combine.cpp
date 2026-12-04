@@ -21,6 +21,9 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#include <immintrin.h>
+#endif
 
 namespace {
 using strata::sycl_backend::Allocation;
@@ -37,7 +40,8 @@ constexpr int split_metadata_entries = second_half_meta + half_rows + 1;
 constexpr int guard = 16, batches = 4, replays = 512;
 constexpr float sentinel = -7103.0f;
 using Clock = std::chrono::steady_clock;
-enum class Comparison { stock_to_mapped, mapped_to_copy, all_three, publication, shared_plan };
+enum class Comparison { stock_to_mapped, mapped_to_copy, all_three, publication, shared_plan, host_reduction };
+constexpr int empty_hit_counts[] = {0};
 constexpr int stock_hit_counts[] = {0, 1, 2, 3, 4, 5, 10, 39, rows};
 constexpr int legacy_hit_counts[] = {0, 4, 10, 20, 39, rows};
 constexpr std::array<std::array<int, 3>, 6> three_arm_orders{{
@@ -105,16 +109,63 @@ float weight_value(int row) {
     return float(row % 9 - 4) / 23.0f;
 }
 
+using HostReduction = void(*)(const float*, const float*, float*);
+
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+__attribute__((target("avx2,fma")))
+void reduce_cpu_experts(const float* parts, const float* weights, float* sums) {
+    constexpr int lanes = 8, vectors = 4, tile = lanes * vectors;
+    static_assert(columns % tile == 0);
+    for (int token = 0; token < tokens; ++token) {
+        const float* token_parts = parts + token * experts * columns;
+        const float* token_weights = weights + token * experts;
+        __m256 w[experts];
+        for (int expert = 0; expert < experts; ++expert) w[expert] = _mm256_set1_ps(token_weights[expert]);
+        for (int column = 0; column < columns; column += tile) {
+            // Parallel output columns keep the original expert order for each lane.
+            __m256 accumulators[vectors];
+            for (int v = 0; v < vectors; ++v)
+                accumulators[v] = _mm256_mul_ps(_mm256_loadu_ps(token_parts + column + v * lanes), w[0]);
+            for (int expert = 1; expert < experts; ++expert) {
+                const float* input = token_parts + expert * columns + column;
+                for (int v = 0; v < vectors; ++v)
+                    accumulators[v] = _mm256_fmadd_ps(_mm256_loadu_ps(input + v * lanes), w[expert], accumulators[v]);
+            }
+            for (int v = 0; v < vectors; ++v)
+                _mm256_storeu_ps(sums + token * columns + column + v * lanes, accumulators[v]);
+        }
+    }
+    _mm256_zeroupper();
+}
+#endif
+
+HostReduction host_reduction() {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+    if (__builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma")) return reduce_cpu_experts;
+#endif
+    throw std::runtime_error("host reduction fixture requires x86 AVX2 and FMA");
+}
+
 void run(std::string_view mode, Comparison comparison) {
-    const bool all_three = comparison == Comparison::all_three;
+    const bool host_reduce = comparison == Comparison::host_reduction;
+    const bool all_three = comparison == Comparison::all_three || host_reduce;
+    const auto reduce = host_reduce ? host_reduction() : nullptr;
     const bool mapped_to_copy = comparison == Comparison::mapped_to_copy;
     const bool shared_plan = comparison == Comparison::shared_plan;
     const bool publication = comparison == Comparison::publication || shared_plan;
     const int arm_count = all_three ? 3 : 2;
-    const int copy_arm = all_three ? 2 : 1;
+    const int copy_arm = all_three && !host_reduce ? 2 : 1;
+    const int replay_count = host_reduce ? 2048 : replays;
     const bool include_copy = all_three || mapped_to_copy;
     auto runtime = runtime_for();
     Allocation host(runtime, parts * sizeof(float), MemoryKind::Host);
+    Allocation host_sums;
+    float* sums = nullptr;
+    if (host_reduce) {
+        host_sums = Allocation(runtime, (outputs + 2 * guard) * sizeof(float), MemoryKind::Host);
+        sums = host_sums.as<float>() + guard;
+        std::fill_n(sums - guard, outputs + 2 * guard, sentinel);
+    }
     std::array<Allocation, 2> host_halves;
     if (publication)
         for (auto& half : host_halves)
@@ -172,8 +223,12 @@ void run(std::string_view mode, Comparison comparison) {
         capture_stock(1, host_halves[0].as<float>(), 0, half_tokens, first_half_meta);
         capture_stock(2, host_halves[1].as<float>(), half_tokens, half_tokens, second_half_meta);
     } else {
-        capture_fused(1, mapped_to_copy ? stage : cpu);
-        if (all_three) capture_fused(2, stage);
+        capture_fused(1, mapped_to_copy || host_reduce ? stage : cpu);
+        if (host_reduce) {
+            graphs.capture(2, 1, [&](void* stream) {
+                add_inplace(out, shared.as<float>(), outputs, stream);
+            });
+        } else if (all_three) capture_fused(2, stage);
     }
 
     std::vector<float> gpu_input(parts), shared_input(outputs), output(outputs + 2 * guard, sentinel);
@@ -188,13 +243,17 @@ void run(std::string_view mode, Comparison comparison) {
     auto replay = [&](int arm) {
         // The copy and graph share the ordered stream. Replay waits before
         // the caller overwrites the host publication for the next iteration.
-        if (include_copy && arm == copy_arm) upload(stage, cpu, host.size());
+        if (host_reduce && arm == 2) {
+            reduce(cpu, weight_input.data(), sums);
+            upload(out, sums, outputs * sizeof(float));
+        } else if (include_copy && arm == copy_arm) upload(stage, cpu, host.size());
         graphs.replay(arm);
     };
     upload(weights.data(), weight_input.data(), weights.size());
     upload(shared.data(), shared_input.data(), shared.size());
-    const auto hit_counts = all_three || publication ? std::span<const int>(stock_hit_counts)
-                                                     : std::span<const int>(legacy_hit_counts);
+    auto hit_counts = std::span<const int>(legacy_hit_counts);
+    if (all_three || publication) hit_counts = stock_hit_counts;
+    if (host_reduce) hit_counts = empty_hit_counts;
     for (int count : hit_counts) {
         if (mode != "validate" && ((!all_three && count == 0) || count > 20)) continue;
         metadata.fill(-1);
@@ -315,7 +374,7 @@ void run(std::string_view mode, Comparison comparison) {
             for (int index = 0; index < arm_count; ++index) {
                 const int arm = order[index];
                 Clock::duration elapsed{}, full{}, empty{};
-                for (int i = 0; i < replays; ++i) {
+                for (int i = 0; i < replay_count; ++i) {
                     const auto publish_begin = Clock::now();
                     publish_cpu_rows(cpu, i % 2, 0, rows);
                     const auto begin = Clock::now();
@@ -331,16 +390,22 @@ void run(std::string_view mode, Comparison comparison) {
                 const double empty_ms = std::chrono::duration<double, std::milli>(empty).count();
                 require(ms >= 10.0 && empty_ms <= ms * 0.01, "ineligible timing batch or timer overhead");
                 std::cout << "decode MoE combine hits=" << count << " batch=" << batch
-                          << " arm=" << arm << " replays=" << replays << " ms="
+                          << " arm=" << arm << " replays=" << replay_count << " ms="
                           << std::fixed << std::setprecision(6) << ms << " full_ms=" << full_ms
                           << " empty_ms=" << empty_ms;
-                if (include_copy)
-                    std::cout << " cpu_copy_bytes_per_replay=" << (arm == copy_arm ? host.size() : 0);
+                if (include_copy) {
+                    size_t copy_bytes = arm == copy_arm ? host.size() : 0;
+                    if (host_reduce && arm == 2) copy_bytes = outputs * sizeof(float);
+                    std::cout << " cpu_copy_bytes_per_replay=" << copy_bytes;
+                }
                 std::cout << '\n';
             }
         }
     }
-    if (mode == "validate" && !publication) {
+    if (host_reduce)
+        for (int i = 0; i < guard; ++i)
+            require(sums[i - guard] == sentinel && sums[outputs + i] == sentinel, "host reduction guard moved");
+    if (mode == "validate" && !publication && !host_reduce) {
         // The regular dispatcher publishes each output slot once. Exercise
         // a malformed list separately, where the old scatter has no contract.
         metadata[0] = 2;
@@ -366,18 +431,21 @@ int main(int argc, char** argv) {
         const bool compare_stock = argc == 3 && std::string_view(argv[2]) == "--compare-stock";
         const bool publication = argc == 3 && std::string_view(argv[2]) == "--check-publication";
         const bool shared_plan = argc == 3 && std::string_view(argv[2]) == "--check-shared-plan";
-        const std::string_view mode = (argc == 2 || compare_copy || compare_stock || publication || shared_plan) ? argv[1] : "";
+        const bool host_reduce = argc == 3 && std::string_view(argv[2]) == "--compare-host-reduction";
+        const std::string_view mode = (argc == 2 || compare_copy || compare_stock || publication || shared_plan || host_reduce)
+                                    ? argv[1] : "";
         require(!(publication || shared_plan) || mode == "validate", "publication fixture only supports validate");
         require(mode == "validate" || mode == "time-forward" || mode == "time-reverse"
-                || (compare_stock && mode == "time-rotated"), "select a valid combine comparison and mode");
+                || ((compare_stock || host_reduce) && mode == "time-rotated"), "select a valid combine comparison and mode");
         Comparison comparison = Comparison::stock_to_mapped;
         if (compare_copy) comparison = Comparison::mapped_to_copy;
         if (compare_stock) comparison = Comparison::all_three;
         if (publication) comparison = Comparison::publication;
         if (shared_plan) comparison = Comparison::shared_plan;
+        if (host_reduce) comparison = Comparison::host_reduction;
         run(mode, comparison);
         std::cout << "decode MoE combine numerical=PASS guards=PASS nodes="
-                  << (publication ? "3/3/3" : (compare_stock || shared_plan) ? "3/1/1" : compare_copy ? "1/1" : "3/1")
+                  << (publication ? "3/3/3" : (compare_stock || shared_plan || host_reduce) ? "3/1/1" : compare_copy ? "1/1" : "3/1")
                   << " completed=1\n";
     } catch (const std::exception& failure) {
         std::cerr << failure.what() << '\n';
