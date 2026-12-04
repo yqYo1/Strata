@@ -3637,14 +3637,19 @@ the stock placement active. Both historical profiles use 1,256 actual
 slots. The global loader's requested `--expert-cache 968` expresses the
 packed byte budget, and the profile fills those 1,256 slots.
 
-Screen smaller changes to the same map before another model comparison.
-Replay a subset of the 979 disjoint stock-to-blend substitutions at fixed
-one-way transfer budgets. Retain the original layer quotas, slot sizes and
-132 protected slots. Use code and the prose prefix to order substitutions
-and score the untouched prose suffix independently. Keep the new map
-conditional on a separate 96K capture. This addresses how many different
-experts need to change and the associated transfer cost. Compare stock and
-candidate under matched operating conditions before attributing live speed.
+The [budgeted replay](../bench/dflash2_decode_placement_budget_replay.py)
+screens smaller changes to the same map before another model comparison.
+It compares one-eighth, one-quarter and one-half of the original one-way
+transfer budget against stock and the same full set of 979 disjoint
+substitutions. It retains the original layer quotas, slot sizes and 132
+protected slots. It orders changes by the measured training counts and the
+original 75/25 code/prose weighting, normalized by each workload's stock
+logical weight bytes and each swap's transfer bytes. The reserved prose
+suffix stays out of selection. Require exact reconstruction of the original
+profile hashes, slot geometry and replay totals before scoring the subsets.
+The earlier 96K result scores the full map only. A subset needs its own
+independent 96K route check. Compare stock and candidate under matched
+operating conditions before attributing live speed.
 
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and
