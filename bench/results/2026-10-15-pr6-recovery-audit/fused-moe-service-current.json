@@ -973587,13 +973587,19 @@
       "src/kernels/sycl/fused_gr.cpp": "5bef49b5c10d07abedb721f2521ea30046bb77d3bc326ffd3ef79680a283d4db",
       "tests/sycl/fused_gr.cpp": "e7e4559168fde4a94f531c53b16e1b55fa86ef2e5747de91a23ed6ed79f14c1c"
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Exact DFlash2 base and reversible down-only co-tile. Production dispatch remains stock.",
     "retention": "Temporary additional build for the traced four-row parity check. Review at closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-native-v1/build/CMakeCache.txt": "7aecbb71b42f60659f8ee4fb2e4a191f1528f255ea9e65cf55b6504e9a17909e",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-native-v1/build/build.ninja": "f4d97728bce0efc3b7468b444e1507aadc5a22ddcbddf3d6f94d5d8fd2653314",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-native-v1/build/compile_commands.json": "79664d0a18260e571ca7e47fc2d3d41e2f6768c8f6b94f93e028475360099bd6",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-native-v1/build/CMakeFiles/rules.ninja": "db80c40d3825b4f21681f7d9ec1ff63acb639c043db4ec1e3bb78835af5b8b32"
+    },
     "controller_sources": {
       "files": 537,
       "sha256": "51ff63f9cd0474ac2d5938d01dfc4e9125375770f56856f0c7e4dfcbafd8c931"
