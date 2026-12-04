@@ -3528,13 +3528,23 @@ verifying their Git inputs and the remaining comparison's receipt dependencies.
 [Arc dispatch record](https://github.com/yqYo1/Strata/commit/6598c34ce) ·
 [Matched model comparison](https://github.com/yqYo1/Strata/blob/d30e22fc0/bench/dflash2_decode_iq2_packed_speed.py).
 
-The third 96K code group has a host-interference hold. A broad filesystem
-search overlapped process index 6, and a Git history scan overlapped process
-index 7. Both scans were stopped. Keep the original samples and controller
-decision. If the final group is needed for a speed or prefill-preservation
-decision, repeat the whole group under a new committed clean plan before
-advancing the candidate. The interference does not change the numerical and
-dispatch observations that pass their own gates.
+All nine 96K code processes close without new Xe faults and match 96,204
+input tokens, 3,195 outputs, 2,173 of 2,248 accepted drafts, output hashes
+and expert work. Median decode is 15.859 tok/s unpaired, 15.874 tok/s with
+the existing pair, and 15.924 tok/s with packed-index. The packed-index
+geometric rate gain is 0.636% over the existing pair and 0.893% over
+unpaired. Both contrasts miss the declared prefill and TTFT preservation
+gate. Keep the serving selector at its existing paired value and leave the
+prose qualification unlaunched.
+[Original nine-process record](https://github.com/yqYo1/Strata/commit/319551761).
+
+The third group has a host-interference hold. A broad filesystem search
+overlapped process index 6 and a Git history scan overlapped index 7. Both
+scans were stopped. Preserve the original samples and controller decision.
+If a later optimization needs this comparison, repeat the whole third group
+under a new committed clean plan before advancing the candidate. The
+numerical and dispatch gates pass. Keep the exact source and original result
+reachable from the primary branch when closing the child.
 
 The independent draft-head candidate at local source `74d0a1f0f` keeps
 the existing 106,299-row gathered Q6_K allocation and compares three
@@ -4684,9 +4694,12 @@ device run. The prior model binaries are unnecessary for this fixture rebuild.
 the existing active-from-exec ownership and validation checks. It commits
 the rebuilt fixture, collector, runtime and controller inputs before launch.
 The five drained gates and closed native receipt are required before the
-reader checks the device timeline. The environment control checks that host,
-call and kernel logging are absent. The revised host control, fixture build
-and device collection are pending a serialized slot.
+reader checks the device timeline. At `950f32237`, all 13 serialized host
+controls pass, including the environment check that host, call and kernel
+logging are absent, the six device reader cases and four compile-census
+selection cases. The restored source matches the original 755-file manifest;
+the new plan also pins three vendored configure inputs. The fixture and
+device collection still require their own results.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 
