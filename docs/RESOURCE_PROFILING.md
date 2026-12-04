@@ -3443,6 +3443,30 @@ region and use the measured output yield to calculate the budget at
 stock windows. Physical memory traffic and GPU saturation need separate
 measurements.
 
+An independent Zen 3 trial replaces only the IQ2_S Gate/Up codebook index
+assembly inside the existing paired single-token producer. It assembles
+the four indices from two BMI2 deposits. Both arms keep the same packed
+weights, activation arithmetic, scale/FMA sequence, row dispatch and CPU
+pool. The six-process comparison uses both real expert formats, two
+route-derived job mixtures and repeat and streaming working sets.
+All outputs match bitwise, with complete paired work on the same six
+physical cores. [Source and original measurements](https://github.com/yqYo1/Strata/commit/2ca53de6f1b6fb12803a092c18f848b73f95c786).
+
+| Down format | Whole-pool time ratio | Three independent paired ratios |
+| --- | ---: | --- |
+| 20 | 0.9040 | 0.7727, 0.9759, 0.9799 |
+| 42 | 0.9612 | 0.9405, 0.9743, 0.9693 |
+
+Both formats pass the component gate. Format 20 has a larger first-pair
+gain. Its other two pairs save about 2% of pool time. Model throughput
+remains pending. Keep this candidate isolated
+while the 96K comparison pins the prior controller. The next native
+comparison first prices the existing paired producer against stock and
+then changes only index assembly with pairing enabled in both arms.
+Keep the same DFlash2 settings and prefill route. Retire the completed
+CPU fixture and captures at the next serialized review after checking the
+build recipe and compiler inputs against the committed source.
+
 The independent draft-head candidate at local source `b6828c510` keeps
 the existing 106,299-row gathered Q6_K allocation and compares three
 quantized activations of length 2,560. Generic MMVQ already reuses its
