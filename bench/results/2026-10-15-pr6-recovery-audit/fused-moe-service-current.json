@@ -989990,8 +989990,67 @@
       "bytes": 2329704,
       "sha256": "e7626aedf7e5bdb983c74f9d3c2e00c52468756853afb69beb37c12b671a2f5c"
     },
-    "stage": "prepared",
-    "outcomes": {},
+    "stage": "running",
+    "outcomes": {
+      "clean-before": {
+        "arm": "clean-before",
+        "host_probe_accepted": true,
+        "native_identity": {
+          "pid": 1097073,
+          "start_ticks": 475190430,
+          "sid": 1097073
+        },
+        "window": {
+          "begin": 4752045658088322,
+          "end": 4752056193556620
+        },
+        "request": {
+          "output_sha256": "4b66e19e095b34d72e6e67b84a33435377db08eca843c23fd7788008d33f3c60",
+          "generated": 128,
+          "accepted": 72,
+          "offered": 87
+        },
+        "native_ms": {
+          "prefill": 120310.4,
+          "decode": 15292.3
+        },
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 1097073,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "expert_work": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          42047,
+          53458
+        ],
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    },
     "active": false,
     "complete": false,
     "passed": false,
