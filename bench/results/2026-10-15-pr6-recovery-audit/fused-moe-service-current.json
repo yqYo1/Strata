@@ -991176,11 +991176,34 @@
       "supporting_evidence": "f599982d7",
       "previous_failure": "156d0ab28"
     },
-    "stage": "built",
-    "processes": [],
+    "stage": "failed",
+    "processes": [
+      {
+        "stage": "smoke",
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-kv-compact-misses-v2/fixture-build/sycl_kv_copy_groups_bench",
+          "--planner-compact-smoke"
+        ],
+        "environment_sha256": "493f5baeef6fb5ca0c7bc7521b5302ea75b78db7c37d2ebd415bbbf2d3c320b4",
+        "traced_graph_replays": 20,
+        "error": "RuntimeError('fixture completion, trace or parameter validation failed')",
+        "ownership_closed": false,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    ],
     "complete": false,
     "passed": false,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "model_qualified": false,
     "binary": {
       "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-kv-compact-misses-v2/fixture-build/sycl_kv_copy_groups_bench",
@@ -991189,6 +991212,7 @@
     },
     "build_receipt_sha256": "22a6b4b9fb73b8599ecf0926ca498cbe6cbdc392df2a8b21402937200365ae3d",
     "compiled_inputs": 672,
-    "linked_inputs": 25
+    "linked_inputs": 25,
+    "error": "RuntimeError(\"RuntimeError('fixture completion, trace or parameter validation failed')\")"
   }
 }
