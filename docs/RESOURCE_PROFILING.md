@@ -3353,8 +3353,11 @@ the existing seed-1 contradiction and revision tasks on that same build.
 Each task compares two independent servers at the same pinned request and
 thinking configuration. Require both visible answers to pass their exact
 oracles and end normally. Record the decoder counters and require actual
-generation after an observed delayed omission to qualify the candidate on that task. An
-answer that finishes before the switch remains available as an observation.
+generation after an observed delayed omission to qualify the candidate on
+that task. An answer that finishes before the switch remains available as
+an observation. The 15 fixture and client checks pass. Both pinned requests
+match their archived wire bodies and input counts. The 53,789-token revision
+comparison passes its frontend check at `7962aa8e6` and awaits native runs.
 
 The first independent 96K code pair at `87f2f1eef` matches all four warmups,
 including output and reasoning hashes and draft counts. Both long requests
@@ -3376,6 +3379,14 @@ The decode rate rises 23.0%, and the longer generation takes 54.328 s more.
 Prefill takes 13 ms longer and client TTFT increases by 25 ms. This first
 pair leaves the repeated prefill and TTFT preservation gates open. Continue
 the counterbalanced order and retain the individual samples and output work.
+
+The short GPU and host captures have no raw consumer after `d755e362c`.
+Keep the sealed `record.json` under `dflash2-decode-cpu-top5-delayed-admission-v1`.
+Retire `stock`, `delayed-short`, `delayed-long` and `host` under that root
+after checking their owners and the published evidence. The inventory covers
+313 entries and 36,180,223 regular bytes. SHA-256 over ordered scope-relative
+paths, kinds, file sizes and content hashes or link targets is
+`25934582588d0bbd6b9f16b0a7c6d3caceea74dd9dd207e84a81ef796c7ccda3`.
 
 In the 96K comparison, all three fixed-five processes report the same jobs
 and output counts for each workload.
