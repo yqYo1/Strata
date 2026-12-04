@@ -4133,10 +4133,20 @@ V1 has 104 entries and 11,532,628 regular bytes (SHA-256
 `e9773275a383927b71eb485236664a606f53102d427a9dce7cbf2c0b1f1822a7`).
 V2 has 201 entries and 23,069,118 regular bytes (SHA-256
 `aba7ecb977b4164f166823997bb6ac5169d543c088838d071005dbf4f9e02c07`).
-The digests cover relative path, type, byte count and file digest or
-symlink target. Preserve both sealed receipts and the 41,384-byte short
-payload for the next replay reader check. Revisit its retention when the
-96K payload is verified.
+The 96K capture at `d86bb10b7` resolved the short payload's last consumer.
+Both payloads record identical assignments at layer 2. Recovered the
+original snapshot build's 1,327 source files, 1,475 compiler inputs, 30
+link inputs, 139 objects, recipe and 11 executables from its pinned
+inputs. Under the measurement lock, removed the following owned paths
+and verified all 23 retained phase-reference executables again. Keep the
+sealed result receipts. The inventory digest covers sorted relative path,
+type, byte count and file digest or symlink target.
+
+| State root and removed scope | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-route-snapshot-native-v1/{build,cache,owned,ownership.json,source,tmp}` | 2,093 | 223,725,452 | `746f929bd6e7a1bad621cc17dafd20a9748c133538a6d7e920bbd71e46b60be2` |
+| `dflash2-decode-route-snapshot-long-v1/{0,host}` | 146 | 15,340,012 | `ebe9eac3918c4afabf75cc8c88490338380ed1bdfdb1ea928d36837d6e96819a` |
+| `dflash2-decode-route-snapshot-check-v2/snapshot/route-snapshot.bin` | 1 | 41,384 | `01570caa93d3874bd18df1e631f385d82d26fbae6f06969e701283b1a35e038c` |
 
 For the placement replay, let each map partition the same ordered IDs
 into host and resident work. Verify conservation of expert/row pairs,
