@@ -4210,11 +4210,14 @@ evidence was pushed. All 23 phase-reference executables match after cleanup.
 | `dflash2-decode-gr-down-graph-v1/{fixture-build,smoke,0,1,2,profile}` | 101 | 1,271,170 | `c546942aa6ea98761ae5bcd9e75a7b5e4cb413933dd98b3ef59f00f0560dc72a` |
 
 The opt-in model candidate at `ead063aac` uses only decode graphs with
-four rows. Its capture receipt records actual batched-down reads and all
-GR reads. First confirm the selection and exact short generation output
-on both arms. Then compare the pinned 96K code and prose requests with
-matched prefill work and decode verification. Charge model setup and TTFT
-separately from sustained generation and preserve phase-specific eligibility.
+four rows. The same-image short comparison at `1cd751f74` reads 82 inputs
+and emits 128 tokens in each arm, including thinking, with matching output
+hashes, an identical verifier sequence and 62 of 73 drafts accepted.
+Capture receipts confirm zero batched reads out of 96 in stock and all 96
+in the candidate. Both processes close normally with zero new Xe faults.
+The next comparison holds the pinned 96K code body and setup fixed.
+Charge model setup and TTFT separately from sustained generation. Prose,
+agent sessions, physical context and RESTORE require separate evidence.
 
 The measured executable's compatibility adapter rebinds captured event
 aliases to the outer replay event. The guarded graph-envelope fixture
