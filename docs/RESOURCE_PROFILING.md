@@ -5075,10 +5075,11 @@ width two to the long-context selector. Keep the current width-four choice,
 the residency threshold and prefill unchanged in both model arms. Require
 actual width-two replay on the measured request before attributing a gain.
 
-The agent controller consumes the committed outcomes and sealed root
-receipts. The three closed campaigns below have no remaining consumer for
-their per-process captures. The inventory hashes sorted paths, types,
-sizes and digests or link targets. Keep all three `record.json` files,
+The controllers consume committed outcomes and sealed root receipts.
+The per-process captures of these four closed campaigns have no remaining
+consumer. The long live-reuse controller uses the original standard
+agent result at `56fa37bf6`. The inventories hash sorted paths, types,
+sizes and digests or link targets. Keep each root `record.json`,
 the compact executable and the validated dual-image fallback.
 
 | State root and selected children | Files and links | Regular bytes | Inventory SHA-256 |
@@ -5086,6 +5087,7 @@ the compact executable and the validated dual-image fallback.
 | `dflash2-decode-kv-compact-long-admission-v1/{host,scalar,compact}` | 122 | 25,670,939 | `a75d762bf7ad920566473af09b4b2713d08d8e3228bef2cb267cdbe31c66bf5a` |
 | `dflash2-decode-kv-compact-long-speed-v1/{0,1,2,3,4,5,host}` | 439 | 91,207,229 | `3950768c0df8a20e9f434ce199a6ce1bb95f8cf0bf355519c11c8fd3465e2350` |
 | `dflash2-decode-kv-compact-long-context-v1/{fresh-compact,parked-scalar,parked-compact}` | 178 | 39,324,337 | `edb106d737bd31c4f98890f4ae5c8e6738346042dce048bb6258204f57289f5b` |
+| `dflash2-decode-kv-compact-long-agent-v1/{0,1,2,3,4,5,host}` | 439 | 91,727,784 | `8f327db92ff823911fbd593c461afb9ab51730e5b9f9e79f3848f040068d72a7` |
 
 The raw admission, timing and phase directories below are retired.
 Their local compact receipts match the original commits on pushed
