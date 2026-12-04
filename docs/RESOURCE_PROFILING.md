@@ -4808,8 +4808,9 @@ the same 32 tokens, accept 23 of 23 drafts, and exercise the width-four
 verifier. Both exit normally with no fresh Xe fault.
 
 The filtered model trace is 21,243,697 bytes. Between the first native
-token and DONE it records 648 recurrence, 108 QSA block-score and 432 QSA
-attention intervals. Their clipped service sums are 22.889, 9.621 and
+token and DONE it records 648 recurrence, 108 QSA block-score and 432
+intervals with the `QsaAttnPools` type in their name. The latter include KV
+resolution and attention. The three clipped service sums are 22.889, 9.621 and
 24.339 ms at this short shape. The same window still records 9,287 copy and
 864 fill events. A compact re-encoding of the events gives 1,683,519 bytes
 for copy and fill versus 545,266 for selected kernels. Size the retained
@@ -4817,6 +4818,39 @@ copy/fill output before the 96K bracket and qualify the observer cost on
 matched requests. Those short-request service times do not locate the
 dominant kernel at 96K. Keep the trace through the long-capture sizing
 review, then retain the compact result and release the raw capture.
+
+The bounded 96K bracket reconstructs the original 96,204-input `bench.sh`
+body from its calibration and checks its digest before rendering. Three fresh
+native processes run the same 128-output cap without standard warmups. They
+match the emitted IDs, 72 of 87 accepted drafts and 53,458 CPU expert entries.
+All exit normally, with no fresh Xe fault. The 42,425,197-byte filtered trace
+fits the budget. Observed/clean native decode ratios are 1.07260 and 1.06392.
+The corresponding first-output-through-DONE RAW ratios are 1.10129 and
+1.10028. Both exceed the frozen 1.10 bound. Preserve the failed attribution
+decision and use the names and timings below only as diagnostic observations.
+
+Within the observed window, the 672 calls to the scalar resolver's
+`single_task` sum to 855.880 ms. The 672 resolver copy kernels sum to
+80.529 ms. The two actual K8V8 attention kernels sum to 76.717 ms.
+The `QsaAttnPools` type filter catches all four kernels. The 672
+QSA block-score calls sum to 93.737 ms and the 4,032 recurrent calls to
+130.558 ms. The resolver uses one work-item to walk selected cell IDs,
+mark resident slots and place misses before its separate copy kernel.
+This observation and the independent cooperative resolver component and
+96K comparisons support prioritizing the serial planner. Bus utilization,
+memory service and critical-path share still require separate evidence.
+
+The first compact-miss component should compare with both the scalar
+baseline and the existing decode-owned cooperative planner. For valid
+tiles, count consecutive block runs in parallel and compact only the runs
+that might change the map, in original query and cell order. Keep the
+ordered scan for invalid IDs and preserve duplicate handling across tile
+boundaries. This addresses the mixed-residency case that defeated the earlier
+all-resident tile variant. Keep the current copy launch and CLOCK replacement
+fixed. Use the same exact map, counters, payload and guard oracle for width
+four and the final physical cell. Include 0, 16, 64 and 384 misses plus mixed
+runs around tile boundaries. A clean component win must include mixed misses
+before a model comparison with prefill and decode independently checked.
 
 Retired the closed V1 raw case directories below. The audit matches their
 local receipts to the committed outcomes, verifies each exit and confirms

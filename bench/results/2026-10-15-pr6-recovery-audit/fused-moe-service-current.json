@@ -989990,7 +989990,7 @@
       "bytes": 2329704,
       "sha256": "e7626aedf7e5bdb983c74f9d3c2e00c52468756853afb69beb37c12b671a2f5c"
     },
-    "stage": "running",
+    "stage": "closed",
     "outcomes": {
       "clean-before": {
         "arm": "clean-before",
@@ -990188,11 +990188,84 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "clean-after": {
+        "arm": "clean-after",
+        "host_probe_accepted": true,
+        "native_identity": {
+          "pid": 1117342,
+          "start_ticks": 475235222,
+          "sid": 1117342
+        },
+        "window": {
+          "begin": 4752493566708935,
+          "end": 4752504111764382
+        },
+        "request": {
+          "output_sha256": "4b66e19e095b34d72e6e67b84a33435377db08eca843c23fd7788008d33f3c60",
+          "generated": 128,
+          "accepted": 72,
+          "offered": 87
+        },
+        "native_ms": {
+          "prefill": 119752.5,
+          "decode": 15417.1
+        },
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 1117342,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "expert_work": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          42047,
+          53458
+        ],
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "active": false,
-    "complete": false,
-    "passed": false,
-    "ownership_closed": true
+    "complete": true,
+    "passed": true,
+    "ownership_closed": true,
+    "decision": {
+      "work_matched": true,
+      "observed_over_clean": {
+        "native_decode": [
+          1.0725986280677204,
+          1.0639160412788398
+        ],
+        "raw_decode": [
+          1.1012858002906782,
+          1.1002845546251587
+        ]
+      },
+      "attribution_eligible": false,
+      "adopted": false
+    }
   }
 }
