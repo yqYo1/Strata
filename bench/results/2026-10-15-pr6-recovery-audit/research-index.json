@@ -45227,5 +45227,25 @@
     "finding": "The prior rows do not duplicate this point: the proposed SYCL graph signal tags remain hypothetical for this adapter; captured CUDA-event aliases resolve to the whole replay envelope, not node spans.",
     "limits": "Mark native SYCL graph capture and tag APIs unsupported on this ordinary cudaStreamBeginCapture path absent a proven adapter bridge. Do not claim internal timestamps are observable until replay-owned node/event mapping works.",
     "consumer": "Smallest Main: a two-tag diagnostic span around one existing QSA boundary, with adapter-owned per-replay event identity and extraction after completion. Keep the graph intact; stop if ordinary capture cannot expose both timestamps."
+  },
+  "dflash2-iq3-placement-rounding-boundaries-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "398d6480ba395ec9cfb1eede5daa1303ea974470",
+    "policy_revision": "d8cd4f56ed06da04339114de7ea6e537df5752c1",
+    "task": "task_1d88624452b5",
+    "dispatch": "ctx_c80e39b7ff50",
+    "worker": "Orca gpt-6-luna medium",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-iq3-placement-rounding-boundaries-20261204/report.md",
+    "report_bytes": 7960,
+    "report_sha256": "46f74d1d0348f870e9253125a93fb07231320e628142881c166dabdf945c8d8d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-dflash2-iq3-placement-rounding-boundaries-20261204/review.json",
+    "review_sha256": "2995e569bba71e12b3c7909f2ec213b2b408e334d454ba1298f08cf094fd0f35",
+    "reviewer": "native Codex gpt-6-luna max",
+    "schedulable_now": false,
+    "finding": "Relative to prior rows, the report adds a specific pre-dot CPU Q8_K/SYCL Q8_1 activation boundary. Prior rows cover placement/full-model divergence and post-router replay. Its staged oracle separates input, operand/decode/dot, projection, and later acceptance.",
+    "limits": "The report supports a source-visible candidate, not the first boundary actually exercised: it claims no runtime arithmetic, and dispatch remains conditional and unverified. The oracle is a proposed protocol, not an executed fixture; acceptance needs a qualified frozen workload.",
+    "consumer": "Probe 256 Gate/Up values, max 127 per 32-block, with \u00b12.5 ties. Freeze input, route and IQ3_S weights; capture dispatch, decoded Q and block dots. Earlier input/route divergence falsifies \u201cfirst\u201d; equal Q/dots weakens numeric impact. Then check accepted tokens on a frozen verifier segment."
   }
 }
