@@ -4680,6 +4680,13 @@ original build-environment digest from the retained recipe. It selects the
 same four translation units and isolates the historical checkout and output.
 It records a fresh compiler/link census and executable identity before any
 device run. The prior model binaries are unnecessary for this fixture rebuild.
+[The device-only controller](../tools/sycl/profile_compat_device.py) reuses
+the existing active-from-exec ownership and validation checks. It commits
+the rebuilt fixture, collector, runtime and controller inputs before launch.
+The five drained gates and closed native receipt are required before the
+reader checks the device timeline. The environment control checks that host,
+call and kernel logging are absent. The revised host control, fixture build
+and device collection are pending a serialized slot.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 
