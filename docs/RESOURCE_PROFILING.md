@@ -4818,6 +4818,28 @@ files occupy 13,902,658 bytes. Their sorted inventory hashes to
 `837f2d7f7dbeb531b37ba959b07bddc9f8e493468357a3ac88595d7a6fa6a502`.
 The root receipt is unchanged.
 
+The `--host-reduction` component in the same controller isolates an
+alternative for width-four decode with an empty GPU expert plan. The stock
+combine starts with one multiply, processes the other nine expert terms
+with ordered FP32 FMA, then adds the shared expert on the GPU. The fixture
+keeps that order with four independent AVX2 column vectors on the host. It
+copies the 40,960-byte row sum and adds shared on the normal ordered queue.
+Compare this path with stock and the accepted 409,600-byte full-copy/fused
+arm at zero hits. The smaller copy is 368,640 bytes less per replay. At the
+separate 6.29 GB/s bulk reference those bytes correspond to about 59 µs;
+the actual small-copy cost, CPU read/compute cost and overlap can change
+the result.
+
+The two input publications must match the original bitwise oracle, with
+host and device guard checks. Measure three process orders using 2,048
+replays per batch; charge the host reduction and copy to its own arm.
+Advance only if both completion clocks beat both controls in all three
+processes. This is an independently authored fixture. A model route would
+also need exact mapped router weights, the original rounded arithmetic,
+zero resident and staged entries, and a checked completion before reuse.
+Model-facing GPU branch selection and mixed-hit reduction remain separate.
+The pending fixture uses the retained unchanged serving archives.
+
 The event-query process at `65f0f927c` repeats the same work at 16.443 tok/s.
 The two resident wrappers each run 64,560 times without query or clock
 errors. Their wall times are 224.99 and 314.64 ms, totaling 0.216% of the

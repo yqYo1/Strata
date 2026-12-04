@@ -32,6 +32,8 @@ HITS = (0, 1, 2, 3, 4, 5, 10)
 ARM_ORDERS = tuple(permutations(range(3)))
 ARM_START = dict(zip(ORDER[1:], (0, 3, 2), strict=True))
 REPLAYS, COPY_BYTES = 512, 409600
+COPY_BYTES_PER_ARM = (0, 0, COPY_BYTES)
+CONTRASTS = dict(mapped_over_stock=(0, 1), copy_over_stock=(0, 2), copy_over_mapped=(1, 2))
 SUMMARY = 'decode MoE combine numerical=PASS guards=PASS nodes=3/1/1 completed=1'
 LIMITS = dict(wall=180, cpu=600, rss_cap=4 << 30, text_cap=24 << 20,
               file_cap=32 << 20, total_cap=64 << 20)
@@ -67,6 +69,28 @@ def select_publication():
                     'Check bitwise FP32 outputs, output guards, capture node counts, actual providers and quiet closure.',
                 retention='Keep the fixture only while the next fixed-work publication experiment can reuse it. '
                     'Retain compact build and device correctness evidence and retire ordinary logs.')
+
+
+def select_host_reduction():
+    global KEY, ROOT, BUILD, CASE_FLAG, HITS, REPLAYS, COPY_BYTES_PER_ARM, CONTRASTS, PLAN
+    KEY = 'dflash2_decode_combine_host_reduction_v1'
+    ROOT = bank.B / KEY.replace('_', '-')
+    BUILD = ROOT / 'fixture-build'
+    CASE_FLAG, HITS, REPLAYS = '--compare-host-reduction', (0,), 2048
+    COPY_BYTES_PER_ARM = (0, COPY_BYTES, 40960)
+    CONTRASTS = dict(copy_over_stock=(0, 1), host_over_stock=(0, 2), host_over_copy=(1, 2))
+    PLAN = dict(PLAN, hits=list(HITS), replays=REPLAYS,
+               arms=['stock', 'copy_fused', 'host_reduction'], copy_bytes_per_replay=list(COPY_BYTES_PER_ARM),
+               scope='Use only empty GPU expert plans. Compare stock, the prior full-slab copy and fused GPU '
+                     'reduction, and an AVX2 host reduction with an ordered copy of the sums and device shared '
+                     'addition. Include host reduction, transfer, submission and completion in candidate timing.',
+               acceptance='Two seeded input publications must match the original ordered FP32 oracle bitwise, '
+                          'with intact host and device output guards. Each timed batch must clear 10 ms and the '
+                          'empty-clock overhead must be at most 1%. Keep all three independent process medians.',
+               decision='Advance the candidate only if it beats both the stock path and full-slab copy on '
+                        'both clocks in every timing process. The result covers the empty-plan component only.',
+               retention='Retire the fixture build and ordinary raw logs after component closure and preserve '
+                         'its reproducible inputs and individual compact timings.')
 
 
 def inputs(revision):
@@ -188,7 +212,7 @@ def samples(text, mode):
     if mode == 'validate':
         require(lines == [SUMMARY], 'unexpected validation output')
         return []
-    pattern = (r'decode MoE combine hits=(\d+) batch=(\d+) arm=([012]) replays=512 '
+    pattern = (rf'decode MoE combine hits=(\d+) batch=(\d+) arm=([012]) replays={REPLAYS} '
                r'ms=(\d+\.\d+) full_ms=(\d+\.\d+) empty_ms=(\d+\.\d+) cpu_copy_bytes_per_replay=(\d+)')
     parsed = []
     for line in lines[:-1]:
@@ -197,7 +221,7 @@ def samples(text, mode):
         hit, batch, arm = map(int, match.groups()[:3])
         elapsed, full, empty = map(float, match.groups()[3:6])
         size = int(match[7])
-        require(math.isfinite(full) and size == (COPY_BYTES if arm == 2 else 0)
+        require(math.isfinite(full) and size == COPY_BYTES_PER_ARM[arm]
                 and full >= elapsed >= 10 and empty <= elapsed * .01,
                 'timing boundary or requested copy bytes differ')
         parsed.append(dict(hits=hit, batch=batch, arm=arm, ms=elapsed, full_ms=full,
@@ -275,21 +299,22 @@ def measure(row, parent, action):
             return
         owners = {(p['native_identity']['pid'], p['native_identity']['start_ticks']) for p in row['processes']}
         require(len(owners) == len(ORDER), 'fixture comparisons need independent processes')
-        contrasts = dict(mapped_over_stock=(0, 1), copy_over_stock=(0, 2), copy_over_mapped=(1, 2))
-        ratios = {name: {} for name in contrasts}
+        ratios = {name: {} for name in CONTRASTS}
         for hit in HITS:
             medians = []
             for p in row['processes'][1:]:
                 by_arm = [[s for s in p['samples'] if s['hits'] == hit and s['arm'] == arm] for arm in range(3)]
                 medians.append({field: [statistics.median(s[field] for s in arm) for arm in by_arm]
                                 for field in ('ms', 'full_ms')})
-            for name, (base, candidate) in contrasts.items():
+            for name, (base, candidate) in CONTRASTS.items():
                 ratios[name][str(hit)] = {field: [p[field][candidate] / p[field][base] for p in medians]
                                           for field in ('ms', 'full_ms')}
         eligible = {name: [int(h) for h, metrics in shapes.items() if all(r < 1 for r in (*metrics['ms'], *metrics['full_ms']))]
                     for name, shapes in ratios.items()}
         row.update(stage='closed', complete=True, passed=True, pairwise_time_ratios=ratios,
                    eligible_hit_counts=eligible, model_speed_qualified=False)
+        if CASE_FLAG == '--compare-host-reduction':
+            row['host_reduction_can_advance'] = all(eligible[name] == [0] for name in ('host_over_stock', 'host_over_copy'))
     except BaseException as error:
         row.update(stage='failed', error=repr(error))
         raise
@@ -302,6 +327,9 @@ if __name__ == '__main__':
     if sys.argv[1:2] == ['--publication']:
         sys.argv.pop(1)
         select_publication()
+    elif sys.argv[1:2] == ['--host-reduction']:
+        sys.argv.pop(1)
+        select_host_reduction()
     action, = sys.argv[1:]
     allowed = ('prepare', 'build', 'validate') if CASE_FLAG == '--check-publication' else ('prepare', 'build', 'validate', 'time')
     require(sys.executable == basis.reference.model.PYTHON and action in allowed,
