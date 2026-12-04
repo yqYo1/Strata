@@ -17511,6 +17511,15 @@ the 512-work-item fused GDN verifier. Its prefill GDN column setting does
 not select a decode kernel. The envelope above includes both operations,
 so their separate costs remain open.
 
+The reviewed boundary proposal is between the preceding MoE output `bo_`
+and the next layer's gated-residual read. The measured argument list uses
+no control vector. With QSA every fourth layer, the preceding layer
+indices are 2, 6, …, 46, outside the SYCL drafter's 5, 15, 25, 35 and 45
+tap indices. A new fused route must check these conditions at capture,
+including the existing `pending` predicate and PLE handling. First price
+the MoE combine and the gated-residual read within the observed envelope.
+The previous 51.00 ms includes other operations and is not a fusion budget.
+
 The QSA query/gate split is a separate decode candidate inside that GPU
 interval. The SYCL compatibility pitched copy submits one device copy per
 row. For the four-token, 24-head shape it submits 96 copies per layer and
