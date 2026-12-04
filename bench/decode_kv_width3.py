@@ -23,9 +23,10 @@ sha, write, validation = bank.sha, bank.stage.write, basis.validation
 owner_api = bank.builder.ownership
 PRIMARY = retained.PRIMARY.ROOT
 COMPACT = __name__ == '__main__' and sys.argv[1:2] == ['--compact']
-KEY = 'decode_kv_compact_misses_v2' if COMPACT else 'decode_kv_width3_v1'
+COMPACT_BUILD_KEY = 'decode_kv_compact_misses_v2'
+KEY = 'decode_kv_compact_misses_v3' if COMPACT else 'decode_kv_width3_v1'
 ROOT = bank.B / KEY.replace('_', '-')
-BUILD = ROOT / 'fixture-build'
+BUILD = (bank.B / COMPACT_BUILD_KEY.replace('_', '-') if COMPACT else ROOT) / 'fixture-build'
 TARGET = 'sycl_kv_copy_groups_bench'
 FIXTURE = 'tools/sycl/kv_copy_groups_bench.cpp'
 RESOLVERS = ('src/kernels/sycl/kv_stream.cpp', 'src/kernels/sycl/decode_kv_stream.cpp')
@@ -69,7 +70,7 @@ PLAN = dict(
               'Reuse the retained runtime archive and keep the selected serving executable.')
 if COMPACT:
     PLAN.update(samples_per_arm=len(MISSES) * 3, width=WIDTH, supporting_evidence='f599982d7',
-        previous_failure='156d0ab28',
+        previous_failures=['156d0ab28', '1a7cca677'], reused_build='74d7cd581',
         scope='Compare scalar, existing cooperative, and stable compact-miss planners on width four. '
               'Interleave misses at four densities with fixed K8V8, 65536 logical and 5120 resident pages, '
               'selection capacity 2051 and unchanged copy geometry and eviction policy.',
@@ -179,15 +180,26 @@ def check_binary(row):
             'fixture executable or actual build inputs changed')
 
 
+def compact_graph_replays(lines):
+    graphs = [json.loads(line) for line in lines[:20]]
+    expected = [(cap, replay) for cap in (0, 128, 256, 512, 1024) for replay in range(4)]
+    require([(s['captured_group_cap'], s['replay']) for s in graphs] == expected
+            and all(s['phase'] == 'graph_correctness' and s['fmt'] == 1 and s['oracle_exact'] is True
+                    and type(s['fingerprint_fnv64']) is int for s in graphs),
+            'incomplete compact-miss graph replay oracle checks')
+    return lines[20:]
+
+
 def observations(lines, stage):
     if stage == 'smoke':
         if COMPACT:
-            require(lines == ['compact_miss_smoke=PASS'], 'small compact-miss fixture failed')
-            return dict(compact_smoke=True)
+            require(compact_graph_replays(lines) == ['compact_miss_smoke=PASS'], 'small compact-miss fixture failed')
+            return dict(compact_smoke=True, graph_replays=20)
         require(lines == ['planner_width3_smoke=PASS direct_cases=2 graph_replays=2'], 'incomplete small fixture')
         return dict(direct_cases=2, graph_replays=2)
     if stage == 'validate':
         if COMPACT:
+            lines = compact_graph_replays(lines)
             graphs = [json.loads(line) for line in lines[:5]]
             require(len(graphs) == 5 and all(s['phase'] == 'planner_context_graph'
                     and s['fmt'] == 1 and s['last_cell'] == 262143 and s['replay'] == i
@@ -448,8 +460,22 @@ def main(action):
         require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'one fresh planner run')
         revision = validation.git('rev-parse', 'HEAD').decode().strip()
         fields, _, _, _ = inputs(revision)
+        stage = 'prepared'
+        if COMPACT:
+            old = validation.committed(bank.RESULT, (COMPACT_BUILD_KEY,))
+            receipt = bank.previous.read(BUILD / 'record.json')
+            require(old['stage'] == 'failed' and old['processes'][0]['traced_graph_replays'] == 20
+                    and receipt['complete'] and receipt['ownership_closed']
+                    and old['commands'] == fields['commands'] == receipt['commands']
+                    and old['native_build_sha256'] == fields['native_build_sha256']
+                    and all(old['sources'][name] == fields['sources'][name] for name in OVERLAYS),
+                    'require the unchanged compact fixture and its recorded checker refusal')
+            check_binary(old)
+            for key in ('binary', 'build_receipt_sha256', 'compiled_inputs', 'linked_inputs'):
+                fields[key] = old[key]
+            stage = 'built'
         ROOT.mkdir(mode=0o700)
-        save(dict(fields, stage='prepared', processes=[], complete=False, passed=False,
+        save(dict(fields, stage=stage, processes=[], complete=False, passed=False,
                   ownership_closed=True, model_qualified=False))
         return
     row = bank.previous.read(ROOT / 'record.json')
