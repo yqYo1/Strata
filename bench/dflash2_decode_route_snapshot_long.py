@@ -91,12 +91,12 @@ def baseline():
 
     manifest = Path(args[args.index('--pack') + 1]) / 'native_experts.txt'
     spec, = (line.split() for line in manifest.read_text().splitlines() if line.startswith('2 '))
-    require(len(spec) == 7 and bank.sha(manifest) == base['model_assets'][str(manifest)]['sha256'],
+    require(len(spec) == 8 and bank.sha(manifest) == base['model_assets'][str(manifest)]['sha256'],
             'the selected layer must use the checked default expert shard')
     shard = args[args.index('--native') + 1]
     weights = {p: base['model_assets'][p] for p in (str(manifest), shard)}
     return dict(base, binary=native['binaries']['strata'], native_source_commit=native['native_source_commit'],
-                native_build_sha256=identity, profiles=profiles, snapshot_weights=weights,
+                native_build_sha256=identity, profiles=profiles, snapshot_weights=weights, layer_layout=list(map(int, spec)),
                 stock_work=work, stock_expert_work=evidence[0]['routes'][WORKLOAD]['expert_work'])
 
 
