@@ -1655,6 +1655,19 @@ Require a repeat gain on rotating weights before using a decode-pool
 comparison. Kernel timing, CPU/GPU overlap and sustained model timing
 remain separate gates.
 
+The CPU comparison closes at `ff88ddd5e`. All six processes pass the
+sign check, 2,016 real-weight row checks before and after timing, and all
+240 timed batches. The expanded signs reduce time in every pair across
+all eight cells. With rotating weights and prequantized inputs, the
+paired geometric-mean time falls by 3.47% for 640 rows and 4.48% for 128.
+With activation quantization charged, the reductions are 4.52% and 4.69%.
+The next comparison uses the dispatch-inclusive decode pool on matched
+captured jobs. Compare ordinary GGML, the existing opt-in pair with its
+table, and the same pair with expanded signs. This separates the effect
+of switching to the paired dot from the benefit of changing its signs.
+Check route and work counts, full pool time and the original prefill
+dispatch. Keep deployment selection pending.
+
 The fixed-quota ranking replay at `410332a8f` uses the separate native
 varied-prose capture at `b28a9372b`. Its 33,287-input, 11,783-output request
 uses 6,485 verifier windows. Replay of the incumbent conserves 4,668,262 CPU
