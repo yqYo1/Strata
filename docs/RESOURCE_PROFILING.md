@@ -1690,6 +1690,27 @@ times improve in every paired block for its comparison. Recover the three
 controller and fixture changes from that commit after the placement-clock
 bracket closes, then perform the serialized CPU build and runtime checks.
 
+The comparison closes at `fa2f92d4a`. On the same build, all three
+prefill/decode route checks return the same output checksum. Nine timing
+processes cover the eight original batches, 201 expert jobs and 226 routed
+entries with five pinned workers. Each supplies five eligible samples per
+shape. The table reports paired geometric time ratios against stock.
+
+| CPU replay | Table signs, pool / Gate/Up | Expanded signs, pool / Gate/Up | All paired timing gates |
+| --- | ---: | ---: | --- |
+| Mixed work | 0.9780 / 0.9722 | 0.9736 / 0.9640 | Both |
+| IQ3_XXS, two-token verifier width | 1.0216 / 1.0095 | 0.9605 / 0.9419 | Expanded |
+| IQ3_XXS, four-token verifier width | 0.9735 / 0.9635 | 0.9812 / 0.9616 | Table |
+
+The four-token expanded route has one slow pool pair (1.0197). The
+two-token expanded route also beats the table producer in all three
+pairs. Scope the next opt-in to the measured decode paths. Keep the
+worker's single-row eligibility separate from the outer verifier width.
+Test paired table at width four and paired expansion at width two
+independently against stock, then test their combination with the same
+prefill path and decode placement. The fixture leaves model throughput,
+prefill/TTFT preservation and other widths open.
+
 At the original code work mix, applying the 3.47–4.69% rotating-weight
 component reductions to the full 30.17–30.26 CPU ms of eligible Gate/Up
 work would save 1.05–1.42 CPU ms per output, or 0.67–0.91% of the measured
