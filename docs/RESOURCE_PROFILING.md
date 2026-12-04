@@ -3348,6 +3348,13 @@ drafts. CPU jobs fall from 14,412 to 11,900 for this diagnostic. The clean
 96K code comparison consumes the committed admission and the new build.
 Keep the build through the paired checks; retire the short raw capture at
 the next serialized cleanup after confirming that its proof is in Git.
+The [delayed answer comparison](../bench/dflash2_weak_benchmark.py) uses
+the existing seed-1 contradiction and revision tasks on that same build.
+Each task compares two independent servers at the same pinned request and
+thinking configuration. Require both visible answers to pass their exact
+oracles and end normally. Record the decoder counters and require an
+observed delayed omission to qualify the candidate on that task. An
+answer that finishes before the switch remains available as an observation.
 
 In the 96K comparison, all three fixed-five processes report the same jobs
 and output counts for each workload.

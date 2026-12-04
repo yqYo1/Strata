@@ -1,5 +1,6 @@
 """Screen exact thinking workloads for weak draft agreement at confidence 0.6."""
 
+from dataclasses import replace
 from functools import partial
 import hashlib
 import json
@@ -28,6 +29,8 @@ TOKENIZER_FILES = ('chat_template.jinja', 'vocab.json', 'merges.txt', 'token_typ
 MIN_INPUT = 32768
 V1_CONTRADICTION = '138cf5b36'
 V1_KEY = 'dflash2_weak-contradiction-audit-seed1_model_v1'
+QUALITY_ORDER = ('stock', 'cpu-top5')
+QUALITY_MARKER = re.compile(r'^strata serve: DFLASH2_CPU_TOP5_DELAYED start_after_outputs=(\d+) omitted_entries=(\d+)$', re.M)
 
 
 def key(name, seed):
@@ -190,13 +193,127 @@ def experiment(name, seed):
     return ctx
 
 
+def quality_workload(name):
+    require(name in SCREEN_ORDER, 'select one of the two held-out exact-answer tasks')
+    case, proof = workload(name, 1)
+    return replace(case, name=f'delayed-top5-{name}'), proof
+
+
+def delayed_quality(name):
+    import dflash2_decode_cpu_top5_delayed as delayed
+    import dflash2_decode_cpu_top5_quality as top5
+    import dflash2_prefill_dual_aot_continuation as jit
+
+    case, prompt = quality_workload(name)
+    protocol = dict(model.PLAN, order=list(QUALITY_ORDER), tasks=list(SCREEN_ORDER),
+                    input_tokens=case.input_tokens, wire_sha256=case.wire_sha256, prompt=prompt,
+                    scope='Fresh same-build servers compare the same exact-answer reasoning task. '
+                          'Only the delayed CPU expert selector differs.',
+                    acceptance='Both answers must pass the oracle after normal stop. Reconcile native segments '
+                               'and draft counts. Require actual delayed omission in the candidate; a short '
+                               'answer that never reaches the switch remains inconclusive for the route.',
+                    limits='This task qualifies answer preservation. A different reasoning trace is allowed. '
+                           'Throughput, weak-agreement classification and physical context have separate gates.')
+
+    def decide(processes):
+        require(tuple(p['arm'] for p in processes) == QUALITY_ORDER
+                and len({(p['native_identity']['pid'], p['native_identity']['start_ticks']) for p in processes}) == 2
+                and all(p['passed'] and p['complete'] and p['ownership_closed'] and p['native_exit_code'] == 0
+                        and not p['fresh_faults'] for p in processes), 'require two independent closed task processes')
+        stock, candidate = processes
+        top5.matched(stock['evidence']['samples'], candidate['evidence']['samples'])
+        outcomes = {}
+        for p in processes:
+            sample, = p['evidence']['samples']
+            observed = p['evidence']['observation']
+            outcomes[p['arm']] = dict(answer_correct=observed['answer_correct'], normal_stop=sample['finish_reason'] == 'stop',
+                                      generated=observed['native_generated'], drafts_accepted=sample['drafts_accepted'],
+                                      drafts_offered=sample['drafts_offered'], omissions=p['routes']['delayed_omissions'])
+        exercised = bool(outcomes['cpu-top5']['omissions'])
+        return dict(outcomes=outcomes, delayed_route_exercised=exercised,
+                    answer_preservation_passed=exercised and all(r['answer_correct'] and r['normal_stop'] for r in outcomes.values()),
+                    model_speed_qualified=False, adopted=False)
+
+    ctx = model.experiment(case, source=THIS, protocol=protocol, decide=decide)
+    native_context = jit.jit_experiment()
+    base_config, base_route, base_pins, base_current = ctx.configuration, ctx.routes, ctx.pins, ctx.current
+    ctx.ORDER = QUALITY_ORDER
+    ctx.budgets = dict(ctx.budgets, wall=3600)
+
+    def baseline():
+        base = jit.closed_jit_baseline()
+        build = bank.previous.read(delayed.trial.DELAYED_ROOT / 'record.json')
+        delayed.trial.delayed_check(build)
+        proof = basis.validation.committed(bank.RESULT, (delayed.KEY,))
+        identity = bank.signature(delayed.trial.recovery.builder.compact(build))
+        require(delayed.trial.recovery.legacy.retained.closed(proof, 'closed') and proof['host']['passed']
+                and proof['plan']['native_build_sha256'] == identity and proof['plan']['binary'] == build['binaries']['strata']
+                and proof['outcomes']['delayed-long']['route']['omitted_entries'] > 0
+                and build['driver'] == base['driver'], 'require the exact admitted delayed verifier')
+        return dict(base, binary=build['binaries']['strata'], native_source_commit=build['native_source_commit'],
+                    native_build_sha256=identity, delayed_admission_sha256=bank.signature(proof))
+
+    def environment(row, plan):
+        env = native_context.environment(row, plan)
+        require(delayed.original.FLAG not in env and 'STRATA_TRACE' not in env, 'unexpected inherited verifier selector')
+        return dict(env, **{delayed.original.FLAG: 'after-32'}) if plan['arm'] == 'cpu-top5' else env
+
+    def current(row):
+        normalized = [{k: v.replace(p['root'], '<case>') for k, v in environment(row, p).items()
+                       if k != delayed.original.FLAG} for p in row['plans']]
+        require(normalized[0] == normalized[1], 'another native setting differs')
+        return base_current(row)
+
+    def routes(log, samples, arm):
+        result = base_route(log, samples, 'dflash2')
+        jit.jit_profile(log, bank.previous.read(ctx.ROOT / 'record.json')['expert_ranking'])
+        require(not delayed.original.OMITTED.search(log), 'unexpected immediate top-five selection')
+        sample, = samples
+        headers = list(re.finditer(model.footer.HEADER, log, re.M))
+        matches = list(QUALITY_MARKER.finditer(log))
+        require(len(headers) == len(sample['native_segments']) and not (matches and arm == 'stock'),
+                'unexpected native request or stock omission')
+        omissions = []
+        start = 0
+        first_output = delayed.FIRST_STOCK_OUTPUTS
+        for i, (header, segment) in enumerate(zip(headers, sample['native_segments'], strict=True)):
+            markers = [(int(m[1]), int(m[2])) for m in matches if start <= m.start() < header.start()]
+            if markers:
+                (cut, omitted), = markers
+                require(first_output <= cut < first_output + 4 and cut <= segment['generated'] and omitted > 0,
+                        'invalid delayed native cutoff')
+                omissions.append(dict(segment=i, start_after_outputs=cut, omitted_entries=omitted))
+            elif arm != 'stock':
+                require(segment['generated'] < first_output + 4, 'delayed dispatch missing beyond the last eligible cutoff')
+            start = header.end()
+        require(len(omissions) == len(matches), 'unbound delayed marker')
+        return dict(result, delayed_omissions=omissions)
+
+    ctx.baseline, ctx.environment, ctx.routes, ctx.match_samples = baseline, environment, routes, top5.matched
+    ctx.current = current
+    ctx.configuration = lambda row, plan: base_config(row, dict(plan, arm='dflash2'))
+    ctx.command = lambda plan: [*model.command(plan, source=THIS), str(plan['index'])]
+    ctx.pins = jit.previous.context.pin_reader(lambda rev: base_pins(rev) | native_context.pins(rev),
+                                              (delayed.THIS, delayed.trial.THIS, top5.THIS))
+    return ctx
+
+
 if __name__ == '__main__':
     if sys.argv[1:2] == ['client']:
         root = Path(sys.argv[2])
-        match = re.fullmatch(r'dflash2-weak-(.+)-seed([1-3])-model-v2', root.parent.name)
-        require(match is not None and match[1] in CASES, 'unexpected weak workload owner')
-        case, _ = workload(match[1], int(match[2]))
-        model.collect(root, int(sys.argv[3]), case=case, experiment_root=bank.B / key(match[1], int(match[2])).replace('_', '-'))
+        quality = re.fullmatch(r'dflash2-delayed-top5-(.+)-model-v1', root.parent.name)
+        if quality:
+            case, _ = quality_workload(quality[1])
+            model.collect(root, int(sys.argv[3]), case=case, index=int(sys.argv[4]))
+        else:
+            match = re.fullmatch(r'dflash2-weak-(.+)-seed([1-3])-model-v2', root.parent.name)
+            require(match is not None and match[1] in CASES, 'unexpected weak workload owner')
+            case, _ = workload(match[1], int(match[2]))
+            model.collect(root, int(sys.argv[3]), case=case, experiment_root=bank.B / key(match[1], int(match[2])).replace('_', '-'))
+    elif sys.argv[1:2] == ['--delayed-quality']:
+        name, action = sys.argv[2:]
+        sys.argv[:] = [sys.argv[0], action]
+        model.clock.main(delayed_quality(name))
     elif sys.argv[1:] == ['count']:
         for name in SCREEN_ORDER:
             case, proof = workload(name, 1)
