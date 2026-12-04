@@ -974415,6 +974415,134 @@
       ],
       "eligible_for_model": true,
       "model_speed_qualified": false
+    },
+    "profile": {
+      "stage": "profile",
+      "mode": "profile",
+      "command": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-graph-v1/fixture-build/decode_gr_down_graph",
+        "profile"
+      ],
+      "environment_sha256": "280d89be627f08982e5f34d61ceda6e4b3fcc82cb20217a4c83874bfb429da6c",
+      "ownership_closed": true,
+      "providers": {
+        "initialized_ELFs": 33,
+        "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+        "required_providers_verified": true,
+        "source": "glibc constructors;not speed or hardware utilization"
+      },
+      "setup_ms": {
+        "0": {
+          "recording_ms": 325.443062,
+          "first_sweep_ms": 4.954525
+        },
+        "1": {
+          "recording_ms": 5.009839,
+          "first_sweep_ms": 3.621546
+        }
+      },
+      "device_samples": [
+        {
+          "batch": 0,
+          "arm": 0,
+          "ns": 2303957,
+          "tick_ns": 52,
+          "wall_ms": 3.322684
+        },
+        {
+          "batch": 0,
+          "arm": 1,
+          "ns": 1561669,
+          "tick_ns": 52,
+          "wall_ms": 2.583292
+        },
+        {
+          "batch": 1,
+          "arm": 1,
+          "ns": 1553021,
+          "tick_ns": 52,
+          "wall_ms": 2.606566
+        },
+        {
+          "batch": 1,
+          "arm": 0,
+          "ns": 2299166,
+          "tick_ns": 52,
+          "wall_ms": 3.362038
+        },
+        {
+          "batch": 2,
+          "arm": 0,
+          "ns": 2301768,
+          "tick_ns": 52,
+          "wall_ms": 3.372948
+        },
+        {
+          "batch": 2,
+          "arm": 1,
+          "ns": 1561666,
+          "tick_ns": 52,
+          "wall_ms": 2.61948
+        },
+        {
+          "batch": 3,
+          "arm": 1,
+          "ns": 1389791,
+          "tick_ns": 52,
+          "wall_ms": 2.407532
+        },
+        {
+          "batch": 3,
+          "arm": 0,
+          "ns": 1656667,
+          "tick_ns": 52,
+          "wall_ms": 2.57162
+        },
+        {
+          "batch": 4,
+          "arm": 0,
+          "ns": 1656874,
+          "tick_ns": 52,
+          "wall_ms": 2.567422
+        },
+        {
+          "batch": 4,
+          "arm": 1,
+          "ns": 1152188,
+          "tick_ns": 52,
+          "wall_ms": 2.052533
+        }
+      ],
+      "host_probe_accepted": true,
+      "validation": {
+        "pid": 4023558,
+        "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "threads_before": 1,
+        "preinit": 37,
+        "config_enabled": true,
+        "first_init": true,
+        "dispatch_result": 46,
+        "output_untouched": true,
+        "retained_reference_until_exit": true,
+        "runtime_teardown_qualified": false
+      },
+      "native_identity": {
+        "pid": 4023558,
+        "start_ticks": 472059655,
+        "sid": 4023558,
+        "pgid": 4023558
+      },
+      "fresh_faults": [],
+      "boot_unchanged": true,
+      "driver_after": {
+        "pci": "/sys/bus/pci/devices/0000:05:00.0",
+        "driver": "xe",
+        "vendor": "0x8086",
+        "device": "0xe20c",
+        "kernel": "7.0.0-38-generic",
+        "devcoredump": false
+      },
+      "passed": true
     }
   }
 }
