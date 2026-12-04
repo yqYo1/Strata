@@ -1005680,7 +1005680,7 @@
       ],
       "model_resolver_commit": "784e7eeb5fc95f51f57a929535d1dba58b2fd4a9"
     },
-    "stage": "smoke",
+    "stage": "validate",
     "processes": [
       {
         "stage": "smoke",
@@ -1005711,6 +1005711,60 @@
           "start_ticks": 477367591,
           "sid": 1924056,
           "pgid": 1924056
+        },
+        "native_exit_code": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "stage": "validate",
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-kv-compact-width2-v1/fixture-build/sycl_kv_copy_groups_bench",
+          "--planner-compact-width2-validate"
+        ],
+        "environment_sha256": "d99c1fb0bbeb55a072468920d381703ec86c04df99f92164db691c99268eb9b3",
+        "graph_fingerprints": [
+          1153554467784373212,
+          13353265533405899094,
+          1819202757443564630,
+          18050713646090633394,
+          10031671613919026965
+        ],
+        "exact_miss_cases": [
+          0,
+          16,
+          64,
+          384
+        ],
+        "provider_sha256": "add8b170463104802159528bd97ca3e886b859067d54d9ae0b4f8b7a1423ed93",
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 1926160,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 1926160,
+          "start_ticks": 477373143,
+          "sid": 1926160,
+          "pgid": 1926160
         },
         "native_exit_code": 0,
         "ownership_closed": true,
