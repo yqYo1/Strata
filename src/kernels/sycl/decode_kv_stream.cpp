@@ -137,9 +137,22 @@ void resolve_victims(const KvStreamMap &m, int epoch, int need,
   increment(m.ctl + 6, lookups);
   increment(m.ctl + 8, 1);
 }
+
+void mark_miss(const KvStreamMap &m, int block, int &need) {
+  // A preceding run may already have claimed this block.
+  const int slot = m.page_table[block];
+  if (slot == -1 && need < m.n_slots) {
+    m.page_table[block] = -2;
+    m.miss_block[need++] = block;
+  } else if (slot != -2) {
+    m.ctl[3] = 1;
+  }
+}
 } // namespace decode_kv_detail
 } // namespace
-void decode_kv_stream_resolve_coalesced(
+
+template <bool CompactMisses>
+static void decode_kv_stream_resolve_impl(
     const KvStreamMap &m, const QsaAttnPools &slots, const KvHostPools &host,
     int fmt, const int32_t *ids, const int32_t *steps, int64_t nq, int64_t cap,
     const QsaShapes &s, void *stream, uint32_t copy_group_cap) {
@@ -195,14 +208,14 @@ void decode_kv_stream_resolve_coalesced(
         for (int64_t base = 0; base < width; base += Wg) {
           const int64_t i = base + int64_t(lane);
           int block = -1, slot = -3;
+            bool run_start = false;
           if (i < width) {
             const int cell = ids[qi * cap + i];
             if (cell >= 0 && int64_t(cell) / s.page_size < m.n_blocks) {
               block = int(int64_t(cell) / s.page_size);
-              const bool same =
-                  i > 0 && ids[qi * cap + i - 1] >= 0 &&
-                  int64_t(ids[qi * cap + i - 1]) / s.page_size == block;
-              if (!same) {
+                const int preceding = i > 0 ? ids[qi * cap + i - 1] : -1;
+                run_start = preceding < 0 || int64_t(preceding) / s.page_size != block;
+                if (run_start) {
                 slot = m.page_table[block];
                 if (slot >= 0 && slot < m.n_slots) {
                   // Different queries/runs can name the same slot. Equal
@@ -213,6 +226,43 @@ void decode_kv_stream_resolve_coalesced(
               }
             }
           }
+            if constexpr (CompactMisses) {
+              const int preceding_tile = base > 0 ? ids[qi * cap + base - 1] : -1;
+              // An invalid ID can separate two runs of the same logical block.
+              // Keep the reference ordering/counting for such tiles and their successor.
+              const bool invalid = (i < width && block < 0) ||
+                                   (lane == 0 && base > 0 &&
+                                    (preceding_tile < 0 || int64_t(preceding_tile) / s.page_size >= m.n_blocks));
+              const bool candidate = run_start && slot != -2 &&
+                                     (slot < 0 || slot >= m.n_slots);
+              // Each field holds up to 256 lanes without a carry into the next.
+              constexpr unsigned FieldBits = 9, FieldMask = (1u << FieldBits) - 1;
+              constexpr unsigned MissField = 1u << FieldBits, InvalidField = 1u << (2 * FieldBits);
+              const unsigned summary = sycl::reduce_over_group(
+                  group, unsigned(run_start) + (candidate ? MissField : 0u) +
+                             (invalid ? InvalidField : 0u), sycl::plus<unsigned>{});
+              if (summary < InvalidField) {
+                const unsigned count = (summary >> FieldBits) & FieldMask;
+                if (count) {
+                  const unsigned position = sycl::exclusive_scan_over_group(
+                      group, unsigned(candidate), sycl::plus<unsigned>{});
+                  if (candidate)
+                    blocks[position] = block;
+                  // Finish all table reads before the leader can publish miss marks.
+                  sycl::group_barrier(group);
+                  if (lane == 0)
+                    for (unsigned j = 0; j < count; ++j)
+                      mark_miss(m, blocks[j], need);
+                  sycl::group_barrier(group);
+                }
+                if (lane == 0) {
+                  lookups += summary & FieldMask;
+                  const int64_t tail = std::min(base + int64_t(Wg), int64_t(width)) - 1;
+                  previous = int(int64_t(ids[qi * cap + tail]) / s.page_size);
+                }
+                continue;
+              }
+            }
           blocks[lane] = block;
           resident[lane] = slot;
           // All table reads/hit marks precede the leader's table writes.
@@ -232,24 +282,15 @@ void decode_kv_stream_resolve_coalesced(
               const int cached = resident[size_t(j)];
               if (cached >= 0 && cached < m.n_slots)
                 continue;
-              // A preceding lane/query may already have claimed this miss.
-              const int now = m.page_table[b];
-              if (now == -1) {
-                if (need == m.n_slots) {
-                  m.ctl[3] = 1;
-                  continue;
-                }
-                m.page_table[b] = -2;
-                m.miss_block[need++] = b;
-              } else if (now != -2) {
-                m.ctl[3] = 1;
-              }
+                mark_miss(m, b, need);
             }
           }
           // No later prefetch may race the preceding leader's miss marks.
           sycl::group_barrier(group);
         }
       }
+        if constexpr (CompactMisses)
+          sycl::group_barrier(group); // All-hit tiles may have skipped the publish barrier.
       if (lane == 0)
         resolve_victims(m, epoch, need, lookups);
     });
@@ -287,5 +328,19 @@ void decode_kv_stream_resolve_coalesced(
         });
   }
   finish(stream, event);
+}
+
+void decode_kv_stream_resolve_coalesced(
+    const KvStreamMap &m, const QsaAttnPools &slots, const KvHostPools &host,
+    int fmt, const int32_t *ids, const int32_t *steps, int64_t nq, int64_t cap,
+    const QsaShapes &s, void *stream, uint32_t copy_group_cap) {
+  decode_kv_stream_resolve_impl<false>(m, slots, host, fmt, ids, steps, nq, cap, s, stream, copy_group_cap);
+}
+
+void decode_kv_stream_resolve_compact_misses(
+    const KvStreamMap &m, const QsaAttnPools &slots, const KvHostPools &host,
+    int fmt, const int32_t *ids, const int32_t *steps, int64_t nq, int64_t cap,
+    const QsaShapes &s, void *stream, uint32_t copy_group_cap) {
+  decode_kv_stream_resolve_impl<true>(m, slots, host, fmt, ids, steps, nq, cap, s, stream, copy_group_cap);
 }
 } // namespace strata::kernels

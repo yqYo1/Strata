@@ -1,4 +1,4 @@
-"""Measure the existing scalar and cooperative KV resolvers at verifier width three."""
+"""Measure cooperative and compact-miss decode KV planners on the Arc fixture."""
 
 import fcntl
 import json
@@ -22,7 +22,8 @@ bank, basis, require = retained.bank, retained.basis, retained.require
 sha, write, validation = bank.sha, bank.stage.write, basis.validation
 owner_api = bank.builder.ownership
 PRIMARY = retained.PRIMARY.ROOT
-KEY = 'decode_kv_width3_v1'
+COMPACT = __name__ == '__main__' and sys.argv[1:2] == ['--compact']
+KEY = 'decode_kv_compact_misses_v1' if COMPACT else 'decode_kv_width3_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 BUILD = ROOT / 'fixture-build'
 TARGET = 'sycl_kv_copy_groups_bench'
@@ -30,13 +31,19 @@ FIXTURE = 'tools/sycl/kv_copy_groups_bench.cpp'
 RESOLVERS = ('src/kernels/sycl/kv_stream.cpp', 'src/kernels/sycl/decode_kv_stream.cpp')
 CONTRACT = (*RESOLVERS, 'tools/sycl/kv_copy_groups_oracle.hpp',
             'include/strata/kernels/kv_stream.hpp', 'include/strata/kernels/kv_stream_copy_groups.hpp')
+OVERLAYS = (FIXTURE, RESOLVERS[1], 'include/strata/kernels/kv_stream.hpp') if COMPACT else (FIXTURE,)
 LINK_DRIVER = 'bench/sycl/build_prefill_mixed_gather.py'
 ARCHIVE = 'libstrata_sycl_runtime.a'
-ARMS = ('scalar', 'cooperative', 'cooperative', 'scalar', 'scalar', 'cooperative')
-MISSES = (0, 384, 1539)
+ARMS = (('scalar', 'cooperative', 'compact', 'compact', 'scalar', 'cooperative',
+         'cooperative', 'compact', 'scalar') if COMPACT else
+        ('scalar', 'cooperative', 'cooperative', 'scalar', 'scalar', 'cooperative'))
+MISSES = (0, 16, 64, 384) if COMPACT else (0, 384, 1539)
+WIDTH = 4 if COMPACT else 3
+VERB_PREFIX = '--planner-compact-' if COMPACT else '--planner-width3-'
 STAGES = ('smoke', 'validate', *(str(i) for i in range(len(ARMS))))
-TRACE_CASES = {'trace-scalar-0': ('scalar', 0), 'trace-cooperative-0': ('cooperative', 0),
-               'trace-cooperative-384': ('cooperative', 384), 'trace-scalar-384': ('scalar', 384)}
+TRACE_CASES = {} if COMPACT else {
+    'trace-scalar-0': ('scalar', 0), 'trace-cooperative-0': ('cooperative', 0),
+    'trace-cooperative-384': ('cooperative', 384), 'trace-scalar-384': ('scalar', 384)}
 TRACE_FLAGS = ('--device-timing', '--chrome-kernel-logging', '--chrome-call-logging',
                '--chrome-event-buffer-size', '128')
 LIMITS = dict(cpu=1800, rss_cap=4 << 30, text_cap=16 << 20, file_cap=32 << 20, total_cap=64 << 20)
@@ -60,13 +67,24 @@ PLAN = dict(
     retention='Keep the private fixture through the bounded resolver and copy kernel trace. '
               'Retire the fixture and routine logs after the decisions and build recovery are verified. '
               'Reuse the retained runtime archive and keep the selected serving executable.')
+if COMPACT:
+    PLAN.update(samples_per_arm=len(MISSES) * 3, width=WIDTH, supporting_evidence='f599982d7',
+        scope='Compare scalar, existing cooperative, and stable compact-miss planners on width four. '
+              'Interleave misses at four densities with fixed K8V8, 65536 logical and 5120 resident pages, '
+              'selection capacity 2051 and unchanged copy geometry and eviction policy.',
+        validation='Trace only the small device case first. Qualify map/payload and guards with duplicate '
+                   'runs, invalid-cell gaps across tiles, mixed layouts, epoch rollover and the final slot.',
+        decision='At each mixed miss count, require a geometric mean time ratio below one against each '
+                 'control and a win against both in at least two of three counterbalanced triples. '
+                 'On the all-hit shape require both geometric mean ratios <= 1.',
+        trace='Small validation tracing only. Timed arms have quiet parameter validation.')
 
 
 def inputs(revision):
     live = retained.baseline()
     parent = bank.previous.read(PRIMARY / 'record.json')
     driver = basis.core.source.device.load_module('decode_kv_width3_link', bank.P / LINK_DRIVER)
-    controls = {FIXTURE, LINK_DRIVER, Path(__file__).resolve().relative_to(bank.P).as_posix(),
+    controls = {*OVERLAYS, LINK_DRIVER, Path(__file__).resolve().relative_to(bank.P).as_posix(),
                 'tools/sycl/measurement_environment.json'}
     for module in tuple(sys.modules.values()):
         origin = getattr(module, '__file__', None)
@@ -77,7 +95,8 @@ def inputs(revision):
             'commit the exact fixture and its controllers')
     original = dict(bank.stage.source.blobs(bank.P, live['native_source_commit'], CONTRACT))
     require(original.keys() == set(CONTRACT)
-            and all((PRIMARY / 'source' / p).read_bytes() == (bank.P / p).read_bytes() == raw
+            and all((PRIMARY / 'source' / p).read_bytes() == raw
+                    and (p in OVERLAYS or (bank.P / p).read_bytes() == raw)
                 for p, raw in original.items()), 'retained resolver or fixture contracts changed')
 
     parent_build = PRIMARY / 'build'
@@ -95,11 +114,12 @@ def inputs(revision):
                 'unexpected retained KV compiler command')
         dest = str(BUILD / Path(obj).name)
         replacements[obj] = dest
-        quote = []
+        quote = ['-I', str(BUILD / 'include')] if COMPACT else []
+        if name in OVERLAYS:
+            source = str(BUILD / name)
         if name == FIXTURE:
-            source = str(BUILD / FIXTURE)
-            quote = ['-iquote', str(PRIMARY / 'source' / 'tools/sycl')]
-        commands.append([*argv[:-4], *quote, '-MD', '-MF', dest + '.d', '-o', dest, '-c', source])
+            quote += ['-iquote', str(PRIMARY / 'source' / 'tools/sycl')]
+        commands.append([argv[0], *quote, *argv[1:-4], '-MD', '-MF', dest + '.d', '-o', dest, '-c', source])
     ninja = '/usr/bin/ninja'
     require(sha(ninja) == parent['build_tools'][ninja], 'retained Ninja changed')
     lines = subprocess.check_output([ninja, '-t', 'commands', TARGET], cwd=parent_build, text=True, timeout=20)
@@ -122,7 +142,7 @@ def inputs(revision):
                   driver_library=live['environment_template']['ZE_ENABLE_ALT_DRIVERS'],
                   archives={archive: archive_sha}, commands=commands, plan=PLAN)
     driver.BUILD, driver.SOURCE = parent_build, PRIMARY / 'source'
-    return fields, parent, driver, {FIXTURE: files[FIXTURE]}
+    return fields, parent, driver, {name: files[name] for name in OVERLAYS}
 
 
 def save(row):
@@ -160,10 +180,21 @@ def check_binary(row):
 
 def observations(lines, stage):
     if stage == 'smoke':
-        require(lines == ['planner_width3_smoke=PASS direct_cases=2 graph_replays=2'],
-                'incomplete small width-three fixture')
+        if COMPACT:
+            require(lines == ['compact_miss_smoke=PASS'], 'small compact-miss fixture failed')
+            return dict(compact_smoke=True)
+        require(lines == ['planner_width3_smoke=PASS direct_cases=2 graph_replays=2'], 'incomplete small fixture')
         return dict(direct_cases=2, graph_replays=2)
     if stage == 'validate':
+        if COMPACT:
+            graphs = [json.loads(line) for line in lines[:5]]
+            require(len(graphs) == 5 and all(s['phase'] == 'planner_context_graph'
+                    and s['fmt'] == 1 and s['last_cell'] == 262143 and s['replay'] == i
+                    and s['oracle_exact'] is True and type(s['fingerprint_fnv64']) is int
+                    for i, s in enumerate(graphs)) and lines[5:] == [
+                        *(f'compact_miss_width4=PASS missing={m} replays=2' for m in MISSES),
+                        'compact_miss_validation=PASS'], 'incomplete full-context or mixed compact-miss cases')
+            return dict(graph_fingerprints=[s['fingerprint_fnv64'] for s in graphs], exact_miss_cases=list(MISSES))
         recorded = [json.loads(line) for line in lines]
         graphs = recorded[:10]
         expected_graphs = [(c, p) for c in (False, True) for p in range(5)]
@@ -178,14 +209,17 @@ def observations(lines, stage):
         require(recorded[10:] == expected, 'miss-case validation census differs')
         return dict(graph_fingerprints=[s['fingerprint_fnv64'] for s in graphs[:5]], exact_miss_cases=expected)
     arm = ARMS[int(stage)]
-    marker = ('planner_benchmark=PASS samples=9 timing=sum_of_isolated_graph_launch_and_wait '
+    count = len(MISSES) * 3
+    marker = (f'planner_benchmark=PASS samples={count} timing=sum_of_isolated_graph_launch_and_wait '
               'reset_and_oracle=excluded physical_bus_bytes=unknown')
-    require(len(lines) == 10 and lines[-1] == marker, 'incomplete width-three timings')
+    require(len(lines) == count + 1 and lines[-1] == marker, 'incomplete planner timings')
     samples = [json.loads(line) for line in lines[:-1]]
     for s, (missing, rep) in zip(samples, ((m, i) for m in MISSES for i in range(3)), strict=True):
         calls = s['calls']
-        require(s['phase'] == 'planner_sample' and s['cooperative'] is (arm == 'cooperative')
-                and (s['nq'], s['missing'], s['rep'], s['unique_pages'], s['graph_nodes']) == (3, missing, rep, 1539, 2)
+        require(s['phase'] == 'planner_sample' and s['cooperative'] is (arm != 'scalar')
+                and (not COMPACT or s['compacted'] is (arm == 'compact'))
+                and (s['nq'], s['missing'], s['rep'], s['unique_pages'], s['graph_nodes'])
+                    == (WIDTH, missing, rep, 513 * WIDTH, 2)
                 and s['oracle_exact'] is True and s['requested_host_payload_bytes_per_call'] == missing * 4224
                 and type(calls) is int and 64 <= calls <= 16384 and calls & (calls - 1) == 0,
                 'wrong timing arm, geometry or call count')
@@ -282,7 +316,7 @@ def device_case(row, parent, stage, profile=None):
         env.pop('UR_LOG_TRACING', None)
         env['UR_ENABLE_LAYERS'] = 'UR_LAYER_PARAMETER_VALIDATION'
     verb = 'trace' if profile else stage if stage in ('smoke', 'validate') else 'benchmark'
-    argv = [row['binary']['path'], '--planner-width3-' + verb]
+    argv = [row['binary']['path'], VERB_PREFIX + verb]
     if verb == 'benchmark':
         argv.append(ARMS[int(stage)])
     if profile:
@@ -343,7 +377,7 @@ def device_case(row, parent, stage, profile=None):
         if stage == 'smoke':
             calls = r'^\s*<--- urEnqueueCommandBufferExp\(.* -> UR_RESULT_SUCCESS;'
             count = len(re.findall(calls, errors, re.M))
-            require(count == 2, 'expected two successful traced graph replays')
+            require(count >= 2 if COMPACT else count == 2, 'expected successful traced graph replays')
             result['traced_graph_replays'] = count
         require(owner_api.closed(entry) and entry['exit_code'] == 0 and
                 'PASS bounded component scope only' in errors and
@@ -384,6 +418,17 @@ def decision(processes):
     for missing in MISSES:
         medians = [statistics.median(s['ns_per_call'] for s in p['samples'] if s['missing'] == missing)
                    for p in processes[2:]]
+        if COMPACT:
+            triples = [dict(zip(ARMS[i:i+3], medians[i:i+3], strict=True)) for i in (0, 3, 6)]
+            ratios = {arm: [group['compact'] / group[arm] for group in triples]
+                      for arm in ('scalar', 'cooperative')}
+            means = {arm: statistics.geometric_mean(values) for arm, values in ratios.items()}
+            faster = all(mean <= 1 for mean in means.values()) if not missing else (
+                all(mean < 1 for mean in means.values()) and
+                sum(all(values[i] < 1 for values in ratios.values()) for i in range(3)) >= 2)
+            cells.append(dict(missing=missing, process_medians_ns=medians, ratios=ratios,
+                              geometric_mean_time_ratio=means, faster=faster))
+            continue
         ratios = [medians[1] / medians[0], medians[2] / medians[3], medians[5] / medians[4]]
         cells.append(dict(missing=missing, process_medians_ns=medians, paired_time_ratios=ratios,
                           faster=all(ratio < 1 for ratio in ratios)))
@@ -395,7 +440,11 @@ def main(action):
         prior = validation.committed(bank.RESULT, ('dflash2_decode_kv_speed_v1',))
         require(prior['stage'] in ('closed', 'failed') and not prior['active'] and prior['ownership_closed'],
                 'close the existing DFlash2 comparison before preparing this fixture')
-        require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'one fresh width-three run')
+        if COMPACT:
+            trace = validation.committed(bank.RESULT, ('dflash2_decode_filtered_96k_v1',))
+            require(trace['stage'] == 'closed' and trace['ownership_closed'] and trace['decision']['work_matched'],
+                    'finish the 96K diagnostic before comparing the compact KV planner')
+        require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'one fresh planner run')
         revision = validation.git('rev-parse', 'HEAD').decode().strip()
         fields, _, _, _ = inputs(revision)
         ROOT.mkdir(mode=0o700)
@@ -445,7 +494,7 @@ def main(action):
 
 
 if __name__ == '__main__':
-    action, = sys.argv[1:]
+    action, = sys.argv[2 if COMPACT else 1:]
     require(sys.executable == basis.reference.model.PYTHON and action in ('prepare', 'build', *STAGES, *TRACE_CASES),
             'use the pinned interpreter and select the next component stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:

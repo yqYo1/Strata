@@ -92,6 +92,7 @@ template<class T> struct Buffer {
     return {all.begin()+Guard, all.end()-Guard};
   }
 };
+using CooperativeResolver = decltype(&decode_kv_stream_resolve_coalesced);
 struct Fixture {
   Shape shape;
   std::shared_ptr<Runtime> rt;
@@ -102,6 +103,7 @@ struct Fixture {
   QsaAttnPools pools{};
   KvHostPools host{};
   QsaShapes geometry;
+  CooperativeResolver cooperative_resolver = decode_kv_stream_resolve_coalesced;
   Fixture(Shape s, std::shared_ptr<Runtime> r, sycl::queue &queue)
       : shape(s), rt(r), q(queue), table(r,q,s.blocks,IntGuard), block(r,q,s.slots,IntGuard),
         stamp(r,q,s.slots,IntGuard), ref(r,q,s.slots,IntGuard), ctl(r,q,16,IntGuard),
@@ -190,7 +192,7 @@ struct Input {
     ids.put(expected_ids); steps.put(expected_steps);
   }
   void submit(Fixture &f,uint32_t groups,bool cooperative=false) {
-    const auto resolve = cooperative ? decode_kv_stream_resolve_coalesced
+    const auto resolve = cooperative ? f.cooperative_resolver
                                      : kv_stream_resolve_with_copy_groups;
     resolve(f.map,f.pools,f.host,f.shape.fmt,
         ids.data(),steps.data(),nq,cap,f.geometry,&f.q,groups);
@@ -259,7 +261,7 @@ void record(const Fixture &f, const Case &c, const State &m, int groups, int sam
     << ",\"bandwidth_GBps\":null,\"oracle_exact\":true,\"fingerprint_fnv64\":" << fingerprint << "}\n";
 }
 void reject_and_sync_contracts(Fixture &f,uint32_t startup_groups,bool cooperative=false) {
-  const auto resolve_api = cooperative ? decode_kv_stream_resolve_coalesced
+  const auto resolve_api = cooperative ? f.cooperative_resolver
                                        : kv_stream_resolve_with_copy_groups;
   auto c=cold(f.shape,1,"refusals_and_nullstream"); Input in(f,c);
   const auto initial=initial_payload(f.shape,c.before);
@@ -519,7 +521,7 @@ void planner_width3_smoke(std::shared_ptr<Runtime> rt, sycl::queue &q) {
 }
 // Synthetic disjoint selections bound the miss range; the model's actual hit
 // distribution and inter-query overlap are not inferred from these cases.
-Case planner_case(const Shape &s,int nq,int missing) {
+Case planner_case(const Shape &s,int nq,int missing,bool interleaved=false) {
   require(nq >= 2 && nq <= 4 && s.slots == 5120, "current streamed-cache and target windows");
   auto c=typical_t4(s,0);c.rows.resize(size_t(nq));c.widths.resize(size_t(nq));
   c.before=State(s);c.name="planner_T"+std::to_string(nq)+"_miss_"+std::to_string(missing);
@@ -532,7 +534,12 @@ Case planner_case(const Shape &s,int nq,int missing) {
   require(selected.size()==size_t(513*nq) && missing>=0 && missing<=int(selected.size()),"selection/miss bounds");
   int count=0;
   auto place=[&](int b) { seed(c.before,b,(count++*521)%s.slots); };
-  for(int i=0;i<int(selected.size())-missing;++i) place(selected[size_t(i)]);
+  const int total = int(selected.size());
+  for (int i = 0; i < total; ++i) {
+    const bool absent = interleaved ? (i + 1) * missing / total != i * missing / total
+                                    : i >= total - missing;
+    if (!absent) place(selected[size_t(i)]);
+  }
   // All resident pages lie within the already processed first32K cells.
   for(int b=0;b<8192 && count<s.slots;++b) if(!named[size_t(b)]) place(b);
   require(count==s.slots,"full initial cache");
@@ -566,55 +573,119 @@ void planner_perf_validation(std::shared_ptr<Runtime> rt, sycl::queue &q,
   }
   f.source_exact();
 }
+
+const std::vector<int> compact_miss_counts{0, 16, 64, 384};
+
+void compact_miss_validation(std::shared_ptr<Runtime> rt, sycl::queue &q, bool smoke) {
+  {
+    const Shape shape{1043, 17, 4, 1, 64, kKvInt8};
+    Fixture f(shape, rt, q);
+    f.cooperative_resolver = decode_kv_stream_resolve_compact_misses;
+    auto cases = semantics(shape);
+    for (bool cached : {false, true}) {
+      Case gap(cached ? "compact_hit_gap" : "compact_miss_gap", shape);
+      std::vector<int32_t> row(258, shape.page);
+      row[255] = -1;
+      row[257] = 2 * shape.page;
+      gap.add(std::move(row));
+      gap.add({2 * shape.page, shape.page});
+      if (cached) seed(gap.before, 1, 0);
+      cases.push_back(std::move(gap));
+    }
+    for (const auto &c : cases) {
+      Input in(f, c);
+      const auto expected = resolve(shape, c);
+      f.put(c.before, initial_payload(shape, c.before));
+      (void)timed(f, in, 0, false, nullptr, true);
+      (void)check(f, in, expected, expected_payload(shape, c.before, expected));
+    }
+    reject_and_sync_contracts(f, 0, true);
+    graph_contract(f, true);
+    f.source_exact();
+  }
+  if (smoke) {
+    std::cout << "compact_miss_smoke=PASS\n";
+    return;
+  }
+  const Shape shape{65536, 5120, 4, 2, 256, kKvInt8};
+  Fixture f(shape, rt, q);
+  f.cooperative_resolver = decode_kv_stream_resolve_compact_misses;
+  planner_context_graph(f, 4, true);
+  for (int missing : compact_miss_counts) {
+    const auto c = planner_case(shape, 4, missing, true);
+    Input in(f, c);
+    const auto expected = resolve(shape, c);
+    const auto payload = expected_payload(shape, c.before, expected);
+    require(!expected.ctl[3] && expected.ctl[2] == missing, "compact planner miss count");
+    f.put(c.before, initial_payload(shape, c.before));
+    auto graph = capture(f, in, 0, true);
+    for (int replay = 0; replay < 2; ++replay) {
+      f.put_map(c.before);
+      (void)timed(f, in, 0, false, graph.get());
+      (void)check(f, in, expected, payload);
+    }
+    std::cout << "compact_miss_width4=PASS missing=" << missing << " replays=2\n";
+  }
+  f.source_exact();
+  std::cout << "compact_miss_validation=PASS\n";
+}
+
 double planner_clock_pair() {
   uint64_t total=0;
   for(int i=0;i<10000;++i) { const auto a=Clock::now(),b=Clock::now();total+=ns(a,b); }
   return double(total)/10000.;
 }
 void planner_benchmark(std::shared_ptr<Runtime> rt, sycl::queue &q, bool cooperative,
-                       const std::vector<int> &widths) {
+                       const std::vector<int> &widths, bool compact_comparison=false,
+                       CooperativeResolver resolver=decode_kv_stream_resolve_coalesced) {
   const Shape s{65536,5120,4,2,256,kKvInt8};Fixture f(s,rt,q);
+  f.cooperative_resolver = resolver;
   const double pair_ns=planner_clock_pair();size_t samples=0;
-  for(int nq:widths) for(int pattern:{0,1,2}) {
-    const int missing=pattern==0?0:pattern==1?513*nq/4:513*nq;
-    const auto c=planner_case(s,nq,missing);
-    Input in(f,c);const auto expected=resolve(s,c);
-    const auto payload=expected_payload(s,c.before,expected);
-    require(!expected.ctl[3] && expected.ctl[2]==missing,"planned benchmark state");
-    f.put(c.before,initial_payload(s,c.before));auto graph=capture(f,in,0,cooperative);
-    auto batch=[&](unsigned calls) {
-      uint64_t total=0;
-      for(unsigned i=0;i<calls;++i) {
-        f.put_map(c.before); // completed reset outside every timed interval
-        total+=timed(f,in,0,false,graph.get()).whole;
+  for (int nq : widths) {
+    const auto miss_counts = compact_comparison ? compact_miss_counts : std::vector<int>{0, 513*nq/4, 513*nq};
+    for (int missing : miss_counts) {
+      const auto c=planner_case(s,nq,missing,compact_comparison);
+      Input in(f,c);const auto expected=resolve(s,c);
+      const auto payload=expected_payload(s,c.before,expected);
+      require(!expected.ctl[3] && expected.ctl[2]==missing,"planned benchmark state");
+      f.put(c.before,initial_payload(s,c.before));auto graph=capture(f,in,0,cooperative);
+      auto batch=[&](unsigned calls) {
+        uint64_t total=0;
+        for(unsigned i=0;i<calls;++i) {
+          f.put_map(c.before); // completed reset outside every timed interval
+          total+=timed(f,in,0,false,graph.get()).whole;
+        }
+        return double(total);
+      };
+      double warmup=0;do { warmup+=batch(64); } while(warmup<500000000.);
+      (void)check(f,in,expected,payload);
+      unsigned calls=64;double calibration=0;
+      for(;;) {
+        calibration=batch(calls);
+        if(calibration>=750000000.) break;
+        require(calls<16384,"planner calibration cap");calls*=2;
       }
-      return double(total);
-    };
-    double warmup=0;do { warmup+=batch(64); } while(warmup<500000000.);
-    (void)check(f,in,expected,payload);
-    unsigned calls=64;double calibration=0;
-    for(;;) {
-      calibration=batch(calls);
-      if(calibration>=750000000.) break;
-      require(calls<16384,"planner calibration cap");calls*=2;
+      for(int rep=0;rep<3;++rep) {
+        const double elapsed=batch(calls);(void)check(f,in,expected,payload);
+        // Charge all five clock snapshots inside timed() at the measured cost.
+        const double fraction=5.*pair_ns*calls/elapsed;
+        require(elapsed>=250000000. && fraction<=.01,"eligible planner duration/timer fraction");
+        std::cout << "{\"phase\":\"planner_sample\",\"nq\":" << nq << ",\"missing\":" << missing
+          << ",\"unique_pages\":" << 513*nq << ",\"cooperative\":" << (cooperative?"true":"false");
+        if (compact_comparison)
+          std::cout << ",\"compacted\":" << (resolver == decode_kv_stream_resolve_compact_misses ? "true" : "false");
+        std::cout << ",\"rep\":" << rep << ",\"calls\":" << calls << ",\"elapsed_ns\":" << elapsed
+          << ",\"ns_per_call\":" << elapsed/calls << ",\"clock_pair_ns\":" << pair_ns
+          << ",\"timer_fraction\":" << fraction << ",\"calibration_ns\":" << calibration
+          << ",\"warmup_ns\":" << warmup << ",\"requested_host_payload_bytes_per_call\":"
+          << uint64_t(missing)*s.block_bytes() << ",\"oracle_exact\":true,\"graph_nodes\":2}\n";
+        ++samples;
+      }
+      checked_all(rt,q,"planner benchmark graph retirement");
     }
-    for(int rep=0;rep<3;++rep) {
-      const double elapsed=batch(calls);(void)check(f,in,expected,payload);
-      // Charge all five clock snapshots inside timed() at the measured cost.
-      const double fraction=5.*pair_ns*calls/elapsed;
-      require(elapsed>=250000000. && fraction<=.01,"eligible planner duration/timer fraction");
-      std::cout << "{\"phase\":\"planner_sample\",\"nq\":" << nq << ",\"missing\":" << missing
-        << ",\"unique_pages\":" << 513*nq << ",\"cooperative\":" << (cooperative?"true":"false")
-        << ",\"rep\":" << rep << ",\"calls\":" << calls << ",\"elapsed_ns\":" << elapsed
-        << ",\"ns_per_call\":" << elapsed/calls << ",\"clock_pair_ns\":" << pair_ns
-        << ",\"timer_fraction\":" << fraction << ",\"calibration_ns\":" << calibration
-        << ",\"warmup_ns\":" << warmup << ",\"requested_host_payload_bytes_per_call\":"
-        << uint64_t(missing)*s.block_bytes() << ",\"oracle_exact\":true,\"graph_nodes\":2}\n";
-      ++samples;
-    }
-    checked_all(rt,q,"planner benchmark graph retirement");
   }
-  require(samples == widths.size() * 9, "complete planner timing matrix");f.source_exact();
+  require(samples == widths.size() * 3 * (compact_comparison ? compact_miss_counts.size() : 3),
+          "complete planner timing matrix");f.source_exact();
   std::cout << "planner_benchmark=PASS samples=" << samples
             << " timing=sum_of_isolated_graph_launch_and_wait reset_and_oracle=excluded physical_bus_bytes=unknown\n";
 }
@@ -695,7 +766,7 @@ int main(int argc,char **argv) {
     }
     if(mode=="--help") {
       require(argc<=2,"help takes no extra args");
-      std::cout << "sycl_kv_copy_groups_bench --host-env|--validate|--validate-exhaustive|--planner-smoke|--planner-validate|--planner-benchmark scalar|cooperative|--planner-width3-smoke|--planner-width3-validate|--planner-width3-benchmark scalar|cooperative|--planner-width3-trace ARM MISSES|--benchmark GROUPS SAMPLES|--event-benchmark GROUPS SAMPLES|--graph-benchmark GROUPS SAMPLES|--graph-event-benchmark GROUPS SAMPLES\n";
+      std::cout << "sycl_kv_copy_groups_bench --host-env|--validate|--validate-exhaustive|--planner-smoke|--planner-validate|--planner-benchmark scalar|cooperative|--planner-width3-smoke|--planner-width3-validate|--planner-width3-benchmark scalar|cooperative|--planner-width3-trace ARM MISSES|--planner-compact-smoke|--planner-compact-validate|--planner-compact-benchmark scalar|cooperative|compact|--benchmark GROUPS SAMPLES|--event-benchmark GROUPS SAMPLES|--graph-benchmark GROUPS SAMPLES|--graph-event-benchmark GROUPS SAMPLES\n";
       return 0;
     }
     const bool graph=mode=="--graph-benchmark"||mode=="--graph-event-benchmark";
@@ -706,15 +777,19 @@ int main(int argc,char **argv) {
     const bool width_three_validation = mode == "--planner-width3-validate";
     const bool width_three_timing = mode == "--planner-width3-benchmark";
     const bool width_three_trace = mode == "--planner-width3-trace";
-    const bool planner_speed = mode == "--planner-benchmark" || width_three_timing;
+    const bool compact_smoke = mode == "--planner-compact-smoke";
+    const bool compact_validation = compact_smoke || mode == "--planner-compact-validate";
+    const bool compact_timing = mode == "--planner-compact-benchmark";
+    const bool planner_speed = mode == "--planner-benchmark" || width_three_timing || compact_timing;
     const bool planner_arm = planner_speed || width_three_trace;
     const bool planner = mode == "--planner-validate" || smoke || planner_arm
-        || width_three_smoke || width_three_validation;
+        || width_three_smoke || width_three_validation || compact_validation;
     require(((bench || width_three_trace) && argc == 4) || (planner_speed && argc == 3) ||
         ((mode == "--validate" || mode == "--validate-exhaustive" || planner) && !planner_arm && argc == 2),
         "invalid arguments");
     const std::string arm = planner_arm ? argv[2] : "";
-    if (planner_arm) require(arm == "scalar" || arm == "cooperative", "planner arm required");
+    if (planner_arm) require(arm == "scalar" || arm == "cooperative" || (compact_timing && arm == "compact"),
+                             "planner arm required");
     int candidate=0,samples=0,trace_misses=0;
     if (width_three_trace) {
       const std::string misses = argv[3];
@@ -737,6 +812,9 @@ int main(int argc,char **argv) {
     const auto planner_widths = width_three_validation || width_three_timing
         ? std::vector<int>{3} : std::vector<int>{2, 4};
     if (width_three_trace) planner_width3_trace(rt, q, arm == "cooperative", trace_misses);
+    else if (compact_validation) compact_miss_validation(rt, q, compact_smoke);
+    else if (compact_timing) planner_benchmark(rt, q, arm != "scalar", {4}, true,
+        arm == "compact" ? decode_kv_stream_resolve_compact_misses : decode_kv_stream_resolve_coalesced);
     else if(planner_speed) planner_benchmark(rt,q,arm=="cooperative",planner_widths);
     else if(smoke) planner_smoke(rt,q);
     else if (width_three_smoke) planner_width3_smoke(rt, q);
