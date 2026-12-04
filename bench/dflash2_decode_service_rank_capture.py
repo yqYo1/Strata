@@ -29,8 +29,11 @@ PLAN = dict(capture.PLAN,
 def selected():
     committed = rank.historic(SELECTED, rank.REFINED_KEY)
     actual, placement = rank.study(refined=True)
-    require(committed == rank.validation.committed(bank.RESULT, (rank.REFINED_KEY,))
-            and dict(actual, source_commit=committed['source_commit']) == committed
+    # The live plan contains tuples, which are JSON arrays in the saved receipt.
+    current = rank.validation.committed(bank.RESULT, (rank.REFINED_KEY,))
+    recomputed = dict(actual, source_commit=committed['source_commit'])
+    require(bank.signature(current) == bank.signature(committed)
+            and bank.signature(recomputed) == bank.signature(committed)
             and committed['advance_to_capture'], 'require the committed independent-screen selection')
     old, new, half, formats, leaf, training = placement
     digest = committed['candidates'][committed['selected']]['rank_sha256']

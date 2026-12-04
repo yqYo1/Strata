@@ -4254,6 +4254,18 @@ executables matched after retirement.
 | --- | ---: | ---: | --- |
 | `dflash2-decode-expert-replay-native-v1` except sealed `record.json` | 2,381 | 294,477,026 | `cc66a3e9b5132aa5b35e3d7188eaf7d16f78b448bb4a9ea641a89a8ce0e41c88` |
 
+The coarse service-weighted placement screen at `60b3e2e59` fails on
+prose. The finer search at `e06f37e74` selects the 73% code mixture from
+the two training bodies. It exchanges 492 experts under the same slot
+and byte limits. Estimated CPU leaf service falls by 0.93% for training
+code, 1.21% for training prose and 0.67% in the reserved prose interval
+against the prior half-budget placement. The first independent capture
+preparation at `1eb86f2c1` stops before launching a model because it
+compares the recomputed weight tuple directly with its stored JSON array.
+Compare the full receipts in canonical JSON form. The pinned map, holdout
+workloads and decision criteria are unchanged. The independent 96K code
+and prose routes still need capture before a native placement trial.
+
 The candidate at `e92ed21c0` keeps the existing normalization, FP32
 per-row dot order and up projection. It shares BF16 down and injection
 weight loads across four verifier rows and reduces the call from 12 to 9
