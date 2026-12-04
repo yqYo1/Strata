@@ -11,15 +11,23 @@ from decode_segment_clocks import compare_windows, layer_kind, window_walls
 PREFIX = 'strata decode segment: '
 FIELDS = ('request', 'window', 'pos', 'qsa_interval', 'segment', 'status', 'fields',
           'submit', 'start', 'end', 'resolution_ns', 'host_wait_ns', 'pool_callback_ns')
+RESIDENT_PREFIX = 'strata decode resident: '
+RESIDENT_FIELDS = ('request', 'window', 'pos', 'layer', 'status', 'fields',
+                   'start', 'end', 'resolution_ns', 'at_pool_return')
+POOL_RETURN = ('unsubmitted', 'pending', 'ready')
 WINDOWS = 4
 SEGMENTS = 49
 
 
-def segment_values(line):
-    pairs = [part.split('=', 1) for part in line[len(PREFIX):].split()]
-    if any(len(pair) != 2 for pair in pairs) or tuple(pair[0] for pair in pairs) != FIELDS:
-        raise ValueError('malformed verifier segment')
+def clock_values(line, prefix, fields):
+    pairs = [part.split('=', 1) for part in line[len(prefix):].split()]
+    if any(len(pair) != 2 for pair in pairs) or tuple(pair[0] for pair in pairs) != fields:
+        raise ValueError('malformed verifier clock: ' + prefix)
     return {name: int(value) for name, value in pairs}
+
+
+def segment_values(line):
+    return clock_values(line, PREFIX, FIELDS)
 
 
 def summarize(lines, request):
@@ -84,6 +92,46 @@ def summarize(lines, request):
     return result
 
 
+def resident_gaps(lines, request, windows):
+    """Split the conserved device gaps, keeping the host readiness counts separate."""
+    layer_graphs, resident = [], []
+    for line in lines:
+        if line.startswith(PREFIX):
+            layer_graphs.append(segment_values(line))
+        elif line.startswith(RESIDENT_PREFIX):
+            resident.append(clock_values(line, RESIDENT_PREFIX, RESIDENT_FIELDS))
+    if len(layer_graphs) != WINDOWS * SEGMENTS or len(resident) != WINDOWS * (SEGMENTS - 1):
+        raise ValueError('require one completed resident graph per sampled layer')
+    per_window = []
+    for index, window in enumerate(windows):
+        buckets = {}
+        for layer in range(SEGMENTS - 1):
+            current, following = layer_graphs[index * SEGMENTS + layer:index * SEGMENTS + layer + 2]
+            row = resident[index * (SEGMENTS - 1) + layer]
+            begin, end = row['start'], row['end']
+            if ((row['request'], row['window'], row['pos'], row['layer']) !=
+                    (request, 9 + index, window['position'], layer) or row['status'] or row['fields'] != 7
+                    or not current['end'] <= begin < end <= following['start']
+                    or not 0 < row['resolution_ns'] <= end - begin
+                    or row['resolution_ns'] != current['resolution_ns']
+                    or row['resolution_ns'] != following['resolution_ns']
+                    or not 0 <= row['at_pool_return'] < len(POOL_RETURN)):
+                raise ValueError('resident completion is missing or outside its ordered layer gap')
+            bucket = buckets.setdefault(layer_kind(layer), dict(
+                before_resident_ns=0, resident_graph_ns=0, after_resident_ns=0,
+                at_pool_return=dict.fromkeys(POOL_RETURN, 0)))
+            bucket['before_resident_ns'] += begin - current['end']
+            bucket['resident_graph_ns'] += end - begin
+            bucket['after_resident_ns'] += following['start'] - end
+            bucket['at_pool_return'][POOL_RETURN[row['at_pool_return']]] += 1
+        total = sum(b[key] for b in buckets.values()
+                    for key in ('before_resident_ns', 'resident_graph_ns', 'after_resident_ns'))
+        if total != window['inter_graph_ns']:
+            raise ValueError('resident intervals do not account for the sampled layer gaps')
+        per_window.append(dict(position=window['position'], by_layer_kind=buckets))
+    return per_window
+
+
 def checked_window_walls(lines, request, device, width):
     if width == 4:
         return window_walls(lines, request, device)
@@ -99,18 +147,29 @@ def checked_window_walls(lines, request, device, width):
     return window_walls(without_width_field(), request, device)
 
 
-def paired_envelopes(profile, control, request, *, width=4):
+def paired_envelopes(profile, control, request, *, width=4, resident=False):
     """Bind four same-position wall samples before reporting device envelopes."""
+    if resident and width != 4:
+        raise ValueError('resident observations require width four')
     with profile.open() as stream:
         windows = summarize(stream, request)
         stream.seek(0)
         observed = checked_window_walls(stream, request, True, width)
+        if resident:
+            stream.seek(0)
+            gaps = resident_gaps(stream, request, windows)
     with control.open() as stream:
         wall = checked_window_walls(stream, request, False, width)
+        if resident:
+            stream.seek(0)
+            if any(line.startswith(RESIDENT_PREFIX) for line in stream):
+                raise ValueError('resident observations in the wall-only control')
     if list(observed) != [sample['position'] for sample in windows]:
         raise ValueError('device and wall evidence use different positions')
     result = dict(windows=windows, profiled_window_ns=observed, wall_control_ns=wall,
                   local_overhead=compare_windows(observed, wall))
+    if resident:
+        result['resident_gaps'] = gaps
     if width != 4:
         result['width'] = width
     return result
@@ -156,6 +215,29 @@ def check_reader():
             continue
         raise ValueError('missing or mixed executed width accepted')
 
+    resident = []
+    for i in range(WINDOWS * SEGMENTS):
+        window, layer = divmod(i, SEGMENTS)
+        if layer < SEGMENTS - 1:
+            resident.append(f'{RESIDENT_PREFIX}request=5 window={9 + window} pos={90 + window} layer={layer} '
+                            f'status=0 fields=7 start={7 + 10 * i} end={10 + 10 * i} resolution_ns=1 '
+                            f'at_pool_return={layer % len(POOL_RETURN)}')
+    windows = summarize(lines, 5)
+    for window in resident_gaps([*lines, *resident], 5, windows):
+        for kind, count in (('gdn', 36), ('qsa', 12)):
+            row = window['by_layer_kind'][kind]
+            if (row['before_resident_ns'], row['resident_graph_ns'], row['after_resident_ns'],
+                    sum(row['at_pool_return'].values())) != (count, 3 * count, 2 * count, count):
+                raise ValueError('resident intervals or readiness count differ')
+    for damaged in (resident[:-1], [resident[0], *resident[:-1]],
+                    [resident[0].replace('end=10', 'end=13'), *resident[1:]],
+                    [resident[0].replace('at_pool_return=0', 'at_pool_return=3'), *resident[1:]]):
+        try:
+            resident_gaps([*lines, *damaged], 5, windows)
+        except ValueError:
+            continue
+        raise ValueError('damaged resident graph evidence passed')
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -164,12 +246,14 @@ def main():
     parser.add_argument('control', nargs='?', type=Path)
     parser.add_argument('request', nargs='?', type=int)
     parser.add_argument('--width', type=int, choices=(1, 2, 3, 4), default=4)
+    parser.add_argument('--resident', action='store_true')
     args = parser.parse_args()
     if args.check_reader and args.profile is None:
         check_reader()
         print('checked envelope, submit validity, gaps and damaged segment records')
     elif not args.check_reader and args.profile and args.control and args.request and args.request > 0:
-        print(json.dumps(paired_envelopes(args.profile, args.control, args.request, width=args.width), indent=2))
+        print(json.dumps(paired_envelopes(args.profile, args.control, args.request,
+                                         width=args.width, resident=args.resident), indent=2))
     else:
         parser.error('use --check-reader or PROFILE CONTROL REQUEST')
 

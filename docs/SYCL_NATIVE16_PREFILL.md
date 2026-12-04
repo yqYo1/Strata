@@ -17472,6 +17472,28 @@ and arithmetic utilization remain unmeasured. In the separate request-wide
 code run, the top-level caller spends 79.53 ms of thread CPU time in the
 80.01 ms layer completion interval, averaged over its 1,024 windows.
 
+The opt-in `STRATA_SYCL_DECODE_SEGMENT_CLOCK_REQUEST=overlap:5:4` observer
+divides the 99.13 ms inter-layer interval further on the same unsplit
+width-four geometry. It records the already submitted shared and resident
+graph between successive layer graphs, reading its timestamps only after
+the following layer completion or the final existing stream drain. Reuse
+the existing event query at CPU-pool return to count ready, pending and
+still-unsubmitted graphs. The device intervals before, inside and after
+the resident graph sum to the old device gap; host pool clocks are a
+separate view. The observer adds no completion wait or execution dependency.
+
+On a coherent build, compare `wall:5:4` with `overlap:5:4` using the same
+96,204-input code, stock placement and four warm-ups. Require the four
+window positions, actual output and verifier/expert work to match. The
+[envelope reader](../bench/sycl/decode_segment_envelopes.py) checks 192
+completed resident graphs inside the matching device gaps, with ordered
+timestamps and no missing or invalid readiness states. Use the existing
+10% local and request overhead bracket. The reader has synthetic checks
+for missing, duplicated and out-of-gap measurements. The added observer
+has source evidence only. Use it to distinguish layers where GPU work
+is already hidden by the CPU pool from layers where it remains queued
+at CPU return before choosing a scheduling change.
+
 The measured width-four image selects the reference QSA block scorer and
 the 512-work-item fused GDN verifier. Its prefill GDN column setting does
 not select a decode kernel. The envelope above includes both operations,
