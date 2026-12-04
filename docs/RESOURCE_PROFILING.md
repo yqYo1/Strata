@@ -3654,6 +3654,16 @@ four metrics. Verify that the chosen map also improves both metrics on the
 reserved prose suffix and commit its score and rank digest. The suffix
 validates the choice without participating in the ranking.
 
+The replay reconstructed all 979 substitutions and selected 486 at the
+half-budget point. The selected map requests 2,008,473,600 bytes for
+installation and restoration together. CPU jobs and logical packed bytes
+fall by 11.30% and 11.48% on training code, 6.42% and 6.50% on the training
+prose, and 5.29% and 5.42% on the reserved prose suffix. The smaller
+budgets miss the half-recovery gate on at least one training metric.
+The selected rank digest and each original score are stored under
+`dflash2_decode_placement_budget_replay_v1` in the service result. Actual
+throughput and transfer overlap remain unmeasured.
+
 The [independent capture](../bench/dflash2_decode_placement_budget_capture.py)
 reconstructs that committed subset and verifies the same rank digest against
 the closed training evidence before capture and scoring. Use one stock
