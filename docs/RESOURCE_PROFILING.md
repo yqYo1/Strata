@@ -1668,6 +1668,13 @@ of switching to the paired dot from the benefit of changing its signs.
 Set `STRATA_IQ3_PAIR` to `0`, `1`, or `expanded` before starting the
 CPU-only sign fixture. Run the existing pool check for each value before
 timing to verify the selected IQ3_XXS row count and prefill dispatch.
+Reuse the eight held-out layer batches in the existing fixed replay with
+descriptor `931fa301`. Its 97 single-token IQ3_XXS jobs out of 201 total
+make the mixed replay more sensitive to this change than the full model.
+Use the archived `38006368a` pool replay controller's process-local
+selector and route-audit pattern. Collect the same mixed and IQ3_XXS
+layer clocks in three independent blocks, rotating which of the three
+selectors runs first. Keep other dispatch choices and worker affinity fixed.
 Check route and work counts, full pool time and the original prefill
 dispatch. Keep deployment selection pending.
 
