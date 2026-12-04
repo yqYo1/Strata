@@ -995361,9 +995361,9 @@
     "expert_ranking": "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "compact_admission_sha256": "9b184368c64e3bc6c9b20ebbb1dfa614d7fa72d316088d82ec1ecf6c2617ec4e",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "df21a72119f7aa3f025c853a0cd53ea31fab3a41",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -995559,6 +995559,16 @@
       "decision": "Require matched decode work, both decode wins and paired median prefill-time and TTFT ratios at most one. This first sustained screen gates a combined prose, agent, physical-context and RESTORE check.",
       "stop": "Stop on any changed work input, incorrect executed route, invalid clock, ownership or validation failure."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 851,
       "sha256": "d2a62a2f04e72c9da2ffb44d9f3442211d4b1ebe65b36ed42757775b85c0ee95"
