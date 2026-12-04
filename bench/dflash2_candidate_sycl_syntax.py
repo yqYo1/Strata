@@ -77,7 +77,8 @@ def iq3_projection():
 
 def run(window_signs=False):
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
-    _, base, original, payload, _ = refill.retained_build_inputs(revision, (THIS, *small_kv.CONTROLLERS))
+    controllers = refill.CONTROLLERS if window_signs else small_kv.CONTROLLERS
+    _, base, original, payload, _ = refill.retained_build_inputs(revision, (THIS, *controllers))
     old_root = refill.primary.ROOT
     old_tree, build = old_root / 'source', old_root / 'build'
     db = build / 'compile_commands.json'
