@@ -1008347,9 +1008347,9 @@
     "compact_long_admission_sha256": "1404ad0bebe9c91070a729593766e3253956ccf93b6a7dfd9fef24181ef5e49b",
     "compact_context_sha256": "3facacfda1bef0eac5c7f9b750df619536bb3651d3cfbda08ab5ee4c59fc10ac",
     "sampled_prose_reference_sha256": "90ef0d22fd3f55320252a614bb8e6e2174d10bc0b8319b15adcd1f87972741cc",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "50e7e36acd78749fcda8fc3d4220702fb5eb5340",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1008438,6 +1008438,16 @@
       "confidence": "0",
       "decision": "Pass the weak-workload screen only with the exact fresh extent, a visible answer, at least 1,024 outputs, 256 offers and at most 40 percent observed acceptance. Report offered capacity and emitted yield. This is feasibility for a matched confidence-off comparison. It neither changes the default confidence nor qualifies weak acceptance under the default."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 859,
       "sha256": "4852887e33f66931a0f31aa5c834687a9e9f88fc904bd1a2554b1f8d1e169c6c"
