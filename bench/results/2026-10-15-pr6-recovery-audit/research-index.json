@@ -45517,5 +45517,31 @@
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-speculative-target-work-reduction-methods-20261204/review.json",
     "review_sha256": "3b4c145d2b2ce64e49ffdee7e189cf5c0869e65b3652878244a7ceb28f5befa8",
     "consumer": "Retrieve for weak-draft stopping. Compare matched target-verifier work at different supported widths before attributing an improvement to fewer target rows. The report supplies a proposed discriminator and external designs, with no new local timing or deployment qualification."
+  },
+  "dflash2-expert-omission-error-budget-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_draft",
+    "source_revision": "03ee6680eff0a918f377fbfd9a36e0fc035f6129",
+    "dispatch": "ctx_b9c767e42036",
+    "owners_closed": true,
+    "worker_outcome": "Deadline exit before worker_done. Reviewed the bounded 7,033-byte draft independently after exact terminal closure.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-expert-omission-error-budget-20261204/report.md",
+    "report_sha256": "b7523a415739c9f43032ab6e91193875ee0de9d16b87151026f368d5bf6e0521",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-dflash2-expert-omission-error-budget-20261204/review.json",
+    "review_sha256": "71693935044630ce960f2194a15272cd50fd54728afeb2a59f2d888c5c49fec8",
+    "consumer": "Retrieve for a new matched replay of selective CPU omission. Test whether a bound or layer budget buys useful work reduction at equal answer quality. A margin bound applies to the current decision only; downstream routing and speculation remain separate gates. No new timings."
+  },
+  "device-prefill-cold-specialization-cache-practices-20261204": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed",
+    "source_revision": "03ee6680eff0a918f377fbfd9a36e0fc035f6129",
+    "dispatch": "ctx_c0139d418dda",
+    "owners_closed": true,
+    "worker_outcome": "Accepted worker_done followed by exact terminal closure.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/device-prefill-cold-specialization-cache-practices-20261204/report.md",
+    "report_sha256": "956d087308b3630dc292b9519a16876aebb7cf32e0beb9dbecb2fcfb7023d07b",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-device-prefill-cold-specialization-cache-practices-20261204/review.json",
+    "review_sha256": "2dc045871209a21039510ceaf7ab9d1ed57c4e1eeeba00ad87847a097b0c0099",
+    "consumer": "Retrieve when a first-use prefill trial needs to distinguish reusable device executables from warmup and hidden JIT time. Check live hits, compile service, model reads and client TTFT on a pinned binary and cache scope. No new local cache effect was measured."
   }
 }

@@ -3381,9 +3381,10 @@ pair leaves the repeated prefill and TTFT preservation gates open. Continue
 the counterbalanced order and retain the individual samples and output work.
 
 The short GPU and host captures have no raw consumer after `d755e362c`.
-Keep the sealed `record.json` under `dflash2-decode-cpu-top5-delayed-admission-v1`.
-Retire `stock`, `delayed-short`, `delayed-long` and `host` under that root
-after checking their owners and the published evidence. The inventory covers
+Retired `stock`, `delayed-short`, `delayed-long` and `host` under
+`dflash2-decode-cpu-top5-delayed-admission-v1` after checking their owners
+and the published evidence. The sealed `record.json` stays available, and
+all 36 reference and candidate executables match. The inventory covers
 313 entries and 36,180,223 regular bytes. SHA-256 over ordered scope-relative
 paths, kinds, file sizes and content hashes or link targets is
 `25934582588d0bbd6b9f16b0a7c6d3caceea74dd9dd207e84a81ef796c7ccda3`.
