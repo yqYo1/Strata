@@ -983946,7 +983946,7 @@
         "total_cap": 67108864
       }
     },
-    "stage": "partial",
+    "stage": "closed",
     "outcomes": {
       "stock": {
         "arm": "stock",
@@ -984055,12 +984055,66 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "delayed-long": {
+        "arm": "delayed-long",
+        "complete": true,
+        "host_probe_accepted": true,
+        "request": {
+          "prefix_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+          "output_sha256": "efd9399d0b6d43a529290c5c891696a783c24738ef3b7383ba9d73680b9a3f44",
+          "generated": 48,
+          "accepted": 32,
+          "offered": 32
+        },
+        "native_exit_code": 0,
+        "native_identity": {
+          "pid": 303715,
+          "start_ticks": 473212631,
+          "sid": 303715
+        },
+        "route": {
+          "first_cut": 33,
+          "expert_work": {
+            "submitted_blobs": 0,
+            "submitted_bytes": 0,
+            "completed_blobs": 0,
+            "completed_bytes": 0,
+            "host_view_groups": 0,
+            "gpu_miss_groups": 0,
+            "cpu_unique_misses": 11900,
+            "cpu_entries": 15243
+          },
+          "omitted_entries": 3018,
+          "resident_entries": 5259,
+          "windows": 17,
+          "verifier_rows": 49,
+          "route_sha256": "78b9ebef19fdb5df2061addc0d6e602b3534ff025003246fca89e66f33f7afd3"
+        },
+        "providers": {
+          "initialized_ELFs": 37,
+          "sha256": "6a7434323eb08cd14d77b43fc469d69e56f19655b51b9e450d41e0d4adc42424",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "active": false,
     "ownership_closed": true,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "model_speed_qualified": false,
     "host": {
       "passed": true,
