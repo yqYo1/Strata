@@ -5021,11 +5021,32 @@ with no fresh Xe faults, and the final checks match all 15 assets.
 
 Decode improves in all three pairs, with a paired geometric throughput
 gain of 7.84%. The median paired prefill time and TTFT changes are −0.049%
-and −0.054%. The frozen speed gates pass. The current compact image and
-the validated dual-image fallback serve the next qualification. Use the
-same compact image for the physical 262,144-token final slot and the live
-RESTORE continuation with verified width-four replays. Weak-draft and
-agent-session qualification remain open. Keep compact opt-in.
+and −0.054%. The frozen speed gates pass. Keep the current compact image
+for agent and weak-draft qualification and the validated dual-image
+fallback for rollback. Keep compact opt-in.
+
+The [same-build context comparison](https://github.com/yqYo1/Strata/commit/4f4abfa16)
+closes all three processes. Each consumes all 262,144 physical slots with
+zero output and checked retirement. Both parked cases verify the same
+RAM snapshot, restore 253,918 tokens, and read three new tokens. Their 16
+output tokens, active state, expert work and two width-four windows match.
+The long arm runs both of those windows through the compact resolver.
+Each arm returns to scalar for the 82-token reset. All owners close
+normally with no new Xe faults, and the final 15 asset hashes match.
+The [standard agent comparison](../bench/dflash2_decode_kv_compact_long_agent.py)
+uses the same serving build and checks live reuse and phase preservation.
+
+The agent controller consumes the committed outcomes and sealed root
+receipts. The three closed campaigns below have no remaining consumer for
+their per-process captures. The inventory hashes sorted paths, types,
+sizes and digests or link targets. Keep all three `record.json` files,
+the compact executable and the validated dual-image fallback.
+
+| State root and selected children | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-kv-compact-long-admission-v1/{host,scalar,compact}` | 122 | 25,670,939 | `a75d762bf7ad920566473af09b4b2713d08d8e3228bef2cb267cdbe31c66bf5a` |
+| `dflash2-decode-kv-compact-long-speed-v1/{0,1,2,3,4,5,host}` | 439 | 91,207,229 | `3950768c0df8a20e9f434ce199a6ce1bb95f8cf0bf355519c11c8fd3465e2350` |
+| `dflash2-decode-kv-compact-long-context-v1/{fresh-compact,parked-scalar,parked-compact}` | 178 | 39,324,337 | `edb106d737bd31c4f98890f4ae5c8e6738346042dce048bb6258204f57289f5b` |
 
 The raw admission, timing and phase directories below are retired.
 Their local compact receipts match the original commits on pushed
