@@ -4894,6 +4894,23 @@ repeat the physical-context and RESTORE cases before selecting a default.
 Measure model throughput and physical bus traffic separately. Retain the
 compact fixture through model dispatch qualification.
 
+The short serving check at `df21a7211` observes seven width-four decode
+windows in both arms with matching 32 outputs and 23 of 23 drafts accepted.
+Only the compact arm's width-four decode captures select the new resolver.
+Both processes close normally with quiet validation and no fresh Xe faults.
+
+The first sustained control at `92c692b35` generates all 3,195 tokens and
+executes 645 width-four windows. The controller rejects the completed run
+because its whole-log lookup finds two additional width-four captures in
+the warmups. The V1 comparison remains failed. The
+[V2 controller](../bench/dflash2_decode_kv_compact_speed.py) checks every
+capture and binds the timed graph to the sustained request's own footer
+and replay count. Offline replay of the original log passes and rejects
+missing or duplicate in-request captures, missing or duplicate replay
+counts, and zero width-four replays. V2 retains the exact native executable,
+short admission, workload, order and speed-preservation criteria. It starts
+with four fresh processes under a new plan.
+
 The two filtered traces supplied the kernel identities, sizes and guarded
 intervals now available in `54264fd41` and `f599982d7`. The sole V1 compact
 build consumer was the failed smoke at `156d0ab28`; the compiled inputs,
