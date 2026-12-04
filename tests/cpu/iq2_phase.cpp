@@ -22,10 +22,18 @@ uint64_t paired(const cpu::Iq2GuAudit& a) {
 }
 int main(int argc, char** argv) {
     try {
-        require(argc == 2 && (std::string(argv[1]) == "--pair=0" || std::string(argv[1]) == "--pair=1"), "pair argument");
-        const bool enabled = std::string(argv[1]) == "--pair=1";
+        require(argc == 2, "pair argument");
+        const std::string option = argv[1];
+        const bool packed = option == "--pair=packed-index";
+#if defined(STRATA_CPU_IQ2_PACKED_INDEX_FIXTURE)
+        if (packed) require(cpu::iq2_pair_packed_index_check(), "packed grid index bits differ");
+#else
+        require(!packed, "packed index unavailable");
+#endif
+        require(option == "--pair=0" || option == "--pair=1" || packed, "pair argument");
+        const bool enabled = option != "--pair=0";
         const char* env = std::getenv("STRATA_IQ2_PAIR");
-        require(env && std::string(env) == (enabled ? "1" : "0"), "immutable startup selection");
+        require(env && option == std::string("--pair=") + env, "immutable startup selection");
         auto phase = cpu::NativeGuPhase::Prefill;
         try {
             cpu::NativeGuPhaseScope decode(phase, cpu::NativeGuPhase::Decode);
@@ -83,6 +91,7 @@ int main(int argc, char** argv) {
             }
         }
         require(cases == 12, "incomplete phase matrix");
+        if (packed) std::puts("iq2_phase_scope packed_index=PASS");
         std::printf("iq2_phase_scope cases=12 pair=%d prefill_pair_rows=0 decode_dispatch=PASS NT2_reference=PASS bits=PASS guards=PASS scope_restore=PASS\n", int(enabled));
         return 0;
     } catch (const std::exception& error) { std::fprintf(stderr,"iq2 phase: %s\n",error.what()); return 1; }
