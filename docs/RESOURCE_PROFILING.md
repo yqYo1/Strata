@@ -4088,7 +4088,13 @@ window. The overlap bound for the anchor is 1.899 ms per window. Removing
 the entire gather would give 16.97 tok/s and leave 148.34 ms per window to
 remove at the observed yield to reach 70 tok/s. The expert pool and caller
 GPU layer wait take 94.65 and 78.06 ms per window. The observed prose gather
-takes 9.494 s of 586.877 s. Defer the [anchor implementation](https://github.com/yqYo1/Strata/commit/5e1ae0767b4ffb562a55d2c4cd3451e377a807d8)
+takes 9.494 s of 586.877 s. Removing all observed prose gather time at
+fixed work would raise its rate from 11.63 to 11.82 tok/s. The native
+96K placement image still gathers before the first verifier layer and
+defaults to a 1,048,576-row cache. That cache already serves repeated raw
+row IDs, including rows from rejected candidates. A raw-record cache
+needs evidence of repeated record touches among remaining row misses and
+material exposed wait on the target workload. Defer the [anchor implementation](https://github.com/yqYo1/Strata/commit/5e1ae0767b4ffb562a55d2c4cd3451e377a807d8)
 until a workload establishes a larger exposed wait. Use the released build
 slot for the independent DFlash2 weighted CPU-tail trial and check the
 zero and full weight-budget endpoints before testing task quality.
