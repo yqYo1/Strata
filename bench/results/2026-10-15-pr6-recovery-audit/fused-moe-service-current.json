@@ -990331,9 +990331,9 @@
     "expert_ranking": "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "admission_sha256": "29e2d1aaeb6c99d227aee56f075c35e647f9cce69b834334f82bbd32e2f6a067",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "d1dc8ef396da2e3576ed85ec8e299858e32e92ff",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -990529,6 +990529,16 @@
       "decision": "Advance on two matched-work decode wins with preserved prefill and TTFT as defined by the shared paired reader. A changed output is reported separately from a fixed-work result. Agent, prose, physical context and RESTORE need independent qualification.",
       "stop": "Stop on any changed work input, incorrect executed route, invalid clock, ownership or validation failure."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 852,
       "sha256": "4df35972a7451648faa415ff47f51585faa90919e8e00e2f43f0573b62b967a8"
