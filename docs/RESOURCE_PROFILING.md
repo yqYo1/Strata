@@ -3720,12 +3720,19 @@ same prefill route and matched speed conditions. Revisit the raw captures
 after the independent replay closes, retaining only required samples and
 evidence in Git unless the placement trial needs their actual bytes.
 
-The first independent request closes at `2c59258ac` after processing
-96,204 fresh inputs and generating 3,195 tokens with no new Xe fault.
-Stock routes reconcile over 1,024 verification windows. Applying the
-frozen map to those routes removes 125,216 CPU jobs (11.04%) and
-259,221,196,800 logical weight bytes (11.21%). The second independent
-prose route still has to meet both admission criteria.
+Both independent requests close normally without a fresh Xe fault. Stock
+replay reconciles with the native CPU counters on both routes. Applying
+the unchanged 486-slot map gives the following reductions.
+
+| Workload | Fresh input / generated tokens | Verifier windows | CPU jobs removed | Logical packed weight bytes removed |
+| --- | ---: | ---: | ---: | ---: |
+| Code | 96,204 / 3,195 | 1,024 | 125,216 (11.04%) | 259,221,196,800 (11.21%) |
+| Prose | 96,274 / 9,357 | 5,612 | 242,862 (6.51%) | 502,291,148,800 (6.59%) |
+
+Both criteria pass on both bodies. The next placement test must check the
+actual installed slots, bounded switch and restoration, then charge both
+transitions in a paired native comparison. The model in this capture
+used stock placement. No native speed or quality gain is established.
 
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and
