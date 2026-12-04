@@ -44835,5 +44835,20 @@
     "terminal_closed": true,
     "schedulable_now": false,
     "consumer": "Future staged-expert producer equivalence test, including GU and Down."
+  },
+  "upstream-v025-qwen-linux-arc-20261204": {
+    "status": "time_limit_no_report",
+    "classification": "decision support",
+    "policy_revision": "baaed5a3de8312a7c828e101d2a4005a7e930c4f",
+    "source_revision": "781d7d55abe30e99eb9394a8601f68536cf99f6c",
+    "task_id": "task_5de65087312b",
+    "dispatch_id": "ctx_924ee10193e2",
+    "worker_model": "Orca gpt-6-luna medium",
+    "readiness": "Verified worker-side exit 0, ready runtime and reachable graph before investigation.",
+    "finding": "The owned 720-second scope exited with Result=timeout before submitting a report. The exact terminal is closed.",
+    "main_resolution": "Linux build and dense dispatch were checked directly in the tagged source and recorded in docs/UPSTREAM_INTEGRATION.md. Reopen only a distinct bounded question after the stock and tuned build plans are eligible.",
+    "schedulable_now": false,
+    "worker_closed": true,
+    "terminal_closed": true
   }
 }
