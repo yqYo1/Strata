@@ -5005,7 +5005,27 @@ work match. Width-four replay counts are 7, 21 and 7 in both arms.
 The long-context arm uses compact for 0, 21 and 0 replays and records
 one checked compact-to-scalar graph replacement on the final request.
 Both native owners close normally with quiet validation and no fresh
-Xe faults. Advance to the six standard processes with the same image.
+Xe faults.
+
+The [six-process comparison](https://github.com/yqYo1/Strata/commit/ec73f43afc7176391e5b8c3c9260b4041e0d08a9)
+uses that same executable. All four warmups use scalar planning in each
+process. The timed request reads 96,204 fresh tokens, emits the same 3,195
+tokens with thinking enabled, and accepts 2,173 of 2,248 drafts in every
+process. It replays 645 width-four windows. All six processes exit normally
+with no fresh Xe faults, and the final checks match all 15 assets.
+
+| Median of three independent processes | Prefill (tok/s) | Client TTFT (s) | Decode (tok/s) |
+| --- | ---: | ---: | ---: |
+| Scalar | 938.87 | 102.663 | 16.01 |
+| Long-context compact | 939.29 | 102.608 | 17.26 |
+
+Decode improves in all three pairs, with a paired geometric throughput
+gain of 7.84%. The median paired prefill time and TTFT changes are −0.049%
+and −0.054%. The frozen speed gates pass. The current compact image and
+the validated dual-image fallback serve the next qualification. Use the
+same compact image for the physical 262,144-token final slot and the live
+RESTORE continuation with verified width-four replays. Weak-draft and
+agent-session qualification remain open. Keep compact opt-in.
 
 The raw admission, timing and phase directories below are retired.
 Their local compact receipts match the original commits on pushed
