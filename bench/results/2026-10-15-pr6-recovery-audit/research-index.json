@@ -44850,5 +44850,31 @@
     "schedulable_now": false,
     "worker_closed": true,
     "terminal_closed": true
+  },
+  "upstream-v025-shared-launch-contracts-20261204": {
+    "classification": "decision_support",
+    "stage": "reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/upstream-v025-shared-launch-contracts-20261204/report.md",
+    "report_sha256": "d2af3906c4689af395a3997a55d910a83d0d14a51d3a78ffd8aa758440fe1c41",
+    "report_bytes": 9766,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-upstream-v025-shared-launch-contracts-20261204/review.json",
+    "review_sha256": "e59bcb36646157e09332e7c119293af6743e07342ba1cddc67708ad987ea5451",
+    "task": "task_36a5ec5b30f6",
+    "dispatch": "ctx_a50879f0f3ef",
+    "source_revision": "781d7d55abe30e99eb9394a8601f68536cf99f6c",
+    "policy_revision": "baaed5a3de8312a7c828e101d2a4005a7e930c4f",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "worker_startup_status": {
+      "runtime": "ready",
+      "reachable": true,
+      "verified_worker_session": "01a23e5f-3ba0-76f1-bef4-ecb4d8c1d537",
+      "status_reply_line": 26
+    },
+    "schedulable_now": false,
+    "finding": "Reviewed source map for custom Qwen model discovery, configuration, API and UI. Compare with previous v0.2.7 and v0.2.10 host scopes. Main verified the tagged MIT license and separately confirmed worker readiness and terminal closure.",
+    "limits": "The reviewer excluded the dual-card policy for one B570. The pinned source also contains a single-card rule for setup width 4 without --mtp. Check the effective arguments after drafter selection. No runtime or placement evidence.",
+    "consumer": "Use the source map in the v0.2.25 shared function ledger and check the launch boundary through the actual single-B570 route."
   }
 }

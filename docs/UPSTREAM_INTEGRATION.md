@@ -54,6 +54,19 @@ after the serialized build and admission checks.
 [Tagged Linux build recipe](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/tools/packaging/build_sycl_linux.sh) ·
 [Tagged dense GEMM dispatcher](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/prefill/gemm.dp.cpp#L826).
 
+The tagged Intel server applies its width policy after it resolves the
+drafter arguments. The single-Battlemage branch rewrites setup's `--spec 4`
+to `2` when `--mtp` is absent and the user has no explicit width. The separate
+two-card branch covers its MTP pipeline. The default SYCL DFlash2 launch
+prepares `--spec 6`, so the single-card rewrite leaves that width intact.
+The legacy draft vocabulary form can also supply `--mtp DIR` without loading
+an MTP layer. Verify the final native arguments and selected runtime width in
+the tagged benchmark. The reviewed shared-launch map supplies the custom Qwen
+discovery, configuration, API and UI items for the pending function ledger.
+[Tagged server hook](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/serve/server_intel.py#L329) ·
+[Tagged Intel width policy](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/terminal/strata_control/intel_spec.py#L81) ·
+[Tagged drafter arguments](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/terminal/strata_control/drafting.py#L1822).
+
 The import record covers 630 changed paths in its named scope, including the
 current setup/model catalog, Python control and server/API/Web code, CLI
 integrations, packing/tokenizer helpers and upstream host tests. It preserves
