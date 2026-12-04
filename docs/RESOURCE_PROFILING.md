@@ -4126,6 +4126,17 @@ among the real recorded rows. The traced model run supplies no clean
 speed sample. The exact capture and both map identities remain under
 `dflash2_decode_route_snapshot_long_v1` in the compact result.
 
+The existing capture guard requires a GDN layer followed immediately by
+QSA and excludes drafter tap layers. The pinned geometry at `968e71988`
+uses QSA at layers `3, 7, ..., 47` and taps at `5, 15, 25, 35, 45`, with
+zero-based indices. Layer 28 is followed by GDN and fails the guard.
+Layer 18 is the eligible layer with the most map differences
+at 34. Layers 26, 34 and 38 each have 22. The original capture's pinned
+`native_experts.txt` verifies the layer-18 and layer-19 layout records.
+Keep the existing guard and change the payload layer, reader and plan
+together. The short diagnostic checks the new capture contract. The 96K
+replay still requires a tier change in the actual captured rows.
+
 Retired the V1 `control` and `snapshot` directories and the V2 `control`
 directory and `snapshot` descendants except `route-snapshot.bin`.
 Their closed owners and evidence are verified on the pushed primary.
