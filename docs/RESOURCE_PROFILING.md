@@ -4761,7 +4761,8 @@ All four offline reducer host tests pass on `284d736c5` after that closure.
 The truncated `1/trace/strata.834039.json` has SHA-256
 `7daa483093365a7eed70d205f550726753c179d32ef0a01306b76848a9b56257`.
 The compact receipt, exact file extent and native exit evidence preserve
-the failure. The unfinished timeline has no reduction consumer.
+the failure. The unfinished timeline was removed under the measurement lock
+after checking owner closure, signal, file extent and digest.
 The next collector experiment needs a smaller capture. Qualify a name-filtered
 device mode on a guarded graph fixture before using it to estimate the selected
 kernel service on the model. A filtered mode cannot reconstruct total GPU
