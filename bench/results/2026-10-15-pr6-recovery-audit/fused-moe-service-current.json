@@ -935910,5 +935910,110 @@
         "errors": []
       }
     ]
+  },
+  "q6_draft_c3_component_check_v1": {
+    "stage": "ready",
+    "source_commit": "78b0f10c15bb9a5b728a447b03284123c1b3cf4b",
+    "controller_sha256": "827b7636837bd17cb381dbb48a7db4a9da99dfd3a6f08f235670abf7fb6341ea",
+    "python": {
+      "path": "/home/yayoi/.local/share/strata-sycl/venv/bin/python3",
+      "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+    },
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/q6-draft-c3-component-v1/build/sycl_q6_canonical_component",
+      "sha256": "05723a2bb91d22d2d4d383782733cd6ce52764fe2a5e17f58e22e669d8803cb5",
+      "bytes": 11711696,
+      "source_commit": "74d0a1f0f380b3300d0d65dde9a5a3701283f716"
+    },
+    "build_record_sha256": "69c5e45d6db7e8237002cd9dbcf0eefa2571f23450f032c4d5187d0035c9ded7",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "validation_reference": "58aabd0d294b527412e29d4b68c3e1e557c68deb",
+    "environment": {
+      "PATH": "/usr/bin:/bin",
+      "HOME": "/home/yayoi",
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib:/opt/intel/oneapi/umf/1.2/lib:/opt/intel/oneapi/mkl/2026.1/lib",
+      "ONEAPI_DEVICE_SELECTOR": "level_zero:gpu",
+      "UR_ADAPTERS_FORCE_LOAD": "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+      "UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD": "1",
+      "NEOReadDebugKeys": "1",
+      "EnableDirectSubmission": "0",
+      "STRATA_SYCL_PREFILL_SAME_QUEUE": "1",
+      "STRATA_SYCL_VERIFY_NATIVE_CAPTURE": "0",
+      "SYCL_CACHE_PERSISTENT": "0",
+      "ZES_ENABLE_SYSMAN": "0",
+      "UR_LOG_LOADER": "level:warning;flush:warning;output:stderr",
+      "UR_LOG_LEVEL_ZERO": "level:warning;flush:warning;output:stderr",
+      "TMPDIR": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/q6-draft-c3-check-v1/tmp",
+      "XDG_CACHE_HOME": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/q6-draft-c3-check-v1/cache",
+      "STRATA_IQ_SINGLE_EXACT": "0",
+      "STRATA_IQ3_PAIR": "1",
+      "STRATA_IQ3_PAIR_AUDIT": "1",
+      "STRATA_CPU_SERVICE": "0",
+      "STRATA_SYCL_DECODE_Q6_COLUMNS": "1",
+      "STRATA_SYCL_DECODE_Q6_CENTERING": "0",
+      "STRATA_SYCL_DECODE_SERVICE_PROFILE": "0",
+      "STRATA_SYCL_DECODE_Q6_NATIVE_HALF": "0",
+      "STRATA_SYCL_Q6_ROUTE_AUDIT": "0",
+      "STRATA_SYCL_DECODE_Q6_DPAS_HEAD": "0",
+      "STRATA_SYCL_DECODE_Q6_DPAS_DENSE": "0",
+      "STRATA_PREFILL_HEAD_HOST_BACKING": "0",
+      "STRATA_SYCL_PREFILL_QSA_STREAM": "1",
+      "ZE_ENABLE_ALT_DRIVERS": "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+      "STRATA_Q6_DPAS_GATE": "1"
+    },
+    "validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "active": false,
+    "outcomes": [],
+    "plan": {
+      "order": [
+        "trace-small",
+        "validate-full",
+        "time0",
+        "time1",
+        "time2"
+      ],
+      "modes": [
+        "--check-c3-small",
+        "--check-c3",
+        "--time-c3 0",
+        "--time-c3 1",
+        "--time-c3 2"
+      ],
+      "timing": "Compare generic and canonical DPAS on the drafter’s in-order queue at 2560x106299 with three input columns. Require five eligible 256-launch batches per arm in each of three processes. Wait on the queue after each launch. Each batch must cover at least 10 ms and 100 times its estimated timer cost. Require a lower candidate median in every process.",
+      "scope": "Trace the small odd-row cases and validate the unpadded draft head with its scalar oracle and guards. Time eager dispatch and completion with the clean provider. This does not measure model speed."
+    },
+    "budgets": {
+      "wall": 900,
+      "cpu": 1800,
+      "rss_cap": 8589934592,
+      "text_cap": 33554432,
+      "file_cap": 33554432,
+      "total_cap": 805306368
+    }
   }
 }
