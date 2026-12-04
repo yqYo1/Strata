@@ -5068,6 +5068,14 @@ cooperative planning, compact takes 0.070 versus 0.369 ms on all hits, and
 reduces the geometric mean interval by 10.4–14.4% on mixed misses. The
 [performance CSV](../bench/performance-records.csv) indexes the four cells.
 The fixture, recipe and individual samples recover from the original commits.
+The width-two model build reads the committed component result. Retire the
+closed component build and process captures under `decode-kv-compact-width2-v1`,
+retaining its root `record.json`. The deletion set is 99 files and 3,559,726
+bytes, with inventory SHA-256
+`e66ac0915986dee7258a9db2dee73b149d7c9e106f35273c8ccace701df55faf`
+over sorted relative paths, sizes and file hashes. The audit matches the
+Git source, four original commands, 672 compiler inputs, 25 link inputs and
+the exact fixture at `6ee073717` before removal.
 
 The archived 33,287-input prose request at `b28a9372b` executed 1,987 width-two
 windows out of 6,485. Compare adding long-context width two to the opt-in
