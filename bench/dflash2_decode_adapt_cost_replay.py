@@ -269,7 +269,7 @@ if __name__ == '__main__':
         lock = budget.quota.STATE / 'owned-v0141-measurement.lock'
         with lock.open('a+') as handle:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            print(json.dumps(placement_budget_cost(), indent=2))
+            print(json.dumps(placement_budget_cost(budget), indent=2))
     else:
         replay.require(len(sys.argv) == 1, 'expected no argument or --placement-budget')
         print(json.dumps(replay_cost(), indent=2))
