@@ -4750,6 +4750,23 @@ crossing the guarded client window contribute clipped time and separately
 reported full requested payload. Foreign device lanes, duplicate instances
 and host callbacks fail reduction. The reducer and its host controls are
 independent of the running capture's pinned inputs.
+
+The first clean request finishes at `6ba10f168` with 96,204 inputs,
+3,195 outputs, 2,173 of 2,248 accepted drafts and 16.039 tok/s. The device-only
+process at `f3153bf8a` reaches the declared 805,306,368-byte file limit
+and exits by `SIGXFSZ` after 365 streamed tokens. All owners close and no
+new Xe fault appears. Preserve the failed comparison. The third process
+does not run and no overhead ratio or model attribution is eligible.
+All four offline reducer host tests pass on `284d736c5` after that closure.
+The truncated `1/trace/strata.834039.json` has SHA-256
+`7daa483093365a7eed70d205f550726753c179d32ef0a01306b76848a9b56257`.
+The compact receipt, exact file extent and native exit evidence preserve
+the failure. The unfinished timeline has no reduction consumer.
+The next collector experiment needs a smaller capture. Qualify a name-filtered
+device mode on a guarded graph fixture before using it to estimate the selected
+kernel service on the model. A filtered mode cannot reconstruct total GPU
+coverage or copy traffic for the request.
+[Pinned Level Zero kernel-name filter](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/levelzero/ze_collector.h#L5975-L6000).
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 
