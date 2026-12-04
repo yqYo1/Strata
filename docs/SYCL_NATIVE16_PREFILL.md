@@ -17710,6 +17710,11 @@ If both isolated speed comparisons pass, compare both selections enabled
 with each surviving single selection, at the same placement and inputs.
 Keep the independent outcomes and verify the executed routes in every arm.
 
+Process 1's prose decode overlapped a CPU-side research-index update just
+before 09:23:11 JST. The update repeated JSON parsing. The affected interval
+was within the active trimmed process and its performance effect is
+unmeasured. Retain the original sample and the frozen decision rule.
+
 The [decode GDN fixture](../bench/sycl/gdn_columns.cpp) isolates a read-only
 width-four recurrence using the fork's own column schedule. The candidate
 uses 192 work-groups of 128 lanes, reduces work-group barriers per row and
