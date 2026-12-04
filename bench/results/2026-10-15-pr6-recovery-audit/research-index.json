@@ -45063,5 +45063,39 @@
     "finding": "A focused extension of the prior cache-handoff, I/O-attribution, and record-coalescing work: it targets rejected DFlash2 verifier windows and proposes a bounded raw-record replay comparison.",
     "limits": "Qualify “substantial reuse”: the live DFlash2 reader, cache configuration and ownership, token-to-row mapping, and cross-window lifetime are unverified. Treat RESTORE behavior as a requirement, not an established model-lifetime fact. Record touches and process read_bytes are not physical I/O attribution; summed read time is not exposed critical-path latency.",
     "consumer": "Once exact verifier row-ID windows and ticket/consumer lifetime are confirmed, run a matched baseline versus bounded raw-record-cache replay. Check byte-identical gathers, logical payload and returned bytes, correlated I/O counters against a no-read control, and verifier dependency-path wait. Defer if those prerequisites remain unavailable."
+  },
+  "b570-decode-bounded-gpu-clock-collection-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/b570-decode-bounded-gpu-clock-collection-20261204/report.md",
+    "report_bytes": 12153,
+    "report_sha256": "29ccaea20c57fbb82ab28b4b838587ee91b2220bba6b1602e07d5f95c85cf300",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-b570-decode-bounded-gpu-clock-collection-20261204/review.json",
+    "review_sha256": "0e61ec833925b8b25476f0ad95c1e1b8e9429c017480add785b730d5174cf2fd",
+    "source_revision": "db4c0213a939ef6c7cd37e7e5dc02258ef66ab04",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "schedulable_now": false,
+    "finding": "The proposed warmed 48-layer timing slice separates GPU command intervals from host work while bounding profiler output.",
+    "limits": "Prove collector arm and stop, ordered timestamp correlation, and collection capacity on the exact B570 stack. The workload overhead gate leaves per-layer overhead unresolved.",
+    "consumer": "Qualify collection on a short fixture first. The archived paused-construction test omitted kernel events, so preserve that outcome and verify any new collection mode before a same-work quiet-off/on model bracket."
+  },
+  "accelerator-shape-conditioned-allocation-first-use-20261204": {
+    "classification": "knowledge collection",
+    "stage": "native_reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/accelerator-shape-conditioned-allocation-first-use-20261204/report.md",
+    "report_bytes": 10345,
+    "report_sha256": "87e60c3c6fa043f5155272ac8030d964060487d4e0893a6691f8bd6f2e8f02a1",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-accelerator-shape-conditioned-allocation-first-use-20261204/review.json",
+    "review_sha256": "d151d87c87edea606c910c315f577347a4950126bc60f193c4f6b154704f810a",
+    "source_revision": "db4c0213a939ef6c7cd37e7e5dc02258ef66ab04",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "schedulable_now": false,
+    "finding": "The synthesis compares shape-capped reuse with phase-local reclamation, including queue lifetime, admission and peak memory.",
+    "limits": "The review leaves the prior-index attributions and manifest count unverified. Strata allocator semantics and numerical parity still require direct checks.",
+    "consumer": "Retrieve only if matched first-use measurements identify allocation wait after separating PLE and compilation costs. Compare against actual free headroom and short-route latency."
   }
 }
