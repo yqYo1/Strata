@@ -1,10 +1,13 @@
-"""Build the DFlash2 CPU top-five trial on the retained dual-image engine."""
+"""Build the original and delayed DFlash2 CPU top-five trials."""
 
+import fcntl
 from pathlib import Path
 import sys
 
 sys.dont_write_bytecode = True
+import dflash2_prefill_rank_build as recovery
 from dflash2_prefill_rank_build import OverlayBuild, RANK, bank, main, require, validation
+from official_model_sources import merge_delta, once
 
 
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
@@ -36,6 +39,148 @@ TOP5 = OverlayBuild(
     (THIS,), qualified_replay)
 
 
+DELAYED_KEY = 'dflash2_decode_cpu_top5_delayed_native_v1'
+DELAYED_ROOT = bank.B / DELAYED_KEY.replace('_', '-')
+MASS_KEY = 'dflash2_decode_cpu_tail_mass_native_v1'
+MASS_ROOT = bank.B / MASS_KEY.replace('_', '-')
+MASS = '381aa5038f4c1fb04b49f96ab20244f398badfc2'
+SPEED = 'dee9af18dc99ed0bd52664afd082c2eb70e5c690'
+SPEED_KEY = 'dflash2_decode_cpu_top5_speed_v2'
+DELAY = 'a95636ea9'
+GENERATOR = 'src/program/generate.cpp'
+
+
+def delayed_generator(original):
+    # Reuse the committed delayed-window and request-state changes. Keep the
+    # recovered engine's extra weighted option at the two overlapping seams.
+    weighted = b'        const bool weighted_tail = cpu_top5 && std::strncmp(cpu_top5, "mass=", 5) == 0;\n'
+    weighted_report = (
+        b'            if (weighted_tail) {\n'
+        b'                std::fprintf(stderr, "strata serve: DFLASH2_CPU_TAIL_MASS fraction=%.17g omitted_entries=%lld\\n",\n'
+        b'                             drive.d.decode_cpu_tail_mass, (long long) drive.decode_top5_omitted);\n'
+        b'            } else if (decode_cpu_top5) {\n')
+    stock_report = b'            if (decode_cpu_top5) {\n'
+    stock_selector = b'        const bool decode_cpu_top5 = cpu_top5 && std::strcmp(cpu_top5, "1") == 0;\n'
+    weighted_selector = b'        const bool decode_cpu_top5 = cpu_top5 && (std::strcmp(cpu_top5, "1") == 0 || weighted_tail);\n'
+    stock_help = b'accepts 0 or 1\\n'
+    weighted_help = b'accepts 0, 1 or mass=<fraction>\\n'
+    unweighted = once(once(once(once(original, weighted, b''), weighted_selector, stock_selector),
+                           weighted_help, stock_help), weighted_report, stock_report)
+    before = 'a626564d8^'
+    patched = merge_delta(unweighted, GENERATOR, before, DELAY)
+    require(merge_delta(patched, GENERATOR, DELAY, before) == unweighted,
+            'the delayed dispatch change must reverse on the measured source')
+    marker = b'            if (output_count_at_top5_start >= 0) {\n'
+    limit = b'        constexpr int64_t cpu_top5_warmup_outputs = 32;\n'
+    selected = b'        const bool decode_cpu_top5 = delay_cpu_top5 || (cpu_top5 && std::strcmp(cpu_top5, "1") == 0);\n'
+    with_weight = once(patched, limit, weighted + limit)
+    with_weight = once(with_weight, selected, selected.replace(b'= delay_cpu_top5', b'= weighted_tail || delay_cpu_top5'))
+    with_weight = once(with_weight, b'accepts 0, 1 or after-32\\n', b'accepts 0, 1, after-32 or mass=<fraction>\\n')
+    return once(with_weight, marker, weighted_report.replace(b'if (decode_cpu_top5)', b'if (output_count_at_top5_start >= 0)'))
+
+
+def delayed_inputs(revision):
+    archived = bank.previous.read(MASS_ROOT / 'record.json')
+    saved = recovery.builder.compact(archived)
+    speed = bank.previous.historic(SPEED, SPEED_KEY)
+    require(recovery.legacy.retained.closed(archived, 'built') and archived['native_source_commit'] == MASS
+            and saved == validation.committed(bank.RESULT, (MASS_KEY,))
+            and recovery.legacy.retained.closed(speed, 'closed') and speed['binary'] == archived['binaries']['strata']
+            and speed['native_build_sha256'] == bank.signature(saved), 'require the closed fixed-five source and speed evidence')
+    measured, _, digest, _ = recovery.timing.measured_receipts()
+    require(archived['base_build_sha256'] == digest, 'the measured dual image differs')
+    native, foundation = recovery.foundation.historical_foundation(expected=archived['foundation'])
+    require(native['external_inputs'] == archived['external_inputs']
+            and all(bank.sha(p) == h for p, h in archived['build_tools'].items())
+            and all(bank.sha(Path(dep['root']) / p) == h for dep in native['dependencies']
+                    for p, h in dep['source_sha256'].items()), 'the pinned compiler or dependency differs')
+
+    def receipt(root, key):
+        row = bank.previous.read(root / 'record.json')
+        require(recovery.legacy.retained.closed(row, 'built')
+                and recovery.builder.compact(row) == validation.committed(bank.RESULT, (key,)),
+                'missing committed source donor: ' + key)
+        return row
+
+    payload = recovery.donor_source(measured, receipt)
+    for path in archived['projection']['decode_cpu_tail_mass_overlays']:
+        if path in payload:
+            payload[path] = merge_delta(payload[path], path, TOP5.before, MASS)
+        else:
+            payload[path] = validation.git('show', MASS + ':' + path)
+    require(bank.stage.hashed(payload) == archived['source_files'], 'recover the exact measured source inputs')
+    payload[GENERATOR] = delayed_generator(payload[GENERATOR])
+    source_files = bank.stage.hashed(payload)
+    require([p for p in source_files if source_files[p] != archived['source_files'][p]] == [GENERATOR],
+            'only the delayed serving selector may change')
+
+    controls = (set(archived['controller_sources']) - {'bench/dflash2_decode_cpu_tail_mass_build.py'}) | {
+        THIS, 'tools/sycl/official_model_sources.py'}
+    pins = {name: bank.sha(bank.P / name) for name in sorted(controls)}
+    require(bank.stage.hashed(dict(bank.stage.source.blobs(bank.P, revision, pins))) == pins,
+            'commit the exact delayed build controllers')
+    recipe = archived['recipe']
+    old, new = str(MASS_ROOT), str(DELAYED_ROOT)
+    configure = [arg.replace(old, new) for arg in recipe['configure']]
+    require(configure[2:5] == [new + '/source', '-B', new + '/build'], 'relocate the original build recipe')
+    fields = dict(source_commit=revision, native_source_commit=validation.git('rev-parse', DELAY).decode().strip(),
+                  native_base_commit=MASS, base_binary=archived['binaries']['strata'],
+                  base_build_sha256=bank.signature(saved), source_files=source_files, controller_sources=pins,
+                  projection=dict(generator_sha256=source_files[GENERATOR], original_speed=bank.signature(speed),
+                                  additional_AOT_finalizations=archived['projection']['extra_aot_finalizations']),
+                  driver=archived['driver'], foundation=foundation, external_inputs=native['external_inputs'],
+                  build_tools=archived['build_tools'], recipe=dict(configure=configure, targets=recipe['targets'],
+                      environment={k: v.replace(old, new) for k, v in recipe['environment'].items()}))
+    return fields, payload, native, archived
+
+
+def delayed_check(row, committed=True):
+    builder = recovery.builder
+    if committed:
+        require(builder.compact(row) == validation.committed(bank.RESULT, (DELAYED_KEY,)),
+                'commit the preceding delayed build stage')
+    fields, _, native, archived = delayed_inputs(row['source_commit'])
+    tree = DELAYED_ROOT / 'source'
+    require(all(row[k] == v for k, v in fields.items()) and row['driver'] == builder.guards.driver_guard()
+            and {p.relative_to(tree).as_posix() for p in tree.rglob('*') if p.is_file()} == fields['source_files'].keys()
+            and all(bank.sha(tree / p) == h for p, h in fields['source_files'].items())
+            and all(bank.sha(p) == h for p, h in row.get('configured_files', {}).items()),
+            'delayed build source, configuration or driver changed')
+    if row['stage'] == 'built':
+        actual = row['actual_inputs']
+        require(not actual['partial_archive_reuse'] and actual['uncovered'] == 0
+                and actual['fresh_objects'] == archived['actual_inputs']['fresh_objects']
+                and actual['compiled'].get(str(tree / GENERATOR)) == fields['source_files'][GENERATOR]
+                and all(bank.sha(p) == h for group in bank.previous.ACTUAL for p, h in actual[group].items())
+                and set(row['binaries']) == set(fields['recipe']['targets'])
+                and all(Path(b['path']).stat().st_size == b['bytes'] and bank.sha(b['path']) == b['sha256']
+                        for b in row['binaries'].values()), 'require the coherent delayed engine and every original target')
+    return native
+
+
+def delayed_main(action):
+    require(sys.executable == bank.basis.reference.model.PYTHON and action in ('prepare', 'configure', 'compile'),
+            'select one pinned delayed build stage')
+    with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        builder, legacy = recovery.builder, recovery.legacy
+        builder.guards.no_model_owners([])
+        legacy.KEY, legacy.ROOT, legacy.TREE = DELAYED_KEY, DELAYED_ROOT, DELAYED_ROOT / 'source'
+        legacy.inputs, legacy.check = delayed_inputs, delayed_check
+        builder.KEY, builder.ROOT, builder.check, builder.save = DELAYED_KEY, DELAYED_ROOT, delayed_check, legacy.save
+        if action == 'prepare':
+            require(not (MASS_ROOT / 'build').exists(), 'verify the retired source and live generation count')
+            legacy.prepare(scope='Exact fixed-five build with the after-32 serving selector.',
+                           retention='Compare short dispatch and clean first-long code and prose. Keep both validated fallbacks.')
+        else:
+            row = bank.previous.read(DELAYED_ROOT / 'record.json')
+            builder.TARGETS = row['recipe']['targets']
+            builder.execute(action)
+
+
 if __name__ == '__main__':
-    require(not (RANK.root / 'build').exists(), 'retire the completed rank-observer build before the next generation')
-    main(TOP5)
+    if sys.argv[1:2] == ['--after-warmup']:
+        delayed_main(*sys.argv[2:])
+    else:
+        require(not (RANK.root / 'build').exists(), 'retire the completed rank-observer build before the next generation')
+        main(TOP5)
