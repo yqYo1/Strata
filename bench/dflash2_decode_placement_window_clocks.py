@@ -13,7 +13,7 @@ primary, bank, require, validation = (
     placement.primary, placement.bank, placement.require, placement.validation)
 continuation = primary.continuation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_placement_window_clocks_v1'
+KEY = 'dflash2_decode_placement_window_clocks_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 WORKLOAD = 'regular-code'
 REQUEST = 5
@@ -201,13 +201,22 @@ def experiment():
     def pins(revision):
         values = original_pins(revision)
         placement_inputs = (placement.THIS, placement.checked.THIS, placement.checked.stock.THIS, placement.build.THIS)
-        for name in (THIS, *placement_inputs, 'bench/sycl/decode_segment_envelopes.py',
-                     'bench/sycl/decode_segment_clocks.py'):
+        build_receipt = bank.previous.read(placement.build.BUDGET_ROOT / 'record.json')
+        # The build check invoked by current() compares these historical paths
+        # to the live tree before launch and after the benchmark exits.
+        build_controls = build_receipt['controller_sources']
+        own_inputs = (THIS, *placement_inputs, 'bench/sycl/decode_segment_envelopes.py',
+                      'bench/sycl/decode_segment_clocks.py')
+        for name in own_inputs:
             path = bank.P / name
             require(path.read_bytes() == validation.git('show', f'{revision}:{name}'),
                     'commit the exact placement clock input: ' + name)
             values[name] = bank.sha(path)
-        return values
+        recovered = placement.build.source.blobs(bank.P, revision, build_controls)
+        require(bank.stage.hashed(dict(recovered)) == build_controls
+                and all(bank.sha(bank.P / name) == digest for name, digest in build_controls.items()),
+                'the retained placement build controller inputs changed')
+        return values | build_controls
 
     def current(row):
         envs = [{key: value.replace(plan['root'], '<process>') for key, value in environment(row, plan).items()

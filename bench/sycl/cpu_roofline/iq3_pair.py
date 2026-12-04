@@ -288,9 +288,8 @@ def receipt(entry):
         'direct_child_reaped', 'session_empty', 'session_anchored', 'errors', 'cleanup', 'peak_session_rss_bytes')}
 
 
-def build_check(row, root, *, iq3s=False, build_root=None, required_units=None, expanded_signs=None):
+def build_check(row, root, *, iq3s=False, build_root=None, required_units=None):
     build_root = ROOT / 'build' if build_root is None else build_root
-    expanded_signs = EXPANDED_SIGNS if expanded_signs is None else expanded_signs
     allowed = input_map(row)
     paths = {str((Path(line.strip()) if Path(line.strip()).is_absolute() else
         build_root / line.strip()).resolve()) for line in
@@ -308,14 +307,14 @@ def build_check(row, root, *, iq3s=False, build_root=None, required_units=None, 
         matches = [x for x in units if x['file'] == str(P / name)
             and (name != 'bench/sycl/cpu_roofline/iq3_pair.cpp' or
                  (('-DSTRATA_BENCH_IQ3S_PAIR=1' in shlex.split(x['command'])) == iq3s and
-                  ('-DSTRATA_BENCH_IQ3XXS_SIGN=1' in shlex.split(x['command'])) == expanded_signs))]
+                  ('-DSTRATA_BENCH_IQ3XXS_SIGN=1' in shlex.split(x['command'])) == EXPANDED_SIGNS))]
         need(len(matches) == 1, 'unique compile unit: ' + name)
         argv = shlex.split(matches[0]['command'])
         need(Path(argv[0]).resolve() == Path(CXX).resolve() and '-O3' in argv and
             '-march=znver3' in argv and '-DNDEBUG' in argv and
             '-DSTRATA_CPU_SERVICE_PROFILE=1' in argv and not any(x in argv
                 for x in ('-ffast-math', '-Ofast', '-fsycl')), 'unplanned CPU flags')
-        if expanded_signs:
+        if EXPANDED_SIGNS:
             need('-DSTRATA_CPU_IQ3XXS_SIGN_FIXTURE=1' in argv, 'missing sign comparison compile flag')
     cache = (build_root / 'CMakeCache.txt').read_text()
     need(all(re.search('^' + key + ':BOOL=OFF$', cache, re.M) for key in

@@ -1678,16 +1678,17 @@ selectors runs first. Keep other dispatch choices and worker affinity fixed.
 Check route and work counts, full pool time and the original prefill
 dispatch. Keep deployment selection pending.
 
-The [pool controller](../bench/sycl/cpu_roofline/fixed_replay.py) now
-accepts `--iq3-signs` for this comparison. It takes the existing `prepare`,
+The [pool controller at `316dc8ef5`](https://github.com/yqYo1/Strata/blob/316dc8ef5/bench/sycl/cpu_roofline/fixed_replay.py)
+adds `--iq3-signs` for this comparison. It takes the existing `prepare`,
 `build`, `check` and `measure` stages under the measurement lock. The
 same-build phase fixture checks the prefill and decode routes for every
 selector. The eight captured batches provide a second check of actual
 decode rows and identical outputs, followed by nine clean timing processes.
 Each process records the mixed pool replay and the IQ3_XXS width-two and
 width-four cells. A cell advances only when both whole-pool and Gate/Up
-times improve in every paired block for its comparison. Build and runtime
-checks wait for the GPU measurement boundary.
+times improve in every paired block for its comparison. Recover the three
+controller and fixture changes from that commit after the placement-clock
+bracket closes, then perform the serialized CPU build and runtime checks.
 
 At the original code work mix, applying the 3.47–4.69% rotating-weight
 component reductions to the full 30.17–30.26 CPU ms of eligible Gate/Up
@@ -3870,8 +3871,18 @@ With the measurement lock held between the last two clean runs, the
 parser smoke check combined the first closed stock and blend code
 frames with synthetic clock records. Both observer modes passed for
 both placements. A position before installation, a record before
-installation and a record after restoration were rejected. Host
-admission and GPU timing of this controller remain pending.
+installation and a record after restoration were rejected.
+
+The first stock wall-clock run at `5a2920a96` completes the original code
+work and closes both owners without a new Xe fault. The four wall-clock
+samples are 196.821–204.964 ms. Post-run validation rejects the three changed
+CPU replay inputs from `316dc8ef5`. They were outside the direct measurement
+source list and inside the retained build controller's source inventory.
+The result remains failed and is excluded from the four-arm timing decision.
+V2 restores the three tracked inputs to their recorded build hashes and
+includes the retained build's controller source map in its committed
+measurement pins. Keep the same executable, workload, cases, observer
+overhead limits and stopping rules for the fresh comparison.
 
 After verifying both trace hashes and the terminal result against
 `d82a92370`, retired the capture's `0`, `1` and `host` directories. The
