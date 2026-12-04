@@ -23,7 +23,7 @@ sha, write, validation = bank.sha, bank.stage.write, basis.validation
 owner_api = bank.builder.ownership
 PRIMARY = retained.PRIMARY.ROOT
 COMPACT = __name__ == '__main__' and sys.argv[1:2] == ['--compact']
-KEY = 'decode_kv_compact_misses_v1' if COMPACT else 'decode_kv_width3_v1'
+KEY = 'decode_kv_compact_misses_v2' if COMPACT else 'decode_kv_width3_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 BUILD = ROOT / 'fixture-build'
 TARGET = 'sycl_kv_copy_groups_bench'
@@ -69,6 +69,7 @@ PLAN = dict(
               'Reuse the retained runtime archive and keep the selected serving executable.')
 if COMPACT:
     PLAN.update(samples_per_arm=len(MISSES) * 3, width=WIDTH, supporting_evidence='f599982d7',
+        previous_failure='156d0ab28',
         scope='Compare scalar, existing cooperative, and stable compact-miss planners on width four. '
               'Interleave misses at four densities with fixed K8V8, 65536 logical and 5120 resident pages, '
               'selection capacity 2051 and unchanged copy geometry and eviction policy.',
@@ -377,7 +378,7 @@ def device_case(row, parent, stage, profile=None):
         if stage == 'smoke':
             calls = r'^\s*<--- urEnqueueCommandBufferExp\(.* -> UR_RESULT_SUCCESS;'
             count = len(re.findall(calls, errors, re.M))
-            require(count >= 2 if COMPACT else count == 2, 'expected successful traced graph replays')
+            require(count == (20 if COMPACT else 2), 'expected successful traced graph replays')
             result['traced_graph_replays'] = count
         require(owner_api.closed(entry) and entry['exit_code'] == 0 and
                 'PASS bounded component scope only' in errors and

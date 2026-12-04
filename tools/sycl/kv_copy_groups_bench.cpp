@@ -183,7 +183,11 @@ struct Input {
     put(c);
   }
   void put(const Case &c) {
-    require(c.cap == cap && c.rows.size() == size_t(nq), "graph input capacity/nq unchanged");
+    require(c.cap == cap && c.rows.size() == size_t(nq) && c.widths.size() == c.rows.size(),
+            "graph input capacity/nq unchanged");
+    require(std::all_of(c.rows.begin(), c.rows.end(),
+                       [&](const auto &row) { return row.size() <= size_t(cap); }),
+            "fixture selection rows fit the allocated width");
     expected_ids.assign(ids.count,-999); expected_steps.assign(steps.count,0);
     for (size_t q = 0; q < c.rows.size(); ++q) {
       std::copy(c.rows[q].begin(), c.rows[q].end(), expected_ids.begin()+q*cap);
@@ -578,7 +582,7 @@ const std::vector<int> compact_miss_counts{0, 16, 64, 384};
 
 void compact_miss_validation(std::shared_ptr<Runtime> rt, sycl::queue &q, bool smoke) {
   {
-    const Shape shape{1043, 17, 4, 1, 64, kKvInt8};
+    const Shape shape{1043, 1031, 4, 1, 64, kKvInt8};
     Fixture f(shape, rt, q);
     f.cooperative_resolver = decode_kv_stream_resolve_compact_misses;
     auto cases = semantics(shape);
