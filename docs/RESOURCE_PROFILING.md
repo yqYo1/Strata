@@ -4173,6 +4173,12 @@ normalization, down values, gates, injection and mixed output match the
 per-row path bitwise. The cross-row output alias is rejected. The owner
 closes normally with quiet parameter validation and no fresh Xe fault.
 See `dflash2_decode_gr_down_check_v1` for the exact fixture and result.
+After verifying the pushed result and fixture hash, retired `down4` under
+`dflash2-decode-gr-down-check-v1`. Its 24 entries hold 1,173,676 regular
+bytes with inventory SHA-256
+`c6395c22804663ea93407d5a91ea72d552dc3e5296c7eadbd4470c9a65388ce4`.
+The compact result and original receipt remain. Keep the coherent build
+through the planned component comparison, then review its retention.
 
 For the component comparison, keep the actual four-row geometry, baseline
 dispatch and checked completion, and charge validation and recording
