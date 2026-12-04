@@ -3884,6 +3884,24 @@ includes the retained build's controller source map in its committed
 measurement pins. Keep the same executable, workload, cases, observer
 overhead limits and stopping rules for the fresh comparison.
 
+The V2 stock wall control closes at `ca6c57fda`. It matches the clean
+request, output, draft counts and verifier width mix. All postconditions
+pass, with a normal exit and no fresh Xe fault. The four width-four
+windows at positions 96249, 96253, 96257 and 96261 take 187.135, 183.627,
+198.858 and 203.127 ms. The first device-observed run uses this control to
+check the clock overhead. Placement attribution needs the full bracket.
+
+Retired the closed V1 raw case directories below. The audit matches their
+local receipts to the committed outcomes, verifies each exit and confirms
+that the V2 baseline consumes only the compact speed evidence and the
+retained executable. Keep both original root receipts. The inventory hashes
+cover sorted relative file names, sizes and SHA-256 values.
+
+| Scope under tuning state | Files | Bytes | Inventory SHA-256 | Retained `record.json` SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| `dflash2-decode-placement-budget-speed-v1/{0,1,2,3,4,5,host}` | 436 | 90,752,464 | `9b779fd1554bb70af870901f5ed89feca78b611051a2ae1c041c6a4e6879cc56` | `3037799e7868aa8f8c98e3ecc24812eb47058d1d9fd5b5f6cc7a8a5d60104dbb` |
+| `dflash2-decode-placement-window-clocks-v1/{0,1,2,3,host}` | 82 | 15,084,587 | `f0451698b839303a17063ae84f2264c74b0085ef32dfa135d0dd865ac2c54977` | `d7788439456f4f95831b8432ba768bc04427a77f3f3ae774e891e9b8d82d04fb` |
+
 After verifying both trace hashes and the terminal result against
 `d82a92370`, retired the capture's `0`, `1` and `host` directories. The
 287-entry inventory totals 91,699,876 regular bytes and hashes to
