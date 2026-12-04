@@ -1743,6 +1743,17 @@ and `verify.cpp` pass with 810, 811, 719 and 877 verified dependencies.
 This check covers the new SYCL call sites. Model qualification still
 requires a coherent linked build and a separate same-binary comparison.
 
+The width-scoped CPU comparison closes at `1167eb3fd` with four audit
+processes, sixteen timing processes and 240 eligible samples. Both
+output checksums agree across every applicable arm. Against stock, the
+width-two expansion gives pool/Gate-Up ratios of 0.9768/0.9636 in the
+width-two cell, with every pair faster. The width-four table gives
+1.0067/1.0012 in its cell and misses the repeated gain criterion. The
+combined selector gives 0.9720/0.9597 at width two and 0.9896/0.9834 at
+width four. Its mixed-pass ratio is 0.9862 for total pool time, with one
+pair above one. Advance `width2-expanded` alone to the model build.
+Keep the other observations as component results.
+
 The [native build controller](../bench/dflash2_decode_iq3_window_build.py)
 binds the original width-scoped CPU source and closed timing evidence.
 It admits each selector on its eligible width and the combined selector
