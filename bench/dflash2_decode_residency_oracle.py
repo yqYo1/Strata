@@ -6,6 +6,7 @@ from fractions import Fraction
 import json
 from math import ceil
 from pathlib import Path
+import re
 import sys
 
 sys.dont_write_bytecode = True
@@ -39,6 +40,22 @@ def merge_counts(scopes):
     return result
 
 
+def minimum_remaining_cost(items, total, budgets):
+    ordered = sorted(items, key=lambda item: Fraction(item[1], item[0]), reverse=True)
+    bounds = []
+    for room in budgets:
+        require(room >= 0, 'the fixed costs exceed the relaxed budget')
+        saved = Fraction(0)
+        for size, value in ordered:
+            if not room:
+                break
+            taken = min(room, size)
+            saved += Fraction(taken * value, size)
+            room -= taken
+        bounds.append(ceil(total - saved))
+    return bounds
+
+
 def minimum_remaining(holdout, sizes, protected, caps, use_bytes):
     """Relax equal-size slots to a byte budget with fractions of experts allowed."""
     fixed = set(protected)
@@ -49,22 +66,9 @@ def minimum_remaining(holdout, sizes, protected, caps, use_bytes):
                 remaining[layer, expert] += jobs
     costs = [(sizes[layer], jobs * sizes[layer] if use_bytes else jobs)
              for (layer, _), jobs in remaining.items()]
-    costs.sort(key=lambda item: Fraction(item[1], item[0]), reverse=True)
-    total = sum(value for _, value in costs)
     protected_bytes = sum(sizes[layer] for layer, _ in protected)
-    bounds = []
-    for cap in caps:
-        room = cap - protected_bytes
-        require(room >= 0, 'the protected experts exceed the relaxed budget')
-        saved = Fraction(0)
-        for size, value in costs:
-            if not room:
-                break
-            taken = min(room, size)
-            saved += Fraction(taken * value, size)
-            room -= taken
-        bounds.append(ceil(total - saved))
-    return bounds
+    return minimum_remaining_cost(costs, sum(value for _, value in costs),
+                                  [cap - protected_bytes for cap in caps])
 
 
 def study():
@@ -161,10 +165,87 @@ def accepted_prefix_study():
                       'work only. Predictor cost, changed routes and attainable speed need separate evidence.')
 
 
+def independent_service_study():
+    import dflash2_decode_service_rank_capture as capture
+
+    rank, bank = capture.rank, capture.bank
+    ctx = capture.experiment()
+    stored = bank.previous.read(capture.ROOT / 'record.json')
+    evidence = rank.validation.committed(bank.RESULT, (capture.KEY,))
+    require(capture.capture.primary.retained.closed(stored, 'closed')
+            and bank.signature(ctx.compact(stored)) == bank.signature(evidence)
+            and ctx.pins(stored['source_commit']) == stored['sources'],
+            'require the original closed independent route capture and controllers')
+    revision = replay.git('rev-parse', 'HEAD').decode().strip()
+    require((replay.ROOT / THIS).read_bytes() == replay.git('show', revision + ':' + THIS),
+            'commit the exact service bound calculation')
+
+    (stock_masks, _, formats, digest, _), _, leaf = capture.selected()
+    require(digest == evidence['frozen_rank_sha256'], 'capture used another rank')
+    order, stock, sizes, slot_bytes = quota.stock_geometry(replay.ROOT / quota.PROFILE, stock_masks, formats)
+    fixed = set(stock[:quota.PROTECTED])
+    caps = [sum(slot_bytes) + extra for extra in EXTRA_CAPS]
+    physical_cores, target_tok_s = 6, 70
+    cases = {}
+    for process in stored['processes']:
+        arm = process['arm']
+        samples = process['evidence']['samples']
+        root = capture.ROOT / str(process['index'])
+        log = root / 'engine.stderr'
+        require(log.stat().st_size <= stored['budgets']['file_cap'], 'routing log exceeds the original budget')
+        text = log.read_text()
+        original = capture.routes(text, samples, arm)
+        require(bank.signature(original) == bank.signature(process['routes']),
+                'independent route no longer matches its original receipt')
+        headers = list(re.finditer(capture.capture.primary.footer.HEADER, text, re.M))
+        frame = text[headers[-2].end():headers[-1].start()]
+        widths = [int(width) for width in re.findall(r'(?m)^strata trace: window \d+ (\d+)$', frame)]
+        trace = (root / capture.capture.TRACE).read_bytes()
+        require(replay.sha(trace) == original['routing_sha256'], 'route trace changed before computing the bound')
+        counts = merge_counts(replay.count_routes(trace, widths))
+        estimated = [{(expert, width): jobs * leaf[gu, down, width]
+                      for (expert, width), jobs in layer.items()}
+                     for layer, (gu, down, _) in zip(counts, formats, strict=True)]
+        ideal = quota.ranked_slots(stock, order, estimated, lambda pair: pair[0])
+        ideal_masks = quota.masks(ideal)
+        ideal_cost = rank.score(counts, ideal_masks, formats, leaf)['leaf_cpu_ns']
+        stock_cost = original['placement_work']['stock']['leaf_cpu_ns']
+        prices = list(rank.mode_counts(counts, formats, leaf))
+        swaps = []
+        for layer, (current, chosen) in enumerate(zip(stock_masks, ideal_masks, strict=True)):
+            removed = sorted(prices[layer][e] for e in range(replay.EXPERTS)
+                             if current >> e & 1 and not chosen >> e & 1)
+            added = sorted((prices[layer][e] for e in range(replay.EXPERTS)
+                            if chosen >> e & 1 and not current >> e & 1), reverse=True)
+            swaps.extend((sizes[layer], add - remove) for add, remove in zip(added, removed, strict=True))
+        require(all(gain >= 0 for _, gain in swaps) and sum(gain for _, gain in swaps) == stock_cost - ideal_cost
+                and set(ideal[:quota.PROTECTED]) == fixed, 'ideal same-layer swaps do not conserve service cost')
+        limited, = minimum_remaining_cost(swaps, stock_cost, [rank.BASELINE_BYTES])
+        global_bounds = minimum_remaining(estimated, sizes, stock[:quota.PROTECTED], caps, False)
+        selected = original['placement_work']['service_ranked']['leaf_cpu_ns']
+        require(global_bounds[0] <= ideal_cost <= limited <= min(selected, stock_cost)
+                and all(a >= b for a, b in zip(global_bounds, global_bounds[1:])), 'inconsistent service bounds')
+        outputs = samples[-1]['generated_tokens']
+        cases[arm] = dict(generated_tokens=outputs, routing_sha256=original['routing_sha256'],
+                          leaf_cpu_ns_at_target=physical_cores * 10**9 * outputs // target_tok_s,
+                          measured_route_costs=original['placement_work'], ideal_same_layer_cpu_ns=ideal_cost,
+                          copy_budget_cpu_ns_lower_bound=limited, global_cpu_ns_lower_bounds=global_bounds)
+
+    return dict(source_commit=revision, capture_source_commit=stored['source_commit'], budgets_bytes=caps,
+                fixed_slots=quota.PROTECTED, one_way_copy_budget_bytes=rank.BASELINE_BYTES,
+                physical_cores=physical_cores, target_tok_s=target_tok_s, cases=cases,
+                scope='Hindsight fixed-route CPU leaf cost with measured stock prices. Independent per-workload '
+                      'oracles may select different maps and are never used to train a placement. The copy bound '
+                      'permits a fractional same-layer replacement. The global bounds also relax layer quotas '
+                      'and omit copy costs. No actual memory admission, latency, or device speed is measured.')
+
+
 if __name__ == '__main__':
-    require(sys.executable == quota.PYTHON and sys.argv[1:] in ([], ['--accepted-prefix']),
-            'use the pinned Python with no arguments or --accepted-prefix')
+    studies = {(): study, ('--accepted-prefix',): accepted_prefix_study,
+               ('--independent-service',): independent_service_study}
+    request = tuple(sys.argv[1:])
+    require(sys.executable == quota.PYTHON and request in studies, 'use the pinned Python and a supported study')
     with (quota.STATE / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        result = accepted_prefix_study() if sys.argv[1:] else study()
+        result = studies[request]()
         print(json.dumps(result, indent=2))

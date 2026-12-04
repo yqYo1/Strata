@@ -4263,8 +4263,23 @@ against the prior half-budget placement. The first independent capture
 preparation at `1eb86f2c1` stops before launching a model because it
 compares the recomputed weight tuple directly with its stored JSON array.
 Compare the full receipts in canonical JSON form. The pinned map, holdout
-workloads and decision criteria are unchanged. The independent 96K code
-and prose routes still need capture before a native placement trial.
+workloads and decision criteria are unchanged. The independent code process
+at `db36affdc` reads 96,204 fresh tokens and generates 3,195 at 15.8 tok/s
+with route tracing enabled. It closes normally without a fresh Xe fault.
+On the same ordered route, the new map reduces the estimated CPU leaf cost
+from 502.080 s under stock placement and 442.421 s under the previous
+half-budget placement to 438.432 s. The job counts are 1,133,707,
+1,008,491 and 1,000,473, respectively. The prose capture is still required.
+
+After both captures close, extend the existing residency bound to these two
+independent routes. Price the achieved maps and the ideal same-layer map
+with the same verified CPU leaf costs. Also compute optimistic bounds for
+the original copy limit and for static allocation with a global byte budget.
+The latter can move slots between layers and use fractional experts. At
+the observed output count, compare the CPU service left after each relaxation
+with the 85.71 CPU ms per output available to six cores at 70 tok/s. Use
+the comparison to decide how much scope remains for placement alone. The
+oracle sees each fixed route in advance and never defines a deployable map.
 
 The candidate at `e92ed21c0` keeps the existing normalization, FP32
 per-row dot order and up projection. It shares BF16 down and injection
