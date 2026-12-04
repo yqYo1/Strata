@@ -3304,6 +3304,20 @@ publication. Prior-request effects and timing variation remain possible.
 Keep the existing preservation criteria and use the reverse-order pair before
 attributing the prompt and TTFT differences.
 
+The archived speed cohorts also enable omission in the benchmark warmups.
+The ordinary long-generation suite's warmups emit 24, 1, 1 and 8 tokens.
+The new `STRATA_SYCL_DFLASH2_CPU_TOP5=after-32` choice leaves every one of
+those requests on the stock verifier. On a sustained request only later
+verifier windows can use top-five, after 32 emitted tokens. The old `1`
+choice remains available for an exact comparison with its previous behavior.
+Before the next clean speed comparison, verify the short workload, the 32nd
+output and first subsequent window, and the unchanged prefill dispatch in an
+owned admission run. Isolate code and prose as separate first-long requests
+with identical warmup outputs and state. Preserve both original performance
+gates and check thinking-on answer quality again, since delaying omission
+can change subsequent tokens and acceptance. Measure the whole generation,
+including the initial stock windows. This is an unmeasured candidate.
+
 In the 96K comparison, all three fixed-five processes report the same jobs
 and output counts for each workload.
 The verified 48-layer pack spans 1,510,400 to 2,662,400 bytes per expert.
