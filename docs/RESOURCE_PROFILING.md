@@ -3356,6 +3356,27 @@ oracles and end normally. Record the decoder counters and require actual
 generation after an observed delayed omission to qualify the candidate on that task. An
 answer that finishes before the switch remains available as an observation.
 
+The first independent 96K code pair at `87f2f1eef` matches all four warmups,
+including output and reasoning hashes and draft counts. Both long requests
+read 96,204 fresh tokens and use the same prefill dispatch. Both GPU owners
+close without a fresh Xe fault.
+
+| First long code request | Stock | Delayed top-five |
+| --- | ---: | ---: |
+| Prefill (tok/s) | 937.7 | 937.6 |
+| First client output, including thinking (s) | 102.772 | 102.797 |
+| Decode (tok/s) | 15.989 | 19.665 |
+| Output tokens | 3,195 | 4,998 |
+| Decode time (s) | 199.823 | 254.151 |
+| Drafts accepted / offered | 2,173 / 2,248 | 3,181 / 3,328 |
+| CPU expert jobs | 1,133,707 | 884,659 |
+
+The candidate starts omission after output 32 and omits 1,104,649 entries.
+The decode rate rises 23.0%, and the longer generation takes 54.328 s more.
+Prefill takes 13 ms longer and client TTFT increases by 25 ms. This first
+pair leaves the repeated prefill and TTFT preservation gates open. Continue
+the counterbalanced order and retain the individual samples and output work.
+
 In the 96K comparison, all three fixed-five processes report the same jobs
 and output counts for each workload.
 The verified 48-layer pack spans 1,510,400 to 2,662,400 bytes per expert.
