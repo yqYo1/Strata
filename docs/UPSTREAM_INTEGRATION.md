@@ -67,6 +67,23 @@ discovery, configuration, API and UI items for the pending function ledger.
 [Tagged Intel width policy](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/terminal/strata_control/intel_spec.py#L81) ·
 [Tagged drafter arguments](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/terminal/strata_control/drafting.py#L1822).
 
+The tagged Linux SYCL DFlash2 path requests width six and confidence 0.6.
+The engine saves the draft vocabulary path and clears the MTP layer
+argument before loading. With no explicit `--draft-cap` or `--mtp-max-t`,
+the verifier allocates for six rows and the drafter's head walks up to
+five proposals. Those two options can reduce the effective window, and
+the serve-loop confidence rule and first-window guard further limit
+actual work. Retain the default width in the first unmodified run. In a
+separate B570 setting comparison, hold the drafter pack, confidence, KV,
+expert placement, prefill and compiler mode fixed and compare the default
+with an explicit width four. Record admitted memory, executed widths and
+drafts per window. The fork's own 96K width-five test gave 14.29 tok/s
+versus 15.81 at width four with a different output path. It leaves the
+upstream width result open and the fork's width-four selection in place.
+[Tagged drafter initialization](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L4533) ·
+[Tagged verifier and drafter capacity](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L7934) ·
+[Fork width comparison](RESOURCE_PROFILING.md#dflash2-expert-service-and-placement).
+
 For the unmodified comparison, the existing Niko ghq clone has the peeled
 release at `origin/main`; its checked-out legacy `main` is a different source.
 Materialize an isolated view at `781d7d55abe30e99eb9394a8601f68536cf99f6c`.
