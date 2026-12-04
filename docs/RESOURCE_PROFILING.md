@@ -4736,6 +4736,11 @@ both observed/clean decode time ratios within a factor of 1.10 before using
 the guarded client decode interval. Retain the prompt and TTFT ratios for
 context. A failed overhead gate leaves the original fixture capability
 unchanged and prevents model attribution from the new trace.
+At controller source `157bf1bcd`, the 15 lifecycle, startup and reader tests
+pass. Three separate decision checks cover matched work, excess decode
+overhead and changed output. The generated 96K plan binds native source
+`8daac5da9` and executable SHA-256 `f77b3b66…`. Its benchmark and server
+frontend probes also pass before launch.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 
