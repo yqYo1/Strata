@@ -935912,7 +935912,7 @@
     ]
   },
   "q6_draft_c3_component_check_v1": {
-    "stage": "running",
+    "stage": "closed",
     "source_commit": "78b0f10c15bb9a5b728a447b03284123c1b3cf4b",
     "controller_sha256": "827b7636837bd17cb381dbb48a7db4a9da99dfd3a6f08f235670abf7fb6341ea",
     "python": {
@@ -936422,6 +936422,137 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      {
+        "mode": "time2",
+        "provider_admission": [
+          {
+            "phase": 0,
+            "mapped_files": 9
+          },
+          {
+            "phase": 1,
+            "mapped_files": 32
+          }
+        ],
+        "host_probe_accepted": true,
+        "environment_sha256": "54acdea10945320cc6590ecc06b7483a653ad168ba138163d39a149c2746e950",
+        "native_identity": {
+          "pid": 868420,
+          "state": "S",
+          "ppid": 867725,
+          "pgid": 868420,
+          "sid": 868420,
+          "start_ticks": 474618675,
+          "rss_bytes": 60862464
+        },
+        "native_exit_code": 0,
+        "numerical": [
+          {
+            "k": 2560,
+            "n": 106299,
+            "checked_outputs": 318897,
+            "oracle_rows": 545,
+            "max_abs_error": 6.103515625e-05
+          },
+          {
+            "k": 2560,
+            "n": 106299,
+            "checked_outputs": 318897,
+            "oracle_rows": 545,
+            "max_abs_error": 6.103515625e-05
+          }
+        ],
+        "timing": {
+          "index": 2,
+          "timer_overhead_ns": 581,
+          "samples": {
+            "2560x106299": {
+              "0": [
+                {
+                  "wall_ns": 1184809089,
+                  "cpu_ns": 1182989325,
+                  "submit_wall_ns": 11913759,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 1181945102,
+                  "cpu_ns": 1179852293,
+                  "submit_wall_ns": 11170562,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 1182947688,
+                  "cpu_ns": 1181717585,
+                  "submit_wall_ns": 10951232,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 1183929231,
+                  "cpu_ns": 1181213032,
+                  "submit_wall_ns": 12092476,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 1183504114,
+                  "cpu_ns": 1182108801,
+                  "submit_wall_ns": 12163171,
+                  "launches": 256
+                }
+              ],
+              "1": [
+                {
+                  "wall_ns": 605838483,
+                  "cpu_ns": 604096169,
+                  "submit_wall_ns": 11852043,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 602612086,
+                  "cpu_ns": 601337136,
+                  "submit_wall_ns": 10452580,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 607286608,
+                  "cpu_ns": 606207511,
+                  "submit_wall_ns": 11940229,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 603056487,
+                  "cpu_ns": 601981687,
+                  "submit_wall_ns": 10450714,
+                  "launches": 256
+                },
+                {
+                  "wall_ns": 609406834,
+                  "cpu_ns": 608343081,
+                  "submit_wall_ns": 11636382,
+                  "launches": 256
+                }
+              ]
+            }
+          },
+          "median_ns": {
+            "2560x106299": {
+              "0": 4623062.9453125,
+              "1": 2366556.57421875
+            }
+          }
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     ],
     "plan": {
@@ -936449,6 +936580,26 @@
       "text_cap": 33554432,
       "file_cap": 33554432,
       "total_cap": 805306368
+    },
+    "decision": {
+      "cells": {
+        "2560x106299": {
+          "candidate_over_reference_process_ratios": [
+            0.5111885703492652,
+            0.5104004575195823,
+            0.5119023042111707
+          ],
+          "geometric_mean_time_ratio": 0.511163409327512,
+          "component_gain_qualified": true
+        }
+      },
+      "eligible_shapes": [
+        "2560x106299"
+      ],
+      "inference_adopted": false,
+      "model_speed_qualified": false,
+      "physical_saturation_qualified": false,
+      "next": "Qualify the draft-only dispatch at the measured shape and width."
     }
   }
 }
