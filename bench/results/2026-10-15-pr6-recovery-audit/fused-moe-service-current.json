@@ -935710,7 +935710,7 @@
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
   },
   "q6_draft_c3_component_build_v1": {
-    "stage": "prepared",
+    "stage": "built",
     "toolchain": {
       "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
       "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb",
@@ -935752,8 +935752,8 @@
       "file_cap": 134217728,
       "total_cap": 536870912
     },
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "active": false,
     "ownership_closed": true,
     "host_budget": {
@@ -935775,6 +935775,37 @@
       "next": "Check widths, masked tails and the scalar oracle before repeated eager projection timing."
     },
     "retention": "Keep one fixture through the C3 decision. Preserve the exact inputs and compact measurements.",
+    "actual_inputs": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/q6-draft-c3-component-v1/actual-inputs.json",
+      "sha256": "5816928717a8ef5cb772c5dbb779cb54c45152f63fe698f2286f5d80b7c5c811",
+      "compiler_files": 801,
+      "owned_generated_files": 0,
+      "external_link_files": 24,
+      "uncovered": 0,
+      "translation_units": [
+        "src/sycl/runtime.cpp",
+        "src/sycl/compat.cpp",
+        "src/sycl/command_profile.cpp",
+        "src/kernels/sycl/native_mmvq.cpp",
+        "src/kernels/sycl/native_q5_head.cpp",
+        "src/kernels/sycl/native_q3_esimd.cpp",
+        "src/kernels/sycl/native_q4_esimd.cpp",
+        "src/kernels/sycl/native_q2_esimd.cpp",
+        "src/kernels/sycl/native_iq4xs_esimd.cpp",
+        "src/kernels/sycl/native_iq_esimd.cpp",
+        "src/kernels/sycl/native_mmq_xmx.cpp",
+        "src/kernels/sycl/iq.cpp",
+        "src/kernels/sycl/q6_dpas_component.cpp",
+        "bench/sycl/q6_canonical.cpp"
+      ],
+      "source_commit": "74d0a1f0f380b3300d0d65dde9a5a3701283f716"
+    },
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/q6-draft-c3-component-v1/build/sycl_q6_canonical_component",
+      "sha256": "05723a2bb91d22d2d4d383782733cd6ce52764fe2a5e17f58e22e669d8803cb5",
+      "bytes": 11711696,
+      "source_commit": "74d0a1f0f380b3300d0d65dde9a5a3701283f716"
+    },
     "project": {
       "root": "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/perf-sycl-dflash2-draft-q6-c3",
       "revision": "74d0a1f0f380b3300d0d65dde9a5a3701283f716",
@@ -935840,6 +935871,28 @@
       ]
     },
     "build_environment_sha256": "ff524a2d44f31b21c7c8652bc2b8caf0be524a64ff761b64a90a6b83615235b8",
-    "commands": []
+    "commands": [
+      {
+        "label": "configure",
+        "exit_code": 0,
+        "ownership_closed": true,
+        "error": null,
+        "errors": []
+      },
+      {
+        "label": "compile",
+        "exit_code": 0,
+        "ownership_closed": true,
+        "error": null,
+        "errors": []
+      },
+      {
+        "label": "dependencies",
+        "exit_code": 0,
+        "ownership_closed": true,
+        "error": null,
+        "errors": []
+      }
+    ]
   }
 }
