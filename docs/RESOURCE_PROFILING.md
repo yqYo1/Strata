@@ -4638,8 +4638,9 @@ left unexecuted on it.
 
 For the width-four GDN-to-QSA breakdown, use the ordinary adapter's
 active-from-exec collector control above as the next capability check.
-Requalify its provider and kernel-instance joins on the retained small
-fixture before a model run. Collect a bounded trace that includes graph
+Its earlier small fixture executable has been retired. Recover the fixture
+source and recipe from Git and requalify the new build before a model run.
+Collect a bounded trace that includes graph
 construction, then restrict attribution to predeclared warmed windows.
 Join the GDN and QSA kernel instances within their existing replay
 envelope and include quiet bracketing runs with the same model work.
@@ -4658,6 +4659,10 @@ so the new fixture must instead bind the timed instances to disjoint
 replay bounds. Compare the eight kernel instances and five copies against
 the prior fixture. Reject duplicate IDs, missing instances, a foreign
 device or a boundary crossing before using this mode on a model.
+[The device trace reader](../tools/sycl/compat_device_trace.py) uses the
+fixture's drained RAW gates and the in-order produce, consume and readback
+sequence. Its host controls and fresh device fixture are pending the next
+serialized slot.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 
