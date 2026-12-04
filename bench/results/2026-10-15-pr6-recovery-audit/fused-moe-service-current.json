@@ -986508,7 +986508,7 @@
     "active": false,
     "passed": true,
     "complete": true,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "scope": "Same DFlash2 prefill and placement, with unpaired, paired and packed-index CPU decode modes.",
     "retention": "Keep both measured phase references and this candidate through its isolated comparisons.",
     "configured_files": {
@@ -986588,6 +986588,16 @@
         "sha256": "6151ddab643a89f9307a048cc668e04f9dab670267d732a5ae6d27cf6888b715",
         "bytes": 3473600
       }
+    },
+    "iq2_phase_host": {
+      "passed": false,
+      "binary": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/build/sycl_iq2_phase_scope_test",
+        "sha256": "6151ddab643a89f9307a048cc668e04f9dab670267d732a5ae6d27cf6888b715",
+        "bytes": 3473600
+      },
+      "cases": [],
+      "error": "phase or exact arithmetic check failed: 0"
     },
     "controller_sources": {
       "files": 16,
