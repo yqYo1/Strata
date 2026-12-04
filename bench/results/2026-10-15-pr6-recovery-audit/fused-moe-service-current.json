@@ -975904,9 +975904,9 @@
     "selection_sha256": "e11f8ba2578f2e7d80a25ab117140cdfb0cb35effd759e8a618886655673cf77",
     "fallback_physical_context_sha256": "88f091162a4694cfbcce148e5732a3fb6c16a0b6fd964617064396792dc46fb1",
     "gr_down4_admission_sha256": "885c2787466c591c560655eda8c41a6b8845afd1927436a3ffcdc8a27748af0e",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "1cd751f74dbfd3bf5cd3406160d3adf88d475f6e",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -976102,6 +976102,16 @@
       "decision": "A decode gain requires both matched pairs to improve with identical model output and routing work. Keep the paired prefill and TTFT preservation result separately. Prose, agent, physical context and RESTORE require broader qualification.",
       "stop": "Stop on any changed work input, incorrect executed route, invalid clock, ownership or validation failure."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 840,
       "sha256": "8350d4396d8bc491d8df50493a16129026be2781159ccef737f6c98ae4290b65"
