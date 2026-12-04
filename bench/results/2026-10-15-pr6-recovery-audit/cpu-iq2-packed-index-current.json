@@ -286,7 +286,7 @@
     "retention": "Retain the old phase references. This CPU-only fixture lives through its bounded comparison; keep compact per-format samples and retire build/captures at closure.",
     "packed_index": true
   },
-  "stage": "built",
+  "stage": "checked",
   "passed": true,
   "complete": true,
   "active": false,
@@ -298,5 +298,112 @@
     "bytes": 2575120
   },
   "compile_commands_sha256": "ad4099a2b5bd564762bdff553db566c412278bda3c7ee2a1f2c9352e3f110b5e",
-  "ownership_closed": true
+  "ownership_closed": true,
+  "check_evidence": [
+    {
+      "process": 0,
+      "arm": 0,
+      "placement": {
+        "kind": "placement",
+        "workers": 5,
+        "host_works": true,
+        "host_tid": 437772,
+        "threads": [
+          [
+            437772,
+            0
+          ],
+          [
+            437777,
+            5
+          ],
+          [
+            437773,
+            1
+          ],
+          [
+            437776,
+            4
+          ],
+          [
+            437775,
+            3
+          ],
+          [
+            437774,
+            2
+          ]
+        ]
+      },
+      "validation": {
+        "kind": "validation",
+        "contract_cases": 60,
+        "experts_per_format": 168,
+        "formats": 2,
+        "mixtures": 2,
+        "bitwise": true,
+        "passed": true
+      }
+    },
+    {
+      "process": 0,
+      "arm": 1,
+      "placement": {
+        "kind": "placement",
+        "workers": 5,
+        "host_works": true,
+        "host_tid": 437920,
+        "threads": [
+          [
+            437920,
+            0
+          ],
+          [
+            437923,
+            3
+          ],
+          [
+            437924,
+            4
+          ],
+          [
+            437922,
+            2
+          ],
+          [
+            437921,
+            1
+          ],
+          [
+            437925,
+            5
+          ]
+        ]
+      },
+      "validation": {
+        "kind": "validation",
+        "contract_cases": 60,
+        "experts_per_format": 168,
+        "formats": 2,
+        "mixtures": 2,
+        "bitwise": true,
+        "passed": true
+      }
+    }
+  ],
+  "check_output_hashes": [
+    {
+      "process": 0,
+      "arm": 0,
+      "sha256": "6877ca0e7cac9f29cd8881a87d4f17836077e316b9fb763ba463d553b9ca2ad3",
+      "bytes": 9461760
+    },
+    {
+      "process": 0,
+      "arm": 1,
+      "sha256": "6877ca0e7cac9f29cd8881a87d4f17836077e316b9fb763ba463d553b9ca2ad3",
+      "bytes": 9461760
+    }
+  ],
+  "check_output_sha256": "6877ca0e7cac9f29cd8881a87d4f17836077e316b9fb763ba463d553b9ca2ad3"
 }
