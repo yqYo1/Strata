@@ -973948,7 +973948,7 @@
       "eligibility": "First sweep and graph setup are separate. Record five alternating clean pairs per process, three independent processes. Floor 10 ms and wall timer cost at most 1%. Need three pair wins and median candidate/stock below one in each process.",
       "profile_scope": "Sum the twelve disjoint graph envelopes separately from sweep wall time. Use ordinary adapter timestamps and leave them off in clean comparisons."
     },
-    "stage": "smoke",
+    "stage": "0",
     "processes": [
       {
         "stage": "smoke",
@@ -973994,6 +973994,124 @@
           "start_ticks": 472043498,
           "sid": 4017194,
           "pgid": 4017194
+        },
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "stage": "0",
+        "mode": "forward",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-graph-v1/fixture-build/decode_gr_down_graph",
+          "forward"
+        ],
+        "environment_sha256": "d4dd4aed06bd58020bc8254896dea138faddf6cb59ba13f1a4d8a7e7c66f5115",
+        "ownership_closed": true,
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "setup_ms": {
+          "0": {
+            "recording_ms": 309.893887,
+            "first_sweep_ms": 5.317008
+          },
+          "1": {
+            "recording_ms": 4.884533,
+            "first_sweep_ms": 3.835018
+          }
+        },
+        "samples": [
+          {
+            "batch": 0,
+            "arm": 0,
+            "ms": 156.857916,
+            "clock_ms": 2.1e-05
+          },
+          {
+            "batch": 0,
+            "arm": 1,
+            "ms": 118.166091,
+            "clock_ms": 2.1e-05
+          },
+          {
+            "batch": 1,
+            "arm": 1,
+            "ms": 118.421832,
+            "clock_ms": 2.1e-05
+          },
+          {
+            "batch": 1,
+            "arm": 0,
+            "ms": 159.052857,
+            "clock_ms": 2.1e-05
+          },
+          {
+            "batch": 2,
+            "arm": 0,
+            "ms": 149.759294,
+            "clock_ms": 2.1e-05
+          },
+          {
+            "batch": 2,
+            "arm": 1,
+            "ms": 118.038811,
+            "clock_ms": 2.1e-05
+          },
+          {
+            "batch": 3,
+            "arm": 1,
+            "ms": 118.156844,
+            "clock_ms": 2.1e-05
+          },
+          {
+            "batch": 3,
+            "arm": 0,
+            "ms": 150.360196,
+            "clock_ms": 2.1e-05
+          },
+          {
+            "batch": 4,
+            "arm": 0,
+            "ms": 151.869888,
+            "clock_ms": 2.1e-05
+          },
+          {
+            "batch": 4,
+            "arm": 1,
+            "ms": 118.148347,
+            "clock_ms": 2.1e-05
+          }
+        ],
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 4019591,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 4019591,
+          "start_ticks": 472049853,
+          "sid": 4019591,
+          "pgid": 4019591
         },
         "fresh_faults": [],
         "boot_unchanged": true,
