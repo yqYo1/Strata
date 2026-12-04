@@ -1,5 +1,5 @@
 {
-  "stage": "built",
+  "stage": "checked",
   "source_commit": "67b59cefd055a128fa9a6fe5d52c9a6c4f83c0be",
   "machine": {
     "boot_id": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
@@ -280,7 +280,221 @@
     "file": 67108864,
     "total": 402653184
   },
-  "processes": [],
+  "processes": [
+    {
+      "round": 0,
+      "mode": "stock",
+      "cores": 5,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "caller_computes": false
+      },
+      "iq3_sign_replay": {
+        "kind": "iq3_sign_replay",
+        "selector": "0",
+        "audit": true,
+        "nt1_rows": 62080,
+        "pair_rows": 0,
+        "output_fnv64": 7177046337204729669
+      },
+      "environment_sha256": "e733518ed640bbe02bb774d73e0cca3edd30e50a4912f4c2079f5fbbae04ccdc",
+      "prefill_decode_phase_proof": {
+        "checksum": "e5d7a50a8e7d5ac5",
+        "owner": {
+          "pid": 3730982,
+          "direct_identity": {
+            "pid": 3730982,
+            "state": "D",
+            "ppid": 3730828,
+            "pgid": 3730982,
+            "sid": 3730982,
+            "start_ticks": 471356936,
+            "rss_bytes": 135168
+          },
+          "exit_code": 0,
+          "elapsed_seconds": 0.41761263366788626,
+          "observation_complete": true,
+          "direct_child_reaped": true,
+          "session_empty": true,
+          "session_anchored": true,
+          "errors": [],
+          "cleanup": [],
+          "peak_session_rss_bytes": 16904192
+        }
+      },
+      "owner": {
+        "pid": 3731010,
+        "direct_identity": {
+          "pid": 3731010,
+          "state": "R",
+          "ppid": 3730828,
+          "pgid": 3731010,
+          "sid": 3731010,
+          "start_ticks": 471356977,
+          "rss_bytes": 294912
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 0.9141963897272944,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 360804352
+      }
+    },
+    {
+      "round": 0,
+      "mode": "table",
+      "cores": 5,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "caller_computes": false
+      },
+      "iq3_sign_replay": {
+        "kind": "iq3_sign_replay",
+        "selector": "1",
+        "audit": true,
+        "nt1_rows": 62080,
+        "pair_rows": 62080,
+        "output_fnv64": 7177046337204729669
+      },
+      "environment_sha256": "fa84554b031a0f31a619b88e88c1985565c6a7703801921db9aa80d622d6e625",
+      "prefill_decode_phase_proof": {
+        "checksum": "e5d7a50a8e7d5ac5",
+        "owner": {
+          "pid": 3731055,
+          "direct_identity": {
+            "pid": 3731055,
+            "state": "R",
+            "ppid": 3730828,
+            "pgid": 3731055,
+            "sid": 3731055,
+            "start_ticks": 471357077,
+            "rss_bytes": 311296
+          },
+          "exit_code": 0,
+          "elapsed_seconds": 0.3829569714143872,
+          "observation_complete": true,
+          "direct_child_reaped": true,
+          "session_empty": true,
+          "session_anchored": true,
+          "errors": [],
+          "cleanup": [],
+          "peak_session_rss_bytes": 17063936
+        }
+      },
+      "owner": {
+        "pid": 3731098,
+        "direct_identity": {
+          "pid": 3731098,
+          "state": "R",
+          "ppid": 3730828,
+          "pgid": 3731098,
+          "sid": 3731098,
+          "start_ticks": 471357115,
+          "rss_bytes": 315392
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 3.4307128693908453,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 386932736
+      }
+    },
+    {
+      "round": 0,
+      "mode": "expanded",
+      "cores": 5,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "caller_computes": false
+      },
+      "iq3_sign_replay": {
+        "kind": "iq3_sign_replay",
+        "selector": "expanded",
+        "audit": true,
+        "nt1_rows": 62080,
+        "pair_rows": 62080,
+        "output_fnv64": 7177046337204729669
+      },
+      "environment_sha256": "a8fd2fa4ff1153232023e0b9cbb550d55d607a33641fde1c39bb4298faa56c13",
+      "prefill_decode_phase_proof": {
+        "checksum": "e5d7a50a8e7d5ac5",
+        "owner": {
+          "pid": 3731209,
+          "direct_identity": {
+            "pid": 3731209,
+            "state": "R",
+            "ppid": 3730828,
+            "pgid": 3731209,
+            "sid": 3731209,
+            "start_ticks": 471357469,
+            "rss_bytes": 479232
+          },
+          "exit_code": 0,
+          "elapsed_seconds": 0.38427847251296043,
+          "observation_complete": true,
+          "direct_child_reaped": true,
+          "session_empty": true,
+          "session_anchored": true,
+          "errors": [],
+          "cleanup": [],
+          "peak_session_rss_bytes": 17080320
+        }
+      },
+      "owner": {
+        "pid": 3731225,
+        "direct_identity": {
+          "pid": 3731225,
+          "state": "R",
+          "ppid": 3730828,
+          "pgid": 3731225,
+          "sid": 3731225,
+          "start_ticks": 471357508,
+          "rss_bytes": 303104
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 1.0235397992655635,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 304373760
+      }
+    }
+  ],
   "active": false,
   "ownership_closed": true,
   "gpu_executed": false,
