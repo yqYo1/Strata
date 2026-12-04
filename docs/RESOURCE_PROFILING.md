@@ -3835,7 +3835,12 @@ request counters are checked against the completed clean cohort.
 The controller also requires the observed blend samples to appear
 after the native install record and before restoration in the same
 request. Profile overhead is checked separately within each placement.
-Host admission and GPU execution of this controller remain pending.
+With the measurement lock held between the last two clean runs, the
+parser smoke check combined the first closed stock and blend code
+frames with synthetic clock records. Both observer modes passed for
+both placements. A position before installation, a record before
+installation and a record after restoration were rejected. Host
+admission and GPU timing of this controller remain pending.
 
 After verifying both trace hashes and the terminal result against
 `d82a92370`, retired the capture's `0`, `1` and `host` directories. The
