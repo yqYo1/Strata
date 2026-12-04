@@ -998317,13 +998317,19 @@
       "phase_evidence": "c88c4748579318d02dd02605bd43c29406c1dbf2",
       "phase_sha256": "9a58860e4295dba0ee5d4a4e649348ce87ff06f135c220471190b60df6c9f6f7"
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Current committed SYCL source with a default-off width-four KV planner.",
     "retention": "Keep the known-good JIT build. Use the candidate for same-build host policy, short admission and matched 96K tests before wider model qualification.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-native-v3/build/CMakeCache.txt": "33ff0b21a20ad98ed7d0d03257f125b753679ef53e32b9b91a47b95b0ff5c39e",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-native-v3/build/build.ninja": "0330eff201d61fb800f5c6f64f4542cf43db999224ec167560765be7915e9a55",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-native-v3/build/compile_commands.json": "6a04e4dc44bed740c933879eb1303468506c9eb38300d15231faa0a8a2d603da",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-native-v3/build/CMakeFiles/rules.ninja": "59eed30d827485bebed5115ab9220d3cbe08ee43d9f88e8f8c2ce3925239b03e"
+    },
     "controller_sources": {
       "files": 715,
       "sha256": "4211149c1bbfeb9e3543b36abffe2d431250f670fe6bfd5806ece37909d77c2b"
