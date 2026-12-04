@@ -18,7 +18,7 @@ bank, basis, primary, require = observer.bank, observer.basis, observer.primary,
 profile, validation = observer.profile, observer.basis.validation
 fixture = observer.fixture
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_filtered_pilot_v1'
+KEY = 'dflash2_decode_filtered_pilot_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 ORDER = ('reference', 'filtered')
 FILTERS = ('recurrence', 'qsa_block_scores', 'QsaAttnPools')
@@ -26,8 +26,10 @@ INPUT, OUTPUT = 82, 32
 LIMITS = dict(wall=600, cpu=1800, rss_cap=104 << 30, text_cap=8 << 20,
               file_cap=48 << 20, total_cap=64 << 20)
 PLAN = dict(order=list(ORDER), input=INPUT, output=OUTPUT, thinking=True, filters=list(FILTERS),
+            previous_refusal='b1c4a5dcb',
             scope='Use the retained stock JIT image on two fresh native serving processes. '
-                  'Check GDN recurrence, QSA block scoring and QSA attention labels in one device-only trace.',
+                  'Enable the native route log in both. Check GDN recurrence, QSA block scoring and '
+                  'QSA attention labels in one device-only trace.',
             gates='Require the exact short request, identical emitted IDs and draft counts, the ordinary '
                   'width-four verifier and quiet validation. Reduce only the interval after the first native '
                   'token through DONE. Require observed service for every selected family.',
@@ -65,7 +67,7 @@ def inputs(revision):
         env = ctx.environment(base, dict(root=str(root), arm=arm, index=index))
         require(not any(k.startswith('UNITRACE_') for k in env) and env.get('ZES_ENABLE_SYSMAN') == '0',
                 'unexpected pre-existing profiler or Sysman setting')
-        env.update(LD_DEBUG='libs', UR_ENABLE_LAYERS='UR_LAYER_PARAMETER_VALIDATION',
+        env.update(STRATA_TRACE='1', LD_DEBUG='libs', UR_ENABLE_LAYERS='UR_LAYER_PARAMETER_VALIDATION',
                    UR_LOG_VALIDATION=f'level:warning;flush:warning;output:file,{root / "validation.log"}')
         env.pop('UR_LOG_TRACING', None)
         command = [base['binary']['path'], '--serve', *args]
@@ -104,6 +106,7 @@ def request(io, entry, row, arm, outcome):
     proc = Path('/proc', str(entry['pid']))
     require((proc / 'exe').resolve() == Path(row['binary']['path']).resolve(), 'unexpected native executable')
     env = dict(v.split('=', 1) for v in (proc / 'environ').read_text().split('\0') if v)
+    require(env.get('STRATA_TRACE') == '1', 'native route logging is not enabled')
     if arm == 'filtered':
         required = {'UNITRACE_ChromeDeviceLogging': '1', 'UNITRACE_SystemTime': '1',
                     'UNITRACE_IncludeKernels': ','.join(FILTERS), 'ZES_ENABLE_SYSMAN': '0'}
