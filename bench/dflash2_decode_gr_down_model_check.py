@@ -27,7 +27,7 @@ PLAN = dict(order=list(ORDER), read_tokens=82, output_cap=OUTPUT, context=262144
                   'Check width-four capture and replay, exact output and draft work, and quiet SYCL validation.')
 
 
-def capture_work(text, arm):
+def capture_work(text, arm, *, trace=True):
     captures = list(suite.CAPTURE.finditer(text))
     entries = []
     for marker in GR.finditer(text):
@@ -44,7 +44,7 @@ def capture_work(text, arm):
         entries.append((index, reads, count))
     windows = [list(map(int, w)) for w in WINDOW.findall(text)]
     require(entries and len({e[0] for e in entries}) == len(entries) == text.count('strata verify decode GR:')
-            and any(width == 4 for _, width in windows) and (arm == 'stock' or any(e[2] for e in entries)),
+            and (not trace or any(width == 4 for _, width in windows)) and (arm == 'stock' or any(e[2] for e in entries)),
             'missing actual batched-compatible decoder capture or replay')
     return dict(captures=[list(e) for e in entries], windows=windows)
 
