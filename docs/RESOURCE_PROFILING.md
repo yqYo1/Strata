@@ -4246,6 +4246,18 @@ The candidate closes without promotion. A conditional follow-up can use
 matched ordinary segment envelopes on a rebuilt image. The immediate
 placement work proceeds with the independent layer-18 capture plan.
 
+The four closed requests match the pushed comparison result. Recovered the
+original candidate source, compiler and linker inputs, recipe and executable
+identities before deleting the comparison build and raw output under the
+measurement lock. Both sealed `record.json` files and all 23 executables in
+the retained phase references match after cleanup. The directory digests
+cover sorted relative paths, types, file sizes, hashes and symlink targets.
+
+| Removed scope | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-gr-down-model-native-v1/{build,cache,owned,ownership.json,source,tmp}` | 2,095 | 224,583,053 | `1d3649261c109a2c44ca8877d30d7d81413a92f75798373359e5e71ce3934c1a` |
+| `dflash2-decode-gr-down-model-speed-v1/{0,1,2,3,host}` | 561 | 60,296,895 | `16121014ba4e88a7291825529ce1adc5f81b87a118c9881c213b3ef8a3d98a07` |
+
 The measured executable's compatibility adapter rebinds captured event
 aliases to the outer replay event. The guarded graph-envelope fixture
 checks that its timestamp reader rejects these aliases, and the legacy
