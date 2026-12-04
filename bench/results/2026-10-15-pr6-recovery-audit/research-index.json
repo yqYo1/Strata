@@ -45725,4 +45725,30 @@
     "limits": "The later 128-output phase diagnostic is native-only. Its near-neutral prefill and first-output behavior cannot discharge the original serving gate.",
     "consumer": "Use the reviewed phase evidence when validating the new long-context graph policy. Require identical warmup routes and matched standard 96K sustained comparisons in three counterbalanced pairs.",
     "schedulable_now": false
-  }}
+  },
+  "dflash2-weak-benchmark-after-sampled-miss-20261205": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "task": "task_316532182dfb",
+    "dispatch": "ctx_145425af898a",
+    "source_revision": "7794803eaf5f47c99edf64c1beb5098d30b69623",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-weak-benchmark-after-sampled-miss-20261205/report.md",
+    "report_bytes": 5926,
+    "report_sha256": "655c5b08b268b120aea12151be2362c9d75c483f765ad06ab31b886e4a852c80",
+    "reviewer": "native Codex gpt-6-luna max",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/dflash2-weak-benchmark-after-sampled-miss-20261205-native-v3/review.json",
+    "review_sha256": "12ed78bca00ecba807ece6a3b5b669e89bb0ba89e89da75401a1776ede4695cc",
+    "worker_readiness": "Verified. The current report says Orca runtime and graph were ready; it does not document worker reachability or connection state.",
+    "owners_closed": true,
+    "lifecycle": "Orca accepted completion. The bounded worker scope later reached its deadline while idle and is empty.",
+    "failed_reviews": [
+      "V1 reached its wall deadline after a broad index read.",
+      "V2 stopped at an external file-size limit before a digest."
+    ],
+    "finding": "The methods/evidence dossier and operations-plan arms were already proposed in the older report, which also separates a one-request screen from selective three-process confirmation. The new report adds a matched 96K prose control and tighter extent matching, but little workload novelty.",
+    "correction": "First run one fresh-process methods/evidence dossier at the sampled case’s 96,274-input extent, holding drafter, width, confidence and sampler fixed. Treat ≥256 retained offers as adequate coverage; only then interpret accepted/offered against 0.40. Below 256 is low coverage, not low acceptance.",
+    "limits": "Reports-only review. A single request is a cheap screen, not repeatability, speedup, or task-quality evidence.",
+    "consumer": "If that covered request is ≤0.40, confirm the dossier with three independent eligible processes; otherwise do not call it a weak case.",
+    "schedulable_now": true
+  }
+}
