@@ -4815,9 +4815,8 @@ resolution and attention. The three clipped service sums are 22.889, 9.621 and
 864 fill events. A compact re-encoding of the events gives 1,683,519 bytes
 for copy and fill versus 545,266 for selected kernels. Size the retained
 copy/fill output before the 96K bracket and qualify the observer cost on
-matched requests. Those short-request service times do not locate the
-dominant kernel at 96K. Keep the trace through the long-capture sizing
-review, then retain the compact result and release the raw capture.
+matched requests. The short request supplies capture sizing and kernel
+identification. Its compact result remains available after the sizing review.
 
 The bounded 96K bracket reconstructs the original 96,204-input `bench.sh`
 body from its calibration and checks its digest before rendering. Three fresh
@@ -4894,6 +4893,21 @@ and prose requests. Preserve independent prefill/TTFT measurements and
 repeat the physical-context and RESTORE cases before selecting a default.
 Measure model throughput and physical bus traffic separately. Retain the
 compact fixture through model dispatch qualification.
+
+The two filtered traces supplied the kernel identities, sizes and guarded
+intervals now available in `54264fd41` and `f599982d7`. The sole V1 compact
+build consumer was the failed smoke at `156d0ab28`; the compiled inputs,
+recipe and executable were matched to the original committed source and
+build receipts. Retained both compact failure receipts and verified the V2
+executable hash after retiring these 22 files and 65,120,169 bytes. The
+directory digest hashes sorted state-relative paths, sizes and file SHA-256
+values.
+
+| Scope under the tuning state root | Files | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-filtered-pilot-v2/filtered/trace/strata.1077262.json` | 1 | 21,243,697 | `c279532d7b55ba583af3b18bf00f07ca1f2e41099324d431c2d19e2ffcf3ef99` |
+| `dflash2-decode-filtered-96k-v1/filtered/trace/strata.1108140.json` | 1 | 42,425,197 | `9d40ef4ce820f2a59b9cdfec80a51696451993cce6f7d7b90839c8e03884a8b6` |
+| `decode-kv-compact-misses-v1/fixture-build` | 20 | 1,451,275 | `d91550eccde49adc5a45dc287dc1d18625251556eb8cf8383af11b6ae9a0ea99` |
 
 Retired the closed V1 raw case directories below. The audit matches their
 local receipts to the committed outcomes, verifies each exit and confirms
