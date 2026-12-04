@@ -44902,5 +44902,31 @@
     "finding": "Identifies previous MoE bo_ to next gated-residual read as a possible fusion boundary; the measured GDN-to-QSA envelope includes several other operations.",
     "limits": "The reviewed proposal needs the pending predicate. Main checked the measured launch has no control vector and the selected SYCL drafter tap indices do not intersect the twelve preceding layers. Preserve tap, PLE and ordinary route boundaries.",
     "consumer": "Use after the finer graph observations identify the actual cost of this producer/consumer pair. Require exact scoped arithmetic and completed-event timing before a native model speed trial."
+  },
+  "dflash2-moe-combine-cpu-result-density-20261204": {
+    "classification": "decision_support",
+    "stage": "reviewed",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-moe-combine-cpu-result-density-20261204/report.md",
+    "report_bytes": 10985,
+    "report_sha256": "48fec037cb1cfe398c04fe9a71b4dffc1427c89d875df275058029ae5ebb34c1",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-dflash2-moe-combine-cpu-result-density-20261204/review.json",
+    "review_sha256": "f364986c0f5f1caf31df6d97324faf8ebe0b4dd8fe74d44de42748b031ec40c8",
+    "task": "task_7df825d987c1",
+    "dispatch": "ctx_7fb898ff6647",
+    "source_revision": "addf0da7ccea3ef908d90ef20c59fe3be5428019",
+    "policy_revision": "addf0da7ccea3ef908d90ef20c59fe3be5428019",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "schedulable_now": false,
+    "worker_startup_status": {
+      "runtime": "ready",
+      "reachable": true,
+      "verified_worker_session": "01a23e81-1b81-79b3-9d66-f3aab9e5daea",
+      "status_reply_line": 26
+    },
+    "finding": "An all-CPU plan has a 409,600-byte result slab. Packing its rows preserves that size. Reducing them in the existing FP32 order before transfer leaves a 40,960-byte sum.",
+    "limits": "The small transfer is a reduction result, not packed h=0 rows. Preserve one multiply plus nine ordered FMAs per output and the separate shared GPU addition. Mixed resident or staged work needs ordered individual rows. Existing publication and full-copy evidence remains separate.",
+    "consumer": "Use the independent host-reduction fixture at 9254f53f6 only for completed empty-GPU plans. Charge CPU arithmetic and handoff to its time, compare both completion clocks and verify route frequency before any native speed trial."
   }
 }
