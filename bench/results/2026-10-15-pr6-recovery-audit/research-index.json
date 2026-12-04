@@ -45207,5 +45207,25 @@
     "schedulable_now": false,
     "limits": "The owned scope reached its deadline before accepted completion. The dispatch and terminal closed. The draft has no reviewed decision.",
     "consumer": "Reconsider projection-residency feasibility after device timing identifies a dominant handoff interval. Narrow the next scope to the measured interval and one ownership contract."
+  },
+  "dflash2-gdn-qsa-inside-graph-observer-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "398d6480ba395ec9cfb1eede5daa1303ea974470",
+    "policy_revision": "7f7f8756da44c7f94de8c8cb3128a28007fc3cfc",
+    "task": "task_cf8b314488f8",
+    "dispatch": "ctx_98e8f7053435",
+    "worker": "Orca gpt-6-luna medium",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-gdn-qsa-inside-graph-observer-20261204/report.md",
+    "report_bytes": 8263,
+    "report_sha256": "8094d6a634876aa6495afb637c50d6d04c8315dc99f439fa39877c60c68c6941",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-dflash2-gdn-qsa-inside-graph-observer-20261204/review.json",
+    "review_sha256": "d0201f8947709ba72b6062420ca1f64366a39f0b47da8b3de10f5adb304e2dc0",
+    "reviewer": "native Codex gpt-6-luna max",
+    "schedulable_now": false,
+    "finding": "The prior rows do not duplicate this point: the proposed SYCL graph signal tags remain hypothetical for this adapter; captured CUDA-event aliases resolve to the whole replay envelope, not node spans.",
+    "limits": "Mark native SYCL graph capture and tag APIs unsupported on this ordinary cudaStreamBeginCapture path absent a proven adapter bridge. Do not claim internal timestamps are observable until replay-owned node/event mapping works.",
+    "consumer": "Smallest Main: a two-tag diagnostic span around one existing QSA boundary, with adapter-owned per-replay event identity and extraction after completion. Keep the graph intact; stop if ordinary capture cannot expose both timestamps."
   }
 }
