@@ -17641,9 +17641,20 @@ clocks, reused extents and actual fresh tokens for the nominal 32K case.
 
 This qualifies route coverage and audits preservation on the broader
 workloads. Reserve clean comparison, physical-context fill and RESTORE
-for their own stages. Use the retained V3 only after the current trim
-owner closes. Keep the original code trial and this audited cohort
+for their own stages. Defer this pending QSA cohort in favor of the
+independently qualified half-budget placement trial. Rebuild V3 from
+the exact recipe at `382aa7f37` before resuming the broader cohort at
+`86fc21e0f`. Keep the original code trial and this audited cohort
 distinct when deciding whether to adopt query packing.
+
+The V3 retirement inventory covers `build`, `cache`, `owned`,
+`ownership.json`, `source` and `tmp` under `dflash2-decode-query-drafter-native-v3`.
+The exact C++ projection `f399e8d78`, recipe `382aa7f37`, 1,477 compiler
+inputs, 30 link inputs, 141 objects and 13 executables all verify. The
+2,097-entry inventory contains 240,524,631 regular bytes and has SHA-256
+`98513a5bf24236cdfef34cda7c70312e53a1f01046f57fcbf9894ec4b9debe46`.
+Keep the sealed V3 `record.json`, the original code timing and fixture
+results, and the 23 verified executables in the two phase references.
 
 The four owned measurement directories `0` through `3` and `host` under
 `dflash2-decode-qsa-query-pack-speed-v1` are retired after the terminal
