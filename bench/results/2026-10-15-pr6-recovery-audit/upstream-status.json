@@ -1,70 +1,83 @@
 {
   "schema": "strata-upstream-status-v3",
-  "queried_utc": "2026-12-02T00:29:56+00:00",
+  "queried_utc": "2026-12-04T00:00:33+00:00",
   "sole_upstream": "Niko1221/Strata",
   "skill": ".claude/skills/strata-upstream-sync/SKILL.md",
   "previous_observation": {
-    "queried_utc": "2026-11-30T00:57:46+00:00",
+    "queried_utc": "2026-12-02T00:29:56+00:00",
     "observed_sha": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
-    "status_commit": "ae43b40a3d5ee9fc3cfbe68cc4035558d923e369"
+    "status_commit": "a2ab74f9a2847fbad4d93f584c534c1e336ce391"
   },
-  "observed_sha": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
-  "changed_since_previous_observation": false,
+  "observed_sha": "781d7d55abe30e99eb9394a8601f68536cf99f6c",
+  "changed_since_previous_observation": true,
   "source_fetched": true,
   "fetch_command": "git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main",
   "remote_check": {
-    "command": "git ls-remote --symref origin HEAD refs/heads/main 'refs/tags/v*'",
-    "observed_sha": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
+    "command": "git ls-remote --symref origin HEAD refs/heads/main refs/tags/v0.2.25 'refs/tags/v0.2.25^{}'",
+    "observed_sha": "781d7d55abe30e99eb9394a8601f68536cf99f6c",
     "matches_fetched_origin_main": true,
-    "checked_utc": "2026-12-02T00:29:56+00:00",
-    "tag": "v0.2.23",
-    "tag_object": "3cc9d598dcf98b7e7efd3cc706d818c97fceb292",
-    "peeled_tag_commit": "4560d03793482ef367294cfbd86a4df8d5679e72",
-    "commits_after_release_tag": 10,
+    "checked_utc": "2026-12-04T00:00:33+00:00",
+    "tag": "v0.2.25",
+    "tag_object": "14bdd20cea997063123d45f76fa3fe736b5436c0",
+    "peeled_tag_commit": "781d7d55abe30e99eb9394a8601f68536cf99f6c",
+    "commits_after_release_tag": 0,
     "latest_published_release_confirmed_by": "gh api repos/Niko1221/Strata/releases/latest",
+    "published_utc": "2026-12-03T21:58:57Z",
     "previous_release": {
-      "tag": "v0.2.22",
-      "tag_object": "a6f14f067fc4a2be660284039b33234937cbf555",
-      "peeled_tag_commit": "b28ca95e3e6847f2d5e317994f253b66716deeaa"
+      "tag": "v0.2.23",
+      "tag_object": "3cc9d598dcf98b7e7efd3cc706d818c97fceb292",
+      "peeled_tag_commit": "4560d03793482ef367294cfbd86a4df8d5679e72"
     }
   },
   "new_interval": {
     "start": "146df3c468739147f520ac3816de806f71232571",
-    "target": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
-    "commits": 3133,
-    "changed_paths": 14187,
+    "target": "781d7d55abe30e99eb9394a8601f68536cf99f6c",
+    "commits": 4185,
+    "changed_paths": 14050,
     "path_count_convention": "git diff --no-renames --name-only; a renamed file contributes both paths.",
-    "describe": "v0.2.23-10-g8db8753d5",
+    "describe": "v0.2.25",
     "source_access": "Fetched origin/main in the independent ghq clone and verified the advertised main and annotated release tag.",
     "integration_state": "fetched_not_imported",
     "whole_function_ledger_complete": false,
     "unmodified_hardware_tuned_performance_complete": false,
     "since_previous_check": {
-      "start": "4560d03793482ef367294cfbd86a4df8d5679e72",
-      "target": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
-      "commits": 10,
-      "changed_paths": 23,
+      "start": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
+      "target": "781d7d55abe30e99eb9394a8601f68536cf99f6c",
+      "commits": 1052,
+      "changed_paths": 2260,
       "by_top_level_area": {
-        "docs": 1,
-        "engine": 21,
-        "terminal": 1
+        ".gitattributes": 1,
+        ".github": 2,
+        ".gitignore": 1,
+        "AGENTS.md": 1,
+        "README.md": 1,
+        "app": 279,
+        "docs": 32,
+        "engine": 1630,
+        "terminal": 233,
+        "tools": 80
       },
-      "status": "scoped_review_complete",
+      "status": "fetched_initial_scope_review",
+      "release_notes": "https://github.com/Niko1221/Strata/releases/tag/v0.2.25",
       "decisions": {
-        "inkling_native_scheduling": {
-          "commit": "e473dc980a87f72dc8e1b7b5df69616bebc8a25f",
-          "scope": "Inkling2 multi-slot prefill minimum and timing counters. The backend default is zero and the CUDA backend requests 128. The fork's Qwen server has a separate prefill and admission implementation.",
-          "decision": "Keep the scheduling change outside this fork. Its settings and measurements apply to the Inkling2 serve loop."
+        "qwen_xe2_dense": {
+          "commit": "1109ad7b3eeb3f79d67d781fe7d6b47327407195",
+          "scope": "Battlemage ESIMD dense GEMM default and 16x32 tile. Compare actual dispatch, shape, precision and performance independently from decode."
         },
-        "inkling_cuda_inference": {
-          "commits": ["d6d0e90f1", "6cbe48e05", "ca536f2bb", "93e5e3932", "90577e65a"],
-          "scope": "Inkling2 draft policy, KV placement, grouped weight decode and ordered experts on CUDA",
-          "decision": "Outside the supported inference scope."
+        "arc_startup": {
+          "commits": [
+            "2258fe543607cbe52848e634d89198af3ac474f9",
+            "f875ea080ec35b558c46af86363c3fac754d7219"
+          ],
+          "scope": "Inspect no-drafter spec2 and reserve-floor control separately from IQ2_XS/IQ3_S DFlash2 fast-mode and platform support. Preserve the fork DFlash2 default and compare width separately."
         },
-        "inkling_settings_and_version": {
-          "commits": ["8170ffb02", "5e8fc53db", "5c1c59057", "8db8753d5"],
-          "scope": "Generated Inkling settings and the Inkling2 0.1.71 version strings",
-          "decision": "Keep the Qwen settings and version selection."
+        "shared_features": {
+          "state": "requires_function_ledger",
+          "scope": "App/terminal setup, installer, server/parser, settings and CLI include family-specific changes. Audit shared behavior independently of model enablement."
+        },
+        "vanilla_arc": {
+          "state": "measurement_pending",
+          "scope": "Measure the exact tagged source with stock and B570-tuned settings after the frozen GPU campaign. No v0.2.25 code or released binaries were used in the ongoing fork comparison."
         }
       }
     },
@@ -135,7 +148,8 @@
         }
       ],
       "scope_notes": "The documented Inkling DFlash2 and prompt-checkpoint paths use a different model engine. Verify shared interfaces independently. Linux Qwen release packages are listed at 0.1.69; source resolver and tuned vanilla SYCL evaluation are pending."
-    }
+    },
+    "first_review_target": "8db8753d55850a1e36cf61db19faf8f08fa90f30"
   },
   "integrated_upstream_target": "7695859aa13afb248bdb4d36f9b2e95707db079d",
   "unmodified_upstream_performance_evaluation_complete": false,
@@ -145,8 +159,8 @@
   "current_engine_source_commit": "59411e1de2edcf76739205b54ca2cfd7a6681339",
   "current_engine_sha256": "1b56f94c7434cc332ada4092bf6bb69b677bde1df10c049867e7c0884462c5d2",
   "current_engine_changed_by_check": false,
-  "next_check_utc": "2026-12-04T00:29:56+00:00",
-  "pending": "Continue the cumulative non-inference ledger through 8db8753d5 and reconcile the named shared feature and Arc component scopes. The partial functional import remains scoped to 146df3c4 and incremental host-verified ports. Measure the unmodified upstream at default and hardware-tuned settings before considering inference adoption.",
+  "next_check_utc": "2026-12-06T00:00:33+00:00",
+  "pending": "Extend the cumulative non-inference ledger through 781d7d55a while preserving the earlier open ports. Confirm the actual Linux Arc native configuration, then measure the tagged upstream with stock and B570-tuned settings and choose inference components independently. The partial functional import remains scoped to 146df3c4 and incremental host-verified ports.",
   "legacy_upstream_clone_root": "Preserved the existing main checkout at 99f3dbd0b. Only remote-tracking refs were advanced.",
   "function_review": {
     "fork_revision": "21ad950a4cde54f57ab5f78d9318cca57631df91",
@@ -952,7 +966,8 @@
     "origin",
     "HEAD",
     "refs/heads/main",
-    "refs/tags/v*"
+    "refs/tags/v0.2.25",
+    "refs/tags/v0.2.25^{}"
   ],
   "earlier_pending_intervals": [
     {
@@ -11381,5 +11396,5 @@
       }
     }
   },
-  "recurring_check_scope": "Actual ghq-clone fetch plus freshly matching remote-main observation near48hours. Required functional imports,cumulative ledger and unmodified hardware-tuned upstream evaluation remain incomplete;no engine or model change."
+  "recurring_check_scope": "Fetched and verified main and the published tag 47 h 30 min after the preceding check. Initial source-scope review only. Required functional imports, cumulative ledger and unmodified hardware-tuned evaluation remain open."
 }

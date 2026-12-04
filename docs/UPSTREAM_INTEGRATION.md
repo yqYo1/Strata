@@ -16,24 +16,27 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-12-02 00:29:56 UTC / December 2 09:29:56 JST. Fetched main, matched the advertised SHA and confirmed the published release. |
-| Observed upstream | `8db8753d55850a1e36cf61db19faf8f08fa90f30`, ten commits after v0.2.23 |
-| Published release at that check | v0.2.23 |
-| Next check at the approximate 48-hour cadence | 2026-12-04 00:30 UTC / December 4 09:30 JST |
+| Last actual check | 2026-12-04 00:00:33 UTC / December 4 09:00:33 JST. Fetched main, matched the advertised SHA and confirmed the published release. |
+| Observed upstream | `781d7d55abe30e99eb9394a8601f68536cf99f6c`, the peeled v0.2.25 commit |
+| Published release at that check | v0.2.25 |
+| Next check at the approximate 48-hour cadence | 2026-12-06 00:00 UTC / December 6 09:00 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
 
-This check matched the preceding main and release observations from
-November 30. The ten commits after v0.2.23 affect Inkling2 native scheduling, CUDA
-inference, generated settings and the Inkling2 version strings. The oldest-
-first prefill gate in `e473dc980` lives in the Inkling2 multi-slot serve loop
-and keeps a zero backend default. Its CUDA implementation requests 128
-tokens per slot. The 23 changed paths leave the Qwen serving and Arc
-engine sources untouched. The settings changes describe Inkling options.
-Keep the existing Qwen implementation and continue the earlier outstanding
-host ports and vanilla SYCL evaluation.
+The new interval since December 2 contains 1,052 commits and 2,260 changed
+paths with rename detection off. The engine, app and terminal account for
+1,630, 279 and 233 paths. The initial Qwen Arc review identifies the default
+Battlemage ESIMD dense GEMM tile change at `1109ad7b3`, the no-drafter
+spec-2 and VRAM-reserve settings at `2258fe543`, and the platform-specific
+DFlash2 fast-mode selection at `f875ea080`. Check which paths Linux B570
+actually selects. Evaluate GEMM and drafting width independently, keeping
+the current fork's qualified speed reference. Review shared server,
+setup, app and CLI behavior separately from new model-family launch support.
+The exact tagged unmodified comparison and full function ledger remain
+pending while the fork's 96K comparison runs.
+[v0.2.25 release](https://github.com/Niko1221/Strata/releases/tag/v0.2.25).
 
 The import record covers 630 changed paths in its named scope, including the
 current setup/model catalog, Python control and server/API/Web code, CLI
