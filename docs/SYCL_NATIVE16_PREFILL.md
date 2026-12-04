@@ -17444,6 +17444,24 @@ payload before passing its activations and expert IDs to the CPU pool.
 Measure the preceding GPU segment and host publication separately before
 selecting a scheduling or kernel change for width four.
 
+The matched code sample gives a joint budget for the two disjoint caller
+regions. Its 198,961.5 ms across 1,024 windows leaves 29.148 ms per window
+after subtracting the 80.05 ms GPU-reach and 85.10 ms CPU-pool regions.
+Holding the observed output yield and every other interval fixed, the
+70 tok/s budget leaves 15.425 ms for those two regions together. Halving
+both yields 27.93 tok/s in this model. Scaling both by the same factor to
+meet the target requires a 90.66% reduction. Eliminating the entire 8.91 ms
+drafter alone would yield 16.83 tok/s on the same sample, so the draft-head
+component can contribute only part of the gain.
+
+Use the joint budget to compare changes that remove expert work or verifier
+windows, or reduce GPU work inside the existing graph intervals. A placement
+change must account for the work it adds on the destination as well as the
+CPU time it removes. These scenarios hold yield and the rest of the caller
+clock fixed. They guide experiment selection. Identifying the physical
+resource still requires the device trace and separate traffic or utilization
+evidence.
+
 The same matched code request has 1,133,707 unique CPU expert jobs across
 3,272 verifier rows. Its pinned expert manifest gives 2.202–2.457 TB of
 logical packed-weight visits, or 48.25–53.83 GB/s at 70 tok/s. If DDR
