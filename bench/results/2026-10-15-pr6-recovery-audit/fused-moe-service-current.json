@@ -973948,12 +973948,19 @@
       "eligibility": "First sweep and graph setup are separate. Record five alternating clean pairs per process, three independent processes. Floor 10 ms and wall timer cost at most 1%. Need three pair wins and median candidate/stock below one in each process.",
       "profile_scope": "Sum the twelve disjoint graph envelopes separately from sweep wall time. Use ordinary adapter timestamps and leave them off in clean comparisons."
     },
-    "stage": "prepared",
+    "stage": "built",
     "processes": [],
     "active": false,
     "ownership_closed": true,
     "complete": false,
     "passed": false,
-    "model_speed_qualified": false
+    "model_speed_qualified": false,
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-graph-v1/fixture-build/decode_gr_down_graph",
+      "sha256": "f435015096da7023dd6a357655f1949cb749091497d4427a309551d0238f8fcc"
+    },
+    "build_receipt_sha256": "e1375bcd11070d9aabd0c71d01509e34b0196e9de1a2e95ff0c2be9181cb1750",
+    "compiled_inputs": 690,
+    "linked_inputs": 27
   }
 }
