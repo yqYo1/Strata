@@ -973709,5 +973709,72 @@
       "partial_archive_reuse": false,
       "uncovered": 0
     }
+  },
+  "dflash2_decode_gr_down_check_v1": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "e92ed21c0208aefe624fae3f0ffbbcd8062e40fa",
+    "build_sha256": "2c5a07598021aa071d6bd7a9a59b7449ca9e2dc1a70e964d1dd6ed96c5eae9a1",
+    "checks_sha256": "a3cd26bd465d7ef57944e641d22bc689a6c7939f3c9e8cba387ac5d39538c2c7",
+    "binary_build_scope": "Width-four packed BF16 weights and exact outputs versus independent dispatch.",
+    "controller_commit": "254f3f68c3b5b745963ad54ca354ea7954a3bf73",
+    "controller_sha256": "c9585eef49c82f2285e110f9cf96248e48911c121fcf31d487e11a00046d7c0f",
+    "plans": [
+      {
+        "step": "down4",
+        "commands": [
+          {
+            "target": "sycl_fused_gr_test",
+            "argv": [
+              "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-native-v1/build/sycl_fused_gr_test",
+              "--decode-down4"
+            ],
+            "binary": {
+              "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-gr-down-native-v1/build/sycl_fused_gr_test",
+              "sha256": "eb37777dd3d0449b8f3685e48e056566e2e12abfe4b359dc4b40740a71f4c7cf",
+              "bytes": 671480
+            }
+          }
+        ],
+        "environment_sha256": "ceb1de5c8eadbe0379951bf2f2d5c67afc13e8df8a789663506e2c29ed82eaef",
+        "budget": {
+          "wall": 180,
+          "cpu": 360,
+          "rss_cap": 4294967296,
+          "text_cap": 33554432,
+          "file_cap": 67108864,
+          "total_cap": 83886080
+        }
+      }
+    ],
+    "stage": "prepared",
+    "results": [],
+    "passed": false,
+    "complete": false,
+    "ownership_closed": true,
+    "active": false,
+    "scope": "Traced four-row SYCL down projection. Check exact outputs and cross-row alias rejection."
   }
 }
