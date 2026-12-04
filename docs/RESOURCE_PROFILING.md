@@ -3322,6 +3322,12 @@ with identical warmup outputs and state. Preserve both original performance
 gates and check thinking-on answer quality again, since delaying omission
 can change subsequent tokens and acceptance. Measure the whole generation,
 including the initial stock windows. This is an unmeasured candidate.
+The first preparation at `440a68ed0` stopped before creating a build because
+the weighted-tail receipt had already been retired from the current result.
+Recover the exact build and its donors through the committed `dee9af18d`
+speed snapshot. The delayed selection changes only the serving generator
+of that archived build. Both the original fixed-five and weighted selections
+remain available for paired controls.
 
 In the 96K comparison, all three fixed-five processes report the same jobs
 and output counts for each workload.

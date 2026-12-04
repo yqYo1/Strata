@@ -1,6 +1,7 @@
 """Build the original and delayed DFlash2 CPU top-five trials."""
 
 import fcntl
+import json
 from pathlib import Path
 import sys
 
@@ -80,15 +81,18 @@ def delayed_generator(original):
 
 
 def delayed_inputs(revision):
+    history = json.loads(validation.git('show', SPEED + ':' + bank.RESULT.relative_to(bank.P).as_posix()))
     archived = bank.previous.read(MASS_ROOT / 'record.json')
     saved = recovery.builder.compact(archived)
-    speed = bank.previous.historic(SPEED, SPEED_KEY)
+    speed = history[SPEED_KEY]
     require(recovery.legacy.retained.closed(archived, 'built') and archived['native_source_commit'] == MASS
-            and saved == validation.committed(bank.RESULT, (MASS_KEY,))
+            and saved == history[MASS_KEY]
             and recovery.legacy.retained.closed(speed, 'closed') and speed['binary'] == archived['binaries']['strata']
             and speed['native_build_sha256'] == bank.signature(saved), 'require the closed fixed-five source and speed evidence')
-    measured, _, digest, _ = recovery.timing.measured_receipts()
-    require(archived['base_build_sha256'] == digest, 'the measured dual image differs')
+    measured = bank.previous.read(recovery.parent.ROOT / 'record.json')
+    dual = recovery.builder.compact(measured)
+    require(recovery.legacy.retained.closed(measured, 'built') and dual == history[recovery.parent.KEY]
+            and archived['base_build_sha256'] == bank.signature(dual), 'the measured dual image differs')
     native, foundation = recovery.foundation.historical_foundation(expected=archived['foundation'])
     require(native['external_inputs'] == archived['external_inputs']
             and all(bank.sha(p) == h for p, h in archived['build_tools'].items())
@@ -98,7 +102,7 @@ def delayed_inputs(revision):
     def receipt(root, key):
         row = bank.previous.read(root / 'record.json')
         require(recovery.legacy.retained.closed(row, 'built')
-                and recovery.builder.compact(row) == validation.committed(bank.RESULT, (key,)),
+                and recovery.builder.compact(row) == history[key],
                 'missing committed source donor: ' + key)
         return row
 
@@ -127,7 +131,7 @@ def delayed_inputs(revision):
                   native_base_commit=MASS, base_binary=archived['binaries']['strata'],
                   base_build_sha256=bank.signature(saved), source_files=source_files, controller_sources=pins,
                   projection=dict(generator_sha256=source_files[GENERATOR], original_speed=bank.signature(speed),
-                                  additional_AOT_finalizations=archived['projection']['extra_aot_finalizations']),
+                                  extra_aot_finalizations=archived['projection']['extra_aot_finalizations']),
                   driver=archived['driver'], foundation=foundation, external_inputs=native['external_inputs'],
                   build_tools=archived['build_tools'], recipe=dict(configure=configure, targets=recipe['targets'],
                       environment={k: v.replace(old, new) for k, v in recipe['environment'].items()}))
