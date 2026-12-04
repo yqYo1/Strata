@@ -980049,5 +980049,993 @@
     "ownership_closed": true,
     "original_timing_sha256": "12926b16a43a73aa8898aa0faa5c123809e3fd5ab11524f8c046551872336e6b",
     "error": "TypeError(\"unsupported operand type(s) for /: 'str' and 'str'\")"
+  },
+  "dflash2_decode_expert_replay_clock_bracket_v2": {
+    "stage": "closed",
+    "source_commit": "07299fc830650e3a8a54a8b52c39c9ff0bf02477",
+    "measurement_source_sha256": "00d28e9ef335ed79273366ad97e50b4e79381e46cdd61d8058d0c98e9fd298df",
+    "native_build_source_commit": "77bcba03a12f984ea47fee47d98ff6cd62516c61",
+    "native_source_commit": "d55c912b6448671688b09022c195bd27c282a69b",
+    "build_sha256": "f71818eba8e2d07a0b356eee3579eab671152491448e1ee1514367ed29f61dc8",
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/build/sycl_decode_expert_replay",
+      "sha256": "728625896007f36a42fede02cfedb7b4b783213f0e6744a25484f4b047adfba3",
+      "bytes": 15981416
+    },
+    "replay_inputs": {
+      "capture_commit": "427496254",
+      "snapshot": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-route-snapshot-long-v2/0/route-snapshot.bin",
+        "bytes": 41384,
+        "sha256": "370f8608e397f86efb3868c38d9d7d48a0040b337b1f4e4bac5517cdbbcdf13f",
+        "request": 5,
+        "position": 96249,
+        "window": 9,
+        "layer": 18,
+        "width": 4,
+        "route_entries": 40,
+        "distinct_experts": 37
+      },
+      "placements": {
+        "stock": {
+          "resident_experts": 12,
+          "resident_rows": 14
+        },
+        "half-budget": {
+          "resident_experts": 7,
+          "resident_rows": 8
+        }
+      },
+      "map_sha256": "9a6ff77d69019f7a97741bc6cab6a7a85192fb2fef55bae8e527424f83ffb7c9",
+      "masks_sha256": "111eb061987cf310c93d9692f04f3304ce6fd0a075b18f5e9f284b39d4bbe753",
+      "manifest": "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/native_experts.txt",
+      "shard": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+      "weights_sha256": "ed0b15aa9e52e3e6341a5fce3f03059d64edc8023e7c2446315682a139dbccb4",
+      "weights_bytes": 80512000,
+      "source_manifest": {
+        "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/native_experts.txt": {
+          "identity": {
+            "realpath": "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/native_experts.txt",
+            "dev": 40,
+            "ino": 2653896,
+            "bytes": 3304,
+            "mtime_ns": 1791009280472529749,
+            "ctime_ns": 1791009280472529749
+          },
+          "sha256": "d9ac2dfa3ee63c55c9c6a6db26f72da0cec0ee41733f007e5cbbbba71617aa5d"
+        },
+        "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf": {
+          "identity": {
+            "realpath": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+            "dev": 40,
+            "ino": 2640848,
+            "bytes": 54817524224,
+            "mtime_ns": 1791009083688077826,
+            "ctime_ns": 1791009083692077878
+          },
+          "sha256": "4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3"
+        }
+      },
+      "layout": [
+        18,
+        18,
+        20,
+        17694720000,
+        2176000,
+        20460359936,
+        20785239296,
+        19987579136
+      ]
+    },
+    "plan": {
+      "order": [
+        "forward",
+        "profile",
+        "reverse",
+        "profile",
+        "forward"
+      ],
+      "placements": [
+        "stock",
+        "half-budget"
+      ],
+      "batches": 4,
+      "repetitions": 32,
+      "limits": {
+        "wall": 240,
+        "cpu": 900,
+        "rss_cap": 4294967296,
+        "text_cap": 25165824,
+        "file_cap": 33554432,
+        "total_cap": 67108864
+      },
+      "minimum_batch_ms": 10,
+      "maximum_clock_fraction": 0.01,
+      "profile_wall_factor": 1.1,
+      "scope": "Frozen layer-18 activations, route order and packed weights. Use the production CPU dispatch and ordinary resident/combine graphs. Validate both placements against their respective all-CPU and all-GPU outputs. Shared expert output is fixed at zero; surrounding layers and device activation quantization are outside the timed window.",
+      "clocks": "Bracket each device-clock process with adjacent independent clean processes. For each placement, compare its integrated wall median to each of those controls. Keep the same 1.10 factor and use device envelopes only from passing brackets.",
+      "limits_of_claim": "This is a single captured routing window with warmed weights. Both maps keep their original membership. Report the local direction without a model speed claim or a placement-adoption gate."
+    },
+    "processes": [
+      {
+        "mode": "forward",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/build/sycl_decode_expert_replay",
+          "forward",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-route-snapshot-long-v2/0/route-snapshot.bin",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/masks.bin",
+          "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+          "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+          "20460359936",
+          "20785239296",
+          "19987579136"
+        ],
+        "environment_sha256": "499172c44f3a6cdbdcfeaa45325adbd0cf0b3f0659f3006638f6c6e8a8c970dc",
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "setup": {
+          "bytes": "80512000",
+          "upload_ms": "14.512514",
+          "workers": "5"
+        },
+        "first": [
+          {
+            "arm": "0",
+            "total_ms": "3.895572"
+          },
+          {
+            "arm": "1",
+            "total_ms": "3.390691"
+          }
+        ],
+        "timer_ms": 3.1e-05,
+        "samples": [
+          {
+            "batch": 0,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 75.48324,
+            "pool_ms": 66.800067,
+            "cpu_ms": 64.854474,
+            "tail_ms": 8.683173,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 0,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 85.503469,
+            "pool_ms": 77.020633,
+            "cpu_ms": 75.160046,
+            "tail_ms": 8.482836,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 1,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 90.024612,
+            "pool_ms": 82.286688,
+            "cpu_ms": 80.442355,
+            "tail_ms": 7.737924,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 1,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 70.603222,
+            "pool_ms": 64.611598,
+            "cpu_ms": 62.678187,
+            "tail_ms": 5.991624,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 2,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 73.337579,
+            "pool_ms": 65.46934,
+            "cpu_ms": 63.480494,
+            "tail_ms": 7.868239,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 2,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 87.964484,
+            "pool_ms": 81.67244,
+            "cpu_ms": 79.816426,
+            "tail_ms": 6.292044,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 3,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 101.792338,
+            "pool_ms": 88.136608,
+            "cpu_ms": 85.718354,
+            "tail_ms": 13.65573,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 3,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 70.990613,
+            "pool_ms": 65.019924,
+            "cpu_ms": 63.096841,
+            "tail_ms": 5.970689,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          }
+        ],
+        "validation": {
+          "pid": 140676,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "native_identity": {
+          "pid": 140676,
+          "start_ticks": 472825686,
+          "sid": 140676,
+          "pgid": 140676
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "mode": "profile",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/build/sycl_decode_expert_replay",
+          "profile",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-route-snapshot-long-v2/0/route-snapshot.bin",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/masks.bin",
+          "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+          "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+          "20460359936",
+          "20785239296",
+          "19987579136"
+        ],
+        "environment_sha256": "a04022d57ba7aadd11853716802e83ead4487668533c0af2f272d0c71fe142b6",
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "setup": {
+          "bytes": "80512000",
+          "upload_ms": "14.721749",
+          "workers": "5"
+        },
+        "first": [
+          {
+            "arm": "0",
+            "total_ms": "4.320763"
+          },
+          {
+            "arm": "1",
+            "total_ms": "2.449080"
+          }
+        ],
+        "timer_ms": 3e-05,
+        "samples": [
+          {
+            "batch": 0,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 66.509634,
+            "pool_ms": 58.301357,
+            "cpu_ms": 56.562854,
+            "tail_ms": 8.208277,
+            "resident_ms": 23.151668,
+            "combine_ms": 2.792083,
+            "gap_ms": 37.962186
+          },
+          {
+            "batch": 0,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 79.356694,
+            "pool_ms": 71.41565,
+            "cpu_ms": 69.691082,
+            "tail_ms": 7.941044,
+            "resident_ms": 9.21396,
+            "combine_ms": 3.218333,
+            "gap_ms": 64.642398
+          },
+          {
+            "batch": 1,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 74.906893,
+            "pool_ms": 67.049141,
+            "cpu_ms": 65.293899,
+            "tail_ms": 7.857752,
+            "resident_ms": 10.014791,
+            "combine_ms": 3.236978,
+            "gap_ms": 59.30125
+          },
+          {
+            "batch": 1,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 59.713752,
+            "pool_ms": 54.186498,
+            "cpu_ms": 52.444872,
+            "tail_ms": 5.527254,
+            "resident_ms": 16.580101,
+            "combine_ms": 2.702396,
+            "gap_ms": 38.074064
+          },
+          {
+            "batch": 2,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 59.26572,
+            "pool_ms": 53.760779,
+            "cpu_ms": 51.96896,
+            "tail_ms": 5.504941,
+            "resident_ms": 16.576563,
+            "combine_ms": 2.70198,
+            "gap_ms": 37.594373
+          },
+          {
+            "batch": 2,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 85.174648,
+            "pool_ms": 78.990379,
+            "cpu_ms": 77.216739,
+            "tail_ms": 6.184269,
+            "resident_ms": 10.725309,
+            "combine_ms": 3.234169,
+            "gap_ms": 68.804272
+          },
+          {
+            "batch": 3,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 90.234842,
+            "pool_ms": 83.735006,
+            "cpu_ms": 81.717871,
+            "tail_ms": 6.499836,
+            "resident_ms": 11.888959,
+            "combine_ms": 3.261667,
+            "gap_ms": 72.347603
+          },
+          {
+            "batch": 3,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 72.990263,
+            "pool_ms": 67.077483,
+            "cpu_ms": 65.115112,
+            "tail_ms": 5.91278,
+            "resident_ms": 20.016461,
+            "combine_ms": 2.728231,
+            "gap_ms": 47.608641
+          }
+        ],
+        "validation": {
+          "pid": 141186,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "native_identity": {
+          "pid": 141186,
+          "start_ticks": 472827308,
+          "sid": 141186,
+          "pgid": 141186
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "mode": "reverse",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/build/sycl_decode_expert_replay",
+          "reverse",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-route-snapshot-long-v2/0/route-snapshot.bin",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/masks.bin",
+          "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+          "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+          "20460359936",
+          "20785239296",
+          "19987579136"
+        ],
+        "environment_sha256": "08d52f78f220b44effe946229b407b1afce42ae096a12d96530e27632b79f1fd",
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "setup": {
+          "bytes": "80512000",
+          "upload_ms": "14.349549",
+          "workers": "5"
+        },
+        "first": [
+          {
+            "arm": "1",
+            "total_ms": "4.083927"
+          },
+          {
+            "arm": "0",
+            "total_ms": "2.165837"
+          }
+        ],
+        "timer_ms": 3.1e-05,
+        "samples": [
+          {
+            "batch": 0,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 77.818773,
+            "pool_ms": 68.256598,
+            "cpu_ms": 66.512023,
+            "tail_ms": 9.562175,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 0,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 60.996324,
+            "pool_ms": 53.089057,
+            "cpu_ms": 51.363287,
+            "tail_ms": 7.907267,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 1,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 66.040896,
+            "pool_ms": 58.572891,
+            "cpu_ms": 56.746581,
+            "tail_ms": 7.468005,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 1,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 81.672293,
+            "pool_ms": 75.312128,
+            "cpu_ms": 73.407049,
+            "tail_ms": 6.360165,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 2,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 80.618853,
+            "pool_ms": 74.532557,
+            "cpu_ms": 72.718765,
+            "tail_ms": 6.086296,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 2,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 71.896578,
+            "pool_ms": 66.388792,
+            "cpu_ms": 64.556159,
+            "tail_ms": 5.507786,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 3,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 69.089116,
+            "pool_ms": 63.579535,
+            "cpu_ms": 61.807751,
+            "tail_ms": 5.509581,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 3,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 74.082572,
+            "pool_ms": 68.000556,
+            "cpu_ms": 66.272831,
+            "tail_ms": 6.082016,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          }
+        ],
+        "validation": {
+          "pid": 141710,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "native_identity": {
+          "pid": 141710,
+          "start_ticks": 472828935,
+          "sid": 141710,
+          "pgid": 141710
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "mode": "profile",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/build/sycl_decode_expert_replay",
+          "profile",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-route-snapshot-long-v2/0/route-snapshot.bin",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/masks.bin",
+          "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+          "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+          "20460359936",
+          "20785239296",
+          "19987579136"
+        ],
+        "environment_sha256": "e549b5eca65bebf8f43a6e1a057f94865f93e4508b021ad5ca3fd287fdef78bb",
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "setup": {
+          "bytes": "80512000",
+          "upload_ms": "14.487440",
+          "workers": "5"
+        },
+        "first": [
+          {
+            "arm": "0",
+            "total_ms": "4.124524"
+          },
+          {
+            "arm": "1",
+            "total_ms": "2.436135"
+          }
+        ],
+        "timer_ms": 3.1e-05,
+        "samples": [
+          {
+            "batch": 0,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 67.585763,
+            "pool_ms": 59.279188,
+            "cpu_ms": 57.514424,
+            "tail_ms": 8.306575,
+            "resident_ms": 22.38406,
+            "combine_ms": 2.797708,
+            "gap_ms": 39.796669
+          },
+          {
+            "batch": 0,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 83.974366,
+            "pool_ms": 75.904496,
+            "cpu_ms": 74.163992,
+            "tail_ms": 8.06987,
+            "resident_ms": 10.008959,
+            "combine_ms": 3.22542,
+            "gap_ms": 68.398124
+          },
+          {
+            "batch": 1,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 82.723834,
+            "pool_ms": 73.613235,
+            "cpu_ms": 71.875608,
+            "tail_ms": 9.110599,
+            "resident_ms": 10.933957,
+            "combine_ms": 3.237394,
+            "gap_ms": 65.967295
+          },
+          {
+            "batch": 1,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 61.111193,
+            "pool_ms": 55.546776,
+            "cpu_ms": 53.764412,
+            "tail_ms": 5.564417,
+            "resident_ms": 17.714481,
+            "combine_ms": 2.71344,
+            "gap_ms": 38.26708
+          },
+          {
+            "batch": 2,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 66.704842,
+            "pool_ms": 61.072098,
+            "cpu_ms": 59.291434,
+            "tail_ms": 5.632744,
+            "resident_ms": 17.728646,
+            "combine_ms": 2.717503,
+            "gap_ms": 43.835726
+          },
+          {
+            "batch": 2,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 71.625153,
+            "pool_ms": 65.48722,
+            "cpu_ms": 63.787148,
+            "tail_ms": 6.137933,
+            "resident_ms": 11.504273,
+            "combine_ms": 3.234372,
+            "gap_ms": 54.481249
+          },
+          {
+            "batch": 3,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 71.55686,
+            "pool_ms": 65.317749,
+            "cpu_ms": 63.567996,
+            "tail_ms": 6.239111,
+            "resident_ms": 12.006559,
+            "combine_ms": 3.265939,
+            "gap_ms": 53.779894
+          },
+          {
+            "batch": 3,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 60.017836,
+            "pool_ms": 54.375143,
+            "cpu_ms": 52.628644,
+            "tail_ms": 5.642693,
+            "resident_ms": 18.938754,
+            "combine_ms": 2.746562,
+            "gap_ms": 35.882393
+          }
+        ],
+        "validation": {
+          "pid": 142333,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "native_identity": {
+          "pid": 142333,
+          "start_ticks": 472830556,
+          "sid": 142333,
+          "pgid": 142333
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      },
+      {
+        "mode": "forward",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/build/sycl_decode_expert_replay",
+          "forward",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-route-snapshot-long-v2/0/route-snapshot.bin",
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-expert-replay-native-v1/masks.bin",
+          "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+          "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+          "20460359936",
+          "20785239296",
+          "19987579136"
+        ],
+        "environment_sha256": "9a21cc7ed2e0f6113cc01e89513f4b2253bbc88838bdee6cbae0b557ca5a6258",
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "setup": {
+          "bytes": "80512000",
+          "upload_ms": "14.451894",
+          "workers": "5"
+        },
+        "first": [
+          {
+            "arm": "0",
+            "total_ms": "3.836001"
+          },
+          {
+            "arm": "1",
+            "total_ms": "2.880603"
+          }
+        ],
+        "timer_ms": 3.1e-05,
+        "samples": [
+          {
+            "batch": 0,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 78.522813,
+            "pool_ms": 67.564665,
+            "cpu_ms": 65.691559,
+            "tail_ms": 10.958148,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 0,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 85.711457,
+            "pool_ms": 70.992893,
+            "cpu_ms": 68.743094,
+            "tail_ms": 14.718564,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 1,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 73.322724,
+            "pool_ms": 65.740046,
+            "cpu_ms": 64.023856,
+            "tail_ms": 7.582678,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 1,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 59.35516,
+            "pool_ms": 53.683426,
+            "cpu_ms": 51.90205,
+            "tail_ms": 5.671734,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 2,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 58.856923,
+            "pool_ms": 53.239711,
+            "cpu_ms": 51.51082,
+            "tail_ms": 5.617212,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 2,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 79.529936,
+            "pool_ms": 73.073145,
+            "cpu_ms": 71.366728,
+            "tail_ms": 6.456791,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 3,
+            "arm": 1,
+            "ready": 32,
+            "total_ms": 82.405637,
+            "pool_ms": 76.091151,
+            "cpu_ms": 74.30375,
+            "tail_ms": 6.314486,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          },
+          {
+            "batch": 3,
+            "arm": 0,
+            "ready": 32,
+            "total_ms": 71.126745,
+            "pool_ms": 65.211287,
+            "cpu_ms": 63.228901,
+            "tail_ms": 5.915458,
+            "resident_ms": 0.0,
+            "combine_ms": 0.0,
+            "gap_ms": 0.0
+          }
+        ],
+        "validation": {
+          "pid": 142864,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "native_identity": {
+          "pid": 142864,
+          "start_ticks": 472832189,
+          "sid": 142864,
+          "pgid": 142864
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
+    "complete": true,
+    "passed": true,
+    "active": false,
+    "ownership_closed": true,
+    "original_timing_sha256": "12926b16a43a73aa8898aa0faa5c123809e3fd5ab11524f8c046551872336e6b",
+    "interrupted_bracket_sha256": "6b7e32ae631bd444ed1e2f6075d44afb71a1e7774c374a02d32c235062ce2dbf",
+    "decision": {
+      "brackets": [
+        {
+          "profile": 1,
+          "before": 0,
+          "after": 2,
+          "wall_ratios": [
+            [
+              0.8745580766368916,
+              0.9243900087003081
+            ],
+            [
+              0.9340884688147588,
+              1.0384612932789083
+            ]
+          ],
+          "eligible": false
+        },
+        {
+          "profile": 3,
+          "before": 2,
+          "after": 4,
+          "wall_ratios": [
+            [
+              0.9458745182380357,
+              0.9741940149999471
+            ],
+            [
+              0.9795690444586934,
+              0.953150590327673
+            ]
+          ],
+          "eligible": true
+        }
+      ],
+      "model_speed_qualified": false,
+      "adopted": false
+    }
   }
 }
