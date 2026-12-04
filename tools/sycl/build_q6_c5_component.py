@@ -159,7 +159,7 @@ def prepare(ctx):
         row['plan'].update(initial_native_checks=['--host', '--host-c3', '--check-c3-small'],
             scope='Compile only the canonical three-column fixture on the retained B570 recipe. '
                   'Use three live Q8_1 rows and the unpadded 106299-row Q6_K head. Serving dispatch is unchanged.',
-            next='Check widths, masked tails and the scalar oracle before repeated graph-completion timing.')
+            next='Check widths, masked tails and the scalar oracle before repeated eager projection timing.')
         row['retention'] = 'Keep one fixture through the C3 decision. Preserve the exact inputs and compact measurements.'
     ctx.current(row, committed=False)
     root.mkdir(mode=0o700)
@@ -174,10 +174,20 @@ def host(ctx):
     ctx.current(row)
     require(row['stage'] == 'built' and row['passed'] and row['ownership_closed']
             and 'host' not in row, 'a fresh committed fixture is required')
-    def persist():
-        ctx.write(root / 'host-execution.json', dict(active=bool(owner.active), commands=owner.commands))
+    host_root = root / 'host' if ctx.DRAFT_C3 else root
+    environment = row['recipe']['environment']
+    if ctx.DRAFT_C3:
+        # The owner's artifact budget covers its output directory's parent.
+        require(not (host_root / 'host-execution.json').exists(), 'inspect the existing C3 host attempt')
+        host_root.mkdir(mode=0o700, exist_ok=True)
+        for name in ('tmp', 'cache'):
+            (host_root / name).mkdir(mode=0o700, exist_ok=True)
+        environment = dict(environment, TMPDIR=str(host_root / 'tmp'), XDG_CACHE_HOME=str(host_root / 'cache'))
 
-    owner = base.ownership.Owner(root / 'owned-host', persist)
+    def persist():
+        ctx.write(host_root / 'host-execution.json', dict(active=bool(owner.active), commands=owner.commands))
+
+    owner = base.ownership.Owner(host_root / 'owned-host', persist)
     controls = [('--host', 'HOST passed=1 cases=31 GPU=0')]
     if ctx.DRAFT_C3:
         controls.append(('--host-c3', 'HOST_C3 passed=1 cases=6 GPU=0'))
@@ -191,7 +201,7 @@ def host(ctx):
                 'native host controls differ from the committed plan')
         for flag, expected in controls:
             entry, out, _ = owner.run(flag.removeprefix('--'), [row['binary']['path'], flag],
-                                      row['recipe']['environment'], P, **row['host_budget'])
+                                      environment, P, **row['host_budget'])
             require(base.ownership.closed(entry) and entry['exit_code'] == 0
                     and out.read_text().splitlines() == [expected], 'host controls differ: ' + flag)
             outcomes.append(dict(argument=flag, exit_code=0, result=expected))

@@ -382,7 +382,7 @@ void timing(int process,int columns,std::shared_ptr<sb::Runtime>& keep,bool pack
                 const auto a = stamp();
                 int64_t submit_wall = 0, submit_cpu = 0;
                 if (f.eager()) {
-                    // A drafting round drains this queue before the next can submit.
+                    // Isolate eager projection completion from the following draft operations.
                     for (int i = 0; i < batch; ++i) {
                         const auto start = stamp();
                         f.launch(arm);
