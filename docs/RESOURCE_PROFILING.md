@@ -3782,6 +3782,17 @@ controls match stock output and state after restoration. The injected
 failure drains the first copy, verifies the masked map and exits before
 another verifier window. Use the paired 96K plan for actual throughput.
 
+The first closed pair at `db4c0213a` changes the code width counts from
+170/105/104/645 to 91/52/77/625. The stock body, output and width counts
+match `dflash2_decode_width_clocks_v1`. Pricing both mixes with that
+observer's stock width means raises the reference verifier time from
+183.34 to 193.44 ms per window. The measured whole-decode interval falls
+from 197.40 to 195.91 ms per window. Holding the old width
+costs and the other stock costs per window fixed gives a 207.50 ms
+candidate reference. The measured candidate is 11.59 ms below it. Use a
+new matched-width comparison after the speed check to locate changes in
+CPU service, GPU work and waits.
+
 After verifying both trace hashes and the terminal result against
 `d82a92370`, retired the capture's `0`, `1` and `host` directories. The
 287-entry inventory totals 91,699,876 regular bytes and hashes to
