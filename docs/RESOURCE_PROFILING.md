@@ -3528,6 +3528,14 @@ verifying their Git inputs and the remaining comparison's receipt dependencies.
 [Arc dispatch record](https://github.com/yqYo1/Strata/commit/6598c34ce) ·
 [Matched model comparison](https://github.com/yqYo1/Strata/blob/d30e22fc0/bench/dflash2_decode_iq2_packed_speed.py).
 
+The third 96K code group has a host-interference hold. A broad filesystem
+search overlapped process index 6, and a Git history scan overlapped process
+index 7. Both scans were stopped. Keep the original samples and controller
+decision. If the final group is needed for a speed or prefill-preservation
+decision, repeat the whole group under a new committed clean plan before
+advancing the candidate. The interference does not change the numerical and
+dispatch observations that pass their own gates.
+
 The independent draft-head candidate at local source `74d0a1f0f` keeps
 the existing 106,299-row gathered Q6_K allocation and compares three
 quantized activations of length 2,560. Generic MMVQ already reuses its
@@ -4666,6 +4674,12 @@ and `-B -m unittest -v tools.test_compat_device_trace`. They cover the exact
 inventory, barriers and the rejection of duplicate instances, crossed gates,
 reordered kernels, host calls and foreign devices. The fresh device fixture
 and its collector overhead remain pending a serialized slot.
+[The fixture recovery controller](../tools/sycl/recover_compat_profile.py)
+reconstructs the original project and dependency inventories and checks the
+original build-environment digest from the retained recipe. It selects the
+same four translation units and isolates the historical checkout and output.
+It records a fresh compiler/link census and executable identity before any
+device run. The prior model binaries are unnecessary for this fixture rebuild.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 

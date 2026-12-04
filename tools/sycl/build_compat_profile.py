@@ -163,7 +163,7 @@ def selected_compile_commands(database, expected, target):
     return commands
 
 
-def census(row, dependency_output, link_output):
+def census(row, dependency_output, link_output, root=ROOT):
     allowed = {}
     for pin in (row['project'], *row['dependencies']):
         allowed.update({str((Path(pin['root']) / p).resolve()): sha
@@ -175,13 +175,13 @@ def census(row, dependency_output, link_output):
     for line in dependency_output.read_text().splitlines():
         if not line.startswith('    ') or not line.strip(): continue
         path = Path(line.strip())
-        path = (path if path.is_absolute() else ROOT / 'build' / path).resolve()
+        path = (path if path.is_absolute() else root / 'build' / path).resolve()
         sha = digest(path)
-        if path.is_relative_to(ROOT / 'build'): generated[str(path)] = sha
+        if path.is_relative_to(root / 'build'): generated[str(path)] = sha
         else:
             require(allowed.get(str(path)) == sha, 'unfrozen actual compiler input: ' + str(path))
             compiled[str(path)] = sha
-    expected = {str((P / p).resolve()) for p in UNITS}
+    expected = {str((Path(row['project']['root']) / p).resolve()) for p in UNITS}
     observed = {p for p in compiled if Path(p).suffix in ('.cpp', '.c', '.cc', '.cu')}
     require(observed == expected and len(compiled) > 100, 'actual fixture translation-unit census differs')
     links, owned = {}, set()
@@ -189,14 +189,14 @@ def census(row, dependency_output, link_output):
         name = line.strip(); path = Path(name)
         if not name or any(c.isspace() for c in name) or not (
             path.is_absolute() or path.suffix in ('.o', '.a') or '.so' in path.name): continue
-        path = (path if path.is_absolute() else ROOT / 'build' / path).resolve()
-        if any(path.is_relative_to(ROOT / n) for n in ('build', 'tmp')):
+        path = (path if path.is_absolute() else root / 'build' / path).resolve()
+        if any(path.is_relative_to(root / n) for n in ('build', 'tmp')):
             owned.add(str(path)); continue
         require(path.is_file() and allowed.get(str(path)) == digest(path),
                 'unfrozen actual linker input: ' + str(path))
         links[str(path)] = digest(path)
     require(len(links) > 8, 'actual link census incomplete')
-    database = json.loads((ROOT / 'build/compile_commands.json').read_text())
+    database = json.loads((root / 'build/compile_commands.json').read_text())
     commands = selected_compile_commands(database, expected, TARGET)
     for c in commands:
         args = shlex.split(c['command'])
@@ -205,36 +205,37 @@ def census(row, dependency_output, link_output):
             'production fixture compile flags differ')
     result = dict(compiled=compiled, generated=generated, links=links,
                   owned_link_products=sorted(owned), compile_commands=commands)
-    path = ROOT / 'actual-inputs.json'; write(path, result)
+    path = root / 'actual-inputs.json'; write(path, result)
     return dict(path=str(path), sha256=digest(path), compiler_files=len(compiled),
         owned_generated_files=len(generated), external_link_files=len(links), uncovered=0,
         translation_units=list(UNITS), source_commit=row['project']['revision'])
 
 
-def compile_fixture():
-    row = json.loads((ROOT / 'record.json').read_text()); current(row)
+def compile_fixture(root=ROOT, check=current, save_result=save):
+    row = json.loads((root / 'record.json').read_text()); check(row)
     require(row['stage'] == 'prepared' and not row['commands'], 'fresh committed build only')
     frozen = copy.deepcopy(row); owner = None
     def persist():
-        write(ROOT / 'execution.json', dict(active=bool(owner and owner.active),
+        write(root / 'execution.json', dict(active=bool(owner and owner.active),
             commands=owner.commands if owner else []))
     try:
-        owner = ownership.Owner(ROOT / 'owned', persist)
+        owner = ownership.Owner(root / 'owned', persist)
         commands = [('configure', row['recipe']['configure']),
-            ('compile', ['/usr/bin/cmake', '--build', str(ROOT / 'build'), '--target', TARGET, '-j', '2']),
-            ('dependencies', ['/usr/bin/ninja', '-C', str(ROOT / 'build'), '-t', 'deps'])]
+            ('compile', ['/usr/bin/cmake', '--build', str(root / 'build'), '--target', TARGET, '-j', '2']),
+            ('dependencies', ['/usr/bin/ninja', '-C', str(root / 'build'), '-t', 'deps'])]
         outputs = {}
+        project_root = Path(row['project']['root'])
         for label, command in commands:
-            current(frozen)
-            entry, out, _ = owner.run(label, command, row['recipe']['environment'], P, **BUDGET)
+            check(frozen)
+            entry, out, _ = owner.run(label, command, row['recipe']['environment'], project_root, **BUDGET)
             require(ownership.closed(entry) and entry['exit_code'] == 0, 'fixture build command failed: ' + label)
             outputs[label] = out
-        row['actual_inputs'] = census(row, outputs['dependencies'], outputs['compile'])
-        binary = ROOT / 'build' / TARGET
+        row['actual_inputs'] = census(row, outputs['dependencies'], outputs['compile'], root)
+        binary = root / 'build' / TARGET
         require(binary.is_file() and binary.stat().st_size > 0, 'fixture executable absent')
         row['binary'] = dict(path=str(binary), sha256=digest(binary), bytes=binary.stat().st_size,
                              source_commit=row['project']['revision'])
-        current(frozen)
+        check(frozen)
         row.update(stage='built', passed=True, complete=True)
     except BaseException as error:
         row.update(stage='failed', passed=False, complete=False, error=repr(error))
@@ -243,7 +244,7 @@ def compile_fixture():
         row['active'] = bool(owner and owner.active)
         row['ownership_closed'] = not row['active'] and all(ownership.closed(c) for c in row['commands'])
         row['passed'] = bool(row['passed'] and row['ownership_closed'])
-        save(row)
+        save_result(row)
     require(row['passed'], row.get('error', 'fixture compilation failed'))
     print('Fixture-only build closed;GPU/collector execution remains unqualified.', flush=True)
 
