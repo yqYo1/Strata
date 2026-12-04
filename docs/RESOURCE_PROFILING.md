@@ -3921,6 +3921,27 @@ realized trajectories. The output and routing work differ, and the blend
 observer overhead still needs its own wall control. Use a fixed-routing
 replay to test placement effects on service independently of token yield.
 
+Use zero-based layer 2 of the four-token code window for the first
+fixed-routing capture. `doorbell_publish` writes the four FP32 expert
+input rows, ordered top-10 IDs and combine weights to `h_x_`, `h_ids_`
+and `h_w_`. Copy these 41,280 bytes on the host after the checked layer
+event and before entering the CPU pool or queuing work that can reuse
+them. Bind the copy to width, position, layer, request, selected expert
+shard hashes and the exact completed replay. The older routing-only
+capture writes zero in the weight field and lacks the activation rows.
+It still supplies the existing CPU sign comparison's seeded workload.
+
+For the placement replay, let each map partition the same ordered IDs
+into host and resident work. Verify conservation of expert/row pairs,
+including each destination in the weighted combine. Keep the production
+quantizers, CPU-pool publish callback and resident graph, and retire the
+layer 2 combine before reading its distinct output. The continuation of
+the real graph also runs layer 3 attention and routing. Treat a replay
+ending at `bo_` as a measurement of expert work and its handoff, with
+the QSA work measured separately. The capture and replay require their
+own committed fixtures. Refuse a path with an active layer-2 drafter tap,
+control vector, different width or an unfinished event.
+
 The measured executable's compatibility adapter rebinds captured event
 aliases to the outer replay event. The guarded graph-envelope fixture
 checks that its timestamp reader rejects these aliases, and the legacy
