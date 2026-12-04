@@ -3306,13 +3306,18 @@ attributing the prompt and TTFT differences.
 
 The archived speed cohorts also enable omission in the benchmark warmups.
 The ordinary long-generation suite's warmups emit 24, 1, 1 and 8 tokens.
+The archived repeat already matches their visible-output and reasoning
+hashes across arms. The experiment isolates verifier work and any state
+effects left by the different dispatch, even with the same warmup text.
 The new `STRATA_SYCL_DFLASH2_CPU_TOP5=after-32` choice leaves every one of
 those requests on the stock verifier. On a sustained request only later
 verifier windows can use top-five, after 32 emitted tokens. The old `1`
 choice remains available for an exact comparison with its previous behavior.
 Before the next clean speed comparison, verify the short workload, the 32nd
 output and first subsequent window, and the unchanged prefill dispatch in an
-owned admission run. Isolate code and prose as separate first-long requests
+owned admission run. Check the reported first window's prior output count
+against the captured verifier positions and accepted drafts. Isolate code
+and prose as separate first-long requests
 with identical warmup outputs and state. Preserve both original performance
 gates and check thinking-on answer quality again, since delaying omission
 can change subsequent tokens and acceptance. Measure the whole generation,

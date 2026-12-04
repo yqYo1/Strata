@@ -7246,7 +7246,7 @@ int main(int argc, char** argv) {
             const int64_t decode_look0 = drive.d.cache_hits + drive.d.cache_admitted + drive.d.cache_refused;
 #ifdef STRATA_ENABLE_SYCL
             drive.decode_top5_omitted = 0;
-            bool decode_cpu_top5_applied = false;
+            int64_t output_count_at_top5_start = -1;
 #endif
             if (cancelled) finish = "cancel";
             while (!cancelled && (produced_n < max_new || (terminal_ids && first_window))) {
@@ -7315,7 +7315,7 @@ int main(int argc, char** argv) {
 #ifdef STRATA_ENABLE_SYCL
                 if (decode_cpu_top5 && !first_window && (!delay_cpu_top5 || produced_n >= cpu_top5_warmup_outputs)) {
                     window_pool = &drive_pool_dflash2_decode_cpu_top5;
-                    decode_cpu_top5_applied = true;
+                    if (delay_cpu_top5 && output_count_at_top5_start < 0) output_count_at_top5_start = produced_n;
                 }
 #endif
                 if (!ver.run(T, window.data(), p, window_pool, win_pool_user, outv.data(), err) || drive.d.failed) {
@@ -7662,7 +7662,10 @@ int main(int argc, char** argv) {
             else
                 std::snprintf(read_txt, sizeof(read_txt), "%lld", (long long) fresh);
 #ifdef STRATA_ENABLE_SYCL
-            if (decode_cpu_top5 && (!delay_cpu_top5 || decode_cpu_top5_applied)) {
+            if (output_count_at_top5_start >= 0) {
+                std::fprintf(stderr, "strata serve: DFLASH2_CPU_TOP5_DELAYED start_after_outputs=%lld omitted_entries=%lld\n",
+                             (long long) output_count_at_top5_start, (long long) drive.decode_top5_omitted);
+            } else if (decode_cpu_top5 && !delay_cpu_top5) {
                 std::fprintf(stderr, "strata serve: DFLASH2_CPU_TOP5 omitted_entries=%lld\n",
                              (long long) drive.decode_top5_omitted);
             }
