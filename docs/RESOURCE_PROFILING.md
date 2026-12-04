@@ -3826,6 +3826,17 @@ placement's wall/device bracket and verify whole-request overhead.
 Cross-placement timing of different token or expert work is conditional
 attribution. A fixed-work comparison requires a captured replay input.
 
+Use the [code-only timing controller](../bench/dflash2_decode_placement_window_clocks.py)
+after the six-process speed experiment closes. It runs four fresh
+processes on the same half-budget executable, with the observer order
+reversed for the second placement. Retain this executable and its
+verified inputs through that comparison. The code body and actual
+request counters are checked against the completed clean cohort.
+The controller also requires the observed blend samples to appear
+after the native install record and before restoration in the same
+request. Profile overhead is checked separately within each placement.
+Host admission and GPU execution of this controller remain pending.
+
 After verifying both trace hashes and the terminal result against
 `d82a92370`, retired the capture's `0`, `1` and `host` directories. The
 287-entry inventory totals 91,699,876 regular bytes and hashes to
