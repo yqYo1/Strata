@@ -45267,5 +45267,25 @@
     "finding": "Prior rows cover replay aliases, bounded GPU clocks, and GDN\u2192QSA boundaries. This adds native timestamp writes, but native-list ownership and ordinary-capture edge support remain unproven for the provider.",
     "limits": "Clarify that explicit add(handler) does not prove ordinary capture can insert the node. Keep global ticks separate from SYCL profiling nanoseconds; require graph provenance for the native handle, and rely on replay completion rather than an optional append event.",
     "consumer": "Before device execution, first prove the pinned provider's ordinary-capture finalize callback supplies the executable graph-owned native list and preserves edges to adjacent SYCL nodes. Then run the guarded fixture; refuse the route if proof fails."
+  },
+  "dflash2-width4-gated-residual-projection-methods-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "e87e3f8d67c2b2aedf52b377275a09b95b7e05f4",
+    "policy_revision": "e87e3f8d67c2b2aedf52b377275a09b95b7e05f4",
+    "task": "task_0bcd0597f99f",
+    "dispatch": "ctx_a8b39d72afa6",
+    "worker": "Orca gpt-6-luna medium",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-width4-gated-residual-projection-methods-20261204/report.md",
+    "report_bytes": 9145,
+    "report_sha256": "c4d9164128c958ff3925fbb4d3b1d9848227b812d01be1a6640c0f36c17fd48c",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/review-dflash2-width4-gated-residual-projection-methods-20261204-v2/review.json",
+    "review_sha256": "1a4a0a1711c403b89db8a54aac7b0f4aebae5f894b3cad6f574a6f84b2117e2d",
+    "reviewer": "native Codex gpt-6-luna max",
+    "schedulable_now": false,
+    "finding": "Suggests co-tiling down and up projection weights across four gated-residual rows. The pinned source verifies common weights and epsilon, then calls the kernel launch per row. This question is distinct from the prefill projection study and the MoE-to-gated-residual boundary proposal.",
+    "limits": "The report is source-only and the short review does not independently establish external citation claims. Existing GDN-to-QSA clocks include multiple operators. Keep numerical order, per-row state and alias guarantees; logical weight visits do not establish physical traffic.",
+    "consumer": "Use after attributing the cost of gated residual projections or establishing the value of shared-weight reuse in a guarded direct fixture. Require matching per-row gates, residuals and outputs, then separate first-use, warm replay and full-request clocks."
   }
 }
