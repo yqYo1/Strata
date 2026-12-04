@@ -11,6 +11,11 @@ struct NativeFmt;
 // No environment, pool, Down, NT2+ or device state is accessed here.
 bool iq2_pair_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* act,
                        float* ff, int r0, int r1);
+#if defined(STRATA_CPU_IQ2_PACKED_INDEX_FIXTURE)
+bool iq2_pair_gu_rows_packed_index(const NativeFmt& f, const uint8_t* blob, const void* act,
+                                  float* ff, int r0, int r1);
+bool iq2_pair_packed_index_check();
+#endif
 
 // Optional host-only dispatch evidence, fixed before exec with
 // STRATA_IQ2_PAIR_AUDIT=1. Counters identify threads, never requests.

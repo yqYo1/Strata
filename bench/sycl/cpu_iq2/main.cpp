@@ -24,6 +24,7 @@
 #include <random>
 #include <set>
 #include <stdexcept>
+#include <string_view>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
@@ -76,32 +77,32 @@ struct Schedule{
     }
     void run(cpu::ExpertPool& pool,const cpu::NativeFmt& f,int access){if(access)for(auto& b:stream)pool.run_split_multi_native(f,b.data(),n);else pool.run_split_multi_native(f,repeat.data(),n);}
 };
-unsigned producer_contract(Inputs& in){
+unsigned producer_contract(Inputs& in, decltype(&cpu::iq2_pair_gu_rows) producer){
     auto f=in.f;const auto* blob=in.blobs[0].data();auto* act=in.acts[0].data();std::array<float,FF+2> ref{},out{};unsigned cases=0;
     // Independent direct helper reference, rather than the selected dispatcher.
     for(auto bounds:{std::pair{0,FF},std::pair{3,FF-3},std::pair{FF-1,FF},std::pair{FF/2,FF/2}}){
         ref.fill(123);out=ref;need(cpu::iq256_single_gu_rows(22,blob,f.gu_row,f.up_off,H,act,ref.data()+1,bounds.first,bounds.second),"direct reference");
-        need(cpu::iq2_pair_gu_rows(f,blob,act,out.data()+1,bounds.first,bounds.second),"producer unavailable");need(!std::memcmp(ref.data(),out.data(),sizeof ref),"producer/row canary bits");++cases;
+        need(producer(f,blob,act,out.data()+1,bounds.first,bounds.second),"producer unavailable");need(!std::memcmp(ref.data(),out.data(),sizeof ref),"producer/row canary bits");++cases;
     }
     std::vector<cpu::NativeFmt> bad;auto add=[&](auto change){auto v=f;change(v);bad.push_back(v);};
     add([](auto& v){v.gu_type=18;});add([](auto& v){v.gu_act=8;});add([](auto& v){v.n_embd=256;});add([](auto& v){v.n_ff=639;});
     add([](auto& v){--v.act_bytes;});add([](auto& v){v.gu_row=819;});add([](auto& v){v.gu_row=821;});add([](auto& v){v.gu_row=std::numeric_limits<size_t>::max();});
     add([](auto& v){v.up_off=0;});add([](auto& v){++v.up_off;});add([](auto& v){v.up_off=v.bytes+2;});add([](auto& v){v.bytes=v.down_off-1;});add([](auto& v){--v.down_off;});
-    for(auto& v:bad){out.fill(123);const auto before=out;need(!cpu::iq2_pair_gu_rows(v,blob,act,out.data()+1,0,1)&&out==before,"malformed format mutated output");++cases;}
-    for(auto r:{std::pair{-1,1},std::pair{0,641},std::pair{2,1}}){out.fill(123);auto before=out;need(!cpu::iq2_pair_gu_rows(f,blob,act,out.data()+1,r.first,r.second)&&out==before,"invalid rows");++cases;}
+    for(auto& v:bad){out.fill(123);const auto before=out;need(!producer(v,blob,act,out.data()+1,0,1)&&out==before,"malformed format mutated output");++cases;}
+    for(auto r:{std::pair{-1,1},std::pair{0,641},std::pair{2,1}}){out.fill(123);auto before=out;need(!producer(f,blob,act,out.data()+1,r.first,r.second)&&out==before,"invalid rows");++cases;}
     for(int variant=0;variant<6;++variant){
         auto* w=blob;const void* a=act;float* o=out.data()+1;
         if(variant==0)w=nullptr;if(variant==1)a=nullptr;if(variant==2)o=nullptr;if(variant==3)w=blob+1;if(variant==4)a=act+1;if(variant==5)o=reinterpret_cast<float*>(reinterpret_cast<uint8_t*>(o)+1);
-        out.fill(123);auto before=out;need(!cpu::iq2_pair_gu_rows(f,w,a,o,0,1)&&out==before,"null/alignment rejection");++cases;
+        out.fill(123);auto before=out;need(!producer(f,w,a,o,0,1)&&out==before,"null/alignment rejection");++cases;
     }
-    need(!cpu::iq2_pair_gu_rows(f,blob,act,reinterpret_cast<float*>(const_cast<uint8_t*>(blob)),0,1),"output/weight overlap");++cases;
-    need(!cpu::iq2_pair_gu_rows(f,blob,act,reinterpret_cast<float*>(act),0,1),"output/act overlap");++cases;
-    need(!cpu::iq2_pair_gu_rows(f,blob,blob,out.data()+1,0,1),"act/weight overlap");++cases;
+    need(!producer(f,blob,act,reinterpret_cast<float*>(const_cast<uint8_t*>(blob)),0,1),"output/weight overlap");++cases;
+    need(!producer(f,blob,act,reinterpret_cast<float*>(act),0,1),"output/act overlap");++cases;
+    need(!producer(f,blob,blob,out.data()+1,0,1),"act/weight overlap");++cases;
     // Positive padded-stride/blob-gap case, with the same complete GU reference.
     auto padded=f;padded.gu_row+=4;padded.up_off=padded.gu_row*FF+16;padded.down_off=padded.up_off+padded.gu_row*FF+16;padded.bytes=padded.down_off+(f.bytes-f.down_off);Buffer w(padded.bytes);
     for(int r=0;r<FF;++r){std::memcpy(w.data()+r*padded.gu_row,blob+r*f.gu_row,f.gu_row);std::memcpy(w.data()+padded.up_off+r*padded.gu_row,blob+f.up_off+r*f.gu_row,f.gu_row);}
     ref.fill(123);out=ref;need(cpu::iq256_single_gu_rows(22,w.data(),padded.gu_row,padded.up_off,H,act,ref.data()+1,0,FF),"padded reference");
-    need(cpu::iq2_pair_gu_rows(padded,w.data(),act,out.data()+1,0,FF)&&!std::memcmp(ref.data(),out.data(),sizeof ref),"padded producer");++cases;w.check();in.check();return cases;
+    need(producer(padded,w.data(),act,out.data()+1,0,FF)&&!std::memcmp(ref.data(),out.data(),sizeof ref),"padded producer");++cases;w.check();in.check();return cases;
 }
 void serial(const cpu::NativeFmt& f,const cpu::ExpertJobMulti& job,float* expected){
     std::array<std::array<float,FF>,4> hidden{};std::array<Buffer,4> hq{Buffer(1024),Buffer(1024),Buffer(1024),Buffer(1024)};std::array<cpu::ActQ,4> a2{};
@@ -135,33 +136,48 @@ Delta delta(const cpu::Iq2GuAudit& before,const cpu::Iq2GuAudit& after,uint64_t 
     need(d.rows==calls*FF*s.entries&&d.nt1==calls*FF*s.ones&&d.pair==(paired?d.nt1:0),"actual route/work conservation");
     need(d.calls==calls*uint64_t(s.n+18-std::gcd(s.n,18)),"actual callback conservation");return d;
 }
-void timing(cpu::ExpertPool& pool,Inputs& in,Schedule& s,int mix,int arm,int process){
+void timing(cpu::ExpertPool& pool,Inputs& in,Schedule& s,int mix,int arm,int process,bool paired){
     for(int access=0;access<2;++access){
         auto start=Clock::now();s.run(pool,in.f,access);const double warm=seconds(start);start=Clock::now();for(int j=0;j<10000;++j){auto now=Clock::now();asm volatile(""::"r"(&now):"memory");}const double timer=seconds(start)/10000;need(timer<warm*.001,"per-pass timer overhead");
         for(int rep=0;rep<6;++rep){
             const auto before=cpu::iq2_gu_audit_snapshot();const double gu0=pool.ms_multi_gu,q0=pool.ms_multi_q,d0=pool.ms_multi_down,pcpu=cpu_seconds();start=Clock::now();uint64_t passes=0;double wall=0;
             do{s.run(pool,in.f,access);++passes;wall=seconds(start);}while(wall<.35&&passes<1000000);
-            const double cpu=cpu_seconds()-pcpu;need(wall>=.25&&passes<1000000,"timing floor/bound");const uint64_t calls=passes*(access?s.stream.size():1);auto work=delta(before,cpu::iq2_gu_audit_snapshot(),calls,s,arm);
+            const double cpu=cpu_seconds()-pcpu;need(wall>=.25&&passes<1000000,"timing floor/bound");const uint64_t calls=passes*(access?s.stream.size():1);auto work=delta(before,cpu::iq2_gu_audit_snapshot(),calls,s,paired);
             std::cout<<"{\"kind\":\"sample\",\"process\":"<<process<<",\"arm\":"<<arm<<",\"down\":"<<in.f.d_type<<",\"mixture\":"<<mix<<",\"access\":"<<access<<",\"rep\":"<<rep<<",\"passes\":"<<passes<<",\"batch_calls\":"<<calls<<",\"wall_s\":"<<wall<<",\"cpu_s\":"<<cpu<<",\"GU_s\":"<<(pool.ms_multi_gu-gu0)/1000<<",\"quant_s\":"<<(pool.ms_multi_q-q0)/1000<<",\"Down_s\":"<<(pool.ms_multi_down-d0)/1000<<",\"row_ops\":"<<work.rows<<",\"NT1_rows\":"<<work.nt1<<",\"paired_rows\":"<<work.pair<<",\"min_thread_rows\":"<<work.min_rows<<",\"timer_s\":"<<timer<<",\"warm_pass_s\":"<<warm<<"}"<<std::endl;
         }
     }
 }
 int main(int argc,char** argv){
     try{
-        need(argc==6,"mode fixture capture arm process");const std::string mode=argv[1];need(mode=="check"||mode=="perf","mode");const int arm=std::stoi(argv[4]),process=std::stoi(argv[5]);need(arm==0||arm==1,"arm");
-        const char* flag=std::getenv("STRATA_IQ2_PAIR");need(bool(flag&&std::atoi(flag))==bool(arm),"startup arm differs");
+        need(argc==6,"mode fixture capture arm process");
+        const std::string_view mode = argv[1];
+        const int arm = std::stoi(argv[4]), process = std::stoi(argv[5]);
+        need(arm == 0 || arm == 1, "arm");
+        auto producer = cpu::iq2_pair_gu_rows;
+        bool packed_index = false;
+#if defined(STRATA_CPU_IQ2_PACKED_INDEX_FIXTURE)
+        packed_index = mode == "check-index" || mode == "perf-index";
+        if (packed_index && arm == 1) producer = cpu::iq2_pair_gu_rows_packed_index;
+        if (mode == "check-index") need(cpu::iq2_pair_packed_index_check(), "grid index bit coverage");
+#endif
+        const bool measure = mode == "perf" || mode == "perf-index";
+        need(mode == "check" || mode == "perf" || packed_index, "mode");
+        const bool paired = packed_index || arm == 1;
+        const std::string_view selector = arm == 1 && packed_index ? "packed-index" : paired ? "1" : "0";
+        const char* flag = std::getenv("STRATA_IQ2_PAIR");
+        need(std::string_view(flag ? flag : "0") == selector, "startup arm differs");
         auto cores=cpu::physical_cores(false);need(cores.size()==6,"six physical cores");cpu::ExpertPool pool(5,true,true);need(pool.workers()==5&&pool.host_works(),"pool placement");need(cpu::pin_current_thread(cores[0])>0,"pin host");
         std::ifstream spec(argv[2]);need(bool(spec),"fixture open");std::vector<std::unique_ptr<Inputs>> forms;
         std::string shard;int down,experts;uint64_t go,up,dn,bytes;
         while(spec>>shard>>down>>go>>up>>dn>>bytes>>experts){need(experts==count&&(down==20||down==42),"fixture fields");forms.push_back(std::make_unique<Inputs>(shard,down,go,up,dn,bytes));}
         need(spec.eof()&&forms.size()==2&&forms[0]->f.d_type==20&&forms[1]->f.d_type==42,"fixture complete");
-        unsigned contracts=0;if(mode=="check")for(auto& in:forms)contracts+=producer_contract(*in);
+        unsigned contracts=0;if(!measure)for(auto& in:forms)contracts+=producer_contract(*in,producer);
         for(auto& in:forms)for(int mix=0;mix<2;++mix){Schedule s(*in,mix);validate(pool,*in,s,nullptr);}
-        const auto initial=cpu::iq2_gu_audit_snapshot();need(initial.enabled&&!initial.overflow&&initial.size==6,"audit startup");uint64_t nt1=0,paired=0;for(const auto& t:initial.threads){nt1+=t.nt1_rows;paired+=t.pair_rows;}need(nt1>0&&paired==(arm?nt1:0),"initial actual route");std::set<int> actual_cores;std::set<uint64_t> tids;
+        const auto initial=cpu::iq2_gu_audit_snapshot();need(initial.enabled&&!initial.overflow&&initial.size==6,"audit startup");uint64_t nt1=0,paired_rows=0;for(const auto& t:initial.threads){nt1+=t.nt1_rows;paired_rows+=t.pair_rows;}need(nt1>0&&paired_rows==(paired?nt1:0),"initial actual route");std::set<int> actual_cores;std::set<uint64_t> tids;
         std::cout<<"{\"kind\":\"placement\",\"workers\":5,\"host_works\":true,\"host_tid\":"<<syscall(SYS_gettid)<<",\"threads\":[";
         for(unsigned i=0;i<6;++i){const auto& t=initial.threads[i];need(t.tid&&t.pinned&&t.row_ops>0,"thread math/pinning");actual_cores.insert(t.cpu);tids.insert(t.tid);if(i)std::cout<<",";std::cout<<"["<<t.tid<<","<<t.cpu<<"]";}std::cout<<"]}"<<std::endl;
         need(actual_cores==std::set<int>(cores.begin(),cores.end())&&tids.size()==6&&tids.count(syscall(SYS_gettid)),"actual six distinct cores/threads");
-        if(mode=="perf")for(auto& in:forms)for(int mix=0;mix<2;++mix){Schedule s(*in,mix);timing(pool,*in,s,mix,arm,process);}
+        if(measure)for(auto& in:forms)for(int mix=0;mix<2;++mix){Schedule s(*in,mix);timing(pool,*in,s,mix,arm,process,paired);}
         std::ofstream capture(argv[3],std::ios::binary);need(bool(capture),"capture open");for(auto& in:forms)for(int mix=0;mix<2;++mix){Schedule s(*in,mix);validate(pool,*in,s,&capture);}capture.close();need(bool(capture),"capture close");
         std::cout<<"{\"kind\":\"validation\",\"contract_cases\":"<<contracts<<",\"experts_per_format\":168,\"formats\":2,\"mixtures\":2,\"bitwise\":true,\"passed\":true}"<<std::endl;
         std::cout<<"{\"kind\":\"closed\",\"passed\":true}"<<std::endl;return 0;

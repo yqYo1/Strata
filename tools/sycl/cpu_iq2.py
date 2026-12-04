@@ -15,7 +15,8 @@ import measurement_owner as owner
 
 P, B = base.P, base.B
 ROOT = B/'cpu-iq2-pool-v3'
-RESULT = base.A/'cpu-iq2-current.json'
+PREVIOUS_RESULT = base.A/'cpu-iq2-current.json'
+RESULT = PREVIOUS_RESULT
 PREFIXES = (*base.PREFIXES, 'bench/sycl/cpu_iq2', 'tools/sycl/cpu_iq2.py',
     'tools/sycl/measurement_guards.py', 'tests/core/test_cpu_iq2.py')
 ORDER = [(0,0),(0,1),(1,1),(1,0),(2,0),(2,1)]
@@ -33,16 +34,22 @@ def dump(path, value):
     path.write_text(raw)
 
 
-def prepare():
+def prepare(packed_index=False):
     base.need(not ROOT.exists(), 'single-use pool root exists')
-    prior = json.loads(RESULT.read_text())
-    base.need(RESULT.read_bytes() == base.git(P,'show','HEAD:'+str(RESULT.relative_to(P))) and
+    prior_path = str(PREVIOUS_RESULT.relative_to(P))
+    prior = json.loads(PREVIOUS_RESULT.read_bytes())
+    base.need(PREVIOUS_RESULT.read_bytes() == base.git(P,'show','HEAD:'+prior_path) and
         prior.get('ownership_closed') and not prior.get('active'), 'commit closed predecessor before pool plan')
-    predecessor_commit = base.git(P,'log','-1','--format=%H','--',str(RESULT.relative_to(P))).decode().strip()
+    predecessor_commit = base.git(P,'log','-1','--format=%H','--',prior_path).decode().strip()
+    prior_single = '0' if packed_index else '1'
     base.need(prior['schema']=='strata-iq2-pool-v1' and prior['stage']=='closed' and prior['passed'] and
         prior['complete'] and prior['performance_gate_passed'] and prior['artifact_retirement']['complete'] and
-        prior['plan']['environment']['STRATA_IQ_SINGLE_EXACT']=='1' and
-        prior['advancement_hold']['model_single_exact']=='0', 'close and preserve the differently configured pool screen')
+        prior['plan']['environment']['STRATA_IQ_SINGLE_EXACT']==prior_single,
+        'require the closed predecessor with the planned single-row selection')
+    if packed_index:
+        base.need(prior['eligible_down_formats']==[20,42], 'require the pooled pair reference in both formats')
+    else:
+        base.need(prior['advancement_hold']['model_single_exact']=='0', 'require model single-row selection evidence')
     base.need(Path(prior['plan']['fixture']['path']).parent != ROOT, 'fresh pool root required')
     model_path=base.A/'cpu-work-census-current.json';model=json.loads(model_path.read_text())
     base.need(model_path.read_bytes()==base.git(P,'show','HEAD:'+str(model_path.relative_to(P))) and
@@ -51,8 +58,8 @@ def prepare():
         model['environment'].get('STRATA_IQ_MT_MIN','2')=='2', 'committed actual model baseline0 required')
     model_baseline_reference=dict(commit=base.git(P,'log','-1','--format=%H','--',str(model_path.relative_to(P))).decode().strip(),
         path=str(model_path.relative_to(P)),sha256=base.digest(model_path),single_exact='0',mt_min='2')
-    previous_comparison=dict(commit=predecessor_commit,path=str(RESULT.relative_to(P)),source=prior['plan']['source'],
-        single_exact='1',latency_geomeans={str(d['down']):d['geomean']for d in prior['decisions']},
+    previous_comparison=dict(commit=predecessor_commit,path=prior_path,source=prior['plan']['source'],
+        single_exact=prior_single,latency_geomeans={str(d['down']):d['geomean']for d in prior['decisions']},
         limits='Valid prior configuration-specific pool screen; executable retired. This trial rebuilds and validates independently with the actual model baseline0.')
     revision = base.git(P,'rev-parse','HEAD').decode().strip()
     forms = [r for r in base.formats() if r['gu']==22]
@@ -90,6 +97,22 @@ def prepare():
         previous_comparison=previous_comparison,model_baseline_reference=model_baseline_reference,
         input_scope_note='Current fingerprint explicitly includes measurement_guards.py. The earlier32-source screen did not inventory that helper; do not retroactively expand its original receipt. This independent pool trial requalifies the producer and all current controls.',
         retention='Keep useful individual samples,format decisions,output hashes,work conservation and minimal thread placement. Validated63af fallback stays untouched;526e is compile-only. Retire closed tensors/raw/auxiliary build at pool-gate closure after recovering original Git inputs/recipes.')
+    if packed_index:
+        plan['packed_index'] = True
+        plan['configure'].append('-DSTRATA_CPU_IQ2_PACKED_INDEX_FIXTURE=ON')
+        plan['protocol'].update(
+            question='Does grouping the IQ2_S codebook indices reduce real pool time on Zen 3?',
+            arms='Same fixture-only binary. STRATA_IQ2_PAIR=1 uses the existing paired row; packed-index uses '
+                 'the same producer with four 10-bit indices assembled from two deposits. Only the grid indices change.',
+            numerical=plan['protocol']['numerical'] + ' Both check processes compare all 256 high bytes '
+                      'against all 256 low-byte values in each grid lane. Preserve packed weight bytes and FMA/reduction order.',
+            dispatch='Require paired rows to equal NT1 rows in both arms. A failed selected producer '
+                     'falls through to the unpaired path and fails conservation. Require positive work on all six threads.',
+            gate='Per Down format require lower full-pool time in each independent process-pair geometric mean '
+                 'and lower pooled geometric means in both repeat and stream. Report all cell medians and GU clocks. '
+                 'Only a winning format is eligible for a new scoped production comparison.')
+        plan['retention'] = ('Retain the old phase references. This CPU-only fixture lives through its '
+                             'bounded comparison; keep compact per-format samples and retire build/captures at closure.')
     dump(RESULT,dict(schema='strata-iq2-pool-v1',plan=plan,stage='prepared',passed=False,complete=False,active=False,
         GPU_executed=False,model_adoption_qualified=False))
     print('Prepared frozen full-pool comparison; commit before build.')
@@ -111,7 +134,7 @@ def load():
     return value
 
 
-def validate_samples(samples):
+def validate_samples(samples, packed_index=False):
     expected={(process,arm,down,mix,access,rep) for process in range(3) for arm in range(2)
         for down in (20,42) for mix in range(2) for access in range(2) for rep in range(6)}
     actual=[tuple(s[k] for k in COLUMNS[:6]) for s in samples]
@@ -121,13 +144,13 @@ def validate_samples(samples):
         calls=s['passes']*(168//n if s['access'] else 1)
         base.need(s['wall_s']>=.25 and 0<s['passes']<1000000 and s['batch_calls']==calls,'timing floor/count')
         base.need(s['row_ops']==calls*640*entries and s['NT1_rows']==calls*640*ones and
-            s['paired_rows']==(s['NT1_rows'] if s['arm'] else 0) and s['min_thread_rows']>0,'actual dispatch/work conservation')
+            s['paired_rows']==(s['NT1_rows'] if packed_index or s['arm'] else 0) and s['min_thread_rows']>0,'actual dispatch/work conservation')
         base.need(0<s['timer_s']<s['warm_pass_s']*.001 and all(s[k]>=0 for k in ('cpu_s','GU_s','quant_s','Down_s')),'clock/phase gate')
         base.need(s['GU_s']+s['quant_s']+s['Down_s']<=s['wall_s']+.002,'nested phase clocks exceed wall')
 
 
-def reduce_samples(samples):
-    validate_samples(samples)
+def reduce_samples(samples, packed_index=False):
+    validate_samples(samples, packed_index)
     v={tuple(s[k] for k in COLUMNS[:6]):s['wall_s']/s['batch_calls'] for s in samples}
     decisions=[]
     for down in (20,42):
@@ -141,13 +164,20 @@ def reduce_samples(samples):
                     cells.append(dict(process=process,mixture=mix,access=access,ratios=ratios,median=median))
             pairs.append(statistics.geometric_mean(selected))
         gm=statistics.geometric_mean(c['median'] for c in cells)
-        decisions.append(dict(down=down,cells=cells,pair_geomeans=pairs,geomean=gm,
-            performance_gate_passed=gm<=.97 and max(c['median'] for c in cells)<=1.02 and max(pairs)<=1))
+        if packed_index:
+            access_geomeans = [statistics.geometric_mean(c['median'] for c in cells if c['access'] == access)
+                               for access in range(2)]
+            decisions.append(dict(down=down, cells=cells, pair_geomeans=pairs, geomean=gm,
+                access_geomeans=access_geomeans, performance_gate_passed=max(pairs)<1 and max(access_geomeans)<1))
+        else:
+            decisions.append(dict(down=down,cells=cells,pair_geomeans=pairs,geomean=gm,
+                performance_gate_passed=gm<=.97 and max(c['median'] for c in cells)<=1.02 and max(pairs)<=1))
     return decisions
 
 
 def execute(stage):
     record=load();p=record['plan'];prior={'build':'prepared','check':'built','measure':'checked'}[stage]
+    packed_index = p.get('packed_index', False)
     base.need(record['stage']==prior and not record['active'],'wrong stage; no retries')
     receipt=ROOT/(stage+'.json');base.need(not receipt.exists(),'stage already attempted')
     state=dict(stage=stage,passed=False,complete=False,active=False,commands=[])
@@ -173,8 +203,13 @@ def execute(stage):
             sequence=p['order'] if stage=='measure' else [(0,0),(0,1)]
             for index,(process,arm) in enumerate(sequence):
                 capture=ROOT/'owned'/f'{stage}-{index}.f32';base.need(not capture.exists(),'capture overwrite')
-                env=dict(p['environment'],STRATA_IQ2_PAIR=str(arm))
-                _,out,_=run(str(index),[record['binary']['path'],'perf' if stage=='measure' else 'check',
+                mode = 'perf' if stage == 'measure' else 'check'
+                selector = str(arm)
+                if packed_index:
+                    mode += '-index'
+                    selector = 'packed-index' if arm else '1'
+                env = dict(p['environment'], STRATA_IQ2_PAIR=selector)
+                _,out,_=run(str(index),[record['binary']['path'],mode,
                     p['fixture']['path'],str(capture),str(arm),str(process)],env)
                 rows=[json.loads(line) for line in out.read_text().splitlines()]
                 base.need(rows[-1]==dict(kind='closed',passed=True),'native terminal marker')
@@ -196,7 +231,7 @@ def execute(stage):
             record[stage+'_evidence']=proof;record[stage+'_output_hashes']=captures
             if stage=='check':record['check_output_sha256']=captures[0]['sha256']
             else:
-                record['decisions']=reduce_samples(samples);record['sample_columns']=COLUMNS
+                record['decisions']=reduce_samples(samples, packed_index);record['sample_columns']=COLUMNS
                 record['samples']=[[s[k]for k in COLUMNS]for s in samples]
                 record['performance_gate_passed']=any(d['performance_gate_passed']for d in record['decisions'])
                 record['eligible_down_formats']=[d['down']for d in record['decisions']if d['performance_gate_passed']]
@@ -214,7 +249,14 @@ def execute(stage):
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('stage',choices=('prepare','build','check','measure'));args=parser.parse_args()
+    global ROOT, RESULT
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--packed-index', action='store_true')
+    parser.add_argument('stage', choices=('prepare', 'build', 'check', 'measure'))
+    args = parser.parse_args()
+    if args.packed_index:
+        ROOT = B/'cpu-iq2-packed-index-v1'
+        RESULT = base.A/'cpu-iq2-packed-index-current.json'
     with (B/'owned-v0141-measurement.lock').open('a+')as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB);guards.no_model_owners([])
         for proc in Path('/proc').iterdir():
@@ -222,7 +264,7 @@ def main():
             try:exe=(proc/'exe').resolve(strict=True)
             except (FileNotFoundError,ProcessLookupError,PermissionError):continue
             base.need(exe.name not in ('cpu_iq2_pool','cpu_iq2_pair','cpu_iq2_subset','cpu_roofline'),'existing CPU owner '+proc.name)
-        return prepare() if args.stage=='prepare' else execute(args.stage)
+        return prepare(args.packed_index) if args.stage=='prepare' else execute(args.stage)
 
 
 if __name__=='__main__':sys.exit(main())

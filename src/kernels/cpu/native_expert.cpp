@@ -215,6 +215,17 @@ void native_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* const* 
     // The default-off direct pair producer only replaces IQ2_S NT1.
     // Environment remains immutable after startup; existing MT dispatch above
     // and STRATA_NO_IQ256 retain their precedence.
+#if defined(STRATA_CPU_IQ2_PACKED_INDEX_FIXTURE)
+    static const bool iq2_packed_index = [] {
+        const char* value = std::getenv("STRATA_IQ2_PAIR");
+        return value && std::strcmp(value, "packed-index") == 0;
+    }();
+    if (phase == NativeGuPhase::Decode && iq2_packed_index && avx2 && !cpu512 && nt == 1 &&
+        iq2_pair_gu_rows_packed_index(f, blob, act[0], ff[0], r0, r1)) {
+        audit.paired = true;
+        return;
+    }
+#endif
     static const bool iq2_pair=[] {const char* v=std::getenv("STRATA_IQ2_PAIR");return v&&v[0]=='1'&&v[1]=='\0';}();
     if(phase==NativeGuPhase::Decode&&iq2_pair&&avx2&&!cpu512&&nt==1&&iq2_pair_gu_rows(f,blob,act[0],ff[0],r0,r1)) {
         audit.paired=true;
