@@ -963085,5 +963085,44 @@
       "files": 1376,
       "aggregate_sha256": "42a9bbef65afb765d411387d418035051e24e5379daa12034fa116981b671a43"
     }
+  },
+  "dflash2_decode_placement_budget_profiles_v1": {
+    "source_commit": "89c562cd489729c8f74bb327061ebcefabc15857",
+    "controller_sources": {
+      "bench/dflash2_blend_independent_capture.py": "0f093bdc6c28c980f33a1c30441c7050dab3a2636f46d07315fc5f2b9db45015",
+      "bench/dflash2_decode_blended_rank_replay.py": "ccffcf44ed6b02c27717e1a0c642132aceb0021efab24c0016c9f8e64366febe",
+      "bench/dflash2_decode_layer_placement_build.py": "8e8e014486754bf57db0d4e1dd9889e31765b3c49ddde4e77e2c31aa265db81b",
+      "bench/dflash2_decode_layer_quota_replay.py": "1485d58b49e4f86eca53122790ff0d860b678872329a971f0e0dfee1d6869a94",
+      "bench/dflash2_decode_placement_budget_capture.py": "54dbac0cf7c5056ce717ff464fef905499180a405c6992835d7dcb73b1025967",
+      "bench/dflash2_decode_placement_budget_replay.py": "5a40b794b8905cf1848e5f28ba00314ee89ce95c0347cac0a65715e7be0b538a",
+      "bench/dflash2_decode_residency_replay.py": "17ce5d984ea19596e749f71c5aea278ce5e6bcb1917f4d9e076771617f0d429d",
+      "data/expert-profile.bin": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
+      "third_party/ggml/ggml-common.h": "0061131b615c5721fc88a78feeb22c1f8c450f1c2646a317d80796a653bf595c",
+      "tools/gguf_reader.py": "d50c752f5e258ce62d9a2bc5588719e593042daeee578c016c5b0b64c10d03f6",
+      "tools/make_profile.py": "7afbd361e2afedcc1aa87a0e51b026a6177462c646901f9056a3f81f2224986d",
+      "tools/sycl/cpu_work_census.py": "37038e04a8192ca3d3e1a8a1790a65db22110737630a30be43db64899ee3d1c6",
+      "tools/sycl/measurement_guards.py": "794e332c70aca0acadad4f26d0414548e023a02fd27b72ed78fc773674423ec8"
+    },
+    "holdout_sha256": "1b0f3d25f6214c91ecf8d30619f7ba643956b9514691c1c15d689a9f92db45b8",
+    "stock_slots": 1256,
+    "protected_slots": 132,
+    "changed_slots": 486,
+    "requested_roundtrip_bytes": 2008473600,
+    "profiles": {
+      "stock": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-placement-budget-profiles-v1/stock.bin",
+        "bytes": 196632,
+        "sha256": "6e9b9a654ced2fa26b999f8f3802f51a38c0748ce3db86117ba9421fc2a9c31d",
+        "rank_sha256": "07362e5b275d174eba7a1dcb4511fca13f26825e4c328fde576f2b9ac9b04547"
+      },
+      "half-budget": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-placement-budget-profiles-v1/half-budget.bin",
+        "bytes": 196632,
+        "sha256": "461eca49550cba88930972834021b71e576f15ebddf68d040b9c1f0691200d4d",
+        "rank_sha256": "192178b17d3ec2728db3148688eeba67d10dd12eadc7f095bd52169d3df39789"
+      }
+    },
+    "model_executed": false,
+    "receipt_sha256": "b8252dd6aae09a68a1d9a45636a0699f4aa8f0e1a6846b19ceb49dabc8247cf4"
   }
 }

@@ -3737,6 +3737,17 @@ The [profile materializer](../bench/dflash2_decode_layer_placement_build.py)
 uses `budget-profiles` to recover the original slot order, verify the
 selected rank digest and write the stock and half-budget profiles for that
 native admission. The held-out counts do not participate in selection.
+The materialized profiles preserve 1,256 slots including the first 132
+protected slots. Readback reproduces the selected digest for all 486
+changes and the 2,008,473,600-byte round trip. The exact file identities
+and source recipe are recorded under `dflash2_decode_placement_budget_profiles_v1`.
+
+The native trial consumes these profiles and the committed holdout result.
+After verifying both trace hashes and the terminal result against
+`d82a92370`, retired the capture's `0`, `1` and `host` directories. The
+287-entry inventory totals 91,699,876 regular bytes and hashes to
+`be975e2957203ebc51c24cf35eee39232856a76cba04a9ec5cbb916b866bf350`.
+The capture's original `record.json` remains byte-identical.
 
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and
