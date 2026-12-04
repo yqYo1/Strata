@@ -4326,10 +4326,12 @@ comparison. Retain the existing stock serving reference.
 
 The closed capture table and bound result preserve the useful rows and
 identities in Git. The native placement plan consumes the frozen map and
-committed comparison, so retire the raw cases, frontend probes and duplicate
-bound output after checking the owners, inventory and 23 reference executables.
-Keep the sealed `record.json`. The inventory hashes ordered relative paths,
-types, regular-file sizes and digests or symlink targets.
+committed comparison. Under the measurement lock, retired the raw cases,
+frontend probes and duplicate bound output after verifying closed owners
+and the published evidence. All 23 reference executables match before and
+after retirement, and the sealed `record.json` stays available. Removed
+288 entries and 90,695,531 regular bytes. The inventory hashes ordered
+relative paths, types, regular-file sizes and digests or symlink targets.
 
 | Path under `dflash2-decode-service-rank-capture-v1` | Entries | Regular bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
