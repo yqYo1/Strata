@@ -45807,5 +45807,23 @@
     "report_cap_bytes": 7500,
     "unadmitted_bytes": 8177,
     "unadmitted_sha256": "d14878f6493470a6b5532053a39933f60869623fc90df3294d3801a3e3deb774"
+  },
+  "sparse-page-transfer-descriptor-methods-20261205": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed",
+    "task": "task_10b1a8524372",
+    "dispatch": "ctx_8e8f4d8229be",
+    "source_revision": "a7652c71946b9295018964c290197e888b12d97c",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/sparse-page-transfer-descriptor-methods-20261205/report.md",
+    "report_bytes": 7171,
+    "report_sha256": "06e0d0b60fd55ed8e0ffa82039e5ae743e21903a3ebdef4fc778d2f78cccd2be",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/sparse-page-transfer-descriptor-methods-20261205-native-v2/review.json",
+    "review_sha256": "e941b35749f9a7655364ea5c0d91c1d37f322b944c77bd27dcf8a4b606edd627",
+    "reviewer": "native Codex gpt-6-luna max",
+    "schedulable_now": false,
+    "finding": "Descriptor batches can reduce software issue overhead. The current on-device gather produces the addresses, so a host-issued list would need address readback or a different capture contract.",
+    "limits": "Neither B570 support nor fewer hardware transactions was demonstrated. The 4,224 bytes per page is logical payload. The worker preflight is self-reported.",
+    "consumer": "Retrieve if the model comparison points to exposed scatter copy service. Compare existing compact-copy caps 0, 128 and 256 with identical selections, victim order, residency and checksums at 0, 16, 64 and 384 misses."
   }
 }
