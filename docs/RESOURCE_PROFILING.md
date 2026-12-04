@@ -3328,6 +3328,15 @@ Recover the exact build and its donors through the committed `dee9af18d`
 speed snapshot. The delayed selection changes only the serving generator
 of that archived build. Both the original fixed-five and weighted selections
 remain available for paired controls.
+The coherent build at `eb104e7d3` rebuilds 142 objects and 13 targets from the
+1,328 projected native files. Its census covers 1,477 compiler inputs and 30
+linked inputs without archive reuse. The CPU dispatch fixture passed at
+`a17684802`. The delayed speed controller schedules four counterbalanced
+pairs per workload on this same executable. Each process times one fresh 96K
+request with the standard warmups. Require identical warmup output, reasoning
+and draft counts, matched long prefill dispatch, at least three decode wins,
+positive geometric-mean decode gain, and median prefill-time and TTFT ratios
+at or below one. Use the sustained answer and context checks before adoption.
 
 In the 96K comparison, all three fixed-five processes report the same jobs
 and output counts for each workload.
