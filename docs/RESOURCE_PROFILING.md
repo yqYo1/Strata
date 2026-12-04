@@ -4661,8 +4661,11 @@ the prior fixture. Reject duplicate IDs, missing instances, a foreign
 device or a boundary crossing before using this mode on a model.
 [The device trace reader](../tools/sycl/compat_device_trace.py) uses the
 fixture's drained RAW gates and the in-order produce, consume and readback
-sequence. Its host controls and fresh device fixture are pending the next
-serialized slot.
+sequence. All six host controls pass at `acb33706d` with the pinned Python
+and `-B -m unittest -v tools.test_compat_device_trace`. They cover the exact
+inventory, barriers and the rejection of duplicate instances, crossed gates,
+reordered kernels, host calls and foreign devices. The fresh device fixture
+and its collector overhead remain pending a serialized slot.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 

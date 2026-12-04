@@ -94,8 +94,8 @@
             "branch": "port/engine-exit-diagnostics",
             "commit": "57ea6066ae77d96e54d4bc8ea1a704bb2febda50",
             "license": "Matching MIT license on both the fork and Niko upstream",
-            "readiness": "The production and test sources pass syntax parsing. The primary branch's server and test blobs match the candidate's original parent. The host suite and integration remain pending.",
-            "review_point": "Run the host validation in the next serialized slot after the active IQ2_S block. Then integrate the passing port into feature/sycl and retire the local child."
+            "readiness": "The production and test sources pass syntax parsing. The primary branch's server and test blobs match the candidate's original parent. All five targeted death_note cases passed on 57ea6066a with the pinned Python and -B -m unittest -v -k death_note serve.test_server.SilentEngine. The full server suite and integration remain pending.",
+            "review_point": "Run the full mock-engine server suite in a serialized slot after the active IQ2_S comparison. Then integrate the passing port into feature/sycl and retire the local child."
           },
           "validation": "Run SilentEngine for signal and Windows error codes, missing status, explicit allocation errors, normal exit detail and watchdog/fatal-GPU/RTTIME precedence. Then rerun the current server suite."
         },
