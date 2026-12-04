@@ -653,11 +653,19 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
         err = "verify: STRATA_SYCL_DECODE_KV_COALESCED must be 0 or 1"; return false;
     }
     decode_kv_coalesced_ = kv_coalesced && std::strcmp(kv_coalesced, "1") == 0;
-    if (decode_kv_coalesced_) {
+    const char* kv_compact = std::getenv("STRATA_SYCL_DECODE_KV_COMPACT");
+    if (kv_compact && std::strcmp(kv_compact, "0") != 0 && std::strcmp(kv_compact, "1") != 0) {
+        err = "verify: STRATA_SYCL_DECODE_KV_COMPACT must be 0 or 1"; return false;
+    }
+    decode_kv_compact_ = kv_compact && kv_compact[0] == '1';
+    if (decode_kv_compact_ && (decode_kv_coalesced_ || tap_req_.empty() || max_t != 4)) {
+        err = "verify: compact KV requires DFlash2 spec4 with the cooperative KV opt-in disabled"; return false;
+    }
+    if (decode_kv_coalesced_ || decode_kv_compact_) {
         try {
             if (strata::kernels::kv_stream_copy_group_cap_from_text(
                     std::getenv("STRATA_SYCL_KV_COPY_GROUPS")) != 0) {
-                err = "verify: coalesced KV candidate requires STRATA_SYCL_KV_COPY_GROUPS=0"; return false;
+                err = "verify: decode KV planner requires STRATA_SYCL_KV_COPY_GROUPS=0"; return false;
             }
         } catch (const std::invalid_argument& e) {
             err = std::string("verify: ") + e.what(); return false;
@@ -1416,7 +1424,12 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
                 const VerifyKvShape kv_shape{n, st.map.n_blocks, st.map.n_slots,
                     s.page_size, s.n_head_kv, s.head_dim, cap_,
                     st.kv_mode == 1 && qsa_kv_format(st) == kKvInt8};
-                if (decode_verify_coalesced_kv(decode_kv_coalesced_, input, kv_shape)) {
+                if (decode_verify_compact_kv(decode_kv_compact_, input, T, kv_shape)) {
+                    decode_kv_stream_resolve_compact_misses(st.map, qsa_attn_pools(st), st.host,
+                        kKvInt8, sel_ + (size_t) tb * cap_, step_ + tb * kStepCount,
+                        n, cap_, s, cs, 0);
+                    ++graph_window.kv_compact_calls;
+                } else if (decode_verify_coalesced_kv(decode_kv_coalesced_, input, kv_shape)) {
                     decode_kv_stream_resolve_coalesced(st.map, qsa_attn_pools(st), st.host,
                         kKvInt8, sel_ + (size_t) tb * cap_, step_ + tb * kStepCount,
                         n, cap_, s, cs, 0);
@@ -1895,6 +1908,10 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
                  input == VerifyInput::prompt ? "prompt" : "decode", T, int(decode_kv_coalesced_),
                  static_cast<unsigned long long>(window.kv_scalar_calls),
                  static_cast<unsigned long long>(window.kv_coalesced_calls));
+    if (!tap_req_.empty())
+        std::fprintf(stderr, "strata verify KV_COMPACT: phase=%s tokens=%d enabled=%d calls=%llu\n",
+                     input == VerifyInput::prompt ? "prompt" : "decode", T, int(decode_kv_compact_),
+                     static_cast<unsigned long long>(window.kv_compact_calls));
     std::fprintf(stderr, "strata verify centering: phase=%s tokens=%d enabled=%d centered_calls=%llu columns_calls=%llu\n",
                  input == VerifyInput::prompt ? "prompt" : "decode", T, decode_q6_centering_ ? 1 : 0,
                  static_cast<unsigned long long>(window.q6_centered_calls),

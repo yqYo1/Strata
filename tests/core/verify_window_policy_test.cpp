@@ -33,6 +33,7 @@ int main() try {
     // The measured KV set must stay separate from prompt, non-streamed or
     // differently sized caches, and every unmeasured target width.
     const strata::core::VerifyKvShape kv{4,65536,5120,4,2,256,2051,true};
+    using strata::core::decode_verify_compact_kv;
     int kv_selected = 0;
     for (bool enabled : {false,true})
         for (auto phase : {VerifyInput::prompt,VerifyInput::decode,static_cast<VerifyInput>(255)})
@@ -41,6 +42,11 @@ int main() try {
                 const bool expected=enabled && phase==VerifyInput::decode && (queries==2||queries==4);
                 need(strata::core::decode_verify_coalesced_kv(enabled,phase,shape)==expected,
                     "KV planner escaped measured phase/window set");
+                for (int window = 0; window <= 9; ++window) {
+                    const bool compact_expected = enabled && phase == VerifyInput::decode && window == 4 && queries == 4;
+                    need(decode_verify_compact_kv(enabled, phase, window, shape) == compact_expected,
+                         "compact KV planner escaped the width-four decode window");
+                }
                 kv_selected+=expected;
             }
     need(kv_selected==2,"wrong measured KV width count");
@@ -54,10 +60,14 @@ int main() try {
             auto shape=kv;shape.*member+=delta;
             need(!strata::core::decode_verify_coalesced_kv(true,VerifyInput::decode,shape),
                 "unmeasured KV geometry selected");
+            need(!decode_verify_compact_kv(true,VerifyInput::decode,4,shape),
+                "unmeasured compact KV geometry selected");
         }
     auto nonstreamed=kv;nonstreamed.streamed_int8=false;
     need(!strata::core::decode_verify_coalesced_kv(true,VerifyInput::decode,nonstreamed),
         "KV planner selected a non-streamed/other-format cache");
+    need(!decode_verify_compact_kv(true,VerifyInput::decode,4,nonstreamed),
+        "compact KV planner selected a non-streamed/other-format cache");
     for (bool opt_in_c5 : {false, true}) {
         int dpas_selected = 0;
         for (bool ready : {false, true}) for (bool exact : {false, true})
