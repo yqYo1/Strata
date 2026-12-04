@@ -3917,9 +3917,18 @@ tokens per verifier window. Total decode time divided by the window
 count, including placement transitions, is 198.417 and 197.968 ms.
 The observed 9.45% throughput difference is accounted for by 9.20% more
 tokens per window and 0.23% less time per window. This describes the two
-realized trajectories. The output and routing work differ, and the blend
-observer overhead still needs its own wall control. Use a fixed-routing
-replay to test placement effects on service independently of token yield.
+realized trajectories. The output and routing work differ. Use a
+fixed-routing replay to test placement effects on service independently
+of token yield.
+
+The complete clock comparison at `776474665` closes all four owners
+without a new Xe fault. Each placement independently matches its clean
+work, output and four window positions. Blend graph-enabled/wall-only
+window ratios are 0.9114, 1.0095, 0.9808 and 0.9288. The whole-decode
+ratios are 1.0042 for stock and 0.9991 for blend. Both pass the frozen
+1.10 factor. Wall-only TG is 15.791 stock and 17.195 blend on this code
+body. Cross-placement attribution remains conditional on their actual
+workloads, and the prior prefill-preservation decision still applies.
 
 Use zero-based layer 2 of the four-token code window for the first
 fixed-routing capture. `doorbell_publish` writes the four FP32 expert
