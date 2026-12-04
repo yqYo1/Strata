@@ -222,6 +222,10 @@ struct GpuPlanSink {
     /// SYCL opt-in: copy from an immutable resident HOST layer in mode0.
     /// This promises neither page locking, a device alias nor asynchronous DMA.
     bool host_layer_copy = false;
+#ifdef STRATA_ENABLE_SYCL
+    // Host-only metadata, valid while one unsplit decode verifier runs.
+    int decode_window_width = 0;
+#endif
 #ifdef STRATA_DECODE_EXPERT_SCHEDULE
     struct DecodeT4Publication {
         void (*ready)(void*) noexcept;

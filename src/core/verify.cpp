@@ -2028,6 +2028,9 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     struct WindowScope {
         Verifier* first;
         ~WindowScope() {
+#ifdef STRATA_ENABLE_SYCL
+            first->sink_.decode_window_width = 0;
+#endif
             for (Verifier* v = first; v; v = v->next_) {
                 const auto phase = v->diag_window_.read().phase;
                 if (phase == VerifyPhase::preparing || phase == VerifyPhase::running || phase == VerifyPhase::finishing)
@@ -2040,6 +2043,8 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #ifdef STRATA_ENABLE_SYCL
     namespace service = strata::sycl_backend::decode_service_profile;
     const bool decode_t4 = decode_t4_window(input, T);
+    if (input == VerifyInput::decode && !decode_t4 && !split_ && lb_ == 0 && le_ == g.n_layers && !next_)
+        sink_.decode_window_width = T;
     auto* segment_request = segment_clocks::active;
     const bool sample_window = segment_request && !decode_t4 &&
         decode_clock_geometry(input, T, split_, lb_, le_, g.n_layers) && segment_request->sample_next_window();

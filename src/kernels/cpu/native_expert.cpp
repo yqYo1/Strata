@@ -30,7 +30,7 @@ namespace {
 // diagnostic read cannot race; full conservation requires the drained pool.
 struct alignas(64) GuAuditSlot {
     std::atomic<uint64_t> tid{0}, calls{0}, rows{0}, nt1{0}, pair{0};
-    std::atomic<uint64_t> iq3_nt1{0}, iq3_pair{0};
+    std::atomic<uint64_t> iq3_nt1{0}, iq3_pair{0}, iq3_expanded{0};
     std::atomic<int> cpu{-1};
     std::atomic<bool> pinned{false};
 };
@@ -56,7 +56,7 @@ bool iq3_gu_audit_enabled() noexcept {
 struct GuAuditScope {
     GuAuditSlot* slot=nullptr;
     uint64_t rows=0, ops=0, nt1=0, iq3_nt1=0;
-    bool paired=false, iq3_paired=false;
+    bool paired=false, iq3_paired=false, iq3_expanded=false;
     GuAuditScope(const NativeFmt& f,int nt,int r0,int r1) noexcept {
         if(!iq2_gu_audit_enabled()&&!iq3_gu_audit_enabled())return;
         if(nt<1||nt>8||r0<0||r1<r0||r1>640){gu_audit_overflow.store(true);return;}
@@ -84,6 +84,7 @@ struct GuAuditScope {
         slot->pair.fetch_add(paired?rows:0,std::memory_order_relaxed);
         slot->iq3_nt1.fetch_add(iq3_nt1,std::memory_order_relaxed);
         slot->iq3_pair.fetch_add(iq3_paired?rows:0,std::memory_order_relaxed);
+        if (iq3_expanded) slot->iq3_expanded.fetch_add(rows, std::memory_order_relaxed);
     }
 };
 
@@ -122,6 +123,7 @@ Iq3GuAudit iq3_gu_audit_snapshot() noexcept {
         out.calls+=slot.calls.load(std::memory_order_relaxed);
         out.nt1_rows+=slot.iq3_nt1.load(std::memory_order_relaxed);
         out.pair_rows+=slot.iq3_pair.load(std::memory_order_relaxed);
+        out.expanded_rows += slot.iq3_expanded.load(std::memory_order_relaxed);
     }
     return out;
 }
@@ -175,8 +177,32 @@ void native_quant_h(const NativeFmt& f, const float* h, void* dst) {
     traits(f.d_act)->from_float(h, dst, f.n_ff);
 }
 
+DecodeIq3xxsSigns decode_iq3xxs_signs(int window_width) noexcept {
+    using Signs = DecodeIq3xxsSigns;
+    enum class Selection { Off, Table, Expanded, WidthFour, WidthTwo, ByWidth };
+    static const Selection selection = [] {
+        const char* value = std::getenv("STRATA_IQ3_PAIR");
+        if (!value) return Selection::Off;
+        if (std::strcmp(value, "1") == 0) return Selection::Table;
+#if defined(STRATA_CPU_IQ3XXS_SIGN_FIXTURE) && defined(__BMI2__)
+        if (std::strcmp(value, "expanded") == 0) return Selection::Expanded;
+#endif
+        if (std::strcmp(value, "width4-table") == 0) return Selection::WidthFour;
+        if (std::strcmp(value, "width2-expanded") == 0) return Selection::WidthTwo;
+        if (std::strcmp(value, "by-width") == 0) return Selection::ByWidth;
+        return Selection::Off;
+    }();
+    if (selection == Selection::Table ||
+        (window_width == 4 && (selection == Selection::WidthFour || selection == Selection::ByWidth)))
+        return Signs::Table;
+    if (selection == Selection::Expanded ||
+        (window_width == 2 && (selection == Selection::WidthTwo || selection == Selection::ByWidth)))
+        return Signs::Expanded;
+    return Signs::Off;
+}
+
 void native_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* const* act, int nt, float* const* ff,
-                    int r0, int r1, NativeGuPhase phase) {
+                    int r0, int r1, NativeGuPhase phase, DecodeIq3xxsSigns signs) {
     GuAuditScope audit(f,nt,r0,r1);
     // the multi-token kernels decode the weights once for all tokens: 2.0-2.4x ggml-cpu at three tokens, no faster
     // at one (all are bound by the codebook lookups, ~5 GB/s per core), measured by native_expert_parity.  AVX-512
@@ -222,23 +248,18 @@ void native_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* const* 
     }
     // Independent decode-only selection. Keep prompt and NT2+ dispatch above
     // unchanged; the helper refuses unsupported formats, shapes and builds.
-#if defined(STRATA_CPU_IQ3XXS_SIGN_FIXTURE) && defined(__BMI2__)
-    // Exercise the expanded signs through the real pool in CPU-only trials.
-    static const bool iq3_pair_expanded = [] {
-        const char* value = std::getenv("STRATA_IQ3_PAIR");
-        return value && std::strcmp(value, "expanded") == 0;
-    }();
-    if (phase == NativeGuPhase::Decode && iq3_pair_expanded && avx2 && !cpu512 && nt == 1 &&
-        iq3xxs_pair_gu_rows_expanded_signs(f, blob, act[0], ff[0], r0, r1)) {
-        audit.iq3_paired = true;
-        return;
-    }
-#endif
-    static const bool iq3_pair=[] {const char* v=std::getenv("STRATA_IQ3_PAIR");return v&&v[0]=='1'&&v[1]=='\0';}();
-    if(phase==NativeGuPhase::Decode&&iq3_pair&&avx2&&!cpu512&&nt==1&&
-       iq3xxs_pair_gu_rows(f,blob,act[0],ff[0],r0,r1)) {
-        audit.iq3_paired=true;
-        return;
+    if (phase == NativeGuPhase::Decode && avx2 && !cpu512 && nt == 1 && f.gu_type == 18) {
+        if (signs == DecodeIq3xxsSigns::ProcessSetting) signs = decode_iq3xxs_signs(0);
+        if (signs == DecodeIq3xxsSigns::Table && iq3xxs_pair_gu_rows(f, blob, act[0], ff[0], r0, r1)) {
+            audit.iq3_paired = true;
+            return;
+        }
+        if (signs == DecodeIq3xxsSigns::Expanded &&
+            iq3xxs_pair_gu_rows_expanded_signs(f, blob, act[0], ff[0], r0, r1)) {
+            audit.iq3_paired = true;
+            audit.iq3_expanded = true;
+            return;
+        }
     }
     // Opt-in Zen 3 single-token kernels retain GGML's float reduction order.
     // Select them only for decode; prefill keeps its independent dispatch.

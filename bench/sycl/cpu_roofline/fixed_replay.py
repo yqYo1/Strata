@@ -119,6 +119,7 @@ IQ3_SIGN_SELECTOR = dict(zip(IQ3_SIGN_ARMS, ('0', '1', 'expanded')))
 IQ3_SIGN_CMAKE = '-DSTRATA_CPU_IQ3XXS_SIGN_TEST=ON'
 IQ3_SIGN_POOL_TARGET = 'cpu_service_pool_test'
 IQ3_SIGN_EVIDENCE = 'ff88ddd5e939c5b608396f7072dcf31af4ab9606'
+IQ3_WIDTH_SIGN_EVIDENCE = 'fa2f92d4a16807026f165681599cacf518132dcb'
 HANDOFF_ARMS = ((6, 'handoff-split'), (5, 'handoff-split'), (5, 'handoff-expert'), (5, 'handoff-early'))
 PREFIX_HELP_ARMS = ((5, 'handoff-early'), (6, 'handoff-prefix-help'))
 SCHEDULE_PROTOCOL = (
@@ -273,12 +274,13 @@ def select_prefix_help():
         (HANDOFF_ARMS, HANDOFF_ARMS[::-1], HANDOFF_ARMS)) for arm in arms]
 
 
-def select_iq3_signs():
-    global IQ3_SIGNS_MODE, ROOT, BUILD, RESULT, PROTOCOL, CHECK_ORDER, ORDER
+def select_iq3_signs(window_scoped=False):
+    global IQ3_SIGNS_MODE, ROOT, BUILD, RESULT, PROTOCOL, CHECK_ORDER, ORDER, IQ3_SIGN_ARMS, IQ3_SIGN_SELECTOR
     IQ3_SIGNS_MODE = True
-    ROOT = B / 'cpu-fixed-expert-iq3xxs-signs-v1'
+    variant = 'iq3xxs-width-signs' if window_scoped else 'iq3xxs-signs'
+    ROOT = B / f'cpu-fixed-expert-{variant}-v1'
     BUILD = ROOT / 'build'
-    RESULT = recipe.RESULT.with_name('cpu-fixed-expert-iq3xxs-signs-current.json')
+    RESULT = recipe.RESULT.with_name(f'cpu-fixed-expert-{variant}-current.json')
     PROTOCOL = (
         'Time eight original captured routing batches with five pinned CPU workers and a reserved caller. '
         'Use identical production row splitting, seeded activations and packed weights. Compare ordinary '
@@ -289,6 +291,19 @@ def select_iq3_signs():
         'Judge table versus stock, expansion versus table, and expansion versus stock separately. '
         'Use the mixed result to decide whether either selector warrants a model comparison.'
     )
+    if window_scoped:
+        IQ3_SIGN_ARMS = ('stock', 'width4-table', 'width2-expanded', 'by-width')
+        IQ3_SIGN_SELECTOR = {mode: '0' if mode == 'stock' else mode for mode in IQ3_SIGN_ARMS}
+        PROTOCOL = (
+            'Keep the eight original routed batches, packed model weights, seeded activations and five pinned '
+            'workers with the caller reserved. Compare stock, table at width four, expansion at width two and '
+            'their combination in four cyclic blocks. Bind paired and expanded NT1 rows to the actual replay widths '
+            'in a separate audit per arm. Require matching output and guard checks and same-build prefill/decode '
+            'phase checks. Measure the mixed pass and independent width-two and width-four IQ3_XXS cells with '
+            'counters off. Compare each arm to stock and the combined arm to each individual arm. Report all '
+            'pairs. An improvement in a cell requires faster Gate/Up and whole-pool time in every block. '
+            'This is a CPU component gate for a later independent model comparison.'
+        )
     CHECK_ORDER = [(0, 5, arm) for arm in IQ3_SIGN_ARMS]
     ORDER = [(round_id, 5, arm) for round_id in range(len(IQ3_SIGN_ARMS))
              for arm in IQ3_SIGN_ARMS[round_id:] + IQ3_SIGN_ARMS[:round_id]]
@@ -457,6 +472,14 @@ def prepare():
              and len(prior['decision']['cells']) == 8
              and all(cell['component_gain_qualified'] for cell in prior['decision']['cells']),
              'recover the six-process IQ3_XXS sign-expansion component result')
+        if 'by-width' in IQ3_SIGN_ARMS:
+            evidence = RESULT.with_name('cpu-fixed-expert-iq3xxs-signs-current.json').relative_to(P)
+            original = json.loads(git(P, 'show', f'{IQ3_WIDTH_SIGN_EVIDENCE}:{evidence}'))
+            need(original['stage'] == 'closed' and original['ownership_closed'] and not original['active']
+                 and original['fixture'] == fixture and len(original['processes']) == 12
+                 and original['iq3_sign_result'][1]['comparisons'][2]['eligible']
+                 and original['iq3_sign_result'][2]['comparisons'][0]['eligible'],
+                 'recover the separate width-two expansion and width-four table results')
     if HANDOFF_MODE:
         relative = (RESULT.parent / 'cpu-fixed-expert-schedule-current.json').relative_to(P)
         prior = json.loads(git(P, 'show', f'b4500d7f5:{relative}'))
@@ -560,6 +583,8 @@ def prepare():
         row['schedule_shapes'] = [list(shape) for shape in scheduling_shapes(fixture) if shape[0] in (0, 18)]
         row['iq3_sign_selectors'] = IQ3_SIGN_SELECTOR
         row['iq3_sign_evidence_commit'] = IQ3_SIGN_EVIDENCE
+        if 'by-width' in IQ3_SIGN_ARMS:
+            row['iq3_width_sign_evidence_commit'] = IQ3_WIDTH_SIGN_EVIDENCE
         row['budgets'].update(run_wall=60, run_cpu=300)
     save(row)
     print('Prepared fixed CPU replay; commit the plan before compiling.', flush=True)
@@ -626,6 +651,9 @@ def load():
                                             if shape[0] in (0, 18)]
              and row['iq3_sign_evidence_commit'] == IQ3_SIGN_EVIDENCE,
              'fixed IQ3 signs source, selectors and timing shapes')
+        if 'by-width' in IQ3_SIGN_ARMS:
+            need(row['iq3_width_sign_evidence_commit'] == IQ3_WIDTH_SIGN_EVIDENCE,
+                 'fixed width-scoped sign evidence')
     return row
 
 
@@ -742,14 +770,20 @@ def summaries(row, text, mode, cores, timed):
     result = dict(mode=mode, cores=cores, placement=placement)
     if IQ3_SIGNS_MODE:
         proof, = by_kind['iq3_sign_replay']
-        nt1 = sum(len(tokens) == 1 for batch in json.loads(fixture['blocks']) if batch['fmt'][0] == 18
-                  for _, tokens in batch['jobs'])
+        batches = json.loads(fixture['blocks'])
+        counts = {width: sum(len(tokens) == 1 for batch in batches
+                             if batch['fmt'][0] == 18 and batch['width'] == width
+                             for _, tokens in batch['jobs']) for width in (2, 4)}
+        nt1 = sum(counts.values())
         selector = IQ3_SIGN_SELECTOR[mode]
+        table = {'1': nt1, 'width4-table': counts[4], 'by-width': counts[4]}.get(selector, 0)
+        expanded = {'expanded': nt1, 'width2-expanded': counts[2], 'by-width': counts[2]}.get(selector, 0)
         expected_rows = 0 if timed else nt1 * 640
         need(cores == 5 and nt1 == 97 and proof['selector'] == selector and proof['audit'] is (not timed)
              and type(proof['output_fnv64']) is int and 0 <= proof['output_fnv64'] < 1 << 64
              and proof['nt1_rows'] == expected_rows
-             and proof['pair_rows'] == (expected_rows if selector != '0' else 0),
+             and proof['pair_rows'] == (0 if timed else (table + expanded) * 640)
+             and proof['expanded_rows'] == (0 if timed else expanded * 640),
              'IQ3_XXS production Gate/Up work or output proof differs')
         result['iq3_sign_replay'] = proof
     else:
@@ -1195,11 +1229,14 @@ def iq3_sign_result(measured):
     by_run = {(p['round'], p['mode']): p['schedule_cells'] for p in measured}
     need(len(by_run) == len(ORDER), 'expected one process per IQ3 sign arm and block')
     comparisons = (('stock', 'table'), ('table', 'expanded'), ('stock', 'expanded'))
+    if 'by-width' in IQ3_SIGN_ARMS:
+        comparisons = tuple(('stock', mode) for mode in IQ3_SIGN_ARMS[1:]) + (
+            ('width4-table', 'by-width'), ('width2-expanded', 'by-width'))
     results = []
     for i, (gu, width) in enumerate(((0, 0), (18, 2), (18, 4))):
         cell = dict(gu=gu, width=width, comparisons=[])
         for before, after in comparisons:
-            paired = [(by_run[block, before][i], by_run[block, after][i]) for block in range(3)]
+            paired = [(by_run[block, before][i], by_run[block, after][i]) for block in range(len(IQ3_SIGN_ARMS))]
             full = [b['median_s_per_pass'] / a['median_s_per_pass'] for a, b in paired]
             gate = [b['gu_s'] / a['gu_s'] for a, b in paired]
             cell['comparisons'].append(dict(reference=before, candidate=after, pool_ratios=full, gu_ratios=gate,
@@ -1230,9 +1267,8 @@ if __name__ == '__main__':
     elif sys.argv[1:2] == ['--prefix-help']:
         sys.argv.pop(1)
         select_prefix_help()
-    elif sys.argv[1:2] == ['--iq3-signs']:
-        sys.argv.pop(1)
-        select_iq3_signs()
+    elif sys.argv[1:2] in (['--iq3-signs'], ['--iq3-window-signs']):
+        select_iq3_signs(window_scoped=sys.argv.pop(1) == '--iq3-window-signs')
     stages = ('prepare', 'build', 'check') if PUBLICATION_MODE else ('prepare', 'build', 'check', 'measure')
     need(sys.executable == '/home/yayoi/.local/share/strata-sycl/venv/bin/python3' and len(sys.argv) == 2
          and sys.argv[1] in stages, 'pinned Python and one declared CPU replay stage required')

@@ -1711,6 +1711,28 @@ independently against stock, then test their combination with the same
 prefill path and decode placement. The fixture leaves model throughput,
 prefill/TTFT preservation and other widths open.
 
+The opt-in `STRATA_IQ3_PAIR` values are `width4-table`, `width2-expanded`
+and `by-width`. Only the ordinary row-split CPU pool of an unsplit,
+single-stage SYCL decode verifier receives the outer width. At that pool,
+select once per batch and publish with the existing worker protocol. The
+selected helpers still require an IQ3_XXS single-row expert job and the
+original CPU dispatch checks. Expanded signs are available in the Clang
+Zen 3 BMI2 build. Other builds fall back if the helper is unavailable.
+The old `0` and `1` settings and the fixture's `expanded` mode keep their
+original meanings. Decode width selectors leave prefill, plus decode
+widths one and three, on their prior dispatch.
+
+Use `fixed_replay.py --iq3-window-signs` for the same-source CPU comparison
+of the two scoped controls and the combination. Four cyclic blocks keep the
+original routed batches, weight slices and worker affinity. For each arm,
+the untimed audit conserves the exact selected and expanded row counts at
+each width and checks the existing phase fixture. The timing processes
+disable those observers. Compare enabled shapes and the mixed CPU pass,
+and keep the component result separate from the 32K-or-longer model,
+agent and physical-context qualification. The audited model footer keeps
+legacy `IQ3_GU_DELTA` stable and gives the width-scoped modes a separate
+`IQ3_GU_WIDTH_DELTA` record.
+
 At the original code work mix, applying the 3.47–4.69% rotating-weight
 component reductions to the full 30.17–30.26 CPU ms of eligible Gate/Up
 work would save 1.05–1.42 CPU ms per output, or 0.67–0.91% of the measured

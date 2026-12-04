@@ -25,9 +25,9 @@ bool iq256_single_gu_rows(int ggml_type, const uint8_t* blob, size_t gu_row, siz
 bool iq3xxs_pair_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* act,
                         float* ff, int r0, int r1);
 
-#ifdef STRATA_CPU_IQ3XXS_SIGN_FIXTURE
 bool iq3xxs_pair_gu_rows_expanded_signs(const NativeFmt& f, const uint8_t* blob, const void* act,
                                        float* ff, int r0, int r1);
+#ifdef STRATA_CPU_IQ3XXS_SIGN_FIXTURE
 bool iq3xxs_sign_expansion_matches_table();
 #endif
 

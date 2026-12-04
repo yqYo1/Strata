@@ -42,6 +42,9 @@ void native_quant_h(const NativeFmt& f, const float* h, void* dst);
 // Explicit host-owned phase, copied into each synchronous pool batch. Never
 // change the process environment when moving between prompt and generation.
 enum class NativeGuPhase { Prefill, Decode };
+enum class DecodeIq3xxsSigns { ProcessSetting, Off, Table, Expanded };
+// Width zero denotes a caller without a qualified verifier window.
+DecodeIq3xxsSigns decode_iq3xxs_signs(int window_width) noexcept;
 class NativeGuPhaseScope {
     NativeGuPhase& phase_;
     NativeGuPhase previous_;
@@ -57,7 +60,8 @@ public:
 /// Direct component callers retain the historical Decode selection. Production
 /// callers pass the actual phase, so CPU/window prefill retains its reference.
 void native_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* const* act, int nt, float* const* ff,
-                    int r0, int r1, NativeGuPhase phase = NativeGuPhase::Decode);
+                    int r0, int r1, NativeGuPhase phase = NativeGuPhase::Decode,
+                    DecodeIq3xxsSigns signs = DecodeIq3xxsSigns::ProcessSetting);
 
 // Optional IQ3_XXS dispatch evidence, fixed before exec with
 // STRATA_IQ3_PAIR_AUDIT=1. Snapshot only after the synchronous pool drains.
@@ -65,7 +69,7 @@ void native_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* const* 
 struct Iq3GuAudit {
     bool enabled = false, overflow = false;
     unsigned threads = 0;
-    uint64_t calls = 0, nt1_rows = 0, pair_rows = 0;
+    uint64_t calls = 0, nt1_rows = 0, pair_rows = 0, expanded_rows = 0;
 };
 Iq3GuAudit iq3_gu_audit_snapshot() noexcept;
 

@@ -6308,9 +6308,14 @@ int main(int argc, char** argv) {
         const char* iq3_audit_env = std::getenv("STRATA_IQ3_PAIR_AUDIT");
         const bool iq3_audit_enabled = iq3_audit_env && std::strcmp(iq3_audit_env, "1") == 0;
         const char* iq3_pair_env = std::getenv("STRATA_IQ3_PAIR");
+        using Iq3Signs = strata::kernels::cpu::DecodeIq3xxsSigns;
+        const auto iq3_width_two = strata::kernels::cpu::decode_iq3xxs_signs(2);
+        const auto iq3_width_four = strata::kernels::cpu::decode_iq3xxs_signs(4);
+        const bool iq3_by_width = strata::kernels::cpu::decode_iq3xxs_signs(0) == Iq3Signs::Off &&
+            (iq3_width_two != Iq3Signs::Off || iq3_width_four != Iq3Signs::Off);
         if (iq3_audit_enabled && (!iq3_pair_env ||
-            (std::strcmp(iq3_pair_env, "0") && std::strcmp(iq3_pair_env, "1")))) {
-            std::printf("ERR IQ3 audit requires an explicit startup selector 0 or 1\n");
+            (std::strcmp(iq3_pair_env, "0") && std::strcmp(iq3_pair_env, "1") && !iq3_by_width))) {
+            std::printf("ERR IQ3 audit requires an explicit startup selector\n");
             return 1;
         }
         const bool iq3_pair_selected = iq3_pair_env && std::strcmp(iq3_pair_env, "1") == 0;
@@ -7449,20 +7454,30 @@ int main(int argc, char** argv) {
                 const auto end = strata::kernels::cpu::iq3_gu_audit_snapshot();
                 if (!iq3_audit_begin.enabled || !end.enabled || iq3_audit_begin.overflow || end.overflow ||
                     end.calls < iq3_audit_begin.calls || end.nt1_rows < iq3_audit_begin.nt1_rows ||
-                    end.pair_rows < iq3_audit_begin.pair_rows) {
+                    end.pair_rows < iq3_audit_begin.pair_rows || end.expanded_rows < iq3_audit_begin.expanded_rows) {
                     std::printf("ERR invalid IQ3 dispatch audit\n");
                     return 1;
                 }
                 const auto rows = end.nt1_rows - iq3_audit_begin.nt1_rows;
                 const auto paired = end.pair_rows - iq3_audit_begin.pair_rows;
-                if (paired != (iq3_pair_selected ? rows : 0)) {
+                const auto expanded = end.expanded_rows - iq3_audit_begin.expanded_rows;
+                if (expanded > paired || paired > rows ||
+                    (!iq3_by_width && (expanded != 0 || paired != (iq3_pair_selected ? rows : 0))) ||
+                    (iq3_by_width && iq3_width_two == Iq3Signs::Off && expanded != 0) ||
+                    (iq3_by_width && iq3_width_four == Iq3Signs::Off && expanded != paired)) {
                     std::printf("ERR unexpected IQ3 decode dispatch\n");
                     return 1;
                 }
-                if (std::fprintf(stderr, "strata IQ3_GU_DELTA request=%llu arm=%d calls=%llu "
-                    "nt1_rows=%llu pair_rows=%llu\n", (unsigned long long)census_request,
-                    iq3_pair_selected ? 1 : 0, (unsigned long long)(end.calls - iq3_audit_begin.calls),
-                    (unsigned long long)rows, (unsigned long long)paired) < 0 || std::fflush(stderr) != 0) {
+                const auto request = (unsigned long long)census_request;
+                const auto calls = (unsigned long long)(end.calls - iq3_audit_begin.calls);
+                const int written = iq3_by_width
+                    ? std::fprintf(stderr, "strata IQ3_GU_WIDTH_DELTA request=%llu mode=%s calls=%llu "
+                        "nt1_rows=%llu pair_rows=%llu expanded_rows=%llu\n", request, iq3_pair_env, calls,
+                        (unsigned long long)rows, (unsigned long long)paired, (unsigned long long)expanded)
+                    : std::fprintf(stderr, "strata IQ3_GU_DELTA request=%llu arm=%d calls=%llu "
+                        "nt1_rows=%llu pair_rows=%llu\n", request, iq3_pair_selected ? 1 : 0, calls,
+                        (unsigned long long)rows, (unsigned long long)paired);
+                if (written < 0 || std::fflush(stderr) != 0) {
                     std::printf("ERR IQ3 dispatch audit output failed\n");
                     return 1;
                 }
