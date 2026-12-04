@@ -3793,6 +3793,39 @@ candidate reference. The measured candidate is 11.59 ms below it. Use a
 new matched-width comparison after the speed check to locate changes in
 CPU service, GPU work and waits.
 
+The second placement repetition at `84bfb6651` preserves the candidate's
+code and prose output, draft counts and CPU jobs. Normalize those jobs by
+output length before using them to size a further placement change.
+
+| 96K workload | CPU expert jobs per output, stock / candidate | Logical weight visits at 70 tok/s, stock / candidate (GB/s) | Time allowed per candidate window at 70 tok/s |
+| --- | ---: | ---: | ---: |
+| Code | 354.84 / 317.36 | 48.25–53.83 / 42.59–48.62 | 48.67 ms |
+| Prose | 399.46 / 370.12 | 54.25–60.65 / 49.84–56.55 | 23.65 ms |
+
+If the 33.72 GB/s sequential CPU read calibration were fully available
+to the expert reads, at least 20.8% of the candidate code's lower-bound
+weight visits and 32.3% of the prose visits would still need to be
+avoided or supplied outside DRAM. This compares logical packed-weight
+volume with a separately measured access pattern. Cache reuse,
+effective DRAM demand for the live route and CPU arithmetic cost remain
+open. Give reductions in whole expert jobs priority over small changes
+to one dot-product bin.
+
+The placement build's compiled verifier and clock header retain the
+original width-four observer. The source hashes match its build receipts.
+It accepts `wall:5` and `5` for the wall and device arms at native request
+5. The narrowed-width and resident-envelope selectors belong to newer
+source and need separate build qualification. The width-four observer
+samples windows 9–12 of that width. The placement switches after at
+least 32 emitted tokens, before the next verifier window. For the
+placement arm, check each sampled position against the actual logged
+switch offset from the last prompt position. The historical stock
+positions 96249/96253/96257/96261 establish neither the new positions
+nor placement at those positions. Match positions and work within each
+placement's wall/device bracket and verify whole-request overhead.
+Cross-placement timing of different token or expert work is conditional
+attribution. A fixed-work comparison requires a captured replay input.
+
 After verifying both trace hashes and the terminal result against
 `d82a92370`, retired the capture's `0`, `1` and `host` directories. The
 287-entry inventory totals 91,699,876 regular bytes and hashes to
