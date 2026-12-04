@@ -45751,5 +45751,61 @@
     "consumer": "If that covered request is ≤0.40, confirm the dossier with three independent eligible processes; otherwise do not call it a weak case.",
     "main_followup": "The earlier 33,390-input dossier at 3d46dfcb4 gave 90.1% acceptance and entered answer replay. That does not decide the proposed 96K sampled version. First screen the exact sampled 96,274-input prose body with confidence truncation disabled, following the historical 31.85–32.49% confidence-off prose samples. Qualify that diagnostic separately from a default-confidence weak workload.",
     "schedulable_now": false
+  },
+  "dflash2-long-agent-compact-coverage-20261205": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_draft",
+    "task": "task_8c2e9b16625d",
+    "dispatch": "ctx_16140969254f",
+    "source_revision": "73da8facf1522a1f262c013edab2ab85afe64b61",
+    "native_source_commit": "784e7eeb5fc95f51f57a929535d1dba58b2fd4a9",
+    "owners_closed": true,
+    "worker_outcome": "Deadline exit before accepted worker_done. Worker preflight was not independently established.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-long-agent-compact-coverage-20261205/report.md",
+    "report_bytes": 6091,
+    "report_sha256": "593de544ed49abeff4a302bd2a499ef02e967d6453de542309eb87aefabcb10f",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/dflash2-long-agent-compact-coverage-20261205-native-v3/review.json",
+    "review_sha256": "8104fe6d17d419861dc0f2d8a474d128c30a15cc50c3b092ef581568d904f9e3",
+    "reviewer": "native Codex gpt-6-luna max",
+    "review_hash_mode": "Main verified the report bytes and bound the supplied review evidence. The reviewer quoted the provided hash.",
+    "failed_review_exits": [
+      -25,
+      -15
+    ],
+    "schedulable_now": false,
+    "finding": "Use the same six turns and first short request. Replace only the first file with a long one. Count each rendered request and preserve output room.",
+    "correction": "Distinguish engine read from new tokens after estimated rereads, and audit actual compact replay on a reused follow-up above the 20,480-cell boundary.",
+    "consumer": "Long live-reuse benchmark source at d4cdbcdb9 and host check at 261e1f1bf. Native workload coverage is pending."
+  },
+  "exact-clock-victim-search-methods-20261205": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed",
+    "task": "task_98d966aefce5",
+    "dispatch": "ctx_fe8c86a468c0",
+    "source_revision": "b264e43da86b6d102af9dc8c4a252c14f2e9e019",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/exact-clock-victim-search-methods-20261205/report.md",
+    "report_bytes": 6616,
+    "report_sha256": "5f222fe39e929fe68c333f39396729d1f47327bc6c22f311b61cef2f83df3de9",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/exact-clock-victim-search-methods-20261205-native/review.json",
+    "review_sha256": "71e50fef85cb187e7ca885e4293c58c106abab05bc8fafac284be18bbbb4be24",
+    "reviewer": "native Codex gpt-6-luna max",
+    "schedulable_now": false,
+    "finding": "Exact CLOCK search summaries need to preserve ordered prefix clears and stop at the winning slot. Wrap and victim identity alone do not preserve the step.",
+    "limits": "The report adds exactness cases. Neither resolver bottleneck nor optimization gain was measured. Worker-side preflight is reported without an independent transcript or receipt.",
+    "consumer": "Retrieve if the width-two comparison identifies exposed CLOCK miss service. Use the full state oracle near wrap with protected and referenced slots and dependent misses."
+  },
+  "zen3-moe-projection-delta-reuse-20261205": {
+    "classification": "knowledge_collection",
+    "stage": "collection_failed",
+    "task": "task_a8aa9ca976ac",
+    "dispatch": "ctx_6ee22c5f340b",
+    "source_revision": "3ed97c632a96f7e4d3dad0c229e2193842241153",
+    "owners_closed": true,
+    "schedulable_now": false,
+    "outcome": "Worker reached its deadline before accepted completion. The draft exceeded its fixed report envelope and was not admitted.",
+    "report_cap_bytes": 7500,
+    "unadmitted_bytes": 8177,
+    "unadmitted_sha256": "d14878f6493470a6b5532053a39933f60869623fc90df3294d3801a3e3deb774"
   }
 }
