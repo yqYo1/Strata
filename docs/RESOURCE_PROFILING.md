@@ -3560,8 +3560,26 @@ then three clean timing processes. A source preflight recovered all 31 runtime
 inputs and the original recipe from Git and the sealed build receipts. The
 retired snapshot executable is unnecessary for this fixture build. The C3
 host check gives its existing output budget a private directory to exclude
-the CMake products. Build and device results are pending a serialized slot
-after the active IQ2_S comparison.
+the CMake products. The built fixture records 801 compiler inputs and 24
+external linker inputs. All 37 host cases, eight traced small cases and
+both full-head checks pass. The full checks compare 318,897 outputs per
+implementation, including a scalar oracle for 545 rows and the guarded
+unpadded tail. All GPU owners close with no fresh Xe fault.
+
+Three independent processes time five eligible eager batches per arm.
+The reference completion medians are 4.616, 4.618 and 4.623 ms. The
+candidate medians are 2.360, 2.357 and 2.367 ms, for a geometric time ratio
+of 0.5112. This advances the shape to a serving comparison.
+[Original C3 device result](https://github.com/yqYo1/Strata/commit/7496b6725).
+
+The serving trial should select the C3 projection only at the DFlash2 draft
+head on the measured Q6_K width and shape. Keep the generic projection for
+other shapes and preserve the existing prefill route. At the request-wide
+code sample's 1,024 windows, one critical-path saving of 2.258 ms per window
+would remove about 2.31 seconds from 198.96 seconds. The production drafter
+may execute a different number of head projections and overlap work on the
+queue. Check actual dispatch, draft decisions, generated output, prefill and
+TTFT in the model comparison before making a throughput claim.
 
 The [CPU top-five context check](../bench/dflash2_decode_cpu_top5_context.py)
 uses the candidate's paired diagnostic and serving executables after speed
