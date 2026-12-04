@@ -32,7 +32,7 @@ def operation(name):
     raise ValueError('unexpected device operation in the fixture')
 
 
-def summarize(events, receipt):
+def summarize(events, receipt, *, included_kernel=None):
     """Match setup, inner replays and final replay using owned RAW gates.
 
     The fixture waits on its one in-order stream and checks each readback.
@@ -41,6 +41,7 @@ def summarize(events, receipt):
     """
     require(receipt['clock_domain'] == CLOCK and receipt['pti_revision'] == PTI_REVISION
             and receipt['unitrace_system_time'] == '1', 'pinned PTI RAW clock contract required')
+    require(included_kernel in (None, PRODUCE, CONSUME), 'unknown fixture kernel filter')
     require(type(receipt['native_exit_code']) is int and receipt['native_exit_code'] == 0
             and receipt['ownership_closed'] is True and receipt['boot_unchanged'] is True
             and receipt['fresh_faults'] == [] and receipt['native_execution_complete'] is True
@@ -94,18 +95,21 @@ def summarize(events, receipt):
         commands[matches[0]].append((begin, end, role))
 
     require(len(device_pids) == 1, 'one device trace process required')
-    replay = [PRODUCE, CONSUME, 'copy']
+    kernels = [role for role in (PRODUCE, CONSUME) if included_kernel is None or role == included_kernel]
+    replay = [*kernels, 'copy']
     for events_in_window, expected in zip(commands, (['copy'], replay * 3, replay), strict=True):
         events_in_window.sort()
         require([role for _, _, role in events_in_window] == expected, 'unexpected replay operation order or count')
         require(all(left[1] <= right[0] for left, right in zip(events_in_window, events_in_window[1:])),
                 'overlapping work on the guarded in-order stream')
 
-    return dict(graph_route='ordinary', attribution='device IDs and owned drained RAW gates',
-                kernels=8, copies=5, inner_replays=3, final_replays=1,
-                host_calls=0, device_barriers=barriers, unique_replay_and_copy_instances=len(ids) - barriers,
-                model_coverage_qualified=False,
-                observer_overhead_qualified=False)
+    result = dict(graph_route='ordinary', attribution='device IDs and owned drained RAW gates',
+                  kernels=4 * len(kernels), copies=5, inner_replays=3, final_replays=1,
+                  host_calls=0, device_barriers=barriers, unique_replay_and_copy_instances=len(ids) - barriers,
+                  model_coverage_qualified=False, observer_overhead_qualified=False)
+    if included_kernel is not None:
+        result['included_kernel'] = included_kernel
+    return result
 
 
 def main():

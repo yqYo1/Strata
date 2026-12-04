@@ -249,7 +249,9 @@ def check(root=ROOT, validate=current, save_result=save, device_only=False):
                 require(size <= device_trace.MAX_TRACE_BYTES, 'device timeline exceeds parser budget')
                 outcome.update(pti_revision=row['pti_revision'],
                                unitrace_system_time=prof['environment']['UNITRACE_SystemTime'])
-                outcome['trace'] = device_trace.summarize(device_trace.load_json(trace)['traceEvents'], outcome)
+                outcome['trace'] = device_trace.summarize(
+                    device_trace.load_json(trace)['traceEvents'], outcome,
+                    included_kernel=row.get('included_kernel'))
                 outcome['trace'].update(sha256=digest(trace), bytes=size, collection_active_from_exec=True)
             except Exception as error:
                 outcome.update(error=repr(error), passed=False, complete=False)

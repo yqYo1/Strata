@@ -4789,6 +4789,15 @@ coverage or copy traffic for the request.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 
+For the next guarded fixture run, use `tools/sycl/profile_compat_device.py
+--filtered` with `prepare`, `host`, and `check` in that order. The plan links
+the same-build unfiltered control, starts the collector before graph capture,
+and sets `UNITRACE_IncludeKernels` to `StrataCompatWindowProduce`.
+The eight host controls precede the device check. Expect four produce
+intervals and five copies across the same drained gates, with matching
+numerical guards, provider identity and normal closure. Keep the filter
+capability result separate from model attribution and timing.
+
 Retired the closed V1 raw case directories below. The audit matches their
 local receipts to the committed outcomes, verifies each exit and confirms
 that the V2 baseline consumes only the compact speed evidence and the

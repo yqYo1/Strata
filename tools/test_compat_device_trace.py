@@ -61,3 +61,17 @@ class CompatDeviceTraceTests(unittest.TestCase):
         self.events.append(dict(ph='X', cat='cpu_op'))
         with self.assertRaisesRegex(ValueError, 'host call logging is active'):
             device.summarize(self.events, self.receipt)
+
+    def test_producer_filter_keeps_four_replays_and_all_readbacks(self):
+        subset = [e for e in self.events if e['name'] != device.CONSUME]
+        result = device.summarize(subset, self.receipt, included_kernel=device.PRODUCE)
+        self.assertEqual((result['kernels'], result['copies'], result['unique_replay_and_copy_instances']), (4, 5, 9))
+        self.assertEqual(result['included_kernel'], device.PRODUCE)
+        self.assertFalse(result['model_coverage_qualified'])
+
+    def test_filtered_trace_requires_exact_replays_and_copies(self):
+        with self.assertRaisesRegex(ValueError, 'unexpected replay operation order or count'):
+            device.summarize(self.events, self.receipt, included_kernel=device.PRODUCE)
+        subset = [e for e in self.events[:-1] if e['name'] != device.CONSUME]
+        with self.assertRaisesRegex(ValueError, 'unexpected replay operation order or count'):
+            device.summarize(subset, self.receipt, included_kernel=device.PRODUCE)
