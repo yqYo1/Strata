@@ -4697,9 +4697,21 @@ The five drained gates and closed native receipt are required before the
 reader checks the device timeline. At `950f32237`, all 13 serialized host
 controls pass, including the environment check that host, call and kernel
 logging are absent, the six device reader cases and four compile-census
-selection cases. The restored source matches the original 755-file manifest;
-the new plan also pins three vendored configure inputs. The fixture and
-device collection still require their own results.
+selection cases. The restored source matches the original 755-file manifest.
+The new plan also pins three vendored configure inputs.
+
+The isolated recovery builds the same `5046a535…` fixture as the original,
+with 711 compiler inputs, 24 external link inputs and zero uncovered inputs.
+The first device-plan preparation refuses the later `generation_engine.py`
+revision before creating a plan or launching a GPU process. The source review
+from `7b8f50629` through `484d16291` finds host request-mode, accounting and
+warm-up/length validation changes. The audit recovers the collector's 31
+source inputs and proves all 460 compiler inputs, three generated native
+files, build command and both collector/launcher files still match. Keep the
+first refusal and admit only the reviewed new host hash. When qualifying the
+rebuilt fixture, recover its closed-build Python inputs from Git and check
+the actual compiler and linker inputs. The fresh device plan pins its own
+current host inputs separately.
 [Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
 [Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
 

@@ -331,18 +331,19 @@ def same_environment(actual, expected):
 
 
 def collector_host_changes(changes, audited):
-    """Admit one reviewed parser-only delta after the older audit's refusal.
-
-    bench_engine's later census extension partitions1..8192job sizes and
-    accepts an explicit117488-row window bound. It does not change collection,
-    native compilation or the default old81920bound. The caller still checks
-    every native generated input,460compiler dependencies,recipe and both ELFs.
-    """
+    """Admit the exact reviewed host-only deltas for the retained collector."""
+    reviewed = {
+        # Bounded job-size and row-window census extension.
+        ('tools/sycl/bench_engine.py', 'aefdadf94c5580db49cd26002658a62b360557a6bf4ccc0a2de831ac02ed8063'):
+            'e263b7c8c8ea723576fffa172d762740dc3769a64e03c958188ec5be43de792a',
+        # Request modes, segment accounting and warm-up/output validation through 484d16291.
+        ('tools/sycl/generation_engine.py', 'eb5bd20c70dbeca6dad253675c76735f9e058507f54668a44074760ae7a5d5d9'):
+            '667a40d4bf9cb2515dbc1d58c118a29a85edc00d373a4476aea7a6b9b1c58846',
+    }
     expected = copy.deepcopy(audited)
     for item in expected:
-        if (item['path'], item['current_sha256']) == ('tools/sycl/bench_engine.py',
-                'aefdadf94c5580db49cd26002658a62b360557a6bf4ccc0a2de831ac02ed8063'):
-            item['current_sha256'] = 'e263b7c8c8ea723576fffa172d762740dc3769a64e03c958188ec5be43de792a'
+        key = (item['path'], item['current_sha256'])
+        item['current_sha256'] = reviewed.get(key, item['current_sha256'])
     require(changes == expected, 'unreviewed collector source difference')
 
 

@@ -2,6 +2,7 @@
 """Recover the retired ordinary-graph fixture for the device-only trace check."""
 
 import fcntl
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -91,7 +92,14 @@ def check(row, committed=True):
     for pin in (project, row['controller'], *row['dependencies']):
         require(len(pin['source_sha256']) == pin['count'] and
                 signature(pin['source_sha256']) == pin['aggregate_sha256'], 'source inventory differs')
-    fixture.build.check_inputs(dict(row, dependencies=[*row['dependencies'], row['controller']]))
+    controller = row['controller']
+    if row['stage'] == 'built' and row['passed'] and row['complete'] and row['ownership_closed']:
+        require({n: hashlib.sha256(data).hexdigest() for n, data in fixture.source.blobs(
+                    P, controller['revision'], controller['source_sha256'])} == controller['source_sha256'],
+                'original closed-build controller unavailable in Git')
+        fixture.build.check_inputs(row)
+    else:
+        fixture.build.check_inputs(dict(row, dependencies=[*row['dependencies'], controller]))
 
 
 def prepare():

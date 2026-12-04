@@ -154,6 +154,12 @@ class StartupGates(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 profile.collector_host_changes(wrong,old)
         self.assertNotEqual(current,old)
+        prior = dict(path='tools/sycl/generation_engine.py', original_sha256='original',
+                     current_sha256='eb5bd20c70dbeca6dad253675c76735f9e058507f54668a44074760ae7a5d5d9')
+        reviewed = dict(prior, current_sha256='667a40d4bf9cb2515dbc1d58c118a29a85edc00d373a4476aea7a6b9b1c58846')
+        profile.collector_host_changes([reviewed], [prior])
+        with self.assertRaises(RuntimeError):
+            profile.collector_host_changes([dict(reviewed, current_sha256='unknown')], [prior])
 
     def test_missing_mutated_and_extra_startup_variables_are_refused(self):
         expected = dict(ZES_ENABLE_SYSMAN='0', UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD='1')
