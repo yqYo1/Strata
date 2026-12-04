@@ -45576,5 +45576,39 @@
     "report_limit_bytes": 6800,
     "native_review": "The initial file cap stopped the reviewer. The isolated retry reached its own runtime deadline. No digest was produced.",
     "consumer": "Hold the draft for the next bounded retention review. Before any new review, pin a small related-index excerpt and a specific placement question, and limit scope to the proposed reuse. The draft remains unqualified."
+  },
+  "dflash2-inline-sparse-parts-initialization-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "199d89f87e5ac0df91a7d5cb74e4133cb61f4367",
+    "task": "task_5944a66c0553",
+    "dispatch": "ctx_c147ebc8f21f",
+    "owners_closed": true,
+    "worker_outcome": "Accepted worker_done, checked the bounded report and closed its exact terminal.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-inline-sparse-parts-initialization-20261204/report.md",
+    "report_sha256": "bc52afd05031a498d550e0e5c81440742bd7a7d9e9a14ecd044d0758e61bd93f",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/native-review-decode-scratch-and-collector-20261204/review.json",
+    "review_sha256": "9c863bc048c600a29db15e632f13f6602d7ab1a962da0d08a554957758fb76a9",
+    "finding": "The pinned prior says the earlier sparse-init review closed without delivery. This adds a useful array/bounds map and poison-test design, but no measured nonempty dispatch geometry.",
+    "correction": "Label 12.062 GB and 245,760 commands as the count-zero 96K-code full-clear case; they do not quantify a nonempty live-row baseline or savings.",
+    "consumer": "Measure nonempty live-row geometry, inspect grouped-kernel and consumer bounds, then poison hit_scratch, hit_out and parts_ separately at zero, partial and maximum counts; compare outputs and guards with full-clear. No model-speed inference.",
+    "schedulable_now": false
+  },
+  "dflash2-kernel-only-graph-correlation-20261204": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "199d89f87e5ac0df91a7d5cb74e4133cb61f4367",
+    "task": "task_f4f8a903f8a3",
+    "dispatch": "ctx_8d69b41460ec",
+    "owners_closed": true,
+    "worker_outcome": "Accepted worker_done, checked the bounded report and closed its exact terminal.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-kernel-only-graph-correlation-20261204/report.md",
+    "report_sha256": "d3a09b450c38ea244f4f4d79e377ff3f66e8b20db21359def8eda0024a15bd0d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/native-review-decode-scratch-and-collector-20261204/review.json",
+    "review_sha256": "9c863bc048c600a29db15e632f13f6602d7ab1a962da0d08a554957758fb76a9",
+    "finding": "Prior metadata already calls for short-fixture collector qualification followed by a quiet/profile model bracket. This adds a kernel-only ID/device-time correlator and rejection gates, distinct from the prior graph-owned timestamp-node proposal.",
+    "correction": "The manifest pins no PTI API or Unitrace excerpt; pin the exact docs and provider version supporting the unique-kernel-ID and timestamp-retention premise before treating the join as source-supported.",
+    "consumer": "The pinned 4b6d742 indexed collector installs a host callback for Chrome kernel logging. Use Chrome device logging with host timing and Chrome call/kernel logging unset. The existing flow-based reader needs a separate proof on the small fixture before a model run.",
+    "schedulable_now": false
   }
 }

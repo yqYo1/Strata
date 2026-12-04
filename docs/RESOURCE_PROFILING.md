@@ -4647,6 +4647,20 @@ The existing full-model collector failed its decode overhead bound.
 Preserve that outcome and require a fresh bound before interpreting the
 new intervals as representative of quiet execution.
 
+For the device-only fixture arm, use `UNITRACE_ChromeDeviceLogging=1`
+with host timing and both Chrome call and kernel logging unset. The
+retained indexed collector pins Intel PTI `4b6d74294c` and its recorded
+`tracer.h` hash matches that source. Chrome kernel logging enables the
+host callback on its own. Chrome device logging selects the device
+callback alone under these settings. The callback records the device
+interval and kernel ID. The existing reader requires host flow joins,
+so the new fixture must instead bind the timed instances to disjoint
+replay bounds. Compare the eight kernel instances and five copies against
+the prior fixture. Reject duplicate IDs, missing instances, a foreign
+device or a boundary crossing before using this mode on a model.
+[Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
+[Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
+
 Retired the closed V1 raw case directories below. The audit matches their
 local receipts to the committed outcomes, verifies each exit and confirms
 that the V2 baseline consumes only the compact speed evidence and the
