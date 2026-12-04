@@ -986701,9 +986701,31 @@
         "total_cap": 2097152
       }
     },
-    "stage": "prepared",
-    "passed": false,
-    "outcomes": {},
+    "stage": "closed",
+    "passed": true,
+    "outcomes": {
+      "0": {
+        "exit_code": 0,
+        "error": null,
+        "ownership_closed": true,
+        "stdout_sha256": "c1de4716a166b8f74b6fe3c67498529390103e200ce3157fa578ee4ffb5dd3ad",
+        "stderr_bytes": 0
+      },
+      "1": {
+        "exit_code": 0,
+        "error": null,
+        "ownership_closed": true,
+        "stdout_sha256": "352b62481a028fb129e730b97eb2262c411ca1f96fdbf2243958f22981f71e98",
+        "stderr_bytes": 0
+      },
+      "packed-index": {
+        "exit_code": 0,
+        "error": null,
+        "ownership_closed": true,
+        "stdout_sha256": "c3e60adfff21d5f407aa38b523bb78414feaa0880dd755edb48b226745262517",
+        "stderr_bytes": 0
+      }
+    },
     "ownership_closed": true
   }
 }
