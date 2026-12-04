@@ -935806,6 +935806,22 @@
       "bytes": 11711696,
       "source_commit": "74d0a1f0f380b3300d0d65dde9a5a3701283f716"
     },
+    "host": {
+      "passed": true,
+      "outcomes": [
+        {
+          "argument": "--host",
+          "exit_code": 0,
+          "result": "HOST passed=1 cases=31 GPU=0"
+        },
+        {
+          "argument": "--host-c3",
+          "exit_code": 0,
+          "result": "HOST_C3 passed=1 cases=6 GPU=0"
+        }
+      ],
+      "ownership_closed": true
+    },
     "project": {
       "root": "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/perf-sycl-dflash2-draft-q6-c3",
       "revision": "74d0a1f0f380b3300d0d65dde9a5a3701283f716",
