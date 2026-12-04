@@ -4114,6 +4114,18 @@ selected layer's expert shard hashes and use a single guarded case before
 measuring either placement. The short check supplies no sustained speed
 or long-context performance evidence.
 
+The 96,204-input capture closes with the reference's 3,195 outputs,
+2,173 of 2,248 accepted drafts, matching output and reasoning work, and no
+fresh Xe fault. Request 5, position 96,249, layer 2 holds 40 ordered entries
+for 33 experts. Both maps classify 9 experts and 10 entries as resident.
+The maps agree on every expert at layer 2, so the replay gate fails for
+any window at that layer. The other 43 changed layers include layer 28,
+where 38 expert assignments differ. Before another capture, select a
+layer with verified map differences and still require changed assignments
+among the real recorded rows. The traced model run supplies no clean
+speed sample. The exact capture and both map identities remain under
+`dflash2_decode_route_snapshot_long_v1` in the compact result.
+
 Retired the V1 `control` and `snapshot` directories and the V2 `control`
 directory and `snapshot` descendants except `route-snapshot.bin`.
 Their closed owners and evidence are verified on the pushed primary.
