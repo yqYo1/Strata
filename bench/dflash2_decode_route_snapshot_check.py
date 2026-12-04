@@ -17,16 +17,21 @@ from native_request_protocol import RequestProtocol
 bank, basis, primary, require = suite.bank, suite.basis, suite.primary, suite.require
 validation = basis.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_route_snapshot_check_v1'
+KEY = 'dflash2_decode_route_snapshot_check_v2'
 ROOT = bank.B / KEY.replace('_', '-')
+FIRST_RESULT = '80e68f392'
+FIRST_KEY = 'dflash2_decode_route_snapshot_check_v1'
 ORDER = ('control', 'snapshot')
 SELECTOR = 'STRATA_SYCL_DECODE_SEGMENT_CLOCK_REQUEST'
 FLAG = 'STRATA_SYCL_DECODE_ROUTE_SNAPSHOT'
-OUTPUT = 64
+OUTPUT = 128
 WIDTH, EMBEDDING, TOP_K, EXPERTS = 4, 2560, 10, 512
 FORMAT = struct.Struct('<8s8Q8i10240f40i40f')
 PAYLOAD = 'route-snapshot.bin'
-PLAN = dict(order=list(ORDER), output_cap=OUTPUT, selector='wall:1:4', context=262144,
+PLAN = dict(order=list(ORDER), output_cap=OUTPUT, selector='wall:1', context=262144,
+            rationale='The retained adapter accepts wall:<request> and fixes the width at four. The first 64-output '
+                      'control launched nine width-four windows and rejected the newer selector syntax. Use 128 '
+                      'outputs to reach all four sampled windows without changing draft settings.',
             scope='Hold the executable, 82-input thinking prompt and ordinary graph fixed. Enable the route '
                   'snapshot in one independent short process with the qualified parameter-validation settings.',
             checks='Require the same completed width-four positions and output/draft work. Bind the exact '
@@ -58,6 +63,10 @@ def snapshot(path, request, position, continuation):
 
 
 def inputs(revision):
+    original = bank.previous.historic(FIRST_RESULT, FIRST_KEY)
+    require(original == validation.committed(bank.RESULT, (FIRST_KEY,)) and original['stage'] == 'failed'
+            and original['ownership_closed'] and original['outcomes']['control']['native_exit_code'] == 0,
+            'preserve the original selector failure and operating result')
     ctx = build.context()
     native = bank.previous.read(build.ROOT / 'record.json')
     ctx.check(native, historical=True)
@@ -113,6 +122,7 @@ def run(row, env, base, arm):
 
     def inspect(stdout, text, outcome):
         primary.continuation.standard.profiles.check_profile_startup(text, 'original')
+        require('strata decode segment clocks: invalid' not in text, 'the historical clock selector was refused')
         require(all(bank.sha(path) == digest for path, digest in base['dflash2_assets'].items()),
                 'DFlash2 assets changed during the snapshot check')
         basis.comparison.shared.models.model_pins(base['configuration'], base['model_assets'], full=False)
