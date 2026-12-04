@@ -4911,6 +4911,29 @@ counts, and zero width-four replays. V2 retains the exact native executable,
 short admission, workload, order and speed-preservation criteria. It starts
 with four fresh processes under a new plan.
 
+The [four-process comparison](https://github.com/yqYo1/Strata/commit/a9a8174af09bced999484c4103661515a6e7cf54)
+closes with matched prefill and decode work. All four read 96,204 fresh
+tokens, generate the same 3,195 tokens including thinking, accept 2,173 of
+2,248 drafts, and replay 645 width-four windows. The compact planner runs
+in all 12 QSA layers of those windows. All processes exit normally with
+quiet validation and no fresh Xe faults. Final checks match all 15 assets.
+
+| Pair and arm | Prefill (tok/s) | Prefill (s) | Client TTFT (s) | Decode (tok/s) |
+| --- | ---: | ---: | ---: | ---: |
+| 1 scalar | 939.88 | 102.3579 | 102.550 | 16.0107 |
+| 1 compact | 918.03 | 104.7940 | 104.977 | 16.6943 |
+| 2 compact | 939.55 | 102.3934 | 102.580 | 17.1103 |
+| 2 scalar | 939.65 | 102.3826 | 102.566 | 16.0168 |
+
+Paired geometric decode throughput improves 5.54%. Paired median prefill
+time and TTFT rise 1.195% and 1.190%. Almost all of that increase comes
+from the first compact process. The frozen preservation rule fails.
+Keep the scalar default and leave wider qualification pending. This
+comparison establishes the decode gain at 96K with matched work. It
+leaves the cause of the first pair's prefill delta unresolved. Use the
+four existing request records to isolate first-use variation and prior
+warmup effects before choosing a phase-separation comparison.
+
 The two filtered traces supplied the kernel identities, sizes and guarded
 intervals now available in `54264fd41` and `f599982d7`. The sole V1 compact
 build consumer was the failed smoke at `156d0ab28`; the compiled inputs,
