@@ -3908,6 +3908,19 @@ GDN-to-QSA boundary segments total 48.930 ms median graph time. Use a
 finer breakdown before choosing a kernel inside those segments, which
 cover operations on both sides of the boundary.
 
+The blend device arm at `875fb9982` matches its clean code workload and
+passes all postconditions with no new Xe fault. Placement is installed
+after 32 outputs, before the four sampled windows. The median graph and
+gap times are 93.459 and 95.329 ms; GDN-to-QSA contributes 49.024 ms.
+Across the whole decode, the stock and blend arms produce 3.120 and 3.407
+tokens per verifier window. Total decode time divided by the window
+count, including placement transitions, is 198.417 and 197.968 ms.
+The observed 9.45% throughput difference is accounted for by 9.20% more
+tokens per window and 0.23% less time per window. This describes the two
+realized trajectories. The output and routing work differ, and the blend
+observer overhead still needs its own wall control. Use a fixed-routing
+replay to test placement effects on service independently of token yield.
+
 The measured executable's compatibility adapter rebinds captured event
 aliases to the outer replay event. The guarded graph-envelope fixture
 checks that its timestamp reader rejects these aliases, and the legacy
