@@ -49,9 +49,11 @@
 #include "strata/kernels/verify_kernels.hpp"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -86,6 +88,44 @@ bool decode_clock_geometry(VerifyInput input, int width, bool split, int64_t fir
     return input == VerifyInput::decode && !split && first == 0 && end == layers &&
            layers == segment_clocks::layers && width == segment_clocks::configuration().width;
 }
+
+// Diagnostic handoff for one ordinary DFlash2 decode window. Capture the
+// completed doorbell payload before the CPU pool or a later layer can reuse it.
+struct DecodeRouteSnapshot {
+    static constexpr int layer = 18, width = 4, embedding = 2560, top_k = 10, experts = 512;
+    std::array<float, width * embedding> activations;
+    std::array<int32_t, width * top_k> ids;
+    std::array<float, width * top_k> weights;
+    bool captured = false;
+
+    void copy_payload(const float* x, const int32_t* indices, const float* w) {
+        std::copy_n(x, activations.size(), activations.begin());
+        std::copy_n(indices, ids.size(), ids.begin());
+        std::copy_n(w, weights.size(), weights.begin());
+        captured = true;
+    }
+
+    bool write(const char* path, std::uint64_t request, std::uint64_t position,
+               const int32_t* tokens, const int32_t* output) const {
+        if (!captured || !std::all_of(ids.begin(), ids.end(), [](int32_t id) { return id >= 0 && id < experts; }) ||
+            !std::all_of(activations.begin(), activations.end(), [](float x) { return std::isfinite(x); }) ||
+            !std::all_of(weights.begin(), weights.end(), [](float w) { return std::isfinite(w); })) return false;
+        const std::array<std::uint64_t, 8> header{
+            request, position, segment_clocks::first_sampled_window, layer, width, embedding, top_k, experts};
+        auto* file = std::fopen(path, "wbx");
+        if (!file) return false;
+        const auto put = [file](const auto* values, std::size_t count) {
+            return std::fwrite(values, sizeof(*values), count, file) == count;
+        };
+        const bool written = put("STRATAR1", 8) && put(header.data(), header.size()) &&
+            put(tokens, width) && put(output, width) && put(activations.data(), activations.size()) &&
+            put(ids.data(), ids.size()) && put(weights.data(), weights.size());
+        const bool closed = std::fclose(file) == 0;
+        if (!written || !closed) std::remove(path);
+        return written && closed;
+    }
+};
+
 using CacheReader = std::optional<detail::CacheScratchState::Reader>;
 bool enter_cache_reader(const VerifyHits& hits, CacheReader& guard, std::string& err) {
     if (!hits.cache_owner) return true;
@@ -589,6 +629,11 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
             if (layer >= g.n_layers) { err = "verify taps: layer outside target"; return false; }
             tap_slot_[size_t(layer)] = int(slot);
         }
+        const char* pack_queries = std::getenv("STRATA_SYCL_DECODE_QSA_PACK_QUERIES");
+        if (pack_queries && std::strcmp(pack_queries, "0") != 0 && std::strcmp(pack_queries, "1") != 0) {
+            err = "verify: STRATA_SYCL_DECODE_QSA_PACK_QUERIES must be 0 or 1"; return false;
+        }
+        decode_qsa_pack_queries_ = pack_queries && pack_queries[0] == '1';
     }
     if (hits.cache_owner && (!hits.cache_owner->scratch_tracking_enabled() || !hits.cache_owner->decode_ready() ||
         hits.cache_base != hits.cache_owner->device_slot(0) || hits.n_slots != hits.cache_owner->slots() ||
@@ -971,6 +1016,10 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     if(dense_retired_ || head_detached_){err="verify: head is detached for prompt";return false;}
     using namespace strata::kernels;
 #ifdef STRATA_ENABLE_SYCL
+    const char* gr_down4 = std::getenv("STRATA_SYCL_VERIFY_GR_DOWN4");
+    const bool audit_gr_down4 = gr_down4 && input == VerifyInput::decode && T == 4;
+    const bool use_gr_down4 = audit_gr_down4 && std::strcmp(gr_down4, "1") == 0;
+    int gr_reads = 0, gr_down4_reads = 0;
     auto& graph_window = window_graphs_.at(input, T);
     graph_window.kv_scalar_calls = graph_window.kv_coalesced_calls = 0;
     graph_window.qsa_reference_calls = graph_window.qsa_grid_calls = 0;
@@ -981,6 +1030,7 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     graph_window.q6_packed_head_calls = 0;
     graph_window.q6_dpas_dense_calls.fill(0);
     graph_window.q6_dpas_dense_c5_calls = 0;
+    graph_window.qsa_query_pack_calls = 0;
 #endif
     auto window_mmvq = [&](int type, const void* weights, const void* x, float* y,
                            int n_in, int n_out, int columns, void* stream) {
@@ -1192,8 +1242,17 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
                 a.eps = EPS; a.lo = lo_ + t * g.hc_lr; a.rs = rs_ + t * HC;
                 a.inject_out = inj_out + t * HC; a.mixed = mixed_ + t * N;
             }
-            fused_gr_read_multi(fa, n, xn_ + (size_t) tb * HC * N, cs, (prof_on_ && grp == 0) ? prof_ : nullptr,
-                                (int) (l * kProfPer + (half == 0 ? 27 : 30)));
+            float* workspace = xn_ + (size_t) tb * HC * N;
+            auto* stamps = (prof_on_ && grp == 0) ? prof_ : nullptr;
+#ifdef STRATA_ENABLE_SYCL
+            if (audit_gr_down4) ++gr_reads;
+            if (use_gr_down4 && n == 4 && !stamps) {
+                fused_gr_read_decode4_down(fa, workspace, cs);
+                ++gr_down4_reads;
+                return;
+            }
+#endif
+            fused_gr_read_multi(fa, n, workspace, cs, stamps, (int) (l * kProfPer + (half == 0 ? 27 : 30)));
         };
         gr_read_group(0, pending, inj2_, inj_);
         stamp(l, 1, grp);
@@ -1300,6 +1359,13 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
                 window_mmvq(wq->native_type, wq->native_data, xq_, qfull_ + tb * NH * 2 * HD, (int) N, (int) (NH * 2 * HD),
                             n, cs);
                 if (qb) {
+#ifdef STRATA_ENABLE_SYCL
+                    if (decode_qsa_pack_queries_ && input == VerifyInput::decode &&
+                        T == 4 && n == 4 && NH == 24 && HD == 256) {
+                        decode_qsa_pack_queries(qfull_ + tb * NH * 2 * HD, qcur_ + tb * NH * HD, (int) (n * NH), cs);
+                        ++graph_window.qsa_query_pack_calls;
+                    } else
+#endif
                     if (cudaMemcpy2DAsync(qcur_ + tb * NH * HD, (size_t) HD * 4, qfull_ + tb * NH * 2 * HD, (size_t) HD * 2 * 4,
                                           (size_t) HD * 4, (size_t) (n * NH), cudaMemcpyDeviceToDevice, cs) != cudaSuccess) {
                         err = "verify: the q/gate split failed";
@@ -1695,6 +1761,8 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
     }
     stamp(g.n_layers, 1, 0);
 #ifdef STRATA_ENABLE_SYCL
+    if (audit_gr_down4)
+        std::fprintf(stderr, "strata verify decode GR: T=4 batched_down=%d reads=%d\n", gr_down4_reads, gr_reads);
     if (input == VerifyInput::decode && T == 4 && std::getenv("STRATA_TRACE"))
         std::fprintf(stderr, "strata verify decode MoE combine: T=4 fused=%lld layers=%lld\n",
                      static_cast<long long>(decode_combine ? le_ - lb_ : 0),
@@ -1739,8 +1807,10 @@ bool Verifier::end_segment(int T, std::string& err, VerifyInput input, SegmentKi
         return false;
     }
     cudaGraphExec_t exec = nullptr;
-    const bool profile = kind == SegmentKind::layer && !decode_t4_window(input, T) &&
-        decode_clock_geometry(input, T, split_, lb_, le_, g_->n_layers) && segment_clocks::configuration().device;
+    const auto clock_config = segment_clocks::configuration();
+    const bool timed_graph = kind == SegmentKind::layer || (kind == SegmentKind::resident && clock_config.resident);
+    const bool profile = timed_graph && !decode_t4_window(input, T) &&
+        decode_clock_geometry(input, T, split_, lb_, le_, g_->n_layers) && clock_config.device;
     const cudaError_t ie = profile ? strata::sycl_backend::compat::graph_instantiate_profiled(&exec, graph)
                                    : cudaGraphInstantiate(&exec, graph, 0);
     if(head_recapture_checked_ && ie!=cudaSuccess)strata::sycl_backend::cleanup_fail_stop("verify head segment instantiate");
@@ -1818,6 +1888,9 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input) try {
                  input == VerifyInput::prompt ? "prompt" : "decode", T,
                  static_cast<unsigned long long>(window.q6_reference_calls),
                  static_cast<unsigned long long>(window.q6_columns_calls));
+    if (!tap_req_.empty() && input == VerifyInput::decode && T == 4)
+        std::fprintf(stderr, "strata verify QSA_QUERY_PACK: phase=decode tokens=4 calls=%llu\n",
+                     static_cast<unsigned long long>(window.qsa_query_pack_calls));
     std::fprintf(stderr, "strata verify KV_PLAN: phase=%s tokens=%d enabled=%d scalar_calls=%llu coalesced_calls=%llu\n",
                  input == VerifyInput::prompt ? "prompt" : "decode", T, int(decode_kv_coalesced_),
                  static_cast<unsigned long long>(window.kv_scalar_calls),
@@ -2026,7 +2099,24 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const bool sample_window = segment_request && !decode_t4 &&
         decode_clock_geometry(input, T, split_, lb_, le_, g.n_layers) && segment_request->sample_next_window();
     const bool sample_segments = sample_window && segment_clocks::configuration().device;
+    const bool sample_resident = sample_segments && segment_clocks::configuration().resident;
     const auto window_start = sample_window ? Clock::now() : Clock::time_point{};
+    const char* route_snapshot_path = sample_window ? segment_request->route_snapshot_path() : nullptr;
+    std::unique_ptr<DecodeRouteSnapshot> route_snapshot;
+    if (route_snapshot_path) {
+        constexpr int layer = DecodeRouteSnapshot::layer;
+        const char* native_capture = std::getenv("STRATA_SYCL_VERIFY_NATIVE_CAPTURE");
+        if (!native_capture || std::strcmp(native_capture, "0") != 0 || pos0 < 0 ||
+            T != DecodeRouteSnapshot::width || g.n_embd != DecodeRouteSnapshot::embedding ||
+            ss.k != DecodeRouteSnapshot::top_k || g.n_expert != DecodeRouteSnapshot::experts ||
+            tap_req_.empty() || std::find(tap_req_.begin(), tap_req_.end(), layer) != tap_req_.end() ||
+            strata::kernels::cvec().loaded() || is_qsa_layer(g, layer) || !is_qsa_layer(g, layer + 1) ||
+            next_ || !pool || !overlap_gpu_ || early_pcie_ || !h_x_ || !h_ids_ || !h_w_) {
+            err = "verify: decode route snapshot needs the ordinary four-token DFlash2 handoff";
+            return false;
+        }
+        route_snapshot.reset(new DecodeRouteSnapshot);
+    }
     if (!service::measure(service::capture_setup, [&] {
             return capture(T, err, input) && capture_commit(err);
         })) return false;
@@ -2146,6 +2236,8 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         }
         if (released_.load()) { err = "verify: the window was released"; return false; }
         reached_.store(want);
+        if (route_snapshot && l == DecodeRouteSnapshot::layer)
+            route_snapshot->copy_payload(h_x_, h_ids_, h_w_);
 #else
         auto last_flush = a;
         uint32_t spins = 0;
@@ -2172,6 +2264,10 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         const Clock::time_point b = Clock::now();
 #ifdef STRATA_ENABLE_SYCL
         if (sample_segments) {
+            // On this queue, the incoming layer event retires the preceding
+            // resident graph before launch_work can overwrite work_done_.
+            if (sample_resident && k > 0 && work_launched_)
+                segment_request->record_completed_resident(static_cast<unsigned>(k - 1), work_done_);
             segment_request->record(static_cast<unsigned>(k), layer_done_,
                 std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count());
         }
@@ -2223,6 +2319,8 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #ifdef STRATA_ENABLE_SYCL
         if (overlap_gpu_ && work_launched_ && work_status_ == cudaSuccess) {
             const auto status = query_event(work_done_, QueryPoint::resident_pool_return);
+            if (sample_resident)
+                segment_request->record_resident_pool_return(static_cast<unsigned>(k), status);
             if (status == cudaSuccess) ++work_ready_at_pool_return;
             else if (status == cudaErrorNotReady) ++work_pending_at_pool_return;
             else work_status_ = status;
@@ -2317,6 +2415,8 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     const auto final_wait_start = sample_segments ? Clock::now() : Clock::time_point{};
     const cudaError_t se = service::measure(service::final_compute_wait, [&] { return cudaStreamSynchronize(cs_); });
     if (sample_segments && se == cudaSuccess) {
+        if (sample_resident && work_launched_)
+            segment_request->record_completed_resident(segment_clocks::layers - 1, work_done_);
         segment_request->record(segment_clocks::layers, layer_done_,
             std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - final_wait_start).count());
     }
@@ -2408,6 +2508,10 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     }
     for (int t = 0; t < T; ++t) out[t] = ((volatile int32_t*) h_out_)[t];
 #ifdef STRATA_ENABLE_SYCL
+    if (route_snapshot && !route_snapshot->write(route_snapshot_path, segment_request->id(), pos0, tokens, out)) {
+        err = "verify: writing completed decode route snapshot failed";
+        return false;
+    }
     // Optional complete-window diagnostic. It includes rejected draft rows;
     // the ordinary emitted-token dump cannot check those. No reads when unset.
     static const char* window_dump = std::getenv("STRATA_SYCL_VERIFY_LOGITS");

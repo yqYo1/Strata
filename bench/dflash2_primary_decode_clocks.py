@@ -109,7 +109,7 @@ def routes(text, samples, arm, *, route_reader=None):
     return checked
 
 
-def decision(processes):
+def decision(processes, *, workloads=primary.WORKLOADS):
     require(tuple(p['arm'] for p in processes) == ORDER
             and len({(p['native_identity']['pid'], p['native_identity']['start_ticks'])
                      for p in processes}) == len(ORDER)
@@ -117,7 +117,7 @@ def decision(processes):
                     and not p['fresh_faults'] for p in processes),
             'require three independently closed decode-clock processes')
     result = {}
-    for name in primary.WORKLOADS:
+    for name in workloads:
         samples = [next(s for s in p['evidence']['samples'] if s.get('workload') == name) for p in processes]
         paths = [p['routes'][name] for p in processes]
         work = [[s[k] for k in WORK] for s in samples]

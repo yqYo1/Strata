@@ -1633,6 +1633,188 @@ the next kernel check. Keep expert placement, scheduling and GPU service
 reduction in scope for the throughput target. These budgets use summed
 CPU leaf time under fixed work and ideal core utilization.
 
+The IQ3_XXS sign comparison targets the largest measured single-token
+Gate/Up bin. The direct paired reference builds a 32-lane sign vector from
+four table entries per chunk. The fixture candidate uses BMI2 PDEP to place
+the four seven-bit codes in separate bytes, restores each parity bit with
+unsigned XOR folds, then expands them into the same AVX2 signs. Both arms
+use the original packed grid, activation sign instruction, integer scales,
+block FMA order and final reduction. The candidate is independently authored
+from this fork's IQ3_XXS layout and the instruction contract. It leaves the
+ordinary decode and prefill dispatch alone.
+[PDEP instruction contract](https://www.intel.com/content/dam/develop/external/us/en/documents/cpp_compiler_classic.pdf#page=1475).
+
+Use [the existing pair controller](../bench/sycl/cpu_roofline/iq3_pair.py)
+with `--expanded-signs` once the current capture closes. Compile the
+CPU-only Zen 3 fixture with the same packed model slices, compiler and
+GGML oracle. Each timed process checks all 128 sign indices in each of the
+four positions and compares actual rows bitwise against GGML. The six
+processes use the existing opposite-order cells for 128 and 640 rows on
+hot and rotating expert sets, with the original timer and guard checks.
+Require a repeat gain on rotating weights before using a decode-pool
+comparison. Kernel timing, CPU/GPU overlap and sustained model timing
+remain separate gates.
+
+The CPU comparison closes at `ff88ddd5e`. All six processes pass the
+sign check, 2,016 real-weight row checks before and after timing, and all
+240 timed batches. The expanded signs reduce time in every pair across
+all eight cells. With rotating weights and prequantized inputs, the
+paired geometric-mean time falls by 3.47% for 640 rows and 4.48% for 128.
+With activation quantization charged, the reductions are 4.52% and 4.69%.
+The next comparison uses the dispatch-inclusive decode pool on matched
+captured jobs. Compare ordinary GGML, the existing opt-in pair with its
+table, and the same pair with expanded signs. This separates the effect
+of switching to the paired dot from the benefit of changing its signs.
+Set `STRATA_IQ3_PAIR` to `0`, `1`, or `expanded` before starting the
+CPU-only sign fixture. Run the existing pool check for each value before
+timing to verify the selected IQ3_XXS row count and prefill dispatch.
+Reuse the eight held-out layer batches in the existing fixed replay with
+descriptor `931fa301`. Its 97 single-token IQ3_XXS jobs out of 201 total
+make the mixed replay more sensitive to this change than the full model.
+Use the archived `38006368a` pool replay controller's process-local
+selector and route-audit pattern. Collect the same mixed and IQ3_XXS
+layer clocks in three independent blocks, rotating which of the three
+selectors runs first. Keep other dispatch choices and worker affinity fixed.
+Check route and work counts, full pool time and the original prefill
+dispatch. Keep deployment selection pending.
+
+The [pool controller at `316dc8ef5`](https://github.com/yqYo1/Strata/blob/316dc8ef5/bench/sycl/cpu_roofline/fixed_replay.py)
+adds `--iq3-signs` for this comparison. It takes the existing `prepare`,
+`build`, `check` and `measure` stages under the measurement lock. The
+same-build phase fixture checks the prefill and decode routes for every
+selector. The eight captured batches provide a second check of actual
+decode rows and identical outputs, followed by nine clean timing processes.
+Each process records the mixed pool replay and the IQ3_XXS width-two and
+width-four cells. A cell advances only when both whole-pool and Gate/Up
+times improve in every paired block for its comparison. Recover the three
+controller and fixture changes from that commit after the placement-clock
+bracket closes, then perform the serialized CPU build and runtime checks.
+
+The comparison closes at `fa2f92d4a`. On the same build, all three
+prefill/decode route checks return the same output checksum. Nine timing
+processes cover the eight original batches, 201 expert jobs and 226 routed
+entries with five pinned workers. Each supplies five eligible samples per
+shape. The table reports paired geometric time ratios against stock.
+
+| CPU replay | Table signs, pool / Gate/Up | Expanded signs, pool / Gate/Up | All paired timing gates |
+| --- | ---: | ---: | --- |
+| Mixed work | 0.9780 / 0.9722 | 0.9736 / 0.9640 | Both |
+| IQ3_XXS, two-token verifier width | 1.0216 / 1.0095 | 0.9605 / 0.9419 | Expanded |
+| IQ3_XXS, four-token verifier width | 0.9735 / 0.9635 | 0.9812 / 0.9616 | Table |
+
+The four-token expanded route has one slow pool pair (1.0197). The
+two-token expanded route also beats the table producer in all three
+pairs. Scope the next opt-in to the measured decode paths. Keep the
+worker's single-row eligibility separate from the outer verifier width.
+Test paired table at width four and paired expansion at width two
+independently against stock, then test their combination with the same
+prefill path and decode placement. The fixture leaves model throughput,
+prefill/TTFT preservation and other widths open.
+
+The opt-in `STRATA_IQ3_PAIR` values are `width4-table`, `width2-expanded`
+and `by-width`. Only the ordinary row-split CPU pool of an unsplit,
+single-stage SYCL decode verifier receives the outer width. At that pool,
+select once per batch and publish with the existing worker protocol. The
+selected helpers still require an IQ3_XXS single-row expert job and the
+original CPU dispatch checks. Expanded signs are available in the Clang
+Zen 3 BMI2 build. Other builds fall back if the helper is unavailable.
+The old `0` and `1` settings and the fixture's `expanded` mode keep their
+original meanings. Decode width selectors leave prefill, plus decode
+widths one and three, on their prior dispatch.
+
+Use `fixed_replay.py --iq3-window-signs` for the same-source CPU comparison
+of the two scoped controls and the combination. Four cyclic blocks keep the
+original routed batches, weight slices and worker affinity. For each arm,
+the untimed audit conserves the exact selected and expanded row counts at
+each width and checks the existing phase fixture. The timing processes
+disable those observers. Compare enabled shapes and the mixed CPU pass,
+and keep the component result separate from the 32K-or-longer model,
+agent and physical-context qualification. The audited model footer keeps
+legacy `IQ3_GU_DELTA` stable and gives the width-scoped modes a separate
+`IQ3_GU_WIDTH_DELTA` record.
+
+The checked CPU states at `9825f8f94` conserve 62,080 eligible NT1 rows.
+The width-four control selects 41,600 table rows. The width-two control
+selects 20,480 expanded rows. The combined control selects both with the
+same output and prefill/decode fixture checksums as stock. The committed
+`560cf9ceb` syntax runner checks the committed source with the retained
+oneAPI compiler settings. Both generator targets, `expert_source.cpp`
+and `verify.cpp` pass with 810, 811, 719 and 877 verified dependencies.
+This check covers the new SYCL call sites. Model qualification still
+requires a coherent linked build and a separate same-binary comparison.
+
+The width-scoped CPU comparison closes at `1167eb3fd` with four audit
+processes, sixteen timing processes and 240 eligible samples. Both
+output checksums agree across every applicable arm. Against stock, the
+width-two expansion gives pool/Gate-Up ratios of 0.9768/0.9636 in the
+width-two cell, with every pair faster. The width-four table gives
+1.0067/1.0012 in its cell and misses the repeated gain criterion. The
+combined selector gives 0.9720/0.9597 at width two and 0.9896/0.9834 at
+width four. Its mixed-pass ratio is 0.9862 for total pool time, with one
+pair above one. Of the separately scoped changes, width-two expansion meets the gate
+against selector `0` on its own shape. The mixed pass and other settings
+remain component observations.
+
+Recovering the retained 96K launch shows `STRATA_IQ3_PAIR=1` in the
+prefill, continuation and placement timing references. Close the first
+native plan before compilation. Its `0` and `width2-expanded` arms would
+replace the existing table path outside the measured width. The CPU
+results against selector `0` remain valid within their original scope.
+`table-width2-expanded` keeps the retained table producer at all other
+decode widths. The corrected comparison against selector `1` closes at
+[`330a1f864`](https://github.com/yqYo1/Strata/commit/330a1f864fac3162d52f717de09233d047d7c297)
+with two audited cases, eight timing processes and 120 eligible samples.
+The 62,080 paired rows are conserved and only 20,480 width-two rows use
+expansion. The replay output and prefill/decode checksums agree. The width-two
+pool ratios are 0.9560, 1.0888, 0.9757 and 0.9812. Geometric-mean ratios are
+0.9991 for the pool and 0.9955 for Gate/Up. The second pair is slower in both
+clocks and also varies in the unchanged width-four cell. Keep all four pairs
+and the original gate failure. Retain the production table selection and
+retire the scoped experiment and unexecuted native controller. No model
+build or GPU job launched for the corrected comparison.
+
+The corrected fixture recovery matches 213 project inputs, 641 compiler
+inputs, 22 external link inputs, the recorded recipe and both executables.
+Retired the completed `cpu-fixed-expert-iq3xxs-retained-table-v1` descendants
+except `record.json` after verifying owner closure and reachability of the
+source and result on `feature/sycl`. The 163-entry inventory contains
+19,826,334 regular bytes, SHA-256
+`5141e49b2951f54f51279358163385a038ab6b93a38d47dc203659483482ffbf`.
+The retained receipt SHA-256 is
+`f9abd0dc290d5eed23d07ea8757b0757d11f9fa6b2ffc0f1f7850efaa8b88ae4`.
+
+The completed width-scoped CPU build recovers 213 project inputs and
+641 actual compiler inputs, plus 22 external link inputs and both final
+executables. The corrected replay consumes its committed result. Retire
+its built outputs and the uncompiled first native plan's source view.
+Preserve both original root receipts.
+
+| Scope under tuning state | Entries | Bytes | Inventory SHA-256 | Retained `record.json` SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| `cpu-fixed-expert-iq3xxs-width-signs-v1/{build,cache,compiler-inputs.json,execution.json,external-inputs.json,owned-build,owned-check,owned-measure,replay.txt,tmp}` | 187 | 19,885,969 | `89b9a07ea9661a941041a5260edb33760e62b89213a847104152f82a2ed01604` | `414f856d7b44e7376f8cbf42bb599677a3aa27d5b54a560c0ed3c85673ff6349` |
+| `dflash2-decode-iq3-window-native-v1/{source,owned,tmp,cache}` | 1,420 | 19,209,563 | `bd19c6bdfae386ebc83bd54805d18c7345046c19d673d373d4b534f08744cb5f` | `a9acca4de0d4e3c672465ff8910cc6200761ad3cfaf386c00cbfbf22fb6cc971` |
+
+Retire the completed IQ3_XXS comparison and the rejected SMT comparison
+before building the width-scoped fixture. Their original Git sources and
+recipes recover 213/212 project inputs, 641/634 compiler inputs and 22
+external link inputs each. The executable hashes, compiler databases and
+original replay descriptors match. The width-scoped experiment consumes
+the committed IQ3_XXS result and the shared original route capture,
+which remains available. Keep both original root receipts.
+
+| Scope under tuning state | Entries | Bytes | Inventory SHA-256 | Retained `record.json` SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| `cpu-fixed-expert-iq3xxs-signs-v1/{build,cache,compiler-inputs.json,execution.json,external-inputs.json,owned-build,owned-check,owned-measure,replay.txt,tmp}` | 169 | 19,810,710 | `8161d3669d877db62dbb345af2ca1f4dd829902c0c1e8e83b559a6c2e147cda6` | `10244a5ccb09b7b329c23f3409a3bcbc98b52544f9be9a46a17b4260fbe4698a` |
+| `cpu-fixed-expert-smt-v1/{build,cache,compiler-inputs.json,execution.json,external-inputs.json,owned-build,owned-check,owned-measure,replay.txt,tmp}` | 160 | 16,218,250 | `194803925475836abb69b77c22f2f0f7e19a86beaf63a94d0deb2ccf10e21c9e` | `d0e6b4d9efc4727969e5941b3d44e15ee872ccc3205aa265ece3427261cf0782` |
+
+At the original code work mix, applying the 3.47–4.69% rotating-weight
+component reductions to the full 30.17–30.26 CPU ms of eligible Gate/Up
+work would save 1.05–1.42 CPU ms per output, or 0.67–0.91% of the measured
+CPU leaf budget. This sensitivity assumes the same reduction on every
+eligible job, prior to any placement change. Use it to size the pool
+measurement and prioritize changes that remove whole groups of expert
+jobs. The comparison does not estimate CPU/GPU overlap or model TG.
+
 The fixed-quota ranking replay at `410332a8f` uses the separate native
 varied-prose capture at `b28a9372b`. Its 33,287-input, 11,783-output request
 uses 6,485 verifier windows. Replay of the incumbent conserves 4,668,262 CPU
@@ -2214,6 +2396,23 @@ this repeated eight-job shape, with actual worker assignments recorded in the
 separate observed runs. Keep reducing routed CPU work and measuring verifier
 service before choosing a larger locality rewrite. Physical DRAM traffic, the
 last worker's completion latency and model speed need separate evidence.
+
+The active 96K decode reference logs that its 46.84 GiB CPU expert arena
+uses the anonymous 4 KiB fallback. The explicit hugetlb pool is empty, while
+Linux has process-advised transparent huge pages enabled. The later 33K JIT
+confidence control also reports zero `AnonHugePages` and zero hugetlb bytes
+over 51.28 GiB of anonymous RSS at one live sample. Ask whether page
+size changes the price of the existing routed jobs before changing arena
+allocation. The [fixed replay page mode](../bench/sycl/cpu_roofline/fixed_replay.py)
+keeps the existing two rotating weight workloads and uses the measured decode
+pair selectors. Both arms use the same aligned mapping and bank strides.
+`MADV_NOHUGEPAGE` and `MADV_HUGEPAGE` select the policies for this mapping.
+Read its `AnonHugePages` before and after the work in each process, requiring
+zero in the control and at least 90% in the candidate. Require exact output and a lower
+whole-pass median in all three pairs for each advancing shape. First touch
+and page inspection are outside timing. This checks the CPU component with
+about 70 MiB of rotating weights, separate from 46.84 GiB serving readiness
+and GPU overlap. Run it after the frozen model cohort. [Linux THP behavior](https://docs.kernel.org/admin-guide/mm/transhuge.html)
 
 The Ryzen 5 5600X exposes six sibling pairs. The serving pool uses one
 logical CPU on each of five worker cores and reserves the sixth core for
@@ -2975,8 +3174,53 @@ and 32.6%. Keep the workload completion time alongside per-token speed.
 The second candidate process at `699b5aa8b` repeats the answers, reasoning,
 expert work and draft counts for both workloads. Candidate decode is
 20.42–20.56 tok/s for code and 14.09–14.22 tok/s for prose. Code TTFT ranges
-from 102.92 to 106.96 s on those identical outputs. The reverse-order stock
-process is next, followed by the final pair.
+from 102.92 to 106.96 s on those identical outputs.
+
+The reverse-order stock process also repeats the first stock answers,
+reasoning, CPU expert work and draft counts. Both pairs match prefill work.
+All four processes exit normally without a fresh Xe fault. In the reverse
+pair, the candidate increases throughput again: 16.02 to 20.42 tok/s on
+code and 11.37 to 14.22 tok/s on prose. Its TTFT is 1.92% and 0.19% lower.
+Answer completion takes 327.19 versus 304.20 s for code and 1,119.01 versus
+851.55 s for prose.
+
+The final pair completes the original speed screen. All six
+processes match prompt work and exit normally without a fresh Xe fault.
+Within each arm, the output, reasoning, draft counts and CPU expert work
+repeat. The candidate wins all three TG pairs for each workload.
+
+| Workload | Stock TG range (tok/s) | Candidate TG range (tok/s) | Paired TG geomean | Median paired prefill time ratio | Median paired TTFT ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Code | 15.58–16.02 | 20.42–20.69 | 1.29998 | 1.001085 | 1.001116 |
+| Prose | 11.28–11.37 | 13.96–14.22 | 1.24295 | 0.998534 | 0.998352 |
+
+The code ratios miss the original `<= 1` gates. The candidate stays opt-in,
+and the caller and context brackets remain gated. Within-arm timing spread
+is larger than the median code difference. Its cause remains unresolved. Candidate answer
+completion increases in every pair as generation grows from 3,195 to 4,584
+tokens for code and 8,618 to 14,592 for prose. Both prose arms exceed the
+weak-draft acceptance threshold. Continue the independent confidence comparison
+with all experts on the retained JIT engine.
+
+The six-process result at `ef07b407e` preserves prompt identities, individual
+timings, generated output and reasoning hashes, draft work, routing counts
+and ownership closure. After the first confidence process closed, retired
+the six numbered case directories under `dflash2-decode-cpu-top5-speed-v1`.
+The current confidence comparison consumes the committed result. A later
+scoped top-five comparison can use the root `record.json` for its sealed
+launch reference. Verified the root and host receipts and all three retained
+engine executable hashes before and after retirement. The inventory hashes
+sorted root-relative file paths, sizes and content hashes, directory names
+and any symlink targets. The total is 432 files and 90,806,100 bytes.
+
+| Case directory | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `0` | 72 | 15,122,201 | `80b94d8a252758fcc6494bf68af798627fa0fdbbd5e6fde643e25ce4e2a9f533` |
+| `1` | 72 | 15,146,597 | `38cbc56b56a156aabc9dd1f4f5c1cac252487808ceb8b1d613ddcb81436bed7f` |
+| `2` | 72 | 15,145,947 | `913e92b9b2ed0c35b0018cbfc5bade855639a8c37e2e0a58010b7a27cfa39a7f` |
+| `3` | 72 | 15,122,007 | `5c199429f3b73610188441902916cb3a5b955d499b33fffa2973a7c76d78c34a` |
+| `4` | 72 | 15,122,290 | `f3df04e5c82270373a074880c96e66b4f52ddcd1d652d9537adf6aaa69c4bc35` |
+| `5` | 72 | 15,147,058 | `e7f7b31daf11397a5bcec949d53aa01573b2cf9d4541e648e51a4b158952519c` |
 
 The first pair also bounds time per verifier window from output and draft
 counts. Allow up to four final target positions that were verified but never
@@ -2995,17 +3239,347 @@ arithmetic holds the measured window time fixed. The 70 tok/s target needs
 shorter windows or wider windows with measured cost and yield. Attribute
 the remaining intervals with the caller clocks below.
 
-After the repeated speed comparison qualifies, use the
+On the first weighted-tail pair at `017f96961`, fixed five spends about
+146.3–146.6 ms per window for code and 121.0 ms for prose, including
+work between verifier calls. Even eight outputs in every window at those
+unchanged costs would give at most 54.7 and 66.1 tok/s respectively.
+Eight outputs at 70 tok/s allow 114.3 ms for the whole window, before
+accounting for any additional work needed by the wider route. This is a
+sensitivity calculation with perfect acceptance and fixed cost.
+
+In the separate stock code comparison at
+[`03e307dc1`](https://github.com/yqYo1/Strata/commit/03e307dc1),
+width five increased emitted tokens per window from 3.37 to 4.00 and
+increased elapsed decode from about 213 to 280 ms per window.
+The repeated model medians are 15.81 tok/s at width four and 14.29
+at width five. CPU jobs per window rise from 1,355 to 1,597, with
+roughly 400 jobs per output at both widths. Both arms used the TTFT
+route with scratch borrowing disabled and produced different work.
+The current scratch-loan policy requires spec4, and the fixed-five
+dispatcher separately caps the width at four. Keep width four for the
+next cost attribution. Revisit wider windows after an isolated change
+lowers per-window cost and preserves prefill admission. Measure actual
+accepted depth, expert work and whole-window time together.
+
+The separate 35,915-input reconciliation task at `b28fe6c18` gives a similar
+bound with both answers correct. Apply the width-four window-count estimate
+to each native segment because answer-room continuation starts a fresh
+generation. The stock and fixed-five arms emit 3.170–3.175 and 3.125–3.131
+tokens per estimated window. Elapsed decode falls from 198.27–198.60 to
+147.30–147.54 ms per window. At the latter cost, four outputs on every
+window would yield 27.11–27.16 tok/s. At the observed yield, the 70 tok/s
+budget is 44.65–44.72 ms per window. This held-out result makes the
+remaining verifier cost the priority for the next eligible caller-clock
+comparison. It uses one process per arm and estimates the windows from
+the native counts.
+
+The closed three-arm task at `e331f5353` adds the 6.25% route-weight limit.
+All three processes answer correctly, close normally and verify their model
+files with no fresh Xe fault. Each first leg reads the same 35,915 tokens.
+
+| Decode selection | Native TG (tok/s) | CPU expert jobs per native output | Client completion (s) |
+| --- | ---: | ---: | ---: |
+| Stock | 15.987 | 367.57 | 1067.255 |
+| Fixed five | 21.218 | 183.57 | 831.516 |
+| 6.25% weight limit | 16.502 | 350.94 | 1046.376 |
+
+The 6.25% arm passes the task screen. Prioritize fixed five for the next
+matched repeated speed comparison because it removes about half the CPU
+jobs per output and gives the largest gain in this task. Preserve the earlier
+failed PP and TTFT gate and use a fresh committed comparison with unchanged
+prefill settings. Keep the exact weighted-tail executable as the named stock
+and fixed-five comparator through that decision. The measured source and
+full task receipts remain reachable from this integration. The active engine
+selection stays stock pending repeated performance and phase qualification.
+
+The [first pair on the weighted-tail build](https://github.com/yqYo1/Strata/commit/017f96961)
+adds 232.8 ms to code prompt time and 139.6 ms to prose. The corresponding
+client TTFT increases are 225.0 and 138.0 ms. In the measured native source
+`381aa5038`, short prompt windows use the standard pool with
+`VerifyInput::prompt`, and the engine records prompt time after DFlash2
+activation. The last prompt token uses the standard pool in a one-token
+window. Rank filtering starts in the second decode window, after the prompt
+clock ends, and only the separate weighted mode enables router-weight
+publication. Prior-request effects and timing variation remain possible.
+Keep the existing preservation criteria and use the reverse-order pair before
+attributing the prompt and TTFT differences.
+
+The archived speed cohorts also enable omission in the benchmark warmups.
+The ordinary long-generation suite's warmups emit 24, 1, 1 and 8 tokens.
+The archived repeat already matches their visible-output and reasoning
+hashes across arms. The experiment isolates verifier work and any state
+effects left by the different dispatch, even with the same warmup text.
+The new `STRATA_SYCL_DFLASH2_CPU_TOP5=after-32` choice leaves every one of
+those requests on the stock verifier. On a sustained request only later
+verifier windows can use top-five, after 32 emitted tokens. The old `1`
+choice remains available for an exact comparison with its previous behavior.
+Before the next clean speed comparison, verify the short workload, the 32nd
+output and first subsequent window, and the unchanged prefill dispatch in an
+owned admission run. Check the reported first window's prior output count
+against the captured verifier positions and accepted drafts. Isolate code
+and prose as separate first-long requests
+with identical warmup outputs and state. Preserve both original performance
+gates and check thinking-on answer quality again, since delaying omission
+can change subsequent tokens and acceptance. Measure the whole generation,
+including the initial stock windows. This is an unmeasured candidate.
+The first preparation at `440a68ed0` stopped before creating a build because
+the weighted-tail receipt had already been retired from the current result.
+Recover the exact build and its donors through the committed `dee9af18d`
+speed snapshot. The delayed selection changes only the serving generator
+of that archived build. Both the original fixed-five and weighted selections
+remain available for paired controls.
+The coherent build at `eb104e7d3` rebuilds 142 objects and 13 targets from the
+1,328 projected native files. Its census covers 1,477 compiler inputs and 30
+linked inputs without archive reuse. The CPU dispatch fixture passed at
+`a17684802`. The delayed speed controller schedules four counterbalanced
+pairs per workload on this same executable. Each process times one fresh 96K
+request with the standard warmups. Require identical warmup output, reasoning
+and draft counts, matched long prefill dispatch, at least three decode wins,
+positive geometric-mean decode gain, and median prefill-time and TTFT ratios
+at or below one. Use the sustained answer and context checks before adoption.
+
+The three short model processes close at `d755e362c` with one shared
+32-token prefix, verified runtime assets and no fresh Xe fault. The delayed
+32-output case omits zero entries. The delayed 48-output case first changes
+dispatch after 33 emitted tokens, the next eligible window on that route.
+Its observed 3,018 omitted entries agree with the captured ranks. Both
+48-output processes produce the same output IDs and accept all 32 offered
+drafts. CPU jobs fall from 14,412 to 11,900 for this diagnostic. The clean
+96K code comparison consumes the committed admission and the new build.
+Keep the build through the paired checks; retire the short raw capture at
+the next serialized cleanup after confirming that its proof is in Git.
+The [delayed answer comparison](../bench/dflash2_weak_benchmark.py) uses
+the existing seed-1 contradiction and revision tasks on that same build.
+Each task compares two independent servers at the same pinned request and
+thinking configuration. Require both visible answers to pass their exact
+oracles and end normally. Record the decoder counters and require actual
+generation after an observed delayed omission to qualify the candidate on
+that task. An answer that finishes before the switch remains available as
+an observation. The 15 fixture and client checks pass. Both pinned requests
+match their archived wire bodies and input counts. The 53,789-token revision
+comparison passes its frontend check at `7962aa8e6` and awaits native runs.
+
+The first independent 96K code pair at `87f2f1eef` matches all four warmups,
+including output and reasoning hashes and draft counts. Both long requests
+read 96,204 fresh tokens and use the same prefill dispatch. Both GPU owners
+close without a fresh Xe fault.
+
+| First long code request | Stock | Delayed top-five |
+| --- | ---: | ---: |
+| Prefill (tok/s) | 937.7 | 937.6 |
+| First client output, including thinking (s) | 102.772 | 102.797 |
+| Decode (tok/s) | 15.989 | 19.665 |
+| Output tokens | 3,195 | 4,998 |
+| Decode time (s) | 199.823 | 254.151 |
+| Drafts accepted / offered | 2,173 / 2,248 | 3,181 / 3,328 |
+| CPU expert jobs | 1,133,707 | 884,659 |
+
+The candidate starts omission after output 32 and omits 1,104,649 entries.
+The decode rate rises 23.0%, and the longer generation takes 54.328 s more.
+Prefill takes 13 ms longer and client TTFT increases by 25 ms. This first
+pair leaves the repeated prefill and TTFT preservation gates open. Continue
+the counterbalanced order and retain the individual samples and output work.
+
+The [reverse-order pair](https://github.com/yqYo1/Strata/commit/5f680c918)
+matches its warmups and prefill work, with normal exits and no new Xe fault.
+Stock and delayed repeat their own output and reasoning hashes, draft counts
+and expert work from the first pair. In stock/delayed order, decode is
+15.881/19.583 tok/s, PP is 937.1/929.3 tok/s and client TTFT is
+102.872/103.706 s. The 23.31% TG gain accompanies 0.859 s more prefill,
+0.834 s more TTFT and 54.032 s more decode on the longer output.
+
+The [third pair](https://github.com/yqYo1/Strata/commit/9e7b9c68a)
+matches the warmups and prefill route, with normal exits and no new Xe
+fault. In stock/delayed order, decode is 15.562/19.346 tok/s, PP is
+938.4/926.3 tok/s and client TTFT is 102.712/104.050 s. The 24.32% TG
+gain accompanies 1.342 s more prefill, 1.338 s more TTFT and 53.040 s
+more decode on the longer output. Output and expert work repeat within
+each arm. Each of the first three pairs has a greater-than-one time
+ratio for both first prefill and TTFT. Even if the last pair contributes
+the smallest ratio, the four-pair median is at least 1.004248 for
+prefill and 1.004175 for TTFT. Complete the frozen order for the full
+measurement record. The candidate already misses both preservation gates.
+
+The final pair completes the frozen order. In stock/delayed order, decode
+is 15.968/19.211 tok/s, PP is 894.9/930.7 tok/s and client TTFT is
+107.689/103.554 s. The delayed process emits 5,575 tokens and accepts 3,472 of
+3,685 drafts. It spends 90.103 s longer in decode for that output. The
+other three candidate processes emit 4,998 tokens.
+
+All eight processes close normally without a new Xe fault. Decode
+throughput improves in all four pairs by a geometric mean of
+22.725%. The median paired prefill-time ratio is
+1.004247825 and the median TTFT ratio is
+1.004175210. Both exceed the predeclared preservation limit.
+The after-32 route is rejected for adoption. The prepared held-out answer
+comparison has no native outcome and is closed to further runs on this
+generation. Preserve its preparation record with the timing evidence.
+[Closed four-pair measurement](https://github.com/yqYo1/Strata/commit/26944f8a07fe9ceeef622045c89bab0ac65bb865).
+
+The final-window emission bound gives 1,817–1,821 verifier windows for
+each of the first three delayed samples. Their whole decode time implies
+139.6–142.2 ms per window. At the same output yield, 70 tok/s allows
+39.2–39.3 ms per window.
+Even four emitted tokens per window at the observed cost would give at
+most 28.7 tok/s. This bound prices timing and yield separately. Attribution
+still needs the observer bracket on the exact qualified route. Its host
+replay checks the committed inputs and actual clean log. Synthetic
+brackets verify rejection of a changed cutoff or excess observer overhead.
+
+The short GPU and host captures have no raw consumer after `d755e362c`.
+Retired `stock`, `delayed-short`, `delayed-long` and `host` under
+`dflash2-decode-cpu-top5-delayed-admission-v1` after checking their owners
+and the published evidence. The sealed `record.json` stays available, and
+all 36 reference and candidate executables match. The inventory covers
+313 entries and 36,180,223 regular bytes. SHA-256 over ordered scope-relative
+paths, kinds, file sizes and content hashes or link targets is
+`25934582588d0bbd6b9f16b0a7c6d3caceea74dd9dd207e84a81ef796c7ccda3`.
+
+The closed four-pair decision releases the after-32 generation. Git
+recovery verifies 1,328 native sources, 15 controllers, 1,477 compiler
+inputs, 30 linker inputs, 142 objects and the 13 original executables.
+Removed 363,774,888 regular bytes under the measurement lock. Each root's
+sealed `record.json` and all committed measurements remain available. All
+23 retained serving executables match after removal. The manifest is
+`dfcb6bd7b87507030dba9f44356ca2abf9bb6d95c42ce4a75c4bb0a04ebe021f`.
+Inventory hashes cover sorted relative paths, file kinds, regular byte
+counts and file hashes or symlink targets.
+
+| State root | Paths | Entries | Regular bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-decode-cpu-top5-delayed-native-v1` | `build`, `cache`, `owned`, `ownership.json`, `source`, `tmp` | 2,105 | 243,278,177 | `14fc07e862c0e1a0dc99cbc629ef6c996abceb07dcd695c3be7a56e1af609f3a` |
+| `dflash2-decode-cpu-top5-delayed-speed-regular-code-v1` | `0`–`7`, `host` | 1,125 | 120,469,065 | `5a0ab1c4d5a13e4ec0d622d168e74bce883d79a5853ce0fc2039213ac2d7c50f` |
+| `dflash2-delayed-top5-revision-review-model-v1` | `0`, `1`, `host` | 15 | 27,646 | `74160cd0af62a3d19f64772d6e8ee3c05603dfb4a8035df3240237fcbcfff957` |
+
+In the 96K comparison, all three fixed-five processes report the same jobs
+and output counts for each workload.
+The verified 48-layer pack spans 1,510,400 to 2,662,400 bytes per expert.
+Multiplying each workload's observed CPU jobs per output by the two pack
+extremes brackets the logical packed visits. The bracket needs no assumption
+about which layers supplied the remaining jobs.
+
+| Candidate workload | CPU jobs/output | Logical MB/output | Logical GB/s at 70 tok/s |
+| --- | ---: | ---: | ---: |
+| Code | 177.57 | 268.21–472.77 | 18.77–33.09 |
+| Prose | 201.23 | 303.94–535.76 | 21.28–37.50 |
+
+The upper ends leave 6.21 and 1.80 GB/s respectively against the separate
+six-core 39.30 GB/s continuous-read reference, if each visit reads a whole
+expert from RAM once. Cache reuse, contention and the actual read pattern
+determine physical bandwidth. Even the lower ends exceed the 6.49 GB/s
+large-copy reference by 2.89 and 3.28 times. This rules out transferring
+every remaining job as a fresh full expert at that rate. Measure work per
+miss and the exposed CPU/GPU waits before choosing a smaller staging policy.
+
+If a new scoped comparison qualifies this route, use the
 [CPU top-five caller clocks](../bench/dflash2_decode_cpu_top5_clocks.py)
-on the same binary and both 96K requests. Keep the sealed speed record as
-the launch reference through this bracket. All three processes select the
-same candidate. The middle process adds the request and caller clocks.
-Require the same prefill work, output, draft work, CPU work and omitted
-entries across the three processes. Account for omitted rows separately from
-CPU jobs and resident GPU rows. Compare the caller's native wait and thread
-CPU time within each region and use the observed output yield to calculate
-the time budget at 70 tok/s. Physical memory traffic and GPU saturation
-remain separate questions.
+with `--after-warmup regular-code` or `--after-warmup varied-prose`.
+Each bracket uses the same executable, launch settings and first-long
+workload from its own qualifying speed record. Run clean, observed and
+clean processes in that order. Only the middle process enables the request
+and caller clocks. Require matching warmups, prefill work, generated output,
+draft work, CPU work and the delayed cutoff and omission count. Require
+both observed decode times to stay within a factor of 1.10 of the clean
+times. Compare the caller's native wait and thread CPU time within each
+region and use the measured output yield to calculate the budget at
+70 tok/s. The bracket measures the whole generation, including the initial
+stock windows. Physical memory traffic and GPU saturation need separate
+measurements.
+
+An independent Zen 3 trial replaces only the IQ2_S Gate/Up codebook index
+assembly inside the existing paired single-token producer. It assembles
+the four indices from two BMI2 deposits. Both arms keep the same packed
+weights, activation arithmetic, scale/FMA sequence, row dispatch and CPU
+pool. The six-process comparison uses both real expert formats, two
+route-derived job mixtures and repeat and streaming working sets.
+All outputs match bitwise, with complete paired work on the same six
+physical cores. [Source and original measurements](https://github.com/yqYo1/Strata/commit/2ca53de6f1b6fb12803a092c18f848b73f95c786).
+
+| Down format | Whole-pool time ratio | Three independent paired ratios |
+| --- | ---: | --- |
+| 20 | 0.9040 | 0.7727, 0.9759, 0.9799 |
+| 42 | 0.9612 | 0.9405, 0.9743, 0.9693 |
+
+Both formats pass the component gate. Format 20 has a larger first-pair
+gain. Its other two pairs save about 2% of pool time. Model throughput
+remains pending. The measured DFlash2 launch already sets
+`STRATA_IQ2_PAIR=1`. Use that as the serving reference. Compare pairing
+disabled, the existing paired route and the packed-index route in the
+same executable to isolate each step. The build reconstructs 1,328 source
+inputs from the measured after-32 build and projects five changed files.
+The first compile failed because the older native expert source lacked
+`<cstring>`. The corrected build records 143 fresh objects and 14 linked
+executables. The original host runner exceeded its artifact cap by including
+the build tree. The same phase fixture passes all three modes with an
+isolated output directory and the original budget. It checks prefill,
+single-token decode and two-token decode with exact output and guards.
+[Build record](https://github.com/yqYo1/Strata/commit/02c841922eed843934164ff292ee7aad934d756e) ·
+[Host record](https://github.com/yqYo1/Strata/commit/e77fb9486).
+
+All three Arc processes read 82 tokens, produce the same 32 outputs, accept
+23 of 23 drafts and close normally with quiet runtime validation and zero
+new Xe faults. Each processes 1,685,120 IQ2_S single-token rows. Both paired
+settings pair every such row, while the unpaired control pairs zero. Each
+case records zero expert blob transfers. The timed comparison uses the same
+source, executable and prefill route with the three startup selectors and
+the frozen code and prose inputs. Retire the failed first build and completed
+CPU fixture and short captures at the next eligible serialized review after
+verifying their Git inputs and the remaining comparison's receipt dependencies.
+[Arc dispatch record](https://github.com/yqYo1/Strata/commit/6598c34ce) ·
+[Matched model comparison](https://github.com/yqYo1/Strata/blob/d30e22fc0/bench/dflash2_decode_iq2_packed_speed.py).
+
+All nine 96K code processes close without new Xe faults and match 96,204
+input tokens, 3,195 outputs, 2,173 of 2,248 accepted drafts, output hashes
+and expert work. Median decode is 15.859 tok/s unpaired, 15.874 tok/s with
+the existing pair, and 15.924 tok/s with packed-index. The packed-index
+geometric rate gain is 0.636% over the existing pair and 0.893% over
+unpaired. Both contrasts miss the declared prefill and TTFT preservation
+gate. Keep the serving selector at its existing paired value and leave the
+prose qualification unlaunched.
+[Original nine-process record](https://github.com/yqYo1/Strata/commit/319551761).
+
+The third group has a host-interference hold. A broad filesystem search
+overlapped process index 6 and a Git history scan overlapped index 7. Both
+scans were stopped. Preserve the original samples and controller decision.
+If a later optimization needs this comparison, repeat the whole third group
+under a new committed clean plan before advancing the candidate. The
+numerical and dispatch gates pass. Keep the exact source and original result
+reachable from the primary branch when closing the child.
+
+The independent draft-head candidate at local source `74d0a1f0f` keeps
+the existing 106,299-row gathered Q6_K allocation and compares three
+quantized activations of length 2,560. Generic MMVQ already reuses its
+decoded weight across columns inside each work-group. The candidate changes
+the dot products to XMX with 16 output rows per item and preserves the
+activation and output layout. Both arms use the drafter's eager in-order
+queue. The fixture waits after each projection to charge its dispatch and
+completion. The production queue continues from the head into top-k and
+candidate selection before the draft result is consumed. The build and device
+controllers select `--draft-c3` for bounded small and full-head checks,
+then three clean timing processes. A source preflight recovered all 31 runtime
+inputs and the original recipe from Git and the sealed build receipts. The
+retired snapshot executable is unnecessary for this fixture build. The C3
+host check gives its existing output budget a private directory to exclude
+the CMake products. The built fixture records 801 compiler inputs and 24
+external linker inputs. All 37 host cases, eight traced small cases and
+both full-head checks pass. The full checks compare 318,897 outputs per
+implementation, including a scalar oracle for 545 rows and the guarded
+unpadded tail. All GPU owners close with no fresh Xe fault.
+
+Three independent processes time five eligible eager batches per arm.
+The reference completion medians are 4.616, 4.618 and 4.623 ms. The
+candidate medians are 2.360, 2.357 and 2.367 ms, for a geometric time ratio
+of 0.5112. This advances the shape to a serving comparison.
+[Original C3 device result](https://github.com/yqYo1/Strata/commit/7496b6725).
+
+The serving trial should select the C3 projection only at the DFlash2 draft
+head on the measured Q6_K width and shape. Keep the generic projection for
+other shapes and preserve the existing prefill route. At the request-wide
+code sample's 1,024 windows, one critical-path saving of 2.258 ms per window
+would remove about 2.31 seconds from 198.96 seconds. The production drafter
+may execute a different number of head projections and overlap work on the
+queue. Check actual dispatch, draft decisions, generated output, prefill and
+TTFT in the model comparison before making a throughput claim.
 
 The [CPU top-five context check](../bench/dflash2_decode_cpu_top5_context.py)
 uses the candidate's paired diagnostic and serving executables after speed
@@ -3047,6 +3621,30 @@ Expanded four-bit IQ3_S storage costs 21.8% more weight payload and
 belongs outside this comparison. Advance a table only after matched
 fixed-work replay on the current packed layout.
 [MatMoE system implementation](https://arxiv.org/html/2611.01704v1#S4.SS5) · [IQ3_S layout evidence](SYCL_NATIVE16_PREFILL.md#decode-and-resource-evidence)
+
+The IQ3_S biased-grid comparison at `95780f6d5` uses a 32 KiB table of
+512 grid codes by 16 sign patterns. It reuses the activation correction
+across experts and charges its preparation. The actual layer-17 Gate/Up
+weights and four deterministic Q8_K rows match the existing AVX2 pair
+bitwise in all six processes. The explicit `-128` fallback matches too.
+
+| Experts per activation | AVX2 pair, μs/expert | Biased grid, μs/expert | Paired geometric time ratio |
+| ---: | ---: | ---: | ---: |
+| 6 | 325.44 | 529.22 | 1.626 |
+| 32 | 326.44 | 529.71 | 1.609 |
+
+Times are medians of independent process medians. All 60 batches qualify
+and the candidate loses all three pairs at both working-set sizes. Keep the
+existing Gate/Up implementation. The comparison establishes whole-component
+time with the unchanged packed format. Actual cache misses and instruction
+throughput remain unmeasured. The result is `cpu_iq3s_biased_grid_v1`.
+The [original comparison](https://github.com/yqYo1/Strata/commit/201082363744282f07e32cd62fad9a0465792acc)
+preserves all batch samples and the rebuild recipe. After comparing the
+12 committed project inputs, 409 compiler inputs, 22 link inputs and
+the final executable, retire the standalone prototype and its private
+`cpu-iq3s-biased-grid-v1` root. It has 33 entries and 370,101 regular
+bytes with inventory SHA-256
+`78efcf38dd443e0512f40b883875d441871316211f2cb733f9c8ace68861253e`.
 
 The width-four clock capture on the same 96K code task records 645
 width-four windows out of 1,024, with 3,195 outputs and 1,133,707 CPU
@@ -3442,6 +4040,772 @@ entire prefill path constant. The current timing evidence leaves the cause
 of the prefill difference unresolved.
 [Committed timing and decision](https://github.com/yqYo1/Strata/commit/ac3638fb3708cccaa6e73bc8629cb048af148e7d).
 
+The later per-layer build at `398d6480b` already defers preparation until
+after first output. That six-process comparison at `ba12854cc` fails its
+performance gate, with code and prose geometric TG ratios of 1.014 and
+0.955. Two blended repetitions with the same emitted and verified work
+differ by about 120 seconds on code, almost entirely between completed
+installation and restoration. The sub-second transition cannot explain
+that spread. The independently prepared global eager/deferred projection
+at `4c5f7fd75` has no runtime evidence. Keep its source in Git history and
+the stock placement active. Both historical profiles use 1,256 actual
+slots. The global loader's requested `--expert-cache 968` expresses the
+packed byte budget, and the profile fills those 1,256 slots.
+
+The [budgeted replay](../bench/dflash2_decode_placement_budget_replay.py)
+screens smaller changes to the same map before another model comparison.
+It compares one-eighth, one-quarter and one-half of the original one-way
+transfer budget against stock and the same full set of 979 disjoint
+substitutions. It retains the original layer quotas, slot sizes and 132
+protected slots. It orders changes by the measured training counts and the
+original 75/25 code/prose weighting, normalized by each workload's stock
+logical weight bytes and each swap's transfer bytes. The reserved prose
+suffix stays out of selection. Require exact reconstruction of the original
+profile hashes, slot geometry and replay totals before scoring the subsets.
+Select the smallest copy budget that preserves at least half the full map's
+reduction in jobs and logical packed bytes on both training workloads. If none
+does, select the positive candidate with the best worst recovery across those
+four metrics. Verify that the chosen map also improves both metrics on the
+reserved prose suffix and commit its score and rank digest. The suffix
+validates the choice without participating in the ranking.
+
+The replay reconstructed all 979 substitutions and selected 486 at the
+half-budget point. The selected map requests 2,008,473,600 bytes for
+installation and restoration together. CPU jobs and logical packed bytes
+fall by 11.30% and 11.48% on training code, 6.42% and 6.50% on the training
+prose, and 5.29% and 5.42% on the reserved prose suffix. The smaller
+budgets miss the half-recovery gate on at least one training metric.
+The selected rank digest and each original score are stored under
+`dflash2_decode_placement_budget_replay_v1` in the service result. Actual
+throughput and transfer overlap remain unmeasured.
+
+Use the [CPU leaf cost replay](../bench/dflash2_decode_adapt_cost_replay.py)
+with `--placement-budget` to price the same 486-slot map on the training
+code. Bind both leaf observations to that request's body, output, thought,
+draft counts and exact format-by-width CPU jobs. Reconcile the stock sum
+to the two observed clocks within per-job rounding. Apply the same unit
+costs to the candidate's remaining jobs. Compare estimated CPU time per
+output against the 85.71 ms available from six fully available cores at
+70 tok/s. Report the estimated copy time separately. This calculation
+preserves the selection and estimates neither CPU/GPU overlap nor held-out
+latency. It helps price the remaining CPU work before selecting further
+changes to the verifier and CPU expert kernels.
+
+The corrected controller at `4725f0e58` reconciles both stock CPU leaf
+clocks and all 28 format/width groups on the 4,111-output code request.
+This estimates 156.18 CPU ms per output for stock and 137.19 for the
+selected map, a 12.16% reduction. The six-core leaf-only rate moves from
+38.42 to 43.74 tok/s. Reaching 70 tok/s requires another 37.52% cut to
+the candidate's CPU leaf time at this work mix, before scheduler or GPU
+costs. The requested round trip at the separate 6.291 GB/s large-copy
+reference is 0.319 s. The initial invocation at `d98390889` stopped before
+the replay because the entrypoint omitted its module argument.
+The compact result is `dflash2_decode_placement_budget_cpu_leaf_v1`.
+
+The [independent capture](../bench/dflash2_decode_placement_budget_capture.py)
+reconstructs that committed subset and verifies the same rank digest against
+the closed training evidence before capture and scoring. Use one stock
+process for each of the existing independent 96K code and prose bodies.
+Require their original body identities, native work reconciliation and both
+replay metrics to improve on each. Keep the stock native placement during this
+test. A positive result permits a separate native placement trial with the
+same prefill route and matched speed conditions. Revisit the raw captures
+after the independent replay closes, retaining only required samples and
+evidence in Git unless the placement trial needs their actual bytes.
+
+Both independent requests close normally without a fresh Xe fault. Stock
+replay reconciles with the native CPU counters on both routes. Applying
+the unchanged 486-slot map gives the following reductions.
+
+| Workload | Fresh input / generated tokens | Verifier windows | CPU jobs removed | Logical packed weight bytes removed |
+| --- | ---: | ---: | ---: | ---: |
+| Code | 96,204 / 3,195 | 1,024 | 125,216 (11.04%) | 259,221,196,800 (11.21%) |
+| Prose | 96,274 / 9,357 | 5,612 | 242,862 (6.51%) | 502,291,148,800 (6.59%) |
+
+Both criteria pass on both bodies. The next placement test must check the
+actual installed slots, bounded switch and restoration, then charge both
+transitions in a paired native comparison. The model in this capture
+used stock placement. No native speed or quality gain is established.
+The [profile materializer](../bench/dflash2_decode_layer_placement_build.py)
+uses `budget-profiles` to recover the original slot order, verify the
+selected rank digest and write the stock and half-budget profiles for that
+native admission. The held-out counts do not participate in selection.
+The materialized profiles preserve 1,256 slots including the first 132
+protected slots. Readback reproduces the selected digest for all 486
+changes and the 2,008,473,600-byte round trip. The exact file identities
+and source recipe are recorded under `dflash2_decode_placement_budget_profiles_v1`.
+
+The native placement check at `01197b300` uses these profiles on the
+retained primary engine with only the owned decode generator projected.
+All three bounded owners close without a fresh Xe fault. The 486-slot
+switch and restoration request 1,004,236,800 bytes each and take
+339.769–349.567 ms together in the two audited cases. The three capped
+controls match stock output and state after restoration. The injected
+failure drains the first copy, verifies the masked map and exits before
+another verifier window. Use the paired 96K plan for actual throughput.
+
+The first closed pair at `db4c0213a` changes the code width counts from
+170/105/104/645 to 91/52/77/625. The stock body, output and width counts
+match `dflash2_decode_width_clocks_v1`. Pricing both mixes with that
+observer's stock width means raises the reference verifier time from
+183.34 to 193.44 ms per window. The measured whole-decode interval falls
+from 197.40 to 195.91 ms per window. Holding the old width
+costs and the other stock costs per window fixed gives a 207.50 ms
+candidate reference. The measured candidate is 11.59 ms below it. Use a
+new matched-width comparison after the speed check to locate changes in
+CPU service, GPU work and waits.
+
+The second placement repetition at `84bfb6651` preserves the candidate's
+code and prose output, draft counts and CPU jobs. Normalize those jobs by
+output length before using them to size a further placement change.
+
+| 96K workload | CPU expert jobs per output, stock / candidate | Logical weight visits at 70 tok/s, stock / candidate (GB/s) | Time allowed per candidate window at 70 tok/s |
+| --- | ---: | ---: | ---: |
+| Code | 354.84 / 317.36 | 48.25–53.83 / 42.59–48.62 | 48.67 ms |
+| Prose | 399.46 / 370.12 | 54.25–60.65 / 49.84–56.55 | 23.65 ms |
+
+If the 33.72 GB/s sequential CPU read calibration were fully available
+to the expert reads, at least 20.8% of the candidate code's lower-bound
+weight visits and 32.3% of the prose visits would still need to be
+avoided or supplied outside DRAM. This compares logical packed-weight
+volume with a separately measured access pattern. Cache reuse,
+effective DRAM demand for the live route and CPU arithmetic cost remain
+open. Give reductions in whole expert jobs priority over small changes
+to one dot-product bin.
+
+The six-process clean comparison closes at `308c855dd`. Both workloads
+match actual prefill work across all three pairs. Every process verifies
+the model assets, exits normally and records zero fresh Xe faults.
+
+| 96K workload | Median PP, stock / blend (tok/s) | Median TTFT, stock / blend (s) | Median TG, stock / blend (tok/s) | Paired TG geometric ratio |
+| --- | ---: | ---: | ---: | ---: |
+| First long code request | 929.67 / 930.87 | 104.908 / 104.719 | 15.752 / 17.255 | 1.09624 |
+| Subsequent prose request | 1038.11 / 1037.31 | 92.924 / 93.003 | 11.344 / 11.606 | 1.02255 |
+
+The prose prompt-time and TTFT ratios exceed one in all three pairs. Their
+paired medians are 1.000837 and 1.000850, so the candidate misses the
+prefill-preservation gate and remains opt-in. The code rates increase on
+all three pairs, with 3,195 stock and 2,879 blend outputs and different
+verifier work. Prose produces 8,618–9,011 stock and 8,446 blend outputs.
+The 486-slot round trip requests 2,008,473,600 H2D bytes per switch/restore
+pair. Preparation and both copies take 335.711–353.673 ms across the six
+candidate requests. Use the width-four bracket below to attribute the
+change in service and waiting across placements. A phase-preservation
+retest would need a separate first-long control for each workload.
+
+The placement build's compiled verifier and clock header retain the
+original width-four observer. The source hashes match its build receipts.
+It accepts `wall:5` and `5` for the wall and device arms at native request
+5. The narrowed-width and resident-envelope selectors belong to newer
+source and need separate build qualification. The width-four observer
+samples windows 9–12 of that width. The placement switches after at
+least 32 emitted tokens, before the next verifier window. For the
+placement arm, check each sampled position against the actual logged
+switch offset from the last prompt position. The historical stock
+positions 96249/96253/96257/96261 establish neither the new positions
+nor placement at those positions. Match positions and work within each
+placement's wall/device bracket and verify whole-request overhead.
+Cross-placement timing of different token or expert work is conditional
+attribution. A fixed-work comparison requires a captured replay input.
+
+Use the [code-only timing controller](../bench/dflash2_decode_placement_window_clocks.py)
+after the six-process speed experiment closes. It runs four fresh
+processes on the same half-budget executable, with the observer order
+reversed for the second placement. Retain this executable and its
+verified inputs through that comparison. The code body and actual
+request counters are checked against the completed clean cohort.
+The controller also requires the observed blend samples to appear
+after the native install record and before restoration in the same
+request. Profile overhead is checked separately within each placement.
+With the measurement lock held between the last two clean runs, the
+parser smoke check combined the first closed stock and blend code
+frames with synthetic clock records. Both observer modes passed for
+both placements. A position before installation, a record before
+installation and a record after restoration were rejected.
+
+The first stock wall-clock run at `5a2920a96` completes the original code
+work and closes both owners without a new Xe fault. The four wall-clock
+samples are 196.821–204.964 ms. Post-run validation rejects the three changed
+CPU replay inputs from `316dc8ef5`. They were outside the direct measurement
+source list and inside the retained build controller's source inventory.
+The result remains failed and is excluded from the four-arm timing decision.
+V2 restores the three tracked inputs to their recorded build hashes and
+includes the retained build's controller source map in its committed
+measurement pins. Keep the same executable, workload, cases, observer
+overhead limits and stopping rules for the fresh comparison.
+
+The V2 stock wall control closes at `ca6c57fda`. It matches the clean
+request, output, draft counts and verifier width mix. All postconditions
+pass, with a normal exit and no fresh Xe fault. The four width-four
+windows at positions 96249, 96253, 96257 and 96261 take 187.135, 183.627,
+198.858 and 203.127 ms. The first device-observed run uses this control to
+check the clock overhead. Placement attribution needs the full bracket.
+
+The stock device arm at `77af4a4a9` matches the wall control's request,
+output, verifier work and sample positions. All postconditions pass with
+zero new Xe faults. Measured window-time ratios are 1.0723, 1.0450, 0.9716
+and 1.0305. The whole-decode time ratio is 1.0042. Both overhead checks
+pass the fixed 1.10 bound. The medians of the four summed GPU graph
+intervals and the disjoint inter-graph intervals are 93.625 and 97.880 ms.
+The host wait and CPU pool callback clocks cover overlapping intervals.
+
+At width four, four emitted tokens allow at most 57.143 ms per window at
+70 tok/s. Holding the observed median graph time fixed would allow only
+42.72 tok/s at that output yield even if all gaps vanished. Use this bound
+for these width-four samples. Improving the graph time, increasing actual
+verifier yield, or both is required alongside waiting-time work. The 12
+GDN-to-QSA boundary segments total 48.930 ms median graph time. Use a
+finer breakdown before choosing a kernel inside those segments, which
+cover operations on both sides of the boundary.
+
+The blend device arm at `875fb9982` matches its clean code workload and
+passes all postconditions with no new Xe fault. Placement is installed
+after 32 outputs, before the four sampled windows. The median graph and
+gap times are 93.459 and 95.329 ms; GDN-to-QSA contributes 49.024 ms.
+Across the whole decode, the stock and blend arms produce 3.120 and 3.407
+tokens per verifier window. Total decode time divided by the window
+count, including placement transitions, is 198.417 and 197.968 ms.
+The observed 9.45% throughput difference is accounted for by 9.20% more
+tokens per window and 0.23% less time per window. This describes the two
+realized trajectories. The output and routing work differ. Use a
+fixed-routing replay to test placement effects on service independently
+of token yield.
+
+The complete clock comparison at `776474665` closes all four owners
+without a new Xe fault. Each placement independently matches its clean
+work, output and four window positions. Blend graph-enabled/wall-only
+window ratios are 0.9114, 1.0095, 0.9808 and 0.9288. The whole-decode
+ratios are 1.0042 for stock and 0.9991 for blend. Both pass the frozen
+1.10 factor. Wall-only TG is 15.791 stock and 17.195 blend on this code
+body. Cross-placement attribution remains conditional on their actual
+workloads, and the prior prefill-preservation decision still applies.
+
+Retire the closed timing captures, placement build and completed CPU sign
+component build below. The historical placement reader recovers 1,327
+project inputs, 1,475 compiler inputs, 30 link inputs, 139 objects, the
+recorded recipe and all 11 executables. The CPU component's original
+`d82a92370` source and GGML revisions recover 210 and 1,376 inputs. Its
+recipe, 628 compiler inputs, 22 external link inputs, three executables
+and the same-build archive match. The next CPU pool comparison consumes
+`ff88ddd5e` and the original routing capture, and builds its own two
+targets. The fixed-routing experiment needs a new capture. Keep the
+materialized placement profiles for that comparison.
+
+| Scope under tuning state | Entries | Bytes | Inventory SHA-256 | Retained `record.json` SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| `dflash2-decode-placement-budget-native-v1/{build,cache,owned,ownership.json,source,tmp}` | 2,093 | 223,778,762 | `e4f88d6ccbf5dc06ba6f5d7f58e9a7273285b367c79b00bf163d83f11689ee0f` | `3c52a25b95355fa53899515c9602249d63e0e7f12bef256d370131231c0a72c8` |
+| `dflash2-decode-placement-window-clocks-v2/{0,1,2,3,host}` | 565 | 60,342,277 | `2216cc21a72749233d003bcf5d51d08c0fd9702bd9ef52f87c69db498eee8122` | `6b77530c769fad1d8f5be16ccb55cd1c32b8cdd72368ac46baec2ee602a8454f` |
+| `cpu-iq3xxs-sign-expansion-v1/{build,cache,compiler-inputs.json,execution.json,external-inputs.json,owned-0,owned-1,owned-2,owned-3,owned-4,owned-5,owned-build,owned-check,tmp}` | 163 | 23,062,274 | `4ffb3b8df825596826ec0e21eeb6e111392c2c1de81428488e3544e49d86ce7d` | `70af5b797c09c2d821542827bc34f0dd1f577a9f9e4e2ecb38a4428b8f70e0e6` |
+
+Each inventory hashes the sorted path, type, byte count and file digest
+or symlink target. Preserve the two validated native phase references
+for the weak-draft and prefill comparisons. The IQ3_XXS pool comparison
+is the additional temporary CPU fixture build through its correctness
+and timing screens.
+
+Use zero-based layer 2 of the four-token code window for the first
+fixed-routing capture. `doorbell_publish` writes the four FP32 expert
+input rows, ordered top-10 IDs and combine weights to `h_x_`, `h_ids_`
+and `h_w_`. Copy these 41,280 bytes on the host after the checked layer
+event and before entering the CPU pool or queuing work that can reuse
+them. Bind the copy to width, position, layer, request, selected expert
+shard hashes and the exact completed replay. The older routing-only
+capture writes zero in the weight field and lacks the activation rows.
+It still supplies the existing CPU sign comparison's seeded workload.
+
+The diagnostic producer on the retained engine uses `wall:5` and
+`STRATA_SYCL_DECODE_ROUTE_SNAPSHOT` in private launch storage. It stages
+the first sampled window's layer-2 payload after the checked incoming
+layer event. It writes one exclusive `STRATAR1` file after completion of
+both window streams and any head sampling. The file starts with the
+eight-byte tag, eight unsigned 64-bit fields (request, position, window,
+layer, width, embedding, top-k, expert count), and the four input and four
+verifier output token IDs as signed 32-bit values. The contiguous FP32
+activations, signed 32-bit route IDs and FP32 weights follow in token order.
+The 41,384-byte total uses the pinned x86 host's little-endian representation.
+The normal launch leaves the capture disabled. The candidate produced 11
+fresh targets with 1,475 verified compiler inputs and 30 link inputs.
+The first short control at `80e68f392` generated all 64 tokens and exited
+normally with no fresh Xe fault. It rejected the newer explicit-width
+selector. Its trace starts nine width-four windows and its selector never
+arms the observer. Keep that failure. The second plan uses the retained
+adapter's `wall:1` selector and a 128-output cap to reach four sampled
+windows. The paired check at `0d57c34a1` emits the same 128 tokens, accepts
+62 of 73 drafts and reaches the same sampled positions 130, 168, 170 and
+197 in both processes. The capture matches the emitted anchor and first
+output at position 130. It holds 40 ordered route entries for 30 distinct
+experts. Both owners close normally with unchanged assets and no fresh Xe
+fault. This validates the producer and reader on the 82-input case.
+The two pinned placements classify the same six resident experts and
+eight resident entries in this payload. Use it to verify replay input and
+combine handling. Verify that the long capture exposes different actual
+residency before using it to compare the placement change.
+For the long case, use the exact 96,204-input thinking code body and four
+original warmups, the retained stock placement and `wall:5` on the same
+image. Bind the snapshot to the first completed sampled position, pin the
+selected layer's expert shard hashes and use a single guarded case before
+measuring either placement. The short check supplies no sustained speed
+or long-context performance evidence.
+
+The 96,204-input capture closes with the reference's 3,195 outputs,
+2,173 of 2,248 accepted drafts, matching output and reasoning work, and no
+fresh Xe fault. Request 5, position 96,249, layer 2 holds 40 ordered entries
+for 33 experts. Both maps classify 9 experts and 10 entries as resident.
+The maps agree on every expert at layer 2, so the replay gate fails for
+any window at that layer. The other 43 changed layers include layer 28,
+where 38 expert assignments differ. Before another capture, select a
+layer with verified map differences and still require changed assignments
+among the real recorded rows. The traced model run supplies no clean
+speed sample. The exact capture and both map identities remain under
+`dflash2_decode_route_snapshot_long_v1` in the compact result.
+
+The existing capture guard requires a GDN layer followed immediately by
+QSA and excludes drafter tap layers. The pinned geometry at `968e71988`
+uses QSA at layers `3, 7, ..., 47` and taps at `5, 15, 25, 35, 45`, with
+zero-based indices. Layer 28 is followed by GDN and fails the guard.
+Layer 18 is the eligible layer with the most map differences
+at 34. Layers 26, 34 and 38 each have 22. The original capture's pinned
+`native_experts.txt` verifies the layer-18 and layer-19 layout records.
+Keep the existing guard and change the payload layer, reader and plan
+together. The short diagnostic checks the new capture contract. The 96K
+replay still requires a tier change in the actual captured rows.
+
+The layer-18 observer passes the paired 82-input check at `67abd1133`.
+Both processes emit the same 128 tokens, accept 62 of 73 drafts and
+complete the same four observed positions. The snapshot binds position 130
+to the continuation IDs. The pinned maps move six of the 40 captured rows,
+two to GPU and four to CPU.
+
+The guarded 96K capture at `427496254` matches the original 96,204 inputs,
+3,195 outputs, 2,173 of 2,248 accepted drafts, and the original output,
+reasoning and expert work. It exits normally with no fresh Xe fault.
+Request 5, window 9, position 96,249 yields 40 ordered routes across 37
+experts. Both layer-18 maps hold 26 experts. Seven routes move from GPU to
+CPU and one from CPU to GPU, for seven changed distinct experts. The stock
+map has 12 resident experts across 14 rows in this window. The half-budget
+map has seven across eight. This completes admission for fixed-work replay.
+The tracing run qualifies the capture only.
+
+With `427496254` reachable from the pushed primary, recovered the exact build
+inputs, recipe and executable identities and retired the completed diagnostic
+scopes under the measurement lock. Keep the three sealed receipts and
+the 41,384-byte long payload with SHA-256
+`370f8608e397f86efb3868c38d9d7d48a0040b337b1f4e4bac5517cdbbcdf13f` for the
+fixed-work replay. All 23 phase-reference executables matched after retirement.
+
+| Removed scope | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-route-snapshot-native-v2/{build,cache,owned,ownership.json,source,tmp}` | 2,093 | 223,721,486 | `9d5e2fae0ecb55df36ebeb02b0f31923bfc37afa2a1db01bc4fb05616272ad5a` |
+| `dflash2-decode-route-snapshot-check-v3/{control,snapshot}` | 203 | 23,110,426 | `b0e23de7da9c40772950fd1cf80b4da291af99ab35edc67269839a2f2dc6c3db` |
+| `dflash2-decode-route-snapshot-long-v2/{host,0/*}` except the long payload | 144 | 15,298,627 | `f753cbc579ca456500d39468c24ae79da0132fa9776b2c01324760f6eaae1f10` |
+
+Retired the V1 `control` and `snapshot` directories and the V2 `control`
+directory and `snapshot` descendants except `route-snapshot.bin`.
+Their closed owners and evidence are verified on the pushed primary.
+V1 has 104 entries and 11,532,628 regular bytes (SHA-256
+`e9773275a383927b71eb485236664a606f53102d427a9dce7cbf2c0b1f1822a7`).
+V2 has 201 entries and 23,069,118 regular bytes (SHA-256
+`aba7ecb977b4164f166823997bb6ac5169d543c088838d071005dbf4f9e02c07`).
+The 96K capture at `d86bb10b7` resolved the short payload's last consumer.
+Both payloads record identical assignments at layer 2. Recovered the
+original snapshot build's 1,327 source files, 1,475 compiler inputs, 30
+link inputs, 139 objects, recipe and 11 executables from its pinned
+inputs. Under the measurement lock, removed the following owned paths
+and verified all 23 retained phase-reference executables again. Keep the
+sealed result receipts. The inventory digest covers sorted relative path,
+type, byte count and file digest or symlink target.
+
+| State root and removed scope | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-route-snapshot-native-v1/{build,cache,owned,ownership.json,source,tmp}` | 2,093 | 223,725,452 | `746f929bd6e7a1bad621cc17dafd20a9748c133538a6d7e920bbd71e46b60be2` |
+| `dflash2-decode-route-snapshot-long-v1/{0,host}` | 146 | 15,340,012 | `ebe9eac3918c4afabf75cc8c88490338380ed1bdfdb1ea928d36837d6e96819a` |
+| `dflash2-decode-route-snapshot-check-v2/snapshot/route-snapshot.bin` | 1 | 41,384 | `01570caa93d3874bd18df1e631f385d82d26fbae6f06969e701283b1a35e038c` |
+
+For the placement replay, let each map partition the same ordered IDs
+into host and resident work. Verify conservation of expert/row pairs,
+including each destination in the weighted combine. Keep the production
+quantizers, CPU-pool publish callback and resident graph, and retire the
+layer 18 combine before reading its distinct output. The continuation of
+the real graph also runs layer 19 attention and routing. Time the CPU pool,
+resident graph and final combine using separate completion boundaries.
+Report critical-path wall time and account for overlap before interpreting
+those intervals. Time initial weight placement separately from replay. The
+capture and replay require their own committed fixtures. Refuse a path with
+an active layer-18 drafter tap, control vector, different width or an
+unfinished event.
+
+The fixed layer-18 replay at `b3a2698a9` uses the captured activations,
+ordered router weights and all 37 real packed experts. It validates both
+placements against tier-specific all-CPU and all-GPU reference rows and
+checks the weighted combine and output guards. The replay sets the common
+shared-expert contribution to zero and prepares the device activation
+before timing. It uses the production CPU dispatcher, five-worker pool,
+resident projection and mapped combine. The original weight source and
+adjacent model layers are outside this component.
+
+| Median per replay from 12 clean batch pairs | Stock | Half-budget |
+| --- | ---: | ---: |
+| Routed rows on CPU | 26 | 32 |
+| Distinct CPU experts | 25 | 30 |
+| CPU pool-run time (ms) | 1.971 | 2.383 |
+| Dispatch to pool return (ms) | 2.031 | 2.442 |
+| End-to-end wall time (ms) | 2.235 | 2.692 |
+| Resident graph ready at pool return | 384 / 384 | 384 / 384 |
+
+The half-budget placement takes 1.098–1.457 times the stock wall time in
+the matched pairs, with a geometric mean of 1.213. The measured CPU
+pool-run increase accounts for most of the wall increase. One logical visit
+per distinct CPU expert accounts for 54.40 and 65.28 MB, or about 27.6 and
+27.4 GB/s when divided by those median times. These quotients count the
+weight footprint once. Physical DDR traffic, cache reuse and arithmetic
+utilization remain unmeasured.
+
+The first device-clock process misses the original clean wall bracket.
+The first adjacent-control attempt at `004e411ab` stops after its first
+clean control because the launcher overwrites the case directory variable.
+The corrected same-binary experiment at `83ffe5ba0` completes all five
+processes without new Xe faults. Its second profile has wall ratios
+0.946/0.974 against the preceding control and 0.980/0.953 against the
+following control, in stock/half-budget order. The first profile misses
+the bound against its preceding stock control at 0.875. In the accepted
+profile, median resident graph service is 0.573/0.351 ms, combine service
+is 0.085/0.101 ms, and the intervening device-clock gap is 1.220/1.882 ms.
+The gap includes both host-side progress and submission latency. Keep the
+local conclusion and use fresh held-out requests and more layer shapes to
+test a placement policy that reduces distinct CPU jobs. Whole-request
+throughput, quality, prefill preservation and physical context still need
+their matched comparisons.
+
+After verifying the pushed source, build inputs and all three timing
+receipts, retired the closed replay's temporary build and raw output.
+The exact timing receipts are recoverable from `b3a2698a9`, `004e411ab`
+and `83ffe5ba0`. Keep the sealed build `record.json` and the original
+layer-18 payload for a held-out replay comparison. All 23 phase-reference
+executables matched after retirement.
+
+| Removed scope | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-expert-replay-native-v1` except sealed `record.json` | 2,381 | 294,477,026 | `cc66a3e9b5132aa5b35e3d7188eaf7d16f78b448bb4a9ea641a89a8ce0e41c88` |
+
+The coarse service-weighted placement screen at `60b3e2e59` fails on
+prose. The finer search at `e06f37e74` selects the 73% code mixture from
+the two training bodies. It exchanges 492 experts under the same slot
+and byte limits. Estimated CPU leaf service falls by 0.93% for training
+code, 1.21% for training prose and 0.67% in the reserved prose interval
+against the prior half-budget placement. The first independent capture
+preparation at `1eb86f2c1` stops before launching a model because it
+compares the recomputed weight tuple directly with its stored JSON array.
+Compare the full receipts in canonical JSON form. The pinned map, holdout
+workloads and decision criteria are unchanged. The independent code process
+at `db36affdc` reads 96,204 fresh tokens and generates 3,195 at 15.8 tok/s
+with route tracing enabled. It closes normally without a fresh Xe fault.
+On the same ordered route, the new map reduces the estimated CPU leaf cost
+from 502.080 s under stock placement and 442.421 s under the previous
+half-budget placement to 438.432 s. The job counts are 1,133,707,
+1,008,491 and 1,000,473, respectively. The prose process at `a9698bc8f`
+reads 96,274 fresh tokens and generates 9,171 at 11.4 tok/s with tracing.
+It closes without a fresh Xe fault. The estimated CPU leaf cost is
+1,629.539 s stock, 1,514.784 s with half-budget and 1,496.281 s with
+the new map. The new map improves the estimate against half-budget by
+0.90% on code and 1.22% on prose. Both fixed-route gates allow a native
+placement trial. Neither process installs the new map.
+
+The [residency calculation](../bench/dflash2_decode_residency_oracle.py)
+at `a9698bc8f` checks the original captures and prices each fixed route
+using the same CPU leaf costs. Its copy-limited case permits fractional
+swaps within layers under the existing 1,004,236,800-byte one-way limit.
+Its global cases allow fractional experts, redistribute the 2,575,206,400
+resident bytes across layers, and ignore copy time. Each case knows all
+future expert routes. It does not supply a deployable map.
+
+| Projected CPU leaf ms per emitted token | Code | Prose |
+| --- | ---: | ---: |
+| Stock | 157.15 | 177.68 |
+| Service-ranked map | 137.22 | 163.15 |
+| Ideal under the existing copy limit | 133.16 | 129.52 |
+| Ideal per-layer slots, no copy limit | 122.92 | 112.68 |
+| Ideal global bytes, current capacity | 121.41 | 109.54 |
+| Ideal global bytes, 256 MiB more | 117.63 | 105.01 |
+| Ideal global bytes, 512 MiB more | 114.04 | 100.80 |
+| Ideal global bytes, 768 MiB more | 110.61 | 96.82 |
+| Budget at 70 tok/s on six fully available cores | 85.71 | 85.71 |
+
+Even the best relaxed budgets exceed the full CPU leaf budget on both
+routes. The 768 MiB case is a hypothetical capacity and assumes stock
+cost per job. Admission, device work, actual DDR traffic, overlap and any
+new routing are outside this calculation. Prioritize the delayed top-five
+admission and speed comparison, which can omit CPU operations directly.
+The selected service-ranked map remains available for independent native
+comparison. Retain the existing stock serving reference.
+
+The closed capture table and bound result preserve the useful rows and
+identities in Git. The native placement plan consumes the frozen map and
+committed comparison. Under the measurement lock, retired the raw cases,
+frontend probes and duplicate bound output after verifying closed owners
+and the published evidence. All 23 reference executables match before and
+after retirement, and the sealed `record.json` stays available. Removed
+288 entries and 90,695,531 regular bytes. The inventory hashes ordered
+relative paths, types, regular-file sizes and digests or symlink targets.
+
+| Path under `dflash2-decode-service-rank-capture-v1` | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `0` | 141 | 29,580,139 | `8b773bbc8dacfe5f9b3755f5b09b1ff5b6ef2a538f3776293baf2b80781a5bf8` |
+| `1` | 141 | 61,090,490 | `aef208d441376baf49f74e7a96a4d0c81d28bb6c30b49d48592ea6cc3aa895a7` |
+| `host` | 5 | 22,098 | `9d60ca76db384b600ba10ee22488d91c41793c93e0a047e16a8953081c7630e3` |
+| `independent-service-bound.json` | 1 | 2,804 | `de416d3e56db87f300b879968eb5e0a3b8f2c2bc6a527955e65e70d6b9e8d864` |
+
+The candidate at `e92ed21c0` keeps the existing normalization, FP32
+per-row dot order and up projection. It shares BF16 down and injection
+weight loads across four verifier rows and reduces the call from 12 to 9
+kernel submissions. It also checks cross-row buffer overlap before
+submitting any work. The upper bound is 19,906,560 fewer logical weight
+bytes per injected call. Actual VRAM traffic, register use, submission
+cost and graph service are open measurements.
+
+The traced Arc fixture passes all four pending-write and injection
+combinations on the coherent 12-target build. The candidate's residual,
+normalization, down values, gates, injection and mixed output match the
+per-row path bitwise. The cross-row output alias is rejected. The owner
+closes normally with quiet parameter validation and no fresh Xe fault.
+See `dflash2_decode_gr_down_check_v1` for the exact fixture and result.
+After verifying the pushed result and fixture hash, retired `down4` under
+`dflash2-decode-gr-down-check-v1`. Its 24 entries hold 1,173,676 regular
+bytes with inventory SHA-256
+`c6395c22804663ea93407d5a91ea72d552dc3e5296c7eadbd4470c9a65388ce4`.
+The compact result and original receipt remain. The coherent build
+supplied the verified archives for the component comparison below.
+
+For the component comparison, keep the actual four-row geometry, baseline
+dispatch and checked completion, and charge validation and recording
+separately from replay. Rotate distinct down/up weight allocations to
+avoid measuring a single hot matrix. Check each layer's exact output
+outside the timed region. Separate the first replay, warmed completion
+time and instrumented graph service. Advance to a long model comparison
+only after a repeated component gain. Keep the up projection independent.
+
+The ordinary-graph comparison rotates 12 disjoint BF16 weight spans and
+checks every layer bitwise. Across three independent processes, the five
+paired 64-sweep batches each improve. The process median ratios are 0.778,
+0.784 and 0.785. The median across processes is 2.360 ms per stock sweep
+and 1.846 ms per batched-down sweep. In the separate profiled process,
+the median sum of the 12 graph envelopes moves from 2.299 to 1.553 ms.
+Normal owner closure, quiet validation and zero fresh Xe faults apply to
+both cohorts. The separate first replay and capture samples remain in
+`dflash2_decode_gr_down_graph_v1`. These stages qualify a model comparison.
+
+The coherent fixture and graph scopes are closed. Recovered the original
+1,327 native files, build recipe, 1,476 compiler inputs, 30 link inputs,
+140 objects and twelve executables. The linked graph fixture matches its
+690 compile inputs and 27 link inputs. Retired the paths below after the
+evidence was pushed. All 23 phase-reference executables match after cleanup.
+
+| Removed scope | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-gr-down-native-v1/{build,cache,owned,ownership.json,source,tmp}` | 2,095 | 224,539,200 | `ca834662e0b0bc0a9267e0f2765a9d30f19f5d4e36731bdabb4c9f933883f204` |
+| `dflash2-decode-gr-down-graph-v1/{fixture-build,smoke,0,1,2,profile}` | 101 | 1,271,170 | `c546942aa6ea98761ae5bcd9e75a7b5e4cb413933dd98b3ef59f00f0560dc72a` |
+
+The opt-in model candidate at `ead063aac` uses only decode graphs with
+four rows. The same-image short comparison at `1cd751f74` reads 82 inputs
+and emits 128 tokens in each arm, including thinking, with matching output
+hashes, an identical verifier sequence and 62 of 73 drafts accepted.
+Capture receipts confirm zero batched reads out of 96 in stock and all 96
+in the candidate. Both processes close normally with zero new Xe faults.
+Retired the short comparison's `stock` and `batched` directories under
+`dflash2-decode-gr-down-model-check-v1` after verifying the pushed result,
+engine hash and long plan's receipt dependency. Its 204 entries held
+23,099,774 bytes with inventory SHA-256
+`af7ccc2a3e6161586dd80664375492b82f672b28e025bbd036a745860b024cde`.
+The long comparison uses the retained result receipt.
+The next comparison holds the pinned 96K code body and setup fixed.
+Charge model setup and TTFT separately from sustained generation. Prose,
+agent sessions, physical context and RESTORE require separate evidence.
+
+The 96K counterbalanced comparison at `9dcc2e8fd` matches generation,
+expert work and prefill dispatch in all four processes. Each emits 3,195
+tokens and accepts 2,173 of 2,248 drafts. The candidate improves decode
+throughput by 0.13% and 1.04% in the two pairs (geometric mean 0.58%).
+Median paired prefill-time and TTFT ratios are 1.000488 and 1.000541.
+The predeclared phase-preservation gate requires both ratios at most one.
+The candidate closes without promotion. A conditional follow-up can use
+matched ordinary segment envelopes on a rebuilt image. The immediate
+placement work proceeds with the independent layer-18 capture plan.
+
+The four closed requests match the pushed comparison result. Recovered the
+original candidate source, compiler and linker inputs, recipe and executable
+identities before deleting the comparison build and raw output under the
+measurement lock. Both sealed `record.json` files and all 23 executables in
+the retained phase references match after cleanup. The directory digests
+cover sorted relative paths, types, file sizes, hashes and symlink targets.
+
+| Removed scope | Entries | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-gr-down-model-native-v1/{build,cache,owned,ownership.json,source,tmp}` | 2,095 | 224,583,053 | `1d3649261c109a2c44ca8877d30d7d81413a92f75798373359e5e71ce3934c1a` |
+| `dflash2-decode-gr-down-model-speed-v1/{0,1,2,3,host}` | 561 | 60,296,895 | `16121014ba4e88a7291825529ce1adc5f81b87a118c9881c213b3ef8a3d98a07` |
+
+The measured executable's compatibility adapter rebinds captured event
+aliases to the outer replay event. The guarded graph-envelope fixture
+checks that its timestamp reader rejects these aliases, and the legacy
+`gpu_stamp` implementation throws on SYCL. The ordinary SYCL recording
+contract also rejects profiling queries on events returned during capture.
+Intel's example for profiling enabled reusable events inside a graph
+uses native recording, which would change the path under measurement.
+Use the existing guarded ordinary-graph fixture to qualify any proposed
+observer on that adapter. Verify output, graph or replay identity and
+timestamp order, then bracket its effect before using it on a model.
+[SYCL graph recording contract and external events](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_oneapi_graph.asciidoc#8101-event-limitations) ·
+[Intel graph-region timing example](https://github.com/intel/llvm/blob/sycl/sycl/doc/syclgraph/SYCLGraphUsageGuide.md#timing-a-region-of-a-graph).
+
+The Intel extension specifies graph-owned native handles for implicit queue
+recording as well as explicit nodes. The installed oneAPI 2026.2 headers
+expose that API, and the selected model recipe uses the Level Zero v2
+adapter. In the inspected Intel LLVM source at `fbccb466cc`, Level Zero
+reports no subgraph support. SYCL passes the parent command buffer into
+the callback. The v2 append call holds that buffer's command-list mutex
+through the callback, and retrieving the native graph handle locks the
+same mutex again. This source path implies a self-deadlock with normal
+locking. Intel excludes the matching ordinary-recording test on v2.
+The inspected source is a reference for this inference. The installed
+runtime was identified from the retained recipe, and the callback was
+left unexecuted on it.
+[Native-command contract](https://github.com/intel/llvm/blob/fbccb466cc122c294a6c746dcf0d37e45ff70f3c/sycl/doc/extensions/experimental/sycl_ext_codeplay_enqueue_native_command.asciidoc#sycl-graph-interaction) ·
+[SYCL command-buffer path](https://github.com/intel/llvm/blob/fbccb466cc122c294a6c746dcf0d37e45ff70f3c/sycl/source/detail/scheduler/commands.cpp#L3185-L3260) ·
+[Level Zero v2 locks](https://github.com/intel/llvm/blob/fbccb466cc122c294a6c746dcf0d37e45ff70f3c/unified-runtime/source/adapters/level_zero/v2/command_buffer.cpp#L795-L833) ·
+[Excluded upstream test](https://github.com/intel/llvm/blob/fbccb466cc122c294a6c746dcf0d37e45ff70f3c/sycl/test-e2e/Graph/NativeCommand/level-zero_usm_D2H_copy.cpp#L1-L15).
+
+For the width-four GDN-to-QSA breakdown, use the ordinary adapter's
+active-from-exec collector control above as the next capability check.
+Its earlier small fixture executable has been retired. Recover the fixture
+source and recipe from Git and requalify the new build before a model run.
+Collect a bounded trace that includes graph
+construction, then restrict attribution to predeclared warmed windows.
+Join the GDN and QSA kernel instances within their existing replay
+envelope and include quiet bracketing runs with the same model work.
+The existing full-model collector failed its decode overhead bound.
+Preserve that outcome and require a fresh bound before interpreting the
+new intervals as representative of quiet execution.
+
+For the device-only fixture arm, use `UNITRACE_ChromeDeviceLogging=1`
+with host timing and both Chrome call and kernel logging unset. The
+retained indexed collector pins Intel PTI `4b6d74294c` and its recorded
+`tracer.h` hash matches that source. Chrome kernel logging enables the
+host callback on its own. Chrome device logging selects the device
+callback alone under these settings. The callback records the device
+interval and kernel ID. The existing reader requires host flow joins,
+so the new fixture must instead bind the timed instances to disjoint
+replay bounds. Compare the eight kernel instances and five copies against
+the prior fixture. Reject duplicate IDs, missing instances, a foreign
+device or a boundary crossing before using this mode on a model.
+[The device trace reader](../tools/sycl/compat_device_trace.py) uses the
+fixture's drained RAW gates and the in-order produce, consume and readback
+sequence. All six host controls pass at `acb33706d` with the pinned Python
+and `-B -m unittest -v tools.test_compat_device_trace`. They cover the exact
+inventory, barriers and the rejection of duplicate instances, crossed gates,
+reordered kernels, host calls and foreign devices. The fresh device fixture
+and its collector overhead remain pending a serialized slot.
+[The fixture recovery controller](../tools/sycl/recover_compat_profile.py)
+reconstructs the original project and dependency inventories and checks the
+original build-environment digest from the retained recipe. It selects the
+same four translation units and isolates the historical checkout and output.
+It records a fresh compiler/link census and executable identity before any
+device run. The prior model binaries are unnecessary for this fixture rebuild.
+[The device-only controller](../tools/sycl/profile_compat_device.py) reuses
+the existing active-from-exec ownership and validation checks. It commits
+the rebuilt fixture, collector, runtime and controller inputs before launch.
+The five drained gates and closed native receipt are required before the
+reader checks the device timeline. At `950f32237`, all 13 serialized host
+controls pass, including the environment check that host, call and kernel
+logging are absent, the six device reader cases and four compile-census
+selection cases. The restored source matches the original 755-file manifest.
+The new plan also pins three vendored configure inputs.
+
+The isolated recovery builds the same `5046a535…` fixture as the original,
+with 711 compiler inputs, 24 external link inputs and zero uncovered inputs.
+The first device-plan preparation refuses the later `generation_engine.py`
+revision before creating a plan or launching a GPU process. The source review
+from `7b8f50629` through `484d16291` finds host request-mode, accounting and
+warm-up/length validation changes. The audit recovers the collector's 31
+source inputs and proves all 460 compiler inputs, three generated native
+files, build command and both collector/launcher files still match. Keep the
+first refusal and admit only the reviewed new host hash. When qualifying the
+rebuilt fixture, recover its closed-build Python inputs from Git and check
+the actual compiler and linker inputs. The fresh device plan pins its own
+current host inputs separately. At `0a4b6bca8`, all 13 startup, lifecycle and
+device-reader host controls pass, and the device-only plan prepares without
+loading the GPU.
+
+The committed device plan at `1e3c188d8` passes on the rebuilt fixture.
+All five drained RAW gates close normally. The active-from-exec trace
+contains 13 unique instances: eight kernels and five copies in the expected
+order, with three inner replays and one final replay. The trace has zero host
+calls. Numerical and guard checks pass, the process and collector session
+close, the boot is unchanged, and no fresh Xe fault appears. Keep this as a
+device-only capability result. Before attributing model time, bracket one
+bounded decode capture with clean runs and match the request, result, actual
+dispatch and verifier work. The old host/call model overhead failure remains
+in force for that configuration.
+
+[The device-only model bracket](../bench/dflash2_decode_device_observer.py)
+uses the retained dual-image executable in its existing JIT setting. The
+three independent processes each run four ordinary warmups and the exact
+96,204-input thinking-on code request. Only the middle process loads the
+collector. The controller checks source, executable, runtime and actual
+route, then compares output, reasoning, draft work and expert counts. Check
+both observed/clean decode time ratios within a factor of 1.10 before using
+the guarded client decode interval. Retain the prompt and TTFT ratios for
+context. A failed overhead gate leaves the original fixture capability
+unchanged and prevents model attribution from the new trace.
+At controller source `157bf1bcd`, the 15 lifecycle, startup and reader tests
+pass. Three separate decision checks cover matched work, excess decode
+overhead and changed output. The generated 96K plan binds native source
+`8daac5da9` and executable SHA-256 `f77b3b66…`. Its benchmark and server
+frontend probes also pass before launch.
+
+[The offline window reducer](../bench/sycl/dflash2_device_window.py) requires
+the original committed comparison to admit attribution and rechecks the
+saved trace's size and digest. It keeps observed kernel and copy interval
+unions, their overlap, and the largest named kernel services. Commands
+crossing the guarded client window contribute clipped time and separately
+reported full requested payload. Foreign device lanes, duplicate instances
+and host callbacks fail reduction. The reducer and its host controls are
+independent of the running capture's pinned inputs.
+
+The first clean request finishes at `6ba10f168` with 96,204 inputs,
+3,195 outputs, 2,173 of 2,248 accepted drafts and 16.039 tok/s. The device-only
+process at `f3153bf8a` reaches the declared 805,306,368-byte file limit
+and exits by `SIGXFSZ` after 365 streamed tokens. All owners close and no
+new Xe fault appears. Preserve the failed comparison. The third process
+does not run and no overhead ratio or model attribution is eligible.
+All four offline reducer host tests pass on `284d736c5` after that closure.
+The truncated `1/trace/strata.834039.json` has SHA-256
+`7daa483093365a7eed70d205f550726753c179d32ef0a01306b76848a9b56257`.
+The compact receipt, exact file extent and native exit evidence preserve
+the failure. The unfinished timeline was removed under the measurement lock
+after checking owner closure, signal, file extent and digest.
+The next collector experiment needs a smaller capture. Qualify a name-filtered
+device mode on a guarded graph fixture before using it to estimate the selected
+kernel service on the model. A filtered mode cannot reconstruct total GPU
+coverage or copy traffic for the request.
+[Pinned Level Zero kernel-name filter](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/levelzero/ze_collector.h#L5975-L6000).
+[Callback selection in the pinned collector](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/tracer.h#L101-L134) ·
+[Device record fields](https://github.com/intel/pti-gpu/blob/4b6d74294cdc72766c00a9211fe2e4261ee94244/tools/unitrace/src/chromelogger.h#L2118-L2137).
+
+Retired the closed V1 raw case directories below. The audit matches their
+local receipts to the committed outcomes, verifies each exit and confirms
+that the V2 baseline consumes only the compact speed evidence and the
+retained executable. Keep both original root receipts. The inventory hashes
+cover sorted relative file names, sizes and SHA-256 values.
+
+| Scope under tuning state | Files | Bytes | Inventory SHA-256 | Retained `record.json` SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| `dflash2-decode-placement-budget-speed-v1/{0,1,2,3,4,5,host}` | 436 | 90,752,464 | `9b779fd1554bb70af870901f5ed89feca78b611051a2ae1c041c6a4e6879cc56` | `3037799e7868aa8f8c98e3ecc24812eb47058d1d9fd5b5f6cc7a8a5d60104dbb` |
+| `dflash2-decode-placement-window-clocks-v1/{0,1,2,3,host}` | 82 | 15,084,587 | `f0451698b839303a17063ae84f2264c74b0085ef32dfa135d0dd865ac2c54977` | `d7788439456f4f95831b8432ba768bc04427a77f3f3ae774e891e9b8d82d04fb` |
+
+After verifying both trace hashes and the terminal result against
+`d82a92370`, retired the capture's `0`, `1` and `host` directories. The
+287-entry inventory totals 91,699,876 regular bytes and hashes to
+`be975e2957203ebc51c24cf35eee39232856a76cba04a9ec5cbb916b866bf350`.
+The capture's original `record.json` remains byte-identical.
+
 The placement build and raw timing outputs have no remaining measurement
 consumer. The recovery check matched all 1,338 original source files and
 the build recipe, 1,478 compiler inputs, 30 link inputs, 136 objects and
@@ -3528,6 +4892,22 @@ Classify every arm under its actual settings.
 [Earlier confidence-off results](https://github.com/yqYo1/Strata/commit/f6e5e5a08b6a3bea10db8c8a6e9990f217eb762c) ·
 [Primary-engine screen](https://github.com/yqYo1/Strata/commit/d808419b4).
 
+On the exact 33K request bodies for the confidence comparison, the earlier
+primary-engine `0.6` samples give the following window bounds. Divide the
+native decode time by the window-count bounds above. Holding that time per
+window fixed, grant four outputs in every window to price improved yield.
+
+| Workload | Prior ms/window | Prior outputs/window | TG with four outputs at prior cost | ms/window required for 70 TG at prior yield |
+| --- | ---: | ---: | ---: | ---: |
+| Code | 211.39–212.33 | 3.315–3.330 | 18.84–18.92 | 47.36–47.57 |
+| Prose | 150.95–151.07 | 1.683–1.684 | 26.48–26.50 | 24.04–24.06 |
+
+Use actual outputs per window alongside offered-draft acceptance. At the
+historical cost, wider offers alone have more headroom on prose than code.
+Recompute both the yield and the cost on each arm of the retained JIT
+comparison. Even four outputs per window give only 57.14 ms of total budget
+at 70 tok/s, so shorter verification is a separate requirement.
+
 The default `0.6` Arc threshold is documented in the launcher against an
 A750 with IQ3_XXS, 298 expert slots and suffix drafting. The current B570
 uses IQ3_S, 1,256 expert slots and no suffix drafting. After the active
@@ -3538,6 +4918,230 @@ requests. Verify the actual command line, prefill geometry, output yield,
 per-token decode speed and client completion before selecting either
 threshold for further qualification. The host check resolves all four
 launches and verifies that only the confidence value changes.
+
+All four processes close normally with unchanged model assets and no fresh Xe
+fault. Each pair uses the same executable, exact request bodies and checked
+prefill dispatch. Code reads 33,213 fresh tokens and prose reads 33,283.
+
+| Pair order | Workload | `0.6` → `0.35` TG (tok/s) | Client completion (s) | Output tokens |
+| --- | --- | ---: | ---: | ---: |
+| `0.6`, `0.35` | Code | 16.624 → 16.497 | 229.066 → 226.548 | 3,000 → 2,935 |
+| `0.6`, `0.35` | Prose | 9.278 → 10.834 | 967.325 → 684.230 | 8,613 → 6,991 |
+| `0.35`, `0.6` | Code | 16.850 → 16.475 | 226.579 → 226.838 | 3,000 → 2,935 |
+| `0.35`, `0.6` | Prose | 11.842 → 10.896 | 732.101 → 680.583 | 8,208 → 6,991 |
+
+Both workloads miss the requirement for faster TG in both pairs. Code loses
+0.77% and 2.23%, and prose changes by +16.77% and −7.99%. Keep `0.6`.
+In prose, `0.35` narrows the repeated window cost to 164.05–165.16 ms and
+yields 1.788–1.789 outputs per window. The two `0.6` processes have matching
+reasoning hashes, with different answer lengths and inferred window costs
+of 182.17–182.31 and 142.09–142.21 ms. Client progress reaches 1,000 prose
+tokens at about 126–127 s in both, and 6,000 at about 736 and 537 s.
+These differences make the two stock prose rates separate observations.
+TTFT across all arms is 48.692–48.817 s for code and 39.055–39.122 s for
+prose. The comparison records all samples under `dflash2_confidence_speed_v1`.
+
+The four confidence process receipts match their terminal outcomes at
+`742ed244a`. The PLE observer reads the original committed `0.6` reference
+and the retained dual-image executable. The CPU top-five candidate at
+`ca77fa713` misses its speed gate, and its context and caller-clock stages
+require that gate. No remaining planned run needs its binary. Recovery
+matches the original build controller at `dae1a8da8`, 1,328 project files,
+1,477 compiler inputs, 142 fresh objects and all 13 executables. The original
+host artifact-cap refusal has a reaped child, an empty session and no survivors.
+The serialized cleanup retires the listed artifacts. Both root receipts
+and the executable hashes for the validated primary prefill and dual-image
+JIT references match after removal. The PLE observer is the named temporary
+third build; review retirement at clock bracket closure or a failed gate.
+
+| Closure scope under tuning state | Files retired | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-confidence-speed-v1/{0,1,2,3,host}` | 292 | 60,451,659 | `c43adbac8996e1c92a852dbda5629094b787306f1a4ea2fc965895a2ab443e44` |
+| `dflash2-decode-cpu-top5-native-v1/{build,cache,host,host_ownership.json,owned,ownership.json,source,tmp}` | 1,534 | 243,202,361 | `b618396cc67ce065a7dcdb4f4ae70eda989aa085c7db813d67b4cd38ca83d0d6` |
+
+The inventory includes sorted relative paths, file lengths and digests,
+directory entries and literal symlink targets.
+
+During prose generation in the first retained-JIT `0.6` process on December
+3, two passive reads of the same process's Linux accounting, 82 seconds
+apart, found that `read_bytes` grew from 84,847,167,488 to 86,593,177,600.
+Major faults stayed at 10, minor faults increased by one and `VmSwap`
+was zero at both endpoints. The OS accounted about 21.3 MB/s of reads to
+the process during that generating interval. The counter has process scope.
+This sample leaves file attribution and elapsed wait unresolved.
+During a separate 58.441 s prose interval at `0.35`, the process counter grew
+by 1,661,075,456 bytes, with both fault counts unchanged and `VmSwap` zero.
+That interval accounts for 649 additional output tokens. The samples cover
+different response segments and establish process-accounted reads in both arms.
+
+The reverse-order `0.35` process holds the 28,800,138,432-byte PLE shard open
+with `O_DIRECT` on the home ZFS dataset. Its configured recordsize is 128 KiB,
+with compression off and `primarycache=metadata`. The forward-pair draft and
+output counters bound the verified rows. Charging 8 KiB for each of the 16
+PLE heads per row allows about 1.29 GB of logical PLE data reads across each
+*entire* prose decode, before cache hits and excluding the 4 KiB keep-alives.
+Each observed partial process-counter delta is larger than that logical bound.
+An uncached direct read can issue a full ZFS record for a smaller slice, so
+the two counters do not establish the same volume. In a 34.945 s reverse-arm
+prose interval with 359 new outputs, the native process adds 25,067,520 `rchar`
+and 1,095,368,704 `read_bytes`. The home dataset adds 49,503,790 `nread`
+over the same interval, including activity from other processes. Use those
+values as separate counters. The live host sample has 25.49 GiB available
+and a 15.71 GiB locked-memory limit. Reuse the
+existing bounded PLE residence evidence for candidate sizing. Compare returned
+read bytes and exposed wait first, then isolate storage amplification or a
+bounded RAM policy if those clocks justify the work.
+[OpenZFS 2.4 direct I/O properties](https://openzfs.github.io/openzfs-docs/man/v2.4/7/zfsprops.7.html) ·
+[OpenZFS 2.4.1 direct-read implementation](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/dmu_direct.c#L273-L318).
+
+The final `0.6` control narrows the attribution. In both live intervals,
+the same 16 native threads account for the entire process read-counter
+increase. The worker count and page-sized reads match `DirectFile`'s POSIX
+pread pool, and the only regular input file open is the PLE shard. The
+amount charged by the OS averages 62.80 and 47.07 times the returned bytes.
+
+| Decode interval | Outputs in interval | Read calls | Returned bytes (`rchar`) | OS-accounted read bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Code, 35.482 s | 613 | 1,205 | 5,038,080 | 316,407,808 |
+| Prose, 27.299 s | 303 | 4,143 | 17,342,464 | 816,316,416 |
+
+The two intervals locate the incremental reads in the PLE worker pool.
+They establish neither time blocked on PLE nor per-device traffic. The prose
+interval averages 13.67 read calls per output. At unchanged I/O work per
+output, 70 tok/s would issue about 957 calls/s. Use measured collect times
+and request latency to judge the scheduling candidate before choosing a
+storage placement change.
+[POSIX PLE read workers](../src/platform/direct_file.cpp).
+
+A separate 50.878 s sample late in the final prose response adds 561
+outputs. The process counts 6,516 read calls, 27,299,840 returned bytes and
+1,288,830,976 `read_bytes`. Over the same interval the ZFS pool counts 6,521
+direct reads and 854,720,512 direct-read bytes, exactly 128 KiB per counted
+read. The pool's NVMe partition completes 2,260,720 512-byte read sectors,
+or 1,157,488,640 bytes across users of that partition. These counters describe
+different scopes. The similar direct-read counts and observed amplification
+support measuring PLE collect latency before changing placement or scheduling.
+The partition completes 16,160 read requests and adds 7.034 s of aggregate
+read ticks. As a sensitivity calculation, crediting the entire tick delta
+as removable elapsed time in the 50.878 s interval takes the segment from
+11.03 to 12.80 outputs/s. Read ticks sum concurrent requests from all users
+of the partition and leave application waits outside their scope. This is
+an accounting scenario for the storage component. Price overlap from the
+direct reader's exposed wait in the model.
+In a 63.206 s prose interval on the separate diagnostic build with clocks
+disabled, 699 outputs correspond to 9,833 native read calls and 41,140,224
+returned bytes. The pool reports 9,843 direct reads and 1,290,141,696 bytes,
+again 128 KiB per read. The NVMe partition reports 1,506,082,816 read bytes
+and 8.538 s of aggregate read ticks. The second sample reproduces the record
+geometry with separate boundaries and the same counter-scope limits.
+[Linux block-layer counters](https://docs.kernel.org/block/stat.html) ·
+[OpenZFS direct-read I/O accounting](https://github.com/openzfs/zfs/blob/zfs-2.4.1/module/zfs/dmu_direct.c#L300-L318).
+
+The measured launch holds expert weights in its anonymous RAM arena and
+uses direct I/O for PLE. `Verifier::run` prepares the n-gram rows and calls
+`PleTable::gather_batch` before the first layer is submitted. The direct
+gather waits for its ticket and expands the rows on the host before returning.
+Count PLE tickets, requested bytes, cache hits and the disjoint host wait
+inside verifier staging in a separate decode observer. Keep those figures
+separate from the process counter and from wall time elsewhere in the
+verifier. If the measured wait is material, the next anchor token and its
+two committed predecessors are available before DFlash2 drafts the remaining
+rows. `Verifier::commit` advances host `ple_prev` before it returns, while
+`df2_after_window` receives the next anchor after the current output loop.
+Issue the next anchor read only when another decode window is eligible.
+Keep its host storage separate until the next verifier consumes it. The
+public one-token `PleTable::issue` leaves a pending flag that blocks the normal
+batch gather. A split implementation needs explicit anchor and tail ticket
+ownership. Associate the prefetched rows with their next context position and
+check the actual row IDs before using them. Issue the tail before collecting
+either ticket, then retire both even if one reports an I/O error. Keep their
+raw buffers live until retirement. Drain an unused anchor before publishing
+STOP, EOS or terminal context completion, and before accepting another
+request or RESTORE. The early path stages only host bytes during drafting;
+publish the verifier input at its existing staging boundary.
+
+Price the split with the original combined ticket, two tickets issued together
+at verifier staging, and the same two tickets with the anchor issued during
+drafting. The first comparison isolates the extra I/O and submission work;
+the second isolates scheduling. Validate a one-row window, a multi-row
+window, a cancelled unused anchor, and the physical final slot before model
+timing. PowerInfer-2 uses a similar separation of data readiness and compute
+for neuron-cluster weights. Strata can derive the next anchor rows from
+already committed tokens and preserve the current PLE values.
+[PowerInfer-2 inference pipeline](https://arxiv.org/html/2406.06282v1#S3).
+
+Local controller commit `d5b27103d` pins the projection of the `94e75098b`
+source onto the measured build. The seven projected files reverse to their
+original source hashes. The overlay adds the observer to the existing caller-clock
+mode for DFlash2 with a direct PLE reader. It reports one record per request.
+PLE gather time is contained in verifier staging. The reader's collect time
+is contained in the gather, with request rows, cache hits, shared pages,
+completed read bytes and keep-alive reads kept separately. The reader checks
+request IDs, staging containment and verifier row conservation. Build the
+isolated diagnostic after the confidence series and run the same-build host
+fixture. Run clean, observed, clean at `0.6` with matched warm-up work, measured
+output and routing work. The two completed `0.35` repeats match warm-up work,
+and the forward confidence pair changes warm-up draft offers. Require complete
+PLE records and the existing 1.10 observer limit before
+using the PLE share to size an early-anchor comparison. The isolated build
+pins 1,328 project files at `d064dca2e`. Configuration at `c81170a0c` verifies
+the retained compile commands and the added host-only fixture target.
+The coherent build at `cb832279e` verifies 142 fresh objects with no uncovered
+input. The same-build host fixture passes seven accounting controls at
+`1a3b65d66`. The clean, observed, clean 33K plan is pinned at `383c4a5cb`
+and passes the frontend checks at `1124e2ac9`. The first clean native process
+starts with the verified diagnostic executable, DFlash2 confidence `0.6`,
+and both observers disabled. Both workloads finish and the benchmark owner
+closes with no fresh Xe fault. The post-run checker rejects the ranking line
+because it expects an absolute path in the diagnostic worktree. The executable
+uses the sealed ranking path from the primary worktree. Preserve the failed
+receipt at local `ac74ecd95`. The corrected reader at `7a56ace84` checks the
+planned absolute path and ranking hash, alongside the original capacity and
+route checks. It passes offline on the archived log and rejects a different
+path or slot count. That replay matches the original `0.6` control's output,
+reasoning, draft work and routes for both workloads, with 16.786 and 11.842
+tok/s on the diagnostic clean process. These are diagnostic observations.
+The corrected three-process plan at `68e2a0dda` uses the same executable.
+All three processes close normally, with no fresh Xe faults and matching
+warmups and prefill dispatch. The full [archived outcome](https://github.com/yqYo1/Strata/blob/c9c10d307127e8aaccc07cb755199ab53b185bd7/bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json)
+is under `dflash2_decode_ple_clocks_v2`.
+
+| Workload | Clean / observed / clean TG (tok/s) | Output tokens | Attribution |
+| --- | --- | --- | --- |
+| 33,213-input code | 16.814 / 16.803 / 16.784 | 3,000 / 3,000 / 3,000 | Matched work. Observer/clean decode-time ratios 1.00066 and 0.99890. |
+| 33,283-input prose | 11.832 / 11.633 / 11.848 | 8,208 / 6,827 / 8,208 | Observed output and draft work differ. Keep its PLE times as single-process diagnostics. |
+
+Code PLE gather takes 1.732 s in 178.543 s of decode, or 1.918 ms per
+window. The overlap bound for the anchor is 1.899 ms per window. Removing
+the entire gather would give 16.97 tok/s and leave 148.34 ms per window to
+remove at the observed yield to reach 70 tok/s. The expert pool and caller
+GPU layer wait take 94.65 and 78.06 ms per window. The observed prose gather
+takes 9.494 s of 586.877 s. Removing all observed prose gather time at
+fixed work would raise its rate from 11.63 to 11.82 tok/s. The native
+96K placement image still gathers before the first verifier layer and
+defaults to a 1,048,576-row cache. That cache already serves repeated raw
+row IDs, including rows from rejected candidates. A raw-record cache
+needs evidence of repeated record touches among remaining row misses and
+material exposed wait on the target workload. Defer the [anchor implementation](https://github.com/yqYo1/Strata/commit/5e1ae0767b4ffb562a55d2c4cd3451e377a807d8)
+until a workload establishes a larger exposed wait. Use the released build
+slot for the independent DFlash2 weighted CPU-tail trial and check the
+zero and full weight-budget endpoints before testing task quality.
+
+The retirement audit matched the archived diagnostic recipe to 1,328 source
+files, 1,477 compiled inputs, 142 fresh objects and all 13 final executables.
+Both comparison records matched the archived process outcomes. Under the
+measurement lock, the following directories and ownership files were
+retired from the tuning state. The three root receipts and both validated
+reference executables retained their verified hashes.
+
+| Scope | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-ple-native-v1/{build,cache,host,owned,ownership.json,source,tmp}` | 1,534 | 227,339,708 | `3bbf8c6df83dc2483fae8e39cac639d5b32c31d5b69071ffa83efb581ae35501` |
+| `dflash2-decode-ple-clocks-v1/{0,1,2,host}` | 80 | 15,135,191 | `8307d05c946d9c63ecae371c7aea769bca751fa7da8cf760b53ed37f23b10011` |
+| `dflash2-decode-ple-clocks-v2/{0,1,2,host}` | 220 | 45,363,911 | `63f5d391e2367c25c784f4a88838e69d05c081f02319b8972e4486d794db0c86` |
+
+The inventory hashes sorted relative paths, entry kinds, regular file sizes,
+file hashes and literal link targets.
 
 Charging a full packed expert upload for each remaining CPU job would
 require at least 31.24 GB/s for code and 38.18 GB/s for prose at 70 tok/s.
@@ -4360,6 +5964,28 @@ The comparison closes at `d3f81b99a`. Verified the Git source and recipe,
 files occupy 13,902,658 bytes. Their sorted inventory hashes to
 `837f2d7f7dbeb531b37ba959b07bddc9f8e493468357a3ac88595d7a6fa6a502`.
 The root receipt is unchanged.
+
+The `--host-reduction` component in the same controller isolates an
+alternative for width-four decode with an empty GPU expert plan. The stock
+combine starts with one multiply, processes the other nine expert terms
+with ordered FP32 FMA, then adds the shared expert on the GPU. The fixture
+keeps that order with four independent AVX2 column vectors on the host. It
+copies the 40,960-byte row sum and adds shared on the normal ordered queue.
+Compare this path with stock and the accepted 409,600-byte full-copy/fused
+arm at zero hits. The smaller copy is 368,640 bytes less per replay. At the
+separate 6.29 GB/s bulk reference those bytes correspond to about 59 µs;
+the actual small-copy cost, CPU read/compute cost and overlap can change
+the result.
+
+The two input publications must match the original bitwise oracle, with
+host and device guard checks. Measure three process orders using 2,048
+replays per batch; charge the host reduction and copy to its own arm.
+Advance only if both completion clocks beat both controls in all three
+processes. This is an independently authored fixture. A model route would
+also need exact mapped router weights, the original rounded arithmetic,
+zero resident and staged entries, and a checked completion before reuse.
+Model-facing GPU branch selection and mixed-hit reduction remain separate.
+The pending fixture uses the retained unchanged serving archives.
 
 The event-query process at `65f0f927c` repeats the same work at 16.443 tok/s.
 The two resident wrappers each run 64,560 times without query or clock

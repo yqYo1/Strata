@@ -107,7 +107,7 @@ def coverage(name, output):
     return dict(checks=int(count))
 
 
-def prepare():
+def prepare(scope='Bounded same-build transfer, host extent, DFlash2 tap and snapshot smoke. Model and speed are separate.'):
     require(not ROOT.exists() and KEY not in bank.basis.validation.committed(bank.RESULT),
             'inspect any previous primary fixture plan first')
     native, probe = build()
@@ -116,7 +116,7 @@ def prepare():
     row = dict(envelope, controller_commit=pin['revision'], controller_sha256=pin['source_sha256'][THIS],
                plans=plans(native, envelope), stage='prepared', results=[], passed=False, complete=False,
                ownership_closed=True, active=False,
-               scope='Bounded same-build transfer, host extent, DFlash2 tap and snapshot smoke. Model and speed are separate.')
+               scope=scope)
     ROOT.mkdir(mode=0o700)
     for label in ORDER:
         for child in ('tmp', 'cache'):

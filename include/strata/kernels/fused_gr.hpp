@@ -51,6 +51,12 @@ constexpr int kFusedGrMaxT = 8;
 void fused_gr_read_multi(const FusedGrArgs* a, int n_tok, float* xn_scratch, void* stream,
                          unsigned long long* stamp_buf = nullptr, int stamp_i0 = 0);
 
+#ifdef STRATA_ENABLE_SYCL
+/// Four independent decode rows with common weights. Reuses each BF16 down
+/// tile across the four rows while preserving each row's FP32 reduction.
+void fused_gr_read_decode4_down(const FusedGrArgs* a, float* xn_scratch, void* stream);
+#endif
+
 /// The multi read's variants (#315; not main's opt-in STRATA_GR_V3 read, which sums in another order), all computing
 /// every output with the plain read's operations in its order, so bitwise the plain read's and the single-token
 /// read's: plain (0.1.31's default: the norm one block per token, the down projection on 41 blocks), split (the norm

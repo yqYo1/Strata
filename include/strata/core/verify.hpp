@@ -296,6 +296,7 @@ private:
 #ifdef STRATA_ENABLE_SYCL
     std::vector<int> tap_req_, tap_slot_;
     float* tap_dev_ = nullptr; // part of arena_; same reader retirement lifetime
+    bool decode_qsa_pack_queries_ = false;
 #endif
     VerifyWindowSnapshot diag_window_;
     int last_t_ = 0;

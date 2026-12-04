@@ -148,10 +148,15 @@ void run(cpu::ExpertPool& pool,bool enabled,uint64_t& checksum) {
             counters(before,after,fmt,n,enabled && phase==cpu::NativeGuPhase::Decode);
             if (route_before.enabled) {
                 const char* selected=std::getenv("STRATA_IQ3_PAIR");
-                require(selected && (!std::strcmp(selected,"0") || !std::strcmp(selected,"1")),
+                require(selected, "IQ3 selection fixed before exec");
+                bool use_pair = std::strcmp(selected, "1") == 0;
+#if defined(STRATA_CPU_IQ3XXS_SIGN_FIXTURE) && defined(__BMI2__)
+                use_pair = use_pair || std::strcmp(selected, "expanded") == 0;
+#endif
+                require(use_pair || std::strcmp(selected, "0") == 0,
                         "IQ3 selection fixed before exec");
                 const uint64_t rows=f.gu_type==18 ? uint64_t((n+kT-1)/kT)*kF : 0;
-                const uint64_t paired=phase==cpu::NativeGuPhase::Decode && selected[0]=='1' ? rows : 0;
+                const uint64_t paired=phase==cpu::NativeGuPhase::Decode && use_pair ? rows : 0;
                 require(route_after.enabled && !route_before.overflow && !route_after.overflow &&
                         route_after.nt1_rows-route_before.nt1_rows==rows &&
                         route_after.pair_rows-route_before.pair_rows==paired,

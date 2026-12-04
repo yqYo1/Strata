@@ -15,6 +15,7 @@
 #include <cmath>
 #include <atomic>
 #include <cstdlib>
+#include <cstring>
 #include <mutex>
 #if defined(__linux__)
 #include <sched.h>
@@ -221,6 +222,18 @@ void native_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* const* 
     }
     // Independent decode-only selection. Keep prompt and NT2+ dispatch above
     // unchanged; the helper refuses unsupported formats, shapes and builds.
+#if defined(STRATA_CPU_IQ3XXS_SIGN_FIXTURE) && defined(__BMI2__)
+    // Exercise the expanded signs through the real pool in CPU-only trials.
+    static const bool iq3_pair_expanded = [] {
+        const char* value = std::getenv("STRATA_IQ3_PAIR");
+        return value && std::strcmp(value, "expanded") == 0;
+    }();
+    if (phase == NativeGuPhase::Decode && iq3_pair_expanded && avx2 && !cpu512 && nt == 1 &&
+        iq3xxs_pair_gu_rows_expanded_signs(f, blob, act[0], ff[0], r0, r1)) {
+        audit.iq3_paired = true;
+        return;
+    }
+#endif
     static const bool iq3_pair=[] {const char* v=std::getenv("STRATA_IQ3_PAIR");return v&&v[0]=='1'&&v[1]=='\0';}();
     if(phase==NativeGuPhase::Decode&&iq3_pair&&avx2&&!cpu512&&nt==1&&
        iq3xxs_pair_gu_rows(f,blob,act[0],ff[0],r0,r1)) {

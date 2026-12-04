@@ -8,6 +8,7 @@
 #include <cuda_runtime.h>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 using namespace strata::kernels;
 void check(cudaError_t e) {
@@ -48,9 +49,9 @@ void near(const std::vector<float> &a, const std::vector<float> &b,
       throw std::runtime_error(std::string(what) + " numerical mismatch");
   }
 }
-int main() {
+template <int T> int run_cases() {
   try {
-    constexpr int N = 2560, HC = 4, LR = 320, D = N * HC, T = 3;
+    constexpr int N = 2560, HC = 4, LR = 320, D = N * HC;
     constexpr float eps = 1e-6f;
     cudaStream_t stream{};
     check(cudaStreamCreate(&stream));
@@ -242,6 +243,35 @@ int main() {
         exact(inject.get(), gpu_inject, "batch workspace injection");
         exact(gates.get(), raw_gates, "batch workspace raw dot products");
 
+        if constexpr (T == 4) {
+          const auto normalized = xn.get();
+          R.put(residual);
+          xn.put(std::vector<float>(xn.n, 42));
+          lo.put(std::vector<float>(lo.n, 42));
+          inject.put(std::vector<float>(inject.n, 42));
+          gates.put(std::vector<float>(gates.n, 42));
+          fused_gr_read_decode4_down(args, xn.p, stream);
+          exact(R.get(), updated, "batched decode down residual");
+          exact(xn.get(), normalized, "batched decode down normalized input");
+          exact(rs.get(), scales, "batched decode down normalization");
+          exact(lo.get(), gpu_lo, "batched decode down projection");
+          exact(inject.get(), gpu_inject, "batched decode down injection");
+          exact(gates.get(), raw_gates, "batched decode down raw gates");
+          exact(mixed.get(), gpu_mixed, "batched decode down mixed output");
+
+          auto *separate = args[1].lo;
+          args[1].lo = args[0].lo;
+          bool rejected = false;
+          try {
+            fused_gr_read_decode4_down(args, xn.p, stream);
+          } catch (const std::invalid_argument &) {
+            rejected = true;
+          }
+          args[1].lo = separate;
+          if (!rejected)
+            throw std::runtime_error("batched decode down accepted cross-row output alias");
+        }
+
         bool rejected = false;
         try {
           fused_gr_read_multi(args, T, const_cast<float *>(args[1].R), stream);
@@ -284,11 +314,18 @@ int main() {
       }
     check(cudaStreamDestroy(stream));
     std::cout << "SYCL fused GR: CPU/native composed parity at 2560/4/320, "
-                 "pending write, final mixer and 3-token batch passed, max "
-                 "composed difference "
+                 "pending write, final mixer and " << T << "-token batch passed, max composed difference "
               << max_error << "\n";
+    return 0;
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
     return 1;
   }
+}
+
+int main(int argc, char **argv) {
+  if (argc == 1) return run_cases<3>();
+  if (argc == 2 && std::string_view(argv[1]) == "--decode-down4") return run_cases<4>();
+  std::cerr << "usage: sycl_fused_gr_test [--decode-down4]\n";
+  return 2;
 }

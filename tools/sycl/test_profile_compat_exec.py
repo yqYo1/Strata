@@ -30,6 +30,15 @@ class ExecModeTest(unittest.TestCase):
         for key in ('UNITRACE_HostTiming', 'UNITRACE_ChromeCallLogging', 'UNITRACE_ChromeKernelLogging',
                     'UNITRACE_DeviceTiming', 'UNITRACE_Verbose'):
             self.assertEqual(expected[key], '1')
+        child = {'UNITRACE_ChromeDeviceLogging': '1', 'UNITRACE_ChromeEventBufferSize': '128'}
+        row['environment'] = child
+        with patch.object(mode.adapter.engine_once, 'native_environment',
+                return_value=dict(child, LD_PRELOAD='/probe')):
+            expected = mode.expected_environment(row, device_only=True)
+        for key in ('UNITRACE_StartPaused', 'UNITRACE_HostTiming', 'UNITRACE_ChromeCallLogging',
+                    'UNITRACE_ChromeKernelLogging'):
+            self.assertNotIn(key, expected)
+        self.assertEqual(expected['UNITRACE_ChromeDeviceLogging'], '1')
 
     def test_fresh_environment_refuses_inherited_pause(self):
         from unittest.mock import patch

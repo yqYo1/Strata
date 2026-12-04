@@ -1,8 +1,10 @@
-"""Build the measured whole-horizon PLE engine with one decode generator overlay."""
+"""Build retained prefill engines with a request-scoped decode placement overlay."""
 
+import fcntl
 import json
 from pathlib import Path
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True
 import dflash2_prefill_ple_record_window as grouped
@@ -21,6 +23,12 @@ PREIMAGE = 'be65a4811e953e3299dea61e802d09c59071f025'
 NATIVE_BASE = '968e71988953dca3d98037d3b3fec9f903bdfd6f'
 CANDIDATE = '398d6480ba395ec9cfb1eede5daa1303ea974470'
 GENERATOR = 'src/program/generate.cpp'
+BUDGET_KEY = 'dflash2_decode_placement_budget_native_v1'
+BUDGET_ROOT = bank.B / BUDGET_KEY.replace('_', '-')
+BUDGET_PROFILES_KEY = 'dflash2_decode_placement_budget_profiles_v1'
+BUDGET_PROFILES_ROOT = bank.B / BUDGET_PROFILES_KEY.replace('_', '-')
+QUERY_BUILD = 'bench/dflash2_decode_query_drafter_build.py'
+ADMISSION = 'bench/dflash2_decode_layer_placement_check.py'
 PROFILES_FILE = 'data/expert-profile.bin'
 PROFILE_SLOTS = 'tests/data/dflash2_decode_layer_placement_slots.json'
 EXPERT_LAYOUT = 'tests/data/native_experts/iq3_s.txt'
@@ -53,6 +61,109 @@ def placement_rankings():
         require(capacity == 968, 'the recovered profile changed its original byte budget')
         rankings[name] = ranking
     return rankings
+
+
+def prepare_budget_profiles():
+    """Materialize only the slot order already qualified on both holdouts."""
+    import dflash2_decode_placement_budget_capture as capture
+
+    budget = capture.budget
+    holdout = validate.committed(bank.RESULT, (capture.KEY,))
+    require(grouped.wait.retained.closed(holdout, 'closed')
+            and holdout['decision']['advance_to_native_placement']
+            and [p['arm'] for p in holdout['processes']] == list(capture.capture.ORDER)
+            and all(p['passed'] and p['ownership_closed'] and not p['fresh_faults'] for p in holdout['processes']),
+            'both independent stock captures must qualify the frozen map')
+    revision = source.git(bank.P, 'rev-parse', 'HEAD').decode().strip()
+    inputs = (*budget.INPUTS, THIS, capture.THIS, capture.capture.THIS)
+    controls = source.pin(bank.P, inputs)['source_sha256']
+    require(set(controls) == set(inputs)
+            and bank.stage.hashed(dict(source.blobs(bank.P, revision, controls))) == controls,
+            'commit the exact profile and qualification readers')
+
+    stock_masks, candidate_masks, formats, selected_digest, _ = capture.placement()
+    require(selected_digest == holdout['frozen_rank_sha256'], 'holdout selected a different map')
+    order, stock, sizes, slot_bytes = quota.stock_geometry(bank.P / PROFILES_FILE, stock_masks, formats)
+    trained = budget.historic(budget.TRAINED, budget.TRAINED_KEY)
+    full = budget.measured_rankings(order, stock, sizes, trained['candidates'][3]['ranking_sha256'])
+    selected = [new if candidate_masks[new[0]] >> new[1] & 1 else old
+                for old, new in zip(stock, full, strict=True)]
+    changed = [i for i, (old, new) in enumerate(zip(stock, selected, strict=True)) if old != new]
+    expected = validate.committed(bank.RESULT, (budget.KEY,))
+    chosen = expected['candidates'][expected['selected_candidate_index']]
+    require(selected[:quota.PROTECTED] == stock[:quota.PROTECTED] and quota.masks(selected) == candidate_masks
+            and [p[0] for p in selected] == [p[0] for p in stock] and len(changed) == chosen['changed_slots']
+            and 2 * sum(slot_bytes[i] for i in changed) == chosen['requested_roundtrip_bytes'],
+            'recovered slots must preserve the protected prefix, layers and copy budget')
+
+    target = BUDGET_PROFILES_ROOT
+    require(not target.exists(), 'inspect existing materialized profiles before retrying')
+    with tempfile.TemporaryDirectory(prefix='placement-profiles-', dir=bank.B) as temp:
+        staged = Path(temp) / 'profiles'
+        staged.mkdir(mode=0o700)
+        files = {}
+        for name, slots in (('stock', stock), ('half-budget', selected)):
+            ranked, requested = quota.global_profile(slots, order, sizes)
+            rank_digest = quota.rank_sha256(ranked)
+            require(requested == 968 and (name == 'stock' or rank_digest == selected_digest),
+                    'materialized rank or packed cache capacity changed')
+            file = staged / (name + '.bin')
+            write_profile(file, ranked)
+            require(quota.read_profile(file) == ranked, 'profile readback changed the rank order')
+            files[name] = dict(path=str(target / file.name), bytes=file.stat().st_size,
+                               sha256=bank.sha(file), rank_sha256=rank_digest)
+        receipt = dict(source_commit=revision, controller_sources=controls, holdout_sha256=bank.signature(holdout),
+                       stock_slots=len(stock), protected_slots=quota.PROTECTED, changed_slots=len(changed),
+                       requested_roundtrip_bytes=chosen['requested_roundtrip_bytes'], profiles=files,
+                       model_executed=False)
+        (staged / 'record.json').write_text(json.dumps(receipt, indent=2) + '\n')
+        staged.rename(target)
+    print(json.dumps(receipt, indent=2))
+
+
+def budget_profiles():
+    import dflash2_decode_placement_budget_capture as capture
+
+    receipt_path = BUDGET_PROFILES_ROOT / 'record.json'
+    receipt = bank.previous.read(receipt_path)
+    committed = validate.committed(bank.RESULT, (BUDGET_PROFILES_KEY,))
+    holdout = validate.committed(bank.RESULT, (capture.KEY,))
+    require(committed == dict(receipt, receipt_sha256=bank.sha(receipt_path))
+            and receipt['holdout_sha256'] == bank.signature(holdout)
+            and holdout['decision']['advance_to_native_placement'] and not receipt['model_executed'],
+            'require the materialized profiles and their original stock holdout')
+    profiles = receipt['profiles']
+    require(set(profiles) == {'stock', 'half-budget'}
+            and all(p['path'] == str(BUDGET_PROFILES_ROOT / (name + '.bin'))
+                    and Path(p['path']).stat().st_size == p['bytes'] and bank.sha(p['path']) == p['sha256']
+                    for name, p in profiles.items()), 'the budget profile files changed')
+    require(profiles['half-budget']['rank_sha256'] == holdout['frozen_rank_sha256'],
+            'the installed profile must be the preselected budget candidate')
+    return committed
+
+
+def budget_context():
+    ctx = load('decode_budget_native_build', bank.P / QUERY_BUILD)
+    ctx.KEY, ctx.ROOT, ctx.TREE = BUDGET_KEY, BUDGET_ROOT, BUDGET_ROOT / 'source'
+    ctx.TARGETS = list(ctx.primary.TARGETS)
+    ctx.CONTROLLERS = (*ctx.CONTROLLERS, THIS, ADMISSION, PROFILES_FILE, EXPERT_LAYOUT)
+
+    def inputs(revision, *, historical=False):
+        fields, payload, original = ctx.retained_inputs(revision, historical=historical)
+        overlay = dict(source.blobs(bank.P, CANDIDATE, (GENERATOR,)))
+        expected = dict(source.blobs(bank.P, NATIVE_BASE, (GENERATOR,)))
+        require(payload[GENERATOR] == expected[GENERATOR] != overlay[GENERATOR]
+                and fields['controller_sources']['LICENSE'] == ctx.LICENSE_HASH,
+                'project only the owned placement generator onto the selected primary source')
+        materialized = budget_profiles()
+        payload.update(overlay)
+        fields.update(native_source_commit=CANDIDATE, overlays=bank.stage.hashed(overlay),
+                      source_files=bank.stage.hashed(payload), profiles=materialized['profiles'],
+                      profile_proof_sha256=bank.signature(materialized))
+        return fields, payload, original
+
+    ctx.inputs = inputs
+    return ctx
 
 
 def build_inputs(revision):
@@ -160,4 +271,25 @@ def context():
 if __name__ == '__main__':
     action, = sys.argv[1:]
     require(sys.executable == bank.basis.reference.model.PYTHON, 'use the pinned build controller interpreter')
-    context().main(action)
+    if action.startswith('budget-'):
+        with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            builder.guards.no_model_owners([])
+            stage = action.removeprefix('budget-')
+            if stage == 'profiles':
+                prepare_budget_profiles()
+            else:
+                require(stage in ('prepare', 'configure', 'compile'), 'choose a budget build stage')
+                ctx = budget_context()
+                require(not (bank.B / 'dflash2-decode-query-drafter-native-v3/build').exists(),
+                        'complete the exact-source review and retire the preceding candidate first')
+                ctx.builder.ROOT, ctx.builder.KEY, ctx.builder.TARGETS = ctx.ROOT, ctx.KEY, ctx.TARGETS
+                ctx.builder.check, ctx.builder.save = ctx.check, ctx.save
+                if stage == 'prepare':
+                    ctx.prepare('Unchanged prefill with opt-in decode placement from the two stock holdouts.',
+                                'Third generation through switch, STOP, failure and paired long-input checks. '
+                                'Revisit at the first failed gate or matched comparison closure.')
+                else:
+                    ctx.builder.execute(stage)
+    else:
+        context().main(action)

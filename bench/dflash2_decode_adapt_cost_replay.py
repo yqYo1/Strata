@@ -1,6 +1,7 @@
 """Rank bounded expert swaps by early routes and score their later CPU work."""
 
 from collections import Counter
+import fcntl
 import json
 from pathlib import Path
 import struct
@@ -33,8 +34,9 @@ def historical(revision, key):
     return json.loads(replay.git('show', revision + ':' + replay.EVIDENCE))[key]
 
 
-def calibration(capture):
-    record = historical(LEAF_RECORD, LEAF_KEY)
+def calibration(capture, record=None):
+    if record is None:
+        record = historical(LEAF_RECORD, LEAF_KEY)
     replay.require(record['stage'] == 'closed' and record['ownership_closed'] and not record['active']
                    and record['decision']['leaf_observer_cost_qualified']
                    and record['decision']['matched_observed_format_work']
@@ -194,5 +196,80 @@ def replay_cost():
                       'No physical bus traffic, actual latency, second held-out workload or adoption.')
 
 
+def leaf_cost_for_layout(counts, layout, formats, leaf_ns):
+    groups = Counter()
+    for layer, mask, (gu, down, _) in zip(counts, layout, formats, strict=True):
+        for (expert, width), jobs in layer.items():
+            if not mask >> expert & 1:
+                groups[gu, down, width] += jobs
+    return groups, sum(jobs * leaf_ns[key] for key, jobs in groups.items())
+
+
+def placement_budget_cost(budget):
+    replay.require(sys.executable == budget.quota.PYTHON, 'use the pinned interpreter')
+    result, selected = budget.study()
+    revision = result['source_commit']
+    expected = historical(revision, budget.KEY)
+    replay.require(selected is not None and dict(result, source_commit=expected['source_commit']) == expected,
+                   'reproduce the committed placement decision before estimating CPU cost')
+    paths = (str(Path(__file__).resolve().relative_to(replay.ROOT)), 'tools/sycl/adaptive_cpu_leaf_evidence.py',
+             'tools/sycl/cpu_service_evidence.py', 'tools/sycl/decode_footer.py')
+    inputs = {name: replay.git('show', revision + ':' + name) for name in paths}
+    replay.require(all((replay.ROOT / name).read_bytes() == data for name, data in inputs.items()),
+                   'commit the exact calibration readers')
+
+    stock, candidate, formats, rank_hash, _ = selected
+    archive = json.loads(replay.git('show', replay.CAPTURE + ':' + replay.EVIDENCE))
+    training, trace_hash, _ = budget.blend.code_counts(archive, stock, formats)
+    code_sample = archive[budget.blend.CODE_RUN]['processes'][0]['evidence']['samples'][-1]
+    outputs = code_sample['generated_tokens']
+    record = historical(LEAF_RECORD, LEAF_KEY)
+    leaf_ns = calibration(archive[replay.KEY], record)
+    groups, stock_ns = leaf_cost_for_layout(training, stock, formats, leaf_ns)
+    _, candidate_ns = leaf_cost_for_layout(training, candidate, formats, leaf_ns)
+    replay.require(trace_hash == result['code_usage_sha256'] and outputs > 0
+                   and sum(groups.values()) == result['stock']['code_train']['cpu_jobs']
+                   and replay.score(training, candidate, formats)['cpu_jobs'] ==
+                   result['candidates'][result['selected_candidate_index']]['work']['code_train']['cpu_jobs'],
+                   'the cost model must use the original work and the selected candidate')
+
+    leaf_totals = []
+    for process in record['processes']:
+        if process['arm'] != 'leaves':
+            continue
+        sample = process['evidence']['samples'][-1]
+        leaf = process['routes']['leaves']
+        observed = {(g['gu'], g['down'], g['nt']): g['jobs'] for g in leaf['format_nt_jobs']}
+        replay.require(all(sample[k] == code_sample[k] for k in (
+            'request_sha256', 'generated_tokens', 'output_sha256', 'reasoning_sha256',
+            'drafts_accepted', 'drafts_offered')) and observed == groups,
+            'calibration must match the exact code body, outputs and format/width job population')
+        leaf_totals.append(leaf['concurrent_cpu_ns'])
+    replay.require(len(leaf_totals) == 2 and abs(2 * stock_ns - sum(leaf_totals)) <= sum(groups.values()),
+                   'the stock estimate must reconcile to the two original clocks within rounding')
+
+    requested_bytes = result['candidates'][result['selected_candidate_index']]['requested_roundtrip_bytes']
+    return dict(source_commit=revision, source_sha256={name: replay.sha(data) for name, data in inputs.items()},
+                placement_source_commit=expected['source_commit'], rank_sha256=rank_hash,
+                calibration_commit=LEAF_RECORD, request_sha256=code_sample['request_sha256'], outputs=outputs,
+                observed_stock_leaf_cpu_ns=leaf_totals, modeled_stock_leaf_cpu_ns=stock_ns,
+                modeled_candidate_leaf_cpu_ns=candidate_ns, ideal_stock_leaf_only_tps=6e9 * outputs / stock_ns,
+                ideal_candidate_leaf_only_tps=6e9 * outputs / candidate_ns,
+                leaf_cpu_ns_per_output_budget_at_70=6e9 / 70, requested_roundtrip_bytes=requested_bytes,
+                reference_copy_seconds=requested_bytes / COPY_REFERENCE_BYTES_PER_SECOND,
+                scope='Fixed training-code routes priced at measured stock format/width CPU leaf means. '
+                      'The six-core rates cover only modeled leaves and omit GPU, scheduling and contention. '
+                      'The copy estimate is separate. No held-out latency or model throughput claim.')
+
+
 if __name__ == '__main__':
-    print(json.dumps(replay_cost(), indent=2))
+    if sys.argv[1:] == ['--placement-budget']:
+        import dflash2_decode_placement_budget_replay as budget
+
+        lock = budget.quota.STATE / 'owned-v0141-measurement.lock'
+        with lock.open('a+') as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            print(json.dumps(placement_budget_cost(budget), indent=2))
+    else:
+        replay.require(len(sys.argv) == 1, 'expected no argument or --placement-budget')
+        print(json.dumps(replay_cost(), indent=2))

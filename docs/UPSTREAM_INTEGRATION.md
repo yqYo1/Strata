@@ -16,24 +16,146 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-12-02 00:29:56 UTC / December 2 09:29:56 JST. Fetched main, matched the advertised SHA and confirmed the published release. |
-| Observed upstream | `8db8753d55850a1e36cf61db19faf8f08fa90f30`, ten commits after v0.2.23 |
-| Published release at that check | v0.2.23 |
-| Next check at the approximate 48-hour cadence | 2026-12-04 00:30 UTC / December 4 09:30 JST |
+| Last actual check | 2026-12-04 00:00:33 UTC / December 4 09:00:33 JST. Fetched main, matched the advertised SHA and confirmed the published release. |
+| Observed upstream | `781d7d55abe30e99eb9394a8601f68536cf99f6c`, the peeled v0.2.25 commit |
+| Published release at that check | v0.2.25 |
+| Next check at the approximate 48-hour cadence | 2026-12-06 00:00 UTC / December 6 09:00 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
 
-This check matched the preceding main and release observations from
-November 30. The ten commits after v0.2.23 affect Inkling2 native scheduling, CUDA
-inference, generated settings and the Inkling2 version strings. The oldest-
-first prefill gate in `e473dc980` lives in the Inkling2 multi-slot serve loop
-and keeps a zero backend default. Its CUDA implementation requests 128
-tokens per slot. The 23 changed paths leave the Qwen serving and Arc
-engine sources untouched. The settings changes describe Inkling options.
-Keep the existing Qwen implementation and continue the earlier outstanding
-host ports and vanilla SYCL evaluation.
+The new interval since December 2 contains 1,052 commits and 2,260 changed
+paths with rename detection off. The engine, app and terminal account for
+1,630, 279 and 233 paths. The initial Qwen Arc review identifies the default
+Battlemage ESIMD dense GEMM tile change at `1109ad7b3`, the no-drafter
+spec-2 and VRAM-reserve settings at `2258fe543`, and the platform-specific
+DFlash2 fast-mode selection at `f875ea080`. Check which paths Linux B570
+actually selects. Evaluate GEMM and drafting width independently, keeping
+the current fork's qualified speed reference. Review shared server,
+setup, app and CLI behavior separately from new model-family launch support.
+The exact tagged unmodified comparison and full function ledger remain
+pending while the fork's 96K comparison runs.
+[v0.2.25 release](https://github.com/Niko1221/Strata/releases/tag/v0.2.25).
+
+At that tag, the Linux release recipe compiles `engine/sycl` with
+`STRATA_SYCL_PARITY=OFF`, `STRATA_SYCL_IQ_DECODE_FAST=ON` and no AOT device.
+The Linux dense GEMM dispatcher chooses oneMKL by default. Selecting the
+engine's own GEMM takes `STRATA_DENSE_XMX=1` in this build. The ESIMD tile
+also requires the `STRATA_XMX_SG16` compile definition that CMake enables
+for Battlemage AOT. For the B570 comparison, build the same tagged sources
+first with release-style JIT, then with `STRATA_SYCL_AOT=bmg-g21`. Compare
+the default dense dispatcher in both and isolate the own GEMM and ESIMD
+choices on the latter executable with the same drafter. Verify actual
+`T >= 32`, aligned operand/leading-dimension and K-multiple-of-16 dispatch
+before attributing any change to the ESIMD tile. Preserve the qualified
+workstation runtime settings and measure with the tagged `tools/bench.sh`
+after the serialized build and admission checks.
+[Tagged Linux build recipe](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/tools/packaging/build_sycl_linux.sh) ·
+[Tagged dense GEMM dispatcher](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/prefill/gemm.dp.cpp#L826).
+
+The tagged Intel server applies its width policy after it resolves the
+drafter arguments. The single-Battlemage branch rewrites setup's `--spec 4`
+to `2` when `--mtp` is absent and the user has no explicit width. The separate
+two-card branch covers its MTP pipeline. The default SYCL DFlash2 launch
+prepares `--spec 6`, so the single-card rewrite leaves that width intact.
+The legacy draft vocabulary form can also supply `--mtp DIR` without loading
+an MTP layer. Verify the final native arguments and selected runtime width in
+the tagged benchmark. The reviewed shared-launch map supplies the custom Qwen
+discovery, configuration, API and UI items for the pending function ledger.
+[Tagged server hook](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/serve/server_intel.py#L329) ·
+[Tagged Intel width policy](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/terminal/strata_control/intel_spec.py#L81) ·
+[Tagged drafter arguments](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/terminal/strata_control/drafting.py#L1822).
+
+The tagged Linux SYCL DFlash2 path requests width six and confidence 0.6.
+The engine saves the draft vocabulary path and clears the MTP layer
+argument before loading. Suffix drafting is on by default in the engine.
+When enabled with `--spec 6` and no explicit `--mtp-max-t`, it reserves
+eight verifier rows and leaves the DFlash2 window maximum at six.
+With suffix drafting and lookup chaining disabled, the same DFlash2
+setting reserves six verifier rows. The head proposes up to five
+tokens, subject to `--draft-cap` and `--mtp-max-t`. Confidence and the
+first-window rule can further limit executed width. Keep the first
+unmodified setting intact. For a separate four-versus-six comparison,
+hold the draft sources, pack, confidence, KV, expert placement, prefill
+and compiler mode fixed. Record the allocated capacity, executed widths
+and drafts per window. The fork's own 96K width-five test gave 14.29 tok/s
+versus 15.81 at width four with a different output path. It leaves the
+upstream width result open and the fork's width-four selection in place.
+[Tagged suffix capacity rule](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L2588) ·
+[Tagged drafter initialization](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L4533) ·
+[Tagged verifier and drafter capacity](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L7934) ·
+[Fork width comparison](RESOURCE_PROFILING.md#dflash2-expert-service-and-placement).
+
+For the unmodified comparison, the existing Niko ghq clone has the peeled
+release at `origin/main`; its checked-out legacy `main` is a different source.
+Materialize an isolated view at `781d7d55abe30e99eb9394a8601f68536cf99f6c`.
+Use a direct `engine/sycl` CMake Release/Ninja build of `strata`, with the
+release's parity-off, fast-IQ and `-Wl,--build-id=sha1` settings. Pin the
+oneAPI 2026.2 compiler, MKL, runtime/provider, build dependencies and commands
+before the serialized build. Use a fresh build root for each device-code
+configuration. The native launch uses the tagged
+`engine/sycl/serve/server_intel.py --engine strata --config <config> --host 127.0.0.1`
+with the matching local Qwen assets and the measured executable. Record both
+the requested and final native arguments, including pack, draft vocabulary,
+effective draft width, context, KV placement and chunk size. Preserve the
+workstation safety settings, then admit each executable with a bounded check
+before collecting speed. AOT versus JIT measures a build configuration change;
+oneMKL versus XMX is a separate comparison on the same AOT executable.
+
+The local upstream `origin/main` resolves to the recorded release commit
+and tree `96400300b94b1f309160ae0845baf5e8f36643f7`. Its release build uses
+Strata's CPU quantization and does not link ggml with parity tests disabled.
+The tag has no Git submodules or vendored `engine/third_party/sycl-tla` tree.
+Keep the first JIT and AOT builds on the release dependency defaults. Adding
+an external TLA checkout would enable another expert-kernel build option.
+Compare that separately if its actual execution path is relevant. Record
+the resolved oneMKL headers and libraries. The retained fork reference uses
+MKL 2026.1, while this host's `mkl/latest` now points to 2026.2.
+[Tagged SYCL build and dependency selection](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/CMakeLists.txt#L205).
+
+The tagged native parser recognizes the fork's measured arguments except
+`--prefill-strategy throughput`. For a settings-matched run, use the
+tagged engine's own prefill path with `--prefill 8192`, and verify the actual
+chunk, KV and expert placement before comparing timings. Keep this arm
+separate from the tagged defaults. The tag also supports `--prefill auto:N`
+with maxima of 8192, 16384 or 32768. A larger chunk is a separate prefill
+comparison, gated on memory admission and unchanged decode placement.
+Keep the same Qwen pack and observed native DFlash2 configuration for that
+comparison. Parser recognition does not establish model-asset compatibility.
+[Tagged native argument parser](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L2058).
+
+The tagged container wrapper forwards `UR_*`, `NEOReadDebugKeys` and
+`STRATA_COPY_ENGINE`, while bare `EnableDirectSubmission` needs explicit
+forwarding. Use the direct native launch above and verify the actual child
+receives `UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1`, `NEOReadDebugKeys=1` and
+`EnableDirectSubmission=0` before native runtime initialization. Set
+`STRATA_COPY_ENGINE=0` in the bounded admission to disable upstream's native
+Level Zero copy engine. This still leaves the upstream prefill copy helper's
+separate in-order SYCL queue. The source audit found no equivalent to this
+fork's same-queue policy. Before the 32K suite, allow up to five minutes
+for one pinned startup and a short transfer/compute check of the actual
+queue dependency and normal owner teardown. Treat these controls as a
+common safety envelope across the unmodified default and tuned settings.
+The source audit has no runtime qualification.
+[Tagged wrapper](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/serve/strata-sycl.sh#L29) ·
+[Tagged native copy selector](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/core/copy_queue.cpp#L75) ·
+[Tagged prefill copy queue](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/include/strata/prefill_copy_queue.hpp#L9).
+
+The tagged `tools/bench.sh` changes into `terminal` and requires
+`terminal/.venv/bin/python`. The tag contains `terminal/tools/strata_bench.py`
+and its three local imports `ab_engine.py`, `agent_turns_bench.py` and
+`serve_load.py`. These files belong to the same source view as the shell
+entrypoint. Use that same client against both separately owned localhost
+servers with `--long --think --runs 3`. This includes the agent suite by
+default. Record actual fresh 32K input counts and separate startup from request
+TTFT. The tagged long prompt caps generation at 24 tokens and the agent caps
+each turn at 64. Use one identical revision of the fork's maintained
+`--long-generation` extension against both servers for sustained generation,
+including thinking and observed drafter agreement. Keep these long-generation
+samples distinct from the tagged suite's short continuation clocks.
+[Tagged shell entrypoint](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/tools/bench.sh) ·
+[Tagged benchmark client](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/terminal/tools/strata_bench.py).
 
 The import record covers 630 changed paths in its named scope, including the
 current setup/model catalog, Python control and server/API/Web code, CLI
@@ -228,12 +350,11 @@ in [SYCL_NATIVE16_PREFILL.md](SYCL_NATIVE16_PREFILL.md) and the single
 and its old speed figures remain in [their original document revision](https://github.com/yqYo1/Strata/blob/0820688a4ff14947b659d96bff112ed293559ca8/docs/UPSTREAM_INTEGRATION.md);
 they do not describe the current selected engines.
 
-The fork's verified default is `cc464282e`, published through PR 242.
-The next promotion is open in PR 243. The selected DFlash2 source and closed
-performance rows retain their original revisions in the primary history,
-including the closed width-four decode attribution at `e0cb8fc25`. Check
-that the remaining model comparisons can resolve their pinned inputs before
-retiring the verification worktree. Keep automatic head deletion disabled.
-When the protected default publishes a squash snapshot, merge the updated
-default back into the primary, verify reachability again and pull the clean
-ghq mirror. [Fork PR 243](https://github.com/yqYo1/Strata/pull/243).
+The fork's verified default is `f6e943ea3`, published through PR 308. PR 309
+proposes the exact tree at `5ecce83dd`, including the four-process placement
+timing close. The protected branch policy rejected the ordinary squash
+request. Repository auto-merge is disabled. The PR remains open.
+The original measured commits are reachable from `feature/sycl`. When the
+PR merges through the protected workflow, verify the published tree, pull
+the clean ghq mirror, merge the default into the primary and retire the
+temporary publication branch. [Fork PR 309](https://github.com/yqYo1/Strata/pull/309).

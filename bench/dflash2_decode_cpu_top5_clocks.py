@@ -1,5 +1,6 @@
 """Measure caller intervals on the qualified DFlash2 CPU top-five route."""
 
+from functools import partial
 from pathlib import Path
 import sys
 
@@ -13,6 +14,8 @@ primary, retained = speed.primary, speed.retained
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_decode_cpu_top5_clocks_v1'
 ROOT = bank.B / KEY.replace('_', '-')
+REPEAT_KEY = 'dflash2_decode_cpu_top5_clocks_v2'
+REPEAT_ROOT = bank.B / REPEAT_KEY.replace('_', '-')
 OBSERVERS = timing.adaptive.OBSERVERS
 PLAN = dict(speed.PLAN, order=list(timing.ORDER),
     scope='Repeat the qualified 96K code and prose requests with CPU top five selected in all three processes. '
@@ -29,20 +32,23 @@ def normalized_environment(env, root):
     return {key: value.replace(root, '<process>') for key, value in env.items() if key not in OBSERVERS}
 
 
-def baseline():
-    reference = speed.baseline()
-    comparison = speed.experiment()
-    row = bank.previous.read(speed.ROOT / 'record.json')
-    evidence = basis.validation.committed(bank.RESULT, (speed.KEY,))
+def baseline(repeat=False, *, workload=None):
+    if workload is None:
+        comparison, selector = speed.experiment(repeat=repeat), '1'
+    else:
+        comparison, selector = speed.delayed_experiment(workload), 'after-32'
+    reference = comparison.baseline()
+    row = bank.previous.read(comparison.ROOT / 'record.json')
+    evidence = basis.validation.committed(bank.RESULT, (comparison.KEY,))
     require(evidence == comparison.compact(row) and evidence['stage'] == 'closed'
             and evidence['passed'] and evidence['complete'] and evidence['ownership_closed']
-            and evidence['decision'] == speed.decision(evidence['processes'])
+            and evidence['decision'] == comparison.evidence_reader.decide(evidence['processes'])
             and evidence['decision']['eligible_for_qualification']
             and all(row[k] == v for k, v in reference.items()),
             'finish and commit the qualifying speed comparison on the exact candidate')
     candidate = next(plan for plan in row['plans'] if plan['arm'] == speed.TOP5)
     env = comparison.environment(row, candidate)
-    require(bank.signature(env) == candidate['environment_sha256'] and env[speed.admission.FLAG] == '1'
+    require(bank.signature(env) == candidate['environment_sha256'] and env[speed.admission.FLAG] == selector
             and not any(key in env for key in OBSERVERS), 'the original candidate launch changed')
     args = reference['validated_dflash2_args']
     manifest = Path(args[args.index('--pack') + 1]) / 'native_experts.txt'
@@ -53,11 +59,17 @@ def baseline():
                 expert_manifest_sha256=bank.sha(expected), request_identities=row['request_identities'])
 
 
-def decision(processes):
-    result = timing.decision(processes)
+def decision(processes, *, workloads=primary.WORKLOADS, match_warmups=None):
+    result = timing.decision(processes, workloads=workloads)
+    if match_warmups is not None:
+        samples = [p['evidence']['samples'] for p in processes]
+        match_warmups(samples[0], samples[1])
+        match_warmups(samples[1], samples[2])
     for name, workload in result['workloads'].items():
         routes = [process['routes'][name] for process in processes]
         fields = (*retained.previous.PREFILL_WORK, 'omitted_entries')
+        if match_warmups is not None:
+            fields = (*fields, 'start_after_outputs')
         work = [tuple(route[key] for key in fields) for route in routes]
         workload['matched_prefill_and_omissions'] = work[0] == work[1] == work[2]
         workload['eligible'] &= workload['matched_prefill_and_omissions']
@@ -76,19 +88,36 @@ def decision(processes):
     return result
 
 
-def experiment():
+def experiment(repeat=False, *, workload=None):
     ctx = retained.jit_experiment()
-    measured = speed.experiment()
     base_env, base_config, base_current = ctx.environment, ctx.configuration, ctx.current
-    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER, ctx.protocol = ROOT, KEY, THIS, timing.ORDER, PLAN
-    ctx.baseline = baseline
+    if workload is None:
+        measured = speed.experiment(repeat=repeat)
+        root, key = (REPEAT_ROOT, REPEAT_KEY) if repeat else (ROOT, KEY)
+        protocol = dict(PLAN, speed_comparison=measured.KEY) if repeat else PLAN
+        workloads, selector = primary.WORKLOADS, '1'
+    else:
+        measured = speed.delayed_experiment(workload)
+        key = 'dflash2_decode_cpu_top5_delayed_clocks_' + workload.replace('-', '_') + '_v1'
+        root = bank.B / key.replace('_', '-')
+        protocol = dict(PLAN, speed_comparison=measured.KEY, workload=workload,
+            scope='Run the qualified 96K workload as the first long request on the same build. '
+                  'In all three processes begin CPU omission after 32 emitted tokens and observe only the middle process.',
+            evidence='Match the four warmups and all sustained request work across the bracket. Reconcile the '
+                     'actual cutoff, omitted entries, resident hits, CPU jobs and verifier width clocks. '
+                     'Measure the complete decode interval and conserve disjoint caller time.')
+        workloads, selector = (workload,), 'after-32'
+        ctx.command = measured.command
+    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER, ctx.protocol = root, key, THIS, timing.ORDER, protocol
+    ctx.baseline = partial(baseline, repeat=repeat, workload=workload)
 
     def environment(row, plan):
         env = base_env(row, plan)
         require(speed.admission.FLAG not in env and not any(k in env for k in OBSERVERS)
-                and 'STRATA_TRACE' not in env and 'STRATA_DRAFT_TIMING' not in env,
+                and 'STRATA_TRACE' not in env and 'STRATA_DRAFT_TIMING' not in env
+                and all(env.get(key, '0') == '0' for key in ('STRATA_CPU_SERVICE', 'STRATA_CPU_WORK_CENSUS')),
                 'unexpected inherited CPU selector or timing observer')
-        env[speed.admission.FLAG] = '1'
+        env[speed.admission.FLAG] = selector
         if plan['arm'] == 'clocks':
             env.update(dict.fromkeys(OBSERVERS, '1'))
         return env
@@ -101,7 +130,7 @@ def experiment():
 
     def routes(text, samples, arm):
         def top_five(log, rows):
-            return speed.routes(log, rows, speed.TOP5)
+            return measured.routes(log, rows, speed.TOP5)
 
         checked = timing.routes(text, samples, arm, route_reader=top_five)
         if arm == 'clocks':
@@ -113,9 +142,9 @@ def experiment():
                         'missing verifier-width clocks or invalid CPU tail count')
         return checked
 
-    def read_complete(root, workload_id):
-        evidence = primary.continuation.read_complete_suite(root, workload_id)
-        frozen = bank.previous.read(ROOT / 'record.json')['request_identities']
+    def read_complete(process_root, workload_id):
+        evidence = primary.continuation.read_complete_suite(process_root, workload_id, workloads=workloads)
+        frozen = bank.previous.read(root / 'record.json')['request_identities']
         require(retained.request_identities(evidence['samples']) == frozen, 'the original 96K requests changed')
         return evidence
 
@@ -124,9 +153,19 @@ def experiment():
     ctx.pins = retained.previous.context.pin_reader(measured.pins, (THIS, timing.THIS,
         timing.adaptive.THIS, timing.EXPERT_LAYOUT,
         Path(timing.census.__file__).resolve().relative_to(bank.P).as_posix()))
-    ctx.evidence_reader.read_complete_suite, ctx.evidence_reader.decide = read_complete, decision
+    ctx.evidence_reader.read_complete_suite = read_complete
+    ctx.evidence_reader.decide = partial(decision, workloads=workloads,
+        match_warmups=measured.match_samples if workload is not None else None)
     return ctx
 
 
 if __name__ == '__main__':
-    primary.clock.main(experiment())
+    repeat = sys.argv[1:2] == ['--repeat']
+    workload = None
+    if repeat:
+        del sys.argv[1]
+    elif sys.argv[1:2] == ['--after-warmup']:
+        require(len(sys.argv) >= 4, 'choose the delayed workload before the action')
+        workload = sys.argv[2]
+        del sys.argv[1:3]
+    primary.clock.main(experiment(repeat=repeat, workload=workload))

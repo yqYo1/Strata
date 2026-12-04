@@ -16,6 +16,7 @@ import time
 
 sys.dont_write_bytecode = True
 import profile_compat as adapter
+import compat_device_trace as device_trace
 
 P, B, RESULT = adapter.P, adapter.B, adapter.RESULT
 ROOT, KEY = B / 'compat-profile-exec-v1', 'compat_profile_exec_v1'
@@ -58,9 +59,12 @@ def environment(seed):
     return env
 
 
-def expected_environment(row):
+def expected_environment(row, device_only=False):
     expected = adapter.profile.expected_target_environment(row, row['environment'], row['profile'])
     expected.pop('UNITRACE_StartPaused')
+    if device_only:
+        for key in ('UNITRACE_HostTiming', 'UNITRACE_ChromeKernelLogging', 'UNITRACE_ChromeCallLogging'):
+            expected.pop(key)
     expected['UNITRACE_Verbose'] = '1'
     return expected
 
@@ -149,18 +153,18 @@ def host():
     print('Three CPU controls pass;commit before GPU execution.', flush=True)
 
 
-def check():
-    row = json.loads((ROOT / 'record.json').read_text()); current(row)
+def check(root=ROOT, validate=current, save_result=save, device_only=False):
+    row = json.loads((root / 'record.json').read_text()); validate(row)
     require(row['stage'] == 'ready' and row['host']['passed'] and row['outcome'] is None and
-        not (ROOT / 'execution.json').exists(), 'one committed fresh native case only')
+        not (root / 'execution.json').exists(), 'one committed fresh native case only')
     frozen = copy.deepcopy(row); env = row['environment']; prof = row['profile']
     target = adapter.profile.profile_target_environment(row, env, prof)
-    expected = expected_environment(row)
+    expected = expected_environment(row, device_only)
     owner = controls = None; phases = []; mapped = set(); bounds = dict(phases={})
     outcome = dict(passed=False, complete=False, host_probe_accepted=False, clock_domain='CLOCK_MONOTONIC_RAW', clock_bounds=bounds)
     cursor = adapter.profile.cursor()
     def persist():
-        write(ROOT / 'execution.json', dict(outcome, active=bool((owner and owner.active) or
+        write(root / 'execution.json', dict(outcome, active=bool((owner and owner.active) or
             (controls and controls.active)), commands=owner.commands if owner else [], controls=controls.commands if controls else []))
     def interact(io, entry):
         for phase in adapter.PHASES:
@@ -168,7 +172,7 @@ def check():
                 line = io.line(45)
                 if line.startswith('COMPAT_PROFILE_GATE '): break
             require(line == 'COMPAT_PROFILE_GATE ' + phase, 'native gate order differs')
-            require(adapter.ownership.artifact_bytes(ROOT) <= row['whole_bytes'], 'whole exec-mode output budget')
+            require(adapter.ownership.artifact_bytes(root) <= row['whole_bytes'], 'whole exec-mode output budget')
             phases.append(phase)
             now = time.clock_gettime_ns(time.CLOCK_MONOTONIC_RAW)
             bounds['phases'][phase] = dict(raw_ns=now, monotonic_ns=time.monotonic_ns(),
@@ -192,8 +196,8 @@ def check():
         io.exit(1)
     try:
         require(not adapter.profile.session_path(prof['session']).exists(), 'preexisting collector session')
-        owner = adapter.ownership.Owner(ROOT / 'owned', persist)
-        controls = adapter.ownership.Owner(ROOT / 'controls', persist)
+        owner = adapter.ownership.Owner(root / 'owned', persist)
+        controls = adapter.ownership.Owner(root / 'controls', persist)
         entry, out, err = owner.run('exec-active', adapter.engine_once.profile_command(prof, [row['binary']['path']]),
             target, P, interaction=interact, **row['budget'])
         outcome['native_exit_code'] = entry.get('exit_code')
@@ -212,15 +216,17 @@ def check():
             env['ZE_ENABLE_ALT_DRIVERS'], prof['collector']['path']}
         require(required <= mapped and activation['loader'] == row['native_validation_probe']['loader']['path'] and
             not any(s in stderr for s in ('UR_RESULT_ERROR_', 'ZE_RESULT_ERROR_', '[WARNING]', '[ERROR]')) and
-            (not (ROOT / 'validation.log').exists() or not (ROOT / 'validation.log').stat().st_size), 'validation/provider error')
+            (not (root / 'validation.log').exists() or not (root / 'validation.log').stat().st_size), 'validation/provider error')
         outcome['validation'] = activation
         clocks = list(bounds['phases'].values()); first = clocks[0]
         require(all(abs((c['boottime_ns'] - first['boottime_ns']) - (c['monotonic_ns'] - first['monotonic_ns'])) <= 50000000
             for c in clocks), 'clock/suspend discontinuity')
-        traces = list((ROOT / 'trace').rglob('*.json')); require(len(traces) == 1, 'one flushed native timeline required')
-        outcome['trace'] = adapter.trace_evidence(json.loads(traces[0].read_text())['traceEvents'], entry['pid'], bounds, 'active')
-        outcome['trace'].update(sha256=digest(traces[0]), bytes=traces[0].stat().st_size, collection_active_from_exec=True)
-        current(frozen)
+        traces = list((root / 'trace').rglob('*.json')); require(len(traces) == 1, 'one flushed native timeline required')
+        trace = traces[0]
+        if not device_only:
+            outcome['trace'] = adapter.trace_evidence(json.loads(trace.read_text())['traceEvents'], entry['pid'], bounds, 'active')
+            outcome['trace'].update(sha256=digest(trace), bytes=trace.stat().st_size, collection_active_from_exec=True)
+        validate(frozen)
         outcome.update(complete=True, host_probe_accepted=True, mapped_ELF_files=len(mapped),
             mapped_ELF_sha256=signature(sorted(mapped)))
     except BaseException as error: outcome['error'] = repr(error)
@@ -237,11 +243,22 @@ def check():
         outcome['passed'] = bool(outcome.get('passed') and outcome['complete'] and outcome['ownership_closed'] and
             outcome.get('driver_after') == row['driver'] and 'control_close_error' not in outcome and
             not adapter.profile.session_path(prof['session']).exists())
+        if device_only and outcome['passed']:
+            try:
+                size = trace.stat().st_size
+                require(size <= device_trace.MAX_TRACE_BYTES, 'device timeline exceeds parser budget')
+                outcome.update(pti_revision=row['pti_revision'],
+                               unitrace_system_time=prof['environment']['UNITRACE_SystemTime'])
+                outcome['trace'] = device_trace.summarize(device_trace.load_json(trace)['traceEvents'], outcome)
+                outcome['trace'].update(sha256=digest(trace), bytes=size, collection_active_from_exec=True)
+            except Exception as error:
+                outcome.update(error=repr(error), passed=False, complete=False)
         row.update(outcome=outcome, stage='closed' if outcome['passed'] else 'failed', passed=outcome['passed'],
             complete=outcome['complete'], active=bool((owner and owner.active) or (controls and controls.active)),
-            ownership_closed=outcome['ownership_closed']); save(row)
+            ownership_closed=outcome['ownership_closed']); save_result(row)
     require(outcome['passed'], outcome.get('error', 'active-from-exec collector check failed'))
-    print('Active-from-exec fixture mode closed;model coverage/overhead remain unqualified.', flush=True)
+    mode = 'Device-only' if device_only else 'Active-from-exec'
+    print(mode + ' fixture mode closed;model coverage/overhead remain unqualified.', flush=True)
 
 
 if __name__ == '__main__':

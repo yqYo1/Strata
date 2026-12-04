@@ -2,6 +2,10 @@
 #pragma once
 #include "strata/kernels/qsa_bf16_packed.hpp"
 #if defined(STRATA_ENABLE_SYCL)
+#if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST)
+#include <sycl/context.hpp>
+#include <sycl/device.hpp>
+#endif
 namespace strata::kernels {
 // Transient BF16 storage uses logical [ceil(live/page_size),2,page_size,256].
 // Only live logical cells with valid page mappings are loaded from the input.
@@ -41,6 +45,14 @@ bool qsa_bf16_prefix_kvvec4_batch(const uint16_t *q, const QsaAttnPools &pools,
     int64_t live_cells, const QsaBf16PackedScratch &scratch, void *stream);
 // The optional Arc build selects either image from its startup environment.
 bool prefill_qsa_bf16_ordered_exp_selects_aot();
+
+#if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST)
+// Admit on the startup thread. The preparation itself uses owned context and
+// device handles and submits no tensor work.
+bool prefill_qsa_bf16_ordered_exp_jit_supported(const sycl::device &device);
+bool prefill_qsa_bf16_ordered_exp_prepare_jit(const sycl::context &context, const sycl::device &device);
+bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream);
+#endif
 
 // Experimental cached-Q/KVvec4 route: parallel exp2, ascending FP32 sum.
 // All SIMD16 lanes execute each indexed exchange; no tree-sum reassociation,

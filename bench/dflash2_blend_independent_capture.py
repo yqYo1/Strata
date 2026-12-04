@@ -68,9 +68,9 @@ def placement():
     return masks, candidate, formats, digest, training
 
 
-def baseline():
+def baseline(read_placement=placement):
     row = primary.retained.baseline()
-    _, _, _, digest, training = placement()
+    _, _, _, digest, training = read_placement()
     prior = bank.previous.historic(LONG_REFERENCE, primary.KEY)
     require(primary.retained.closed(prior, 'closed') and all(prior[k] == row[k] for k in (
             'binary', 'native_source_commit', 'native_build_sha256')), 'require the measured independent 96K bodies')
@@ -105,7 +105,7 @@ def config(original, row, plan):
     return candidate
 
 
-def routes(text, samples, arm):
+def routes(text, samples, arm, *, root=ROOT, read_placement=placement):
     clean = re.sub(r'(?m)^strata trace:[^\n]*\n', '', text)
     validated = primary.routes(clean, samples, 'dflash2', workloads=(arm,))[arm]
     sample = samples[-1]
@@ -118,13 +118,13 @@ def routes(text, samples, arm):
             and all(1 <= n <= 4 and 0 <= pos <= 262144 - n for pos, n in windows)
             and all(1 <= following - pos <= n for (pos, n), (following, _) in zip(windows, windows[1:])),
             'held-out verifier frames or target rows differ')
-    row = bank.previous.read(ROOT / 'record.json')
+    row = bank.previous.read(root / 'record.json')
     require(sample['workload'] == arm and {k: sample[k] for k in ('request_sha256', 'read_tokens')}
             == row['independent_bodies'][arm], 'holdout request body differs')
-    trace = ROOT / str(ORDER.index(arm)) / TRACE
+    trace = root / str(ORDER.index(arm)) / TRACE
     require(trace.is_file() and trace.stat().st_size <= row['budgets']['file_cap'], 'missing or oversized route trace')
     data = trace.read_bytes()
-    masks, candidate, formats, digest, _ = placement()
+    masks, candidate, formats, digest, _ = read_placement()
     require(digest == row['frozen_rank_sha256'], 'ranking changed before scoring')
     counts = [Counter() for _ in masks]
     for window in replay.window_counts(data, widths):
@@ -157,11 +157,14 @@ def match_holdouts(current, previous):
     primary.clock.suite.official.matched(current[:-1], previous[:-1])
 
 
-def experiment():
+def experiment(*, key=KEY, plan=PLAN, read_placement=placement, extra_pins=()):
     ctx = primary.experiment()
     original_config, original_env, original_command, original_pins = ctx.configuration, ctx.environment, ctx.command, ctx.pins
-    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
-    ctx.protocol, ctx.baseline, ctx.routes = PLAN, baseline, routes
+    root = bank.B / key.replace('_', '-')
+    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = root, key, THIS, ORDER
+    ctx.protocol = plan
+    ctx.baseline = lambda: baseline(read_placement)
+    ctx.routes = lambda text, samples, arm: routes(text, samples, arm, root=root, read_placement=read_placement)
     ctx.configuration = lambda row, plan: config(original_config, row, plan)
     ctx.environment = lambda row, plan: dict(original_env(row, dict(plan, arm='dflash2')), STRATA_TRACE='1')
     ctx.command = lambda plan: [*original_command(plan), '--long-generation-workload', plan['arm']]
@@ -174,7 +177,7 @@ def experiment():
         values = original_pins(revision)
         names = (THIS, 'tools/make_profile.py', primary.clock.suite.THIS,
                  *(str(Path(mod.__file__).resolve().relative_to(bank.P)) for mod in (blend, replay, quota)))
-        for name in names:
+        for name in dict.fromkeys((*names, *extra_pins)):
             path = bank.P / name
             require(path.read_bytes() == basis.validation.git('show', revision + ':' + name),
                     'commit the exact rank and route reader: ' + name)
