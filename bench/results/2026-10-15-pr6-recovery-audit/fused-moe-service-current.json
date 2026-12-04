@@ -986504,13 +986504,19 @@
       "decision": "Compare the two adjacent steps and the end-to-end change within each triplet. Require matched actual prefill and decode work for exact substitution. For each contrast, require at least two decode wins, a paired geometric-mean gain, and median prefill and TTFT time ratios at or below one. Keep the individual results, including failed contrasts.",
       "limits": "Sustained speed is a separate result from the phase/dispatch checks. Agent sessions, full-context recovery and wider adoption remain separate gates."
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Same DFlash2 prefill and placement, with unpaired, paired and packed-index CPU decode modes.",
     "retention": "Keep both measured phase references and this candidate through its isolated comparisons.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/build/CMakeCache.txt": "347b6398daf8398dbe32832f25299472221b8748bf7f7baaeb7b5d2f07170f3e",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/build/build.ninja": "a4955d520a335b78e0d63044aa38682d876a8e2b7d7fcbffbeaad2e7c1a0f387",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/build/compile_commands.json": "964a9fa16a00917a6f04a0447552c49e56565068a8beef624ed99dd02fa1b523",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-iq2-packed-native-v2/build/CMakeFiles/rules.ninja": "bfdaad3ed0f3bc3772a0adbfc8131ee2e4137721015f9b4e0de3a2a960bb9e2d"
+    },
     "controller_sources": {
       "files": 16,
       "sha256": "f9cfd842a13d27d1a88b5f50a5e8927f4b7400e05747b4a315672b1c0df26309"
