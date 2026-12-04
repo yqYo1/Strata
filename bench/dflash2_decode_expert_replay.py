@@ -19,7 +19,8 @@ validation = bank.basis.validation
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_decode_expert_replay_native_v1'
 RESULT = 'dflash2_decode_expert_replay_timing_v1'
-CLOCK_RESULT = 'dflash2_decode_expert_replay_clock_bracket_v1'
+INTERRUPTED_CLOCK = 'dflash2_decode_expert_replay_clock_bracket_v1'
+CLOCK_RESULT = 'dflash2_decode_expert_replay_clock_bracket_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 TARGET = 'sycl_decode_expert_replay'
 SOURCE = 'd55c912b6448671688b09022c195bd27c282a69b'
@@ -246,27 +247,34 @@ def measure(ctx, *, bracket=False):
     probe = base['native_validation_probe']
     binary = row['binaries'][TARGET]
     identity = bank.signature(ctx.builder.compact(row))
-    folder = ROOT / ('clock-bracket' if bracket else 'measure')
+    run_root = ROOT / ('clock-bracket-v2' if bracket else 'measure')
     result = dict(stage='running', source_commit=revision, measurement_source_sha256=bank.signature(sources),
                   native_build_source_commit=row['source_commit'], native_source_commit=row['native_source_commit'],
                   build_sha256=identity, binary=binary, replay_inputs=data,
                   plan=plan, processes=[], complete=False, passed=False, active=False, ownership_closed=True)
     if bracket:
         prior = validation.committed(bank.RESULT, (RESULT,))
+        interrupted = validation.committed(bank.RESULT, (INTERRUPTED_CLOCK,))
         require(prior == bank.previous.read(ROOT / 'timing.json') and capture.primary.retained.closed(prior, 'closed')
                 and prior['binary'] == binary and prior['build_sha256'] == identity and prior['replay_inputs'] == data
                 and not prior['decision']['profile_qualified'] and prior['processes'][0]['checked_placements'] == 2,
                 'reverify prior same-image parity and the original unqualified device clocks')
+        require(interrupted == bank.previous.read(ROOT / 'clock-bracket.json') and interrupted['stage'] == 'failed'
+                and interrupted['ownership_closed'] and len(interrupted['processes']) == 1
+                and interrupted['processes'][0]['passed'] and interrupted['build_sha256'] == identity
+                and interrupted['binary'] == binary and interrupted['replay_inputs'] == data,
+                'preserve the interrupted first bracket and its closed owner')
         result['original_timing_sha256'] = bank.signature(prior)
+        result['interrupted_bracket_sha256'] = bank.signature(interrupted)
     try:
         for index, mode in enumerate(modes):
-            case = folder / str(index)
+            case = run_root / str(index)
             require(not case.exists() and bank.sha(binary['path']) == binary['sha256']
                     and measurement_sources(row) == (revision, sources)
                     and bank.sha(ROOT / 'masks.bin') == data['masks_sha256']
                     and replay_inputs()[0] == data, 'fixture or frozen inputs changed before execution')
-            for folder in ('tmp', 'cache'):
-                (case / folder).mkdir(mode=0o700, parents=True)
+            for subdir in ('tmp', 'cache'):
+                (case / subdir).mkdir(mode=0o700, parents=True)
             env = capture.primary.curve.environment(base, dict(root=str(case), index=index))
             env = capture.short.suite.native_environment(base, env)
             env.update(LD_DEBUG='libs', UR_ENABLE_LAYERS='UR_LAYER_PARAMETER_VALIDATION',
@@ -314,7 +322,7 @@ def measure(ctx, *, bracket=False):
         current = bank.previous.read(bank.RESULT)
         current[key] = result
         bank.stage.write(bank.RESULT, current)
-        bank.stage.write(ROOT / ('clock-bracket.json' if bracket else 'timing.json'), result)
+        bank.stage.write(ROOT / ('clock-bracket-v2.json' if bracket else 'timing.json'), result)
 
 
 if __name__ == '__main__':
