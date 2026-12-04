@@ -4934,6 +4934,21 @@ leaves the cause of the first pair's prefill delta unresolved. Use the
 four existing request records to isolate first-use variation and prior
 warmup effects before choosing a phase-separation comparison.
 
+The raw short-admission and V1 timing directories below are retired.
+Their local compact receipts match the original commits on pushed
+`feature/sycl`. The V2 reference consumes the short receipt and
+executable identities. The corrected reader already replayed the V1
+failure. The hashes cover sorted child and relative paths, file kinds,
+sizes, and digests or link targets. Keep the V2 logs for the phase
+comparison and the validated fallback executable. Review the failed
+V1 build at the next serialized boundary by matching its recoverable
+source and recipe to the partial outputs before retirement.
+
+| State root and selected children | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-decode-kv-compact-speed-v1/{0,1,2,3,host}` | 82 | 15,175,226 | `8a5d4ad7a6bdf4a35392823589f5b311c1d888ec642b8a49220fe8c8fe0edc18` |
+| `dflash2-decode-kv-compact-admission-v1/{host,scalar,compact}` | 96 | 23,355,983 | `a8732e431e6a6c6d44d837c2ebf63a824f42a9503e635bba417f41f87c632dfa` |
+
 The two filtered traces supplied the kernel identities, sizes and guarded
 intervals now available in `54264fd41` and `f599982d7`. The sole V1 compact
 build consumer was the failed smoke at `156d0ab28`; the compiled inputs,
