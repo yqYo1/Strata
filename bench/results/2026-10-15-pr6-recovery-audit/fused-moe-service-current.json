@@ -1005680,8 +1005680,53 @@
       ],
       "model_resolver_commit": "784e7eeb5fc95f51f57a929535d1dba58b2fd4a9"
     },
-    "stage": "built",
-    "processes": [],
+    "stage": "smoke",
+    "processes": [
+      {
+        "stage": "smoke",
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/decode-kv-compact-width2-v1/fixture-build/sycl_kv_copy_groups_bench",
+          "--planner-compact-width2-smoke"
+        ],
+        "environment_sha256": "db33db258d42614c8ca056e6002f6394bc56033b4b4432d6c7b1fed0464bab71",
+        "compact_smoke": true,
+        "graph_replays": 20,
+        "provider_sha256": "add8b170463104802159528bd97ca3e886b859067d54d9ae0b4f8b7a1423ed93",
+        "traced_graph_replays": 20,
+        "host_probe_accepted": true,
+        "validation": {
+          "pid": 1924056,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "native_identity": {
+          "pid": 1924056,
+          "start_ticks": 477367591,
+          "sid": 1924056,
+          "pgid": 1924056
+        },
+        "native_exit_code": 0,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "complete": false,
     "passed": false,
     "ownership_closed": true,
