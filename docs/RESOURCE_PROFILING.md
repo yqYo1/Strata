@@ -5107,6 +5107,27 @@ matches the archived aggregate counts, and the per-layer traffic and
 physical DRAM bytes of the current request remain unmeasured. Use the budget
 to prioritize changes to packed expert work and verifier scheduling.
 
+The [size screen](../bench/dflash2_packed_expert_compression.py) samples expert
+IDs 64, 192, 320 and 448 from every layer of the measured IQ3_S pack. Check
+the retained asset identities, exact tensor shapes, quantization types,
+shard offsets and native blob sizes. Compare the original packed bytes and
+a per-quant-block byte transpose with independent restarts capped at 8, 32
+and 128 KiB. Use LZ4 1.9.4 and Zstd 1.5.4 level 1, include a four-byte
+length/raw flag and eight-byte projection index, and count original bytes
+when storing a restart raw. Every codec round trip and inverse transpose
+must reproduce the input bytes. Only the probe uses these system libraries.
+[LZ4 API](https://github.com/lz4/lz4/blob/v1.9.4/lib/lz4.h),
+[Zstd API](https://github.com/facebook/zstd/blob/v1.5.4/lib/zstd.h).
+
+Run `/usr/bin/python3 -I -B bench/dflash2_packed_expert_compression.py` in
+the existing serialized measurement slot. Retain compact counts by projection
+class and quantization type plus the sampled-byte digest. Compare the modeled
+footprint reduction with the 25.3–40.4% read-budget estimate above. This first
+screen measures stored bytes. A promising reduction still needs route-weighted
+coverage and a matched CPU worker timing that charges every decode and scratch
+write before a runtime change. Preserve closure evidence without retaining
+sampled weights, compressed payloads or per-restart output.
+
 The controllers consume committed outcomes and sealed root receipts.
 The per-process captures of these four closed campaigns have no remaining
 consumer. The long live-reuse controller uses the original standard
