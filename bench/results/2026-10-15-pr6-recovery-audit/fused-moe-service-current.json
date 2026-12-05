@@ -1044704,6 +1044704,63 @@
         "ownership_closed": true,
         "native_exit_code": 0,
         "crossover_plan_checked": true
+      },
+      {
+        "stage": "smoke",
+        "passed": true,
+        "ownership_closed": true,
+        "environment_sha256": "f2701ccbf53cf7a4ad9b269fb7e57bf93536a441a0cccd041d7d4bd009ace515",
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-aligned-cut-native-v1/build/sycl_qsa_q8_value_bench",
+          "--smoke"
+        ],
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "timer_p99_ns": 21,
+        "page_size": 4,
+        "shapes": [
+          [
+            97,
+            3,
+            33,
+            0,
+            0,
+            0
+          ],
+          [
+            97,
+            3,
+            33,
+            1,
+            0,
+            0
+          ]
+        ],
+        "compact_allocations": {
+          "97": {
+            "payload_bytes": 103200,
+            "allocated_bytes": 103328
+          }
+        },
+        "results": {},
+        "native_exit_code": 0,
+        "host_probe_accepted": true,
+        "device": "Intel(R) Arc(TM) B570 Graphics",
+        "driver": "1.17.39758+17",
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        }
       }
     ],
     "complete": false,
