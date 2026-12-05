@@ -19848,6 +19848,16 @@ uses Q8_1 for both. The different arithmetic gives a plausible source
 for the route difference. Keep stock placement. Next compare the
 existing inline and separate PCIe graphs with zero staged groups.
 
+The local `perf/sycl-decode-iq3s-q8k` candidate at `45001c74a` holds the
+CPU Q8_K-compatible Gate/Up projection and its fixture build controller.
+It preserves subgroup row ownership and rejects invalid output spans.
+The fixture target uses the validated compact-context JIT and Zen 3 recipe
+and keeps the production engine intact. Verify the eight B570/AVX2 cases
+after the current serialized run releases the device. Use valid measured
+expert inputs for the subsequent timing comparison. Record device projection,
+activation and weight transfers, synchronization and the exposed CPU time
+separately. The fixture is unbuilt and no production dispatch is enabled.
+
 Verified the measured source `708b91984`, recipe `5de47ba30`, 1,328
 native files, 538 controller inputs, 1,477 compiler inputs, 142 objects
 and all 13 executables against the final build. The retained ordinary
