@@ -6111,6 +6111,15 @@ width-four replays in the timed request and verify equal expert work before
 attributing a difference to the high-plane kernel. The full output head uses
 its own dispatcher.
 
+The [build controller](../bench/dflash2_decode_q6_high_plane_build.py) uses the
+retained width-four source, compiler inputs and recipe, with the C4 component,
+dispatcher and associated controls as the only source differences. The
+[comparison controller](../bench/dflash2_decode_q6_high_plane.py) compares both
+kernels on one executable. Run the host policy and guarded short, long, short
+admission before three independent 96K `bench.sh` pairs. Keep the prefill path,
+compact KV selection and DFlash2 settings fixed. Wider agent, low-acceptance,
+full-context and RAM restore checks follow an eligible speed result.
+
 The scoped dispatcher at `d5589d27f` uses the verified C2 implementation for
 these four shapes only in half-width projections of an opt-in split T4
 decode graph. Its width-two counts are separate from the width-four count.
