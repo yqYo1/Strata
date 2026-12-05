@@ -5068,8 +5068,12 @@ Use a fresh comparison. Link a single native generation to the client
 clocks when thinking ends naturally. When the server wraps a budget-limited
 answer, require two native generations and account for the inserted tokens.
 An arm with changed output, expert work or completion route cannot establish
-the matched decode gain. Keep the rejected comparison in Git and its
-natural-answer transcript only through the new controller's offline checks.
+the matched decode gain. The revised reader reconciles the archived
+six-request wrap case and the five-request natural case offline. The
+corruption checks reject a false wrap, an omitted second request, an
+altered clock, missing token accounting and missing width-two replay.
+The two original comparison failures remain recorded. Native performance
+qualification requires the fresh matched processes.
 
 The agent controller consumes the committed outcomes and sealed root
 receipts. The three closed campaigns below have no remaining consumer for
