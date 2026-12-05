@@ -1008925,7 +1008925,7 @@
       "file_cap": 33554432,
       "total_cap": 805306368
     },
-    "stage": "prepared",
+    "stage": "built",
     "environment": {
       "PATH": "/home/yayoi/.local/share/strata-sycl/venv/bin:/usr/bin:/bin",
       "HOME": "/home/yayoi",
@@ -1009116,6 +1009116,38 @@
       "scope": "Same allocations, two one-node graphs, one repeatedly accessed matrix at a time. The component result covers graph completion, without model adoption."
     },
     "retention": "A single temporary component fixture for the high-plane comparison. Preserve the tested inputs, results and recipe; retire the fixture and routine captures after closure.",
+    "actual_inputs": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/q6-c4-high-plane-component-v1/actual-inputs.json",
+      "sha256": "c1bf8d2520b7d2d30b2cfd77997043a43a80ef9b76fe24638c2abfcbefe85aff",
+      "compiler_files": 801,
+      "owned_generated_files": 0,
+      "external_link_files": 24,
+      "uncovered": 0,
+      "translation_units": [
+        "src/sycl/runtime.cpp",
+        "src/sycl/compat.cpp",
+        "src/sycl/command_profile.cpp",
+        "src/kernels/sycl/native_mmvq.cpp",
+        "src/kernels/sycl/native_q5_head.cpp",
+        "src/kernels/sycl/native_q3_esimd.cpp",
+        "src/kernels/sycl/native_q4_esimd.cpp",
+        "src/kernels/sycl/native_q2_esimd.cpp",
+        "src/kernels/sycl/native_iq4xs_esimd.cpp",
+        "src/kernels/sycl/native_iq_esimd.cpp",
+        "src/kernels/sycl/native_mmq_xmx.cpp",
+        "src/kernels/sycl/iq.cpp",
+        "src/kernels/sycl/q6_dpas_component.cpp",
+        "bench/sycl/q6_canonical.cpp"
+      ],
+      "source_commit": "3988ac34488192825280ce0e1477026a60326394"
+    },
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/q6-c4-high-plane-component-v1/build/sycl_q6_canonical_component",
+      "sha256": "8a36cbb7874ad93e30654f95a91c98dcb4708d485310a2e893f6336dbc9acc3a",
+      "bytes": 11702624,
+      "source_commit": "3988ac34488192825280ce0e1477026a60326394"
+    },
+    "compilation_passed": true,
     "project": {
       "root": "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/verify-q6-c4-high-plane-reuse",
       "revision": "3988ac34488192825280ce0e1477026a60326394",
@@ -1009180,6 +1009212,28 @@
       ]
     },
     "build_environment_sha256": "32b0879728669f4f32eb76be0f9b519358040c55f3621407667fee31209e8812",
-    "commands": []
+    "commands": [
+      {
+        "label": "configure",
+        "exit_code": 0,
+        "ownership_closed": true,
+        "error": null,
+        "errors": []
+      },
+      {
+        "label": "compile",
+        "exit_code": 0,
+        "ownership_closed": true,
+        "error": null,
+        "errors": []
+      },
+      {
+        "label": "dependencies",
+        "exit_code": 0,
+        "ownership_closed": true,
+        "error": null,
+        "errors": []
+      }
+    ]
   }
 }
