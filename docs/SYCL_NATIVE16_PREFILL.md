@@ -5644,6 +5644,25 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   separate instrumentation. At this length the first compact prefill has
   6.407 s left to recover to reach 1,000 tok/s.
 
+  The third first-request pair saves 99.503 s (339.828 to 240.325 s).
+  At the separately measured 256 MiB host-USM H2D rate of 6.292–6.485
+  GB/s, the net 123.64 GB of H2D requests represents 19.1–19.7 s of
+  serialized copy service. If copies alone account for the full paired
+  difference and H2D reaches that rate, the remaining 146.00 GB of D2H
+  requests would have to average about 1.82 GB/s. At the same bulk rate
+  in both directions, the modeled copy service is 41.6–42.9 s.
+  Use this conditional budget to select the next attribution bracket.
+  Measure spill D2H service, host staging and submit/drain waits on the
+  actual first request, and reconcile device-queue overlap before
+  assigning the paired time difference. The model-route transfer rates
+  and how much service is exposed on its critical path remain unknown.
+  The pinned native source gates the two resident passes on layer-major
+  and command profiling both being disabled. Use a collector that preserves
+  that eligibility and check the actual timed dispatch and observer overhead.
+  [Paired result](https://github.com/yqYo1/Strata/commit/a3f2ce23d) ·
+  [Bulk H2D calibration](https://github.com/yqYo1/Strata/commit/badfafe750471fb68f76f2a90b299184a1dce868) ·
+  [Two-pass admission](https://github.com/yqYo1/Strata/blob/8aa22aae602f9e30d88bc5be0abf7836ac7a4337/src/prefill/layer_major.inc#L444-L452).
+
   A separate allocation calculation prices 8,192-row-aligned first cuts
   from 98,304 through 131,072 against the same observed lower free-memory
   bound. With compact scratch, the first eligible input falls from
