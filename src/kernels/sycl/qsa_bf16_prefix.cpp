@@ -7,7 +7,6 @@
 // Matrix operand arrays explicitly satisfy the extension's 4-byte base alignment.
 #include "strata/kernels/qsa_bf16_prefix.hpp"
 #include "strata/kernels/f16_bits.hpp"
-#include "strata/kernels/qsa_prefill_groups.hpp"
 #include "strata/sycl/launch.hpp"
 #include <algorithm>
 #include <cmath>
@@ -78,9 +77,6 @@ bool matrix_available(const sycl::device &device, size_t local_payload) {
 class QsaOrderedExpJitPack;
 class QsaOrderedExpJitSuffix;
 class QsaOrderedExpJitAttention;
-class QsaGroupedOrderedExpJitPack;
-class QsaGroupedOrderedExpJitSuffix;
-class QsaGroupedOrderedExpJitAttention;
 
 bool prefill_qsa_bf16_ordered_exp_jit_supported(const sycl::device &device) {
   return !prefill_qsa_bf16_ordered_exp_selects_aot() && matrix_available(device, LocalPayload<Cells + 1, true>);
@@ -112,7 +108,7 @@ namespace prefill_aot_image {
 #endif
 template<int ScoreStride, bool TilePacked = false, bool SubgroupSoftmax = false,
          bool CacheQueries = false, bool VectorK4 = false, bool VectorV4 = false,
-         bool OrderedExp = false, bool CaptureState = false, bool GroupedIds = false>
+         bool OrderedExp = false, bool CaptureState = false>
 static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
                              const int32_t *ids, const int32_t *steps,
                              int64_t cap, const QsaShapes &shape, uint16_t *output,
@@ -124,7 +120,6 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   static_assert(!VectorK4 || (CacheQueries && !TilePacked));
   static_assert(!VectorV4 || (VectorK4 && !TilePacked));
   static_assert(!OrderedExp || (VectorV4 && !SubgroupSoftmax && !TilePacked));
-  static_assert(!GroupedIds || (OrderedExp && !CaptureState));
   static_assert(Dim % 4 == 0);
   // Reuse the qualified admission contract; it never enqueues or waits.
   if (!qsa_prompt_attn_bf16_validate(query, pools, ids, steps, cap, shape,
@@ -205,9 +200,7 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
 #if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
     const auto submit = [&](auto body) {
       const auto range = sycl::nd_range<1>(active_rows * 64, 64);
-      if constexpr (GroupedIds)
-        return queue.parallel_for<QsaGroupedOrderedExpJitPack>(range, body);
-      else if constexpr (OrderedExp && !CaptureState)
+      if constexpr (OrderedExp && !CaptureState)
         return queue.parallel_for<QsaOrderedExpJitPack>(range, body);
       else
         return queue.parallel_for(range, body);
@@ -224,8 +217,7 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
     if (retained_pages) {
       const size_t first_row = size_t(retained_pages) * 2 * shape.page_size;
 #if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
-      using SuffixKernel = std::conditional_t<GroupedIds, QsaGroupedOrderedExpJitSuffix, QsaOrderedExpJitSuffix>;
-      prepared = queue.parallel_for<SuffixKernel>(sycl::nd_range<1>((active_rows - first_row) * 64, 64),
+      prepared = queue.parallel_for<QsaOrderedExpJitSuffix>(sycl::nd_range<1>((active_rows - first_row) * 64, 64),
 #else
       prepared = queue.parallel_for(sycl::nd_range<1>((active_rows - first_row) * 64, 64),
 #endif
@@ -252,9 +244,7 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
 #if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
     const auto submit = [&](auto body) {
       const auto range = sycl::nd_range<1>(size_t(queries) * 2 * Workgroup, Workgroup);
-      if constexpr (GroupedIds)
-        handler.parallel_for<QsaGroupedOrderedExpJitAttention>(range, body);
-      else if constexpr (OrderedExp && !CaptureState)
+      if constexpr (OrderedExp && !CaptureState)
         handler.parallel_for<QsaOrderedExpJitAttention>(range, body);
       else
         handler.parallel_for(range, body);
@@ -322,13 +312,7 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
         if (tid < Cells) {
           int64_t row = -1;
           if (first + tid < count) {
-            int64_t cell;
-            if constexpr (GroupedIds) {
-              const auto *group_row = ids + batch * qsa_prefill_groups::row_words(uint32_t(cap));
-              cell = qsa_prefill_groups::cell(group_row, uint32_t(first + tid));
-            } else {
-              cell = ids[batch * cap + first + tid];
-            }
+            const int64_t cell = ids[batch * cap + first + tid];
             const int64_t logical = cell >= 0 ? cell / shape.page_size : -1;
             const int page = logical >= 0 && logical < bounds.logical_pages
                 ? pools.page_table[logical] : -1;
@@ -583,21 +567,10 @@ bool prefill_qsa_bf16_ordered_exp_aot_suffix(const uint16_t *query, const QsaAtt
   return prefill_aot_image::prefix_batch_impl<Cells + 1, false, false, true, true, true, true>(query,
       pools, ids, steps, cap, shape, output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
 }
-bool prefill_qsa_attend_grouped_ids_aot(const uint16_t *query, const QsaAttnPools &pools,
-    const int32_t *groups, const int32_t *steps, int64_t cap, const QsaShapes &shape,
-    uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
-    int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages, void *stream) {
-  return prefill_aot_image::prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false, true>(query,
-      pools, groups, steps, cap, shape, output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
-}
 #else
 #ifdef STRATA_QSA_ORDERED_EXP_EXTERNAL
 bool prefill_qsa_bf16_ordered_exp_aot_suffix(const uint16_t *query, const QsaAttnPools &pools,
     const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
-    uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
-    int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages, void *stream);
-bool prefill_qsa_attend_grouped_ids_aot(const uint16_t *query, const QsaAttnPools &pools,
-    const int32_t *groups, const int32_t *steps, int64_t cap, const QsaShapes &shape,
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
     int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages, void *stream);
 #endif
@@ -635,19 +608,6 @@ bool prefill_qsa_bf16_ordered_exp_suffix(const uint16_t *query, const QsaAttnPoo
 #endif
   return prefix_batch_impl<Cells + 1, false, false, true, true, true, true>(query,
       pools, ids, steps, cap, shape, output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
-}
-bool prefill_qsa_attend_grouped_ids(const uint16_t *query, const QsaAttnPools &pools,
-    const int32_t *groups, const int32_t *steps, int64_t cap, const QsaShapes &shape,
-    uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
-    int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages, void *stream) {
-  if (shape.idx_block != 4 || shape.page_size != 4 || !qsa_prefill_groups::supports_capacity(cap)) return false;
-#ifdef STRATA_QSA_ORDERED_EXP_EXTERNAL
-  if (prefill_qsa_bf16_ordered_exp_selects_aot())
-    return prefill_qsa_attend_grouped_ids_aot(query, pools, groups, steps, cap, shape,
-        output, queries, bounds, live_cells, scratch, retained_pages, stream);
-#endif
-  return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false, true>(query,
-      pools, groups, steps, cap, shape, output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
 }
 #endif
 

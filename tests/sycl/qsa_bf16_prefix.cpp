@@ -2,8 +2,6 @@
 // Independent host tensor oracle for the configured BF16-operand/FP32-state
 // online attention contract. It does not reproduce subgroup/SLM indexing.
 #include "strata/kernels/qsa_bf16_prefix.hpp"
-#include "strata/kernels/qsa_prefill_groups.hpp"
-#include "strata/kernels/qsa_select.hpp"
 #include "strata/sycl/runtime.hpp"
 #include "strata/sycl/checked_cleanup.hpp"
 #if defined(STRATA_QSA_PREFILL_PV_COMPONENT)
@@ -21,7 +19,6 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
-#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -86,8 +83,7 @@ void gate(bool enabled,const char *phase) {
   require(std::cin.get()=='X',"Main gate token");
 }
 
-void run(int cells,int cap,int queries,bool masked,bool extended,int live_cells=0,bool packed_suffix=false,
-         bool grouped_suffix=false) {
+void run(int cells,int cap,int queries,bool masked,bool extended,int live_cells=0,bool packed_suffix=false) {
 #ifndef STRATA_QSA_TEST_PAGE_SIZE
 #define STRATA_QSA_TEST_PAGE_SIZE 16
 #endif
@@ -137,13 +133,6 @@ void run(int cells,int cap,int queries,bool masked,bool extended,int live_cells=
   Buffer<uint16_t> dq(q.size()),dks(ks.size()),dvs(vs.size()),out(sentinel.size());
   Buffer<int8_t> dk(k.size()),dv(v.size());
   Buffer<int32_t> dt(table.size()),di(ids.size()),ds(steps.size());
-  std::optional<Buffer<int32_t>> grouped_ids;
-  std::optional<Buffer<float>> selection_scores;
-  const int selection_blocks = live_cells / 4 + 2;
-  if (grouped_suffix) {
-    grouped_ids.emplace(ids.size() + 16);
-    selection_scores.emplace(size_t(queries) * selection_blocks);
-  }
   Buffer<uint16_t> packed_k(size_t(active_rows)*Dim+2*PackedGuard),packed_v(size_t(active_rows)*Dim+2*PackedGuard);
   Buffer<int32_t> packed_bad(size_t(active_rows)+2*PackedGuard);
   const int32_t bad_guard=0x12345678;
@@ -164,46 +153,6 @@ void run(int cells,int cap,int queries,bool masked,bool extended,int live_cells=
   QsaAttnPools pools; pools.k_q=dk.data();pools.v_q=dv.data();pools.k_scale=dks.data();pools.v_scale=dvs.data();pools.page_table=dt.data();
   auto shape=qsa_real_shapes();shape.page_size=Page;
   const QsaBf16PackedScratch scratch{packed_k.data()+PackedGuard,packed_v.data()+PackedGuard,packed_bad.data()+PackedGuard};
-  std::vector<int32_t> group_snapshot;
-  if (grouped_suffix) {
-    require(queries == 3 && prefill_qsa_grouped_selection_supported(cap,shape),
-            "grouped suffix fixture needs three queries and prefill radix4");
-    std::vector<float> scores(size_t(queries) * selection_blocks);
-    for (int query=0; query<queries; ++query) {
-      const int extent = query == 0 ? 3 : live_cells - (2-query);
-      auto *step = steps.data() + query*kStepCount;
-      step[kStepPos]=extent-1;
-      step[kStepNKv]=extent;
-      step[kStepNBid]=extent/4;
-      step[kStepWidth]=std::min(extent,cap);
-      auto *row = scores.data() + query*selection_blocks;
-      row[0]=4.f;
-      if (extent%4) row[extent/4]=3.f;
-      if (extent>4) row[(extent-4)/4]=2.f;
-    }
-    ds.put(steps);
-    selection_scores->put(scores);
-    const uint32_t stride = qsa_prefill_groups::row_words(uint32_t(cap));
-    grouped_ids->put(std::vector<int32_t>(ids.size()+16,bad_guard));
-    for (int first=0; first<queries; first+=2) {
-      const int count=std::min(2,queries-first);
-      const auto *score=selection_scores->data()+first*selection_blocks;
-      const auto *step=ds.data()+first*kStepCount;
-      qsa_block_topk_prefill(score,step,count,selection_blocks,cap,shape,di.data()+first*cap,&rt->compute(),-1);
-      prefill_qsa_select_grouped_ids(score,step,count,selection_blocks,cap,shape,
-          grouped_ids->data()+first*stride,&rt->compute(),-1);
-    }
-    ids=di.get();
-    group_snapshot=grouped_ids->get();
-    for (int query=0; query<queries; ++query)
-      for (int rank=0; rank<steps[query*kStepCount+kStepWidth]; ++rank)
-        require(int32_t(qsa_prefill_groups::cell(group_snapshot.data()+query*stride,rank))==ids[query*cap+rank],
-                "grouped rank changed the selected cell or slice offset");
-    require(std::all_of(group_snapshot.begin()+queries*stride,group_snapshot.end(),
-                        [&](int32_t value) { return value==bad_guard; }),"grouped ID padding or guard changed");
-    require(ids[2*cap+cap-1]==live_cells-1,"grouped suffix must exercise the last live cell");
-    require(selection_scores->get()==scores,"grouped selector changed scores");
-  }
   if constexpr (PackedGuard==17)
     require(reinterpret_cast<uintptr_t>(scratch.k)%8!=0,"packed K must exercise two-byte-only alignment");
   auto attention=[&](const uint16_t *qin,const QsaAttnPools &p,const int32_t *ii,const int32_t *ss,
@@ -252,9 +201,6 @@ void run(int cells,int cap,int queries,bool masked,bool extended,int live_cells=
           queries,{pages,pages},extent,scratch,&rt->compute()),"ordered prefix unavailable");
     };
     auto suffix = [&](int64_t retained_pages) {
-      if (grouped_suffix)
-        return prefill_qsa_attend_grouped_ids(dq.data(),pools,grouped_ids->data(),ds.data(),cap,shape,
-            out.data()+16,queries,{pages,pages},live_cells,scratch,retained_pages,&rt->compute());
       return prefill_qsa_bf16_ordered_exp_suffix(dq.data(),pools,di.data(),ds.data(),cap,shape,out.data()+16,
           queries,{pages,pages},live_cells,scratch,retained_pages,&rt->compute());
     };
@@ -288,10 +234,8 @@ void run(int cells,int cap,int queries,bool masked,bool extended,int live_cells=
                 && packed_bad.get()==expected_bad,"bad retained-page extent changed the result");
       }
       immutable();
-      if (grouped_suffix) require(grouped_ids->get()==group_snapshot,"grouped attention changed selection IDs");
     }
-    std::cout<<(grouped_suffix ? "grouped_suffix" : "packed_suffix")
-             <<"=PASS page_size="<<Page<<" live_cells="<<live_cells<<" transitions=14 invalid_extents=4\n";
+    std::cout<<"packed_suffix=PASS page_size="<<Page<<" live_cells="<<live_cells<<" transitions=14 invalid_extents=4\n";
     return;
   }
   auto invoke=[&](bool initial_scratch = false) {
@@ -594,8 +538,7 @@ int main(int argc,char **argv) {
 #ifdef STRATA_QSA_PREFILL_JIT_PREPARE_TEST
     prepare_jit = mode == "--prepare-jit-prefix";
 #endif
-    require(mode == "--smoke" || mode == "--component" || mode == "--packed-suffix" ||
-            mode == "--grouped-suffix" || mode == "--grouped-boundary" || prepare_jit,
+    require(mode == "--smoke" || mode == "--component" || mode == "--packed-suffix" || prepare_jit,
             "expected a QSA prefix fixture mode");
     const char *g=std::getenv("STRATA_TEST_MAIN_GATES");const bool gates=g && std::string(g)=="1";
     gate(gates,"before-runtime");rt=sycl_backend::runtime_for();
@@ -611,11 +554,7 @@ int main(int argc,char **argv) {
     }
     if (mode == "--packed-suffix" || prepare_jit) gate(gates, "before-suffix");
 #endif
-    if (mode == "--grouped-suffix") {
-      run(97,33,3,false,false,71,true,true);
-    } else if (mode == "--grouped-boundary") {
-      run(262144,2051,3,false,false,262144,true,true);
-    } else if (mode == "--packed-suffix" || prepare_jit) {
+    if (mode == "--packed-suffix" || prepare_jit) {
       run(97,33,3,false,false,71,true);
     } else {
       run(97,33,1,false,true,49);run(97,33,3,true,false,71);

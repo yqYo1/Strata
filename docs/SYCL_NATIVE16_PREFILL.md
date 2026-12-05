@@ -5847,7 +5847,7 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Compare on the two-pass workloads with first-use and warmed clocks
   separate before changing storage size or considering default selection.
 
-  The current source restores the owned `9639531fd` emitter and grouped
+  The tested source restored the owned `9639531fd` emitter and grouped
   reader through `STRATA_SYCL_PREFILL_QSA_GROUPED_IDS=1`. Admission requires
   the typed layer-major route, staged four-cell KV pages, the same queue,
   ordered-exp attention and the radix4 selector. The explicit-ID observers
@@ -5855,19 +5855,19 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   contract, with checked retirement owned by the layer-major lease. Keep the
   separate JIT startup preparation experiment disabled in both arms of the
   first timing comparison so its prepared stock kernel cannot bias the
-  first-use clock. Before model admission, the [grouped fixture controller](../bench/dflash2_prefill_qsa_groups_check.py)
+  first-use clock. Before model admission, the [grouped fixture controller](https://github.com/yqYo1/Strata/blob/ff98319db20c1c05f1c71d348d1243921782de4e/bench/dflash2_prefill_qsa_groups_check.py)
   runs the 71-cell `--grouped-suffix` process with radix4, checked Level Zero
   validation and finite budgets. Commit that result before running a fresh
   `--grouped-boundary` process at 262,144 live cells on the same binary.
   Each test compares actual selected IDs across two selector slices, exact
   output, guards and 14 retained-page transitions.
 
-  The [JIT build controller](../bench/dflash2_prefill_qsa_groups_build.py)
+  The [JIT build controller](https://github.com/yqYo1/Strata/blob/ff98319db20c1c05f1c71d348d1243921782de4e/bench/dflash2_prefill_qsa_groups_build.py)
   recovers the 1,327 measured `6d2326c53` inputs and original recipe from Git.
   Its read-only source check at `866354b5d` recovers the four reversible
   changes and new header from `a190f0f68` and the split fixture modes at
   `09d636fb2`. It retains the original coherent build targets and adds the
-  ordered-exp suffix fixture. The [model context controller](../bench/dflash2_prefill_qsa_groups_context.py)
+  ordered-exp suffix fixture. The [model context controller](https://github.com/yqYo1/Strata/blob/ff98319db20c1c05f1c71d348d1243921782de4e/bench/dflash2_prefill_qsa_groups_context.py)
   requires both device results before exercising the original short control,
   physical fill, RESTORE and STOP bodies. It checks grouped dispatch in all
   12 QSA layers of each long-prefill window and compares the original state
@@ -5932,7 +5932,7 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   | `parked` | 59 | 13,046,358 | `9d06974064d70985b79468e7d07820f600a4b63db24b59e80ef36cfd7da31305` |
   | `stop` | 58 | 12,721,585 | `e8d91e809c8e944a8c6c0755409540f5b0b5c060d4b02b32f5a162f9a9c3f267` |
 
-  The [same-binary speed comparison](../bench/dflash2_prefill_qsa_groups_speed.py)
+  The [same-binary speed comparison](https://github.com/yqYo1/Strata/blob/ff98319db20c1c05f1c71d348d1243921782de4e/bench/dflash2_prefill_qsa_groups_speed.py)
   requires the closed small, boundary and model checks. It holds the original
   four standard warmups, three fresh 253,919-token bodies per process and
   borrowed-input two-pass placement fixed. Across AB, BA and AB process pairs,
@@ -5940,6 +5940,32 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   remaining prefill, KV and short decode work. Advance with faster warmed
   prefill in every pair and preserved median paired client TTFT. Report
   first-use clocks and the three warmed 1,000 tok/s decisions separately.
+
+  The comparison closed at `ff98319db`. All 18 requests matched input,
+  two-pass geometry, placement, KV work, the 24 outputs and draft work.
+  All six processes closed normally with no fresh Xe faults and all 15
+  model assets verified. Grouped IDs added 2.558, 2.525 and 2.763 seconds
+  to the warmed median prefill in the three pairs. They added 2.545, 2.522
+  and 2.766 seconds to the warmed client TTFT and 2.166–3.026 seconds to
+  first prefill. The warm median-of-process-medians fell from 995.114 to
+  984.993 tok/s. Keep explicit IDs and retire the grouped model selector,
+  its production entrypoints and its model-only controllers. The Q8 value
+  and grouped-format component investigations retain their separate
+  historical recipes. The model screen does not isolate which QSA stage
+  accounts for the loss.
+
+  Recovered 1,328 source inputs and matched the pinned build recipe, 1,477
+  compiler inputs, 30 external link inputs and all 12 executables. Verified
+  closed benchmark owners and preserved all 18 samples in Git. Under the
+  measurement lock, retired the following paths and verified the 24
+  executables in the retained primary prefill and width-four decode builds.
+  Both sealed QSA `record.json` files remain. Inventories hash relative paths,
+  file kinds, sizes and content hashes or symlink targets.
+
+  | State root | Removed paths | Entries | Bytes | Inventory SHA-256 |
+  | --- | --- | ---: | ---: | --- |
+  | `dflash2-prefill-qsa-groups-native-v2` | `source`, `build`, `cache`, `owned`, `tmp`, `ownership.json` | 1,526 | 226,012,915 | `37db566e5a279fd9b1e3950c8fc44b761d4f2cd7d30af197056b5e22cc6a9701` |
+  | `dflash2-prefill-qsa-groups-speed-v1` | `0` through `5`, `host` | 436 | 90,818,662 | `fa6ee9fbd576d6401ccb4b1b13989916c49767baadeff071d330926216c36831` |
 
   At 8,192 rows and 262,144 physical context, the reconstructed JIT sizing
   code reserves 1,120,979,712 bytes for the QSA part of the shared scratch.
