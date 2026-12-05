@@ -1021527,7 +1021527,18 @@
     "runtime": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
     "controller_commit": "371a6d5a027eb29198eac0573195e5ddb5c44ba8",
     "model_tested": false,
-    "stages": [],
+    "stages": [
+      {
+        "stage": "build",
+        "passed": true,
+        "build_sha256": "13e19426a4dd78da1e975dfa01a9e678b48073f862d34add737c2c7239d0e556",
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-qsa-q8-value-v4/sycl_qsa_bf16_prefix_ordered_exp_bench",
+          "sha256": "73215e6e77b2d9528382c9571b4c0557c011638b45f285ebc382ff47904fed11"
+        },
+        "ownership_closed": true
+      }
+    ],
     "build_plan": {
       "commands": [
         [
