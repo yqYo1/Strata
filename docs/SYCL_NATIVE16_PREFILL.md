@@ -5822,9 +5822,17 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   selection disabled and ordered-exp BF16 attention. Its warmed medians need
   1.248–1.254 seconds less prompt time. At the weakest measured component
   ratio of 0.97182, closing that gap via grouped IDs alone would require
-  about 44.5 seconds of similarly exposed selection-through-attention time.
-  The fixture used synthetic scores through 39,260 cells. The exact long
-  route's exposed interval and the gain at larger live extents remain unknown.
+  44.28–44.49 seconds of similarly exposed selection-through-attention time,
+  or 119.0–119.6 ms averaged over the 372 checked QSA layer chunks.
+  The six warmed summaries in `official_joint_resources_v3` and
+  `cache_map_prefill_resources117489_v1` report 34.642–34.727 seconds of
+  selection plus attention queue intervals across 180 QSA layer chunks.
+  Those earlier 117,489-input routes include host gaps in their queue
+  clocks. The fixture used synthetic scores through 39,260 cells, and the
+  exact two-pass route's exposed interval remains unmeasured. Use the clean
+  model comparison to test the mechanism. If it needs attribution, the
+  repaired JIT source already has a QSA layer-chunk observer that can be used
+  in a separate bracket with clean controls.
 
   Recover only the grouped producer and consumer delta from `9639531fd`
   onto the faster two-pass baseline. Keep the existing ID allocation, score
