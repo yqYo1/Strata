@@ -5907,7 +5907,7 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
 
   The original receipts at `0c05516a2` and `6add07a3f` match the complete
   local V1 and V2 records and include all owner and decision evidence.
-  Retire their two closed raw roots. The caller cohort consumes the native
+  Retired their two closed raw roots. The caller cohort consumes the native
   image and independent qualification, with no dependency on these roots.
 
   | Removed root | Entries | Regular bytes | Inventory SHA-256 |
@@ -5937,7 +5937,35 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   The first quiet process closes with no fresh Xe fault. Both exact input
   bodies, warmups and prefill/DFlash2 work match the historical reference.
   The first and subsequent requests measure 975.9 and 1,002.4 tok/s with
-  client TTFT of 239.628 and 233.323 s. The observed arm is next.
+  client TTFT of 239.628 and 233.323 s. The first observed process matches
+  both requests' work, closes without a fresh Xe fault and measures 974.6
+  and 1,002.7 tok/s with TTFT of 239.947 and 233.234 s. Observed/quiet
+  prefill time ratios are 1.00135 and 0.99969. Both caller partitions
+  reconcile. The reversed pair remains required for attribution.
+
+  The first and subsequent observed requests spend 12.030 and 11.900 s
+  in the existing GEMM submit scopes. Xe2 beta-zero accounts for 72,016
+  of 156,890 calls and 6.036 s in the first, and 72,284 of 157,124 calls
+  and 6.070 s in the second. The first request spends 160.529 of 230.890
+  caller CPU seconds inside instrumented GPU waits. Expert upload wrapper
+  wall/CPU times are 9.617/9.510 s first and 9.632/9.522 s subsequent.
+  These are caller intervals, including checks and possible runtime work.
+  The first request's 35,117 upload scopes cover 35,021 actual uploads and
+  96 empty per-layer/pass upload loops. They request 71,410,764,800 H2D
+  payload bytes in total.
+
+  The earlier mode-10 scheduling comparison at `982211f5c` measured a
+  0.974529 batched/demand prompt-time ratio on its warmed inputs. If that
+  ratio carried over to the current 239.693 s first request, it would
+  save about 6.11 s against the 6.09 s gap to 1,000 tok/s. That first-use
+  projection motivates checking the exact mode-16 owner and route before
+  a new batched/demand test. The existing gate requires 128 slots and
+  nonrelocated workspace; the compact route uses relocated workspace and
+  32 slots. Check the private bank footprint, same-queue last packed
+  readers, cancellation and checked drain on the compact layout. First
+  isolate scheduling with per-expert copies, since coalescing failed its
+  separate incremental gate at `982211f5c`. Keep the decode path unchanged
+  and verify its placement and handoff in the new prefill trial.
 
   For a future resident single-pass layout, the compact reference's first
   admission reports 4,211,433,472 free bytes. Keeping the 512 MiB reserve
