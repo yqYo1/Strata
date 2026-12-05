@@ -5795,10 +5795,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   (960.5 to 895.8 tok/s), with client TTFT of 261.040 s and 14.713 TG in
   the second run. Prose prefill varies from 235.486 to 236.790 s (992.0 to
   986.5 tok/s), with TTFT of 237.062 s and 9.640 TG in the second run.
-  Keep this within-arm spread in the paired interpretation. The second
-  compact execution closes without fresh Xe faults. Compare it against
-  its scheduled padded control. Use an independent counted long workload
-  for weak-draft coverage if the original cohort misses that gate.
+  The reversed padded control closes at `a2f008cbf` with no fresh Xe
+  fault. Code reaches 634.0 PP, 368.741 s client TTFT and 15.001 TG
+  across 2,872 outputs. It reproduces the first control's draft and
+  CPU expert counts. Prose reaches 692.1 PP, 337.810 s TTFT and 10.764
+  TG across 10,595 outputs, with 4,588 of 5,890 drafts accepted. Both
+  completed pairs favor compact for PP and client TTFT in both workloads.
+  Their native decode work differs across arms. Keep the first-long code
+  PP spread in both arms and finish the third planned pair. Use an
+  independent counted long workload for weak-draft coverage.
 
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
