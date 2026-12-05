@@ -5516,6 +5516,21 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   compare a compact allocation, with no expanded V storage, against
   the padded version before selecting a whole-model trial.
 
+  V6 keeps the subgroup-mapped Q8 code loads and native scale widening
+  in both direct arms. The compact arm joins packed K and bad-row flags
+  in one contiguous device allocation and supplies a null expanded V
+  pointer. The padded arm retains the original V span. Keep the expanded
+  BF16 production reader as a descriptive timing control. The fixture
+  verifies exact 1,032 payload bytes per rounded cell, plus 128 guard
+  bytes, and rejects a mismatched V span or overlapping K and flags
+  before writing either scratch or output. Check the existing remap,
+  damaged scales, retained prefix, and 262,143/262,144-cell cases.
+  The capacity-specific timing gate requires the compact/padded time
+  ratio to stay within 1.01 in every process and layout. This bounds
+  overhead of removing the scratch span on the same reader. Record
+  the expanded-BF16 contrast separately. Neither measurement proves
+  real two-pass VRAM admission.
+
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
   inputs and final hash against the original committed plan. Removed

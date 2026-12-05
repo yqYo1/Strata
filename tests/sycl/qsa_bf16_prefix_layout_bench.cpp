@@ -258,6 +258,13 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
 #endif
   Buffer<uint16_t> pk(key_words+2*KeyGuard+KeyPadding),pv(size_t(rows)*Dim+32);
   Buffer<int32_t> pb(size_t(rows)+32);
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+  // Match the compact allocation layout with only K and bad-row flags.
+  static_assert(sizeof(int32_t) == 2 * sizeof(uint16_t) && Dim % 2 == 0);
+  const size_t packed_key_i32 = key_words / 2;
+  const size_t compact_payload_i32 = packed_key_i32 + size_t(rows);
+  Buffer<int32_t> compact_scratch(compact_payload_i32 + 32);
+#endif
   Drain pending;
   dq.put(q);dks.put(ks);dvs.put(vs);dk.put(k);dv.put(v);dt.put(table);di.put(ids);ds.put(steps);
   out.put(std::vector<uint16_t>(q.size()+32,marker));
@@ -320,9 +327,42 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
   const std::vector<uint16_t> blank(q.size()+32,marker);
   const std::vector<uint16_t> untouched(size_t(rows)*Dim+32,marker);
-  constexpr std::array q8_arms{PrefillQ8Value::NativeScale, PrefillQ8Value::SubgroupLayout,
-                              PrefillQ8Value::SharedScale};
-  constexpr int arm_count = 1 + int(q8_arms.size());
+  constexpr int arm_count = 3;
+  const std::vector<int32_t> compact_blank(compact_payload_i32 + 32, bad_marker);
+  compact_scratch.put(compact_blank);
+  auto *compact_base = compact_scratch.data() + 16;
+  const QsaBf16PackedScratch compact{
+      reinterpret_cast<uint16_t*>(compact_base), nullptr, compact_base + packed_key_i32};
+  const auto check_compact_guards = [&](const std::vector<int32_t> &words) {
+    require(std::all_of(words.begin(),words.begin()+16,[&](int32_t x) {return x==bad_marker;}) &&
+            std::all_of(words.end()-16,words.end(),[&](int32_t x) {return x==bad_marker;}),
+            "compact Q8 scratch guards");
+  };
+  const auto q8_value = [&](const QsaBf16PackedScratch &storage, PrefillQ8ValueScratch mode,
+                           int live, int retained_pages) {
+    return prefill_qsa_ordered_exp_q8_value_suffix(dq.data(),pools,di.data(),ds.data(),cap,shape,
+        out.data()+16,queries,{pages,pages},live,storage,retained_pages,mode,&rt->compute());
+  };
+  if (queries<100) {
+    const std::vector<uint16_t> initial_k(pk.memory.size()/sizeof(uint16_t),marker);
+    const std::vector<int32_t> initial_flags(size_t(rows)+32,bad_marker);
+    const auto reject_before_write = [&](const QsaBf16PackedScratch &storage, PrefillQ8ValueScratch mode) {
+      out.put(blank);
+      bool rejected = false;
+      try {
+        (void)q8_value(storage,mode,cells,0);
+      } catch (const std::invalid_argument &) {
+        rejected = true;
+      }
+      rt->wait();
+      require(rejected && out.get()==blank && compact_scratch.get()==compact_blank &&
+              pk.get()==initial_k && pb.get()==initial_flags && pv.get()==untouched,
+              "invalid Q8 layout must be rejected before any write");
+    };
+    reject_before_write(scratch,PrefillQ8ValueScratch::Compact);
+    reject_before_write(compact,PrefillQ8ValueScratch::Padded);
+    reject_before_write({compact.k,nullptr,compact_base},PrefillQ8ValueScratch::Compact);
+  }
   const auto submit_value = [&](int arm, int live, int retained_pages) {
     out.put(blank);
     const auto start=std::chrono::steady_clock::now();
@@ -330,9 +370,10 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
     if (arm==0) {
       admitted=prefill_qsa_bf16_ordered_exp_suffix(dq.data(),pools,di.data(),ds.data(),cap,shape,
           out.data()+16,queries,{pages,pages},live,scratch,retained_pages,&rt->compute());
+    } else if (arm==1) {
+      admitted=q8_value(scratch,PrefillQ8ValueScratch::Padded,live,retained_pages);
     } else {
-      admitted=prefill_qsa_ordered_exp_q8_value_suffix(dq.data(),pools,di.data(),ds.data(),cap,shape,
-          out.data()+16,queries,{pages,pages},live,scratch,retained_pages,q8_arms[arm-1],&rt->compute());
+      admitted=q8_value(compact,PrefillQ8ValueScratch::Compact,live,retained_pages);
     }
     require(admitted,"ordered Q8 V admission");
     rt->wait();
@@ -348,6 +389,7 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
     submit_value(arm,cells,0);
     guards();
     require(out.get()==reference && pv.get()==untouched,"unexpanded V buffer or output changed");
+    if (arm==2) check_compact_guards(compact_scratch.get());
   }
   if (queries<100) {
     const auto saved=vs;
@@ -363,6 +405,7 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
       submit_value(arm,cells,0);
       guards();
       require(out.get()==invalid,"Q8 V diagnostic bit mismatch");
+      if (arm==2) check_compact_guards(compact_scratch.get());
     }
     vs=saved;
     dvs.put(vs);
@@ -378,7 +421,9 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
       for (int arm=0;arm<arm_count;++arm) {
         submit_value(arm,cells,0);
         guards();
-        require(pb.get()[16+row]==1 && out.get()==reference,
+        const auto &flags = arm==2 ? compact_scratch.get() : pb.get();
+        const auto offset = 16 + (arm==2 ? packed_key_i32 : 0);
+        require(flags[offset+row]==1 && out.get()==reference,
                 "unselected V scale must be flagged with unchanged output");
       }
       vs=saved;
@@ -398,25 +443,29 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
         require(out.get()==reference,"retained-page output differs from the fresh pack");
         if (arm!=0)
           require(pv.get()==untouched,"retained-page Q8 pack changed expanded V");
+        if (arm==2) check_compact_guards(compact_scratch.get());
       }
     }
   }
-  // Each arm follows every other arm once in the four rows.
-  constexpr std::array<std::array<int,arm_count>,arm_count> order{{
-      {0,1,3,2},{1,2,0,3},{2,3,1,0},{3,0,2,1}}};
-  const int rounds=queries<100 ? 0 : 2*arm_count;
+  constexpr std::array<std::array<int,arm_count>,6> order{{
+      {0,1,2},{1,2,0},{2,0,1},{2,1,0},{0,2,1},{1,0,2}}};
+  const int rounds=queries<100 ? 0 : int(order.size());
   for (int round=0;round<rounds;++round) for (int slot=0;slot<arm_count;++slot) {
-    const int arm=order[(round+process_id)%arm_count][slot];
+    const int arm=order[(round+process_id)%order.size()][slot];
     const double ms=submit_value(arm,cells,0);
     guards();
     require(out.get()==reference,"timed Q8 V output bits differ");
+    check_compact_guards(compact_scratch.get());
     std::cout<<"q8_v_sample cells="<<cells<<" queries="<<queries<<" cap="<<cap
         <<" identity="<<identity<<" clustered="<<clustered<<" selected_pages="<<selected_pages
         <<" round="<<round<<" slot="<<slot<<" arm="<<arm<<" ms="<<std::setprecision(12)<<ms<<'\n';
   }
   std::cout<<"q8_v_checked cells="<<cells<<" queries="<<queries<<" cap="<<cap
       <<" page_size="<<Page<<" identity="<<identity<<" clustered="<<clustered<<" selected_pages="<<selected_pages
-      <<" expanded_untouched=1 finite_bits=1 invalid_scale_checked="<<(queries<100)
+      <<" compact_payload_bytes="<<compact_payload_i32*sizeof(int32_t)
+      <<" compact_allocation_bytes="<<compact_scratch.memory.size()
+      <<" expanded_untouched=1 finite_bits=1 invalid_layout_checked="<<(queries<100)
+      <<" invalid_scale_checked="<<(queries<100)
       <<" unselected_invalid_checked="<<(queries<100 && identity)
       <<" retained_page_checked="<<(queries<100 && identity)<<'\n';
   const int sample_count=rounds*arm_count;

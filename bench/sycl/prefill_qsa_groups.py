@@ -19,11 +19,11 @@ FIRST_BUILD = 'ce7e64c4d53e0dbb7b8cd09570ae0b0b7af30bfa'
 SOURCE = '9639531fddd1a43bd3aba38e2940b518f291a7ef'
 ROOT = bank.B / 'prefill-qsa-groups-v3'
 KEY = 'prefill_qsa_groups_v3'
-VALUE_ROOT = bank.B / 'prefill-qsa-q8-value-v5'
-VALUE_KEY = 'prefill_qsa_q8_value_v5'
+VALUE_ROOT = bank.B / 'prefill-qsa-q8-value-v6'
+VALUE_KEY = 'prefill_qsa_q8_value_v6'
 VALUE_ORIGIN = '146f71321c459176d9476c4bfc02895eedd6e487'
 VALUE_MODEL = 'ff98319db20c1c05f1c71d348d1243921782de4e'
-VALUE_PREVIOUS = '334ae2d3b4fcfde3019c89b0312868d7d6d65842'
+VALUE_PREVIOUS = '625276fc23abc8688b5480b364af4a0d63de171d'
 VALUE_HEADER = 'include/strata/kernels/qsa_bf16_prefix.hpp'
 TARGET = 'sycl_qsa_bf16_prefix_ordered_exp_bench'
 BENCH = 'tests/sycl/qsa_bf16_prefix_layout_bench.cpp'
@@ -69,13 +69,13 @@ def value_inputs():
     require(model['stage'] == 'closed' and model['ownership_closed'] and not model['active']
             and all(p['passed'] and not p['fresh_faults'] for p in model['processes']),
             'require the closed near-capacity explicit-ID baseline')
-    previous = bank.previous.historic(VALUE_PREVIOUS, 'prefill_qsa_q8_value_v4')
+    previous = bank.previous.historic(VALUE_PREVIOUS, 'prefill_qsa_q8_value_v5')
     require([s['stage'] for s in previous['stages']] == list(VALUE_STAGES)
             and all(s['passed'] and s['ownership_closed'] and not s.get('fresh_faults') for s in previous['stages'])
             and not previous['component_performance_gate']
-            and all(previous['layout_gates'][layout]['q8_native_scale_over_q8']
+            and all(previous['layout_gates'][layout]['q8_subgroup_layout_over_q8_native_scale']
                     for layout in IDENTITY_LAYOUTS),
-            'require the closed Q8 V native scale comparison')
+            'require the closed Q8 V subgroup mapping comparison')
     return native, speed, parent, dict(build_sha256=speed['native_build_sha256'])
 
 
@@ -198,30 +198,34 @@ def value_samples(stdout, action):
     else:
         shapes = [(39260, 6491, 2051, *layout)
                   for layout in ((0, 0, 0), (1, 0, 0), (1, 1, 0), (1, 0, 1))]
-    order = ((0, 1, 3, 2), (1, 2, 0, 3), (2, 3, 1, 0), (3, 0, 2, 1))
-    arms = ('packed', 'q8_native_scale', 'q8_subgroup_layout', 'q8_shared_scale')
-    rounds = 2 * len(order)
-    sample_count = rounds * len(arms)
+    order = ((0, 1, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0), (0, 2, 1), (1, 0, 2))
+    arms = ('packed', 'q8_padded', 'q8_compact')
+    sample_count = len(order) * len(arms)
     require(sum(x.startswith('q8_v_checked ') for x in lines) == len(shapes)
             and sum(x.startswith('q8_v_sample ') for x in lines) == (sample_count*len(shapes) if timed else 0)
             and lines.count('fixture_status=PASS model_quality=UNRUN model_PP=UNRUN physical262144_model=UNRUN faults=EXTERNAL_REQUIRED') == 1,
             'incomplete Q8 value fixture')
-    results = {}
+    results, allocations = {}, {}
     for cells, queries, cap, identity, clustered, selected_pages in shapes:
         shape = f'cells={cells} queries={queries} cap={cap}'
         mapping = f'identity={identity} clustered={clustered} selected_pages={selected_pages}'
         retained = int(not timed and identity)
-        marker = (f'q8_v_checked {shape} page_size=4 {mapping} expanded_untouched=1 finite_bits=1 '
+        payload = ((cells + 3) // 4) * 4 * 1032
+        allocation = payload + 128
+        marker = (f'q8_v_checked {shape} page_size=4 {mapping} compact_payload_bytes={payload} '
+                  f'compact_allocation_bytes={allocation} expanded_untouched=1 finite_bits=1 '
+                  f'invalid_layout_checked={int(not timed)} '
                   f'invalid_scale_checked={int(not timed)} unselected_invalid_checked={retained} '
                   f'retained_page_checked={retained}')
         require(lines.count(marker) == 1, 'missing explicit V ownership, scale or shape check')
+        allocations[str(cells)] = dict(payload_bytes=payload, allocated_bytes=allocation)
         if not timed:
             continue
         prefix = f'q8_v_sample {shape} {mapping} '
         observed = [s.removeprefix(prefix) for s in lines if s.startswith(prefix)]
         require(len(observed) == sample_count, 'missing layout samples')
         blocks = []
-        for rnd in range(rounds):
+        for rnd in range(len(order)):
             block = {}
             for slot, arm in enumerate(order[(rnd+int(action))%len(order)]):
                 expected = f'round={rnd} slot={slot} arm={arm} ms='
@@ -231,14 +235,14 @@ def value_samples(stdout, action):
                 require(math.isfinite(ms) and 10 <= ms < 60000 and int(match[2]) < ms*10000, 'ineligible V interval')
                 block[arms[arm]] = ms
             blocks.append(block)
-        contrasts = ((arms[1], arms[0]), (arms[2], arms[1]),
-                     (arms[3], arms[2]), (arms[3], arms[1]), (arms[3], arms[0]))
+        contrasts = ((arms[1], arms[0]), (arms[2], arms[1]), (arms[2], arms[0]))
         ratios = {f'{a}_over_{b}': statistics.median(t[a]/t[b] for t in blocks)
                   for a,b in contrasts}
         pattern = 'selected_pages' if selected_pages else ('clustered' if clustered else 'spread')
         name = ('identity' if identity else 'remapped') + '_' + pattern
         results[name] = dict(intervals_ms=blocks, paired_time_ratios=ratios)
-    return dict(timer_p99_ns=int(match[2]), page_size=4, shapes=shapes, results=results)
+    return dict(timer_p99_ns=int(match[2]), page_size=4, shapes=shapes,
+                compact_allocations=allocations, results=results)
 
 
 def measure(action, binary, native, speed, stage, root, values):
@@ -389,18 +393,13 @@ def execute(action, values=False):
         if action == '2' and stage['passed']:
             timings = row['stages'][-3:]
             if values:
-                # Qualify the layout, scale load, and combined change
-                # separately, with both the packed and native controls.
+                # Capacity is the intervention. Bound its added overhead
+                # separately from the descriptive packed-BF16 contrast.
                 row['layout_gates'] = {
-                    layout: {contrast: all(t['results'][layout]['paired_time_ratios'][contrast] < 1 for t in timings)
-                             for contrast in first['paired_time_ratios']}
-                    for layout, first in timings[0]['results'].items()}
-                row['component_performance_gate'] = all(
-                    row['layout_gates'][layout][contrast]
-                    for layout in IDENTITY_LAYOUTS
-                    for contrast in ('q8_shared_scale_over_q8_subgroup_layout',
-                                     'q8_shared_scale_over_q8_native_scale',
-                                     'q8_shared_scale_over_packed'))
+                    layout: all(t['results'][layout]['paired_time_ratios']['q8_compact_over_q8_padded'] <= 1.01
+                                for t in timings)
+                    for layout in timings[0]['results']}
+                row['component_performance_gate'] = all(row['layout_gates'].values())
             else:
                 row['component_performance_gate'] = all(t['median_paired_ratio'] < 1 for t in timings)
         current = bank.previous.read(bank.RESULT)

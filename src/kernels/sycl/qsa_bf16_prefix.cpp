@@ -110,7 +110,7 @@ bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream) {
 namespace prefill_aot_image {
 #endif
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
-enum class PrefillValueSource { Expanded, NativeScale, SubgroupLayout, SharedScale };
+enum class PrefillValueSource { Expanded, DirectPadded, DirectCompact };
 #endif
 template<int ScoreStride, bool TilePacked = false, bool SubgroupSoftmax = false,
          bool CacheQueries = false, bool VectorK4 = false, bool VectorV4 = false,
@@ -133,14 +133,11 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   static_assert(Dim % 4 == 0);
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
   constexpr bool direct_value = ValueSource != PrefillValueSource::Expanded;
-  constexpr bool subgroup_v_layout = ValueSource == PrefillValueSource::SubgroupLayout ||
-                                     ValueSource == PrefillValueSource::SharedScale;
-  constexpr bool share_v_scale = ValueSource == PrefillValueSource::SharedScale;
+  constexpr bool compact_v_scratch = ValueSource == PrefillValueSource::DirectCompact;
   static_assert(!direct_value || (OrderedExp && !CaptureState));
 #else
   constexpr bool direct_value = false;
-  constexpr bool subgroup_v_layout = false;
-  constexpr bool share_v_scale = false;
+  constexpr bool compact_v_scratch = false;
 #endif
   // Reuse the qualified admission contract; it never enqueues or waits.
   if (!qsa_prompt_attn_bf16_validate(query, pools, ids, steps, cap, shape,
@@ -169,15 +166,24 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   const size_t query_bytes = checked_count(checked_count(checked_count(queries, 24), Dim), 2);
   const Span pk{scratch.k, packed_bytes}, pv{scratch.v, packed_bytes},
              bad{scratch.bad_rows, checked_count(active_rows, 4)};
-  validate_spans({pk, pv, bad, {output, query_bytes}},
-      {{query, query_bytes}, {ids, checked_count(checked_count(queries, cap), 4)},
-       {steps, checked_count(checked_count(queries, kStepCount), 4)},
-       {pools.page_table, checked_count(bounds.logical_pages, 4)},
-       {pools.k_q, checked_count(rows_count, Dim)}, {pools.v_q, checked_count(rows_count, Dim)},
-       {pools.k_scale, checked_count(checked_count(rows_count, 4), 2)},
-       {pools.v_scale, checked_count(checked_count(rows_count, 4), 2)}}, 1);
-  validate_spans({}, {pk, pv}, 2); validate_spans({}, {bad}, 4);
-  for (auto span : {pk, pv, bad}) validate_device_span(span.pointer, span.bytes, queue);
+  const auto check_scratch = [&](std::initializer_list<Span> outputs) {
+    validate_spans(outputs, {{query, query_bytes}, {ids, checked_count(checked_count(queries, cap), 4)},
+        {steps, checked_count(checked_count(queries, kStepCount), 4)},
+        {pools.page_table, checked_count(bounds.logical_pages, 4)},
+        {pools.k_q, checked_count(rows_count, Dim)}, {pools.v_q, checked_count(rows_count, Dim)},
+        {pools.k_scale, checked_count(checked_count(rows_count, 4), 2)},
+        {pools.v_scale, checked_count(checked_count(rows_count, 4), 2)}}, 1);
+  };
+  if constexpr (compact_v_scratch) {
+    if (scratch.v) throw std::invalid_argument("compact prefill scratch requires no expanded V");
+    check_scratch({pk, bad, {output, query_bytes}});
+    validate_spans({}, {pk}, 2); validate_spans({}, {bad}, 4);
+    for (auto span : {pk, bad}) validate_device_span(span.pointer, span.bytes, queue);
+  } else {
+    check_scratch({pk, pv, bad, {output, query_bytes}});
+    validate_spans({}, {pk, pv}, 2); validate_spans({}, {bad}, 4);
+    for (auto span : {pk, pv, bad}) validate_device_span(span.pointer, span.bytes, queue);
+  }
   if constexpr (CaptureState) {
     if (probe.query < 0 || probe.query >= queries || probe.kv_head < 0 ||
         probe.kv_head >= 2 || probe.head < 0 || probe.head >= 16)
@@ -497,9 +503,7 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
                         std::is_trivially_copyable_v<sycl::half>);
           static_assert(Subgroup * 4 == 64 && Dim % 64 == 0 &&
                         Workgroup % Subgroup == 0 && (Cells * (Dim / 4)) % Workgroup == 0);
-          // Assign a scale group explicitly to each subgroup and keep a
-          // whole number of iterations, including tiles with missing cells.
-          const int value_tid = subgroup_v_layout ? subgroup * Subgroup + lane : tid;
+          const int value_tid = subgroup * Subgroup + lane;
           for (int i = value_tid; i < Cells * (Dim / 4); i += Workgroup) {
             const int cell = i / (Dim / 4), d = (i % (Dim / 4)) * 4;
             const int64_t row = rows[Cells + cell];
@@ -509,13 +513,9 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
               codes.load(0, sycl::address_space_cast<
                   sycl::access::address_space::global_space,
                   sycl::access::decorated::no>(pools.v_q + row * Dim + d));
-              if (!share_v_scale || lane == 0) {
-                const uint16_t bits = pools.v_scale[row * 4 + d / 64];
-                scale = float(sycl::bit_cast<sycl::half>(bits));
-              }
+              const uint16_t bits = pools.v_scale[row * 4 + d / 64];
+              scale = float(sycl::bit_cast<sycl::half>(bits));
             }
-            if constexpr (share_v_scale)
-              scale = sycl::group_broadcast(sg, scale);
             for (int j = 0; j < 4; ++j)
               kv[cell * Dim + d + j] = BFloat(float(int8_t(codes[j])) * scale);
           }
@@ -680,17 +680,13 @@ bool prefill_qsa_ordered_exp_q8_value_suffix(const uint16_t *query, const QsaAtt
     const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
     int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages,
-    PrefillQ8Value value, void *stream) {
-  if (value == PrefillQ8Value::SubgroupLayout)
+    PrefillQ8ValueScratch storage, void *stream) {
+  if (storage == PrefillQ8ValueScratch::Compact)
     return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
-        PrefillValueSource::SubgroupLayout>(query, pools, ids, steps, cap, shape,
-        output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
-  if (value == PrefillQ8Value::SharedScale)
-    return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
-        PrefillValueSource::SharedScale>(query, pools, ids, steps, cap, shape,
+        PrefillValueSource::DirectCompact>(query, pools, ids, steps, cap, shape,
         output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
   return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
-      PrefillValueSource::NativeScale>(query, pools, ids, steps, cap, shape,
+      PrefillValueSource::DirectPadded>(query, pools, ids, steps, cap, shape,
       output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
 }
 #endif
