@@ -70,6 +70,10 @@ void q6_dpas_columns(const uint16_t* packed, const void* q8, float* output,
 void q6_dpas_c4_canonical(const void* canonical, const void* q8, float* output,
                          int k, int n, int columns, void* stream);
 
+// Fixture-only C4 variant with the same canonical allocation contract.
+void q6_dpas_c4_canonical_reuse_high(const void* canonical, const void* q8,
+                                     float* output, int k, int n, int columns, void* stream);
+
 // Five live columns with the same canonical allocation contract as C4.
 void q6_dpas_c5_canonical(const void* canonical, const void* q8, float* output,
                          int k, int n, int columns, void* stream);

@@ -1,7 +1,8 @@
 // Main-authored canonical-layout C4 and C5 comparisons. Repository LICENSE.
 // Reuse the numerical/oracle/graph harness from our f97893576704e6679c89ea6c4613d912665a0824.
 // Canonical controls share one allocation. The packed C5 comparison uses
-// separate buffers for the two layouts of the same Q6 weights.
+// separate buffers for the two layouts of the same Q6 weights. The high-plane
+// reuse comparison uses the existing canonical C4 kernel as its control.
 #include "q6_dpas_component.hpp"
 #include "strata/core/verify_window_policy.hpp"
 #include "strata/kernels/native_mmvq.hpp"
@@ -154,18 +155,23 @@ template<class T> struct Buffer {
     }
 };
 
+enum class Comparison { canonical, packed_c5, high_plane_c4 };
+
 struct Fixture {
     std::shared_ptr<sb::Runtime> rt; int ni,no,columns;
     std::vector<uint8_t> w,x;
     Buffer<uint8_t> dw,dx;Buffer<float> yr,yc;
+    const Comparison comparison;
     std::vector<uint16_t> packed_weights;
     std::unique_ptr<Buffer<uint16_t>> packed_device;
     cudaStream_t stream=nullptr;cudaEvent_t completion=nullptr;
     std::array<cudaGraphExec_t,2> graphs{};uint64_t calls=0;
-    Fixture(std::shared_ptr<sb::Runtime> r,int input,int output,int width,bool packed_c5=false):rt(r),ni(input),no(output),columns(width),
-        w(size_t(ni/256)*no*210),x(size_t(ni/32)*36*columns),
-        dw(r,w.size()),dx(r,x.size()),yr(r,size_t(no)*columns),yc(r,size_t(no)*columns) {
-        if (packed_c5) {
+    Fixture(std::shared_ptr<sb::Runtime> r, int input, int output, int width, Comparison compare)
+        : rt(r), ni(input), no(output), columns(width),
+          w(size_t(ni/256)*no*210), x(size_t(ni/32)*36*columns),
+          dw(r,w.size()), dx(r,x.size()), yr(r,size_t(no)*columns), yc(r,size_t(no)*columns),
+          comparison(compare) {
+        if (comparison == Comparison::packed_c5) {
             need(width == 5, "packed comparison requires five columns");
             packed_weights.resize(cp::q6_dpas_packed_bytes(ni, no) / sizeof(uint16_t));
             packed_device = std::make_unique<Buffer<uint16_t>>(r, packed_weights.size());
@@ -207,10 +213,16 @@ struct Fixture {
     void drain() { check(cudaStreamSynchronize(stream));rt->wait(); }
     const char* reference_route() const {
         if (packed_device) return "canonical_c5";
+        if (comparison == Comparison::high_plane_c4) return "canonical_c4";
         return use_columns(ni,no,columns) ? "columns" : "generic";
     }
     void entry(int arm,int width) {
-        if (packed_device) {
+        if (comparison == Comparison::high_plane_c4) {
+            if (arm == 0)
+                cp::q6_dpas_c4_canonical(dw.data(), dx.data(), yr.data(), ni, no, width, stream);
+            else
+                cp::q6_dpas_c4_canonical_reuse_high(dw.data(), dx.data(), yc.data(), ni, no, width, stream);
+        } else if (packed_device) {
             if (arm == 0) cp::q6_dpas_c5_canonical(dw.data(), dx.data(), yr.data(), ni, no, width, stream);
             else cp::q6_dpas_c5_packed(packed_device->data(), dx.data(), yc.data(), ni, no, width, stream);
         } else if(arm==0) {
@@ -282,6 +294,9 @@ struct Fixture {
             for(int c=0;c<columns;++c) {
                 const size_t at=size_t(c)*no+row;
                 need(std::isfinite(ref[at])&&std::isfinite(cand[at]),"finite Q6 results");
+                if (comparison == Comparison::high_plane_c4)
+                    need(std::bit_cast<uint32_t>(ref[at]) == std::bit_cast<uint32_t>(cand[at]),
+                         "bitwise C4 result with reused high plane");
                 const double err=std::abs(double(cand[at])-ref[at]);worst=std::max(worst,err);
                 need(err<=bound,"Q6 forward envelope");
                 if(selected) {
@@ -314,27 +329,34 @@ std::shared_ptr<sb::Runtime> runtime() {
     // allocations,copies or kernels so Main can attest those actual mappings.
     gate("STRATA_Q6_DPAS_DEVICE_GATE");return r;
 }
-void checks(bool small,int columns,std::shared_ptr<sb::Runtime>& keep,bool packed_c5=false) {
+std::span<const Shape> comparison_shapes(Comparison comparison) {
+    std::span<const Shape> shapes(production_shapes);
+    if (comparison == Comparison::packed_c5) return shapes.last(1);
+    if (comparison == Comparison::high_plane_c4) return shapes.subspan(1, 4);
+    return shapes;
+}
+
+void checks(bool small, int columns, std::shared_ptr<sb::Runtime>& keep,
+            Comparison comparison = Comparison::canonical) {
     auto r=runtime();keep=r;int cases=0;
     std::vector<std::array<int,2>> shapes;
     if(small)shapes={{256,1},{256,17},{512,33},{6144,33}};
-    else if(packed_c5)shapes={{2560,248320}};
-    else for(const auto& shape:production_shapes)shapes.push_back({shape.input,shape.output});
-    for(auto shape:shapes) {Fixture f(r,shape[0],shape[1],columns,packed_c5);for(uint32_t seed:{7u,19u}){
+    else for(const auto& shape:comparison_shapes(comparison))shapes.push_back({shape.input,shape.output});
+    for(auto shape:shapes) {Fixture f(r,shape[0],shape[1],columns,comparison);for(uint32_t seed:{7u,19u}){
         f.fill(seed);for(int arm=0;arm<2;++arm){f.launch(arm);f.wait();}f.verify(true);++cases;
-    }if(!packed_c5)f.c1();}
+    }if(comparison == Comparison::canonical)f.c1();}
     std::cout << "CHECK passed=1 small=" << int(small) << " cases=" << cases
         << " route=compat_graph columns=" << columns << '\n';
 }
-void timing(int process,int columns,std::shared_ptr<sb::Runtime>& keep,bool packed_c5=false) {
+void timing(int process, int columns, std::shared_ptr<sb::Runtime>& keep,
+            Comparison comparison = Comparison::canonical) {
     auto r=runtime();keep=r;
     std::vector<int64_t> overhead;for(int i=0;i<1000;++i){const auto a=stamp(),b=stamp();overhead.push_back(b.wall-a.wall);}std::sort(overhead.begin(),overhead.end());
     const auto timer=overhead[500];std::cout << "CLOCK median_stamp_ns=" << timer << " floor_ns=10000000 process=" << process << '\n';
     int samples=0;
-    std::span<const Shape> shapes(production_shapes);
-    if(packed_c5)shapes=shapes.last(1);
+    const auto shapes = comparison_shapes(comparison);
     for(const auto& shape:shapes) {
-        Fixture f(r,shape.input,shape.output,columns,packed_c5);for(int arm=0;arm<2;++arm){f.launch(arm);f.wait();}f.verify();
+        Fixture f(r,shape.input,shape.output,columns,comparison);for(int arm=0;arm<2;++arm){f.launch(arm);f.wait();}f.verify();
         const int batch=shape.output<=1024?4096:(shape.output==248320?256:1024);
         for(int at=0;at<2;++at) {const int arm=process==1?1-at:at;
             for(int sample=-2;sample<5;++sample) {
@@ -358,7 +380,7 @@ void timing(int process,int columns,std::shared_ptr<sb::Runtime>& keep,bool pack
 int main(int argc,char** argv) {
     std::cout << std::unitbuf;
     try {
-        need(argc==2||argc==3,"use --host, --check[-small], or --time 0..2, with optional -c5 or -packed-c5");
+        need(argc==2||argc==3,"use --host, --check[-small], or --time 0..2 with an optional component suffix");
         const std::string mode=argv[1];
         if (mode=="--host" || mode=="--host-c5" || mode=="--host-packed-c5") {
             if (mode=="--host") host();
@@ -372,11 +394,17 @@ int main(int argc,char** argv) {
         if (mode=="--check-small" || mode=="--check") checks(mode=="--check-small",4,keep);
         else if (mode=="--check-c5-small" || mode=="--check-c5") checks(mode=="--check-c5-small",5,keep);
         else if (mode=="--check-packed-c5-small" || mode=="--check-packed-c5")
-            checks(mode=="--check-packed-c5-small",5,keep,true);
+            checks(mode=="--check-packed-c5-small",5,keep,Comparison::packed_c5);
+        else if (mode=="--check-high-plane-c4-small" || mode=="--check-high-plane-c4")
+            checks(mode=="--check-high-plane-c4-small",4,keep,Comparison::high_plane_c4);
         else {
-            need((mode=="--time" || mode=="--time-c5" || mode=="--time-packed-c5") && argc==3 && std::strlen(argv[2])==1 &&
+            need((mode=="--time" || mode=="--time-c5" || mode=="--time-packed-c5" || mode=="--time-high-plane-c4") &&
+                 argc==3 && std::strlen(argv[2])==1 &&
                  argv[2][0]>='0' && argv[2][0]<='2',"time process 0..2");
-            timing(argv[2][0]-'0',mode=="--time"?4:5,keep,mode=="--time-packed-c5");
+            const int process = argv[2][0] - '0';
+            if (mode == "--time-high-plane-c4") timing(process,4,keep,Comparison::high_plane_c4);
+            else if (mode == "--time-packed-c5") timing(process,5,keep,Comparison::packed_c5);
+            else timing(process,mode=="--time"?4:5,keep);
         }
         std::cout.flush();std::cerr.flush();std::_Exit(0); // qualified retained-loader exit;ordinary provider teardown remains unqualified
     } catch(const std::exception& e) {std::cerr << "Q6 DPAS component failed: " << e.what() << '\n' << std::flush;std::_Exit(2);}

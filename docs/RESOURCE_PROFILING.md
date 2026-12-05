@@ -6052,6 +6052,36 @@ stock median of 16.194 tok/s at that output count would need 5.379 s off
 the original early median. The 1.161 s difference makes the long trial's
 actual window counts, draft yield and overlap material to the decision.
 
+The canonical C4 high-plane reuse candidate keeps all four activations ready
+at submission. Each group of four 32-element units reads a common 32-byte
+high plane and extracts a different two-bit field from each packed byte.
+Load that plane once in each work-item while retaining the original 210-byte
+row layout, two K16 DPAS operations per unit, scale application and
+accumulation order. Keep the canonical allocation, tail predicates and
+explicit queue contract. This change is derived from the existing owned
+C4 kernel. It introduces neither shared device state nor new weight storage.
+
+For each 256-element block, a 16-row tile requests 64 high-plane words through
+the original gather expressions and 16 with reuse. Each word takes two
+16-lane halfword gathers in the source. Including low-plane and scale
+gathers, the source count falls from 265 to 169 per tile and block. The
+512-byte work-item live range can offset that reduction through register
+pressure. The counts exclude activations and do not establish emitted
+instructions, physical memory traffic or achieved bandwidth.
+
+The fixture compares two one-node completion graphs on the same canonical
+weights and Q8_1 input. Require bitwise equality for every output, the
+independent oracle, unchanged inputs and intact canaries. Exercise output
+tails of 1, 17 and 33 as well as the four measured dense decode C4 shapes
+6144×2560, 2560×6144, 2560×10240 and 2560×12288. Run the small parameter-traced
+check and full numerical check before timing. Collect five eligible
+completed batches per arm and shape in each of three processes, in
+reference/candidate, candidate/reference and reference/candidate order.
+Advance each shape only if its candidate process median wins in all three.
+Review resource evidence separately if any shape fails. Prompt, narrow
+decode and the selected packed output head retain their production kernels.
+Use only the standalone fixture until this component comparison closes.
+
 The scoped dispatcher at `d5589d27f` uses the verified C2 implementation for
 these four shapes only in half-width projections of an opt-in split T4
 decode graph. Its width-two counts are separate from the width-four count.
