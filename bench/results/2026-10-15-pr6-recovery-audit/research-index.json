@@ -45883,5 +45883,25 @@
     "finding": "Distinct from the two prior-coverage entries: this focuses on exact-row residency, cache admission, frequency policies, and row-versus-page granularity. It explicitly accounts for existing page-job deduplication and separates prefill from decode behavior.",
     "limits": "Incomplete handoff, not a successful dispatch. The saved report is substantive and appears complete as a scoped knowledge collection: it compares placement/admission strategies, gives a discriminating evaluation plan and limits, and proposes no implementation or new performance result. No specific factual error is established from the permitted files. Citations are present, but exact source revisions and the claimed pinned source view were not independently verified; treat source-specific figures and licensing statements as reported evidence, not verified findings.",
     "consumer": "Retention is justified for a narrow future question: under equal memory budgets, does admission filtering or a page cache improve exposed wait/tail latency over exact-row clock across hot-set shifts and prefill-to-decode replay? The report correctly makes varied-prompt evidence, byte accounting, parity, and latency gains prerequisites; it supplies no answer to that question."
+  },
+  "zen3-anonymous-expert-arena-page-granularity-20261205": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "7800e5f1dfad52c58eb0b747d67611172d042b30",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "Native Codex gpt-6-luna max",
+    "dispatch": "ctx_6eb3ceb0297b",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-anonymous-expert-arena-page-granularity-20261205/report.md",
+    "report_bytes": 7093,
+    "report_sha256": "50b7b7d9ab7b3e30216c788b9119f9553e3f2c55d4335ac8188377826ef6a46f",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-anonymous-expert-arena-page-granularity-20261205-control/native-review.md",
+    "review_sha256": "c313c6fbc8d37357f0f00daa1cdb410e53f8c93d4adcc66b6c5c0cd15297c507",
+    "owners_closed": true,
+    "schedulable_now": true,
+    "finding": "For the private PinnedArena, use mapping-local advice before the buffered load first touches the mapping. The fixed-work PMD replay passes at 6e310ebb8.",
+    "correction": "AnonHugePages covers PMD-mapped anonymous THP only. Per-size global counters cannot verify this arena’s mTHP coverage.",
+    "prerequisite": "Both CPU shapes passed all three pairs at 6e310ebb8. Prepare a bounded host-only admission against the actual private arena loader and verify memory headroom.",
+    "consumer": "Establish full arena admission and backing before any separate serving benchmark. No duplicate research scope.",
+    "retention": "Retain this report and short native review for the full-arena decision."
   }
 }
