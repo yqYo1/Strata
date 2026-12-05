@@ -1020890,6 +1020890,225 @@
           "kernel": "7.0.0-38-generic",
           "devcoredump": false
         }
+      },
+      {
+        "stage": "1",
+        "passed": true,
+        "environment_sha256": "4459ebd915d4a49bd5b1af341fec2f73925f7601b1b46079701b4000b85d46d0",
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-qsa-q8-value-v3/sycl_qsa_bf16_prefix_ordered_exp_bench",
+          "--component",
+          "1"
+        ],
+        "timer_p99_ns": 30,
+        "page_size": 4,
+        "shapes": [
+          [
+            39260,
+            6491,
+            2051,
+            0,
+            0,
+            0
+          ],
+          [
+            39260,
+            6491,
+            2051,
+            1,
+            0,
+            0
+          ],
+          [
+            39260,
+            6491,
+            2051,
+            1,
+            1,
+            0
+          ],
+          [
+            39260,
+            6491,
+            2051,
+            1,
+            0,
+            1
+          ]
+        ],
+        "results": {
+          "remapped_spread": {
+            "intervals_ms": [
+              {
+                "q8_with_copy": 165.087747,
+                "q8": 164.590642,
+                "packed": 164.585963
+              },
+              {
+                "q8": 164.713474,
+                "packed": 164.353095,
+                "q8_with_copy": 165.440743
+              },
+              {
+                "q8": 164.874566,
+                "q8_with_copy": 164.440219,
+                "packed": 164.608004
+              },
+              {
+                "packed": 164.598387,
+                "q8": 164.46721,
+                "q8_with_copy": 164.874366
+              },
+              {
+                "q8_with_copy": 165.236198,
+                "packed": 163.929398,
+                "q8": 164.485895
+              },
+              {
+                "packed": 164.289615,
+                "q8_with_copy": 164.915714,
+                "q8": 164.820675
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_with_copy_over_packed": 1.0034298561855295,
+              "q8_over_q8_with_copy": 0.9972596756597392,
+              "q8_over_packed": 1.001906043226238
+            }
+          },
+          "identity_spread": {
+            "intervals_ms": [
+              {
+                "q8_with_copy": 170.663504,
+                "q8": 169.893535,
+                "packed": 171.185737
+              },
+              {
+                "q8": 169.957585,
+                "packed": 171.090238,
+                "q8_with_copy": 170.216704
+              },
+              {
+                "q8": 170.473006,
+                "q8_with_copy": 170.928793,
+                "packed": 170.907864
+              },
+              {
+                "packed": 171.170369,
+                "q8": 170.521617,
+                "q8_with_copy": 171.132888
+              },
+              {
+                "q8_with_copy": 170.674335,
+                "packed": 171.65936,
+                "q8": 170.389399
+              },
+              {
+                "packed": 171.048229,
+                "q8_with_copy": 170.468158,
+                "q8": 171.09104
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_with_copy_over_packed": 0.9967790239236631,
+              "q8_over_q8_with_copy": 0.997831998350122,
+              "q8_over_packed": 0.994794848272177
+            }
+          },
+          "identity_clustered": {
+            "intervals_ms": [
+              {
+                "q8_with_copy": 123.979971,
+                "q8": 123.789463,
+                "packed": 110.897877
+              },
+              {
+                "q8": 123.832284,
+                "packed": 110.810231,
+                "q8_with_copy": 124.049592
+              },
+              {
+                "q8": 123.891825,
+                "q8_with_copy": 124.104857,
+                "packed": 110.812717
+              },
+              {
+                "packed": 110.591129,
+                "q8": 123.872109,
+                "q8_with_copy": 124.156434
+              },
+              {
+                "q8_with_copy": 124.009978,
+                "packed": 110.668294,
+                "q8": 123.714001
+              },
+              {
+                "packed": 110.612721,
+                "q8_with_copy": 124.098375,
+                "q8": 123.76652
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_with_copy_over_packed": 1.1202535039514756,
+              "q8_over_q8_with_copy": 0.9979790811162141,
+              "q8_over_packed": 1.1179550527171793
+            }
+          },
+          "identity_selected_pages": {
+            "intervals_ms": [
+              {
+                "q8_with_copy": 146.303563,
+                "q8": 146.109157,
+                "packed": 134.668652
+              },
+              {
+                "q8": 146.135336,
+                "packed": 134.628476,
+                "q8_with_copy": 146.410594
+              },
+              {
+                "q8": 146.150905,
+                "q8_with_copy": 146.399183,
+                "packed": 134.649025
+              },
+              {
+                "packed": 134.60405,
+                "q8": 146.065525,
+                "q8_with_copy": 146.400786
+              },
+              {
+                "q8_with_copy": 146.410544,
+                "packed": 134.713647,
+                "q8": 146.111692
+              },
+              {
+                "packed": 134.652061,
+                "q8_with_copy": 146.407809,
+                "q8": 146.201
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_with_copy_over_packed": 1.0872848538752935,
+              "q8_over_q8_with_copy": 0.9982120305041392,
+              "q8_over_packed": 1.085285372847111
+            }
+          }
+        },
+        "native_exit_code": 0,
+        "host_probe_accepted": true,
+        "device": "Intel(R) Arc(TM) B570 Graphics",
+        "driver": "1.17.39758+17",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        }
       }
     ],
     "build_plan": {
