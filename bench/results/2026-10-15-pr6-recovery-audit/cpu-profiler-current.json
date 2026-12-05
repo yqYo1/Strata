@@ -43456,9 +43456,145 @@
       "526d17df2b695a899573d52eb3b328e61c31a29822e2fd2c5569d620ed3e48d4",
       "978fb17acb442094c0f6ca4fe5530d52cfa504751bf3676038ccf04b179f906f"
     ],
-    "stage": "prepared",
+    "stage": "closed",
     "source_commit": "b575dceea954691901f2f494468052ca32a70f6e",
-    "outcomes": [],
+    "outcomes": [
+      {
+        "host_probe_accepted": true,
+        "providers": {
+          "files": 35,
+          "sha256": "531d99caa179b0b3477cafd8313b02d7b6fb14e0cd10e4f4854314b6caaaefbe"
+        },
+        "case_phase": {
+          "runtime_release": 4848880584874781,
+          "smoke_release": 4848880585575445,
+          "completed": 4848884989698871
+        },
+        "native_exit_code": 0,
+        "coverage": {
+          "timer_p99_ns": 31,
+          "page_size": 4,
+          "shapes": [
+            [
+              97,
+              3,
+              33,
+              0,
+              0,
+              0
+            ],
+            [
+              97,
+              3,
+              33,
+              1,
+              0,
+              0
+            ]
+          ],
+          "compact_allocations": {
+            "97": {
+              "payload_bytes": 103200,
+              "allocated_bytes": 103328
+            }
+          },
+          "results": {}
+        },
+        "validation": {
+          "pid": 786412,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "capture_raw_ns": [
+          4848878356594651,
+          4848885105209789
+        ],
+        "trace": {
+          "modules": 3,
+          "calls_by_format": {
+            "spirv": 3
+          },
+          "kernels": 6,
+          "unnamed": 0,
+          "host_calls": 9,
+          "formats": {
+            "_ZTSN6strata7kernels22QsaOrderedExpQ8JitPackE": [
+              "spirv"
+            ],
+            "_ZTSN6strata7kernels24QsaOrderedExpQ8JitSuffixE": [
+              "spirv"
+            ],
+            "_ZTSN6strata7kernels27QsaOrderedExpQ8JitAttentionE": [
+              "spirv"
+            ]
+          },
+          "other_prefix_formats": [],
+          "sha256": "838162f0ed6770afcb9d909220143fe0b44e0d0aa8a06c971641313d5593e5c6",
+          "bytes": 1417,
+          "launches": {
+            "_ZTSN6strata7kernels22QsaOrderedExpQ8JitPackE": 12,
+            "_ZTSN6strata7kernels24QsaOrderedExpQ8JitSuffixE": 2,
+            "_ZTSN6strata7kernels27QsaOrderedExpQ8JitAttentionE": 14
+          },
+          "modules_before_smoke": [],
+          "modules_during_smoke": [
+            {
+              "kernels": [
+                "_ZTSN6strata7kernels22QsaOrderedExpQ8JitPackE",
+                "_ZTSN6strata7kernels24QsaOrderedExpQ8JitSuffixE"
+              ],
+              "bytes": 1,
+              "ns": 612341383
+            },
+            {
+              "kernels": [
+                "_ZTSN6strata7kernels27QsaOrderedExpQ8JitAttentionE"
+              ],
+              "bytes": 1,
+              "ns": 373256056
+            }
+          ],
+          "clock_ns": {
+            "smoke": 4404123426,
+            "runtime_ready_to_complete": 4404824090
+          },
+          "decision": {
+            "matched_launches_and_images": true,
+            "repeatable_reuse": true,
+            "ratios": [
+              {
+                "smoke": 0.7758805478134561,
+                "runtime_ready_to_complete": 1.0045170568810504
+              },
+              {
+                "smoke": 0.7724013405068453,
+                "runtime_ready_to_complete": 0.998324150329463
+              }
+            ],
+            "model_speed_qualified": false
+          }
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
     "budgets": {
       "wall": 120,
       "cpu": 120,
@@ -43469,8 +43605,8 @@
     },
     "active": false,
     "ownership_closed": true,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "scope": "Four independent processes with private empty caches in cold, prepared, prepared, cold order. Execute the same two exact-bit and guard cases in all four processes. Compare matching SPIR-V launches and creation intervals, smoke-only clocks and clocks including preparation.",
     "launch": {
       "argv": [
