@@ -19,10 +19,10 @@ FIRST_BUILD = 'ce7e64c4d53e0dbb7b8cd09570ae0b0b7af30bfa'
 SOURCE = '9639531fddd1a43bd3aba38e2940b518f291a7ef'
 ROOT = bank.B / 'prefill-qsa-groups-v3'
 KEY = 'prefill_qsa_groups_v3'
-VALUE_ROOT = bank.B / 'prefill-qsa-q8-value-v2'
-VALUE_KEY = 'prefill_qsa_q8_value_v2'
-VALUE_SOURCE = '146f71321c459176d9476c4bfc02895eedd6e487'
-VALUE_BASE = 'af9d017ff6a30910182bfc83c265de9f14b3e4a1'
+VALUE_ROOT = bank.B / 'prefill-qsa-q8-value-v3'
+VALUE_KEY = 'prefill_qsa_q8_value_v3'
+VALUE_ORIGIN = '146f71321c459176d9476c4bfc02895eedd6e487'
+VALUE_MODEL = 'ff98319db20c1c05f1c71d348d1243921782de4e'
 VALUE_HEADER = 'include/strata/kernels/qsa_bf16_prefix.hpp'
 TARGET = 'sycl_qsa_bf16_prefix_ordered_exp_bench'
 BENCH = 'tests/sycl/qsa_bf16_prefix_layout_bench.cpp'
@@ -31,6 +31,7 @@ ATTEND = 'src/kernels/sycl/qsa_bf16_prefix.cpp'
 HEADERS = ('include/strata/prefill/qsa_group_ids.hpp', 'include/strata/kernels/qsa_prefill_groups.hpp',
            'bench/sycl/qsa_prefill_groups/selection_fixture.hpp')
 STAGES = ('build', 'smoke', '0', '1', '2')
+VALUE_STAGES = ('build', 'smoke', 'boundary', '0', '1', '2')
 
 
 def group_sources(helper, native):
@@ -55,32 +56,44 @@ def group_sources(helper, native):
     return overlay
 
 
-def value_sources(helper, native):
-    # The only production edits are in the measured kernel and a new free
-    # function declaration. Check the recorded baseline of the fixture too.
-    overlay = {path: helper.git_file(VALUE_SOURCE, path) for path in (VALUE_HEADER, ATTEND, BENCH)}
-    for path in (ATTEND, VALUE_HEADER, BENCH):
-        original = (helper.SOURCE/path).read_bytes()
-        require(native['source_files'][path] == bank.sha(helper.SOURCE/path)
-                and original == helper.git_file(VALUE_BASE, path), 'different ordinary QSA input: ' + path)
-    header = overlay[VALUE_HEADER]
-    begin = header.index(b'// Long-prefill ordered attention with expanded K')
-    end = header.index(b'// Diagnostic-only online state', begin)
-    require(header[:begin] + header[end:] == helper.git_file(VALUE_BASE, VALUE_HEADER),
-            'existing QSA public interface changed')
-    # The Q8 fixture times submit_value. Other compile modes use invoke.
-    # Apply the declaration fix to the pinned fixture without importing a
-    # different kernel or changing any of the three Q8 comparison arms.
-    declaration = b'  auto invoke=[&](int variant) {\n'
-    fixture = overlay[BENCH]
-    require(fixture.count(declaration) == 1, 'unexpected historical fixture declaration')
-    overlay[BENCH] = fixture.replace(declaration, b'  [[maybe_unused]] auto invoke=[&](int variant) {\n')
+def value_inputs():
+    sys.path.insert(0, str(bank.P / 'bench'))
+    import dflash2_primary_retained as retained
+
+    speed = retained.baseline()
+    parent = retained.PRIMARY.ROOT
+    native = bank.previous.read(parent / 'record.json')
+    model = bank.previous.historic(VALUE_MODEL, 'dflash2_prefill_qsa_groups_speed_v1')
+    require(model['stage'] == 'closed' and model['ownership_closed'] and not model['active']
+            and all(p['passed'] and not p['fresh_faults'] for p in model['processes']),
+            'require the closed near-capacity explicit-ID baseline')
+    return native, speed, parent, dict(build_sha256=speed['native_build_sha256'])
+
+
+def value_sources(helper, native, revision):
+    paths = (VALUE_HEADER, ATTEND, BENCH)
+    overlay = {path: helper.git_file(revision, path) for path in paths}
+    require(all((bank.P / path).read_bytes() == raw for path, raw in overlay.items()),
+            'commit the exact Q8 value sources')
+    ordinary = (helper.SOURCE / VALUE_HEADER).read_bytes()
+    require(bank.sha(helper.SOURCE / VALUE_HEADER) == native['source_files'][VALUE_HEADER],
+            'retained QSA header changed')
+    # Keep shared types identical across the recompiled kernel and the
+    # retained archive. Only the prefix header is overlaid.
+    for path in ('qsa_bf16_packed.hpp', 'qsa_bf16_attention.hpp', 'qsa_decode_attn.hpp', 'qsa.hpp'):
+        name = 'include/strata/kernels/' + path
+        require(helper.git_file(revision, name) == (helper.SOURCE / name).read_bytes()
+                and bank.sha(helper.SOURCE / name) == native['source_files'][name],
+                'shared QSA declaration changed: ' + name)
+    pattern = rb'struct QsaPrefixStateProbe \{[^}]*\};'
+    before, = re.findall(pattern, ordinary)
+    require(re.findall(pattern, overlay[VALUE_HEADER]) == [before], 'shared QSA state type changed')
     return overlay
 
 
-def recipe(helper, native, root, values):
+def recipe(helper, native, root, values, revision):
     src, build = helper.SOURCE, helper.BUILD
-    overlay = value_sources(helper, native) if values else group_sources(helper, native)
+    overlay = value_sources(helper, native, revision) if values else group_sources(helper, native)
     kernels = (ATTEND,) if values else (SELECT, ATTEND)
     definition = ('-DSTRATA_QSA_PREFILL_Q8_V_COMPONENT=1' if values else '-DSTRATA_QSA_PREFILL_GROUPS_COMPONENT=1')
     db = bank.previous.read(build / 'compile_commands.json')
@@ -94,6 +107,8 @@ def recipe(helper, native, root, values):
                 and '-fsycl' in args and '-ffp-contract=off' in args, 'wrong native recipe: ' + name)
         if name == BENCH:
             args[args.index('-DSTRATA_QSA_BENCH_ORDERED_EXP=1')] = definition
+        elif values:
+            args.insert(1, definition)
         obj = root / Path(unit['output']).name
         old[name], objects[name] = unit['output'], str(obj)
         commands.append([args[0], '-I' + str(root / 'include'), '-I' + str(root / 'bench/sycl'),
@@ -166,23 +181,30 @@ def value_samples(stdout, action):
     timer, = [s for s in lines if s.startswith('timer ')]
     match = re.fullmatch(r'timer calls=10000 median_ns=([.\d]+) p99_ns=(\d+)', timer)
     require(match and 0 <= float(match[1]) <= int(match[2]) < 5000 and float(match[1]) < 1000, 'clock overhead')
-    smoke = action == 'smoke'
-    cells, queries, cap = (97, 3, 33) if smoke else (39260, 6491, 2051)
-    layouts = [(0, 0, 0), (1, 0, 0)] if smoke else [(0, 0, 0), (1, 0, 0), (1, 1, 0), (1, 0, 1)]
-    require(sum(x.startswith('q8_v_checked ') for x in lines) == len(layouts)
-            and sum(x.startswith('q8_v_sample ') for x in lines) == (0 if smoke else 18*len(layouts))
+    timed = action in ('0', '1', '2')
+    if action == 'smoke':
+        shapes = [(97, 3, 33, 0, 0, 0), (97, 3, 33, 1, 0, 0)]
+    elif action == 'boundary':
+        shapes = [(cells, 3, 33, 1, 1, 0) for cells in (262143, 262144)]
+    else:
+        shapes = [(39260, 6491, 2051, *layout)
+                  for layout in ((0, 0, 0), (1, 0, 0), (1, 1, 0), (1, 0, 1))]
+    require(sum(x.startswith('q8_v_checked ') for x in lines) == len(shapes)
+            and sum(x.startswith('q8_v_sample ') for x in lines) == (18*len(shapes) if timed else 0)
             and lines.count('fixture_status=PASS model_quality=UNRUN model_PP=UNRUN physical262144_model=UNRUN faults=EXTERNAL_REQUIRED') == 1,
             'incomplete Q8 value fixture')
     permutations = ((0,1,2), (1,2,0), (2,0,1), (2,1,0), (0,2,1), (1,0,2))
     arms = ('packed', 'q8_with_copy', 'q8')
     results = {}
-    for identity, clustered, selected_pages in layouts:
+    for cells, queries, cap, identity, clustered, selected_pages in shapes:
         shape = f'cells={cells} queries={queries} cap={cap}'
         mapping = f'identity={identity} clustered={clustered} selected_pages={selected_pages}'
+        retained = int(not timed and identity)
         marker = (f'q8_v_checked {shape} page_size=4 {mapping} expanded_untouched=1 finite_bits=1 '
-                  f'invalid_scale_checked={int(smoke)} unselected_invalid_checked={int(smoke and identity)}')
+                  f'invalid_scale_checked={int(not timed)} unselected_invalid_checked={retained} '
+                  f'retained_page_checked={retained}')
         require(lines.count(marker) == 1, 'missing explicit V ownership, scale or shape check')
-        if smoke:
+        if not timed:
             continue
         prefix = f'q8_v_sample {shape} {mapping} '
         observed = [s.removeprefix(prefix) for s in lines if s.startswith(prefix)]
@@ -203,11 +225,11 @@ def value_samples(stdout, action):
         pattern = 'selected_pages' if selected_pages else ('clustered' if clustered else 'spread')
         name = ('identity' if identity else 'remapped') + '_' + pattern
         results[name] = dict(intervals_ms=triples, paired_time_ratios=ratios)
-    return dict(timer_p99_ns=int(match[2]), page_size=4, results=results)
+    return dict(timer_p99_ns=int(match[2]), page_size=4, shapes=shapes, results=results)
 
 
 def measure(action, binary, native, speed, stage, root, values):
-    arguments = ['--smoke'] if action == 'smoke' else ['--component', action]
+    arguments = ['--' + action] if action in ('smoke', 'boundary') else ['--component', action]
     def read_samples(stdout):
         return value_samples(stdout, action) if values else samples(stdout, action)
     measure_fixture(action, arguments, binary, native, speed, stage, root, read_samples)
@@ -267,30 +289,37 @@ def measure_fixture(action, arguments, binary, native, speed, stage, root, read_
 
 
 def execute(action, values=False):
-    root, key, source = (VALUE_ROOT, VALUE_KEY, VALUE_SOURCE) if values else (ROOT, KEY, SOURCE)
-    native, speed, parent, build = device.coherent_inputs()
+    root, key = (VALUE_ROOT, VALUE_KEY) if values else (ROOT, KEY)
+    stages = VALUE_STAGES if values else STAGES
+    result = device.validation.committed(bank.RESULT)
+    revision = result.get(key, {}).get('controller_commit')
+    if revision is None:
+        revision = device.validation.git('rev-parse', 'HEAD').decode().strip()
+    source = revision if values else SOURCE
+    native, speed, parent, build = value_inputs() if values else device.coherent_inputs()
     switches = ('STRATA_SYCL_SELECT_RADIX4', 'STRATA_SYCL_SELECT_CYCLIC', 'STRATA_SYCL_PREFILL_TOPK_EARLY',
                 'STRATA_SELECT_OLD', 'STRATA_SYCL_PREFILL_QSA_MATH', 'STRATA_SYCL_PREFILL_NATIVE16_QSA')
     selection_env = {k: speed['environment_template'].get(k) for k in switches}
-    require(tuple(selection_env.values()) == ('1', '0', '0', None, 'bf16-prefix-ordered-exp', '1'),
-            'unexpected model selector or attention')
-    traced = device.validation.committed(bank.RESULT, ('prefill_kv_gather_restore_v1', 'outcomes', 'near-base'))
-    plans = device.validation.committed(bank.RESULT, ('prefill_kv_gather_restore_v1', 'plans'))
-    near, = [p for p in plans if p['name'] == 'near-base']
-    require(traced['passed'] and traced['ownership_closed'] and not traced['fresh_faults']
-            and traced['requests'][0]['prefill_route'] == 'layer-major'
-            and near['environment_sha256'] == '0fa3ee921ad520ad9bd300e932c7750613536a488138646d7dc58cf9a4435066',
-            'missing matched model dispatch evidence')
+    if not values:
+        require(tuple(selection_env.values()) == ('1', '0', '0', None, 'bf16-prefix-ordered-exp', '1'),
+                'unexpected model selector or attention')
+        traced = device.validation.committed(bank.RESULT, ('prefill_kv_gather_restore_v1', 'outcomes', 'near-base'))
+        plans = device.validation.committed(bank.RESULT, ('prefill_kv_gather_restore_v1', 'plans'))
+        near, = [p for p in plans if p['name'] == 'near-base']
+        require(traced['passed'] and traced['ownership_closed'] and not traced['fresh_faults']
+                and traced['requests'][0]['prefill_route'] == 'layer-major'
+                and near['environment_sha256'] == '0fa3ee921ad520ad9bd300e932c7750613536a488138646d7dc58cf9a4435066',
+                'missing matched model dispatch evidence')
     helper = bank.basis.core.source.device.load_module('qsa_groups_build', device.fixture.__file__)
     helper.SOURCE, helper.BUILD = parent/'source', parent/'build'
-    overlay, commands = recipe(helper, native, root, values)
+    overlay, commands = recipe(helper, native, root, values, revision)
     allowed = helper.build_inputs(native, root, overlay, commands)
     controls = {str(Path(__file__).resolve().relative_to(bank.P))}
     for module in tuple(sys.modules.values()):
         filename = getattr(module, '__file__', None)
         if filename:
             path = Path(filename).resolve()
-            if path.is_relative_to(bank.P/'bench'/'sycl') and path.suffix == '.py':
+            if path.is_relative_to(bank.P/('bench' if values else 'bench/sycl')) and path.suffix == '.py':
                 controls.add(str(path.relative_to(bank.P)))
     pins = bank.stage.source.pin(bank.P, [*sorted(controls), 'tools/sycl'])
     require(controls <= pins['source_sha256'].keys(), 'uncommitted trial or helper')
@@ -300,14 +329,14 @@ def execute(action, values=False):
     if action == 'recipe':
         print(f'{len(overlay)} pinned sources, {len(commands)} build commands, reversible attention projection')
         return
-    result = device.validation.committed(bank.RESULT)
     if values:
         env = dict(native['recipe']['environment'], TMPDIR=str(root/'tmp'), XDG_CACHE_HOME=str(root/'cache'))
         plan = dict(commands=commands, environment_sha256=bank.signature(env),
-                    stages=list(STAGES), previous_attempt='prefill_qsa_q8_value_v1')
+                    stages=list(stages), previous_attempt='prefill_qsa_q8_value_v1',
+                    origin=VALUE_ORIGIN, explicit_model_reference=VALUE_MODEL)
         if action == 'prepare':
             require(key not in result and not root.exists(), 'inspect existing Q8 value plan')
-            result[key] = dict(**identity, controller_commit=pins['revision'], model_tested=False,
+            result[key] = dict(**identity, controller_commit=revision, model_tested=False,
                                stages=[], build_plan=plan)
             bank.stage.write(bank.RESULT, result)
             return
@@ -318,7 +347,7 @@ def execute(action, values=False):
     else:
         row = result[key]
         require(all(row[k] == v for k,v in identity.items()) and
-                [s['stage'] for s in row['stages']] == list(STAGES[:STAGES.index(action)])
+                [s['stage'] for s in row['stages']] == list(stages[:stages.index(action)])
                 and all(s['passed'] and s['ownership_closed'] for s in row['stages']), 'previous gate or input changed')
     previous = bank.signature(result.get(key))
     stage = dict(stage=action, passed=False)
@@ -367,7 +396,7 @@ if __name__ == '__main__':
     args = sys.argv[1:]
     values = args[:1] == ['--q8-value']
     action, = args[1:] if values else args
-    actions = (*STAGES, 'recipe', 'prepare') if values else (*STAGES, 'recipe')
+    actions = (*VALUE_STAGES, 'recipe', 'prepare') if values else (*STAGES, 'recipe')
     require(action in actions and sys.executable == bank.basis.reference.model.PYTHON,
             'select one pinned QSA stage')
     if action == 'recipe':

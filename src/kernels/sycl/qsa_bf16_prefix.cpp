@@ -15,6 +15,9 @@
 #include <string_view>
 #include <type_traits>
 #include <cstddef>
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+#include <limits>
+#endif
 #if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST)
 #include <vector>
 #endif
@@ -106,9 +109,16 @@ bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream) {
 // Keep separately compiled pack and attention kernels distinct from JIT kernels.
 namespace prefill_aot_image {
 #endif
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+enum class PrefillValueSource { Expanded, QuantizedWithPack, Quantized };
+#endif
 template<int ScoreStride, bool TilePacked = false, bool SubgroupSoftmax = false,
          bool CacheQueries = false, bool VectorK4 = false, bool VectorV4 = false,
-         bool OrderedExp = false, bool CaptureState = false>
+         bool OrderedExp = false, bool CaptureState = false
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+         , PrefillValueSource ValueSource = PrefillValueSource::Expanded
+#endif
+         >
 static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
                              const int32_t *ids, const int32_t *steps,
                              int64_t cap, const QsaShapes &shape, uint16_t *output,
@@ -121,6 +131,14 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   static_assert(!VectorV4 || (VectorK4 && !TilePacked));
   static_assert(!OrderedExp || (VectorV4 && !SubgroupSoftmax && !TilePacked));
   static_assert(Dim % 4 == 0);
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+  constexpr bool direct_value = ValueSource != PrefillValueSource::Expanded;
+  constexpr bool expand_value = ValueSource != PrefillValueSource::Quantized;
+  static_assert(!direct_value || (OrderedExp && !CaptureState));
+#else
+  constexpr bool direct_value = false;
+  constexpr bool expand_value = true;
+#endif
   // Reuse the qualified admission contract; it never enqueues or waits.
   if (!qsa_prompt_attn_bf16_validate(query, pools, ids, steps, cap, shape,
                                     output, queries, bounds, stream)) return false;
@@ -138,6 +156,12 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   if (retained_pages < 0 || uint64_t(retained_pages) >= active_pages)
     throw std::invalid_argument("QSA packed suffix must include the last live page");
   const size_t active_rows = checked_count(checked_count(active_pages, 2), shape.page_size);
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+  if constexpr (direct_value) {
+    constexpr size_t row_limit = std::numeric_limits<int32_t>::max();
+    if (rows_count > row_limit || active_rows > row_limit) return false;
+  }
+#endif
   const size_t packed_bytes = checked_count(checked_count(active_rows, Dim), 2);
   const size_t query_bytes = checked_count(checked_count(checked_count(queries, 24), Dim), 2);
   const Span pk{scratch.k, packed_bytes}, pv{scratch.v, packed_bytes},
@@ -187,20 +211,23 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
       packed.bad_rows[row] = invalid;
     }
     for (size_t d = lane; d < Dim; d += 64) {
-      float k = 0.f, v = 0.f;
+      float k = 0.f;
+      [[maybe_unused]] float v = 0.f;
       if (valid) {
         k = float(pools.k_q[source_row * Dim + d]) * f32_from_f16(pools.k_scale[source_row * 4 + d / 64]);
-        v = float(pools.v_q[source_row * Dim + d]) * f32_from_f16(pools.v_scale[source_row * 4 + d / 64]);
+        if constexpr (expand_value)
+          v = float(pools.v_q[source_row * Dim + d]) * f32_from_f16(pools.v_scale[source_row * 4 + d / 64]);
       }
       packed.k[row * Dim + d] = sycl::bit_cast<uint16_t>(BFloat(k));
-      packed.v[row * Dim + d] = sycl::bit_cast<uint16_t>(BFloat(v));
+      if constexpr (expand_value)
+        packed.v[row * Dim + d] = sycl::bit_cast<uint16_t>(BFloat(v));
     }
   };
   auto pack_all = [&] {
 #if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
     const auto submit = [&](auto body) {
       const auto range = sycl::nd_range<1>(active_rows * 64, 64);
-      if constexpr (OrderedExp && !CaptureState)
+      if constexpr (OrderedExp && !CaptureState && !direct_value)
         return queue.parallel_for<QsaOrderedExpJitPack>(range, body);
       else
         return queue.parallel_for(range, body);
@@ -216,14 +243,16 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   if constexpr (OrderedExp && !CaptureState) {
     if (retained_pages) {
       const size_t first_row = size_t(retained_pages) * 2 * shape.page_size;
-#if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
-      prepared = queue.parallel_for<QsaOrderedExpJitSuffix>(sycl::nd_range<1>((active_rows - first_row) * 64, 64),
-#else
-      prepared = queue.parallel_for(sycl::nd_range<1>((active_rows - first_row) * 64, 64),
-#endif
-          [=](sycl::nd_item<1> item) {
+      const auto range = sycl::nd_range<1>((active_rows - first_row) * 64, 64);
+      const auto pack_suffix = [=](sycl::nd_item<1> item) {
         pack_row(first_row + item.get_group_linear_id(), item.get_local_linear_id());
-      });
+      };
+#if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
+      if constexpr (!direct_value)
+        prepared = queue.parallel_for<QsaOrderedExpJitSuffix>(range, pack_suffix);
+      else
+#endif
+        prepared = queue.parallel_for(range, pack_suffix);
     } else prepared = pack_all();
   } else prepared = pack_all();
   // queue_for requires in_order; no host tensor work or wait is introduced for
@@ -239,12 +268,13 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
     sycl::local_accessor<MatrixTile<16 * Cells>, 1> pstorage(1, handler);
     sycl::local_accessor<float, 1> scores(16 * ScoreStride, handler), maximum(16, handler),
                                   normalizer(16, handler), alpha(16, handler);
-    sycl::local_accessor<int64_t, 1> rows(Cells, handler);
+    using RowIndex = std::conditional_t<direct_value, int32_t, int64_t>;
+    sycl::local_accessor<RowIndex, 1> rows(direct_value ? 2 * Cells : Cells, handler);
     sycl::local_accessor<int, 1> bad_head(16, handler);
 #if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
     const auto submit = [&](auto body) {
       const auto range = sycl::nd_range<1>(size_t(queries) * 2 * Workgroup, Workgroup);
-      if constexpr (OrderedExp && !CaptureState)
+      if constexpr (OrderedExp && !CaptureState && !direct_value)
         handler.parallel_for<QsaOrderedExpJitAttention>(range, body);
       else
         handler.parallel_for(range, body);
@@ -311,15 +341,21 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
       auto publish_rows = [&](int64_t first) {
         if (tid < Cells) {
           int64_t row = -1;
+          [[maybe_unused]] int64_t physical_row = -1;
           if (first + tid < count) {
             const int64_t cell = ids[batch * cap + first + tid];
             const int64_t logical = cell >= 0 ? cell / shape.page_size : -1;
             const int page = logical >= 0 && logical < bounds.logical_pages
                 ? pools.page_table[logical] : -1;
-            if (cell < live_cells && page >= 0 && page < bounds.physical_pages)
-              row = (logical * 2 + kv_head) * shape.page_size + cell % shape.page_size;
+            if (cell < live_cells && page >= 0 && page < bounds.physical_pages) {
+              const auto offset = cell % shape.page_size;
+              row = (logical * 2 + kv_head) * shape.page_size + offset;
+              if constexpr (direct_value)
+                physical_row = (int64_t(page) * 2 + kv_head) * shape.page_size + offset;
+            }
           }
-          rows[tid] = row;
+          rows[tid] = static_cast<RowIndex>(row);
+          if constexpr (direct_value) rows[Cells + tid] = static_cast<RowIndex>(physical_row);
           if (row >= 0) local_bad |= packed.bad_rows[row];
         }
       };
@@ -453,7 +489,22 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
             }
           }
         }
-        if constexpr (VectorV4) {
+        if constexpr (direct_value) {
+          for (int i = tid; i < Cells * (Dim / 4); i += Workgroup) {
+            const int cell = i / (Dim / 4), d = (i % (Dim / 4)) * 4;
+            const int64_t row = rows[Cells + cell];
+            sycl::vec<int8_t, 4> codes{int8_t(0)};
+            float scale = 0.f;
+            if (row >= 0) {
+              codes.load(0, sycl::address_space_cast<
+                  sycl::access::address_space::global_space,
+                  sycl::access::decorated::no>(pools.v_q + row * Dim + d));
+              scale = f32_from_f16(pools.v_scale[row * 4 + d / 64]);
+            }
+            for (int j = 0; j < 4; ++j)
+              kv[cell * Dim + d + j] = BFloat(float(int8_t(codes[j])) * scale);
+          }
+        } else if constexpr (VectorV4) {
           for (int i = tid; i < Cells * (Dim / 4); i += Workgroup) {
             const int cell = i / (Dim / 4), d = (i % (Dim / 4)) * 4;
             const int64_t row = rows[cell];
@@ -609,6 +660,21 @@ bool prefill_qsa_bf16_ordered_exp_suffix(const uint16_t *query, const QsaAttnPoo
   return prefix_batch_impl<Cells + 1, false, false, true, true, true, true>(query,
       pools, ids, steps, cap, shape, output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
 }
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+bool prefill_qsa_ordered_exp_q8_value_suffix(const uint16_t *query, const QsaAttnPools &pools,
+    const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
+    uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
+    int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages,
+    bool expand_value, void *stream) {
+  if (expand_value)
+    return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
+        PrefillValueSource::QuantizedWithPack>(query, pools, ids, steps, cap, shape,
+        output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
+  return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
+      PrefillValueSource::Quantized>(query, pools, ids, steps, cap, shape,
+      output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
+}
+#endif
 #endif
 
 #ifndef STRATA_QSA_ORDERED_EXP_ONLY

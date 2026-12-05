@@ -7,7 +7,8 @@
 #include "strata/sycl/checked_cleanup.hpp"
 #if defined(STRATA_QSA_PREFILL_HEAD_MAJOR_COMPONENT) || \
     defined(STRATA_QSA_PREFILL_STAGE_IDENTITY_COMPONENT) || \
-    defined(STRATA_QSA_PREFILL_KEY_PAGE_COMPONENT)
+    defined(STRATA_QSA_PREFILL_KEY_PAGE_COMPONENT) || \
+    defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
 #define STRATA_QSA_PREFILL_PAGE4_FIXTURE
 #endif
 #if defined(STRATA_QSA_PREFILL_PV_COMPONENT) || defined(STRATA_QSA_PREFILL_PAGE4_FIXTURE)
@@ -47,7 +48,7 @@ decltype(strata::kernels::qsa_bf16_prefix_ordered_exp_batch) qsa_bf16_prefix_ord
 using namespace strata;
 using namespace strata::kernels;
 namespace {
-#if !defined(STRATA_QSA_BENCH_FULLFIT_OVERLAP)
+#if !defined(STRATA_QSA_BENCH_FULLFIT_OVERLAP) && !defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
 #if defined(STRATA_QSA_PREFILL_PV_COMPONENT)
 constexpr auto baseline_attention = qsa_bf16_prefix_ordered_exp_batch;
 constexpr auto candidate_attention = prefill_probability_reuse::qsa_bf16_prefix_ordered_exp_batch;
@@ -121,7 +122,8 @@ void gate(bool enabled,const char *phase) {
   if (!enabled) return;
   std::cout<<"QSA_BF16_READY "<<phase<<'\n';require(std::cin.get()=='X',"Main gate token");
 }
-void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false) {
+void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
+         [[maybe_unused]] bool identity = false, [[maybe_unused]] bool selected_pages = false) {
   const char* pattern = blocks4 ? "blocks4" : clustered ? "clustered" : "gather";
   constexpr int Dim=256,Heads=24,KV=2;
 #if defined(STRATA_QSA_PREFILL_PAGE4_FIXTURE)
@@ -139,6 +141,15 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false) {
     table[p]=p%13==5 ? -1 : pages-1-p;
 #endif
   }
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+  require(pages >= 6 && cap >= 6, "Q8 V needs distinct page cases and selected cells");
+  if (identity) {
+    for (int p=0;p<pages;++p) table[p]=p;
+  } else {
+    table[1]=table[0];
+    table[2]=pages;
+  }
+#endif
 #if defined(STRATA_QSA_PREFILL_KEY_PAGE_COMPONENT)
   const bool boundary_case = cells >= 262143;
   if (boundary_case) {
@@ -186,6 +197,28 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false) {
       ids[size_t(b)*cap+c]=cell;
     }
   }
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+  for (int b=0;b<queries;++b) {
+    auto *row=ids.data()+size_t(b)*cap;
+    if (selected_pages) {
+      const int n=cells-queries+b+1;
+      qsa_step_fill(steps.data()+size_t(b)*kStepCount,n-1,qsa_real_shapes());
+      const int groups=(cap-3)/Page, earlier_pages=(n-3)/Page;
+      require(cap==2051 && groups==512 && earlier_pages>=groups,"sparse page geometry");
+      for (int group=0;group<groups;++group) {
+        const int lo=group*earlier_pages/groups, hi=(group+1)*earlier_pages/groups;
+        const uint32_t seed=uint32_t(b)*2654435761u+uint32_t(group)*2246822519u;
+        const int page=lo+int((seed^(seed>>16))%uint32_t(hi-lo));
+        for (int lane=0;lane<Page;++lane) row[group*Page+lane]=page*Page+lane;
+      }
+      for (int lane=0;lane<3;++lane) row[cap-3+lane]=n-3+lane;
+      require(std::adjacent_find(row,row+cap,[](int a,int c){return a>=c;})==row+cap &&
+              row[0]>=0 && row[cap-1]==n-1,"invalid ordered sparse row");
+    } else {
+      row[0]=row[1]=0; row[2]=Page; row[3]=2*Page; row[4]=5*Page; row[5]=cells-1;
+    }
+  }
+#endif
 #if defined(STRATA_QSA_PREFILL_HEAD_MAJOR_COMPONENT)
   // Measure shared, valid logical IDs of adjacent queries before either timed arm.
   std::vector<int> last_seen(cells, -2);
@@ -246,7 +279,7 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false) {
           select(pools, {pages, pages - 1}, owned_identity_table) == baseline_attention,
           "only the matching owned full identity stage may specialize");
 #endif
-#if !defined(STRATA_QSA_BENCH_FULLFIT_OVERLAP)
+#if !defined(STRATA_QSA_BENCH_FULLFIT_OVERLAP) && !defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
 #if defined(STRATA_QSA_COMPARE_EXACT_BITS)
   const std::vector<uint16_t> unwritten(out.memory.size()/sizeof(uint16_t), marker);
 #endif
@@ -277,7 +310,107 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false) {
     for (size_t i=0;i<16;++i) require(b[i]==marker && b[b.size()-16+i]==marker && c[i]==bad_marker &&
         c[c.size()-16+i]==bad_marker && y[i]==marker && y[y.size()-16+i]==marker,"output/scratch guards");
   };
-#if defined(STRATA_QSA_BENCH_FULLFIT_OVERLAP)
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+  const std::vector<uint16_t> blank(q.size()+32,marker);
+  const std::vector<uint16_t> untouched(size_t(rows)*Dim+32,marker);
+  const auto submit_value = [&](int arm, int live, int retained_pages) {
+    out.put(blank);
+    const auto start=std::chrono::steady_clock::now();
+    bool admitted;
+    if (arm==0) {
+      admitted=prefill_qsa_bf16_ordered_exp_suffix(dq.data(),pools,di.data(),ds.data(),cap,shape,
+          out.data()+16,queries,{pages,pages},live,scratch,retained_pages,&rt->compute());
+    } else {
+      admitted=prefill_qsa_ordered_exp_q8_value_suffix(dq.data(),pools,di.data(),ds.data(),cap,shape,
+          out.data()+16,queries,{pages,pages},live,scratch,retained_pages,arm==1,&rt->compute());
+    }
+    require(admitted,"ordered Q8 V admission");
+    rt->wait();
+    return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
+  };
+  submit_value(0,cells,0);
+  const auto reference=out.get();
+  require(std::all_of(reference.begin()+16,reference.end()-16,[=](uint16_t x) {
+    return x!=marker && std::isfinite(std::bit_cast<float>(uint32_t(x)<<16));
+  }),"incomplete finite baseline");
+  submit_value(1,cells,0);
+  guards();
+  require(out.get()==reference,"direct V with original producer");
+  pv.put(untouched);
+  submit_value(2,cells,0);
+  guards();
+  require(out.get()==reference && pv.get()==untouched,"unexpanded V buffer or output changed");
+  if (queries<100) {
+    const auto saved=vs;
+    const size_t physical=size_t(table[0])*KV*Page;
+    vs[physical*4+1]=0x7c00;
+    dvs.put(vs);
+    submit_value(0,cells,0);
+    const auto invalid=out.get();
+    for (size_t i=0;i<q.size();++i)
+      require(invalid[i+16]==(i/Dim%Heads<12 ? uint16_t(0x7fc0) : reference[i+16]),
+              "selected V scale changed the wrong head");
+    for (int arm=1;arm<3;++arm) {
+      submit_value(arm,cells,0);
+      guards();
+      require(out.get()==invalid,"Q8 V diagnostic bit mismatch");
+    }
+    vs=saved;
+    dvs.put(vs);
+    if (identity) {
+      std::vector<bool> selected(cells,false);
+      for (const int cell : ids) if (cell>=0 && cell<cells) selected[cell]=true;
+      const auto missing=std::find(selected.begin(),selected.end(),false);
+      require(missing!=selected.end(),"identity fixture needs an unselected active cell");
+      const auto cell=static_cast<int>(missing-selected.begin());
+      const size_t row=(size_t(cell/Page)*KV+1)*Page+cell%Page;
+      vs[row*4+2]=0x7c00;
+      dvs.put(vs);
+      for (int arm=0;arm<3;++arm) {
+        submit_value(arm,cells,0);
+        guards();
+        require(pb.get()[16+row]==1 && out.get()==reference,
+                "unselected V scale must be flagged with unchanged output");
+      }
+      vs=saved;
+      dvs.put(vs);
+      auto prefix_steps=steps;
+      for (int b=0;b<queries;++b) {
+        prefix_steps[size_t(b)*kStepCount+kStepPos]=Page-1;
+        prefix_steps[size_t(b)*kStepCount+kStepNKv]=Page;
+      }
+      for (int arm=0;arm<3;++arm) {
+        pv.put(untouched);
+        ds.put(prefix_steps);
+        submit_value(arm,Page,0);
+        ds.put(steps);
+        submit_value(arm,cells,1);
+        guards();
+        require(out.get()==reference,"retained-page output differs from the fresh pack");
+        if (arm==2)
+          require(pv.get()==untouched,"retained-page Q8 pack changed expanded V");
+      }
+    }
+  }
+  constexpr std::array<std::array<int,3>,6> order{{
+      {0,1,2},{1,2,0},{2,0,1},{2,1,0},{0,2,1},{1,0,2}}};
+  const int rounds=queries<100 ? 0 : 6;
+  for (int round=0;round<rounds;++round) for (int slot=0;slot<3;++slot) {
+    const int arm=order[(round+process_id)%6][slot];
+    const double ms=submit_value(arm,cells,0);
+    guards();
+    require(out.get()==reference,"timed Q8 V output bits differ");
+    std::cout<<"q8_v_sample cells="<<cells<<" queries="<<queries<<" cap="<<cap
+        <<" identity="<<identity<<" clustered="<<clustered<<" selected_pages="<<selected_pages
+        <<" round="<<round<<" slot="<<slot<<" arm="<<arm<<" ms="<<std::setprecision(12)<<ms<<'\n';
+  }
+  std::cout<<"q8_v_checked cells="<<cells<<" queries="<<queries<<" cap="<<cap
+      <<" page_size="<<Page<<" identity="<<identity<<" clustered="<<clustered<<" selected_pages="<<selected_pages
+      <<" expanded_untouched=1 finite_bits=1 invalid_scale_checked="<<(queries<100)
+      <<" unselected_invalid_checked="<<(queries<100 && identity)
+      <<" retained_page_checked="<<(queries<100 && identity)<<'\n';
+  const int sample_count=rounds*3;
+#elif defined(STRATA_QSA_BENCH_FULLFIT_OVERLAP)
   auto submit_ordered = [&] {
     require(qsa_bf16_prefix_ordered_exp_batch(dq.data(),pools,di.data(),ds.data(),cap,shape,
         out.data()+16,queries,{pages,pages},cells,scratch,&rt->compute()),"matrix admission");
@@ -356,7 +489,7 @@ int main(int argc,char **argv) {
 #else
     constexpr bool source_admission = false;
 #endif
-#if defined(STRATA_QSA_PREFILL_KEY_PAGE_COMPONENT)
+#if defined(STRATA_QSA_PREFILL_KEY_PAGE_COMPONENT) || defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
     const bool boundary = argc == 2 && std::string(argv[1]) == "--boundary";
 #else
     constexpr bool boundary = false;
@@ -372,7 +505,20 @@ int main(int argc,char **argv) {
 #if defined(STRATA_QSA_COMPARE_EXACT_BITS)
     check_timer();
 #endif
-#if defined(STRATA_QSA_BENCH_FULLFIT_OVERLAP)
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+    if (boundary) {
+      run(262143,3,33,true,false,true);
+      run(262144,3,33,true,false,true);
+    } else if (std::string(argv[1])=="--smoke") {
+      run(97,3,33,false);
+      run(97,3,33,false,false,true);
+    } else {
+      run(39260,6491,2051,false);
+      run(39260,6491,2051,false,false,true);
+      run(39260,6491,2051,true,false,true);
+      run(39260,6491,2051,false,false,true,true);
+    }
+#elif defined(STRATA_QSA_BENCH_FULLFIT_OVERLAP)
     if (source_admission) bench::fullfit_overlap::source_admission(rt);
     else if (std::string(argv[1])=="--smoke") run(97,3,33,false);
     else run(65536,8192,2051,false);

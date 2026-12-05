@@ -70,6 +70,15 @@ bool prefill_qsa_bf16_ordered_exp_suffix(const uint16_t *q, const QsaAttnPools &
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
     int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages, void *stream);
 
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+// Isolate Q8 value reads with or without expanded value writes in the fixture.
+bool prefill_qsa_ordered_exp_q8_value_suffix(const uint16_t *q, const QsaAttnPools &pools,
+    const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
+    uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
+    int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages,
+    bool expand_value, void *stream);
+#endif
+
 // Diagnostic-only online state for one query, KV group and head row. Includes
 // padded head rows12..15; they follow the original state update too. Each
 // ceil(cap/32) row stores FP32 [maximum, alpha, normalizer, tile_sum]. Caller

@@ -5379,18 +5379,19 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
 
   The original Q8 fixture stopped during compilation at the unused legacy
   invocation in `prefill_qsa_q8_value_v1`. The historical declaration fix
-  is at `c4983f542`. The original reference's generated build has been
-  retired. Recover its exact sources and recipe or project the owned
-  change onto the current explicit path under a new fixture plan. The
-  current path has a suffix-only pack and separate JIT and BMG AOT
-  entrypoints. Keep the original named JIT preparation kernels on the
-  expanded-V path and exercise both fresh and retained-page packs before
-  using the Q8 variant in a serving request.
+  is at `c4983f542`. V3 projects the owned change onto the current
+  explicit path with suffix-only packing. The original named JIT
+  preparation kernels stay on the expanded-V path.
 
-  The archived protocol in `bench/sycl/prefill_qsa_groups.py --q8-value`
-  uses the measured ordered-exp configuration. Compare ordinary packing,
-  direct Q8 V with the original V pack still executed, and direct V with
-  the pack omitted.
+  The V3 component controller in `bench/sycl/prefill_qsa_groups.py --q8-value`
+  replaces the QSA kernel object in an isolated copy of the verified
+  primary archive. The candidate is enabled for that kernel and fixture
+  compilation. Run the committed plan in `prepare`, `build`, `smoke`,
+  `boundary`, `0`, `1` and `2` order. The short and boundary cases
+  check retained-page packs against fresh output. The physical cases
+  select the final cell at 262,143 and 262,144 live cells. Compare ordinary
+  packing, direct Q8 V with the original V pack still executed, and
+  direct V with the pack omitted.
   The third arm must leave poisoned V scratch untouched. First test
   page size four, sparse/dead/tail rows, physical aliases, identity and
   remapped tables and all output bits and guards on the B570 with
