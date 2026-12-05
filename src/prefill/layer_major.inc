@@ -1176,8 +1176,14 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
             window_context->extra_workspace = split_accumulator_storage.get();
             window_context->extra_workspace_bytes = split_accumulator_bytes;
             window_context->relocated_job_buffers = relocated_job_buffers_on;
-            // The request's slot budget stays fixed when layers repack the private bank.
-            window_context->split_upload_eligible = !relocated_job_buffers_on && bank_plan.slots == 128;
+            // Use the admitted slot count, before per-layer packing changes the layout.
+            const bool legacy_batch = !relocated_job_buffers_on && bank_plan.slots == 128;
+            const bool compact_mode16_batch = require_aliased_mode16 && compact_q8_value &&
+                effective_window_mode == 16 && relocated_job_buffers_on && bank_plan.slots == 32 &&
+                plan.gpu_rows == n && packed_bank_on && source_view_on && m.copy == m.cs &&
+                window_context->scratch_mixed && !command_profile_on && !prefix_expert_upload_admitted &&
+                !window_context->expert_upload_staging && mode16_batched_expert_upload_requested();
+            window_context->split_upload_eligible = legacy_batch || compact_mode16_batch;
         }
         if (accumulation_rows) window_context->maximum_rows = accumulation_rows;
         m.moe_window = window_context.get();

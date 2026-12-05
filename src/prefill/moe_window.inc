@@ -133,6 +133,16 @@ static SplitPrefillExpertUpload split_prefill_expert_upload() {
     return mode;
 }
 
+static bool mode16_batched_expert_upload_requested() {
+    static const bool requested = [] {
+        const char* value = std::getenv("STRATA_SYCL_PREFILL_MODE16_BATCH_EXPERT_UPLOAD");
+        if (!value || std::strcmp(value, "0") == 0) return false;
+        if (std::strcmp(value, "1") == 0) return true;
+        throw std::invalid_argument("STRATA_SYCL_PREFILL_MODE16_BATCH_EXPERT_UPLOAD requires 0 or 1");
+    }();
+    return requested;
+}
+
 // Main-authored expert-major window. Saved matrix inputs remain FP16;
 // router/shared scalar gate consume the original BF16 mix. Only the expert
 // accumulation order and the <=8192-row GEMM job shapes change numerically.
@@ -379,9 +389,12 @@ bool Prefill::run_moe_accum_window(int64_t layer, int64_t first_row, int64_t row
     const auto& format = layout.fmt[size_t(layer)];
     detail::PrefillFullfitUploadReceipt eager_upload;
     const bool use_prefix_upload = owner.prefix_expert_upload != PrefillPrefixExpertUpload::off;
-    const auto split_upload = owner.split_upload_eligible
-        ? split_prefill_expert_upload()
-        : SplitPrefillExpertUpload::demand;
+    auto split_upload = SplitPrefillExpertUpload::demand;
+    if (owner.split_upload_eligible) {
+        // The compact mode-16 trial changes scheduling and keeps one copy per expert.
+        split_upload = owner.relocated_job_buffers
+            ? SplitPrefillExpertUpload::batched : split_prefill_expert_upload();
+    }
     const bool batch_upload = split_upload != SplitPrefillExpertUpload::demand;
     const uint64_t blob_bytes = layout.blob_bytes(layer);
     uint8_t* batch_device = nullptr;
