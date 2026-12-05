@@ -19007,14 +19007,27 @@ All 24 retained executable hashes matched after removal.
 | `source` | 1,328 | 18,660,040 | `ab46dcd469c9264d08c6f68a25b3dd3966cee987200b6bab17e325f93aeba98d` |
 | `owned` | 4 | 2,678,418 | `6b20f92ae34f67e58872758d9d4e8cdcaa9da7d78cf6b6b78db45c251bae3681` |
 
-The [physical correctness controller](../bench/dflash2_prefill_full_bank_source_context.py)
-reconstructs the prior exact token fixture, then runs the slab and immutable
-source on the same diagnostic executable. Require observed 512-slot bank and
-copy-source receipts, the same residual placement, KV and DFlash2 handoff,
-and the same finite FP32 vocabulary row at the checked 262,144th slot.
-The final check emits no output tokens. This tests the unchanged full-bank
-payload contract before serving and speed qualification.
-After the active sweep diagnostics, compare `1` and `full` on one coherent
+The [physical correctness comparison](../bench/dflash2_prefill_full_bank_source_context.py)
+closes both arms on the same diagnostic executable. It checks all 262,144
+input slots with zero output, the same 122,880 GPU and 139,263 host residual
+rows, matching KV coverage and DFlash2 handoff, and the exact same finite
+FP32 vocabulary row at the final slot. The immutable route borrows all
+50,292,326,400 bytes across 48 layers and allocates no 1,363,148,800-byte
+upload slab. Both processes exit normally and report no new Xe fault.
+All 15 final model asset hashes match. The single diagnostic pair takes
+456.603 s with the slab and 452.485 s with the view. These clocks include
+validation/trace side effects and a fixed arm order. Keep the times to size
+the follow-up comparison; they do not qualify speed.
+
+The reviewed cancellation contract uses a small ordinary full-bank case.
+Trigger the existing STOP predicate at the slot-32 poll after 32 accepted
+copies. Verify the checked compute/copy drain with the owners still live,
+no publication for the partial bank, and a clean retry, with a no-trigger
+control and the slab fallback. A completed copy submission is distinct from
+device retirement. Keep diagnostic triggering and timing separate. Use the
+review under `prefill-full-bank-arena-stop-lifetime-20261205` in the research index.
+
+Then compare `1` and `full` on one coherent
 binary with the ordinary scheduler and three independent AB, BA, AB process
 pairs at 253,919 actual fresh tokens. First confirm successful and cancelled
 full-bank uploads, the selected source, copied payload, active state, and
