@@ -2306,6 +2306,31 @@ The original commit preserves the `--leaf-cost` reader for reconstruction.
 
 ### Decode Gate/Up task claims
 
+The [IQ2_S packed-index comparison](https://github.com/yqYo1/Strata/commit/3195517619999690dad02cb73ff0a87e5e86c9c3)
+closes nine independent processes on the same build. Each reads 96,204
+tokens and emits 3,195 with thinking enabled and 2,173 of 2,248 drafts
+accepted. The three paired packed-index/current-lookup decode ratios are
+1.013806, 1.010294 and 0.995064. The median rates are 15.924 and 15.874
+tok/s. Median paired prefill and client TTFT ratios exceed one, so
+packed-index fails preservation. Pairing alone passes the code screen
+with a 0.256% geometric-mean decode gain. Both choices require a separate
+decision before wider testing. Keep the current serving choices and close
+this build's execution consumer. The varied-prose cohort was unrun.
+
+Recover the projected source and original recipe at `24a600333` and
+`efae51514`, including all 1,328 source files, 1,478 compiler inputs,
+30 external link inputs, 143 objects and 14 final executables. Preserve
+the original build receipt's false aggregate ownership field. Every
+recorded command has an empty session, with no live owner, and the nine
+serving processes close normally. Retire the following paths under the
+measurement lock from `dflash2-decode-iq2-packed-native-v2`.
+
+| Path | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `build` | 200 | 225,324,560 | `8aea7d8489fc0f0c9c191d6378fd6b1bda4c388f7dba3bd19e5ab6880ec0135c` |
+| `source` | 1,328 | 18,677,937 | `0e56e4b04710395093f3531118fbb6c435acafb099f59357d0e480fbba177fb9` |
+| `owned` | 4 | 2,689,147 | `a07603f0b5f5800229e1c45a5874145d9b73d371ff2a35ccbe92ecf1a25cdb18` |
+
 The reviewed Zen 3 report recommends trying coarser work claims with
 unchanged packed arithmetic. The [CPU replay](https://github.com/yqYo1/Strata/blob/bed3f9f91/bench/sycl/cpu_roofline/decode_gu_groups.py)
 keeps fifteen logical row partitions and five pinned worker cores with the
