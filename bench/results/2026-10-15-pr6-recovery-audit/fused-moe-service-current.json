@@ -1035313,10 +1035313,71 @@
           "kernel": "7.0.0-38-generic",
           "devcoredump": false
         }
+      },
+      {
+        "stage": "boundary",
+        "passed": true,
+        "ownership_closed": true,
+        "environment_sha256": "71871bd1c5c5959f58244cde539c9db8fc969483f9c063c15c68ad6dd15d76bd",
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-startup-native-v1/build/sycl_qsa_q8_value_bench",
+          "--boundary"
+        ],
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "timer_p99_ns": 31,
+        "page_size": 4,
+        "shapes": [
+          [
+            262143,
+            3,
+            33,
+            1,
+            1,
+            0
+          ],
+          [
+            262144,
+            3,
+            33,
+            1,
+            1,
+            0
+          ]
+        ],
+        "compact_allocations": {
+          "262143": {
+            "payload_bytes": 270532608,
+            "allocated_bytes": 270532736
+          },
+          "262144": {
+            "payload_bytes": 270532608,
+            "allocated_bytes": 270532736
+          }
+        },
+        "results": {},
+        "native_exit_code": 0,
+        "host_probe_accepted": true,
+        "device": "Intel(R) Arc(TM) B570 Graphics",
+        "driver": "1.17.39758+17",
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        }
       }
     ],
-    "complete": false,
+    "complete": true,
     "ownership_closed": true,
-    "passed": false
+    "passed": true
   }
 }
