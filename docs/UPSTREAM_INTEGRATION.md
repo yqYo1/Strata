@@ -79,9 +79,10 @@ first-window rule can further limit executed width. Keep the first
 unmodified setting intact. For a separate four-versus-six comparison,
 hold the draft sources, pack, confidence, KV, expert placement, prefill
 and compiler mode fixed. Record the allocated capacity, executed widths
-and drafts per window. The fork's own 96K width-five test gave 14.29 tok/s
-versus 15.81 at width four with a different output path. It leaves the
-upstream width result open and the fork's width-four selection in place.
+and drafts per window. The fork's width-five test with 33,217 fresh inputs
+and draft confidence zero gave 14.29 tok/s versus 15.81 at width four.
+The widths generated different outputs. The upstream width-six result
+remains open and the fork keeps width four selected.
 [Tagged suffix capacity rule](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L2588) ·
 [Tagged drafter initialization](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L4533) ·
 [Tagged verifier and drafter capacity](https://github.com/Niko1221/Strata/blob/781d7d55abe30e99eb9394a8601f68536cf99f6c/engine/sycl/src/program/generate.cpp#L7934) ·

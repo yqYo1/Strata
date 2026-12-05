@@ -3325,12 +3325,22 @@ sensitivity calculation with perfect acceptance and fixed cost.
 
 In the separate stock code comparison at
 [`03e307dc1`](https://github.com/yqYo1/Strata/commit/03e307dc1),
-width five increased emitted tokens per window from 3.37 to 4.00 and
-increased elapsed decode from about 213 to 280 ms per window.
-The repeated model medians are 15.81 tok/s at width four and 14.29
-at width five. CPU jobs per window rise from 1,355 to 1,597, with
-roughly 400 jobs per output at both widths. Both arms used the TTFT
-route with scratch borrowing disabled and produced different work.
+each request reads 33,217 fresh inputs with draft confidence zero. Width
+five raises emitted tokens per window from 3.37 to 4.00 and elapsed decode
+from 213.00 to 279.91 ms per window. The repeated model medians are 15.81
+tok/s at width four and 14.29 at width five. CPU jobs per window rise from
+1,355 to 1,597, with roughly 400 jobs per output at both widths. The window
+count falls from 921 to 760 and target rows increase from 3,681 to 3,796,
+raising target rows per output from 1.187 to 1.249. Both arms use the TTFT
+route with scratch borrowing disabled and produce different work.
+
+At the observed width-five yield, matching the width-four rate requires
+252.97 ms per window, 26.94 ms (9.63%) below the measured width-five
+median. Granting six emissions per window at the measured width-five
+cost would yield 21.44 tok/s. At six emissions the 70 tok/s budget is
+85.71 ms per window. Width six's actual yield and execution time remain
+unmeasured on this route.
+
 The current scratch-loan policy requires spec4, and the fixed-five
 dispatcher separately caps the width at four. Keep width four for the
 next cost attribution. Revisit wider windows after an isolated change
