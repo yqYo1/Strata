@@ -1017140,13 +1017140,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Rebuild the complete width-four engine with both measured dense C4 paths.",
     "retention": "Keep the measured width-four fallback through bounded parity and matched serving tests. Retire the unused generation after verifying exact source and recipe recovery.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-native-v1/build/CMakeCache.txt": "1040efa668b85138e5cd05ca4d9483e7488e69e8a3f2a00841c13e86f657265e",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-native-v1/build/build.ninja": "1b19f9cb353f787bbd61ea3be723783db1e4a65749b3ed3b456822f86c63d5c8",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-native-v1/build/compile_commands.json": "7bdce60c02e248c1de945bfd994db4a929bd1389f5cb7719ba833dac2f1b236e",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-native-v1/build/CMakeFiles/rules.ninja": "1797e332fa5c265e22c837f3a1113bcd1c8747a9e1b24971b7d2e5dd63da458d"
+    },
     "controller_sources": {
       "files": 717,
       "sha256": "0b28878e8ae80925c16a92a406d5dfbb8a6088492c9d15c90c2cd7b76fe08b46"
