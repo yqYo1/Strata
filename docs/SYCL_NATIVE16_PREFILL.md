@@ -5875,6 +5875,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   prefill in every pair and preserved median paired client TTFT. Report
   first-use clocks and the three warmed 1,000 tok/s decisions separately.
 
+  At 8,192 rows and 262,144 physical context, the reconstructed JIT sizing
+  code reserves 1,120,979,712 bytes for the QSA part of the shared scratch.
+  Replacing 2,051 explicit ID words with the 515-word grouped stride would
+  save 50,331,648 bytes in that part. The allocator takes the largest of the
+  GDN, QSA and MoE parts, and the GDN legacy layout alone reserves
+  1,180,698,624 bytes with guards. Changing ID storage alone therefore gives
+  zero additional shared-arena headroom at this chunk size. Keep the first
+  comparison focused on selection and attention throughput.
+
   The 117489-token ordinary control at `9c03b44d0` routed 56,394,240 rows
   on each fresh prompt (48 layers, ten experts per token). Across the four
   original bodies, jobs of at least 2334 rows carried 52,160,499–52,231,136
