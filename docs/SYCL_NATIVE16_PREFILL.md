@@ -5893,6 +5893,27 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   with 3,691/4,815 drafts accepted. Keep its different work counts with
   its timings when completing the third pair.
 
+  The stock decode cache footer counts ten lookups for each verified row
+  in each of 48 layers on this zero-PCIe expert route. For all ten closed
+  long requests, lookups equal hits plus CPU entries. Dividing by 480
+  and subtracting the offered drafts gives the number of verifier windows.
+  The resulting committed-minus-emitted count is two for code and zero
+  for prose, within the one-window terminal bound. In the two complete
+  pairs, code uses 872/887 windows padded/compact and emits 0.8% fewer
+  tokens per window on compact, which spends 0.2% and 1.1% more time per
+  window. Prose uses 5,961/3,201 and 6,007/3,201 windows. Compact prose
+  emits 11.6% and 11.9% fewer tokens per window while spending under 0.01%
+  and 1.6% less time per window. Its TG decrease is accounted for by
+  lower yield in these pairs. CPU jobs per window also change from
+  679–683 to 631. Use matched-work repetitions to qualify preservation.
+  At the observed compact yield, 70 tok/s allows 46.7 ms/window for code
+  and 22.2 ms/window for prose, against 214–222 and 156–161 ms/window.
+  If an instrumented continuation is needed, reconcile the coarse
+  draft/verify/commit clocks with these stock counts and separate width
+  distributions. To isolate scratch storage, use the existing
+  249,857-token case and its 11,520-token output cap at the same cut.
+  Require both layouts to admit two resident passes with the same warmup.
+
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
   inputs and final hash against the original committed plan. Removed
