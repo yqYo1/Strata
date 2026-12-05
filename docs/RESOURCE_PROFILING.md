@@ -3304,6 +3304,37 @@ and fixed-five comparator through that decision. The measured source and
 full task receipts remain reachable from this integration. The active engine
 selection stays stock pending repeated performance and phase qualification.
 
+The retained 96K code snapshot at request 5, position 96,249, layer 18
+has four verifier rows with actual FP32 router weights. Its 40 entries
+include 26 CPU entries across 25 distinct CPU expert jobs on the stock map.
+Compare the archived row-suffix rule with an exact small enumeration that
+drops only whole CPU jobs. Each omitted row must be at rank six or later and
+each token's omitted weight must fit the same fraction of its total weight.
+The enumeration considers an expert once across all its routed rows and
+counts a full read as saved only when every row of that CPU job is omitted.
+
+| Omitted-weight cap per token | CPU entries / whole jobs dropped by suffix rule | Maximum whole CPU jobs dropped |
+| --- | ---: | ---: |
+| 6.25% | 1 / 0 | 0 |
+| 12.5% | 4 / 3 | 4 |
+| 25% | 12 / 11 | 11 |
+
+Fixed five drops 13 entries and 12 whole jobs here, omitting 20.50–27.81%
+of each token's total route weight. The 6.25% case drops one row of a job
+that is still read. At 12.5%, optimizing the set can save one more full
+expert read. These counts concern one layer and one window. The fractions
+do not bound model error or establish a decode speed benefit. Keep the
+original payload SHA-256 `370f8608e397f86efb3868c38d9d7d48a0040b337b1f4e4bac5517cdbbcdf13f`
+and stock profile SHA-256 `6e9b9a654ced2fa26b999f8f3802f51a38c0748ce3db86117ba9421fc2a9c31d`.
+The rank traces used for the full replay write zero weight fields. The
+production `Verifier::run` already waits on the event covering the
+`doorbell_publish` copies of activations, IDs and weights to mapped host
+storage. A separate bounded observation can read those weights at that
+existing handoff in the decode phase. Evaluate whole jobs, retained rows
+and omitted mass across strong and weak draft workloads before proposing a
+new selector. Keep the exact stock verification path and independent quality
+and prefill/TTFT gates.
+
 The [first pair on the weighted-tail build](https://github.com/yqYo1/Strata/commit/017f96961)
 adds 232.8 ms to code prompt time and 139.6 ms to prose. The corresponding
 client TTFT increases are 225.0 and 138.0 ms. In the measured native source
