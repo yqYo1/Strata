@@ -6118,8 +6118,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   request generates 24 tokens with 14/16 drafts accepted in both arms.
   The CPU expert counts differ slightly (7,020/9,487 to 7,028/9,500
   unique jobs/entries). Keep the prediction about avoided residual
-  transfers separate from any physical bus attribution. The candidate
-  process and the remaining counterbalanced pairs are still open.
+  transfers separate from any physical bus attribution. The subsequent
+  request on the same process also passes its wire, route and handoff
+  gates with zero reuse. It reaches 1,005.9 tok/s in 195.4481 s with
+  TTFT of 195.686 s, compared with 752.3 tok/s and 261.704 s TTFT for the
+  same body on the fixed-cut control. Mark this crossing separately from
+  the first-use result. The candidate process and the remaining
+  counterbalanced pairs are still open.
 
   All 12 compact passes in the sustained cohort publish 31 permanent
   expert slots and zero hits. The mode16 demand path groups the jobs by
@@ -6148,6 +6153,11 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   physical slot in the width-one verifier with zero output. Verify the
   actual pass positions, complete KV and recurrent-state snapshot, checked
   cache loan, target hashes and DFlash2 tap digests against the live leg.
+  The controller proposal at `645c863de` adds a fresh 262,144-token check
+  with the automatic cut. It reuses the terminal parser that verifies
+  131,072 and 131,071 batched rows and one final width-one verifier commit.
+  It retains the early-cut live-prefix, RESTORE and STOP checks. Run the
+  new case on the same image after the residency comparison closes.
   The partial-page start reloads the prefix at each chunk under the aligned
   KV policy. Keep this correctness run separate from clean timing. The
   controller requires the earlier-cut residency comparison to pass first.
