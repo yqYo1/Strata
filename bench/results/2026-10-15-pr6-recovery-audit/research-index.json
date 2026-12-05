@@ -45593,6 +45593,19 @@
     "schedulable_now": false,
     "consumer": "Retry the nonempty scratch-initialization decision in a later research wave with a narrower pinned input bundle and a higher CPU quota. The original worker used nearly all 21.6 permitted CPU seconds. Recheck measured sparse dispatch geometry before retrying."
   },
+  "accelerator-sparse-gather-scale-placement-20261205": {
+    "classification": "knowledge_collection",
+    "source_revision": "878bcff07c8c88e923ff1d7c45272d5999cbb412",
+    "stage": "native_reviewed",
+    "schedulable_now": false,
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/accelerator-sparse-gather-scale-placement-20261205/report.md",
+    "report_sha256": "5f824e1e5ae4e4336302e445924a89130bec69feb127590b395626055e955085",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/accelerator-sparse-gather-scale-placement-20261205-control/native-review.md",
+    "review_sha256": "2df2aeb1e338dd34d78ccbad8b79d5eb3c33452037e8d4c41fc818481e8cfdbd",
+    "finding": "Conditional reference for scale placement and sparse gather costs across external implementations. The owned VectorV4 flag refers to expanded BF16 reads. Any external implementation reference needs an immutable source citation.",
+    "consumer": "Retrieve scale sharing and movement/service comparisons if the measured native FP16 widening still leaves a costly direct Q8 gather. Resolve the citation corrections before any implementation decision."
+  },
   "accelerator-stable-sparse-placement-compaction-20261204": {
     "classification": "knowledge_collection",
     "stage": "timed_out_over_budget_draft",
