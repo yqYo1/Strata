@@ -5712,10 +5712,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   compact scratch and both passes resident to isolate scheduling cost,
   including changes in expert-bank staging and queue overlap. Separately
   measure the transition from host spill to residency below 221,186.
-  The opt-in planner and host cases are staged for validation at
-  `b2c8d33b4` on `perf/sycl-mode16-aligned-cut`. Run the committed
-  host checks after the fixed-cut GPU work releases the measurement slot.
-  The candidate still needs its device state and timing comparisons.
+  The opt-in planner at `b2c8d33b4` and the restored-cut STOP host cases
+  at `b4d27a6cb` are on `perf/sycl-mode16-aligned-cut`. The
+  [build controller](../bench/dflash2_prefill_aligned_cut_build.py)
+  recovers the exact Q8 tree and replaces just the three changed native
+  files. It retains the fixed-cut Q8 and independent decode references.
+  Run the committed host checks after the fixed-cut GPU work releases
+  the measurement slot. Device state and timing comparisons remain open.
 
   Keep the current first cut when it fits in the default policy. Price
   both alternative passes before the first mutates state and recheck
