@@ -14,7 +14,8 @@ import dflash2_prefill_sweep_speed as sweep
 bank, basis, require = sweep.bank, sweep.basis, sweep.require
 context = stop.context
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_prefill_full_bank_source_speed_v1'
+PREVIOUS_KEY = 'dflash2_prefill_full_bank_source_speed_v1'
+KEY = 'dflash2_prefill_full_bank_source_speed_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 SELECTOR = context.SOURCE
 CHOICE = context.ARMS
@@ -35,6 +36,16 @@ PROTOCOL = dict(order=list(ORDER), inputs=READ, requests_per_process=RUNS, reque
 
 def baseline():
     native = stop.native_basis()
+    binary = native['binaries']['strata']
+    failed = basis.validation.committed(bank.RESULT, (PREVIOUS_KEY,))
+    require(failed['stage'] == 'failed' and failed['ownership_closed'] and not failed['active']
+            and failed['binary'] == binary and len(failed['processes']) == 1,
+            'preserve the previous failed result collection on the exact build')
+    prior_process, = failed['processes']
+    require(prior_process['error'] == "KeyError('request_hashes')" and not prior_process['fresh_faults']
+            and prior_process['request_bodies_checked_before_submit'] == RUNS
+            and prior_process['request_routes_checked_before_continue'] == RUNS,
+            'previous execution reached a different failure')
     cancelled = basis.validation.committed(bank.RESULT, (stop.KEY,))
     original_link = basis.validation.committed(bank.RESULT, (stop.BUILD_KEY,))
     require(sweep.closed(cancelled) and tuple(cancelled['outcomes']) == stop.ORDER
@@ -60,9 +71,10 @@ def baseline():
     return dict({k: prior[k] for k in inherited},
                 configuration=dict(prior['configuration'], cwd=str(bank.P), exe=str(bank.P / 'tools/sycl/engine_once.py')),
                 validated_dflash2_args=validated_args,
-                binary=native['binaries']['strata'], native_source_commit=native['native_source_commit'],
+                binary=binary, native_source_commit=native['native_source_commit'],
                 native_build_sha256=original_link['plan']['native_build_sha256'],
                 prior_speed_sha256=bank.signature(prior_compact),
+                failed_collection_sha256=bank.signature(failed),
                 cancellation_sha256=bank.signature(cancelled))
 
 
@@ -121,11 +133,14 @@ def experiment():
 
     def save(row):
         if row['stage'] == 'prepared':
+            row['request_hashes'] = {str(READ): list(WIRES)}
             for plan in row['plans']:
                 plan.update(read=READ, heads=1)
         previous_save(row)
 
     def current(row):
+        require(row.get('request_hashes') == {str(READ): list(WIRES)},
+                'committed request hash ledger is missing or differs from the fixed workload')
         normalized = []
         for plan in row['plans']:
             require((plan['read'], plan['heads']) == (READ, 1), 'frozen extent changed')

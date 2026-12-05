@@ -19075,6 +19075,15 @@ Use the source-preparation and upload clocks in a separate diagnostic
 pair. The eliminated RAM copy payload is a logical byte count.
 Actual DRAM and PCIe traffic and candidate speed remain to be measured.
 
+The first clean controller at `ebd35ecfe` closes as failed. Its three 253,919
+token bodies and live route checks pass, and the process exits normally with
+no new Xe fault. The result collector lacks the top-level request hash ledger
+and fails before qualifying the process. For diagnosis, the three original
+prompt times are 376.9573, 369.2001 and 368.8417 seconds, with client TTFT
+377.234, 369.468 and 369.112 seconds. The fresh V2 plan records and verifies
+the hash ledger before host admission, with the same workload and comparison
+criteria.
+
 The closed `expert_upload_chain_v2` result tests the existing four-slot Host-USM
 staging through upload, GU/Down dequant, native16 GU, SwiGLU and Down. Six fresh
 processes use ABBAAB, with two 256-job batches per shape/process; all 48 batches
