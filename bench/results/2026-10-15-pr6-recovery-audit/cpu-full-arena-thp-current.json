@@ -1,5 +1,5 @@
 {
-  "stage": "configured",
+  "stage": "built",
   "toolchain": {
     "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
     "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb",
@@ -155,6 +155,21 @@
   },
   "active": false,
   "ownership_closed": true,
+  "build_census": {
+    "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-arena-thp-load-v2/actual-inputs.json",
+    "sha256": "dbaaf6bbfa77272e5b68933a08d945feaebf3007b13c1e76b64d6e666393fc73",
+    "compiler_files": 1202,
+    "generated_files": 1,
+    "external_link_files": 24,
+    "uncovered": 0,
+    "translation_units": 108,
+    "source_commit": "08e0f66b31be8d16803d5a25a72c7fbca9eb2d4d"
+  },
+  "binary": {
+    "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-arena-thp-load-v2/build/file_expert_source_test",
+    "bytes": 16027480,
+    "sha256": "3b9b919d9020d55821644bd27bdefcd8ad1b8f9c8e955fdf4fcd6d2a210bd97f"
+  },
   "project": {
     "root": "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/verify-arena-thp-load",
     "revision": "08e0f66b31be8d16803d5a25a72c7fbca9eb2d4d",
@@ -184,6 +199,18 @@
     },
     {
       "label": "planned",
+      "exit_code": 0,
+      "error": null,
+      "session_empty": true
+    },
+    {
+      "label": "compile",
+      "exit_code": 0,
+      "error": null,
+      "session_empty": true
+    },
+    {
+      "label": "deps",
       "exit_code": 0,
       "error": null,
       "session_empty": true
