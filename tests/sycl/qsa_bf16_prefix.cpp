@@ -595,7 +595,7 @@ int main(int argc,char **argv) {
     prepare_jit = mode == "--prepare-jit-prefix";
 #endif
     require(mode == "--smoke" || mode == "--component" || mode == "--packed-suffix" ||
-            mode == "--grouped-suffix" || prepare_jit,
+            mode == "--grouped-suffix" || mode == "--grouped-boundary" || prepare_jit,
             "expected a QSA prefix fixture mode");
     const char *g=std::getenv("STRATA_TEST_MAIN_GATES");const bool gates=g && std::string(g)=="1";
     gate(gates,"before-runtime");rt=sycl_backend::runtime_for();
@@ -613,6 +613,7 @@ int main(int argc,char **argv) {
 #endif
     if (mode == "--grouped-suffix") {
       run(97,33,3,false,false,71,true,true);
+    } else if (mode == "--grouped-boundary") {
       run(262144,2051,3,false,false,262144,true,true);
     } else if (mode == "--packed-suffix" || prepare_jit) {
       run(97,33,3,false,false,71,true);
