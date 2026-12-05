@@ -57,7 +57,7 @@ U word(const uint16_t* weights, U base, uint32_t byte,
         (e::convert<uint32_t>(halfwords<Canonical>(weights, base, byte + 2, valid)) << 16);
 }
 
-template <bool Canonical, int Columns = 4>
+template <bool Canonical, int Columns = 4, bool ReuseHigh = false>
 void tile(sycl::nd_item<1> item, const uint16_t* weights, const uint8_t* activation,
           float* output, int k, int n) SYCL_ESIMD_FUNCTION {
         const uint32_t first = uint32_t(item.get_global_linear_id()) * 16;
@@ -76,16 +76,32 @@ void tile(sycl::nd_item<1> item, const uint16_t* weights, const uint8_t* activat
                 base = lane_bytes + uint32_t((size_t(first / 16) * blocks + block) * (16 * 210));
             const F super = esimd_half_decode<16>(e::convert<uint32_t>(
                 halfwords<Canonical>(weights, base, 208, valid)));
+            e::simd<uint32_t, 128> high_words;
 #pragma unroll 1
             for (int unit = 0; unit < 8; ++unit) {
                 const int part = unit % 4;
                 const uint32_t ql = uint32_t((unit / 4) * 64 + (part % 2) * 32);
                 const uint32_t qh = uint32_t(128 + (unit / 4) * 32);
+                if constexpr (ReuseHigh) {
+                    // Four consecutive units consume different two-bit fields
+                    // from these same words. The cache lives in this work-item.
+                    if (part == 0) {
+#pragma unroll
+                        for (int j = 0; j < 8; ++j)
+                            high_words.template select<16, 1>(16 * j) =
+                                word<Canonical>(weights, base, qh + uint32_t(4 * j), valid);
+                    }
+                }
                 e::simd<uint32_t, 128> w;
 #pragma unroll
                 for (int j = 0; j < 8; ++j) {
                     const U low = (word<Canonical>(weights, base, ql + uint32_t(4 * j), valid) >> (4 * (part / 2))) & 0x0f0f0f0fu;
-                    const U high = ((word<Canonical>(weights, base, qh + uint32_t(4 * j), valid) >> (2 * part)) & 0x03030303u) << 4;
+                    U high_word;
+                    if constexpr (ReuseHigh)
+                        high_word = high_words.template select<16, 1>(16 * j);
+                    else
+                        high_word = word<Canonical>(weights, base, qh + uint32_t(4 * j), valid);
+                    const U high = ((high_word >> (2 * part)) & 0x03030303u) << 4;
                     // Each byte is0..63. This exact packed subtraction cannot
                     // borrow across byte lanes because of the high guard bit.
                     w.template select<16, 1>(16 * j) = (((low | high) | 0x80808080u) - 0x20202020u) ^ 0x80808080u;
@@ -153,6 +169,20 @@ struct Q6DpasC4Canonical {
     }
 };
 
+struct Q6DpasC4ReuseHigh {
+    const uint16_t* weights;
+    const uint8_t* activation;
+    float* output;
+    int k, n;
+    void operator()(sycl::nd_item<1> item) const SYCL_ESIMD_KERNEL {
+        tile<true, 4, true>(item, weights, activation, output, k, n);
+    }
+    constexpr auto get(sycl::ext::oneapi::experimental::properties_tag) const {
+        return sycl::ext::oneapi::experimental::properties{
+            sycl::ext::intel::experimental::grf_size<128>};
+    }
+};
+
 template <int Columns>
 struct Q6DpasCanonicalColumns {
     const uint16_t* weights;
@@ -184,10 +214,11 @@ struct Q6DpasColumns {
 };
 } // namespace
 
-template <bool Canonical, int Columns = 4>
+template <bool Canonical, int Columns = 4, bool ReuseHigh = false>
 void launch(const void* weights, const void* q8, float* output,
             int k, int n, int columns, void* stream) {
     static_assert(Columns == 4 || Columns == 5);
+    static_assert(!ReuseHigh || (Canonical && Columns == 4));
     if (columns != Columns || !q6_dpas_matrix_shape(k, n) || !stream ||
         (reinterpret_cast<uintptr_t>(weights) & 1))
         throw std::invalid_argument(Columns == 4 ? "Q6 DPAS needs explicit queue and eligible C4 shape" :
@@ -204,7 +235,8 @@ void launch(const void* weights, const void* q8, float* output,
         throw std::invalid_argument("Q6 DPAS component is scoped to B570/fp16");
     const size_t items = (size_t(n) + 15) / 16;
     const sycl::nd_range<1> range(((items + 3) / 4) * 4, 4);
-    using C4Kernel = std::conditional_t<Canonical, Q6DpasC4Canonical, Q6DpasC4>;
+    using CanonicalC4 = std::conditional_t<ReuseHigh, Q6DpasC4ReuseHigh, Q6DpasC4Canonical>;
+    using C4Kernel = std::conditional_t<Canonical, CanonicalC4, Q6DpasC4>;
     using C5Kernel = std::conditional_t<Canonical, Q6DpasCanonicalColumns<5>, Q6DpasColumns<5>>;
     using Kernel = std::conditional_t<Columns == 4, C4Kernel, C5Kernel>;
     const auto event = q.parallel_for(range,
@@ -220,6 +252,11 @@ void q6_dpas_c4(const uint16_t* packed, const void* q8, float* output,
 void q6_dpas_c4_canonical(const void* canonical, const void* q8, float* output,
                          int k, int n, int columns, void* stream) {
     launch<true>(canonical, q8, output, k, n, columns, stream);
+}
+
+void q6_dpas_c4_canonical_reuse_high(const void* canonical, const void* q8,
+                                     float* output, int k, int n, int columns, void* stream) {
+    launch<true, 4, true>(canonical, q8, output, k, n, columns, stream);
 }
 
 void q6_dpas_c5_canonical(const void* canonical, const void* q8, float* output,

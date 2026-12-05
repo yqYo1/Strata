@@ -1008787,5 +1008787,238 @@
     },
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff"
+  },
+  "q6_c4_high_plane_component_v1": {
+    "stage": "closed",
+    "complete": true,
+    "passed": true,
+    "active": false,
+    "ownership_closed": true,
+    "plan": {
+      "shapes": [
+        [
+          6144,
+          2560
+        ],
+        [
+          2560,
+          6144
+        ],
+        [
+          2560,
+          10240
+        ],
+        [
+          2560,
+          12288
+        ]
+      ],
+      "small": [
+        [
+          256,
+          1
+        ],
+        [
+          256,
+          17
+        ],
+        [
+          512,
+          33
+        ],
+        [
+          6144,
+          33
+        ]
+      ],
+      "comparison": "canonical C4 versus high-plane C4",
+      "order": [
+        "build",
+        "host",
+        "check-small",
+        "check",
+        "time0",
+        "time1",
+        "time2"
+      ],
+      "timing": "Three independent R/C, C/R, R/C processes. Five completed batches per arm and shape, after two warmup batches. 1024 replays per batch and the existing eligibility floor.",
+      "acceptance": "Require bitwise equality, independent oracle and quiet validation before clean timing. Require a lower candidate median in every process for each shape advanced.",
+      "scope": "Same allocations, two one-node graphs, one repeatedly accessed matrix at a time. The component result covers graph completion, without model adoption."
+    },
+    "project": {
+      "root": "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/verify-q6-c4-high-plane-reuse",
+      "revision": "3988ac34488192825280ce0e1477026a60326394",
+      "count": 957,
+      "aggregate_sha256": "1673354b1da940ecf57f917f05ef64c6cab88edc0b3331cd0a30f4f0cae03f83"
+    },
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/q6-c4-high-plane-component-v1/build/sycl_q6_canonical_component",
+      "sha256": "8a36cbb7874ad93e30654f95a91c98dcb4708d485310a2e893f6336dbc9acc3a",
+      "bytes": 11702624,
+      "source_commit": "3988ac34488192825280ce0e1477026a60326394"
+    },
+    "decision": {
+      "cells": {
+        "6144x2560": {
+          "candidate_over_reference_process_ratios": [
+            0.8343019560175233,
+            0.8846883759493642,
+            0.8350905693064122
+          ],
+          "geometric_mean_time_ratio": 0.8510381992175339,
+          "component_gain_qualified": true
+        },
+        "2560x6144": {
+          "candidate_over_reference_process_ratios": [
+            0.7912924034222529,
+            0.7874873786422297,
+            0.7846282955627965
+          ],
+          "geometric_mean_time_ratio": 0.7877979651388601,
+          "component_gain_qualified": true
+        },
+        "2560x10240": {
+          "candidate_over_reference_process_ratios": [
+            0.7804869180795518,
+            0.7883436034620006,
+            0.7700253173735663
+          ],
+          "geometric_mean_time_ratio": 0.7795824617438865,
+          "component_gain_qualified": true
+        },
+        "2560x12288": {
+          "candidate_over_reference_process_ratios": [
+            0.7604927116068915,
+            0.7817002766839095,
+            0.7777963418587099
+          ],
+          "geometric_mean_time_ratio": 0.7732745899910541,
+          "component_gain_qualified": true
+        }
+      },
+      "eligible_shapes": [
+        "6144x2560",
+        "2560x6144",
+        "2560x10240",
+        "2560x12288"
+      ],
+      "inference_adopted": false,
+      "model_speed_qualified": false,
+      "physical_saturation_qualified": false,
+      "next": "Select only independently winning decode C4 shapes for a fresh production trial;preserve prompt/C1 and every losing shape. Matched model,agent/task,prefill preservation and physical262144/RESTORE remain separate."
+    },
+    "original_evidence_commit": "8cd694dd268433fa57c4cb32165af3199d69d797",
+    "verified_work": [
+      {
+        "mode": "host",
+        "passed": true,
+        "exit_code": 0,
+        "owner_closed": true,
+        "faults": [],
+        "numerical_cases": null
+      },
+      {
+        "mode": "check-small",
+        "passed": true,
+        "exit_code": 0,
+        "owner_closed": true,
+        "faults": [],
+        "numerical_cases": 8
+      },
+      {
+        "mode": "check",
+        "passed": true,
+        "exit_code": 0,
+        "owner_closed": true,
+        "faults": [],
+        "numerical_cases": 8
+      },
+      {
+        "mode": "time0",
+        "passed": true,
+        "exit_code": 0,
+        "owner_closed": true,
+        "faults": [],
+        "numerical_cases": null
+      },
+      {
+        "mode": "time1",
+        "passed": true,
+        "exit_code": 0,
+        "owner_closed": true,
+        "faults": [],
+        "numerical_cases": null
+      },
+      {
+        "mode": "time2",
+        "passed": true,
+        "exit_code": 0,
+        "owner_closed": true,
+        "faults": [],
+        "numerical_cases": null
+      }
+    ],
+    "timing_process_medians_ns": [
+      {
+        "6144x2560": {
+          "0": 196457.1025390625,
+          "1": 163904.544921875
+        },
+        "2560x6144": {
+          "0": 139172.30078125,
+          "1": 110125.984375
+        },
+        "2560x10240": {
+          "0": 214765.255859375,
+          "1": 167621.47265625
+        },
+        "2560x12288": {
+          "0": 261852.3564453125,
+          "1": 199136.80859375
+        }
+      },
+      {
+        "6144x2560": {
+          "0": 196312.8818359375,
+          "1": 173675.724609375
+        },
+        "2560x6144": {
+          "0": 140947.0283203125,
+          "1": 110994.005859375
+        },
+        "2560x10240": {
+          "0": 205674.291015625,
+          "1": 162142.01171875
+        },
+        "2560x12288": {
+          "0": 253091.9306640625,
+          "1": 197842.0322265625
+        }
+      },
+      {
+        "6144x2560": {
+          "0": 198274.3818359375,
+          "1": 165577.06640625
+        },
+        "2560x6144": {
+          "0": 140149.6796875,
+          "1": 109965.404296875
+        },
+        "2560x10240": {
+          "0": 209125.630859375,
+          "1": 161032.0302734375
+        },
+        "2560x12288": {
+          "0": 254888.5048828125,
+          "1": 198251.3466796875
+        }
+      }
+    ],
+    "timing_batch_counts": [
+      40,
+      40,
+      40
+    ],
+    "next_consumer": "Use the original committed evidence when preparing the opt-in decode C4 model check. Retire the standalone build and raw captures after exact source, fixture and recipe recovery."
   }
 }
