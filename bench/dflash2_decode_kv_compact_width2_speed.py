@@ -14,22 +14,28 @@ import dflash2_v2_decode_clocks as standard
 
 bank, primary, require, trial = admission.bank, admission.primary, admission.require, admission.trial
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_decode_kv_compact_width2_speed_v2'
+KEY = 'dflash2_decode_kv_compact_width2_speed_v3'
 ROOT = bank.B / KEY.replace('_', '-')
 PREVIOUS = 'eb7e16b4eba4267923f17f07496c4cc7341ac580'
 PREVIOUS_KEY = 'dflash2_decode_kv_compact_width2_speed_v1'
+NATURAL_REJECTION = 'd57a8fceee612672d612e84a9dc608b56d96f4f3'
+NATURAL_REJECTION_KEY = 'dflash2_decode_kv_compact_width2_speed_v2'
+WRAP = re.compile(r'(?m)^\[strata\] thinking budget reached \((\d+) tokens\): wrapping up the thinking$')
 ORDER = ('long', 'long2', 'long2', 'long', 'long', 'long2')
 WORKLOAD, PHASE = 'varied-prose', 'long-generation/varied-prose'
 WORKLOAD_ID = 'dflash2_v2_generation_v1'
 READ = admission.recovered.READ
 BODY = '4105a52cee04afa6e39ec6f3dcfea67e4f68d1af2e860ac40398c18d832b076c'
 PLAN = dict(order=list(ORDER), read=READ, request_sha256=BODY, thinking=True, maximum_output=16384,
-            previous_checker_failure=PREVIOUS, answer_room_budget=answer_room.BUDGET,
+            previous_checker_failures=[PREVIOUS, NATURAL_REJECTION],
+            answer_room_budget=answer_room.BUDGET,
             scope='Use four standard warmups and the original prose request in six independent bench.sh processes. '
                   'Switch only width-two compact decode above the residency threshold. Keep confidence and width four.',
-            native_work='Pin the effective expert profile. Reconcile the initial and answer-room native requests '
-                        'with the single client result. Report each prefill clock and preserve paired aggregate clocks.',
-            decision='Require matched work and output and a decode win in all three pairs. Require median paired '
+            native_work='Pin the effective expert profile. A natural answer requires one matched native request. '
+                        'A server budget wrap requires two reconciled native requests and their inserted tokens. '
+                        'Report each prefill clock and preserve paired aggregate clocks.',
+            decision='Require the same completion route, matched work and output and a decode win in all three pairs. '
+                     'Require median paired '
                      'prefill and client TTFT time ratios at most one. Preserve individual samples.',
             stop='Stop on the first changed request, route, runtime validation, driver or ownership failure. '
                  'Review any broader model qualification separately.')
@@ -64,6 +70,12 @@ def baseline():
             and rejected['error'] == "RuntimeError('actual startup ranking or per-layer capacity differs')"
             and (rejected['evidence']['samples'][-1]['request_sha256'], failed['binary']) == (BODY, base['binary']),
             'preserve the original checker rejection on this exact executable and input')
+    natural = bank.previous.historic(NATURAL_REJECTION, NATURAL_REJECTION_KEY)
+    ended, = natural['processes']
+    require(natural['stage'] == 'failed' and natural['ownership_closed'] and not natural['active']
+            and natural['binary'] == base['binary'] and ended['ownership_closed'] and not ended['fresh_faults']
+            and ended['error'] == "RuntimeError('expected one server-side answer-room wrap')",
+            'preserve the natural-answer checker rejection on the same build')
     return dict(base, width2_admission_sha256=bank.signature(admitted),
                 request_identities={WORKLOAD: [BODY, READ]})
 
@@ -76,6 +88,17 @@ def command(plan):
             '--out', str(root / 'bench')]
 
 
+def answer_room_wrap(log):
+    budget, maximum = PLAN['answer_room_budget'], PLAN['maximum_output']
+    wraps = list(map(int, WRAP.findall(log)))
+    require(log.count(f'thinking limited to {budget} of max_tokens {maximum}') == 1
+            and log.count('wrapping up the thinking') == len(wraps) <= 1
+            and 'closing the thinking once and continuing (reasoning_close_retry)' not in log
+            and all(budget <= tokens < maximum for tokens in wraps),
+            'invalid budget announcement or unexpected server continuation')
+    return wraps[0] if wraps else 0
+
+
 def native_routes(text, samples, arm, profile):
     require(arm in ORDER and text.count('strata native head DPAS: ready=1 columns=4 layout=canonical') == 1
             and not re.search(r'(?m)^strata mtp: .*loaded|strata loan audit:|strata DFlash2 tap payload:|'
@@ -84,10 +107,13 @@ def native_routes(text, samples, arm, profile):
     headers = list(re.finditer(primary.footer.HEADER, text, re.M))
     clocks = list(answer_room.NATIVE_CLOCK.finditer(text))
     copies = list(re.finditer(primary.footer.COPY, text, re.M))
-    require(len(headers) == len(clocks) == len(copies) == 6 and len(samples) == 5
-            and samples[-1]['phase'] == PHASE and all(text.count('strata serve: ' + label) == 6 for label in (
-                'KV_COMPACT_WIDTH2', 'KV_COMPACT_WINDOWS', 'KV_COMPACT_REPLAYS')),
-            'require four warmups and two owned answer-room segments')
+    client = samples[-1]
+    wrapped = client['answer_room_wrap'] != 0
+    expected_segments = len(samples) + int(wrapped)
+    require(len(headers) == len(clocks) == len(copies) == expected_segments and len(samples) == 5
+            and client['phase'] == PHASE and all(text.count('strata serve: ' + label) == expected_segments
+                for label in ('KV_COMPACT_WIDTH2', 'KV_COMPACT_WINDOWS', 'KV_COMPACT_REPLAYS')),
+            'native request count disagrees with the benchmark completion route')
     native_work, times, compact2_replays = [], [], []
     for index, (header, tick, copy) in enumerate(zip(headers, clocks, copies, strict=True)):
         end = headers[index + 1].start() if index + 1 < len(headers) else len(text)
@@ -122,19 +148,26 @@ def native_routes(text, samples, arm, profile):
         native_work.append(row)
         times.append(dict(prompt_ms=pp_ms, decode_ms=tg_ms))
         compact2_replays.append(used2)
-    initial, answer = native_work[-2:]
-    client = samples[-1]
-    initial_output = initial['generated_tokens']
-    appended = answer['prompt_tokens'] - initial['prompt_tokens'] - initial_output
-    require(initial['read_tokens'] == client['read_tokens'] == client['prompt_tokens'] == READ
-            and client['reused_tokens'] == 0 and answer_room.BUDGET <= initial_output < PLAN['maximum_output']
-            and 0 < appended <= answer_room.MAX_APPEND
-            and initial_output + answer['generated_tokens'] + appended == client['generated_tokens']
-            and all(initial[k] + answer[k] == client[k] for k in ('drafts_accepted', 'drafts_offered'))
-            and all(abs(sum(t[k] for t in times[-2:]) - client[k]) <= 1.1 for k in ('prompt_ms', 'decode_ms')),
-            'initial generation and answer continuation do not reconcile with the API result')
+    generated = native_work[4:]
+    first = generated[0]
+    appended = 0
+    if wrapped:
+        _, answer = generated
+        first_output = first['generated_tokens']
+        appended = answer['prompt_tokens'] - first['prompt_tokens'] - first_output
+        require(client['answer_room_wrap'] <= first_output < PLAN['maximum_output']
+                and 0 < appended <= answer_room.MAX_APPEND,
+                'server answer continuation does not conserve the prefix and inserted tokens')
+    require(first['read_tokens'] == client['read_tokens'] == client['prompt_tokens'] == READ
+            and client['reused_tokens'] == 0
+            and sum(part['generated_tokens'] for part in generated) + appended == client['generated_tokens']
+            and all(sum(part[k] for part in generated) == client[k] for k in ('drafts_accepted', 'drafts_offered'))
+            and all(abs(sum(clock[k] for clock in times[4:]) - client[k]) <= 1.1
+                    for k in ('prompt_ms', 'decode_ms')),
+            'native generation extent, draft work or clocks do not match the API result')
     return dict(native_work=native_work, native_timing_ms=times,
-                compact2_replays=compact2_replays, server_wrap_tokens=appended)
+                compact2_replays=compact2_replays, server_wrap_tokens=appended,
+                completion_route='answer_room' if wrapped else 'natural')
 
 
 def routes(text, samples, arm):
@@ -153,7 +186,8 @@ def decision(processes):
         work = (*standard.WORK, 'phase', 'run', 'turn')
         matched = all(all(a[k] == b[k] for k in work) for a, b in zip(old, new, strict=True))
         a, b = (p['routes'] for p in (control, candidate))
-        same_native = all(a[k] == b[k] for k in ('native_work', 'server_wrap_tokens'))
+        same_native = all(a[k] == b[k] for k in (
+            'completion_route', 'native_work', 'server_wrap_tokens'))
         pairs.append(dict(matched=matched and same_native,
                           decode_time_ratio=new[-1]['decode_ms'] / old[-1]['decode_ms'],
                           prefill_time_ratio=new[-1]['prompt_ms'] / old[-1]['prompt_ms'],
@@ -180,10 +214,7 @@ def experiment():
                 'require the original prose and sustained generation')
         server_log, = (root / 'tmp').glob('strata-bench-*.log')
         log = server_log.read_text()
-        budget, maximum = PLAN['answer_room_budget'], PLAN['maximum_output']
-        require(log.count(f'thinking limited to {budget} of max_tokens {maximum}') == 1
-                and log.count(f'thinking budget reached ({budget} tokens): wrapping up the thinking') == 1,
-                'expected one server-side answer-room wrap')
+        sample['answer_room_wrap'] = answer_room_wrap(log)
         sample['workload'] = WORKLOAD
         return evidence
 

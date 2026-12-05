@@ -5053,6 +5053,24 @@ width two to the long-context selector. Keep the current width-four choice,
 the residency threshold and prefill unchanged in both model arms. Require
 actual width-two replay on the measured request before attributing a gain.
 
+The first 33,287-input control in the second serving comparison finishes its
+answer without a server continuation. The original checker rejects it at
+`d57a8fcee` because it required a budget wrap. Independently reconciling the
+native footer, official client journal and checked startup profile gives
+11,783 output tokens, 5,298 of 6,902 drafts accepted, 50.6684 s prefill,
+50.818 s TTFT and 942.8357 s decode. The output and reasoning hashes and
+the request and draft counts match the archived original prose result.
+The native request records 1,987 width-two windows and 985 width-four
+windows, all of the latter using compact replay. The server and native
+owners close normally, validation is quiet and there is no fresh Xe fault.
+
+Use a fresh comparison. Link a single native generation to the client
+clocks when thinking ends naturally. When the server wraps a budget-limited
+answer, require two native generations and account for the inserted tokens.
+An arm with changed output, expert work or completion route cannot establish
+the matched decode gain. Keep the rejected comparison in Git and its
+natural-answer transcript only through the new controller's offline checks.
+
 The agent controller consumes the committed outcomes and sealed root
 receipts. The three closed campaigns below have no remaining consumer for
 their per-process captures. The inventory hashes sorted paths, types,
