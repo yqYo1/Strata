@@ -5699,7 +5699,14 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   bound. With compact scratch, the first eligible input falls from
   221,186 tokens at the fixed cut to 188,418 with a 98,304/90,113 split.
   At 233,600 tokens both scratch layouts fit a 114,688/118,911 split,
-  with the modeled peak falling from 4,036,232,192 to 3,662,646,272 bytes.
+  with the modeled peak falling from 4,036,232,192 to 3,662,646,272 bytes
+  including the 512 MiB reserve. Against the sustained cohort's observed
+  low of 4,172,931,072 bytes, the modeled margin grows from 130 to 487 MiB.
+  At 3,662,646,272 free bytes, compact auto selection should choose this
+  earlier cut. One byte below that budget, no aligned pair fits. A fresh
+  physical fill of 262,144 rows requires 131,072/131,072, with the higher
+  budget. Check both boundaries in the same-build host planner before
+  interpreting a device admission or changing the default cut.
   This gives an independent schedule comparison after the fixed-cut
   cohort. For the same 233,599 batched rows and 8,192-row chunks, the
   observed nine retaining QSA layers would reload 4,096 fewer K8V8 pages
@@ -5713,7 +5720,8 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   including changes in expert-bank staging and queue overlap. Separately
   measure the transition from host spill to residency below 221,186.
   The opt-in planner at `b2c8d33b4` and the STOP and fresh-boundary host
-  cases through `708956d49` are on `perf/sycl-mode16-aligned-cut`. The
+  cases and the VRAM/physical boundaries through `cd4cf159b` are on
+  `perf/sycl-mode16-aligned-cut`. The
   [build controller](../bench/dflash2_prefill_aligned_cut_build.py)
   recovers the exact Q8 tree and replaces just the three changed native
   files. It retains the fixed-cut Q8 and independent decode references.
