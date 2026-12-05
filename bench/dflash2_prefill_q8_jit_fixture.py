@@ -1,6 +1,7 @@
 """Compare direct-Q8 module reuse before and during the same smoke cases."""
 
 import fcntl
+import json
 import math
 from pathlib import Path
 import sys
