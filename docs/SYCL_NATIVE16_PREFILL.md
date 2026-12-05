@@ -19893,6 +19893,8 @@ through the production CPU Q8_K quantizer. The timing protocol at
 GPU-resident weights with activation upload and output readback, and the
 same I/O plus the per-job weight upload. It compares complete batch wall
 times across three independent processes, after parity and guard checks.
+`ed97f10e1` adds a pre-device check of the production CPU dispatch. It
+requires the stock GGML single-token and Zen 3 AVX2 multi-token settings.
 No case qualifies model throughput. The fixture is unbuilt.
 
 Separately, a pair of packed IQ3_S Gate/Up matrices is 1,408,000 bytes.
