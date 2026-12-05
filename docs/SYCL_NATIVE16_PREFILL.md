@@ -5871,8 +5871,14 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   requires both device results before exercising the original short control,
   physical fill, RESTORE and STOP bodies. It checks grouped dispatch in all
   12 QSA layers of each long-prefill window and compares the original state
-  and handoff evidence. Build and execution await the full-bank comparison's
-  serialized slot and generation review.
+  and handoff evidence.
+
+  The full-bank comparison closed at `39152e1d8`. The first grouped
+  build then reached Ninja and failed while compiling
+  `src/kernels/sycl/qsa_bf16_prefix.cpp`. The generated include was
+  `include/strata/kernels/qsa_prefill_groups.hpp` despite the compiler's
+  include directory already being the source tree's `include`. The compile
+  exited 1 and all owners closed before device execution.
 
   The [same-binary speed comparison](../bench/dflash2_prefill_qsa_groups_speed.py)
   requires the closed small, boundary and model checks. It holds the original
