@@ -46290,5 +46290,25 @@
     "limits": "Pin Intel runtime citations to exact versions at retrieval. Pool counters on Intel and the owner of the observed gap remain unverified.",
     "consumer": "Retrieve if matched first-use attribution still shows a material allocation cost after PLE and JIT, or a new placement trial needs to explain an allocation refusal.",
     "schedulable_now": false
+  },
+  "prefill-native16-host-submission-cost-20261206": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_scope_correction",
+    "source_revision": "8aa22aae602f9e30d88bc5be0abf7836ac7a4337",
+    "policy_revision": "d951e675ea6b38c98536fa4db5df1ca3959e4e70",
+    "evidence_revision": "35f280ddd",
+    "task": "task_3e9ea0487879",
+    "dispatch": "ctx_1edb8eda897c",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-native16-host-submission-cost-20261206/report.md",
+    "report_bytes": 7784,
+    "report_sha256": "d678a7665a2e00617760b380a11e4e51d0a33a511b81425fa8cff27699f04932",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-native16-host-submission-cost-20261206-control/native-review-bounded/digest.json",
+    "review_sha256": "402e1fb149dcfd4b903fbc31014accddff56e45054cdffd1f6eccb7fe9ad79ad",
+    "correction": "The oneMKL scope starts after shape, span and queue checks. The Xe2 adapter scope includes live span checks, runtime checking and submission. A retained Runtime does not extend allocation ownership to event completion.",
+    "consumer": "Use compact-arm entrypoint and shape attribution before selecting any admission A/B. Reconcile disjoint clocks to the original GEMM scope and validate observer overhead. The generic command-graph alternative is already indexed.",
+    "schedulable_now": false
   }
 }

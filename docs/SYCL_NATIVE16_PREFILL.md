@@ -5654,8 +5654,8 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   recovers the exact Q8 source plus the four candidate files. It checks the
   JIT compile option and the original floating-point flags on the prefix and
   fixture objects with prefix AOT off. Configuration passes at `7e1e533bf`
-  with 1,370 pinned source files. Compile and verify the exact image before
-  launching the fixture.
+  with 1,370 pinned source files. The fresh build at `92daae742` verifies
+  1,484 actual compiler inputs, 13 linked targets and the fixture hash.
   The [paired fixture](../bench/dflash2_prefill_q8_jit_fixture.py) uses
   `--smoke` and `--prepare-q8-jit` in two reversed pairs with private empty
   caches. It joins the direct Q8 pack, suffix and attention launches to
@@ -5755,6 +5755,11 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   10.547 s of upload submission, both eligible for finer attribution.
   The compact PP of 965.0 tok/s is an observed clock. It needs 8.460 s less
   prefill time to reach 1,000 tok/s on this request.
+  The oneMKL scope starts after shape, span and queue checks. The native
+  Xe2 adapter scope includes live span checks, runtime checking and kernel
+  submission. An entrypoint-specific split must account for the measured
+  interval before prioritizing span or submit changes. The allocation
+  owner must remain live through completion of every submitted operation.
 
   A separate allocation calculation prices 8,192-row-aligned first cuts
   from 98,304 through 131,072 against the same observed lower free-memory
