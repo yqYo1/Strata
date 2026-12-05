@@ -12,6 +12,7 @@ source = reference.source
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_prefill_aligned_cut_native_v1'
 ROOT = bank.B / KEY.replace('_', '-')
+CALLER_BUILD = bank.B / 'dflash2-prefill-gemm-span-native-v1' / 'build'
 BASE = '8aa22aae602f9e30d88bc5be0abf7836ac7a4337'
 CUT = 'cd4cf159bd5cfd2529e0b8210696442770f42bde'
 REFERENCE_RECORD = '7d3e96480dc5c6fb3c53d680f343841beefba8e4'
@@ -94,7 +95,23 @@ def derive(key, patch, changes, controller, *, configure_flags=()):
 
 
 def experiment():
-    return derive(KEY, CUT, CHANGES, THIS)
+    candidate = derive(KEY, CUT, CHANGES, THIS)
+    candidate.REQUIRED = (*candidate.REQUIRED, 'src/prefill/prefill.cpp')
+    prepare, save = candidate.prepare, candidate.save
+
+    def prepare_cut():
+        require(not CALLER_BUILD.exists(), 'retire the closed GEMM caller build before preparing this generation')
+        source.git(bank.P, 'merge-base', '--is-ancestor', CUT, 'HEAD')
+        prepare()
+
+    def publish(row):
+        if row['stage'] == 'prepared':
+            row['scope'] = 'Compare fixed and earlier cut placement on one coherent compact Q8 image.'
+            row['retention'] = 'Keep both phase references and this candidate through the cut and handoff checks.'
+        save(row)
+
+    candidate.prepare, candidate.save = prepare_cut, publish
+    return candidate
 
 
 if __name__ == '__main__':
