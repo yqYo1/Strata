@@ -1009614,7 +1009614,7 @@
     "speed_eligible": false
   },
   "dflash2_prefill_full_bank_stop_v1": {
-    "stage": "built",
+    "stage": "failed",
     "plan": {
       "source_commit": "f276f867de34223f52a3ccf517fc0b7f95523c7a",
       "native_source_commit": "59301d4fa77d3e1810671f4e1e1dabd1c0450120",
@@ -1009887,7 +1009887,45 @@
       "scope": "One function-body-only diagnostic object on the retained engine. Exact original relink first. Cancel the ordinary 512-slot immutable path after 32 accepted transfers/by the normal STOP wire. Check checked retirement, no publication and same-process fresh retry against two fresh controls.",
       "retention": "One diagnostic object/archive and executable for the pending STOP test. Keep all original base outputs untouched; retire proof copies after closure."
     },
-    "outcomes": {},
+    "outcomes": {
+      "slab": {
+        "complete": false,
+        "host_probe_accepted": false,
+        "output": {
+          "token": 271,
+          "read": 16385,
+          "accepted": 0,
+          "offered": 0,
+          "reused": 0
+        },
+        "native_exit_code": 0,
+        "provider": {
+          "pid": 2567339,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "error": "RuntimeError('missing or duplicate successful request active state')",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    },
     "active": false,
     "ownership_closed": true,
     "complete": false,
