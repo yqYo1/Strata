@@ -5711,6 +5711,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   loan generation on fill, and absence of state or drafter publication
   on STOP. This adds attribution evidence to the ordinary result and
   runs before adopting the physical, RESTORE or STOP outcomes.
+  The fresh case closes at `797b28a87` and its frame audit at `8dffadc5f`.
+  Both compact passes use resident residuals. The native request reads
+  all 262,144 tokens and reports state position 262,144 under cache
+  loan generation 1, with one terminal commit, a checked drain and
+  zero outputs. The subsequent short request passes, and native exit
+  is normal with no new Xe fault. Parked RESTORE and STOP are separate
+  pending cases.
 
   Run the sustained DFlash2 handoff comparison at exactly 233,600 input
   tokens. With the fixed cut, the 102,527-row second pass has 378,787,840
@@ -5741,6 +5748,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   answer per workload. Assign the draft classes by measured acceptance.
   A recurring decode decrease blocks adoption until the handoff is
   isolated. Use task answer checks and actual work counts for qualification.
+  The child controller at `65bbd0b68` verifies its retained native image
+  against the historical build and fixture sources while pinning the
+  updated benchmark client separately. Require the physical frame
+  audits before preparation. Record any changes in generated tokens,
+  drafts and CPU expert work per pair. Keep observed workload rates from
+  unmatched pairs. Require matched measured decode work and repeated
+  preservation before attributing a throughput change to the prefill
+  handoff. Strong and weak draft coverage is separately checked before
+  the handoff screen can pass.
 
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
