@@ -76,6 +76,12 @@ static void check_two_mode16_passes() {
     check(!budget.plan_pair(0, crossover, capacity, compact_prefix_bytes, 114689),
           "an explicit cut cannot move the original chunk boundaries");
 
+    constexpr int64_t boundary_rows = 196608;
+    const auto boundary = budget.plan_pair(0, boundary_rows, capacity, compact_prefix_bytes, 98304);
+    check(!budget.plan_pair(0, boundary_rows, capacity, compact_prefix_bytes, first_rows) &&
+          boundary && (*boundary)[0].rows == 98304 && (*boundary)[1].pos0 == 98304 && (*boundary)[1].rows == 98304,
+          "an earlier explicit cut admits the fresh boundary request that spills at the fixed cut");
+
     for (int64_t start : {4096, 4097}) {
         constexpr int64_t suffix_rows = 196608;
         const auto restored = budget.plan_pair(start, suffix_rows, capacity, compact_prefix_bytes, std::nullopt);
