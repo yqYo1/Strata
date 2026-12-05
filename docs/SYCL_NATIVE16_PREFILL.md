@@ -6124,8 +6124,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   with TTFT of 195.686 and 195.604 s. The matching fixed-cut inputs
   reach 752.3 and 751.5 tok/s with TTFT of 261.704 and 261.873 s.
   Both processes in the first pair closed normally with no fresh Xe faults.
-  Two independent process pairs, the physical-context checks and the
-  sustained DFlash2 comparison remain pending.
+  The reverse-order candidate repeats both resident passes in all three
+  matched bodies with zero reuse. Its first request is 973.4 tok/s with
+  client TTFT of 202.228 s. The next two reach 1,005.7 and 1,005.6 tok/s,
+  with TTFT of 195.728 and 195.765 s. It closes normally with no fresh Xe
+  fault. The reverse-order control, final pair, physical-context checks
+  and sustained DFlash2 comparison remain pending.
 
   All 12 compact passes in the sustained cohort publish 31 permanent
   expert slots and zero hits. The mode16 demand path groups the jobs by
