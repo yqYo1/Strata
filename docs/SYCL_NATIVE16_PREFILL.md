@@ -20014,7 +20014,12 @@ On the 233,600-token sustained continuation, the Intel SYCL free-memory
 query after the verifier graph captures reports 200.8–201.0 MiB for
 the completed padded process zero and 119.5–119.7 MiB for the completed
 compact processes one and two. These ranges cover the four logged
-capture widths in each code and prose request. The 47.0 MiB of raw
+capture widths in each code and prose request. The gap is close to the
+85,196,800-byte prefill bank. On the measured source, that bank is a
+local owner inside the layer-major pass. Its checked retirement and
+destructor release the device span before the verifier capture. Compare
+driver memory with the live allocation registry to locate the gap after
+retirement. The 47.0 MiB of raw
 resident pairs in the mixed fixture would leave about 25.5 MiB after two
 such sets at the lowest compact reading, before scratch, reservations and
 allocation granularity. Price resident decode placement on the compact
