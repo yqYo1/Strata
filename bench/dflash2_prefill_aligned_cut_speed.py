@@ -19,11 +19,15 @@ THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 ROUTE = Path(route.__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_prefill_aligned_cut_speed_v1'
 ROOT = bank.B / KEY.replace('_', '-')
+BOUNDARY_KEY = 'dflash2_prefill_aligned_cut_boundary_v1'
+BOUNDARY_ROOT = bank.B / BOUNDARY_KEY.replace('_', '-')
 CHECK_KEY = 'dflash2_prefill_aligned_cut_checks_v1'
 CHECK_ROOT = bank.B / CHECK_KEY.replace('_', '-')
 SELECTOR = 'STRATA_SYCL_PREFILL_TWO_PASS_CUT'
 FIXED, EARLIER = map(str, route.CAPACITY_CUTS)
 ORDER = (FIXED, EARLIER, EARLIER, FIXED, FIXED, EARLIER)
+BOUNDARY_EARLIER = str(route.BOUNDARY_CUTS[1])
+BOUNDARY_ORDER = (FIXED, BOUNDARY_EARLIER, BOUNDARY_EARLIER, FIXED, FIXED, BOUNDARY_EARLIER)
 PLAN = dict(order=list(ORDER), read=route.CAPACITY_READ, context=route.CONTEXT,
     requests_per_process=timing.RUNS, selector=SELECTOR,
     scope='Use one candidate binary, compact Q8 scratch, four standard warmups and the original '
@@ -33,6 +37,12 @@ PLAN = dict(order=list(ORDER), read=route.CAPACITY_READ, context=route.CONTEXT,
     decision='Keep first-request and subsequent medians separate. Advance the earlier cut for '
              'a warm speed improvement in all three paired comparisons and no median warm TTFT loss. '
              'Record short-output work, state and sustained decode as separate questions.')
+BOUNDARY_PLAN = dict(PLAN, order=list(BOUNDARY_ORDER), read=route.BOUNDARY_READ,
+    scope='Use one candidate binary, compact Q8 scratch, four standard warmups and three newly '
+          'counted 196609-token prefill-only bodies. Change only the first-pass cut.',
+    gates='Require the fixed cut to decline the pair and actually spill BF16 rows. Require the '
+          'earlier cut to complete both 98304-row resident passes with checked QSA extents and no spill. '
+          'Check the exact body and DFlash2 work in both layouts.')
 
 
 def basis():
@@ -77,11 +87,11 @@ def baseline():
                 checks_sha256=bank.signature(result), clean_reference_sha256=bank.signature(handoff.basis.compact(seed)))
 
 
-def decision(processes):
-    require(tuple(p['arm'] for p in processes) == ORDER and all(
+def decision(processes, order):
+    require(tuple(p['arm'] for p in processes) == order and all(
         p['passed'] and p['complete'] and p['ownership_closed'] and p['native_exit_code'] == 0
         and not p['fresh_faults'] for p in processes)
-        and len({(p['native_identity']['pid'], p['native_identity']['start_ticks']) for p in processes}) == len(ORDER),
+        and len({(p['native_identity']['pid'], p['native_identity']['start_ticks']) for p in processes}) == len(order),
         'require six independently closed cut comparison processes')
 
     def clocks(process):
@@ -104,25 +114,34 @@ def decision(processes):
                 physical_context_qualified=False, adopted=False)
 
 
-def experiment(*, preparing):
+def experiment(*, preparing, boundary=False):
     module = loader('aligned_cut_prefill_speed', timing.__file__)
-    module.KEY, module.ROOT, module.THIS, module.ORDER = KEY, ROOT, THIS, ORDER
-    module.SELECTOR, module.PLAN = SELECTOR, PLAN
-    module.baseline, module.decision = baseline, decision
+    if boundary:
+        module.KEY, module.ROOT, module.ORDER, module.PLAN = BOUNDARY_KEY, BOUNDARY_ROOT, BOUNDARY_ORDER, BOUNDARY_PLAN
+        module.READ, module.WORKLOAD = route.BOUNDARY_READ, BOUNDARY_KEY
+        check_route = route.boundary_route
+    else:
+        module.KEY, module.ROOT, module.ORDER, module.PLAN = KEY, ROOT, ORDER, PLAN
+        check_route = route.capacity_route
+    module.THIS, module.SELECTOR = THIS, SELECTOR
+    module.baseline = baseline
+    module.decision = lambda processes: decision(processes, module.ORDER)
+    count_wires = module.wire_hashes
 
     def environment(row, plan):
         env = timing.environment(row, dict(plan, arm='compact'))
-        require(SELECTOR not in env and plan['arm'] in ORDER, 'a cut is already set on the fixed reference')
+        require(SELECTOR not in env and plan['arm'] in module.ORDER, 'a cut is already set on the fixed reference')
         return dict(env, **{SELECTOR: plan['arm']})
 
     def wires(assets):
-        hashes = timing.wire_hashes(assets)
-        original = build.reference.validation.committed(bank.RESULT, (timing.KEY,))
-        require(hashes == original['request_hashes'][str(route.CAPACITY_READ)], 'the original timed bodies changed')
+        hashes = count_wires(assets)
+        if not boundary:
+            original = build.reference.validation.committed(bank.RESULT, (timing.KEY,))
+            require(hashes == original['request_hashes'][str(route.CAPACITY_READ)], 'the original timed bodies changed')
         return hashes
 
     module.environment, module.wire_hashes = environment, wires
-    module.request_route = lambda frame, plan: route.capacity_route(frame, int(plan['arm']))
+    module.request_route = lambda frame, plan: check_route(frame, int(plan['arm']))
     ctx = module.experiment(preparing=preparing)
     sources = (ROUTE, build.THIS, checks.THIS, timing.THIS, handoff.THIS)
     ctx.pins = timing.legacy.sweep.adapters.pin_reader(ctx.pins, sources)
@@ -140,4 +159,7 @@ if __name__ == '__main__':
             build.builder.guards.no_model_owners([])
             check_context().execute(step)
     else:
-        clock.main(experiment(preparing=action == 'prepare'))
+        boundary = action.startswith('boundary-')
+        stage = action.removeprefix('boundary-')
+        sys.argv[1] = stage
+        clock.main(experiment(preparing=stage == 'prepare', boundary=boundary))

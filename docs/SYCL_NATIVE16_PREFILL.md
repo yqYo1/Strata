@@ -5712,8 +5712,8 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   compact scratch and both passes resident to isolate scheduling cost,
   including changes in expert-bank staging and queue overlap. Separately
   measure the transition from host spill to residency below 221,186.
-  The opt-in planner at `b2c8d33b4` and the restored-cut STOP host cases
-  at `b4d27a6cb` are on `perf/sycl-mode16-aligned-cut`. The
+  The opt-in planner at `b2c8d33b4` and the STOP and fresh-boundary host
+  cases through `708956d49` are on `perf/sycl-mode16-aligned-cut`. The
   [build controller](../bench/dflash2_prefill_aligned_cut_build.py)
   recovers the exact Q8 tree and replaces just the three changed native
   files. It retains the fixed-cut Q8 and independent decode references.
@@ -5725,6 +5725,20 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Keep first-use and subsequent clocks separate across the three reversed
   pairs. This screen uses 24 generated tokens. The full model's device
   state and sustained decode still need their own qualification.
+
+  The same controller has a separate `boundary-prepare` comparison for
+  196,609 fresh input tokens. Both arms use compact Q8 scratch. The
+  131,072-row cut leaves a 65,536-row second pass below the mode16
+  minimum and is expected to spill. The 98,304-row cut splits the same
+  input into two eligible passes. Each uses a modeled 3,029,599,232 bytes
+  including the 512 MiB reserve, with 1,143,331,840 bytes above that
+  budget at the lowest free-memory reading among the five completed
+  sustained processes. The last
+  Q8 prefix needs 202,899,456 of 335,544,320 tail bytes. Require actual
+  host spill in the fixed arm and two resident passes in the earlier arm
+  before using their PP or TTFT. Count and freeze three new prompt bodies
+  with the existing tokenizer and standard warmups. Judge this residency
+  change independently of the both-resident 233,600-token comparison.
 
   Keep the current first cut when it fits in the default policy. Price
   both alternative passes before the first mutates state and recheck
