@@ -20005,7 +20005,12 @@ the rows. On the CPU each applies the same SwiGLU to the eight returned pairs,
 quantizes for Down and runs those Down rows. The misses use the same
 native five-worker-plus-caller pool as the all-CPU control. Compare
 serial placement to all CPU, and overlapping placement to serial, in
-three independent processes. Charge the final CPU Down rows in each arm.
+three independent processes. The fourth arm at `40b70a246` keeps the
+overlapping projection route and sends the eight hits' quantized inputs
+to the existing parallel native Down phase. This charges the extra pool
+dispatch and the 5,440-byte copy into its private scratch. Compare this arm
+with overlapped serial Down on the same jobs, and retain the all-CPU and
+serial scheduling controls. Charge the final CPU Down rows in each arm.
 Require bitwise SwiGLU handoff and final outputs, guard checks and the
 grouped timing gate before the mixed speed run. Routing and resident
 index construction are prepared before timing. The fixture is unbuilt.
@@ -20042,7 +20047,8 @@ cases in its own arm before attributing the paired difference.
 The mixed observation at `b6feec1fb` runs after the three clean mixed
 timing processes. It uses the decode service ledger to measure caller
 wall and thread CPU time for the CPU pool, GPU submission, readback wait
-and the caller's SwiGLU, quantization and serial Down for the eight hits.
+and the SwiGLU, quantization and Down for the eight hits. The fourth arm
+includes the second pool wait in that last interval.
 The native event wait is nested within the readback wrapper. Verify
 clock conservation, one invocation of each active phase per window,
 and the exact wait location. Keep the observation for quantitative
