@@ -5695,8 +5695,8 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   image with identical compact placement. Record startup to readiness,
   first long PP and TTFT, later PP, and DFlash2 handoff. The exact source,
   build inputs and two phase references are pinned. The coherent build
-  at `15c85d034` links and verifies all 13 targets. Keep this temporary
-  third generation for the startup comparison and review it at closure.
+  at `15c85d034` links and verifies all 13 targets. Its temporary third
+  generation ends with the startup comparison.
   The component fixture build was retired after its original source,
   1,484 compiler inputs, all 13 executables and six
   closed sessions were verified. Its compact receipt and four successful
@@ -5743,6 +5743,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   gate and stops the campaign. Retain the original failed comparison and
   first-block startup clocks. Keep the startup policy opt-in and prioritize
   the GEMM caller attribution before scheduling any new startup screen.
+
+  Retire `build`, `cache`, `owned`, `ownership.json`, `source` and `tmp`
+  under `dflash2-prefill-q8-jit-startup-native-v1`. The recovery check
+  matched `7c2d77d24`, the original recipe, 1,370 Git source files, 1,484
+  compiler inputs, 30 link inputs, 13 executables and both retained phase
+  references. All four serving owners closed. The six paths contain 2,153
+  entries and 229,127,287 regular bytes, inventory SHA-256
+  `c303816f45d1be438f27a0d57782c4f908770416b55ae4d172ef6170545d3fdf`.
+  Keep `record.json` for the combined span/caller build's source recovery.
 
   The third first-request pair saves 99.503 s (339.828 to 240.325 s).
   At the separately measured 256 MiB host-USM H2D rate of 6.292–6.485
