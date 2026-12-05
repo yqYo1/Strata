@@ -20010,6 +20010,22 @@ Require bitwise SwiGLU handoff and final outputs, guard checks and the
 grouped timing gate before the mixed speed run. Routing and resident
 index construction are prepared before timing. The fixture is unbuilt.
 
+On the 233,600-token sustained continuation, the Intel SYCL free-memory
+query after the verifier graph captures reports 200.8–201.0 MiB for
+the completed padded process zero and 119.5–119.7 MiB for the completed
+compact processes one and two. These ranges cover the four logged
+capture widths in each code and prose request. The 47.0 MiB of raw
+resident pairs in the mixed fixture would leave about 25.5 MiB after two
+such sets at the lowest compact reading, before scratch, reservations and
+allocation granularity. Price resident decode placement on the compact
+handoff itself. The existing `STRATA_SYCL_DECODE_HANDOFF_MEMORY` checkpoints
+report free bytes and expert slots after refill and draft activation.
+Combine them with `STRATA_SYCL_DFLASH2_ALLOCATION_FOOTPRINT` to separate
+registered device bytes from the driver's free-memory reading. Run this
+at matched input, request order and capture widths in a separate
+diagnostic pair after the clean comparison, keeping the clean clocks
+separate. Allocation admission requires an actual qualified allocation.
+
 The mixed observation at `b6feec1fb` runs after the three clean mixed
 timing processes. It uses the decode service ledger to measure caller
 wall and thread CPU time for the CPU pool, GPU submission, readback wait
