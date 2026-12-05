@@ -18,10 +18,12 @@ from native_request_protocol import RequestProtocol
 bank, basis, require = context.bank, context.basis, context.require
 validation, owned = basis.validation, context.capacity.owner_module
 build = context.build
-ROOT = bank.B / 'dflash2-prefill-full-bank-stop-v1'
+BUILD_ROOT = bank.B / 'dflash2-prefill-full-bank-stop-v1'
+ROOT = bank.B / 'dflash2-prefill-full-bank-stop-v2'
 BASE = build.ROOT / 'build'
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_prefill_full_bank_stop_v1'
+BUILD_KEY = 'dflash2_prefill_full_bank_stop_v1'
+KEY = 'dflash2_prefill_full_bank_stop_v2'
 RECEIPT = ROOT / 'record.json'
 ORDER = ('slab', 'immutable', 'stop')
 READ = 16385
@@ -122,14 +124,14 @@ def commands(native):
     compiler = shlex.split(command['command'])
     require(compiler[compiler.index('-o') + 1] == original and compiler[compiler.index('-c') + 1] == command['file'],
             'unexpected prefill compile inputs')
-    obj = str(ROOT / 'prefill.cpp.o')
-    arc = str(ROOT / LIBRARY)
+    obj = str(BUILD_ROOT / 'prefill.cpp.o')
+    arc = str(BUILD_ROOT / LIBRARY)
     compiler[compiler.index('-o') + 1] = obj
-    compiler[compiler.index('-c') + 1] = str(ROOT / 'prefill.cpp')
-    compiler += ['-iquote', str((build.TREE / PREFILL).parent), '-MD', '-MF', str(ROOT / 'prefill.d')]
+    compiler[compiler.index('-c') + 1] = str(BUILD_ROOT / 'prefill.cpp')
+    compiler += ['-iquote', str((build.TREE / PREFILL).parent), '-MD', '-MF', str(BUILD_ROOT / 'prefill.d')]
     original_link = link.copy()
-    original_link[link.index('-o') + 1] = str(ROOT / 'baseline')
-    link[link.index('-o') + 1] = str(ROOT / 'strata')
+    original_link[link.index('-o') + 1] = str(BUILD_ROOT / 'baseline')
+    link[link.index('-o') + 1] = str(BUILD_ROOT / 'strata')
     link[link.index(LIBRARY)] = arc
     return dict(compile=compiler, archive=['/usr/bin/ar', 'qc', arc,
                     *(obj if p == original else p for p in members[1:])],
@@ -178,13 +180,16 @@ def setup(revision):
                STRATA_SYCL_PREFILL_MOE_SPLIT_ACCUMULATOR='0', STRATA_PREFILL_LAYER_MAJOR_R_GPU='8192')
     env[restore.sweep.AUDIT] = '0'
     args = short['command'].copy()
-    args[0] = str(ROOT / 'strata')
+    env['STRATA_STATE_HASH'] = '1'
+    args[0] = str(BUILD_ROOT / 'strata')
     profile = 'data/expert-profile.bin'
     require(validation.git('show', native['native_base_commit'] + ':' + profile) == (bank.P / profile).read_bytes(),
             'primary expert ranking changed')
     args[args.index('--expert-profile') + 1] = str(bank.P / profile)
-    for flag in ('--prompt-cache', '--conversation-cache-mib'):
+    for flag in ('--prompt-cache', '--prompt-cache-every', '--conversation-cache-mib'):
         args[args.index(flag) + 1] = '0'
+    # The native state observer requires a live prefix. Keep periodic checkpoints disabled.
+    args[args.index('--prompt-cache') + 1] = '1'
     require(args[1] == '--serve' and args[args.index('--prefill') + 1] == '8192', 'unexpected serving arguments')
     wire = restore.primary.restore.protocol.wire(tuple(i % 4096 for i in range(READ)), 1)
     cmds, deps, consumed = commands(native)
@@ -193,17 +198,20 @@ def setup(revision):
     pins = context.pin_reader(context.physical.experiment().source_pins, names)(revision)
     before = (build.TREE / LAYER).read_text()
     after = probe_source(before)
-    plan = dict(source_commit=revision, native_source_commit=native['native_source_commit'],
-                source_pins=bank.signature(pins), native_build_sha256=bank.signature(bank.builder.compact(native)),
+    build_inputs = dict(native_source_commit=native['native_source_commit'],
+                native_build_sha256=bank.signature(bank.builder.compact(native)),
                 base_binary=native['binaries']['strata'], commands=cmds, dependency_sha256=bank.signature(sorted(deps)),
                 original_link_inputs_sha256=bank.signature(consumed),
                 archive_tools={p:bank.sha(p) for p in ('/usr/bin/ar', '/usr/bin/ranlib')},
-                serving_receipt_sha256=bank.signature(ctx.compact(previous)),
                 body_overlay_sha256=hashlib.sha256(after.encode()).hexdigest(),
-                wire_sha256=hashlib.sha256(wire).hexdigest(), serve_command=args, order=list(ORDER),
-                build_env=dict(native['recipe']['environment'], TMPDIR=str(ROOT / 'tmp'), XDG_CACHE_HOME=str(ROOT / 'cache')),
+                wire_sha256=hashlib.sha256(wire).hexdigest(),
+                build_env=dict(native['recipe']['environment'], TMPDIR=str(BUILD_ROOT / 'tmp'),
+                               XDG_CACHE_HOME=str(BUILD_ROOT / 'cache')))
+    plan = dict(source_commit=revision, source_pins=bank.signature(pins), link=reused_build(build_inputs),
+                serving_receipt_sha256=bank.signature(ctx.compact(previous)),
+                wire_sha256=build_inputs['wire_sha256'], serve_command=args, order=list(ORDER),
                 case_env_sha256={arm:bank.signature(case_env(arm, env, short['root'])) for arm in ORDER},
-                scope='One function-body-only diagnostic object on the retained engine. Exact original relink first. '
+                scope='Reuse the verified function-body-only diagnostic link. '
                       'Cancel the ordinary 512-slot immutable path after 32 accepted transfers/by the normal STOP wire. '
                       'Check checked retirement, no publication and same-process fresh retry against two fresh controls.',
                 retention='One diagnostic object/archive and executable for the pending STOP test. '
@@ -226,9 +234,9 @@ def check(row):
     setup_state = setup(row['plan']['source_commit'])
     plan, deps, text, _, _, wire, _ = setup_state
     require(plan == row['plan'] and sorted(deps) == row['dependency_paths']
-            and (ROOT / 'layer_major.inc').read_text() == text
-            and (ROOT / 'prefill.cpp').read_bytes() == (build.TREE / PREFILL).read_bytes()
-            and (ROOT / 'request.bin').read_bytes() == wire, 'frozen STOP experiment changed')
+            and (BUILD_ROOT / 'layer_major.inc').read_text() == text
+            and (BUILD_ROOT / 'prefill.cpp').read_bytes() == (build.TREE / PREFILL).read_bytes()
+            and (BUILD_ROOT / 'request.bin').read_bytes() == wire, 'frozen STOP experiment changed')
     return setup_state
 
 
@@ -236,74 +244,33 @@ def prepare():
     require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'inspect any earlier STOP attempt')
     revision = validation.git('rev-parse', 'HEAD').decode().strip()
     plan, deps, text, _, _, wire, _ = setup(revision)
+    require((BUILD_ROOT / 'request.bin').read_bytes() == wire
+            and (BUILD_ROOT / 'layer_major.inc').read_text() == text
+            and (BUILD_ROOT / 'prefill.cpp').read_bytes() == (build.TREE / PREFILL).read_bytes(),
+            'diagnostic source or request changed')
     ROOT.mkdir(mode=0o700)
     for d in (ROOT, *(ROOT / arm for arm in ORDER)):
         for part in ('tmp', 'cache'):
             (d / part).mkdir(mode=0o700, parents=True)
-    (ROOT / 'layer_major.inc').write_text(text)
-    (ROOT / 'prefill.cpp').write_bytes((build.TREE / PREFILL).read_bytes())
-    (ROOT / 'request.bin').write_bytes(wire)
-    save(dict(stage='prepared', plan=plan, dependency_paths=sorted(deps), outcomes={}, active=False,
+    save(dict(stage='built', plan=plan, dependency_paths=sorted(deps), outcomes={}, active=False,
               ownership_closed=True, complete=False, passed=False, speed_eligible=False))
 
 
-def check_link_trace(log, candidate):
-    native = bank.previous.read(build.ROOT / 'record.json')
-    actual = native['actual_inputs']
-    produced, external = actual['produced'] | actual['objects'], actual['links']
-    seen = set()
-    for value in log.read_text().splitlines():
-        path = Path(value.strip())
-        if not value.strip() or any(c.isspace() for c in value.strip()):
-            continue
-        if not path.is_absolute() and path.suffix not in ('.o', '.a') and '.so' not in path.name:
-            continue
-        path = (BASE / path).resolve()
-        if path.is_relative_to(ROOT / 'tmp') and path.suffix == '.o' and not path.exists():
-            continue
-        if candidate and path == ROOT / LIBRARY:
-            seen.add(str(path))
-            continue
-        key = str(path)
-        require(path.is_file() and (produced.get(key) or external.get(key)) == bank.sha(path),
-                'unfrozen actual linker input: ' + key)
-        seen.add(key)
-    expected = ROOT / LIBRARY if candidate else BASE / LIBRARY
-    require(str(expected) in seen and len(seen & external.keys()) > 8
-            and (not candidate or str(BASE / LIBRARY) not in seen), 'missing or duplicate prefill link input')
-    return len(seen)
-
-
-def compile_probe(row):
-    plan, expected, *_ = check(row)
-    require(row['stage'] == 'prepared', 'start from the committed build plan')
-    owner = owned.Owner(ROOT / 'owned-build', lambda: bank.stage.write(ROOT / 'build-execution.json',
-        dict(active=bool(owner.active), commands=owner.commands)))
-    try:
-        for name in ('baseline', 'compile', 'archive', 'index', 'candidate'):
-            entry, out, err = owner.run(name, plan['commands'][name], plan['build_env'], BASE,
-                wall=480, cpu=900, rss_cap=12 << 30, text_cap=16 << 20, file_cap=256 << 20, total_cap=1 << 30)
-            require(owned.closed(entry) and entry['exit_code'] == 0, f'{name} failed: {err.read_text()[-1800:]}')
-            if name == 'baseline':
-                row['baseline_relink'] = identity(ROOT / 'baseline')
-                require(all(row['baseline_relink'][f] == plan['base_binary'][f] for f in ('sha256', 'bytes')),
-                        'original link did not reproduce the exact engine')
-                row['baseline_link_files'] = check_link_trace(out, False)
-            if name == 'compile':
-                deps = shlex.split((ROOT / 'prefill.d').read_text().replace('\\\n', ' '))[1:]
-                relocations = {ROOT / 'layer_major.inc': build.TREE / LAYER, ROOT / 'prefill.cpp': build.TREE / PREFILL}
-                observed = {str(relocations.get((BASE / p).resolve(), (BASE / p).resolve())) for p in deps}
-                require(observed == expected, 'diagnostic compiler dependency closure changed')
-                row['replacement_object'] = identity(ROOT / 'prefill.cpp.o')
-            if name == 'candidate':
-                row['diagnostic_link_files'] = check_link_trace(out, True)
-        row.update(stage='built', binary=identity(ROOT / 'strata'), archive=identity(ROOT / LIBRARY))
-    except BaseException as error:
-        row.update(stage='failed', error=repr(error))
-        raise
-    finally:
-        row.update(active=bool(owner.active), ownership_closed=not owner.active and all(owned.closed(c) for c in owner.commands))
-        save(row)
+def reused_build(build_inputs):
+    original = bank.previous.read(BUILD_ROOT / 'record.json')
+    require(compact(original) == validation.committed(bank.RESULT, (BUILD_KEY,))
+            and original['stage'] == 'failed' and not original['active'] and original['ownership_closed'],
+            'recover the original closed diagnostic link')
+    slab = original['outcomes']['slab']
+    require(slab['native_exit_code'] == 0 and not slab['fresh_faults']
+            and slab['error'] == "RuntimeError('missing or duplicate successful request active state')",
+            'original control closed for a different reason')
+    require(all(original['plan'][k] == value for k, value in build_inputs.items()), 'diagnostic link inputs changed')
+    keys = ('binary', 'archive', 'replacement_object', 'baseline_relink')
+    require(all(identity(Path(original[k]['path'])) == original[k] for k in keys),
+            'diagnostic executable or link inputs changed')
+    return dict(build_record_sha256=bank.signature(compact(original)),
+                artifacts={k: original[k] for k in keys})
 
 
 def complete(io, wire, vocab):
@@ -338,8 +305,6 @@ def send_stop_at_checkpoint(io, log, start, wire):
 def run(row, arm):
     plan, _, _, template, old_root, wire, previous = check(row)
     require(row['stage'] == 'built' and tuple(row['outcomes']) == ORDER[:ORDER.index(arm)], 'run the next fresh case')
-    require(all(identity(Path(row[key]['path'])) == row[key] for key in ('binary', 'archive', 'replacement_object')),
-            'diagnostic executable or link inputs changed')
     env = case_env(arm, template, old_root)
     case = ROOT / arm
     outcome = dict(complete=False, host_probe_accepted=False)
@@ -376,8 +341,13 @@ def run(row, arm):
             require('effective_slots=512 staged=0 ' in frame.splitlines()[0], 'ordinary full bank was not selected')
             context.require_source(frame, 'slab' if arm == 'slab' else 'immutable')
         require(text.count(WAITING) == text.count(RETIRED) == int(arm == 'stop'), 'missing or unexpected checked abort')
-        outcome['state_hash'] = context.capacity.one(arms[-1], r'^strata serve: STATE_HASH (L=.*)$',
-                                                     'successful request active state')
+        state_line = context.capacity.one(arms[-1], r'^strata serve: STATE_HASH (L=.*)$',
+                                          'successful request active state')
+        state = dict(field.split('=', 1) for field in state_line.split())
+        active = restore.primary.restore.ACTIVE_STATE
+        require(set(state) == set(active + restore.primary.restore.STALE_STATE)
+                and int(state['L']) == READ, 'unexpected state fingerprint extent or fields')
+        outcome['state_hash'] = {k: state[k] for k in active}
         tail, vram = context.capacity.one(arms[-1],
             r'^strata DFlash2: eager, prompt_tail_rows=(\d+) cold_prefix=0 vram_bytes=(\d+)$', 'DFlash2 handoff')
         require(int(tail) == 2046 and int(vram) > 0, 'unexpected DFlash2 handoff geometry')
@@ -405,7 +375,7 @@ def run(row, arm):
 
 if __name__ == '__main__':
     action, = sys.argv[1:]
-    require(sys.executable == basis.reference.model.PYTHON and action in ('prepare', 'build', *ORDER),
+    require(sys.executable == basis.reference.model.PYTHON and action in ('prepare', *ORDER),
             'use the pinned interpreter and a declared stage')
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -413,5 +383,4 @@ if __name__ == '__main__':
         if action == 'prepare':
             prepare()
         else:
-            row = bank.previous.read(RECEIPT)
-            compile_probe(row) if action == 'build' else run(row, action)
+            run(bank.previous.read(RECEIPT), action)
