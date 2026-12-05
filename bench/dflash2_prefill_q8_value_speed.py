@@ -204,7 +204,7 @@ def decision(processes):
                 adopted=False)
 
 
-def experiment(*, preparing):
+def experiment(*, preparing, decorate_policy=None):
     ctx = clock.experiment()
     ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
     ctx.protocol = PLAN
@@ -281,6 +281,8 @@ def experiment(*, preparing):
                                  current=current, native_context=lambda r, _: r, environment=environment, save=save,
                                  request_route=request_route, observe_gate=observe, after_execution=after_execution,
                                  validate_model_text=validate, decision=decision)
+        if decorate_policy is not None:
+            policy = decorate_policy(policy, row, plan)
         runner.run(index, policy)
 
     ctx.baseline, ctx.current, ctx.save, ctx.run = model_baseline, current, save, run
