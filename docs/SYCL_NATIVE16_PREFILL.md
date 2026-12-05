@@ -5894,6 +5894,25 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   The sealed V1 record and all 24 executable hashes in the retained references
   were verified across retirement. V2 is the temporary comparison build.
 
+  The V2 build at `24e2ddd82` links all 12 targets with 1,477 actual compiler
+  inputs, 30 external link inputs and 140 fresh objects. The same Arc B570
+  fixture passes at 71 cells (`c5a229768`) and 262,144 cells (`d0039ab10`),
+  with exact selected IDs and output bits across two selector slices, 14
+  retained-page transitions, four invalid extents and unchanged guards.
+  Both processes exit normally with quiet validation and no fresh Xe fault.
+  The full-context model comparison still needs its ordinary short requests,
+  physical fill, RESTORE and STOP controls before speed testing.
+
+  Verified and retired the fixture output subdirectories under the measurement
+  lock. The model context controller uses the committed evidence, and both
+  sealed `record.json` files remain. Inventories cover relative paths, file
+  types, byte sizes and hashes or symlink targets.
+
+  | Removed fixture subdirectory | Entries | Bytes | Inventory SHA-256 |
+  | --- | ---: | ---: | --- |
+  | `dflash2-prefill-qsa-groups-small-v1/small` | 7 | 670,519 | `905e5387a8fabd5361518380022105d6a0475a6f7ad01e5709de567bc222b600` |
+  | `dflash2-prefill-qsa-groups-boundary-v1/boundary` | 7 | 671,626 | `6907da086d3df5970a5dc12a14c40826ca7397470b4ce8f50f5f7fd1bedc72d4` |
+
   The [same-binary speed comparison](../bench/dflash2_prefill_qsa_groups_speed.py)
   requires the closed small, boundary and model checks. It holds the original
   four standard warmups, three fresh 253,919-token bodies per process and
