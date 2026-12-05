@@ -1035085,13 +1035085,19 @@
         "dflash2_prefill_q8_jit_fixture_3_v2": "8fd39bc6c9dda605f46b22242b68f21b7aa2f1c616231a60b71d74bd267aca36"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "complete": false,
     "passed": false,
     "ownership_closed": true,
     "scope": "Compare no preparation, serial preparation and overlapping Q8 JIT with the buffered GGUF load.",
     "retention": "Keep through the imminent startup timing and route-preservation comparison.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-startup-native-v1/build/CMakeCache.txt": "24f931478ff9f2ad5b29b18e444a7d6731dcc0d745e8f0c44d918df1db894865",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-startup-native-v1/build/compile_commands.json": "9e8519b581b62ec712075cd3ae6b72d06c32cef097220e945e136e895e0749a9",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-startup-native-v1/build/build.ninja": "d469988bf89f0d3508e38ded88da8b39fa1fd2772c177870c201abdd03030579",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-startup-native-v1/build/CMakeFiles/rules.ninja": "42b2b6ca9b50b449850ae1cfd733fe862500431797a0fdb5976e7239abccb961"
+    },
     "controller_sources": {
       "files": 903,
       "sha256": "fcde3524ef8cf49eae0bd0e05807f4d08cdd2ed527b14284ba5aa9366ddad42d"

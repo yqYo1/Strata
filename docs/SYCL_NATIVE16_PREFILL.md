@@ -5694,8 +5694,8 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   both generation entrypoints. Compare none, serial and overlap on this
   image with identical compact placement. Record startup to readiness,
   first long PP and TTFT, later PP, and DFlash2 handoff. The exact source,
-  build inputs and two phase references are prepared. Configuration and
-  compilation are pending. The component fixture build was retired after
+  build inputs and two phase references are pinned and CMake configuration
+  has passed. Compilation is pending. The component fixture build was retired after
   its original source, 1,484 compiler inputs, all 13 executables and six
   closed sessions were verified. Its compact receipt and four successful
   fixture outcomes supply the startup build gate.
