@@ -19909,9 +19909,15 @@ requires the stock GGML single-token and Zen 3 AVX2 multi-token settings.
 The paired Gate/Up launch at `eab2158d7` keeps the dot arithmetic, Q8_K
 upload and FP32 readback of the resident-I/O arm. It submits both matrices
 in one kernel, with tests for distinct matrices, partial work-groups and
-a truncated second span. Run the five-arm protocol after the GPU slot
-is released. Advance the paired route for a given width only if it beats
-both the CPU and two-launch resident-I/O routes in each independent process.
+a truncated second span. Advance the paired route for a given width only
+if it beats both the CPU and two-launch resident-I/O routes in each process.
+The sixth raw projection arm at `ab212c8c3` prepares the four activation
+signs in one packed word, retaining byte wrapping at -128 and the same
+integer dot, block scales and floating-point reduction. It compares
+against the paired scalar launch with the same I/O. Check eight synthetic
+and three real-weight cases. A packed-sign win must beat the CPU and
+paired scalar arms in all three processes. The separate SwiGLU comparison
+continues to use the original paired scalar launch.
 The subsequent handoff comparison at `e7301bcef` checks the exact FP32
 input to Down quantization. Its CPU control calls production `native_gu_rows`.
 The other arm uploads Q8_K activations, submits the resident Gate/Up pair,
@@ -19941,6 +19947,14 @@ observed job rate and 70 tok/s that is about 31.33 MB/s total payload.
 The per-job transfer, queue synchronization and CPU SwiGLU still sit on
 the dependency path. The paired handoff fixture charges all three in its
 wall clock.
+An IQ3_S Gate/Up job at width one performs 3,276,800 byte products
+across both 640-by-2,560 matrices. At the observed single-token job
+frequency this is 12.77 billion products per second at 70 tok/s. The
+512-entry codebook's values are 1–15, so the absolute four-product sum
+is bounded by 7,680 and each scaled per-lane block sum by 1,904,640.
+Those integer bounds leave headroom before FP32 conversion. Separate
+the packed sign preparation, packed dot lowering and device occupancy
+when testing a native dot-product variant.
 
 Verified the measured source `708b91984`, recipe `5de47ba30`, 1,328
 native files, 538 controller inputs, 1,477 compiler inputs, 142 objects
