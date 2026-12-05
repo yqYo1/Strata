@@ -107,6 +107,23 @@ static void check_two_mode16_passes() {
     }
 
     auto limited = budget;
+    limited.free_gpu = 3662646272ull;
+    const auto pressure = limited.plan_pair(0, crossover, capacity, compact_prefix_bytes, std::nullopt);
+    check(!limited.plan_pair(0, crossover, capacity, compact_prefix_bytes) &&
+          pressure && (*pressure)[0].rows == 114688 && (*pressure)[1].pos0 == 114688 &&
+          (*pressure)[1].rows == 118911,
+          "automatic selection finds the compact pair at the minimum aligned budget");
+    --limited.free_gpu;
+    check(!limited.plan_pair(0, crossover, capacity, compact_prefix_bytes, std::nullopt),
+          "one byte below the smallest aligned-pair budget admits no pair");
+
+    const auto full_physical = budget.plan_pair(0, capacity, capacity, compact_prefix_bytes, std::nullopt);
+    check(full_physical && (*full_physical)[0].pos0 == 0 && (*full_physical)[0].rows == first_rows &&
+          (*full_physical)[1].pos0 == first_rows && (*full_physical)[1].rows == first_rows &&
+          !budget.plan_pair(0, capacity, capacity, compact_prefix_bytes, 114688),
+          "the physical final slot requires two full mode16 passes when no verifier slot is reserved");
+
+    limited = budget;
     limited.free_gpu = first_budget - 1;
     check(!limited.plan_pair(0, batched_rows, capacity, prefix_bytes),
           "one byte below the first pass budget refuses the pair");
