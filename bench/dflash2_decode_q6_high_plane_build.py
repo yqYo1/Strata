@@ -67,15 +67,17 @@ def inputs(revision):
 
     old, new = str(previous.ROOT), str(ROOT)
     recipe = prior['recipe']
+    finalizations = prior['projection']['extra_aot_finalizations']
     configure = [arg.replace(old, new) for arg in recipe['configure']]
-    require(configure[2:5] == [str(ROOT / 'source'), '-B', str(ROOT / 'build')],
+    require(configure[2:5] == [str(ROOT / 'source'), '-B', str(ROOT / 'build')]
+            and finalizations == [list(original.legacy.FINALIZATION)],
             'relocate the exact dual-image reference recipe')
     fields = dict(source_commit=revision, native_source_commit=revision, source_files=pins,
                   controller_sources={name: pins[name] for name in (*prior['controller_sources'], THIS, TRIAL)},
                   foundation=foundation, driver=prior['driver'], external_inputs=prior['external_inputs'],
                   build_tools=prior['build_tools'], base_binary=fallback, base_build_sha256=bank.signature(receipt),
                   component_sha256=bank.signature(component),
-                  projection=dict(extra_aot_finalizations=[list(original.legacy.FINALIZATION)],
+                  projection=dict(extra_aot_finalizations=finalizations,
                                   component_evidence=COMPONENT, width4_speed_evidence=REFERENCE_SPEED),
                   recipe=dict(configure=configure, targets=recipe['targets'], environment={
                       name: value.replace(old, new) for name, value in recipe['environment'].items()}))

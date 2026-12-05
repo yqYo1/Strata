@@ -6116,7 +6116,9 @@ retained width-four source, compiler inputs and recipe, with the C4 component,
 dispatcher and associated controls as the only source differences. The
 [comparison controller](../bench/dflash2_decode_q6_high_plane.py) compares both
 kernels on one executable. Run the host policy and guarded short, long, short
-admission before three independent 96K `bench.sh` pairs. Keep the prefill path,
+admission before three independent 96K `bench.sh` pairs. Record a failed
+admission if output, draft or replay work changes across those three requests.
+Keep the prefill path,
 compact KV selection and DFlash2 settings fixed. Wider agent, low-acceptance,
 full-context and RAM restore checks follow an eligible speed result.
 

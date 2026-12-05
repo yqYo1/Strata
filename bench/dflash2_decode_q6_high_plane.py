@@ -72,7 +72,14 @@ def inspect(text, arm, requests):
     work = [list(map(int, m)) for m in re.findall(trial.primary.footer.COPY, text, re.M)]
     require(len(work) == len(requests) and all(n > 0 for n in ledger['width4_replays'])
             and ledger['width4_captures'] == [1, 1, 1], 'exercise all three actual C4 graph captures')
-    return dict(ledger, expert_work=work)
+    checked = dict(ledger, expert_work=work)
+    if arm == 'reuse-high':
+        previous = bank.previous.read(CHECK_ROOT / 'record.json')['outcomes']['canonical']
+        require(previous['passed'] and previous['ownership_closed']
+                and reference.phase.matched_work(previous, dict(routes=checked, requests=requests))
+                and checked['compact_replays'] == previous['routes']['compact_replays'],
+                'short, long and short output, draft or replay work changed')
+    return checked
 
 
 def check(action):
