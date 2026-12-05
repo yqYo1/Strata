@@ -5856,10 +5856,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
 
   The [JIT build controller](../bench/dflash2_prefill_qsa_groups_build.py)
   recovers the 1,327 measured `6d2326c53` inputs and original recipe from Git.
-  Its read-only source check at `baf451d66` recovers the four reversible
-  changes and new header from `a190f0f68`. It retains the original coherent
-  build targets and adds the ordered-exp suffix fixture. Build and execution
-  await the full-bank comparison's serialized slot and generation review.
+  Its read-only source check at `866354b5d` recovers the four reversible
+  changes and new header from `a190f0f68` and the split fixture modes at
+  `09d636fb2`. It retains the original coherent build targets and adds the
+  ordered-exp suffix fixture. The [model context controller](../bench/dflash2_prefill_qsa_groups_context.py)
+  requires both device results before exercising the original short control,
+  physical fill, RESTORE and STOP bodies. It checks grouped dispatch in all
+  12 QSA layers of each long-prefill window and compares the original state
+  and handoff evidence. Build and execution await the full-bank comparison's
+  serialized slot and generation review.
 
   The 117489-token ordinary control at `9c03b44d0` routed 56,394,240 rows
   on each fresh prompt (48 layers, ten experts per token). Across the four
