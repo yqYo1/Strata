@@ -5900,8 +5900,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   with exact selected IDs and output bits across two selector slices, 14
   retained-page transitions, four invalid extents and unchanged guards.
   Both processes exit normally with quiet validation and no fresh Xe fault.
-  The full-context model comparison still needs its ordinary short requests,
-  physical fill, RESTORE and STOP controls before speed testing.
+  The four model checks close at `b7eb6722b` on V2. The ordinary short
+  requests stay on the decode layout. The fresh model fills all 262,144
+  slots with zero outputs and grouped IDs in all 384 QSA chunks. The
+  parked case restores 253,918 cached tokens, consumes three new tokens
+  and generates one. Both cases match the prior JIT control's checked
+  state and KV work. STOP retires the first 131,072-row window without
+  output, and the subsequent 82-input/16-output request restarts from
+  zero reuse. All four owners close normally, with no fresh Xe fault and
+  15 model asset hashes verified. These runs qualify the checked routes
+  for the separate speed screen.
 
   Verified and retired the fixture output subdirectories under the measurement
   lock. The model context controller uses the committed evidence, and both
@@ -5912,6 +5920,17 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   | --- | ---: | ---: | --- |
   | `dflash2-prefill-qsa-groups-small-v1/small` | 7 | 670,519 | `905e5387a8fabd5361518380022105d6a0475a6f7ad01e5709de567bc222b600` |
   | `dflash2-prefill-qsa-groups-boundary-v1/boundary` | 7 | 671,626 | `6907da086d3df5970a5dc12a14c40826ca7397470b4ce8f50f5f7fd1bedc72d4` |
+
+  The speed controller reads the committed model evidence and the sealed
+  `record.json`. Verified and retired its four raw case subdirectories under
+  the measurement lock using the same inventory format.
+
+  | Removed subdirectory under `dflash2-prefill-qsa-groups-context-v1` | Entries | Bytes | Inventory SHA-256 |
+  | --- | ---: | ---: | --- |
+  | `ordinary` | 46 | 11,543,977 | `3a10df70eb437d69e9c4d9a37a0932a96e40fa9bf66ed62e06e60729ee00b52b` |
+  | `fresh` | 59 | 12,979,096 | `470e6ea3520d9cb903b5a6798aeb565f2734e83884f74a3fe463d2bdddfb0971` |
+  | `parked` | 59 | 13,046,358 | `9d06974064d70985b79468e7d07820f600a4b63db24b59e80ef36cfd7da31305` |
+  | `stop` | 58 | 12,721,585 | `e8d91e809c8e944a8c6c0755409540f5b0b5c060d4b02b32f5a162f9a9c3f267` |
 
   The [same-binary speed comparison](../bench/dflash2_prefill_qsa_groups_speed.py)
   requires the closed small, boundary and model checks. It holds the original
