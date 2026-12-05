@@ -19043,6 +19043,23 @@ because disabling prompt caching also turned off the live-state observer.
 The corrected plan enables live state with periodic checkpoints disabled
 and verifies zero reuse from the wire. Keep the diagnostic separate from timing.
 
+The closure at `8a5fc00ad` preserves the tests; the original diagnostic
+controller, recipe and link identities are at `f276f867d`, `7a273182a` and
+`71d51e934`. The verified recipe reproduces the unmodified production link,
+and the generated function body and dependency closure match the diagnostic
+receipt. The clean performance controller consumes only the committed
+cancellation outcome and the original production build. Retire these two
+closed roots under the measurement lock.
+
+| State root | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `dflash2-prefill-full-bank-stop-v1` | 77 | 69,652,316 | `b6f594eb33a3721485ee8fb4c718bead5a2d548717e6a116a161ef57e52873c1` |
+| `dflash2-prefill-full-bank-stop-v2` | 172 | 36,764,868 | `b394aa770a5cd7e2ec206a77609a158055d974b292be8751000aca94c76bf797` |
+
+The digest covers sorted relative paths, directories, file sizes and hashes,
+and symlink targets in a compact JSON array. Keep the production full-bank
+build, primary prefill reference and width-four decode reference.
+
 Compare `1` and `full` on the production candidate with the ordinary
 scheduler and three independent AB, BA, AB process pairs at 253,919 fresh
 tokens. Keep the same prefill shape and decode placement. Record PP/TTFT
