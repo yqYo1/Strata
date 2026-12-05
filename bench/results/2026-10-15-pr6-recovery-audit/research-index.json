@@ -45844,5 +45844,24 @@
     "finding": "The candidate would preserve a single C4 Q6 traversal while publishing ready rows. It isolates conditional row readiness from the earlier extra C2 weight traversal.",
     "limits": "B570 visibility, independent progress, tile residency and latency gain remain unverified. The accepted worker-side status receipt covers Orca readiness.",
     "consumer": "Before GPU execution, select a real Q6 tile and prove a bounded readiness and drain contract. Compare delayed rows with the same C4 launch and work after all rows are ready. Require exact parity and separately price first-row readiness and full-call completion."
+  },
+  "q6-high-plane-register-residency-20261205": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "task": "task_1ff1d40a69ad",
+    "dispatch": "ctx_d05f3c6d1db4",
+    "source_revision": "320e9b664bfd3595273550be7f28923a4741761b",
+    "owners_closed": true,
+    "worker_preflight_sha256": "a83ea5bd87ec203be7862f08fc1ce6f1ef44fa557552bdf68335bf5a576bee13",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q6-high-plane-register-residency-20261205/report.md",
+    "report_bytes": 8318,
+    "report_sha256": "da8c93bdd09501d4c0c0b6d902de8b6636a21c1d874fd0829439d1eeccb2a467",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/q6-high-plane-register-residency-20261205-native-bounded/review.json",
+    "review_sha256": "b0b71840449ade0e1bf9ed8e8f7309c934f938b8b4dfdd25bf52cc43c16c00a8",
+    "reviewer": "native Codex gpt-6-luna max",
+    "schedulable_now": false,
+    "finding": "The report isolates retaining the shared high plane across four units, with register pressure and 210-byte row alignment as key tradeoffs. The prior-coverage file does not establish overlap with high-plane residency.",
+    "limits": "In scope as conditional, read-only decision support. No build, ISA inspection, profiling, or GPU results were collected. Qualify the claim that prior weight prepacking was checked and not repeated: its prior-coverage entry has null report, finding, limits, and consumer fields, so that boundary cannot be verified from the supplied coverage.",
+    "consumer": "High-only C4 passed the owned fixture; use exact runtime dispatch and matched model timing next. If latency regresses, distinguish gather issue and register pressure with supported runtime measurements."
   }
 }
