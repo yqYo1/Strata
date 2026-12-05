@@ -6131,6 +6131,24 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   fault. The reverse-order control, final pair, physical-context checks
   and sustained DFlash2 comparison remain pending.
 
+  The 12 admitted passes in the first two candidate processes each report
+  one MoE window per layer, equal upload and dequant counts, zero permanent
+  hits and a checked final drain. The exact build resets the bank each layer
+  and issues one demand upload per contiguous expert group. The pinned native
+  pack covers 50,292,326,400 bytes across all 48 × 512 distinct layer/expert
+  blobs. Thus the first body's two upload sets overlap by at least
+  19,855,129,600 bytes and at most 32,837,708,800 bytes. The other two bodies
+  repeat bounds of 20.33–33.29 GB and 20.15–33.07 GB in both processes.
+  With both passes' current allocations and reserve intact, the smallest
+  measured spare budget is 1,121,897,472 bytes, enough for 421 additional
+  maximum-stride slots. A dedicated cache in that budget could avoid at most
+  1.12 GB of requested H2D even with perfect retention. That payload takes
+  0.173–0.178 s in the separate bulk-copy calibration. Launch overhead,
+  transfer overlap and physical PCIe traffic for these expert uploads remain
+  unmeasured. Defer adding a cross-pass cache at this capacity. A schedule that
+  brings readers of the same layer closer should first show its residual
+  lifetime and cost, with exact per-layer expert sets if it needs reuse evidence.
+
   All 12 compact passes in the sustained cohort publish 31 permanent
   expert slots and zero hits. The mode16 demand path groups the jobs by
   expert and reuses the dequantized outputs within each group. A single
