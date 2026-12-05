@@ -5784,14 +5784,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   sweeps share GDN recurrence and PLE token history across the cut, stage
   each QSA layer from the KV host mirror and capture the DFlash2 tail in
   absolute positions. Check 2,046 complete DFlash2 rows, target state
-  and cache return on success. A physical fill and its short restored
-  suffix exercise separate boundaries. Add a long suffix from a nonzero
-  restored position that actually enters the two-pass planner, and check
-  the executed ranges and state against the corresponding full read.
-  An initial admission case is 196,608 batched rows split 98,304/98,304.
-  Try starts 4,096 and 4,097 for separate aligned and partial-page
-  correctness cases. With the current aligned KV policy, the latter
-  reloads the prefix at each chunk, so keep that timing separate.
+  and cache return on success. The
+  [terminal restore comparison](../bench/dflash2_prefill_aligned_cut_context.py)
+  uses the same 65,535-token prefix live and restored from RAM. Both legs
+  append 196,608 batched rows as 98,304/98,304, then consume the final
+  physical slot in the width-one verifier with zero output. Verify the
+  actual pass positions, complete KV and recurrent-state snapshot, checked
+  cache loan, target hashes and DFlash2 tap digests against the live leg.
+  The partial-page start reloads the prefix at each chunk under the aligned
+  KV policy. Keep this correctness run separate from clean timing. The
+  controller requires the earlier-cut residency comparison to pass first.
   Check the original fixed route and rejection on insufficient memory
   in the host planner before running alternate-cut device cases.
   At the earlier STOP boundary verify the absolute progress, checked
