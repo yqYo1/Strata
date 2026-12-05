@@ -1009488,8 +1009488,67 @@
         "total_cap": 268435456
       }
     },
-    "stage": "prepared",
-    "outcomes": {},
+    "stage": "running",
+    "outcomes": {
+      "slab": {
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "batched_rows": 262143,
+        "generated_ids": 0,
+        "output_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "final_slot_consumed": true,
+        "gpu_rows": 122880,
+        "host_rows": 139263,
+        "bank_bytes": 1363148800,
+        "window": {
+          "mode": 2,
+          "maximum_rows": 16384,
+          "mixed_fp16_bytes": 0
+        },
+        "store": {
+          "requested": 0,
+          "pieces": 672,
+          "direct": 0,
+          "requested_D2D_bytes": 112742891520
+        },
+        "kv": {
+          "reloaded_pages": 3047424,
+          "reused_pages": 9142272,
+          "mirror_D2H_calls": 1632,
+          "mirror_D2H_bytes": 3321876096
+        },
+        "source": {
+          "staging_bytes": 1363148800,
+          "borrowed_payload_bytes": 0
+        },
+        "logits_sha256": "80703fcb212c6bc4555181b3bf24e6b54817b99fdf89bf1fee6a4edff5abda70",
+        "validation": {
+          "pid": 2481236,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    },
     "complete": false,
     "passed": false,
     "active": false,
