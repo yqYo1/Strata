@@ -6372,9 +6372,21 @@ mean gain is 1.32%. Median prefill is 934.831 and 939.130 tok/s and median
 client TTFT is 103.090 and 102.629 seconds. Each long request replays 645
 compact C4 windows, accepts 2,173 of 2,248 drafts, and has identical
 reasoning, output and expert work. All owners close without a fresh Xe
-fault. The high-plane route remains opt-in. The next use of this candidate
-is wider model qualification with observed low draft acceptance, agent
-sessions, physical 262,144-token fill and RAM RESTORE.
+fault. The high-plane route remains opt-in. Rebuild it from the pinned
+recipe for wider model qualification with observed low draft acceptance,
+agent sessions, physical 262,144-token fill and RAM RESTORE.
+
+Retired the speed-only generation before the Q8 V prefill fixture build.
+Verified the original source and controller revisions from pushed Git,
+the recipe at `c3adb1aaf`, 1,372 materialized sources, 1,484 compiler
+inputs, 30 link inputs, 142 objects and 13 final executables. Under the
+measurement lock, removed `build`, `cache`, `source`, `owned`, `tmp`
+and `ownership.json` from `dflash2-decode-q6-high-plane-native-v1`.
+The ordered path/count/byte/hash manifest covers 1,575 regular files and
+230,000,013 bytes at SHA-256
+`348debe8c5baabd2e58e88ada7a6fb6cfc567793f49b4c65a8fc471665925824`.
+The original `record.json` remains for exact reconstruction. The 24
+prefill and compact-KV reference executable hashes match after retirement.
 
 The scoped dispatcher at `d5589d27f` uses the verified C2 implementation for
 these four shapes only in half-width projections of an opt-in split T4
