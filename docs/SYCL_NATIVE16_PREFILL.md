@@ -5799,10 +5799,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   controller requires the earlier-cut residency comparison to pass first.
   Check the original fixed route and rejection on insufficient memory
   in the host planner before running alternate-cut device cases.
-  At the earlier STOP boundary verify the absolute progress, checked
-  retirement and return of borrowed slots, no second-pass or drafter
-  publication, and successful retry. Drive STOP expectations from the
-  declared and executed cut, since the existing fixture expects 131,072.
+  The STOP arm sends cancellation at the first 8,192-row publication
+  of a fresh 196,609-token request. Require all publications of the first
+  98,304-row pass, zero output, no second pass or drafter publication,
+  checked KV mirror completion and return of the cache loan. Compare
+  the same-prefix short retry from position zero against an independent
+  fresh process on this build. The STOP and RESTORE arms await model
+  execution after the earlier-cut speed comparison.
 
   The [compact context controller](../bench/dflash2_prefill_q8_value_context.py)
   reuses the leased terminal cases and checks the compact allocations and

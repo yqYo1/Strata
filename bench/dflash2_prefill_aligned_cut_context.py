@@ -1,4 +1,4 @@
-"""Exercise an earlier compact cut after live and parked target prefixes."""
+"""Exercise an earlier compact cut through RESTORE, physical fill and STOP."""
 
 import fcntl
 from pathlib import Path
@@ -18,15 +18,23 @@ restore = original.restore
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_prefill_aligned_cut_context_v1'
 ROOT = bank.B / KEY.replace('_', '-')
-ORDER = ('fresh', 'parked')
+ORDER = ('ordinary', 'fresh', 'parked', 'stop')
 CAPACITY = route.CONTEXT
 START, CUT = 65535, 98304
 ROWS = CAPACITY - START - 1
+STOP_READ = route.BOUNDARY_READ
+STOP_SEND_ROWS = route.CHUNK
 STATE = re.compile(r'^strata serve: STATE_HASH (.*)$', re.M)
 SNAPSHOT = 'strata serve: SNAPSHOT_VERIFY '
 
 
 def requests(arm, short):
+    if arm in ('ordinary', 'stop'):
+        if arm == 'stop':
+            ids = short + [256 + i % 16 for i in range(STOP_READ - len(short))]
+            yield 'cancel', restore.protocol.wire(ids, 1), (STOP_READ, 0, 0)
+        yield 'retry', restore.protocol.wire(short, original.RESET_OUTPUT), (len(short), original.RESET_OUTPUT, 0)
+        return
     prefix = [i % original.TURN for i in range(START)]
     yield 'prefix', restore.protocol.wire(prefix, 1), (START, 1, 0)
     if arm == 'parked':
@@ -49,11 +57,64 @@ def runtime():
                         boundary_result_sha256=bank.signature(screened)), row['native_build_sha256']
 
 
+def stop_exchange(io, frozen, vocab, short):
+    cancel, retry = requests('stop', short)
+    original.terminal.ready(io)
+    original.terminal.send_checked(io, cancel, frozen[0])
+    require(io.line(600) == 'RESUME 0', 'STOP requires a fresh long request')
+    for pos in range(route.CHUNK, CUT + 1, route.CHUNK):
+        pp = io.line(900).split()
+        require(len(pp) == 5 and pp[:3] == ['PP', str(pos), str(STOP_READ)],
+                'unexpected publication before the earlier cut')
+        if pos == STOP_SEND_ROWS:
+            io.send(b'STOP\n')
+    require(io.line(180) == 'REUSED 0', 'the cancelled request published beyond its first pass')
+    done = io.line(180).split()
+    require(len(done) == 15 and done[:3] == ['DONE', '0', str(STOP_READ)]
+            and done[5:9] == ['cancel', '0', '0', '0'] and done[14] == str(CUT),
+            'the earlier cut did not report a zero-output cancellation')
+    return original.terminal.exchange(io, 'stop', frozen[1:], vocab, selected=(retry,))
+
+
+def inspect_stop(log, responses, previous, pid, probe):
+    first, retry = original.taps.REQUEST.finditer(log)
+    require(tuple(map(int, first.groups())) == (STOP_READ, 0)
+            and tuple(map(int, retry.groups())) == (original.RESET_READ, 0),
+            'the native cancellation or retry extent changed')
+    aborted = log[first.start():retry.start()]
+    route.check_selection(aborted, 0, STOP_READ - 1, CUT, admitted=True)
+    begin, = original.PASS_BEGIN.finditer(aborted)
+    require(tuple(map(int, begin.groups())) == (0, CUT) and ' (cancelled)' in aborted
+            and not any(marker in aborted for marker in (
+                'strata serve: STATE_HASH L=', 'strata DFlash2: eager,', original.taps.AUDIT_PREFIX)),
+            'STOP entered the second pass or published cancelled state')
+    frame = aborted[begin.end():]
+    generation = original.checked_loan(aborted)
+    binding, = records(frame, 'strata prefill cache binding: ')
+    require(binding == dict(generation=str(generation), parent_match='1', execution_distinct='1'),
+            'the cancelled pass did not use the checked cache loan')
+    retired = physical.resident_pass(frame, 0, CUT, direct=True)
+    route.check_dispatch(frame, [(0, CUT)])
+    kv = original.primary.suffix_kv(frame, dict(reused=0, read=CUT + 1))
+    require(kv['mirror_D2H_bytes'] == CUT * 12 * original.KV.CELL_BYTES,
+            'the cancelled pass did not complete its KV mirror')
+    outcome = original.inspect(log[:first.start()] + log[retry.start():],
+                               'ordinary', responses, previous, pid, probe)
+    require(outcome['requests'] == previous['ordinary']['requests'],
+            'the released cache or cancelled state changed the short retry')
+    return dict(outcome, cancelled=dict(retired, kv=kv, generation=generation,
+                                        stop_sent_after=STOP_SEND_ROWS, retry_from_zero=True))
+
+
 def inspect(log, arm, responses, previous, pid, probe):
     proof = restore.validation.preload_evidence(log, pid)
     require(proof['loader'] == probe['loader']['path'] and not re.search(
         r'UR_RESULT_ERROR_|ZE_RESULT_ERROR_|cleanup failed|teardown uncertain|strata mtp: .*loaded|'
         r'conversation cache: (?:skip parking|discard invalid)', log), 'runtime or parking changed')
+    if arm == 'ordinary':
+        return original.inspect(log, arm, responses, previous, pid, probe)
+    if arm == 'stop':
+        return inspect_stop(log, responses, previous, pid, probe)
     markers = list(original.taps.REQUEST.finditer(log))
     states = list(STATE.finditer(log))
     require([(int(m[1]), int(m[2])) for m in markers] == [(res['prompt'], 0) for res in responses.values()],
@@ -113,7 +174,7 @@ def experiment():
     ctx.runtime, ctx.inspect = runtime, inspect
     short = original.reset_prompt()
     ctx.requests = lambda arm: requests(arm, short)
-    environment, command = ctx.environment, ctx.command
+    environment, command, exchange = ctx.environment, ctx.command, ctx.exchange
 
     def diagnostic_command(row, arm):
         argv = command(row, arm)
@@ -122,6 +183,8 @@ def experiment():
 
     ctx.command = diagnostic_command
     ctx.environment = lambda row, case: dict(environment(row, case), **{speed.SELECTOR: str(CUT)})
+    ctx.exchange = lambda io, arm, frozen, vocab: (
+        stop_exchange(io, frozen, vocab, short) if arm == 'stop' else exchange(io, arm, frozen, vocab))
     return ctx
 
 
