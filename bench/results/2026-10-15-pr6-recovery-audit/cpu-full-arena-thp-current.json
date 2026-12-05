@@ -1,162 +1,11 @@
 {
   "stage": "failed",
-  "toolchain": {
-    "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
-    "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb",
-    "/opt/intel/oneapi/compiler/2026.2/bin/icpx": "59eaaf55744c7290fb870cd12049ec11877b5224e333cba33270b433bdb73213",
-    "/opt/intel/oneapi/compiler/2026.2/bin/icx": "59eaaf55744c7290fb870cd12049ec11877b5224e333cba33270b433bdb73213"
-  },
-  "external_inputs": {
-    "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/adaptive-payload-audit-model-v2/external-inputs.json",
-    "sha256": "146c394792d6c6a632735c1019e1b1d7184b223a18a882d6318b70924e883c4b"
-  },
-  "seed_sha256": "f21b15de9eb8108c5a5cb8e0deaaf50339498bb5878c469c0601942364ae3d47",
-  "model_receipt_sha256": "b02f7fe8be1ea9305988a1bc675328e777d3219769c925d59ab7cae0ec76a914",
-  "interpreter": {
-    "workspace_venv": false,
-    "path": "/home/yayoi/.local/share/strata-sycl/venv/bin/python3",
-    "file": {
-      "realpath": "/usr/bin/python3.12",
-      "dev": 29,
-      "ino": 774532,
-      "bytes": 8020928,
-      "mtime_ns": 1788171506000000000,
-      "ctime_ns": 1790581701420197973,
-      "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
-    }
-  },
-  "configure": [
-    "/usr/bin/cmake",
-    "-S",
-    "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/verify-arena-thp-load",
-    "-B",
-    "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-arena-thp-load-v2/build",
-    "-G",
-    "Ninja",
-    "-DCMAKE_CXX_COMPILER=/opt/intel/oneapi/compiler/2026.2/bin/icpx",
-    "-DCMAKE_BUILD_TYPE=Release",
-    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-    "-DMKL_DIR=/opt/intel/oneapi/mkl/2026.1/lib/cmake/mkl",
-    "-DSTRATA_BUILD_CONVERSATION_TESTS:BOOL=ON",
-    "-DSTRATA_BUILD_PREFILL_HOST_TESTS:BOOL=ON",
-    "-DSTRATA_BUILD_TESTS:BOOL=OFF",
-    "-DSTRATA_CPU_ARCH:STRING=znver3",
-    "-DSTRATA_ENABLE_CUDA:BOOL=OFF",
-    "-DSTRATA_ENABLE_HIP:BOOL=OFF",
-    "-DSTRATA_ENABLE_SYCL:BOOL=ON",
-    "-DSTRATA_GGML_DIR:PATH=/home/yayoi/ghq/github.com/ggml-org/llama.cpp/.worktree/dep-ggml-3cf-xe-e32-20261011",
-    "-DSTRATA_MMQ_KQUANTS:BOOL=OFF",
-    "-DSTRATA_NATIVE_EXPERTS:BOOL=ON",
-    "-DSTRATA_ORCA_Q4KS_MMQ:BOOL=OFF",
-    "-DSTRATA_PORTABLE:BOOL=OFF",
-    "-DSTRATA_PREFILL_MMQ:BOOL=OFF",
-    "-DSTRATA_SYCL_AOT_DOUBLE_GRF:BOOL=OFF",
-    "-DSTRATA_SYCL_TESTS:BOOL=ON",
-    "-DSTRATA_WERROR:BOOL=ON",
-    "-DSTRATA_SYCL_VLLM_XE2_NATIVE16=ON",
-    "-DSTRATA_SYCL_DEVICE_ARCH=",
-    "-DSYCL_TLA_SOURCE_DIR=/home/yayoi/ghq/github.com/intel/sycl-tla/.worktree/strata-native16-87f",
-    "-DCMAKE_CXX_FLAGS=-fsycl-id-queries-range=size_t -Wno-error=deprecated-declarations --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13",
-    "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-t",
-    "-DSTRATA_CPU_SERVICE_PROFILE:BOOL=ON",
-    "-DSTRATA_SYCL_PREFILL_NATIVE_COPY=ON",
-    "-DSTRATA_SYCL_QSA_PREFILL_PREFIX_AOT:BOOL=ON"
-  ],
-  "environment": {
-    "PATH": "/usr/bin:/bin",
-    "HOME": "/home/yayoi",
-    "LANG": "C.UTF-8",
-    "LC_ALL": "C.UTF-8",
-    "PYTHONDONTWRITEBYTECODE": "1",
-    "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib:/opt/intel/oneapi/umf/1.2/lib:/opt/intel/oneapi/mkl/2026.1/lib",
-    "ONEAPI_DEVICE_SELECTOR": "level_zero:gpu",
-    "UR_ADAPTERS_FORCE_LOAD": "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
-    "UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD": "1",
-    "NEOReadDebugKeys": "1",
-    "EnableDirectSubmission": "0",
-    "STRATA_SYCL_PREFILL_SAME_QUEUE": "1",
-    "STRATA_SYCL_VERIFY_NATIVE_CAPTURE": "0",
-    "SYCL_CACHE_PERSISTENT": "0",
-    "ZES_ENABLE_SYSMAN": "0",
-    "UR_ENABLE_LAYERS": "UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION",
-    "UR_LOG_TRACING": "level:info;flush:info;output:stderr",
-    "UR_LOG_VALIDATION": "level:warning;flush:warning;output:stderr",
-    "UR_LOG_LOADER": "level:warning;flush:warning;output:stderr",
-    "UR_LOG_LEVEL_ZERO": "level:warning;flush:warning;output:stderr",
-    "TMPDIR": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-arena-thp-load-v2/tmp",
-    "XDG_CACHE_HOME": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-arena-thp-load-v2/cache",
-    "STRATA_IQ_SINGLE_EXACT": "0",
-    "STRATA_IQ3_PAIR": "1",
-    "STRATA_IQ3_PAIR_AUDIT": "1",
-    "STRATA_CPU_SERVICE": "0",
-    "STRATA_SYCL_DECODE_Q6_COLUMNS": "1",
-    "STRATA_SYCL_DECODE_Q6_CENTERING": "0",
-    "STRATA_SYCL_DECODE_SERVICE_PROFILE": "0",
-    "STRATA_SYCL_DECODE_Q6_NATIVE_HALF": "0",
-    "STRATA_SYCL_Q6_ROUTE_AUDIT": "0",
-    "STRATA_SYCL_DECODE_Q6_DPAS_HEAD": "0",
-    "STRATA_SYCL_DECODE_Q6_DPAS_DENSE": "0",
-    "STRATA_PREFILL_HEAD_HOST_BACKING": "0",
-    "STRATA_SYCL_PREFILL_QSA_STREAM": "1",
-    "STRATA_NO_LARGEPAGES": "1"
-  },
-  "assets": {
-    "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf": {
-      "identity": {
-        "realpath": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
-        "dev": 40,
-        "ino": 2640848,
-        "bytes": 54817524224,
-        "mtime_ns": 1791009083688077826,
-        "ctime_ns": 1791009083692077878
-      },
-      "sha256": "4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3"
-    },
-    "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf": {
-      "identity": {
-        "realpath": "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf",
-        "dev": 40,
-        "ino": 2623800,
-        "bytes": 28800138432,
-        "mtime_ns": 1790924461554234294,
-        "ctime_ns": 1791008604221189761
-      },
-      "sha256": "316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113"
-    },
-    "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/native_experts.txt": {
-      "identity": {
-        "realpath": "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s/native_experts.txt",
-        "dev": 40,
-        "ino": 2653896,
-        "bytes": 3304,
-        "mtime_ns": 1791009280472529749,
-        "ctime_ns": 1791009280472529749
-      },
-      "sha256": "d9ac2dfa3ee63c55c9c6a6db26f72da0cec0ee41733f007e5cbbbba71617aa5d"
-    }
-  },
-  "policy": {
-    "order": [
-      "0",
-      "1"
-    ],
-    "minimum_available_bytes": 68719476736,
-    "expected_payload_bytes": 50292326400,
-    "candidate_min_pmd_fraction": 0.9,
-    "admit_only": true,
-    "prior_plan_refusal": "613b470b1",
-    "dual_target_source": {
-      "src/kernels/sycl/qsa_bf16_prefix.cpp": [
-        "strata_kernels",
-        "strata_qsa_prefill_prefix_aot"
-      ]
-    },
-    "interpretation": "One process per arm for load and backing admission, not a startup speed claim."
-  },
-  "active": false,
-  "ownership_closed": true,
+  "failure": "Observed PMD coverage below the 90 percent admission gate.",
+  "original_failure": "e5f7f88357b9f7622dec4482809a361adca911aa",
+  "build_evidence": "70f9a9fe49228004c947794bb07381a7edd474ba",
+  "native_source_commit": "08e0f66b31be8d16803d5a25a72c7fbca9eb2d4d",
+  "binary_sha256": "3b9b919d9020d55821644bd27bdefcd8ad1b8f9c8e955fdf4fcd6d2a210bd97f",
   "build_census": {
-    "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-arena-thp-load-v2/actual-inputs.json",
     "sha256": "dbaaf6bbfa77272e5b68933a08d945feaebf3007b13c1e76b64d6e666393fc73",
     "compiler_files": 1202,
     "generated_files": 1,
@@ -165,15 +14,11 @@
     "translation_units": 108,
     "source_commit": "08e0f66b31be8d16803d5a25a72c7fbca9eb2d4d"
   },
-  "binary": {
-    "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-arena-thp-load-v2/build/file_expert_source_test",
-    "bytes": 16027480,
-    "sha256": "3b9b919d9020d55821644bd27bdefcd8ad1b8f9c8e955fdf4fcd6d2a210bd97f"
-  },
+  "scope": "Production six-reader buffered expert load on the exact two-shard IQ3_S source. One independent process per arm sequentially, GPU unused.",
+  "diagnostics": "Madvise succeeded in both arms. Both processes failed mlock and ran on an unlocked private arena. Sample hash covers the first and last 4 KiB of every layer.",
+  "minimum_pmd_fraction": 0.9,
   "outcomes": [
     {
-      "mode": "0",
-      "backing": "mlock failed (raise ulimit -l); SYCL ordinary host arena; private anonymous arena; MADV_NOHUGEPAGE accepted",
       "payload_bytes": 50292326400,
       "mapped_bytes": 50294988800,
       "resident_bytes": 50292326400,
@@ -184,72 +29,47 @@
       "major_faults": 7,
       "load_s": 49.3775,
       "sample_fnv64": 5091453265509821737,
-      "available_before_bytes": 90274332672
+      "backing": "mlock failed (raise ulimit -l); SYCL ordinary host arena; private anonymous arena; MADV_NOHUGEPAGE accepted",
+      "mode": "0",
+      "pmd_fraction": 0.0,
+      "stdout_sha256": "a37bfc63be65751ba5836d59ef291b833836a94f50a6eb15168d7ab82f5ed48d"
+    },
+    {
+      "payload_bytes": 50292326400,
+      "mapped_bytes": 50294988800,
+      "resident_bytes": 50293112832,
+      "pmd_bytes": 8891924480,
+      "locked_bytes": 0,
+      "peak_rss_bytes": 50315292672,
+      "minor_faults": 10147393,
+      "major_faults": 0,
+      "load_s": 44.9805,
+      "sample_fnv64": 5091453265509821737,
+      "backing": "mlock failed (raise ulimit -l); SYCL ordinary host arena; private anonymous arena; MADV_HUGEPAGE accepted",
+      "mode": "1",
+      "pmd_fraction": 0.1767954361290165,
+      "stdout_sha256": "7b0a69caa6689ee7e5f35e30ed052e0ee6a6e9ed46d6f8696231c856bbdc267f"
     }
   ],
-  "error": "RuntimeError('actual full-size PMD coverage fails')",
-  "project": {
-    "root": "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/verify-arena-thp-load",
-    "revision": "08e0f66b31be8d16803d5a25a72c7fbca9eb2d4d",
-    "count": 1361,
-    "aggregate_sha256": "2bcc28b20d9e88d79bb5ec08d38336699ab25ff384f0fbfde4d07ec245be2ff4"
-  },
-  "dependencies": [
-    {
-      "root": "/home/yayoi/ghq/github.com/ggml-org/llama.cpp/.worktree/dep-ggml-3cf-xe-e32-20261011",
-      "revision": "3cf03257f219afbe7334045ff7c6a06ac68c627d",
-      "count": 291,
-      "aggregate_sha256": "7a62d27a364d6b6725a2983cbf5bbf2a47aca52b55403c369528cbb05f998f82"
-    },
-    {
-      "root": "/home/yayoi/ghq/github.com/intel/sycl-tla/.worktree/strata-native16-87f",
-      "revision": "87f6850680a580654b9ea2c80dbc01aeb36ad231",
-      "count": 906,
-      "aggregate_sha256": "66875926f8dac08c4a39af4ffbf57cfc18a375f608629dd535dd3994291c89a0"
-    }
-  ],
-  "commands": [
-    {
-      "label": "configure",
-      "exit_code": 0,
-      "error": null,
-      "session_empty": true
-    },
-    {
-      "label": "planned",
-      "exit_code": 0,
-      "error": null,
-      "session_empty": true
-    },
-    {
-      "label": "compile",
-      "exit_code": 0,
-      "error": null,
-      "session_empty": true
-    },
-    {
-      "label": "deps",
-      "exit_code": 0,
-      "error": null,
-      "session_empty": true
-    },
-    {
-      "label": "synthetic",
-      "exit_code": 0,
-      "error": null,
-      "session_empty": true
-    },
-    {
-      "label": "arena-0",
-      "exit_code": 0,
-      "error": null,
-      "session_empty": true
-    },
-    {
-      "label": "arena-1",
-      "exit_code": 0,
-      "error": null,
-      "session_empty": true
-    }
-  ]
+  "ownership_closed": true,
+  "gpu_executed": false,
+  "decision": "Keep ordinary allocation. Sequential loaders differ in file-cache history. No startup, PP, TTFT or TG improvement qualified.",
+  "retirement": {
+    "state": "audited",
+    "audit": "Original native, recipe, 1202 compiler inputs, 24 external link inputs and final fixture verified. V1 stopped after configure. No current consumer uses either root.",
+    "roots": [
+      {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-arena-thp-load-v1",
+        "entries": 34,
+        "regular_bytes": 1921942,
+        "inventory_sha256": "6ccce07e822be970197b17c4d1cfa754f8b927979543360dbb41894f86884bf6"
+      },
+      {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-arena-thp-load-v2",
+        "entries": 168,
+        "regular_bytes": 101602323,
+        "inventory_sha256": "ddfb551a34486ba31b10f30567fb508a7fbf0e56730fbafd143b511599822cc5"
+      }
+    ]
+  }
 }

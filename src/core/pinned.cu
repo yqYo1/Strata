@@ -225,20 +225,8 @@ void* reserve(uint64_t bytes, PageBacking& got, std::string& note, const std::st
                (have_pool ? std::to_string(pool) : std::string("?")) + "); using 4 KB pages";
     }
     void* p = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    if (p == MAP_FAILED) return nullptr;
     got = PageBacking::NormalPages;
-#if defined(__linux__) && defined(STRATA_ENABLE_SYCL)
-    const char* thp = std::getenv("STRATA_SYCL_ARENA_THP");
-    if (thp != nullptr && (std::strcmp(thp, "0") == 0 || std::strcmp(thp, "1") == 0)) {
-        const bool enable = thp[0] == '1';
-        const char* advice = enable ? "MADV_HUGEPAGE" : "MADV_NOHUGEPAGE";
-        if (madvise(p, bytes, enable ? MADV_HUGEPAGE : MADV_NOHUGEPAGE) == 0)
-            note = std::string("private anonymous arena; ") + advice + " accepted";
-        else
-            note += std::string("; ") + advice + " refused (" + std::strerror(errno) + ")";
-    }
-#endif
-    return p;
+    return p == MAP_FAILED ? nullptr : p;
 #endif
 }
 
