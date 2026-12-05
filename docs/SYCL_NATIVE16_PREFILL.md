@@ -5703,13 +5703,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   fixture outcomes supply the startup build gate.
 
   The [serving comparison](../bench/dflash2_prefill_q8_jit_startup_speed.py)
-  first requires the current image's host planner, Arc smoke and final-cell
-  fixtures. Its three cyclic blocks use empty private NEO directories and
-  the original compact 233,600-token bodies and four warmups. Clock startup
+  passes the current image's host planner, Arc smoke and final-cell
+  fixtures at `4bd1e272f`. Its three cyclic blocks use empty private NEO
+  directories and the original compact 233,600-token bodies and four warmups. Clock startup
   through readiness and through first long output. Require actual buffered
   GGUF load overlap in the overlap arm, plus unchanged resident work and
   short DFlash2 handoff. Compare first-request TTFT and subsequent PP/TTFT
-  independently. The speed screen is pending.
+  independently. The nine process plans are pinned at `4453f2781`, and
+  both Python frontend probes have passed. The first no-preparation
+  model process is the next eligible run.
 
   The third first-request pair saves 99.503 s (339.828 to 240.325 s).
   At the separately measured 256 MiB host-USM H2D rate of 6.292–6.485

@@ -1035853,9 +1035853,9 @@
         "d3451d49073b06582208425e9050b16f461a84d9ee6704ea40038b5fe2afaadf"
       ]
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "4bd1e272f6324641ef3e2f68920c3e3ee0626ac7",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1036263,6 +1036263,16 @@
       "stop": "Stop on the first unexpected route, frozen input or provider change, ownership failure or Xe fault. Keep every eligible sample. Numerical, full context, STOP, live RESTORE, task and sustained decode qualification are separate from this capacity screen.",
       "selector": "STRATA_SYCL_PREFILL_QSA_JIT_STARTUP"
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 865,
       "sha256": "5673577b1f020fb339d4268ab292a583251299b095456a6dcdb653a09f027744"
