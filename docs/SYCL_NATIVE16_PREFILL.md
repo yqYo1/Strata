@@ -5678,6 +5678,31 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   STOP before the second pass. These are diagnostic runs with separate
   clocks from the clean capacity comparison.
 
+  Run the sustained DFlash2 handoff comparison at exactly 233,600 input
+  tokens. With the fixed cut, the 102,527-row second pass has 378,787,840
+  bytes in its accumulator tail. The compact prefix requires 241,075,200
+  bytes and the padded prefix requires 480,281,600 bytes. The older
+  249,857-token generation case can fit even its 513,703,936-byte padded
+  prefix by tail size, because its second pass has 118,784 rows and a
+  545,259,520-byte tail. Use 233,600 tokens to reproduce the observed
+  difference in residency.
+
+  The isolated benchmark input change at `29a4452f3` extends the existing
+  exact count and wire checks with `near-capacity-v1-233600`. Keep it in
+  its local worktree until the fixed-cut measurements release their pinned
+  client and the new tests run. Preserve the original 249,857 case and
+  its body identity. Use thinking, the four standard warmups, and a
+  16,384-token output cap with a 262,144-token context. Check the actual
+  two resident passes or single spill and the 2,046-row DFlash2 ingest
+  before attributing changes to the prefill route. Compare matched
+  bodies in counterbalanced process pairs after the physical context,
+  STOP and RESTORE gates. Retain PP, client TTFT, engine TG, accepted
+  and offered drafts, generated counts and decode expert counts for
+  code and prose. Require at least 1,024 measured outputs and a visible
+  answer per workload. Assign the draft classes by measured acceptance.
+  A recurring decode decrease blocks adoption until the handoff is
+  isolated. Use task answer checks and actual work counts for qualification.
+
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
   inputs and final hash against the original committed plan. Removed
