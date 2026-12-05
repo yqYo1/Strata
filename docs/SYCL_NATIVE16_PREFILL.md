@@ -19848,15 +19848,28 @@ uses Q8_1 for both. The different arithmetic gives a plausible source
 for the route difference. Keep stock placement. Next compare the
 existing inline and separate PCIe graphs with zero staged groups.
 
-The local `perf/sycl-decode-iq3s-q8k` candidate at `45001c74a` holds the
+The local `perf/sycl-decode-iq3s-q8k` candidate at `c0282f8a4` holds the
 CPU Q8_K-compatible Gate/Up projection and its fixture build controller.
 It preserves subgroup row ownership and rejects invalid output spans.
 The fixture target uses the validated compact-context JIT and Zen 3 recipe
-and keeps the production engine intact. Verify the eight B570/AVX2 cases
-after the current serialized run releases the device. Use valid measured
-expert inputs for the subsequent timing comparison. Record device projection,
-activation and weight transfers, synchronization and the exposed CPU time
-separately. The fixture is unbuilt and no production dispatch is enabled.
+and keeps the production engine intact. Stock single-token IQ3_S uses the
+GGML dot and the multi-token route uses the fork's AVX2 reduction. The GPU
+projection preserves each reduction order under the measured selectors.
+The fixture checks eight synthetic cases and six real layer-17 Gate/Up
+projections. The latter use the recorded one-, two- and three-row jobs in
+window 5799 at `cd60b5041`, real packed weights and seeded FP32 activations
+through the production CPU Q8_K quantizer. The fixture is unbuilt.
+
+Separately, a pair of packed IQ3_S Gate/Up matrices is 1,408,000 bytes.
+At the independent 6.292–6.485 GB/s bulk host-to-device calibration, that
+payload alone takes 217–224 μs per uncached job. The 4,111-output code
+capture in [the expert service ledger](RESOURCE_PROFILING.md#dflash2-expert-service-and-placement)
+records 228,839 single-token IQ3_S CPU jobs. Uploading both projections for
+every such job at 70 tok/s would request 5.49 GB/s before activation or
+output traffic, 85–87% of that bulk calibration. This holds the observed
+work per token fixed and assumes each job needs an upload. Price steady
+device residency and per-job transfer separately; test elapsed GPU service
+and the exposed CPU wall interval before selecting a placement.
 
 Verified the measured source `708b91984`, recipe `5de47ba30`, 1,328
 native files, 538 controller inputs, 1,477 compiler inputs, 142 objects
