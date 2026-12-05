@@ -5578,13 +5578,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   146,000,138,240 bytes in each residual-copy direction. At the prior
   large host-USM H2D rate, the upload alone would take 22.5–23.2 seconds
   if serialized at that rate. This is a source-derived estimate.
-  The first two requests pass the wire and twelve-layer dispatch gates
-  and read all 233,600 tokens from zero reuse. Prefill is 686.213 and
-  700.778 tok/s, with client TTFT of 340.675 and 333.603 s, respectively.
-  Both ingest 2,046 DFlash2 tail rows and emit 24 tokens including
-  reasoning. They accept 14 of 17 and 14 of 16 drafts. The third request
-  is in progress. At this length, 1,000 tok/s allows 233.600 s of
-  prefill, 99.744 s below the first subsequent control.
+  The first padded process closes normally at `792092fe3` with no fresh
+  Xe faults. All three requests pass the wire and twelve-layer dispatch
+  gates and read 233,600 tokens from zero reuse. Prefill is 686.213,
+  700.778 and 701.055 tok/s, with client TTFT of 340.675, 333.603 and
+  333.473 s, respectively. Each ingests 2,046 DFlash2 tail rows and emits
+  24 tokens including reasoning. The two subsequent requests have a
+  process median of 700.917 tok/s and 333.538 s TTFT. At this length,
+  1,000 tok/s allows 233.600 s of prefill, 99.678 s below that median
+  prefill time.
 
   The pinned allocator model requires 4,036,232,192 and 3,159,329,792
   free bytes before the two compact passes, including the reserve and
@@ -5597,6 +5599,14 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   attributing a gain to eliminating the host residual. At 262,144 input
   tokens, both prefix layouts fit the planned second-pass tail by size;
   the physical full-context check remains separate.
+  The [compact context controller](../bench/dflash2_prefill_q8_value_context.py)
+  reuses the leased terminal cases and checks the compact allocations and
+  executed Q8 dispatch at their absolute positions. It admits the exact
+  build only after the six serving processes close and the performance
+  screen passes. The cases cover the independent short route, complete
+  physical fill, a divergent suffix restored from a full RAM snapshot and
+  STOP before the second pass. These are diagnostic runs with separate
+  clocks from the clean capacity comparison.
 
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
