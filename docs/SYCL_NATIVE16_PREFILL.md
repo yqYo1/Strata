@@ -19083,6 +19083,10 @@ prompt times are 376.9573, 369.2001 and 368.8417 seconds, with client TTFT
 377.234, 369.468 and 369.112 seconds. The fresh V2 plan records and verifies
 the hash ledger before host admission, with the same workload and comparison
 criteria.
+Its preflight also recovers the already-built native controller hashes from
+the build revision in Git. The linked source snapshot and actual native
+inputs remain checked against the original build receipt. A fresh build
+still checks its current controller files against the committed inputs.
 
 The closed `expert_upload_chain_v2` result tests the existing four-slot Host-USM
 staging through upload, GU/Down dequant, native16 GU, SwiGLU and Down. Six fresh

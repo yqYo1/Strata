@@ -82,7 +82,9 @@ def identity(path):
 
 def native_basis():
     native = bank.previous.read(build.ROOT / 'record.json')
-    build.context().check(native)
+    require(native['stage'] == 'built' and native['passed'] and native['ownership_closed'] and not native['active'],
+            'require the completed full-bank build')
+    build.context(historical_controls=True).check(native)
     physical = validation.committed(bank.RESULT, (context.KEY,))
     require(physical['stage'] == 'closed' and physical['passed'] and physical['ownership_closed']
             and not physical['active'] and physical['plan']['native_build_sha256'] == bank.signature(bank.builder.compact(native))

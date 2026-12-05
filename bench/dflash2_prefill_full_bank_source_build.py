@@ -27,8 +27,9 @@ CONTROLLERS = (*build.CONTROLLERS, retained.THIS, THIS, 'bench.sh',
                'bench/dflash2_primary_context.py', 'bench/dflash2_qsa_prefix_aot_context.py')
 
 
-def inputs(revision):
-    reference, base, original, payload, controls = retained.retained_build_inputs(revision, CONTROLLERS)
+def inputs(revision, *, historical_controls=False):
+    reference, base, original, payload, controls = retained.retained_build_inputs(
+        revision, CONTROLLERS, historical_controls=historical_controls)
     live = bank.previous.historic(LIVE_COMPARISON, LIVE_KEY)
     ordinary = live['outcomes']['near-copy']
     require(live['stage'] == 'closed' and live['passed'] and live['ownership_closed'] and not live['active']
@@ -81,9 +82,10 @@ def prepare(ctx):
     ctx.save(row)
 
 
-def context():
+def context(*, historical_controls=False):
     ctx = basis.core.source.device.load_module('prefill_full_bank_native_build', build.__file__)
-    ctx.KEY, ctx.ROOT, ctx.TREE, ctx.OVERLAYS, ctx.inputs = KEY, ROOT, TREE, (LAYER,), inputs
+    ctx.KEY, ctx.ROOT, ctx.TREE, ctx.OVERLAYS = KEY, ROOT, TREE, (LAYER,)
+    ctx.inputs = lambda revision: inputs(revision, historical_controls=historical_controls)
     ctx.prepare = lambda: prepare(ctx)
     return ctx
 
