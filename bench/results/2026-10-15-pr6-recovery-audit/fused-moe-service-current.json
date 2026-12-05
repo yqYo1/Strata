@@ -1022753,6 +1022753,57 @@
           "sha256": "4b5cfdc68175eb7d75eea7552285eb21a3991e9a5bd13ecf0815feb2d33c888c"
         },
         "ownership_closed": true
+      },
+      {
+        "stage": "smoke",
+        "passed": true,
+        "environment_sha256": "04929992755edbbabd629b3cd55996357c737ec2eeb6c6bdcaf188366b7e97c4",
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-qsa-q8-value-v5/sycl_qsa_bf16_prefix_ordered_exp_bench",
+          "--smoke"
+        ],
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "timer_p99_ns": 31,
+        "page_size": 4,
+        "shapes": [
+          [
+            97,
+            3,
+            33,
+            0,
+            0,
+            0
+          ],
+          [
+            97,
+            3,
+            33,
+            1,
+            0,
+            0
+          ]
+        ],
+        "results": {},
+        "native_exit_code": 0,
+        "host_probe_accepted": true,
+        "device": "Intel(R) Arc(TM) B570 Graphics",
+        "driver": "1.17.39758+17",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        }
       }
     ],
     "build_plan": {
