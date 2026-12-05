@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 
 namespace strata::core {
@@ -63,6 +64,17 @@ constexpr bool decode_verify_compact_kv(bool enabled, VerifyInput input,
 inline constexpr std::array<std::array<int, 2>, 4> verify_q6_dense_dpas_shapes{{
     {6144, 2560}, {2560, 6144}, {2560, 10240}, {2560, 12288}
 }};
+
+enum class VerifyQ6DenseDpasMode : uint8_t { off, canonical, reuse_high, invalid };
+
+constexpr VerifyQ6DenseDpasMode parse_verify_q6_dense_dpas_mode(const char* value) {
+    if (!value) return VerifyQ6DenseDpasMode::off;
+    const std::string_view mode(value);
+    if (mode == "0") return VerifyQ6DenseDpasMode::off;
+    if (mode == "1") return VerifyQ6DenseDpasMode::canonical;
+    if (mode == "reuse-high") return VerifyQ6DenseDpasMode::reuse_high;
+    return VerifyQ6DenseDpasMode::invalid;
+}
 
 constexpr std::size_t verify_q6_dense_dpas_index(int n_in, int n_out) {
     for (std::size_t i = 0; i < verify_q6_dense_dpas_shapes.size(); ++i)

@@ -296,6 +296,7 @@ void Verifier::diag(std::FILE* f) const {
 bool Verifier::report_q6_routes(std::FILE* file, uint64_t request) const {
     if (!q6_route_audit_) return true;
     if (!file) return false;
+    const bool dense_enabled = decode_q6_dpas_dense_ != VerifyQ6DenseDpasMode::off;
     bool valid = true;
     for (VerifyInput input : {VerifyInput::prompt, VerifyInput::decode}) for (int T = 1; T <= 8; ++T) {
         const auto& window = window_graphs_.at(input, T);
@@ -306,7 +307,7 @@ bool Verifier::report_q6_routes(std::FILE* file, uint64_t request) const {
         bool dense_complete = true;
         for (size_t i = 0; i < window.q6_dpas_dense_calls.size(); ++i) {
             const auto& shape = verify_q6_dense_dpas_shapes[i];
-            if (window.q6_dpas_dense_calls[i] && !verify_q6_dpas_dense(decode_q6_dpas_dense_,
+            if (window.q6_dpas_dense_calls[i] && !verify_q6_dpas_dense(dense_enabled,
                 input, strata::kernels::native_mmvq_multi_exact(), 14, shape[0], shape[1], 4))
                 dense_complete = false;
         }
@@ -350,7 +351,7 @@ bool Verifier::report_q6_routes(std::FILE* file, uint64_t request) const {
             valid=std::fprintf(file,"strata Q6_PACKED_HEAD request=%llu device=%d phase=%s tokens=%d capture_id=%llu layout=sole-packed extra_weight_bytes=0 calls=%llu complete=%d\n",
                 (unsigned long long)request,device_,phase,T,(unsigned long long)window.q6_capture_id,
                 (unsigned long long)window.q6_packed_head_calls,int(complete))>=0 && valid;
-        if (decode_q6_dpas_dense_) for (size_t i = 0; i < window.q6_dpas_dense_calls.size(); ++i) {
+        if (dense_enabled) for (size_t i = 0; i < window.q6_dpas_dense_calls.size(); ++i) {
             const auto& shape = verify_q6_dense_dpas_shapes[i];
             valid = std::fprintf(file, "strata Q6_DPAS_DENSE request=%llu device=%d phase=%s tokens=%d "
                 "capture_id=%llu ni=%d no=%d nc=4 layout=canonical extra_weight_bytes=0 "
@@ -698,12 +699,12 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
     if (decode_q6_native_half_ && (!decode_q6_columns_ || decode_q6_centering_)) {
         err = "verify: decode Q6 native-half requires columns=1 and centering=0"; return false;
     }
-    const char* q6_dense = std::getenv("STRATA_SYCL_DECODE_Q6_DPAS_DENSE");
-    if (q6_dense && std::strcmp(q6_dense, "0") != 0 && std::strcmp(q6_dense, "1") != 0) {
-        err = "verify: STRATA_SYCL_DECODE_Q6_DPAS_DENSE must be 0 or 1"; return false;
+    decode_q6_dpas_dense_ = parse_verify_q6_dense_dpas_mode(std::getenv("STRATA_SYCL_DECODE_Q6_DPAS_DENSE"));
+    if (decode_q6_dpas_dense_ == VerifyQ6DenseDpasMode::invalid) {
+        err = "verify: STRATA_SYCL_DECODE_Q6_DPAS_DENSE must be 0, 1 or reuse-high"; return false;
     }
-    decode_q6_dpas_dense_ = q6_dense && std::strcmp(q6_dense, "1") == 0;
-    if (decode_q6_dpas_dense_ && (!decode_q6_columns_ || decode_q6_centering_ || decode_q6_native_half_)) {
+    if (decode_q6_dpas_dense_ != VerifyQ6DenseDpasMode::off &&
+        (!decode_q6_columns_ || decode_q6_centering_ || decode_q6_native_half_)) {
         err = "verify: decode Q6 dense-DPAS requires columns=1,centering=0,native-half=0"; return false;
     }
     const char* q6_dense_c5 = std::getenv("STRATA_SYCL_DECODE_Q6_DPAS_C5_10240");
@@ -1047,8 +1048,12 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err, VerifyInp
                            int n_in, int n_out, int columns, void* stream) {
 #ifdef STRATA_ENABLE_SYCL
         const bool exact = native_mmvq_multi_exact();
-        if (verify_q6_dpas_dense(decode_q6_dpas_dense_, input, exact, type, n_in, n_out, columns)) {
-            component::q6_dpas_c4_canonical(weights, x, y, n_in, n_out, columns, stream);
+        if (verify_q6_dpas_dense(decode_q6_dpas_dense_ != VerifyQ6DenseDpasMode::off,
+                                 input, exact, type, n_in, n_out, columns)) {
+            if (decode_q6_dpas_dense_ == VerifyQ6DenseDpasMode::reuse_high)
+                component::q6_dpas_c4_canonical_reuse_high(weights, x, y, n_in, n_out, columns, stream);
+            else
+                component::q6_dpas_c4_canonical(weights, x, y, n_in, n_out, columns, stream);
             ++graph_window.q6_dpas_dense_calls[verify_q6_dense_dpas_index(n_in, n_out)];
             return;
         }
@@ -1920,6 +1925,14 @@ bool Verifier::capture(int T, std::string& err, VerifyInput input, bool compact_
                  input == VerifyInput::prompt ? "prompt" : "decode", T,
                  static_cast<unsigned long long>(window.q6_reference_calls),
                  static_cast<unsigned long long>(window.q6_columns_calls));
+    if (input == VerifyInput::decode && T == 4 && decode_q6_dpas_dense_ != VerifyQ6DenseDpasMode::off) {
+        // Capture-time dispatch evidence for clean serving comparisons.
+        const auto& calls = window.q6_dpas_dense_calls;
+        const char* kernel = decode_q6_dpas_dense_ == VerifyQ6DenseDpasMode::reuse_high ? "reuse-high" : "canonical";
+        std::fprintf(stderr, "strata verify Q6_DPAS_C4: implementation=%s calls=%llu,%llu,%llu,%llu\n",
+                     kernel, static_cast<unsigned long long>(calls[0]), static_cast<unsigned long long>(calls[1]),
+                     static_cast<unsigned long long>(calls[2]), static_cast<unsigned long long>(calls[3]));
+    }
     if (!tap_req_.empty() && input == VerifyInput::decode && T == 4)
         std::fprintf(stderr, "strata verify QSA_QUERY_PACK: phase=decode tokens=4 calls=%llu\n",
                      static_cast<unsigned long long>(window.qsa_query_pack_calls));

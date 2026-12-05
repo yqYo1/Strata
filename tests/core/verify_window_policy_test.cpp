@@ -101,6 +101,15 @@ int main() try {
          "canonical C5 head selected without opt-in");
     // Independent expected set from e44575158; exclude the losing512-row
     // shape, packed full head and every prompt/C1-C3/C8 call.
+    using strata::core::VerifyQ6DenseDpasMode;
+    using strata::core::parse_verify_q6_dense_dpas_mode;
+    need(parse_verify_q6_dense_dpas_mode(nullptr) == VerifyQ6DenseDpasMode::off &&
+         parse_verify_q6_dense_dpas_mode("0") == VerifyQ6DenseDpasMode::off &&
+         parse_verify_q6_dense_dpas_mode("1") == VerifyQ6DenseDpasMode::canonical &&
+         parse_verify_q6_dense_dpas_mode("reuse-high") == VerifyQ6DenseDpasMode::reuse_high &&
+         parse_verify_q6_dense_dpas_mode("") == VerifyQ6DenseDpasMode::invalid &&
+         parse_verify_q6_dense_dpas_mode("2") == VerifyQ6DenseDpasMode::invalid,
+         "dense DPAS modes changed their legacy behavior or accepted an unknown selector");
     int dense_selected = 0;
     for (const auto& shape : {std::array<int,2>{6144,2560}, {2560,6144},
                               {2560,10240}, {2560,12288}})

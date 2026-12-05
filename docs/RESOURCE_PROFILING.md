@@ -6101,6 +6101,16 @@ The compact individual timing evidence is in the original comparison
 commit. The [performance CSV](../bench/performance-records.csv) indexes
 the measured medians and pair ratios.
 
+Select canonical C4 with `STRATA_SYCL_DECODE_Q6_DPAS_DENSE=1` or reuse of the
+high plane with `STRATA_SYCL_DECODE_Q6_DPAS_DENSE=reuse-high`. The existing
+phase, column count, exact Q8_1 layout and shape checks apply before either
+launch. Use the existing Q6 route audit for bounded route and state checks.
+The clean capture log identifies the selected C4 kernel and the number of
+captured calls for each of the four shapes. Join those counts to completed
+width-four replays in the timed request and verify equal expert work before
+attributing a difference to the high-plane kernel. The full output head uses
+its own dispatcher.
+
 The scoped dispatcher at `d5589d27f` uses the verified C2 implementation for
 these four shapes only in half-width projections of an opt-in split T4
 decode graph. Its width-two counts are separate from the width-four count.
