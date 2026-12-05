@@ -19030,21 +19030,23 @@ owners, and fixture regeneration. The sealed result remains available.
 | `immutable` | 57 | 13,621,116 | `9d9c47994cf2e771af6b0e01edce5574fbac600a1a28a0916aba0703b27f288e` |
 | `tokens-full.txt` | 1 | 1,239,680 | `14d396a5c68f5f0791759fb567442530a6b46c45f29d3dd38ae7517557c12c7b` |
 
-The reviewed cancellation contract starts from the 16,385-token short
-control and requires the actual ordinary 512-slot route.
-Trigger the existing STOP predicate at the slot-32 poll after 32 accepted
-copies. Verify the checked compute/copy drain with the owners still live,
-no publication for the partial bank, and a clean retry, with a no-trigger
-control and the slab fallback. A completed copy submission is distinct from
-device retirement. Keep diagnostic triggering and timing separate. Use the
-review under `prefill-full-bank-arena-stop-lifetime-20261205` in the research index.
+The three 16,385-token cancellation controls close on the ordinary 512-slot
+route on the same diagnostic executable. The slot-32 poll receives the
+native STOP after 32 accepted submissions. Both original queue drains
+return success while the source owner is live. The interrupted request
+publishes no bank or DFlash2 handoff and returns zero read, reused and output
+tokens. A retry in that process reads all 16,385 tokens with no reuse. Its
+generated token, active state and 2,046-row DFlash2 handoff match both fresh
+controls. All processes exit normally, with no fresh Xe fault and all 15
+model assets matching. The first diagnostic remains failed at `18ee17de5`
+because disabling prompt caching also turned off the live-state observer.
+The corrected plan enables live state with periodic checkpoints disabled
+and verifies zero reuse from the wire. Keep the diagnostic separate from timing.
 
-Then compare `1` and `full` on one coherent
-binary with the ordinary scheduler and three independent AB, BA, AB process
-pairs at 253,919 actual fresh tokens. First confirm successful and cancelled
-full-bank uploads, the selected source, copied payload, active state, and
-decode handoff with matched work. Keep the same prefill shape and decode
-placement. Record PP/TTFT with first-use and warmed samples separate.
+Compare `1` and `full` on the production candidate with the ordinary
+scheduler and three independent AB, BA, AB process pairs at 253,919 fresh
+tokens. Keep the same prefill shape and decode placement. Record PP/TTFT
+with first-use and warmed samples separate.
 The four earlier ordinary 253,919-token processes span 376.639–395.531 s
 on first use and 368.864–383.404 s for their warmed medians. The three
 original body hashes still match the pinned `bench.sh` workload. The
