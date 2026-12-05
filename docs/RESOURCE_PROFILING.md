@@ -5222,6 +5222,23 @@ uniform reduction/scan branches before a small candidate check.
 [SYCL in-order queues](https://github.khronos.org/SYCL_Reference/iface/queue.html#sycl-property-queue-in-order) ·
 [SYCL group participation](https://github.khronos.org/SYCL_Reference/iface/group-functions.html)
 
+The original width-two history is reachable from pushed `feature/sycl`
+at `5bce39b13`; its implementation stays quarantined. The exact build at
+`3b618de22` and recipe at `7cd0d72eb` recover all 1,372 source and
+controller files, 1,484 compiler inputs, 30 external link inputs, 142
+objects and 13 final executables. The failed run has exited. Retire the
+listed paths from `dflash2-decode-kv-compact-width2-native-v1` after
+checking the inventory under the measurement lock. The remaining build
+and ownership receipts and the single original interrupted-run capture
+support the graph-lifetime audit. Review them when the small diagnostic
+has a committed plan. No current test needs the old executables.
+
+| Path | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `build` | 198 | 207,676,450 | `731dc811f44c3c77e2e8d7b98392906538c2ff8052b752f634f50afb22656763` |
+| `source` | 1,372 | 19,394,143 | `6f0352c767ffe289e0f0dc09bdd2bc578c5a384e8e6068633081173c0ebbe4b6` |
+| `owned` | 4 | 2,729,781 | `1ce1744c5e6bc14f11a3c37af647315cd981f4cbee4297e064833fa930cecf98` |
+
 The closed [lossless size screen](https://github.com/yqYo1/Strata/blob/127b9d1faa8a781401e976fc26a527fa88af1bfc/bench/dflash2_packed_expert_compression.py)
 sampled expert IDs 64, 192, 320 and 448 from all 48 layers of the matched
 IQ3_S pack. The shapes, quantization types, offsets and blob sizes match the
