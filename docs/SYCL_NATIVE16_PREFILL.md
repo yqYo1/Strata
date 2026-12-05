@@ -6104,10 +6104,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   processes. The first fixed-cut process reports 4,211,433,472 free bytes
   and declines the 131,072/65,536 split. The native admission logs match
   the projected 98,304 BF16 GPU rows and 2,013,265,920-byte host tail on
-  mode 10. Its first request passes the counted-input, actual route and
-  short DFlash2 handoff gates. It reads 196,609 tokens with zero reuse in
-  268.022 s, for 733.6 tok/s and client TTFT of 268.279 s. The rest of the
-  control process and the earlier-cut arm remain in the ordered comparison.
+  mode 10 in all three requests. Each reads 196,609 tokens with zero reuse
+  and passes the actual-route and short DFlash2 handoff checks. The first
+  request takes 268.022 s, or 733.6 tok/s, with client TTFT of 268.279 s.
+  The subsequent requests achieve 752.3 and 751.5 tok/s with TTFT of
+  261.704 and 261.873 s. The control process closes normally with no fresh
+  Xe faults. The first earlier-cut process is next in the ordered comparison.
 
   All 12 compact passes in the sustained cohort publish 31 permanent
   expert slots and zero hits. The mode16 demand path groups the jobs by
