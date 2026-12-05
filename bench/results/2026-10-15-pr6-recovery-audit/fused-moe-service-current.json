@@ -1009953,5 +1009953,120 @@
       "bytes": 2493352,
       "sha256": "3205b6e917ad3f658211fb3bb0a7ce2531c4702ccc81cd7f6808bd1d71a63581"
     }
+  },
+  "dflash2_prefill_full_bank_stop_v2": {
+    "stage": "built",
+    "plan": {
+      "source_commit": "084bef7bef8ee682250cef60d5c8234fbdc10530",
+      "source_pins": "91a3045474e66160eb23b3f672db143d287d209c8637ae18f357d066c5976e52",
+      "link": {
+        "build_record_sha256": "103adff7a6598eb801d9512d48ecdebd5e80805919bdc96230efb6d2e6b9fbf3",
+        "artifacts": {
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-stop-v1/strata",
+            "bytes": 26695616,
+            "sha256": "8afe694b6f54811ac95108d583314cf978a5be5f3c0df6992aa765e02b9db9b7"
+          },
+          "archive": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-stop-v1/libstrata_prefill.a",
+            "bytes": 2493352,
+            "sha256": "3205b6e917ad3f658211fb3bb0a7ce2531c4702ccc81cd7f6808bd1d71a63581"
+          },
+          "replacement_object": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-stop-v1/prefill.cpp.o",
+            "bytes": 899504,
+            "sha256": "fa6a01adc0045da9885be2e019b90c38e6e4ee59e32037eedb3b2319e22edd8c"
+          },
+          "baseline_relink": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-stop-v1/baseline",
+            "bytes": 26695112,
+            "sha256": "53cdf323aaf9e462d06237cc3de07eddef524e9670e64f7248fca691b21ef0b2"
+          }
+        }
+      },
+      "serving_receipt_sha256": "b55ee5711c6d3e56edb09b46d57cce88393683a7e3776693e16f90400efb35fb",
+      "wire_sha256": "a4349f9ea8e3a23f4d39fd94eaa748336ba2ad0f70d1753763b9c24f77dbcc5a",
+      "serve_command": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-stop-v1/strata",
+        "--serve",
+        "--pack",
+        "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+        "--native",
+        "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "--max-context",
+        "262144",
+        "--kv",
+        "int8",
+        "--kv-resident",
+        "20480",
+        "--expert-cache",
+        "1256",
+        "--expert-profile",
+        "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
+        "--expert-cache-per-layer",
+        "--pool-workers",
+        "5",
+        "--pcie-frac",
+        "0",
+        "--adapt-swaps",
+        "0",
+        "--conversation-cache-mib",
+        "0",
+        "--turn-token",
+        "-1",
+        "--suffix-draft",
+        "0",
+        "--greedy",
+        "--no-spec-split",
+        "--short-read",
+        "128",
+        "--prefill",
+        "8192",
+        "--vram-reserve-mib",
+        "1500",
+        "--no-coupled-draft",
+        "--no-token-graph",
+        "--prefill-strategy",
+        "throughput",
+        "--spec",
+        "4",
+        "--prompt-cache",
+        "1",
+        "--prompt-cache-every",
+        "0",
+        "--draft",
+        "dflash2",
+        "--draft-model",
+        "/home/yayoi/.local/share/strata-sycl/dflash2/qwen3.8-flash-next-dflash2.q4_0.pack",
+        "--draft-fallback",
+        "none",
+        "--mtp-draft-vocab",
+        "/home/yayoi/.local/share/strata-sycl/mtp/rt/draft_vocab.bin",
+        "--draft-conf",
+        "0.6",
+        "--conversation-cache-slots",
+        "2",
+        "--conversation-cache-min-free-mib",
+        "4096"
+      ],
+      "order": [
+        "slab",
+        "immutable",
+        "stop"
+      ],
+      "case_env_sha256": {
+        "slab": "feafa8b1ac1e8ecf516b650803ff5eedf80ccea77e06079a2bd5b4d43285ed6c",
+        "immutable": "d0d7706a1a7206a00266fecd54842c5bb92772c10e754b599af7c3ae36273b71",
+        "stop": "c05d34e98591555e7285b7f4e4bfc5b140189f2b3401d5b200b6a0db211bf219"
+      },
+      "scope": "Reuse the verified function-body-only diagnostic link. Cancel the ordinary 512-slot immutable path after 32 accepted transfers/by the normal STOP wire. Check checked retirement, no publication and same-process fresh retry against two fresh controls.",
+      "retention": "One diagnostic object/archive and executable for the pending STOP test. Keep all original base outputs untouched; retire proof copies after closure."
+    },
+    "outcomes": {},
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "speed_eligible": false
   }
 }
