@@ -5724,7 +5724,17 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   requests reach 1,002.0 and 997.3 tok/s. The first two GGUF reads differ
   by about 5.02 s, and the four benchmark warmups take 66.90 and 65.54 s
   respectively. Keep these intervals separate before interpreting the
-  launch-to-output gap. The first overlap arm is next.
+  launch-to-output gap. The first overlap arm closes with the same three
+  request bodies, resident work and DFlash2 handoffs, and no fresh Xe fault.
+  All 1.259 s of preparation fall inside the 31.304 s buffered read.
+  Launch to readiness is 53.427–53.513 s. First long prefill is 979.5 tok/s
+  with 238.760 s client TTFT. Launch to first long output is 362.273 s.
+  Subsequent requests reach 1,003.0 and 1,002.2 tok/s. Relative to the
+  first no-preparation run, launch to first output is 15.779 s shorter,
+  the buffered read is 6.507 s shorter and client TTFT is 3.629 s shorter.
+  This block confirms actual overlap and matched work. Use the remaining
+  two blocks to judge the latency effect across independent processes,
+  starting with serial in the second block.
 
   The third first-request pair saves 99.503 s (339.828 to 240.325 s).
   At the separately measured 256 MiB host-USM H2D rate of 6.292–6.485
