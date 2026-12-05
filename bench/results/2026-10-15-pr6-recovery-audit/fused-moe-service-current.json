@@ -1044660,5 +1044660,46 @@
       "partial_archive_reuse": false,
       "uncovered": 0
     }
+  },
+  "dflash2_prefill_aligned_cut_checks_v1": {
+    "plan": {
+      "controller_commit": "0c244bdae5dae746b3082edd4762c6d649f2c3a3",
+      "controls": "e857edaba730020c2d70aa61a8ad6c59b89dc4e577cece65b8ca710e5f6ac70e",
+      "native_source_commit": "cd4cf159bd5cfd2529e0b8210696442770f42bde",
+      "native_build_sha256": "87cb532007abc41652c188d9a86fc817cb6fc24977f8fa697559fdaaf3a94d49",
+      "reference_environment_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13",
+      "native_validation_probe": {
+        "library": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+          "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+        },
+        "loader": {
+          "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+        }
+      },
+      "order": [
+        "host",
+        "smoke",
+        "boundary"
+      ],
+      "commands": {
+        "host": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-aligned-cut-native-v1/build/prefill_layer_major_plan_test"
+        ],
+        "smoke": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-aligned-cut-native-v1/build/sycl_qsa_q8_value_bench",
+          "--smoke"
+        ],
+        "boundary": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-aligned-cut-native-v1/build/sycl_qsa_q8_value_bench",
+          "--boundary"
+        ]
+      }
+    },
+    "results": [],
+    "complete": false,
+    "ownership_closed": true,
+    "passed": false
   }
 }
