@@ -5107,26 +5107,34 @@ matches the archived aggregate counts, and the per-layer traffic and
 physical DRAM bytes of the current request remain unmeasured. Use the budget
 to prioritize changes to packed expert work and verifier scheduling.
 
-The [size screen](../bench/dflash2_packed_expert_compression.py) samples expert
-IDs 64, 192, 320 and 448 from every layer of the measured IQ3_S pack. Check
-the retained asset identities, exact tensor shapes, quantization types,
-shard offsets and native blob sizes. Compare the original packed bytes and
-a per-quant-block byte transpose with independent restarts capped at 8, 32
-and 128 KiB. Use LZ4 1.9.4 and Zstd 1.5.4 level 1, include a four-byte
-length/raw flag and eight-byte projection index, and count original bytes
-when storing a restart raw. Every codec round trip and inverse transpose
-must reproduce the input bytes. Only the probe uses these system libraries.
-[LZ4 API](https://github.com/lz4/lz4/blob/v1.9.4/lib/lz4.h),
-[Zstd API](https://github.com/facebook/zstd/blob/v1.5.4/lib/zstd.h).
+The closed [lossless size screen](https://github.com/yqYo1/Strata/blob/127b9d1faa8a781401e976fc26a527fa88af1bfc/bench/dflash2_packed_expert_compression.py)
+sampled expert IDs 64, 192, 320 and 448 from all 48 layers of the matched
+IQ3_S pack. The shapes, quantization types, offsets and blob sizes match the
+retained model. The 576 projections contain 392,908,800 bytes with SHA-256
+`abc0cd60fb5d04cfe6f8dc5b74ac9a987d6703f5ea0331574a9cf7677faf5e55`.
+All 257,568 LZ4 and Zstd round trips and the inverse transpose checks pass.
+Independent restarts are capped at 8, 32 and 128 KiB, including the four-byte
+restart flag/length and eight-byte projection index. The pinned libraries
+report LZ4 1.9.4 and Zstd 1.5.5 at level 1. [LZ4 API](https://github.com/lz4/lz4/blob/v1.9.4/lib/lz4.h),
+[Zstd API](https://github.com/facebook/zstd/blob/v1.5.5/lib/zstd.h).
 
-Run `/usr/bin/python3 -I -B bench/dflash2_packed_expert_compression.py` in
-the existing serialized measurement slot. Retain compact counts by projection
-class and quantization type plus the sampled-byte digest. Compare the modeled
-footprint reduction with the 25.3–40.4% read-budget estimate above. This first
-screen measures stored bytes. A promising reduction still needs route-weighted
-coverage and a matched CPU worker timing that charges every decode and scratch
-write before a runtime change. Preserve closure evidence without retaining
-sampled weights, compressed payloads or per-restart output.
+The best whole-sample configuration is Zstd on original packed bytes at
+128 KiB, with 388,680,826 stored bytes, a 1.076% reduction. The best LZ4
+configuration adds 13,826 bytes. Q2_0 Down saves 8.342% with Zstd and
+transpose, covering 16,588,800 sample bytes. IQ4_NL Down saves 1.950% and
+IQ4_XS Gate/Up saves 0.986%. The other three Gate/Up classes gain no space
+after indexing. Choosing the best mode or keeping the bytes raw independently
+per class saves 1.083% on this sample. That magnitude puts these generic
+codecs behind changes that remove expert work or overlap it with verification.
+The result measures sampled storage size. Route-weighted traffic, runtime
+decompression and speed remain unmeasured.
+
+Retire the standalone probe (9,524 source bytes, recoverable at `127b9d1fa`)
+and its two closed local outputs under `dflash2-packed-expert-compression-v1`.
+`result.json` is 17,866 bytes with SHA-256
+`5b3c321e91574d0a398e53cfe5395b2fc931b590a8f9707327cc2c7d3083d67a`.
+`stderr` is empty. The figures above preserve the decision and there is no
+runtime consumer of the raw output.
 
 The controllers consume committed outcomes and sealed root receipts.
 The per-process captures of these four closed campaigns have no remaining
