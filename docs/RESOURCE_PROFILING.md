@@ -2447,14 +2447,20 @@ paired ratios' geometric mean.
 | IQ3_XXS | 2.771 ms | 2.740 ms | −1.31% |
 | IQ3_S | 3.511 ms | 3.368 ms | −3.08% |
 
-The passing component gate permits a guarded full-size admission. Use
-the actual 46.84 GiB private expert arena and its buffered first-touch
-loader, record RAM headroom and peak use, and compare advice, observed
-PMD coverage, fallback, faults and loading time without inference. Advance
-to serving only after that check. This replay does not measure model TG,
-startup, prefill or GPU overlap. The closed CPU fixture builds have no
-remaining execution consumer. Check exact recipe, sources and executables
-before retiring their local build and raw outputs.
+The [full-size admission](../bench/results/2026-10-15-pr6-recovery-audit/cpu-full-arena-thp-current.json)
+uses the production buffered loader, six readers and the actual 46.84 GiB
+private arena. Both processes close normally and match the sampled data at
+both ends of every layer. The 4 KiB process has zero PMD backing. The advised
+process gets 8.28 GiB of PMD backing, 17.68% of its mapping, below the frozen
+90% gate. Keep the ordinary production allocation. This pair covers host
+loading only. The 49.3775 s and 44.9805 s load intervals were collected in
+that order, so file-cache state and device activity can affect the difference.
+The next decode comparison should prioritize reducing the number of CPU
+expert jobs and the GPU verifier's critical path. A future page-size proposal
+needs a mechanism that can reliably change backing at the actual arena size.
+The full-size fixture and smaller replay builds have no remaining execution
+consumer. Verify exact original recipes, sources and executable identities
+before retiring them.
 
 The Ryzen 5 5600X exposes six sibling pairs. The serving pool uses one
 logical CPU on each of five worker cores and reserves the sixth core for

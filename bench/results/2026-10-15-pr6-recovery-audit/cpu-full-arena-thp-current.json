@@ -1,0 +1,75 @@
+{
+  "stage": "failed",
+  "failure": "Observed PMD coverage below the 90 percent admission gate.",
+  "original_failure": "e5f7f88357b9f7622dec4482809a361adca911aa",
+  "build_evidence": "70f9a9fe49228004c947794bb07381a7edd474ba",
+  "native_source_commit": "08e0f66b31be8d16803d5a25a72c7fbca9eb2d4d",
+  "binary_sha256": "3b9b919d9020d55821644bd27bdefcd8ad1b8f9c8e955fdf4fcd6d2a210bd97f",
+  "build_census": {
+    "sha256": "dbaaf6bbfa77272e5b68933a08d945feaebf3007b13c1e76b64d6e666393fc73",
+    "compiler_files": 1202,
+    "generated_files": 1,
+    "external_link_files": 24,
+    "uncovered": 0,
+    "translation_units": 108,
+    "source_commit": "08e0f66b31be8d16803d5a25a72c7fbca9eb2d4d"
+  },
+  "scope": "Production six-reader buffered expert load on the exact two-shard IQ3_S source. One independent process per arm sequentially, GPU unused.",
+  "diagnostics": "Madvise succeeded in both arms. Both processes failed mlock and ran on an unlocked private arena. Sample hash covers the first and last 4 KiB of every layer.",
+  "minimum_pmd_fraction": 0.9,
+  "outcomes": [
+    {
+      "payload_bytes": 50292326400,
+      "mapped_bytes": 50294988800,
+      "resident_bytes": 50292326400,
+      "pmd_bytes": 0,
+      "locked_bytes": 0,
+      "peak_rss_bytes": 50314289152,
+      "minor_faults": 12313808,
+      "major_faults": 7,
+      "load_s": 49.3775,
+      "sample_fnv64": 5091453265509821737,
+      "backing": "mlock failed (raise ulimit -l); SYCL ordinary host arena; private anonymous arena; MADV_NOHUGEPAGE accepted",
+      "mode": "0",
+      "pmd_fraction": 0.0,
+      "stdout_sha256": "a37bfc63be65751ba5836d59ef291b833836a94f50a6eb15168d7ab82f5ed48d"
+    },
+    {
+      "payload_bytes": 50292326400,
+      "mapped_bytes": 50294988800,
+      "resident_bytes": 50293112832,
+      "pmd_bytes": 8891924480,
+      "locked_bytes": 0,
+      "peak_rss_bytes": 50315292672,
+      "minor_faults": 10147393,
+      "major_faults": 0,
+      "load_s": 44.9805,
+      "sample_fnv64": 5091453265509821737,
+      "backing": "mlock failed (raise ulimit -l); SYCL ordinary host arena; private anonymous arena; MADV_HUGEPAGE accepted",
+      "mode": "1",
+      "pmd_fraction": 0.1767954361290165,
+      "stdout_sha256": "7b0a69caa6689ee7e5f35e30ed052e0ee6a6e9ed46d6f8696231c856bbdc267f"
+    }
+  ],
+  "ownership_closed": true,
+  "gpu_executed": false,
+  "decision": "Keep ordinary allocation. Sequential loaders differ in file-cache history. No startup, PP, TTFT or TG improvement qualified.",
+  "retirement": {
+    "state": "audited",
+    "audit": "Original native, recipe, 1202 compiler inputs, 24 external link inputs and final fixture verified. V1 stopped after configure. No current consumer uses either root.",
+    "roots": [
+      {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-arena-thp-load-v1",
+        "entries": 34,
+        "regular_bytes": 1921942,
+        "inventory_sha256": "6ccce07e822be970197b17c4d1cfa754f8b927979543360dbb41894f86884bf6"
+      },
+      {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-arena-thp-load-v2",
+        "entries": 168,
+        "regular_bytes": 101602323,
+        "inventory_sha256": "ddfb551a34486ba31b10f30567fb508a7fbf0e56730fbafd143b511599822cc5"
+      }
+    ]
+  }
+}
