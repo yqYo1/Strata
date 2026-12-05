@@ -5377,6 +5377,18 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   the products to BF16 when populating the PV tile. Both scale checks
   remain in the original producer. The scratch allocation is unchanged.
 
+  A separate footprint trial could remove the expanded V plane from
+  the allocation recipe. It occupies 268,435,456 bytes at the physical
+  limit. In the measured two-pass placement the packed prefix already
+  borrows the FP32 MoE tail, whose size determines that allocation.
+  For a fresh request and the existing fixed 131,072-row
+  first pass, the second-pass overlay inequality first fits at 246,002
+  input tokens with 2,056 bytes per cell. With a K-only pack and row flags
+  at 1,032 bytes per cell it fits at 221,186, where the second pass reaches
+  its 90,113-row floor. Both lengths include the final anchor. These are
+  source-derived bounds for the overlay condition. A model comparison
+  still needs both passes to meet all other admission and ownership gates.
+
   The original Q8 fixture stopped during compilation at the unused legacy
   invocation in `prefill_qsa_q8_value_v1`. The historical declaration fix
   is at `c4983f542`. V3 projects the owned change onto the current
