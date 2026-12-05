@@ -19901,6 +19901,12 @@ in one kernel, with tests for distinct matrices, partial work-groups and
 a truncated second span. Run the five-arm protocol after the GPU slot
 is released. Advance the paired route for a given width only if it beats
 both the CPU and two-launch resident-I/O routes in each independent process.
+The subsequent handoff comparison at `e7301bcef` checks the exact FP32
+input to Down quantization. Its CPU control calls production `native_gu_rows`.
+The other arm uploads Q8_K activations, submits the resident Gate/Up pair,
+reads both projections back and runs SwiGLU on the host. Require bitwise
+equality before timing and keep the completed raw projection result if
+the handoff comparison fails. Time both arms in three independent processes.
 No case qualifies model throughput. The fixture is unbuilt.
 
 Separately, a pair of packed IQ3_S Gate/Up matrices is 1,408,000 bytes.
@@ -19913,6 +19919,12 @@ output traffic, 85–87% of that bulk calibration. This holds the observed
 work per token fixed and assumes each job needs an upload. Price steady
 device residency and per-job transfer separately; test elapsed GPU service
 and the exposed CPU wall interval before selecting a placement.
+With both projections resident, the one-token handoff instead requests
+2,920 activation bytes H2D and 5,120 projection bytes D2H. At the same
+observed job rate and 70 tok/s that is about 31.33 MB/s total payload.
+The per-job transfer, queue synchronization and CPU SwiGLU still sit on
+the dependency path. The paired handoff fixture charges all three in its
+wall clock.
 
 Verified the measured source `708b91984`, recipe `5de47ba30`, 1,328
 native files, 538 controller inputs, 1,477 compiler inputs, 142 objects
