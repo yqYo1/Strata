@@ -20030,6 +20030,14 @@ registered device bytes from the driver's free-memory reading. Run this
 at matched input, request order and capture widths in a separate
 diagnostic pair after the clean comparison, keeping the clean clocks
 separate. Allocation admission requires an actual qualified allocation.
+The [handoff memory controller](../bench/dflash2_prefill_q8_handoff_memory.py)
+reuses the qualified image and the first exact code body after the same
+four standard warmups. Each fresh process enables the two memory
+observers before exec. Verify capture widths 1, 4, 2 and 3, output and
+draft work, cache geometry and full closure. Compare driver and registry
+bytes at the adjacent activation and decode marks, and keep refill as
+a driver-only checkpoint. Match each diagnostic process to the clean
+cases in its own arm before attributing the paired difference.
 
 The mixed observation at `b6feec1fb` runs after the three clean mixed
 timing processes. It uses the decode service ledger to measure caller
