@@ -5095,6 +5095,18 @@ the whole request, including graph dispatch and dependencies, before choosing
 another KV-only candidate. CPU expert work and the GPU critical path remain
 the priorities for reducing the larger gap.
 
+The checked V3 width-four control at `6afec1f03` closes the same 33,287-input
+request with 11,783 outputs, 4,668,262 CPU jobs and 5,982,938 CPU rows. Its
+decode takes 943.20 s, leaving 774.87 s to remove to reach 70 tok/s at that
+output count. Use the archived route's 9.529 TB of logical packed weight
+visits as a sensitivity estimate. Even if all 168.33 target seconds were
+available to expert reads, the 33.72 and 42.27 GB/s read calibrations would
+supply 5.676 and 7.115 TB. This would require avoiding or serving elsewhere
+40.4% and 25.3% of the logical visits respectively. The current control
+matches the archived aggregate counts, and the per-layer traffic and
+physical DRAM bytes of the current request remain unmeasured. Use the budget
+to prioritize changes to packed expert work and verifier scheduling.
+
 The controllers consume committed outcomes and sealed root receipts.
 The per-process captures of these four closed campaigns have no remaining
 consumer. The long live-reuse controller uses the original standard
