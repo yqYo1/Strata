@@ -19017,9 +19017,21 @@ upload slab. Both processes exit normally and report no new Xe fault.
 All 15 final model asset hashes match. The single diagnostic pair takes
 456.603 s with the slab and 452.485 s with the view. These clocks include
 validation/trace side effects and a fixed arm order. Keep the times to size
-the follow-up comparison; they do not qualify speed.
+the follow-up comparison. The committed outcome is `d836f4bdf`.
 
-The reviewed cancellation contract uses a small ordinary full-bank case.
+The two completed process directories under
+`dflash2-prefill-full-bank-source-context-v1` and the generated token input
+were retired under the measurement lock after checking the original receipt,
+owners, and fixture regeneration. The sealed result remains available.
+
+| Path | Files | Bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `slab` | 57 | 13,621,071 | `7b3568553c6e1c3f871d3d5d143dd83572e7ac785486f4c82b294a91d2c20a7c` |
+| `immutable` | 57 | 13,621,116 | `9d9c47994cf2e771af6b0e01edce5574fbac600a1a28a0916aba0703b27f288e` |
+| `tokens-full.txt` | 1 | 1,239,680 | `14d396a5c68f5f0791759fb567442530a6b46c45f29d3dd38ae7517557c12c7b` |
+
+The reviewed cancellation contract starts from the 16,385-token short
+control and requires the actual ordinary 512-slot route.
 Trigger the existing STOP predicate at the slot-32 poll after 32 accepted
 copies. Verify the checked compute/copy drain with the owners still live,
 no publication for the partial bank, and a clean retry, with a no-trigger
@@ -19033,6 +19045,12 @@ pairs at 253,919 actual fresh tokens. First confirm successful and cancelled
 full-bank uploads, the selected source, copied payload, active state, and
 decode handoff with matched work. Keep the same prefill shape and decode
 placement. Record PP/TTFT with first-use and warmed samples separate.
+The four earlier ordinary 253,919-token processes span 376.639–395.531 s
+on first use and 368.864–383.404 s for their warmed medians. The three
+original body hashes still match the pinned `bench.sh` workload. The
+single diagnostic pair's 4.118 s difference fits inside those historical
+ranges. Use the counterbalanced pairs and observed launch, placement and
+request receipts to distinguish a repeatable source benefit from variance.
 Use the source-preparation and upload clocks in a separate diagnostic
 pair. The eliminated RAM copy payload is a logical byte count.
 Actual DRAM and PCIe traffic and candidate speed remain to be measured.
