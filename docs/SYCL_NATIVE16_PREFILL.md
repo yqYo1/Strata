@@ -17531,6 +17531,15 @@ access pattern and cache reuse remain unmeasured. Use this budget to
 prioritize candidates that reduce host weight visits or move their
 computation over candidates that only shorten submission.
 
+Keeping the other observed intervals and the generated yield fixed gives a
+tighter scenario. Even with zero GPU-reach wait, the 15.425 ms per-window
+allowance would supply about 533 GB of CPU reads across 1,024 windows at the
+33.72 GB/s calibration. Under those assumptions 75.8–78.3% of the original
+logical weight volume needs to be avoided or served outside DRAM. This
+credits the CPU with the entire allowance and charges no arithmetic time.
+Changing the verifier yield, consuming less work, or hiding time behind
+another interval changes the budget.
+
 The Q6 high-plane component at `8cd694dd` saves 0.0309, 0.0300, 0.0470 and
 0.0566 ms per replay in the four dense C4 shapes, in capture order. Applying
 these savings to the serving trial's expected 40, 14, 22 and 5 calls gives
