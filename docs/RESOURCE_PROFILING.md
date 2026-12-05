@@ -6082,6 +6082,25 @@ Review resource evidence separately if any shape fails. Prompt, narrow
 decode and the selected packed output head retain their production kernels.
 Use only the standalone fixture until this component comparison closes.
 
+The [closed component comparison](https://github.com/yqYo1/Strata/commit/8cd694dd268433fa57c4cb32165af3199d69d797)
+verifies exact outputs and guards for four tail cases and four decode shapes,
+each with two input seeds. All three clean timing processes close normally
+with no fresh Xe fault. Across the production-shaped cells, paired
+candidate/reference geometric time ratios are 0.8510, 0.7878, 0.7796 and
+0.7733 respectively. Each shape wins in every process. Weighting the
+component medians by the earlier 40/14/22/5 capture counts gives
+2.972 ms removed per width-four window if every call exposes the full
+fixture interval. Repeated access to a single matrix and graph completion
+timing provide a component result. The real model's cache behavior and
+critical-path savings remain open.
+
+Advance the four cells to an opt-in decode-only route against canonical C4.
+Check the actual dispatcher, compare matching long generation with no other
+kernel changes, and preserve prefill, TTFT and full-context behavior.
+The compact individual timing evidence is in the original comparison
+commit. The [performance CSV](../bench/performance-records.csv) indexes
+the measured medians and pair ratios.
+
 The scoped dispatcher at `d5589d27f` uses the verified C2 implementation for
 these four shapes only in half-width projections of an opt-in split T4
 decode graph. Its width-two counts are separate from the width-four count.
