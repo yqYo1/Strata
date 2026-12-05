@@ -18039,6 +18039,36 @@ and arithmetic utilization remain unmeasured. In the separate request-wide
 code run, the top-level caller spends 79.53 ms of thread CPU time in the
 80.01 ms layer completion interval, averaged over its 1,024 windows.
 
+At the observed 3,195 outputs, the 70 tok/s target allows 45.643 s for the
+full decode request. If the four sampled width-four GPU graph envelopes
+represent the other 641 width-four windows, their total alone is 61.404 s.
+Assigning the entire target budget to these windows would allow 70.764 ms
+of GPU graph work in each. This conditional budget still requires a
+25.7% reduction from 95.20 ms before charging narrower windows or host
+work. Improve both the GPU dependency path and the host
+expert path to reach the target at this yield.
+
+At width four and 96,204 input tokens, the stock QSA scorer and selector
+take 0.655 ms for one completed fixture graph. Applying that time to all
+twelve QSA layers and all 645 width-four windows would account for 5.07 s
+of the 198.96 s decode. The measured scorer-grid change saves about
+0.64 s under the same assumptions. This comparison transfers fixture
+times to a model shape, with in-model attribution pending. The
+[previous model grid cohort](RESOURCE_PROFILING.md) did not pass its
+final qualification. Prioritize measuring the larger device and host
+intervals before revisiting the grid.
+
+For the stock scorer at those four adjacent positions, the twelve QSA
+layers address 147.77 MB of distinct completed FP32 block keys across
+the window. Counting every query's key references separately gives
+591.06 MB, before query, dead-key, score and selector accesses. At the
+last four positions of a full 262,144-token context the corresponding
+counts are 402.65 MB and 1,610.59 MB. These are logical references from
+the scorer geometry. Device cache reuse and physical GDDR traffic are
+unknown. Use this workload to compare a shared-key implementation only
+if measured scorer service warrants one.
+[Reference scorer](../src/kernels/sycl/qsa_select.cpp).
+
 The opt-in `STRATA_SYCL_DECODE_SEGMENT_CLOCK_REQUEST=overlap:5:4` observer
 divides the 99.13 ms inter-layer interval further on the same unsplit
 width-four geometry. It records the already submitted shared and resident

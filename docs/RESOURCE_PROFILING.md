@@ -78,6 +78,19 @@ For a VTune characterization check, disable
 `dump-compute-task-binaries` and use the existing safe runtime envelope.
 [Intel GPU analysis setup](https://www.intel.com/content/www/us/en/docs/vtune-profiler/user-guide/2025-1/set-up-system-gpu-analysis.html) · [Intel GPU Hotspots characterization](https://www.intel.com/content/www/us/en/docs/vtune-profiler/user-guide/2026-1/gpu-compute-media-hotspots-analysis.html)
 
+The installed 2026.6 help confirms `gpu-profiling-mode=characterization`,
+`characterization-mode=global-memory-accesses` and
+`dump-compute-task-binaries=false`. For a first capability check, recover
+the retained `sycl_profile_compat_window` fixture from its exact build
+receipt. Run the ordinary control and a separate VTune process with
+collection active from launch under the same safety settings. Require
+the fixture's full checked replay sequence and collection through normal
+exit. Inspect the actual observations before selecting a longer known-work
+case for bandwidth or compute metrics. The short control establishes
+collector coexistence and coverage. Sustained rates require a longer
+calibration. Preserve the separate Level Zero query-pool refusal recorded in
+[the metric inventory](../bench/results/2026-10-15-pr6-recovery-audit/metric-inventory-current.json).
+
 Keep numerical/lifetime/fault gates, physical262144 and RESTORE requirements.
 Serialize builds/tests/GPU/cleanup, fix provider controls before native exec,
 and follow [artifact retention](ARTIFACT_RETENTION.md). Commit compact evidence

@@ -102,7 +102,10 @@ visits the corresponding blocks up to the live step and applies the original
 FP32 reduction and tail bonus. The queue, span ownership and completion rules
 above still apply. The capture log reports actual reference and grid calls
 for the finalized graph. Arc B570 component evidence qualifies a model trial.
-Production model throughput and context qualification are pending.
+The first sustained model cohort missed its final build-controller check.
+Use the original scorer as the model reference. Keep the component speed
+and the incomplete model qualification in their original scopes.
+[Model comparison](RESOURCE_PROFILING.md).
 
 
 ## Experimental FP16 score GEMM in long prefill
