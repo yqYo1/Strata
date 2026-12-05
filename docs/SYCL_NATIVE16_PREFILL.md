@@ -5578,13 +5578,25 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   146,000,138,240 bytes in each residual-copy direction. At the prior
   large host-USM H2D rate, the upload alone would take 22.5–23.2 seconds
   if serialized at that rate. This is a source-derived estimate.
-  The request passes the wire and twelve-layer dispatch gates, reports
-  686.213 tok/s and 340.675 s client TTFT, and reads all 233,600 tokens
-  from zero reuse. DFlash2 ingests 2,046 tail rows and emits 24 tokens,
-  including reasoning, accepting 14 of 17 drafts. The process proceeds
-  to its second request. At this length, 1,000 tok/s allows 233.600 s
-  of prefill, 106.819 s below this first control. Warmed clocks, actual
-  compact admission, GPU/bus time and work added by a second pass remain open.
+  The first two requests pass the wire and twelve-layer dispatch gates
+  and read all 233,600 tokens from zero reuse. Prefill is 686.213 and
+  700.778 tok/s, with client TTFT of 340.675 and 333.603 s, respectively.
+  Both ingest 2,046 DFlash2 tail rows and emit 24 tokens including
+  reasoning. They accept 14 of 17 and 14 of 16 drafts. The third request
+  is in progress. At this length, 1,000 tok/s allows 233.600 s of
+  prefill, 99.744 s below the first subsequent control.
+
+  The pinned allocator model requires 4,036,232,192 and 3,159,329,792
+  free bytes before the two compact passes, including the reserve and
+  the relocated accumulator, with the prefix aliased into its tail.
+  The lowest free memory observed in the padded requests is
+  4,153,933,824 bytes. Measure the compact arm's own free memory again
+  at each pass. Its second pass would reload 294,912 additional K8V8 pages
+  across nine retaining layers, or 1,245,708,288 requested H2D bytes.
+  Compare the recorded expert uploads and net request clocks before
+  attributing a gain to eliminating the host residual. At 262,144 input
+  tokens, both prefix layouts fit the planned second-pass tail by size;
+  the physical full-context check remains separate.
 
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
