@@ -6356,6 +6356,15 @@ The observed long decode clocks are 9.5620 and 9.2119 seconds with
 validation enabled and 128 outputs. Use the predeclared six-process
 clean comparison for the speed decision.
 
+Speed V1 at `26b0f0feb` refuses the host preflight before creating an
+owner. It inherits the compact KV comparison's environment check, which
+excludes only the KV selector and therefore rejects the intended C4
+setting difference. The V2 controller passes the C4 selector as the
+single comparison axis to that check. Compact KV and all other settings
+must still match across arms. Keep V1 and its empty sample list in Git.
+V2 retains the native build, completed admission, order, workload and
+acceptance criteria and pins the corrected launch inputs separately.
+
 The scoped dispatcher at `d5589d27f` uses the verified C2 implementation for
 these four shapes only in half-width projections of an opt-in split T4
 decode graph. Its width-two counts are separate from the width-four count.

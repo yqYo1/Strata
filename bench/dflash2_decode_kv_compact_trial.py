@@ -206,7 +206,7 @@ def decision(processes):
                 eligible_for_qualification=counts_kept and result['eligible_for_qualification'])
 
 
-def experiment():
+def experiment(*, comparison_axis=FLAG):
     ctx = reference.jit_experiment()
     admission_context = reference.jit_experiment()
     inherited_current = ctx.current
@@ -218,7 +218,8 @@ def experiment():
     ctx.pins = lambda revision: pin_controls(admission_context, revision)
 
     def current(row):
-        normalized = [{k: v.replace(p['root'], '<case>') for k, v in ctx.environment(row, p).items() if k != FLAG}
+        normalized = [{k: v.replace(p['root'], '<case>') for k, v in ctx.environment(row, p).items()
+                       if k != comparison_axis}
                       for p in row['plans']]
         require(all(env == normalized[0] for env in normalized), 'another native setting differs between arms')
         return inherited_current(row)

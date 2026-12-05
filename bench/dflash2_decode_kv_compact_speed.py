@@ -48,8 +48,8 @@ def routes(text, samples, arm):
     return checked
 
 
-def experiment():
-    ctx = trial.experiment()
+def experiment(*, comparison_axis=trial.FLAG):
+    ctx = trial.experiment(comparison_axis=comparison_axis)
     ctx.KEY, ctx.ROOT, ctx.THIS = KEY, ROOT, THIS
     ctx.protocol, ctx.routes = PLAN, routes
     ctx.pins = trial.reference.previous.context.pin_reader(ctx.pins, (THIS,))

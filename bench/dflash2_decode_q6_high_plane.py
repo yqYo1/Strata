@@ -19,7 +19,7 @@ CAPTURE = re.compile(r'^' + re.escape(CAPTURE_PREFIX) +
 CHECK = 'dflash2_decode_q6_high_plane_admission_v1'
 CHECK_ROOT = bank.B / CHECK.replace('_', '-')
 CHECK_ORDER = ('host', *MODES)
-SPEED = 'dflash2_decode_q6_high_plane_speed_v1'
+SPEED = 'dflash2_decode_q6_high_plane_speed_v2'
 SPEED_ROOT = bank.B / SPEED.replace('_', '-')
 ORDER = ('canonical', 'reuse-high', 'reuse-high', 'canonical', 'canonical', 'reuse-high')
 
@@ -144,17 +144,10 @@ def decision(processes):
 
 
 def experiment():
-    ctx = reference.speed.experiment()
+    ctx = reference.speed.experiment(comparison_axis=FLAG)
     template = trial.reference.jit_experiment()
     ctx.KEY, ctx.ROOT, ctx.THIS, ctx.ORDER = SPEED, SPEED_ROOT, build.TRIAL, ORDER
     ctx.environment = lambda base, plan: environment(template, base, plan)
-    inherited_current = ctx.current
-
-    def current(row):
-        same_environment(row['plans'], [ctx.environment(row, p) for p in row['plans']])
-        return inherited_current(row)
-
-    ctx.current = current
     ctx.pins = trial.reference.previous.context.pin_reader(ctx.pins, (build.TRIAL, build.THIS, reference.THIS,
         reference.phase.THIS, reference.phase.pilot.THIS, *reference.phase.model.SOURCES))
     ctx.baseline, ctx.routes, ctx.evidence_reader.decide = baseline, routes, decision
