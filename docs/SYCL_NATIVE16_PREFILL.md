@@ -5651,17 +5651,17 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   and attention kernels without changing their bodies. It extends the
   existing `sycl_qsa_q8_value_bench` target when built with the JIT preparation
   option. The [build controller](../bench/dflash2_prefill_q8_jit_build.py)
-  recovers the exact Q8 source plus the four candidate files. It checks JIT
-  kernel IDs and the original floating-point flags on both the prefix and
+  recovers the exact Q8 source plus the four candidate files. It checks the
+  JIT compile option and the original floating-point flags on the prefix and
   fixture objects with prefix AOT off. The candidate remains unbuilt.
-  Compare `--smoke` and `--prepare-q8-jit` in two reversed pairs with
-  identical private initial cache contents. Use the existing bounded Level
-  Zero module/launch capture and require the direct Q8 modules to be reused
-  through full-pack and retained-page cases. Require exact output bits,
-  guarded scratch and normal teardown. Measure both runtime-ready through
-  completion and smoke-only time. Verified reuse admits separate loader
-  overlap work on this Q8 route. Sustained decode and startup-inclusive
-  request benefits still require their own paired measurements.
+  The [paired fixture](../bench/dflash2_prefill_q8_jit_fixture.py) uses
+  `--smoke` and `--prepare-q8-jit` in two reversed pairs with private empty
+  caches. It joins the direct Q8 pack, suffix and attention launches to
+  creation intervals in the bounded Level Zero capture. Both arms require
+  exact output bits, guarded scratch and normal teardown. Keep both
+  runtime-ready through completion and smoke-only times. Verified reuse
+  admits separate loader overlap work on this Q8 route. Sustained decode
+  and startup-inclusive request benefits require their own comparisons.
 
   The third first-request pair saves 99.503 s (339.828 to 240.325 s).
   At the separately measured 256 MiB host-USM H2D rate of 6.292–6.485
@@ -5715,6 +5715,21 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   prefill and client TTFT are within a factor of 1.15 of their clean medians.
   Keep this run independent of the VRAM observer. Use Level Zero device
   intervals separately if wrapper and wait attribution leaves a material gap.
+
+  The [padded observation](https://github.com/yqYo1/Strata/commit/35f280ddd)
+  matches all three clean code samples in its arm and closes without a new
+  Xe fault. Prefill takes 342.353 s with 342.612 s client TTFT, within the
+  prospective observer envelope. The observed scope covers 339.992 s
+  and charges 330.699 s of caller CPU time, including 202.851 s inside
+  waits. The 912 route-exchange wrappers include 125.670 s wall time,
+  of which 0.047 s is outside waits. The host grouping region takes
+  0.493 s and GPU GEMM submission takes 23.770 s. The two residual
+  wrappers each see 893 copies and take 13.987 s input and 27.197 s store.
+  Their sum measures host wrapper service under the actual backlog.
+  The route-exchange wrapper drains earlier queue work. Assign neither
+  its overlapping wait nor its entire wall time to routing arithmetic or
+  bus service. The compact observation is the next arm. Keep the 43.307 s
+  of unclassified CPU time separate from the named regions.
 
   A separate allocation calculation prices 8,192-row-aligned first cuts
   from 98,304 through 131,072 against the same observed lower free-memory
