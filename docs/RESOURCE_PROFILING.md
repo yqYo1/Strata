@@ -2433,6 +2433,29 @@ The V2 producer emits the correct delimiter. Use a fresh build and the same
 shape, worker, page-coverage and timing criteria. The failed V1 receipt is
 recoverable from Git and supplies no timing or THP admission evidence.
 
+The [closed V2 replay](../bench/results/2026-10-15-pr6-recovery-audit/cpu-fixed-expert-pages-current.json)
+at `6e310ebb8` verifies 640 compiler inputs and closes all 16 CPU processes.
+All four correctness cases pass, and the 12 timing processes contribute
+60 clean timed batches. Each 4 KiB mapping has zero PMD huge backing and
+each advised mapping has full PMD huge backing before and after replay.
+All three pairs improve whole-pass time for both shapes. The intervals
+below are medians of process medians. The percentage uses the three
+paired ratios' geometric mean.
+
+| Gate/Up type | 4 KiB pass | 2 MiB pass | Paired whole-pass time change |
+| --- | ---: | ---: | ---: |
+| IQ3_XXS | 2.771 ms | 2.740 ms | −1.31% |
+| IQ3_S | 3.511 ms | 3.368 ms | −3.08% |
+
+The passing component gate permits a guarded full-size admission. Use
+the actual 46.84 GiB private expert arena and its buffered first-touch
+loader, record RAM headroom and peak use, and compare advice, observed
+PMD coverage, fallback, faults and loading time without inference. Advance
+to serving only after that check. This replay does not measure model TG,
+startup, prefill or GPU overlap. The closed CPU fixture builds have no
+remaining execution consumer. Check exact recipe, sources and executables
+before retiring their local build and raw outputs.
+
 The Ryzen 5 5600X exposes six sibling pairs. The serving pool uses one
 logical CPU on each of five worker cores and reserves the sixth core for
 the caller. The fixed CPU replay compares five workers against seven
