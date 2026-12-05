@@ -5570,16 +5570,21 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   The repaired preparation checks the source map against that receipt
   and freezes all counted bodies before creating the process directories.
 
-  The first live padded request from plan `2449af819` reports
+  The first padded request from plan `2449af819` reports
   4,211,437,568 free and a 10,132,807,680-byte single-allocation limit.
   Its ordinary one-pass route places 81,920 residual rows on device
-  and 3,106,385,920 residual bytes in host RAM. If all 47 inter-layer
-  transitions complete on that placement, the source requests
+  and 3,106,385,920 residual bytes in host RAM. Across 47 inter-layer
+  transitions on that placement, the source requests
   146,000,138,240 bytes in each residual-copy direction. At the prior
   large host-USM H2D rate, the upload alone would take 22.5–23.2 seconds
-  if serialized at that rate. This is an estimate from the live
-  placement and source. GPU/bus time, added work in the two-pass route,
-  actual compact admission and completed request clocks remain open.
+  if serialized at that rate. This is a source-derived estimate.
+  The request passes the wire and twelve-layer dispatch gates, reports
+  686.213 tok/s and 340.675 s client TTFT, and reads all 233,600 tokens
+  from zero reuse. DFlash2 ingests 2,046 tail rows and emits 24 tokens,
+  including reasoning, accepting 14 of 17 drafts. The process proceeds
+  to its second request. At this length, 1,000 tok/s allows 233.600 s
+  of prefill, 106.819 s below this first control. Warmed clocks, actual
+  compact admission, GPU/bus time and work added by a second pass remain open.
 
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
