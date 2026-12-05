@@ -5828,8 +5828,11 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   complete rebuild after the startup comparison build retires. Run
   `sycl_vllm_native16_test` guards and smoke in both modes. The guards
   check foreign context, host USM, unregistered device USM, truncated
-  input and output, and aliasing. Then use the existing paired GEMM fixture
-  with resident eight-submit bursts for shapes 0, 1, 4 and 5. Compare the
+  input and output, and aliasing. The [comparison controller](../bench/dflash2_prefill_gemm_span_compare.py)
+  pins each fixture command, image and pre-launch environment. The source
+  at `415bd1b8e` emits the selected span-check mode on first adapter use.
+  Use the existing paired GEMM fixture with resident eight-submit bursts
+  for shapes 0, 1, 4 and 5. Compare the
   actual wide and compact routes in three independent counterbalanced
   pairs with matched input, storage and guard outcomes. Keep caller CPU
   submission, completion wall and ordered device service clocks separate.
@@ -5838,7 +5841,7 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   actual beta-zero call count, verify the same prefill work, and measure
   clean request time and TTFT against the compact reference. Any shared
   runtime change also needs a separate decode preservation check. The
-  candidate is committed in the isolated worktree and unbuilt.
+  candidate is recorded in Git and awaits its isolated build.
 
   A separate allocation calculation prices 8,192-row-aligned first cuts
   from 98,304 through 131,072 against the same observed lower free-memory
