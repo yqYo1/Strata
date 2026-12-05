@@ -19982,6 +19982,15 @@ is unbuilt while the sustained prefill comparison uses the measurement
 slot. A grouped win advances to the full handoff with CPU SwiGLU and
 actual VRAM admission.
 
+The four nonconsecutive layer-17 windows in the same replay contain
+97 jobs across 86 experts. Keeping all those pairs would use 121,088,000
+bytes. An oracle set of 31 pairs selected after seeing the four windows
+covers at most 42 jobs. Keeping only the 17 experts from the first
+window covers one of the 80 later jobs. The 31-expert all-resident
+timing isolates submission cost. A production trial needs resident-hit
+coverage from independent windows and must charge the remaining CPU or
+refill work.
+
 The separate observation at `7fb9b9f59` uses the same queue, copies and
 submissions after the three clean timing processes. An observed process
 records six alternating pairs. Partition host wall and caller-thread CPU
