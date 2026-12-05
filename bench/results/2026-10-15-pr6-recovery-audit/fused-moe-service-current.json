@@ -1025047,13 +1025047,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "complete": false,
     "passed": false,
     "ownership_closed": true,
     "scope": "Same-engine long prefill capacity trial at 233600 fresh tokens.",
     "retention": "Temporary third generation for same-library layout, whole-model and handoff gates. Keep both measured phase references and retire this generation on trial closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-value-native-v1/build/CMakeCache.txt": "e003a3256dd0450f4c6262a4b2180bd0a6639d095fd8c7d08541e325e3fd4819",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-value-native-v1/build/compile_commands.json": "14cf33e14259d0e00ac247ca3ccf37078c66de5540c3ee0c3ecd9708970fe539",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-value-native-v1/build/build.ninja": "e7cec07eee369e56c0737a2b26e4c39b5d73d5d27a57d50204bb3eb737316cef",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-value-native-v1/build/CMakeFiles/rules.ninja": "55c9e06b1e6b484b7a6f5031b275f825b51a4b5cd5d4954d887bcece1dfb6b70"
+    },
     "controller_sources": {
       "files": 7,
       "sha256": "d668d32df18d46135d6b861df9acb3943038b6b676cab3a4a6f1e7aaa3cc8534"
