@@ -5606,12 +5606,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   checked drains complete, followed by the same 2,046-row DFlash2 ingest
   and 14 of 17 drafts accepted. Prefill takes 240.007 s, or 973.305 tok/s,
   and client TTFT is 240.264 s. This saves 100.412 s of prefill (29.50%)
-  against the matched first control. The matched subsequent request also
-  passes both route checks and reaches 1,002.317 tok/s in 233.060 s,
-  with 233.329 s TTFT. Its first output arrives 100.274 s earlier than in
-  the corresponding padded request. Both use zero input reuse and accept
-  14 of 16 drafts. The first compact process continues on its third
-  request. Independent-process repeatability remains open.
+  against the matched first control. Both subsequent requests pass the
+  route gates. They reach 1,002.317 and 1,002.550 tok/s with 233.329 and
+  233.271 s TTFT. Their process medians are 1,002.434 tok/s and 233.300 s
+  TTFT. This is 43.02% higher prefill throughput than the paired control.
+  All three use zero input reuse. Draft acceptance is 14 of 17, 14 of 16
+  and 14 of 19. The last request offers two more drafts than the paired
+  control for the same 24-token output. Measure sustained DFlash2
+  separately. The first compact process closes normally at `91d981924`
+  with no fresh Xe faults. Continue the frozen reversed and forward pairs
+  to assess independent-process repeatability.
 
   The compact request reloads 2,789,376 KV pages against 2,494,464 in the
   control. Its two staged expert passes submit 38,052,915,200 and
@@ -5623,6 +5627,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   describes requested payloads. Time attributable to each mechanism awaits
   separate instrumentation. At this length the first compact prefill has
   6.407 s left to recover to reach 1,000 tok/s.
+
+  A separate allocation calculation prices 8,192-row-aligned first cuts
+  from 98,304 through 131,072 against the same observed lower free-memory
+  bound. With compact scratch, the first eligible input falls from
+  221,186 tokens at the fixed cut to 188,418 with a 98,304/90,113 split.
+  At 233,600 tokens both scratch layouts fit a 114,688/118,911 split,
+  with the modeled peak falling from 4,036,232,192 to 3,662,646,272 bytes.
+  This gives an independent schedule comparison after the fixed-cut
+  cohort. Continue checking actual memory at each pass, absolute state
+  positions and safe STOP retirement before adopting any other split.
 
   The [compact context controller](../bench/dflash2_prefill_q8_value_context.py)
   reuses the leased terminal cases and checks the compact allocations and
