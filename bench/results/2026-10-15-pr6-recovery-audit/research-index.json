@@ -45903,5 +45903,27 @@
     "prerequisite": "Both CPU shapes passed all three pairs at 6e310ebb8. Prepare a bounded host-only admission against the actual private arena loader and verify memory headroom.",
     "consumer": "Establish full arena admission and backing before any separate serving benchmark. No duplicate research scope.",
     "retention": "Retain this report and short native review for the full-arena decision."
+  },
+  "prefill-full-bank-arena-stop-lifetime-20261205": {
+    "classification": "decision support",
+    "stage": "native_reviewed",
+    "task": "task_8e4f3713b757",
+    "dispatch": "ctx_3a5091f8d666",
+    "worker": "term_ca91f905-9e3a-4fce-8e94-0ff33688a320",
+    "source_revision": "82893032276e8e13c874aab808b36c22f52ddcb9",
+    "native_base": "968e71988953dca3d98037d3b3fec9f903bdfd6f",
+    "native_overlay": "59301d4fa77d3e1810671f4e1e1dabd1c0450120",
+    "policy_revision": "82893032276e8e13c874aab808b36c22f52ddcb9",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-full-bank-arena-stop-lifetime-20261205/report.md",
+    "report_bytes": 5321,
+    "report_sha256": "89c56ede98744a2640d03f605df23a3b47d5347561a6bb40d446995a113585dc",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-full-bank-arena-stop-lifetime-20261205-control/native-review.md",
+    "review_sha256": "1f704bed7935a5e25f6d58bb90c7805f2e1a38009c8996d6e5afa4d5abdd62cb",
+    "reviewer": "native Codex gpt-6-luna max",
+    "owners_closed": true,
+    "finding": "The ordinary immutable full-bank upload polls STOP before slots 0, 32 and later. A deterministic trigger after slot 31 exercises the real slot-32 cancellation edge after 32 accepted submissions.",
+    "limits": "An accepted submission is distinct from completed transfer. The full-context and sweep-cut tests do not prove this cancellation edge. Initial idle/ready metadata in the review was superseded by the authoritative successful completion, a disconnected terminal and inactive/dead resource scope.",
+    "consumer": "Use one diagnostic trigger in the actual loop. Verify checked retirement with owners live and no residency publication, match a no-trigger control, and keep the slab fallback checked before clean serving timing.",
+    "schedulable_now": false
   }
 }
