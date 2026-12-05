@@ -189,10 +189,6 @@ def experiment():
         argv[argv.index('--turn-token') + 1] = '-1'
         return argv
 
-    def diagnostic_environment(row, case):
-        cut = 'auto' if case['arm'] == 'auto-full' else str(CUT)
-        return dict(environment(row, case), **{speed.SELECTOR: cut})
-
     def inspect_case(log, arm, responses, previous, pid, probe):
         if arm != 'auto-full':
             return inspect(log, arm, responses, previous, pid, probe)
@@ -203,7 +199,8 @@ def experiment():
         return outcome
 
     ctx.command = diagnostic_command
-    ctx.environment, ctx.inspect = diagnostic_environment, inspect_case
+    ctx.environment = lambda row, case: dict(environment(row, case), **{speed.SELECTOR: 'auto'})
+    ctx.inspect = inspect_case
     ctx.exchange = lambda io, arm, frozen, vocab: (
         stop_exchange(io, frozen, vocab, short) if arm == 'stop' else exchange(io, arm, frozen, vocab))
     return ctx
