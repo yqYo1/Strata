@@ -1009185,13 +1009185,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Hold the qualified primary engine fixed outside the host source selection.",
     "retention": "Keep the primary fallback and this candidate for paired full-bank source correctness and speed.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-source-native-v1/build/CMakeCache.txt": "d029d71a734694852745734025dc795ff1e2eeaaa18d00074a853786863a0a7f",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-source-native-v1/build/build.ninja": "168432ed48f22c130a3d11e9e302b9e6a58d9fa505dacc95875069adbcc259c5",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-source-native-v1/build/compile_commands.json": "bf23666309561947a7e3c38239f69d64e56f40677d9df9a58705b61fec329800",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-source-native-v1/build/CMakeFiles/rules.ninja": "a22e47beab67f44415ad4b50cc506224af463e9aa8c4e823b092584786a2bad9"
+    },
     "controller_sources": {
       "files": 550,
       "sha256": "ba505f72cc112fd98b24c33706c5270d64b144b25402486e5f29b9a7b7546bbb"
