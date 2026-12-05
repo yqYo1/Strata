@@ -5455,6 +5455,31 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   and the packed reference in every process for each identity layout.
   The pack footprint remains fixed for this trial.
 
+  V4 closed at `334ae2d3b`. Both smoke cases and both final-cell
+  checks pass with bitwise output and intact guards. All five device
+  processes close without a fresh Xe fault. The three timing processes
+  agree on the following direction and magnitude:
+
+  | Layout | Native scale vs. software scale, interval change | Native scale vs. expanded BF16 V, interval change |
+  | --- | ---: | ---: |
+  | Remapped, spread | −4.17% to −3.95% | −4.10% to −3.90% |
+  | Identity, spread | −4.29% to −4.11% | −4.62% to −4.53% |
+  | Identity, clustered | −6.13% to −6.02% | +4.98% to +5.20% |
+  | Identity, ordered pages | −4.85% to −4.83% | +3.29% to +3.30% |
+
+  The conversion change helps all four direct-reader layouts. The
+  packed-control gate still fails on clustered and ordered-page IDs.
+  Keep these two patterns in the next isolated comparison. With
+  subgroup size 16, four codes per lane and work-group stride 128,
+  each subgroup's loop tile uses one 64-dimension scale. Compare
+  native per-lane scale loads with one load/conversion followed by
+  a uniform subgroup broadcast. Keep code loads and BF16 stores
+  identical, including missing rows, and include the broadcast in
+  the timed interval. The remaining gaps in the process medians are
+  5.63 ms clustered and 4.41 ms for ordered pages. A successful
+  scale-sharing comparison would still need the packed-control gate
+  before any model comparison.
+
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
   inputs and final hash against the original committed plan. Removed
@@ -5462,6 +5487,11 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   measurement lock after all owners closed. The inventory covers 35
   files and 34,497,353 bytes at SHA-256
   `04129210e46bf977a6f84b1ec3f4651abc99fe7251324005ee4e6b7ffeba8417`.
+  The same recovery and closure checks retired the V4 fixture and
+  raw runs. Its original `record.json` remains beside the verified
+  history. Removed the other children of `prefill-qsa-q8-value-v4`,
+  covering 35 files and 34,805,136 bytes at SHA-256
+  `222250c129c19f4209537ad99a4c503d96bdbe8d67678da375a8d9e786175eef`.
 
   A separate candidate specializes selected-row lookup for the full KV
   staging pool. Its owner constructs an immutable identity page table
