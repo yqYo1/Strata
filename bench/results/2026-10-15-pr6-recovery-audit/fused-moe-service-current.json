@@ -1025584,9 +1025584,9 @@
         "d3451d49073b06582208425e9050b16f461a84d9ee6704ea40038b5fe2afaadf"
       ]
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "52e9f7d77ddf47d1fa532ca50920d61be0284696",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1025876,6 +1025876,16 @@
       "acceptance": "Require padded ordinary fallback and compact two-pass device residency on each request. Verify frozen wires, all twelve QSA layers in each pass, allocation limits, DFlash2 ingest and unchanged decode placement. Report first use separately. Advance speed only if all three subsequent prefill medians improve and median paired subsequent TTFT does not increase. Report the 1000 PP threshold separately.",
       "stop": "Stop on the first unexpected route, frozen input or provider change, ownership failure or Xe fault. Keep every eligible sample. Numerical, full context, STOP, live RESTORE, task and sustained decode qualification are separate from this capacity screen."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 860,
       "sha256": "71ac72c20c44bcca34987decbee3290f958968b8df4068a603eaf805b6261376"
