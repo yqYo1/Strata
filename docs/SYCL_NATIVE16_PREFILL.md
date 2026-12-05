@@ -19975,6 +19975,18 @@ is unbuilt while the sustained prefill comparison uses the measurement
 slot. A grouped win advances to the full handoff with CPU SwiGLU and
 actual VRAM admission.
 
+The separate observation at `7fb9b9f59` uses the same queue, copies and
+submissions after the three clean timing processes. An observed process
+records six alternating pairs. Partition host wall and caller-thread CPU
+time into upload submission, kernel submission, readback submission and
+the checked completion wrapper. Recover the two copy events after the
+wrapper completes. Require monotonic event endpoints. The interval from
+upload completion to readback start includes device execution and any
+inter-command gaps. Keep these device and host clocks separate and compare
+the observed wall median with the clean process medians. PCIe wire traffic
+and compute-unit occupancy require separate measurements.
+[SYCL event profiling](https://github.khronos.org/SYCL_Reference/iface/event.html)
+
 Verified the measured source `708b91984`, recipe `5de47ba30`, 1,328
 native files, 538 controller inputs, 1,477 compiler inputs, 142 objects
 and all 13 executables against the final build. The retained ordinary
