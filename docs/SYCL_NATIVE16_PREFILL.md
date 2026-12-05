@@ -5673,8 +5673,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   `cffb7e44c` passes with 28 direct-Q8 launches across three kernel IDs.
   Two matching SPIR-V modules are created during the smoke interval, for
   0.986 s of summed module API time. Both numerical cases close normally
-  with no fresh Xe fault. Keep the same image and private empty caches
-  for the three remaining arms.
+  with no fresh Xe fault. The first prepared arm at `58c145549` exercises
+  the same 28 launches and moves both module creations before smoke.
+  Smoke takes 4.407 s cold and 3.420 s prepared. Including preparation
+  gives 4.408 s cold and 4.428 s prepared from runtime readiness. The
+  loader-overlap hypothesis still needs the reversed pair and a separate
+  serving comparison. Use the same image and private empty caches.
 
   The isolated startup follow-up at `7c2d77d24` uses the same immutable
   value-storage selector for startup preparation and layer-major prefill.
