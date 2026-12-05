@@ -5653,7 +5653,9 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   option. The [build controller](../bench/dflash2_prefill_q8_jit_build.py)
   recovers the exact Q8 source plus the four candidate files. It checks the
   JIT compile option and the original floating-point flags on the prefix and
-  fixture objects with prefix AOT off. The candidate remains unbuilt.
+  fixture objects with prefix AOT off. Configuration passes at `7e1e533bf`
+  with 1,370 pinned source files. Compile and verify the exact image before
+  launching the fixture.
   The [paired fixture](../bench/dflash2_prefill_q8_jit_fixture.py) uses
   `--smoke` and `--prepare-q8-jit` in two reversed pairs with private empty
   caches. It joins the direct Q8 pack, suffix and attention launches to
@@ -5726,20 +5728,33 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Keep this run independent of the VRAM observer. Use Level Zero device
   intervals separately if wrapper and wait attribution leaves a material gap.
 
-  The [padded observation](https://github.com/yqYo1/Strata/commit/35f280ddd)
-  matches all three clean code samples in its arm and closes without a new
-  Xe fault. Prefill takes 342.353 s with 342.612 s client TTFT, within the
-  prospective observer envelope. The observed scope covers 339.992 s
-  and charges 330.699 s of caller CPU time, including 202.851 s inside
-  waits. The 912 route-exchange wrappers include 125.670 s wall time,
-  of which 0.047 s is outside waits. The host grouping region takes
-  0.493 s and GPU GEMM submission takes 23.770 s. The two residual
-  wrappers each see 893 copies and take 13.987 s input and 27.197 s store.
-  Their sum measures host wrapper service under the actual backlog.
-  The route-exchange wrapper drains earlier queue work. Assign neither
-  its overlapping wait nor its entire wall time to routing arithmetic or
-  bus service. The compact observation is the next arm. Keep the 43.307 s
-  of unclassified CPU time separate from the named regions.
+  The [caller observation pair](https://github.com/yqYo1/Strata/commit/31c352bfb)
+  matches the three clean code repetitions in each arm. Both PP and TTFT
+  are within 0.5% of their own clean medians, with complete accounting,
+  normal owner exits and no fresh Xe faults.
+
+  | Clock or observed operation | Padded | Compact |
+  | --- | ---: | ---: |
+  | Prefill / client TTFT | 342.353 / 342.612 s | 242.060 / 242.329 s |
+  | Caller CPU inside waits | 202.851 s | 160.373 s |
+  | Caller CPU outside waits | 127.848 s | 72.401 s |
+  | Residual input / store, host wall | 13.987 / 27.197 s | 0 / 0 s |
+  | Route exchange, wall including waits | 125.670 s | 0 s |
+  | Host grouping, wall | 0.493 s | 0.423 s |
+  | GEMM submission scopes / wall | 577,502 / 23.770 s | 163,872 / 12.565 s |
+  | Expert upload submission scopes / wall | 48 / 5.631 s | 38,676 / 10.547 s |
+  | Unclassified caller CPU | 43.307 s | 16.506 s |
+
+  Compact removes all 893 residual inputs and all 893 stores. All but
+  0.047 s of the padded route-exchange clock overlaps the wait clock,
+  because the wrapper drains earlier queue work. The net caller CPU wait
+  reduction is 42.478 s. The residual wrappers account for 41.185 s of
+  caller wall time in the padded arm. These clocks include the actual
+  software and queue backlog. Physical bus service and exposed GPU time
+  remain unmeasured. Compact still has 12.565 s of GEMM wrapper time and
+  10.547 s of upload submission, both eligible for finer attribution.
+  The compact PP of 965.0 tok/s is an observed clock. It needs 8.460 s less
+  prefill time to reach 1,000 tok/s on this request.
 
   A separate allocation calculation prices 8,192-row-aligned first cuts
   from 98,304 through 131,072 against the same observed lower free-memory
