@@ -5772,6 +5772,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   handoff. Strong and weak draft coverage is separately checked before
   the handoff screen can pass.
 
+  The first padded process closes at `bd717e5e0` with both 233,600-token
+  requests counted, no input reuse and no fresh Xe fault. Code records
+  681.7 PP, 342.953 s client TTFT and 15.392 TG across 2,872 outputs, with
+  2,002 of 2,055 drafts accepted. Varied prose records 696.0 PP, 335.912 s
+  TTFT and 11.268 TG across 10,485 outputs, with 4,524 of 5,792 drafts
+  accepted. Its 78.11% acceptance does not provide weak-draft coverage.
+  Continue the sealed compact process and its repetitions. Use an independent
+  counted long workload to establish weak-draft coverage if this pair of
+  bodies fails that gate.
+
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
   inputs and final hash against the original committed plan. Removed
@@ -19878,7 +19888,12 @@ projection preserves each reduction order under the measured selectors.
 The fixture checks eight synthetic cases and six real layer-17 Gate/Up
 projections. The latter use the recorded one-, two- and three-row jobs in
 window 5799 at `cd60b5041`, real packed weights and seeded FP32 activations
-through the production CPU Q8_K quantizer. The fixture is unbuilt.
+through the production CPU Q8_K quantizer. The timing protocol at
+`64ef53867` separates the raw CPU projections, GPU-resident service,
+GPU-resident weights with activation upload and output readback, and the
+same I/O plus the per-job weight upload. It compares complete batch wall
+times across three independent processes, after parity and guard checks.
+No case qualifies model throughput. The fixture is unbuilt.
 
 Separately, a pair of packed IQ3_S Gate/Up matrices is 1,408,000 bytes.
 At the independent 6.292–6.485 GB/s bulk host-to-device calibration, that

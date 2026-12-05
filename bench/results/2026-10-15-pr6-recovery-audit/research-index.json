@@ -46186,5 +46186,25 @@
     "correction": "The two staged arms each requested 794 copies, while the two reference arms requested none. The joined timing was ineligible. The reviewer exceeded its 1120-byte digest budget and overstated the number of copy-producing arms.",
     "consumer": "After stock-arithmetic projection parity and a matched routed trial, test a sparse nonempty launch with poisoned output padding and changed masks. Keep the full clear as its control; qualify duplicate writes and replay ownership before measuring.",
     "schedulable_now": false
+  },
+  "dflash2-k8v4-stream-reuse-decision-20261205": {
+    "stage": "reviewed_conditional_retrieval",
+    "classification": "decision_support",
+    "source_revision": "377e570609c81ae85cc55e0ac209c63661bb52b7",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "dispatch": "ctx_c4270effefb7",
+    "task": "task_fae6c4394883",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-k8v4-stream-reuse-decision-20261205/report.md",
+    "report_bytes": 6593,
+    "report_sha256": "0c0df33418fd16eafa82def5efc1e5df4211158c8fffacfeb6a1d0c0c12a455b",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-k8v4-stream-reuse-decision-20261205-control/native-review/digest.json",
+    "review_sha256": "a5af1b3559eb122f1e164712db4f7f6536fd902c932dd2f6375dccb8c5f741bb",
+    "startup": "Worker recorded writable report slot, no DRM devices and ready dispatch. Exact settlement, release and terminal closure were checked.",
+    "finding": "V4 lowers per-miss payload and raises residency, but selections persist; material B570 traffic or latency gains are unmeasured.",
+    "limits": "Quality evidence does not transfer to Qwen3.8/256K; rotated Q4_0 V and long-context task quality remain unvalidated.",
+    "consumer": "Retain streamed K8V8. Revisit K8V4 if capacity blocks a required route, using the matched 256K state and task-quality comparison before B570 timing.",
+    "schedulable_now": false
   }
 }
