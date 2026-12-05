@@ -68,7 +68,16 @@
             "44027212c3831cc1a8f6b82d249ba22d2a27f080"
           ],
           "state": "requires_function_ledger",
-          "scope": "Compare shared download queue, verify/pause/resume/cancel and adoption of user-owned local GGUF through CLI, MCP and app. Port only supported model entries and preserve local files and cached partial downloads."
+          "scope": "Compare shared download queue, verify/pause/resume/cancel and adoption of user-owned local GGUF through CLI, MCP and app. Port only supported model entries and preserve local files and cached partial downloads.",
+          "review": {
+            "report_sha256": "24dee3ba26b9ed26a2090aa29e769015ac48963bb7fa102cd3e1402be4f12adb",
+            "review_sha256": "2f2a7cf72539cdd84662660b04b42044d52f585bd0403ba4564baa3788ef7496"
+          },
+          "next_function": {
+            "state": "requires_fork_contract_check",
+            "scope": "Start with content-based discovery of already-present supported Qwen GGUF and its companions. Reuse the existing --gguf-dir/--model-path setup contract, model scope and SYCL resolver. The report identifies this as independent from the background download queue.",
+            "acceptance": "Return supported identity and missing companions for renamed files; refuse unsupported candidates; preserve the original file paths and metadata. Check both CLI and MCP integration and apply the result to the desktop port when its shell is present."
+          }
         },
         "settings_and_updates": {
           "commits": [
@@ -90,8 +99,16 @@
           "scope": "These Xe2 changes are in q4lite. Audit reusable primitives individually for supported Qwen3.8 work, preserving native16 and default DFlash2. DeepSeek and 35B execution stay excluded. An update-feed engine version does not establish a runnable Arc Qwen3.8 route."
         },
         "vanilla_arc": {
-          "state": "measurement_pending",
-          "scope": "Check exact tagged and main source resolvers independently, pin the applicable supported Arc engine, then measure unmodified upstream at stock and B570-tuned settings in an available serialized measurement slot."
+          "state": "source_route_traced_runtime_unmeasured",
+          "review": {
+            "report_sha256": "ed46a98d5bf5ca6478b5dc0e58785921a206a5d3a8f948bd21cfd717e85a8bb4",
+            "review_sha256": "6edb62122ff232d4fe0408a2692123a833bbf6e212c9b61c3ac45a8b1b32efd4"
+          },
+          "artifact_note": "The first worker_done references a startup canary. A later durable message from the same dispatch matches the real report; the original mismatch remains recorded. Main traced the launch and benchmark sources separately.",
+          "source_route": "For both exact revisions, terminal/setup.py sycl_setup invokes engine/sycl/setup_intel.py. It recognizes e20c and locates build-sycl-aot/strata or build-sycl/strata. docs/INTEL.md identifies the B570 AOT target bmg-g21. The normal wrapper is engine/sycl/serve/strata-sycl.sh under Docker-compatible tools. B570 recognition and a source route do not establish a working local build.",
+          "benchmark_route": "tools/bench.sh runs terminal/tools/strata_bench.py; --long adds the 32K case and the default suite runs an agent session. terminal/strata.py bench run dispatches the separate standard-v1 corpus in strata_cli/bench_standard.py. Pin and record the quick check and standard-v1 separately; run the same long-thinking extension where supported.",
+          "local_capability": "Read-only host check found /dev/dri/renderD128 and a Docker CLI backed by Podman. strata-sycl-dev was absent from the local image store. No container, setup, or engine was run.",
+          "next": "Pin a clean source build and runtime recipe for bmg-g21 in the serialized lane. Verify supported model assets, device mapping and a bounded launch, then measure documented and B570-tuned settings."
         }
       }
     },
