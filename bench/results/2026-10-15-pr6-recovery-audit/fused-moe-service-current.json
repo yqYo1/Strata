@@ -1010438,9 +1010438,9 @@
     "expert_ranking": "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "width2_admission_sha256": "6fde534f943d893d1a35c7a74581db0b77c42db18ba4d8badbffcde178e619d4",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "4cf1c11752a498a3e3eabfb3212a012de4c4e28f",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1010701,6 +1010701,16 @@
       "decision": "Require the same completion route, matched work and output and a decode win in all three pairs. Require median paired prefill and client TTFT time ratios at most one. Preserve individual samples.",
       "stop": "Stop on the first changed request, route, runtime validation, driver or ownership failure. Review any broader model qualification separately."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 854,
       "sha256": "f9a5991f1d3c5f146e3ee33c13a130697f57f9ba1802ea802e5d49ad7bce7283"
