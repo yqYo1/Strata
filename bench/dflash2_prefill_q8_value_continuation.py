@@ -29,7 +29,7 @@ MAX_OUTPUT = bench.long_generation.MAX_OUTPUT_TOKENS
 COUNTS = ('prompt_tokens', 'reused_tokens', 'read_tokens', 'generated_tokens',
           'drafts_accepted', 'drafts_offered')
 DECODE_COUNTS = (*COUNTS[3:], *clock.footer.COPY_KEYS[6:])
-FRAME_KEY = 'dflash2_prefill_q8_context_frames_v1'
+FRAME_KEY = 'dflash2_prefill_q8_context_frames_v2'
 FRAME_CONTROLLER = 'bench/dflash2_prefill_q8_context_frames.py'
 PLAN = dict(order=list(ORDER), workloads=list(WORKLOADS), read=timing.READ,
     context=262144, max_output=MAX_OUTPUT, thinking=True, sampling='greedy', warmup='standard',
