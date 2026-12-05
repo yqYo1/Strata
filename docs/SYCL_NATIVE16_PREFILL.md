@@ -5967,7 +5967,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   tap-payload audit. Compare the proposal and target streams before context
   diverges. Count post-gate width minus one as offered drafts. Retain the
   first material difference and its position, and use clean serving for
-  latency comparisons.
+  latency comparisons. The reader at `1e4f16eaa` checks the absolute token
+  progression, recomputes the confidence gate, and reports the first
+  changes while both arms still have the same committed history. Target
+  comparisons also require a common candidate prefix. Keep the logged
+  dispatch widths with the result to distinguish a width change from a
+  same-width target difference. The reader passes a syntax check. Its
+  paired capture and diagnostic build remain pending.
 
   Each fresh request resets the streaming KV counters with the session.
   The stock end-of-request footer estimates 2,142 MiB from RAM on compact
