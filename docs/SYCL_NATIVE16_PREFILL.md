@@ -5698,6 +5698,20 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   STOP before the second pass. These are diagnostic runs with separate
   clocks from the clean capacity comparison.
 
+  The ordinary arm closes at `c1e8d7267` with three speculative short
+  requests, unchanged decode placement and no new Xe fault. The
+  [request-frame audit](../bench/dflash2_prefill_q8_context_frames.py)
+  supplements this trial's existing source-pinned controller. Use its
+  `audit ordinary` action on the original hashed stderr, then commit the
+  receipt. Launch each remaining case with its `run` action, publish the
+  original outcome, and audit the case before advancing. Match each
+  published state to its native prompt and reuse counts. The restore
+  verification is emitted before its own request marker and after the
+  preceding state's publication. Require the full position and owning
+  loan generation on fill, and absence of state or drafter publication
+  on STOP. This adds attribution evidence to the ordinary result and
+  runs before adopting the physical, RESTORE or STOP outcomes.
+
   Run the sustained DFlash2 handoff comparison at exactly 233,600 input
   tokens. With the fixed cut, the 102,527-row second pass has 378,787,840
   bytes in its accumulator tail. The compact prefix requires 241,075,200
