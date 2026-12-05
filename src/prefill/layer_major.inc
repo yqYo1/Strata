@@ -447,10 +447,20 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     // pass rechecks its absolute prefix and placement before allocating.
     // Once any layer has changed state, a missed admission cannot fall back
     // to the full request or publish a completed prefill.
-    constexpr auto first_pass_rows = detail::MoeAccumPlan::long_prefill_maximum_rows;
-    if (sweep == Sweep::two_mode16 && n > first_pass_rows && long_window_requested &&
+    constexpr auto default_cut = detail::SplitPrefillBudget::mode16_max_rows;
+    if (sweep == Sweep::two_mode16 && n > default_cut && long_window_requested &&
         split_budget.overlay_allowed && requested_gpu_rows == -1 && !command_profile_on && !profile_requested) {
-        const auto passes = split_budget.plan_pair(pos0, n, ss.max_cells, prefix_bytes_at);
+        static const auto requested_cut = []() -> std::optional<int64_t> {
+            const char* option = std::getenv("STRATA_SYCL_PREFILL_TWO_PASS_CUT");
+            if (!option) return detail::SplitPrefillBudget::mode16_max_rows;
+            const auto rows = detail::layer_major_requested_rows(option);
+            if (rows == -1) return std::nullopt;
+            if (!detail::SplitPrefillBudget::valid_first_cut(rows))
+                throw std::invalid_argument("prefill two-pass cut must be auto or a chunk-aligned row count in [98304,131072]");
+            return rows;
+        }();
+        const auto passes = split_budget.plan_pair(pos0, n, ss.max_cells, prefix_bytes_at, requested_cut);
+        const auto first_pass_rows = passes ? (*passes)[0].rows : requested_cut.value_or(default_cut);
         std::fprintf(stderr, "strata prefill two-pass: active=%d start=%lld first=%lld second=%lld\n",
                      int(passes.has_value()), (long long)pos0, (long long)first_pass_rows,
                      (long long)(n - first_pass_rows));

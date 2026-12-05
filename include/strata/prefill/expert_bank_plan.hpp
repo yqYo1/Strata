@@ -95,16 +95,18 @@ constexpr uint64_t qsa_prefix_working_cell_bytes(bool compact_value) {
 // Per-pass arithmetic only. The caller supplies the live allocation limits
 // and proves the phase and callback ownership before allowing an overlay.
 struct SplitPrefillBudget {
+    static constexpr int64_t minimum_rows = ExpertBankPlan::window_rows + MoeAccumPlan::chunk + 1;
+    static constexpr int64_t mode16_max_rows = MoeAccumPlan::long_prefill_maximum_rows;
+
     int64_t chunk, width, requested_gpu_rows, requested_slots;
     uint64_t stride, free_gpu, headroom, max_alloc, region_bytes, status_bytes;
     LayerMajorResidualDtype dtype;
     bool requested, mode16, relocate, overlay_allowed;
 
     std::optional<SplitPrefillPlacement> plan(int64_t rows, uint64_t prefix) const {
-        const auto maximum = mode16 ? MoeAccumPlan::long_prefill_maximum_rows :
-                                      MoeAccumPlan::split_maximum_rows;
+        const auto maximum = mode16 ? mode16_max_rows : MoeAccumPlan::split_maximum_rows;
         if (!requested || chunk != MoeAccumPlan::chunk || width != 10240 ||
-            rows <= ExpertBankPlan::window_rows + chunk ||
+            rows < minimum_rows ||
             rows > maximum || dtype != LayerMajorResidualDtype::bf16 || prefix > max_alloc)
             return std::nullopt;
 
@@ -128,18 +130,34 @@ struct SplitPrefillBudget {
         return std::nullopt;
     }
 
+    static constexpr bool valid_first_cut(int64_t cut) {
+        return cut >= minimum_rows && cut <= mode16_max_rows && cut % MoeAccumPlan::chunk == 0;
+    }
+
     template <class PrefixBytesAt>
     std::optional<std::array<PrefillSweepRange, 2>> plan_pair(
-        int64_t pos0, int64_t rows, int64_t capacity, const PrefixBytesAt& prefix_bytes_at) const {
-        constexpr int64_t first_rows = MoeAccumPlan::long_prefill_maximum_rows;
-        if (!mode16 || !overlay_allowed || requested_gpu_rows != -1 || pos0 < 0 || pos0 > capacity ||
-            rows <= first_rows || rows > capacity - pos0 || rows - first_rows > first_rows)
+        int64_t pos0, int64_t rows, int64_t capacity, const PrefixBytesAt& prefix_bytes_at,
+        std::optional<int64_t> requested_cut = mode16_max_rows) const {
+        if (!mode16 || !overlay_allowed || chunk != MoeAccumPlan::chunk || requested_gpu_rows != -1 ||
+            pos0 < 0 || pos0 > capacity || rows > capacity - pos0 || rows <= mode16_max_rows ||
+            rows - mode16_max_rows > mode16_max_rows ||
+            (requested_cut && !valid_first_cut(*requested_cut)))
             return std::nullopt;
-        const auto first = plan(first_rows, prefix_bytes_at(pos0 + first_rows));
-        const auto second = plan(rows - first_rows, prefix_bytes_at(pos0 + rows));
-        if (!first || !second || !first->overlay || !second->overlay) return std::nullopt;
-        return std::array<PrefillSweepRange, 2>{{{pos0, first_rows},
-                                               {pos0 + first_rows, rows - first_rows}}};
+
+        // Keep the largest eligible cut in auto mode. Chunk alignment is
+        // relative to this suffix, and both overlays price absolute KV cells.
+        const auto final_prefix = prefix_bytes_at(pos0 + rows);
+        const auto earliest = requested_cut.value_or(minimum_rows);
+        for (int64_t cut = requested_cut.value_or(mode16_max_rows); cut >= earliest; cut -= chunk) {
+            const int64_t tail = rows - cut;
+            if (tail < minimum_rows || tail > mode16_max_rows) continue;
+            const auto first = plan(cut, prefix_bytes_at(pos0 + cut));
+            if (!first || !first->overlay) continue;
+            const auto second = plan(tail, final_prefix);
+            if (second && second->overlay)
+                return std::array<PrefillSweepRange, 2>{{{pos0, cut}, {pos0 + cut, tail}}};
+        }
+        return std::nullopt;
     }
 };
 

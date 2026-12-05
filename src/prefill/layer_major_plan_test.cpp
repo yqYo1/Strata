@@ -62,10 +62,35 @@ static void check_two_mode16_passes() {
     check(prefix_bytes(crossover) == 480281600 && compact_prefix_bytes(crossover) == 241075200,
           "the QSA prefix budgets account for the partial last page");
 
+    const auto kept = budget.plan_pair(0, crossover, capacity, compact_prefix_bytes, std::nullopt);
+    check(kept && (*kept)[0].rows == first_rows, "automatic selection keeps the resident fixed cut");
+    const auto earlier = budget.plan_pair(0, crossover, capacity, prefix_bytes, 114688);
+    check(earlier && (*earlier)[0].rows == 114688 && (*earlier)[1].pos0 == 114688 &&
+          (*earlier)[1].rows == 118911,
+          "a forced earlier cut also admits the padded workspace at the crossover");
+    constexpr int64_t earliest_rows = 188417;
+    const auto edge = budget.plan_pair(0, earliest_rows, capacity, compact_prefix_bytes, std::nullopt);
+    check(edge && (*edge)[0].rows == 98304 && (*edge)[1].rows == 90113 &&
+          !budget.plan_pair(0, earliest_rows - 1, capacity, compact_prefix_bytes, std::nullopt),
+          "the earliest aligned cut requires a legal second pass");
+    check(!budget.plan_pair(0, crossover, capacity, compact_prefix_bytes, 114689),
+          "an explicit cut cannot move the original chunk boundaries");
+
+    for (int64_t start : {4096, 4097}) {
+        constexpr int64_t suffix_rows = 196608;
+        const auto restored = budget.plan_pair(start, suffix_rows, capacity, compact_prefix_bytes, std::nullopt);
+        check(restored && (*restored)[0].pos0 == start && (*restored)[0].rows == 98304 &&
+              (*restored)[1].pos0 == start + 98304 && (*restored)[1].rows == 98304 &&
+              (*restored)[1].pos0 + (*restored)[1].rows == start + suffix_rows,
+              "aligned and unaligned restored positions keep suffix-relative chunk boundaries");
+    }
+
     auto limited = budget;
     limited.free_gpu = first_budget - 1;
     check(!limited.plan_pair(0, batched_rows, capacity, prefix_bytes),
           "one byte below the first pass budget refuses the pair");
+    check(!limited.plan_pair(0, batched_rows, capacity, compact_prefix_bytes, std::nullopt),
+          "the physical tail cannot be moved beyond the maximum pass size to fit the budget");
     limited = budget;
     limited.max_alloc = uint64_t(first_rows) * 20480 - 1;
     check(!limited.plan_pair(0, batched_rows, capacity, prefix_bytes),

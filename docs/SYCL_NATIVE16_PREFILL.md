@@ -5676,6 +5676,28 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   publication, and successful retry. Drive STOP expectations from the
   declared and executed cut, since the existing fixture expects 131,072.
 
+  The aligned-cut candidate adds an opt-in `STRATA_SYCL_PREFILL_TWO_PASS_CUT`
+  setting to mode 16 with two-pass scheduling. Unset selects the original
+  131,072-row cut. `auto` selects the largest chunk-aligned cut for which
+  both overlays fit. An explicit row count holds the cut fixed for matched
+  tests. Host checks cover the eligibility edge, both scratch layouts, the
+  full tail and resumed starts at 4,096 and 4,097. Run them only after the
+  current GPU experiment closes. For the whole-model check, require actual
+  pass admission, absolute ranges, DFlash2 ingest, guarded drain and the
+  full-context, STOP and RESTORE outcomes before timing a new cut.
+
+  Use 196,609 fresh input tokens to compare the original cut's ordinary
+  fallback against an automatic 98,304/98,304 cut with compact scratch.
+  Then use 233,600 to compare 131,072 and 114,688 on the same compact
+  scratch, with both passes resident in both arms. At each length repeat
+  opposite-order independent process pairs with the same pinned client
+  and inputs. Compare first-use PP and TTFT separately from the two
+  subsequent fresh requests in each process. Advance the crossover only
+  if the expected routes execute and each pair improves subsequent PP
+  without increasing subsequent TTFT. Test the smaller resident cut as a
+  separate schedule candidate with its own measured gain and decode and
+  state-handoff qualification.
+
   The [compact context controller](../bench/dflash2_prefill_q8_value_context.py)
   reuses the leased terminal cases and checks the compact allocations and
   executed Q8 dispatch at their absolute positions. It admits the exact
