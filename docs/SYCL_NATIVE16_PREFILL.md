@@ -18997,8 +18997,9 @@ from Git, with 1,476 compiler inputs, 30 external link inputs, 141
 objects and all 12 final executables matching. Keep the sealed receipt for
 an exact rebuild if another JIT/AOT comparison needs it. The active
 copy-source build uses the primary reference, and Q6 C4 uses the retained
-width-four build. Retire these closed dual-image outputs under the
-measurement lock from `dflash2-prefill-dual-aot-native-v1`.
+width-four build. The listed outputs and two empty directories were
+removed under the measurement lock from `dflash2-prefill-dual-aot-native-v1`.
+All 24 retained executable hashes matched after removal.
 
 | Path | Files and links | Regular bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
