@@ -1042644,9 +1042644,9 @@
         "5c5cce5c46df964e85a3929da82d24d034fea7a79156aa9ad4b7d9645386de3e"
       ]
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "83ffdfd75b1c199438e3ef82f9fe04cef50f953a",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1042839,6 +1042839,16 @@
       "gates": "Require the same build, checked compact Q8 routes, fixed request bodies and native closure. The observed GEMM paths must conserve the enclosing clock, counts and wait partition.",
       "decision": "Independently at each request index, interpret the partition if both pairs match prefill and DFlash2 work and prefill and client TTFT are within the observer factor. Retain work differences so a later request cannot invalidate a matched first request. Report the beta-zero contribution as a host-scope bound. This does not measure GPU service or qualify a speed change."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 864,
       "sha256": "bc18119d45f52989780d41d060353f40eb2e7ad4d4603a956823cf479ebc2c70"
