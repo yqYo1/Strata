@@ -1017271,5 +1017271,249 @@
         "sha256": "cd8c0b531ec0df5d58fab5eaa15343d95365af5c7b5288adef33bc4538141ae0"
       }
     }
+  },
+  "dflash2_decode_q6_high_plane_admission_v1": {
+    "source_commit": "6e5e4497e62a1a5a74e2bff1253411ce63e38c2b",
+    "source_inputs": {
+      "files": 855,
+      "sha256": "7eb12fd97bfad0cfccb384fd94e5fa0c0b2f6e13344f62c20a7a8486c40c2a63"
+    },
+    "plan": {
+      "requests": [
+        [
+          82,
+          32
+        ],
+        [
+          96204,
+          128
+        ],
+        [
+          82,
+          32
+        ]
+      ],
+      "order": [
+        "host",
+        "canonical",
+        "reuse-high"
+      ],
+      "trial": "Keep compact width four fixed in a short, long, short sequence. Select only the dense C4 kernel.",
+      "stop": "Require matched outputs, accepted drafts, expert work and C4 replays before speed measurement."
+    },
+    "cases": [
+      {
+        "arm": "host",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-admission-v1/host",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-native-v1/build/sycl_verify_window_policy_test"
+        ],
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-native-v1/build/sycl_verify_window_policy_test",
+          "sha256": "7ea85872f2caca1fcaae42adcff3dc3a3560dc4d732bbfcb246b9db41fe1b3fb",
+          "bytes": 123736
+        },
+        "environment_sha256": "ae765e18cb0d5f5f8e4bf162b2fccb5cc3570fc942e3682fbc17fe67ad054d8a",
+        "limits": {
+          "wall": 1000,
+          "cpu": 4200,
+          "rss_cap": 111669149696,
+          "text_cap": 16777216,
+          "file_cap": 536870912,
+          "total_cap": 603979776
+        }
+      },
+      {
+        "arm": "canonical",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-admission-v1/canonical",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-native-v1/build/strata",
+          "--serve",
+          "--pack",
+          "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+          "--native",
+          "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+          "--max-context",
+          "262144",
+          "--kv",
+          "int8",
+          "--kv-resident",
+          "20480",
+          "--expert-cache",
+          "1256",
+          "--expert-profile",
+          "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
+          "--expert-cache-per-layer",
+          "--pool-workers",
+          "5",
+          "--pcie-frac",
+          "0",
+          "--adapt-swaps",
+          "0",
+          "--conversation-cache-mib",
+          "0",
+          "--turn-token",
+          "-1",
+          "--suffix-draft",
+          "0",
+          "--greedy",
+          "--no-spec-split",
+          "--short-read",
+          "128",
+          "--prefill",
+          "8192",
+          "--vram-reserve-mib",
+          "1500",
+          "--no-coupled-draft",
+          "--no-token-graph",
+          "--prefill-strategy",
+          "throughput",
+          "--spec",
+          "4",
+          "--prompt-cache",
+          "0",
+          "--prompt-cache-every",
+          "0",
+          "--draft",
+          "dflash2",
+          "--draft-model",
+          "/home/yayoi/.local/share/strata-sycl/dflash2/qwen3.8-flash-next-dflash2.q4_0.pack",
+          "--draft-fallback",
+          "none",
+          "--mtp-draft-vocab",
+          "/home/yayoi/.local/share/strata-sycl/mtp/rt/draft_vocab.bin",
+          "--draft-conf",
+          "0.6"
+        ],
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-native-v1/build/strata",
+          "sha256": "8f954f1a9bbd6cccfe94c82168155d13dfa2d52957ff9989b2c5b5c194da8be1",
+          "bytes": 27214112
+        },
+        "environment_sha256": "24daba5619eeb5766aaf78819f822fbadc80bc2bed1b3ead9a2117deffc90b1c",
+        "limits": {
+          "wall": 1000,
+          "cpu": 4200,
+          "rss_cap": 111669149696,
+          "text_cap": 16777216,
+          "file_cap": 536870912,
+          "total_cap": 603979776
+        }
+      },
+      {
+        "arm": "reuse-high",
+        "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-admission-v1/reuse-high",
+        "command": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-native-v1/build/strata",
+          "--serve",
+          "--pack",
+          "/home/yayoi/.local/share/strata-sycl/packs/qwen3.8-flash-next-iq3_s",
+          "--native",
+          "/home/yayoi/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+          "--max-context",
+          "262144",
+          "--kv",
+          "int8",
+          "--kv-resident",
+          "20480",
+          "--expert-cache",
+          "1256",
+          "--expert-profile",
+          "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
+          "--expert-cache-per-layer",
+          "--pool-workers",
+          "5",
+          "--pcie-frac",
+          "0",
+          "--adapt-swaps",
+          "0",
+          "--conversation-cache-mib",
+          "0",
+          "--turn-token",
+          "-1",
+          "--suffix-draft",
+          "0",
+          "--greedy",
+          "--no-spec-split",
+          "--short-read",
+          "128",
+          "--prefill",
+          "8192",
+          "--vram-reserve-mib",
+          "1500",
+          "--no-coupled-draft",
+          "--no-token-graph",
+          "--prefill-strategy",
+          "throughput",
+          "--spec",
+          "4",
+          "--prompt-cache",
+          "0",
+          "--prompt-cache-every",
+          "0",
+          "--draft",
+          "dflash2",
+          "--draft-model",
+          "/home/yayoi/.local/share/strata-sycl/dflash2/qwen3.8-flash-next-dflash2.q4_0.pack",
+          "--draft-fallback",
+          "none",
+          "--mtp-draft-vocab",
+          "/home/yayoi/.local/share/strata-sycl/mtp/rt/draft_vocab.bin",
+          "--draft-conf",
+          "0.6"
+        ],
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-native-v1/build/strata",
+          "sha256": "8f954f1a9bbd6cccfe94c82168155d13dfa2d52957ff9989b2c5b5c194da8be1",
+          "bytes": 27214112
+        },
+        "environment_sha256": "80ea2cbd69dfd8bacec8b82a135e61a948f938dcd50ae3a87b1030dba0a8f1d4",
+        "limits": {
+          "wall": 1000,
+          "cpu": 4200,
+          "rss_cap": 111669149696,
+          "text_cap": 16777216,
+          "file_cap": 536870912,
+          "total_cap": 603979776
+        }
+      }
+    ],
+    "prompt": {
+      "request_sha256": "061e8dbcbdcbb6952b8b5adf3fadf8d44e10ec98bc14808d6d4de98e79ac1bcd",
+      "rendered_sha256": "6546429fb669321fe051cd2832f2963f291a90a292bd9d42e9d1077377a6b2cd",
+      "wire_sha256": "e6694ea721127a4699859ecf0a4b47669da5891aca81e745c197f32e2593d65d",
+      "wire_bytes": 549105
+    },
+    "short_wire_sha256": "a146499755ed4cd280b677e4b68c8d86dc4231007824c07ca247a37ffc6e9ee4",
+    "limits": {
+      "wall": 1000,
+      "cpu": 4200,
+      "rss_cap": 111669149696,
+      "text_cap": 16777216,
+      "file_cap": 536870912,
+      "total_cap": 603979776
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-q6-high-plane-native-v1/build/strata",
+      "sha256": "8f954f1a9bbd6cccfe94c82168155d13dfa2d52957ff9989b2c5b5c194da8be1",
+      "bytes": 27214112
+    },
+    "native_source_commit": "efb905fd6703316d1060722d79f2eb6778330f7a",
+    "native_build_sha256": "11b89e0555be6b81e542df9587fbcb1ade624c2af4842a3402a8f5a7980bbab9",
+    "stage": "prepared",
+    "outcomes": {},
+    "active": false,
+    "complete": false,
+    "passed": false,
+    "ownership_closed": true
   }
 }
