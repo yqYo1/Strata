@@ -1,5 +1,5 @@
 {
-  "stage": "built",
+  "stage": "failed",
   "toolchain": {
     "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
     "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb",
@@ -170,6 +170,24 @@
     "bytes": 16027480,
     "sha256": "3b9b919d9020d55821644bd27bdefcd8ad1b8f9c8e955fdf4fcd6d2a210bd97f"
   },
+  "outcomes": [
+    {
+      "mode": "0",
+      "backing": "mlock failed (raise ulimit -l); SYCL ordinary host arena; private anonymous arena; MADV_NOHUGEPAGE accepted",
+      "payload_bytes": 50292326400,
+      "mapped_bytes": 50294988800,
+      "resident_bytes": 50292326400,
+      "pmd_bytes": 0,
+      "locked_bytes": 0,
+      "peak_rss_bytes": 50314289152,
+      "minor_faults": 12313808,
+      "major_faults": 7,
+      "load_s": 49.3775,
+      "sample_fnv64": 5091453265509821737,
+      "available_before_bytes": 90274332672
+    }
+  ],
+  "error": "RuntimeError('actual full-size PMD coverage fails')",
   "project": {
     "root": "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/verify-arena-thp-load",
     "revision": "08e0f66b31be8d16803d5a25a72c7fbca9eb2d4d",
@@ -211,6 +229,24 @@
     },
     {
       "label": "deps",
+      "exit_code": 0,
+      "error": null,
+      "session_empty": true
+    },
+    {
+      "label": "synthetic",
+      "exit_code": 0,
+      "error": null,
+      "session_empty": true
+    },
+    {
+      "label": "arena-0",
+      "exit_code": 0,
+      "error": null,
+      "session_empty": true
+    },
+    {
+      "label": "arena-1",
       "exit_code": 0,
       "error": null,
       "session_empty": true
