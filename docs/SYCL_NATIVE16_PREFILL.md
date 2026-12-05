@@ -5847,10 +5847,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   contract, with checked retirement owned by the layer-major lease. Keep the
   separate JIT startup preparation experiment disabled in both arms of the
   first timing comparison so its prepared stock kernel cannot bias the
-  first-use clock. Before model admission, run the existing ordered-exp
-  fixture's `--grouped-suffix` mode with radix4 on. It compares actual
-  selected cells over two selector slices and checks exact output, guards
-  and suffix reuse through the last live cell at 262,144.
+  first-use clock. Before model admission, the [grouped fixture controller](../bench/dflash2_prefill_qsa_groups_check.py)
+  runs the 71-cell `--grouped-suffix` process with radix4, checked Level Zero
+  validation and finite budgets. Commit that result before running a fresh
+  `--grouped-boundary` process at 262,144 live cells on the same binary.
+  Each test compares actual selected IDs across two selector slices, exact
+  output, guards and 14 retained-page transitions.
 
   The [JIT build controller](../bench/dflash2_prefill_qsa_groups_build.py)
   recovers the 1,327 measured `6d2326c53` inputs and original recipe from Git.

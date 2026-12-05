@@ -20,6 +20,7 @@ KEY = 'dflash2_prefill_qsa_groups_native_v1'
 ROOT = bank.B / KEY.replace('_', '-')
 TREE = ROOT / 'source'
 PATCH = 'a190f0f6822fd34b2c5f5634614c316e644d173d'
+FIXTURE_PATCH = '09d636fb22614f9a4fdc51cd8e5a48a9da0db334'
 ATTENTION = 'src/kernels/sycl/qsa_bf16_prefix.cpp'
 SELECTOR = 'src/kernels/sycl/qsa_select.cpp'
 FIXTURE = 'tests/sycl/qsa_bf16_prefix.cpp'
@@ -84,9 +85,11 @@ def fixture_projection(raw, original, candidate):
     dispatch = b'    if (std::string(argv[1])=="--packed-suffix") {'
     trial = between(candidate, b'    if (mode == "--grouped-suffix") {\n',
                     b' else if (mode == "--packed-suffix"')
-    trial = once(trial, b'if (mode ==', b'if (std::string(argv[1])==')
+    require(trial.count(b'if (mode ==') == 2, 'expected the separate small and boundary fixture entries')
+    trial = trial.replace(b'if (mode ==', b'if (std::string(argv[1])==')
     entry = reversible(entry, (
-        (option, b'std::string(argv[1])=="--packed-suffix" || std::string(argv[1])=="--grouped-suffix"),'
+        (option, b'std::string(argv[1])=="--packed-suffix" || std::string(argv[1])=="--grouped-suffix" ||\n'
+                 b'                         std::string(argv[1])=="--grouped-boundary"),'
                  b'"expected a QSA prefix fixture mode");'),
         (dispatch, trial + b' else if (std::string(argv[1])=="--packed-suffix") {'),
     ))
@@ -107,10 +110,10 @@ def inputs(revision):
     fields, payload, toolchain, _ = repaired.inputs(base['source_commit'])
     require(bank.stage.hashed(payload) == base['source_files'] and fields['recipe'] == base['recipe'],
             'recovered two-pass source or compiler recipe differs')
-    candidate = dict(source.blobs(bank.P, PATCH, (*UNITS, HEADER)))
+    candidate = dict(source.blobs(bank.P, PATCH, (repaired.UNIT, SELECTOR, ATTENTION, HEADER)))
     updated = {HEADER: candidate[HEADER], ATTENTION: attention_projection(payload[ATTENTION], candidate[ATTENTION]),
                FIXTURE: fixture_projection(payload[FIXTURE], validation.git('show', PATCH + '^:' + FIXTURE),
-                                           candidate[FIXTURE])}
+                                           validation.git('show', FIXTURE_PATCH + ':' + FIXTURE))}
     for path in (repaired.UNIT, SELECTOR):
         updated[path] = merge_delta(payload[path], path, PATCH + '^', PATCH)
         require(merge_delta(updated[path], path, PATCH, PATCH + '^') == payload[path],
@@ -130,7 +133,7 @@ def inputs(revision):
             and not any('QSA_PREFILL_PREFIX_AOT' in arg or 'QSA_PREFILL_JIT_PREPARE' in arg for arg in configure),
             'the historical JIT build recipe differs')
     fields.update(source_commit=revision, native_base_commit=base['native_source_commit'], native_source_commit=PATCH,
-                  overlay_commit=PATCH, native_deltas=[*base['native_deltas'], PATCH],
+                  overlay_commit=PATCH, native_deltas=[*base['native_deltas'], PATCH, FIXTURE_PATCH],
                   grouped_overlays=bank.stage.hashed(updated), source_files=base['source_files'] | bank.stage.hashed(updated),
                   controller_sources=fields['controller_sources'] | bank.stage.hashed(controls),
                   paired_baseline_sha256=bank.signature(timing), base_build_sha256=bank.signature(compact),
