@@ -5499,6 +5499,23 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   The shared arm must beat both direct controls and packed BF16 in
   each process for all three identity layouts.
 
+  V5 closed at `625276fc2`. The two guarded smoke cases, final
+  262,143- and 262,144-cell cases, and all three timing processes
+  passed bitwise output and guard checks. No fresh Xe faults occurred.
+
+  | Identity layout | Subgroup mapping vs. V4 direct reader | Shared scale vs. subgroup mapping | Subgroup mapping vs. packed BF16 |
+  | --- | ---: | ---: | ---: |
+  | Spread IDs | −2.88% to −2.75% | +7.57% to +7.80% | −7.52% to −7.37% |
+  | Clustered IDs | −3.72% to −3.67% | +6.86% to +6.98% | +1.30% to +1.34% |
+  | Ordered pages | −3.14% to −3.13% | +8.78% to +8.80% | +0.036% to +0.046% |
+
+  The shared arm fails its frozen performance gate. The per-lane
+  subgroup-mapped reader reduces time in all four layouts compared
+  with the V4 direct reader. Its near-parity ordered-page result
+  supports a separate capacity question. Keep this reader and
+  compare a compact allocation, with no expanded V storage, against
+  the padded version before selecting a whole-model trial.
+
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
   inputs and final hash against the original committed plan. Removed
@@ -5511,6 +5528,11 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   history. Removed the other children of `prefill-qsa-q8-value-v4`,
   covering 35 files and 34,805,136 bytes at SHA-256
   `222250c129c19f4209537ad99a4c503d96bdbe8d67678da375a8d9e786175eef`.
+  V5 was retired with the same checks against its committed inputs.
+  The removed children of `prefill-qsa-q8-value-v5` cover 35 files
+  and 34,806,985 bytes at SHA-256
+  `d34cc9205faa95c32faa06099fed45c7aad9c59e7dfa61c1697cf5d62d82a9bd`.
+  The original `record.json` and both serving references verified.
 
   A separate candidate specializes selected-row lookup for the full KV
   staging pool. Its owner constructs an immutable identity page table
