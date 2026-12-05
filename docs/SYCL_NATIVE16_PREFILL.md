@@ -5684,6 +5684,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   [Copy calibration](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json#L9961) ·
   [BF16 residual store](https://github.com/yqYo1/Strata/blob/8aa22aae602f9e30d88bc5be0abf7836ac7a4337/src/prefill/layer_major.inc#L1467-L1488).
 
+  The [caller observation pair](../bench/dflash2_prefill_q8_spill_cpu.py)
+  replays the exact first code request and its four warmups in each layout
+  after the clean cohort closes. Enable only `STRATA_PREFILL_CPU_WAIT_PROFILE`.
+  Require 893 host inputs and stores for padded, zero for compact, and
+  complete CPU/wall partition conservation. Compare each request with its
+  own layout's matching clean work. Use the clocks quantitatively when
+  prefill and client TTFT are within a factor of 1.15 of their clean medians.
+  Keep this run independent of the VRAM observer. Use Level Zero device
+  intervals separately if wrapper and wait attribution leaves a material gap.
+
   A separate allocation calculation prices 8,192-row-aligned first cuts
   from 98,304 through 131,072 against the same observed lower free-memory
   bound. With compact scratch, the first eligible input falls from

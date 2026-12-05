@@ -90,42 +90,55 @@ def memory_receipt(frame, tokens):
                 capture_free_tenths_mib={match[1]: int(match[2].replace('.', '')) for match in windows})
 
 
-def routes(text, samples, arm):
+def code_route(text, samples, arm):
     startup = ('strata native head DPAS: ready=1 columns=4 layout=canonical')
     require(text.count(startup) == 1
             and not re.search(r'(?m)^strata (?:mtp: .*loaded|loan audit:|DFlash2 tap payload:|trace:|decode timing:)', text),
             'unexpected decode provider or observer')
     headers = list(re.finditer(clock.footer.HEADER, text, re.M))
     copies = list(re.finditer(clock.footer.COPY, text, re.M))
-    start, checked = 0, {}
+    start, checked = 0, None
     for head, copy, sample in zip(headers, copies, samples, strict=True):
         require(start <= head.start() < head.end() <= copy.start()
                 and tuple(map(int, head.groups())) == tuple(sample[key] for key in clean.COUNTS),
                 'native and API request work differs')
         frame, start = text[start:copy.end()], copy.end()
         if sample['phase'] == PHASE:
-            require(not checked and sample['read_tokens'] == sample['prompt_tokens'] == clean.timing.READ
+            require(checked is None and sample['read_tokens'] == sample['prompt_tokens'] == clean.timing.READ
                     and sample['reused_tokens'] == 0, 'wrong observed code request')
-            checked[WORKLOAD] = dict(clean.timing.request_route(frame, dict(arm=arm)),
-                                     memory=memory_receipt(frame, clean.timing.READ))
-    require(set(checked) == {WORKLOAD}, 'missing verified Q8 memory handoff')
+            checked = clean.timing.request_route(frame, dict(arm=arm)), frame
+    require(checked is not None, 'missing verified Q8 code request')
     return checked
 
 
-def decision(processes, original):
+def routes(text, samples, arm):
+    route, frame = code_route(text, samples, arm)
+    return {WORKLOAD: dict(route, memory=memory_receipt(frame, clean.timing.READ))}
+
+
+def require_closed_pair(processes):
     require(tuple(p['arm'] for p in processes) == ORDER and all(
         p['passed'] and p['complete'] and p['ownership_closed'] and p['native_exit_code'] == 0
         and not p['fresh_faults'] for p in processes)
         and len({(p['native_identity']['pid'], p['native_identity']['start_ticks']) for p in processes}) == 2,
         'require two completed independent observation processes')
+
+
+def matching_clean_code(process, original):
+    work = code_trial(process)
+    return [candidate for candidate in original['processes']
+            if candidate['arm'] == process['arm'] and code_trial(candidate) == work]
+
+
+def decision(processes, original):
+    require_closed_pair(processes)
     observations = [p['routes'][WORKLOAD]['memory'] for p in processes]
     padded, compact = observations
     require(padded['driver']['before-prefill']['total_bytes'] == compact['driver']['before-prefill']['total_bytes']
             and all((compact['driver'][phase]['expert_slots'], compact['driver'][phase]['expert_bytes']) ==
                     (padded['driver'][phase]['expert_slots'], padded['driver'][phase]['expert_bytes'])
                     for phase in DRIVER_PHASES), 'the device or decode arena changed between arms')
-    matched = {p['arm']: [q['index'] for q in original['processes']
-                         if q['arm'] == p['arm'] and code_trial(p) == code_trial(q)] for p in processes}
+    matched = {p['arm']: [q['index'] for q in matching_clean_code(p, original)] for p in processes}
     used_delta = {phase: padded['driver'][phase]['free_bytes'] - compact['driver'][phase]['free_bytes']
                   for phase in DRIVER_PHASES}
     registered_delta = {
@@ -141,13 +154,11 @@ def decision(processes, original):
                 diagnostic_only=True, clean_speed_qualified=False, allocation_verified=False, adopted=False)
 
 
-def experiment():
+def code_experiment():
     original = clean_reference()
     wires = original['request_hashes']
     ctx = clean.experiment(wires)
-    base, environment, command, pins = ctx.baseline, ctx.environment, ctx.command, ctx.pins
-    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
-    ctx.protocol, ctx.routes = PLAN, routes
+    base, command, pins = ctx.baseline, ctx.command, ctx.pins
 
     def baseline():
         row = base()
@@ -159,12 +170,7 @@ def experiment():
                 'the observed launch must use the sealed clean cohort inputs')
         return dict(row, clean_continuation_sha256=bank.signature(original))
 
-    def observe_environment(row, plan):
-        env = environment(row, plan)
-        require(all(name not in env for name in OBSERVERS), 'the clean reference already has a memory observer')
-        return dict(env, **dict.fromkeys(OBSERVERS, '1'))
-
-    def observe_command(plan):
+    def code_command(plan):
         argv = command(plan)
         flag = '--long-generation-body-sha256'
         first_proof = argv.index(flag)
@@ -179,9 +185,24 @@ def experiment():
         require(sample['request_sha256'] == wires[WORKLOAD], 'the observed code body differs')
         return result
 
-    ctx.baseline, ctx.environment, ctx.command = baseline, observe_environment, observe_command
+    ctx.baseline, ctx.command = baseline, code_command
     ctx.pins = clean.timing.legacy.sweep.adapters.pin_reader(pins, (THIS,))
     ctx.evidence_reader.read_complete_suite = evidence
+    return ctx, original
+
+
+def experiment():
+    ctx, original = code_experiment()
+    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
+    ctx.protocol, ctx.routes = PLAN, routes
+    environment = ctx.environment
+
+    def observe_environment(row, plan):
+        env = environment(row, plan)
+        require(all(name not in env for name in OBSERVERS), 'the clean reference already has a memory observer')
+        return dict(env, **dict.fromkeys(OBSERVERS, '1'))
+
+    ctx.environment = observe_environment
     ctx.evidence_reader.decide = lambda processes: decision(processes, original)
     return ctx
 
