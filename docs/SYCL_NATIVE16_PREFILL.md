@@ -17474,6 +17474,16 @@ access pattern and cache reuse remain unmeasured. Use this budget to
 prioritize candidates that reduce host weight visits or move their
 computation over candidates that only shorten submission.
 
+The Q6 high-plane component at `8cd694dd` saves 0.0309, 0.0300, 0.0470 and
+0.0566 ms per replay in the four dense C4 shapes, in capture order. Applying
+these savings to the serving trial's expected 40, 14, 22 and 5 calls gives
+2.97 ms per width-four window, or 1.92 s over the 645 recorded width-four
+windows. This additive scenario is about 0.96% of the recorded request's
+198.96 s. It assumes the component savings carry over and remain fully
+exposed. Check actual captures and whole-request time in the separate Q6
+trial. Keep reductions in expert visits and exposed verifier work as the
+larger opportunities identified by the request budget.
+
 Use the existing width observer image to sample width-four windows 9–12
 of native request 5. Run the original 96K code input and its four warmups
 in both processes with the original model, prefill route, input checksum,
