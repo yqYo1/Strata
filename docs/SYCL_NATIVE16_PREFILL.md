@@ -5878,7 +5878,21 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   `src/kernels/sycl/qsa_bf16_prefix.cpp`. The generated include was
   `include/strata/kernels/qsa_prefill_groups.hpp` despite the compiler's
   include directory already being the source tree's `include`. The compile
-  exited 1 and all owners closed before device execution.
+  exited 1 and all owners closed before device execution (`544e1a18f`).
+  V2 uses the include-root-relative name and checks it against the owned
+  source. The compiler recipe, kernels under comparison and validation
+  sequence stay pinned to the same inputs.
+
+  Retired the failed V1's `source`, `build`, `owned`, `tmp`, `cache` and
+  `ownership.json`. Recovered all 1,328 source inputs and four configured
+  files. The one linked, unrun conversation-transfer fixture was 209,336
+  bytes, SHA-256 `caefc90ecbd4318dbbbc994de3616cc0a603f38d5d223484ce67e427d268c7ce`.
+  Matched its three object dependencies, 685 compiler inputs and 24 external
+  link inputs to the original source and recipe. The removed inventory
+  contained 1,426 entries and 54,268,146 bytes, SHA-256
+  `872042e725d6eaa9a9678dd26b1fd49cb834b0515cc7929a413a56c15c618108`.
+  The sealed V1 record and all 24 executable hashes in the retained references
+  were verified across retirement. V2 is the temporary comparison build.
 
   The [same-binary speed comparison](../bench/dflash2_prefill_qsa_groups_speed.py)
   requires the closed small, boundary and model checks. It holds the original

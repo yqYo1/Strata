@@ -16,7 +16,7 @@ bank, basis, require = repaired.bank, repaired.basis, repaired.require
 builder, source = bank.builder, bank.stage.source
 publish = builder.save
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_prefill_qsa_groups_native_v1'
+KEY = 'dflash2_prefill_qsa_groups_native_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 TREE = ROOT / 'source'
 PATCH = 'a190f0f6822fd34b2c5f5634614c316e644d173d'
@@ -50,6 +50,8 @@ def attention_projection(raw, candidate):
     # The measured parent predates both optional image branches. Carry the
     # grouped template specialization and its JIT entry without either branch.
     include = b'#include "strata/kernels/f16_bits.hpp"\n'
+    grouped_include = f'#include "{Path(HEADER).relative_to("include").as_posix()}"\n'.encode()
+    require(candidate.count(grouped_include) == 1, 'grouped include differs from the owned source')
     last_parameter = b'bool OrderedExp = false, bool CaptureState = false>'
     assert_contract = b'  static_assert(!OrderedExp || (VectorV4 && !SubgroupSoftmax && !TilePacked));\n'
     cell = b'            const int64_t cell = ids[batch * cap + first + tid];\n'
@@ -59,7 +61,7 @@ def attention_projection(raw, candidate):
     entry = once(entry, aot, b'')
     anchor = b'bool qsa_bf16_prefix_state_probe_batch('
     return reversible(raw, (
-        (include, include + f'#include "{HEADER}"\n'.encode()),
+        (include, include + grouped_include),
         (last_parameter, last_parameter[:-1] + b', bool GroupedIds = false>'),
         (assert_contract, assert_contract + b'  static_assert(!GroupedIds || (OrderedExp && !CaptureState));\n'),
         (cell, load), (anchor, entry + b'\n\n' + anchor),
