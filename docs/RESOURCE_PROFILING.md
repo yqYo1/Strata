@@ -5226,9 +5226,11 @@ The original width-two history is reachable from pushed `feature/sycl`
 at `5bce39b13`; its implementation stays quarantined. The exact build at
 `3b618de22` and recipe at `7cd0d72eb` recover all 1,372 source and
 controller files, 1,484 compiler inputs, 30 external link inputs, 142
-objects and 13 final executables. The failed run has exited. Retire the
-listed paths from `dflash2-decode-kv-compact-width2-native-v1` after
-checking the inventory under the measurement lock. The remaining build
+objects and 13 final executables. The failed run has exited. The listed
+paths and two empty directories were removed from
+`dflash2-decode-kv-compact-width2-native-v1` under the measurement lock.
+All 36 final executables across the primary, dual-image and width-four
+generations still match their receipts. The remaining build
 and ownership receipts and the single original interrupted-run capture
 support the graph-lifetime audit. Review them when the small diagnostic
 has a committed plan. No current test needs the old executables.
