@@ -1009614,7 +1009614,7 @@
     "speed_eligible": false
   },
   "dflash2_prefill_full_bank_stop_v1": {
-    "stage": "prepared",
+    "stage": "built",
     "plan": {
       "source_commit": "f276f867de34223f52a3ccf517fc0b7f95523c7a",
       "native_source_commit": "59301d4fa77d3e1810671f4e1e1dabd1c0450120",
@@ -1009892,6 +1009892,28 @@
     "ownership_closed": true,
     "complete": false,
     "passed": false,
-    "speed_eligible": false
+    "speed_eligible": false,
+    "baseline_relink": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-stop-v1/baseline",
+      "bytes": 26695112,
+      "sha256": "53cdf323aaf9e462d06237cc3de07eddef524e9670e64f7248fca691b21ef0b2"
+    },
+    "baseline_link_files": 39,
+    "replacement_object": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-stop-v1/prefill.cpp.o",
+      "bytes": 899504,
+      "sha256": "fa6a01adc0045da9885be2e019b90c38e6e4ee59e32037eedb3b2319e22edd8c"
+    },
+    "diagnostic_link_files": 39,
+    "binary": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-stop-v1/strata",
+      "bytes": 26695616,
+      "sha256": "8afe694b6f54811ac95108d583314cf978a5be5f3c0df6992aa765e02b9db9b7"
+    },
+    "archive": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-stop-v1/libstrata_prefill.a",
+      "bytes": 2493352,
+      "sha256": "3205b6e917ad3f658211fb3bb0a7ce2531c4702ccc81cd7f6808bd1d71a63581"
+    }
   }
 }
