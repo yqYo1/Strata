@@ -5512,6 +5512,27 @@ Recompute both the yield and the cost on each arm of the retained JIT
 comparison. Even four outputs per window give only 57.14 ms of total budget
 at 70 tok/s, so shorter verification is a separate requirement.
 
+The first 233,600-input padded Q8 continuation process gives the same
+budget at near-capacity context. Its two sustained requests at `bd717e5e0`
+use width four, confidence 0.6 and no suffix drafting. Apply the verifier
+window bounds above to the native counters and the summed native decode
+clock. Both requests complete with a visible answer and no fresh Xe fault.
+
+| Request | Window wall time (ms) | Outputs per window | Accept every existing offer at unchanged wall time (tok/s, upper bound) | Four outputs per window at unchanged wall time (tok/s, upper bound) | Window budget at observed yield for 70 tok/s (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Code | 213.49–214.48 | 3.286–3.301 | 15.70 | 18.74 | 46.94–47.16 |
+| Prose | 155.99–156.10 | 1.758–1.759 | 12.64 | 25.64 | 25.11–25.13 |
+
+Even with four outputs in every window, the full window must shorten by
+at least 73.2% for code and 63.4% for prose to reach 70 tok/s. At 70 tok/s,
+the observed 362.9 and 386.1 CPU expert misses per output would need at
+least 38.37 and 40.82 GB/s if uploading a separate full expert for each
+miss, using the 1,510,400-byte minimum packed size. The independent PCIe
+copy reference is 6.29–6.49 GB/s. Compare reuse of GPU-resident Gate/Up
+weights and local CPU service before testing per-miss uploads. These are
+limits for the counted work and one process. Different placement, proposal
+policy or verifier width changes the work and requires its own comparison.
+
 The default `0.6` Arc threshold is documented in the launcher against an
 A750 with IQ3_XXS, 298 expert slots and suffix drafting. The current B570
 uses IQ3_S, 1,256 expert slots and no suffix drafting. After the active
