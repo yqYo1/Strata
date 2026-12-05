@@ -6365,6 +6365,17 @@ must still match across arms. Keep V1 and its empty sample list in Git.
 V2 retains the native build, completed admission, order, workload and
 acceptance criteria and pins the corrected launch inputs separately.
 
+The six-process comparison at `064caeb14` passes all three matched pairs.
+For 96,204 fresh input tokens and 3,195 generated tokens with thinking,
+median decode rises from 17.122 to 17.383 tok/s. The paired geometric
+mean gain is 1.32%. Median prefill is 934.831 and 939.130 tok/s and median
+client TTFT is 103.090 and 102.629 seconds. Each long request replays 645
+compact C4 windows, accepts 2,173 of 2,248 drafts, and has identical
+reasoning, output and expert work. All owners close without a fresh Xe
+fault. The high-plane route remains opt-in. The next use of this candidate
+is wider model qualification with observed low draft acceptance, agent
+sessions, physical 262,144-token fill and RAM RESTORE.
+
 The scoped dispatcher at `d5589d27f` uses the verified C2 implementation for
 these four shapes only in half-width projections of an opt-in split T4
 decode graph. Its width-two counts are separate from the width-four count.
