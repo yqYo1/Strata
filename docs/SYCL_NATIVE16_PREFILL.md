@@ -5361,6 +5361,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   adding 256 integer-to-float conversions, scale products and BF16
   roundings per row. At 65537 tokens the differences are 0.788 TB and
   0.406 TB. Actual DRAM bytes depend on cache reuse and coalescing.
+  At 253,919 tokens the same maximum-width calculation gives
+  12,448,405,032 selected rows and 1.59–3.09 TB of avoided logical V reads.
+  The matched explicit-ID route at `ff98319db` needs 1.247 seconds off
+  its 255.166-second warm prefill median to reach 1,000 tok/s. Use the
+  measured pack-through-drain delta to estimate whether the Q8 reader
+  warrants model comparison. Measure physical DRAM bytes and exposed time
+  separately.
   Keep K storage, ID order, softmax and matrix accumulation fixed in
   a comparison and include any V producer or addressing cost.
   The candidate at `146f71321` keeps the original K pack and BF16
@@ -5370,9 +5377,20 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   the products to BF16 when populating the PV tile. Both scale checks
   remain in the original producer. The scratch allocation is unchanged.
 
-  Run `bench/sycl/prefill_qsa_groups.py --q8-value` with the measured
-  ordered-exp configuration. Compare ordinary packing, direct Q8 V with
-  the original V pack still executed, and direct V with the pack omitted.
+  The original Q8 fixture stopped during compilation at the unused legacy
+  invocation in `prefill_qsa_q8_value_v1`. The historical declaration fix
+  is at `c4983f542`. The original reference's generated build has been
+  retired. Recover its exact sources and recipe or project the owned
+  change onto the current explicit path under a new fixture plan. The
+  current path has a suffix-only pack and separate JIT and BMG AOT
+  entrypoints. Keep the original named JIT preparation kernels on the
+  expanded-V path and exercise both fresh and retained-page packs before
+  using the Q8 variant in a serving request.
+
+  The archived protocol in `bench/sycl/prefill_qsa_groups.py --q8-value`
+  uses the measured ordered-exp configuration. Compare ordinary packing,
+  direct Q8 V with the original V pack still executed, and direct V with
+  the pack omitted.
   The third arm must leave poisoned V scratch untouched. First test
   page size four, sparse/dead/tail rows, physical aliases, identity and
   remapped tables and all output bits and guards on the B570 with

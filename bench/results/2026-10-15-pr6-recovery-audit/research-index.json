@@ -38475,6 +38475,15 @@
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-qsa-value-rematerialization-20261120-control/native-review.md",
     "review_sha256": "63631735762b8ee12c6d29f396e82b3ef8253e9999091167008094e69be9ea00",
     "finding": "A V-only producer/consumer comparison is feasible with unchanged K, finite-scale checks and ordered PV. The selected logical row still needs a correct physical Q8 row. Q8 reads shift from dense packing to selected gathers; actual DRAM traffic and speed are unmeasured. The external references are design context. Pin an exact kernel revision before relying on its implementation.",
+    "owned_stage_audit": {
+      "source_revision": "d767d28e07b0dad3523e93bb2c630a3652674228",
+      "task": "task_8ca27389e0d2",
+      "dispatch": "ctx_f9b44574c70a",
+      "stage": "failed_timeout_no_report",
+      "owners_closed": true,
+      "result": "The worker verified all 18 read-only inputs and its Orca connection. The scope ended at the wall-clock limit. A transient 11,699-byte draft exceeded the 9,216-byte report budget. The report directory contained the two startup proofs at closure.",
+      "followup": "Keep the source projection, named JIT kernel identity and retained-page pack audit. Use a smaller report that retains the concrete numerical and boundary cases, with time reserved for delivery."
+    },
     "worker_completion": {
       "task": "task_ce5775039769",
       "dispatch": "ctx_31c40fad7241",
