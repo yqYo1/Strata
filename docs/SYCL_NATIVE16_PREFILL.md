@@ -5789,9 +5789,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   | Varied prose | 992.0 | 235.753 | 9.959 | 4,976 | 1,775 / 2,575 |
 
   Both first-pair samples have different native decode work across arms.
-  Keep them as observed request rates and continue the sealed reverse-order
-  pair. Use an independent counted long workload for weak-draft coverage
-  if the original cohort misses that gate.
+  The second compact process closes at `6d9bbbf37` with the same request,
+  answer and reasoning hashes, output/draft counts and CPU expert counts as
+  the first compact process. Code prefill varies from 243.200 to 260.776 s
+  (960.5 to 895.8 tok/s), with client TTFT of 261.040 s and 14.713 TG in
+  the second run. Prose prefill varies from 235.486 to 236.790 s (992.0 to
+  986.5 tok/s), with TTFT of 237.062 s and 9.640 TG in the second run.
+  Keep this within-arm spread in the paired interpretation. The second
+  compact execution closes without fresh Xe faults. Compare it against
+  its scheduled padded control. Use an independent counted long workload
+  for weak-draft coverage if the original cohort misses that gate.
 
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
