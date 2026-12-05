@@ -1023453,6 +1023453,305 @@
           "kernel": "7.0.0-38-generic",
           "devcoredump": false
         }
+      },
+      {
+        "stage": "2",
+        "passed": true,
+        "environment_sha256": "e1ceb7ef7a2fb61e30c68927ea483217c9267939844c0abf69a4ae4fa8883c57",
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-qsa-q8-value-v5/sycl_qsa_bf16_prefix_ordered_exp_bench",
+          "--component",
+          "2"
+        ],
+        "timer_p99_ns": 21,
+        "page_size": 4,
+        "shapes": [
+          [
+            39260,
+            6491,
+            2051,
+            0,
+            0,
+            0
+          ],
+          [
+            39260,
+            6491,
+            2051,
+            1,
+            0,
+            0
+          ],
+          [
+            39260,
+            6491,
+            2051,
+            1,
+            1,
+            0
+          ],
+          [
+            39260,
+            6491,
+            2051,
+            1,
+            0,
+            1
+          ]
+        ],
+        "results": {
+          "remapped_spread": {
+            "intervals_ms": [
+              {
+                "q8_subgroup_layout": 153.291547,
+                "q8_shared_scale": 165.03555,
+                "q8_native_scale": 158.01492,
+                "packed": 164.184398
+              },
+              {
+                "q8_shared_scale": 164.714896,
+                "packed": 164.33955,
+                "q8_subgroup_layout": 152.846038,
+                "q8_native_scale": 157.975376
+              },
+              {
+                "packed": 164.5203,
+                "q8_native_scale": 157.720386,
+                "q8_shared_scale": 164.564593,
+                "q8_subgroup_layout": 153.458031
+              },
+              {
+                "q8_native_scale": 158.575386,
+                "q8_subgroup_layout": 153.132738,
+                "packed": 164.523897,
+                "q8_shared_scale": 165.073702
+              },
+              {
+                "q8_subgroup_layout": 152.70371,
+                "q8_shared_scale": 165.067289,
+                "q8_native_scale": 157.886539,
+                "packed": 164.497918
+              },
+              {
+                "q8_shared_scale": 165.166667,
+                "packed": 164.796971,
+                "q8_subgroup_layout": 152.998295,
+                "q8_native_scale": 158.406008
+              },
+              {
+                "packed": 164.33988,
+                "q8_native_scale": 158.137311,
+                "q8_shared_scale": 165.087217,
+                "q8_subgroup_layout": 153.039983
+              },
+              {
+                "q8_native_scale": 158.538937,
+                "q8_subgroup_layout": 153.469332,
+                "packed": 164.962372,
+                "q8_shared_scale": 165.394927
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_native_scale_over_packed": 0.9612467058756091,
+              "q8_subgroup_layout_over_q8_native_scale": 0.9676486091763572,
+              "q8_shared_scale_over_q8_subgroup_layout": 1.0778422814844726,
+              "q8_shared_scale_over_q8_native_scale": 1.0433196977401265,
+              "q8_shared_scale_over_packed": 1.002981968800737
+            }
+          },
+          "identity_spread": {
+            "intervals_ms": [
+              {
+                "q8_subgroup_layout": 158.52459,
+                "q8_shared_scale": 170.83486,
+                "q8_native_scale": 163.949966,
+                "packed": 171.816057
+              },
+              {
+                "q8_shared_scale": 171.618466,
+                "packed": 172.046411,
+                "q8_subgroup_layout": 159.577583,
+                "q8_native_scale": 163.446008
+              },
+              {
+                "packed": 171.643623,
+                "q8_native_scale": 163.782631,
+                "q8_shared_scale": 170.853595,
+                "q8_subgroup_layout": 158.673611
+              },
+              {
+                "q8_native_scale": 163.246121,
+                "q8_subgroup_layout": 158.600002,
+                "packed": 171.476769,
+                "q8_shared_scale": 171.19112
+              },
+              {
+                "q8_subgroup_layout": 158.6145,
+                "q8_shared_scale": 170.933817,
+                "q8_native_scale": 163.230441,
+                "packed": 171.53059
+              },
+              {
+                "q8_shared_scale": 170.935239,
+                "packed": 171.924602,
+                "q8_subgroup_layout": 158.828142,
+                "q8_native_scale": 163.382869
+              },
+              {
+                "packed": 171.328029,
+                "q8_native_scale": 163.226223,
+                "q8_shared_scale": 171.106131,
+                "q8_subgroup_layout": 158.952807
+              },
+              {
+                "q8_native_scale": 163.555653,
+                "q8_subgroup_layout": 158.634137,
+                "packed": 171.508318,
+                "q8_shared_scale": 171.552141
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_native_scale_over_packed": 0.952356556073207,
+              "q8_subgroup_layout_over_q8_native_scale": 0.9716302496104539,
+              "q8_shared_scale_over_q8_subgroup_layout": 1.0772082582343918,
+              "q8_shared_scale_over_q8_native_scale": 1.0477346245365424,
+              "q8_shared_scale_over_packed": 0.9970167567296109
+            }
+          },
+          "identity_clustered": {
+            "intervals_ms": [
+              {
+                "q8_subgroup_layout": 112.130694,
+                "q8_shared_scale": 120.091313,
+                "q8_native_scale": 116.496615,
+                "packed": 110.587318
+              },
+              {
+                "q8_shared_scale": 119.639022,
+                "packed": 110.607376,
+                "q8_subgroup_layout": 112.21842,
+                "q8_native_scale": 116.564232
+              },
+              {
+                "packed": 110.407249,
+                "q8_native_scale": 116.291529,
+                "q8_shared_scale": 119.731706,
+                "q8_subgroup_layout": 112.370285
+              },
+              {
+                "q8_native_scale": 116.309432,
+                "q8_subgroup_layout": 112.13891,
+                "packed": 110.79588,
+                "q8_shared_scale": 119.909461
+              },
+              {
+                "q8_subgroup_layout": 112.223119,
+                "q8_shared_scale": 119.861311,
+                "q8_native_scale": 116.514539,
+                "packed": 110.835245
+              },
+              {
+                "q8_shared_scale": 119.869195,
+                "packed": 110.531373,
+                "q8_subgroup_layout": 112.126846,
+                "q8_native_scale": 116.649923
+              },
+              {
+                "packed": 110.661498,
+                "q8_native_scale": 116.394964,
+                "q8_shared_scale": 119.715496,
+                "q8_subgroup_layout": 112.083395
+              },
+              {
+                "q8_native_scale": 116.540147,
+                "q8_subgroup_layout": 112.073035,
+                "packed": 110.820337,
+                "q8_shared_scale": 120.157758
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_native_scale_over_packed": 1.0525534928590925,
+              "q8_subgroup_layout_over_q8_native_scale": 0.962837437464015,
+              "q8_shared_scale_over_q8_subgroup_layout": 1.0685714851527082,
+              "q8_shared_scale_over_q8_native_scale": 1.0291532122030884,
+              "q8_shared_scale_over_packed": 1.0832564411218115
+            }
+          },
+          "identity_selected_pages": {
+            "intervals_ms": [
+              {
+                "q8_subgroup_layout": 134.765694,
+                "q8_shared_scale": 146.656164,
+                "q8_native_scale": 139.178724,
+                "packed": 134.621823
+              },
+              {
+                "q8_shared_scale": 146.6443,
+                "packed": 134.70517,
+                "q8_subgroup_layout": 134.777346,
+                "q8_native_scale": 139.138839
+              },
+              {
+                "packed": 134.734716,
+                "q8_native_scale": 139.148587,
+                "q8_shared_scale": 146.586041,
+                "q8_subgroup_layout": 134.777106
+              },
+              {
+                "q8_native_scale": 139.147605,
+                "q8_subgroup_layout": 134.803245,
+                "packed": 134.751487,
+                "q8_shared_scale": 146.625756
+              },
+              {
+                "q8_subgroup_layout": 134.791112,
+                "q8_shared_scale": 146.623381,
+                "q8_native_scale": 139.159297,
+                "packed": 134.684802
+              },
+              {
+                "q8_shared_scale": 146.620305,
+                "packed": 134.701333,
+                "q8_subgroup_layout": 134.773449,
+                "q8_native_scale": 139.167653
+              },
+              {
+                "packed": 134.79528,
+                "q8_native_scale": 139.111968,
+                "q8_shared_scale": 146.660432,
+                "q8_subgroup_layout": 134.787555
+              },
+              {
+                "q8_native_scale": 139.125935,
+                "q8_subgroup_layout": 134.775953,
+                "packed": 134.7525,
+                "q8_shared_scale": 146.579188
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_native_scale_over_packed": 1.0328367949108337,
+              "q8_subgroup_layout_over_q8_native_scale": 0.9686319222948805,
+              "q8_shared_scale_over_q8_subgroup_layout": 1.087842133141032,
+              "q8_shared_scale_over_q8_native_scale": 1.0536812149734551,
+              "q8_shared_scale_over_packed": 1.088302101069197
+            }
+          }
+        },
+        "native_exit_code": 0,
+        "host_probe_accepted": true,
+        "device": "Intel(R) Arc(TM) B570 Graphics",
+        "driver": "1.17.39758+17",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        }
       }
     ],
     "build_plan": {
@@ -1023605,6 +1023904,37 @@
       "previous_attempt": "334ae2d3b4fcfde3019c89b0312868d7d6d65842",
       "origin": "146f71321c459176d9476c4bfc02895eedd6e487",
       "explicit_model_reference": "ff98319db20c1c05f1c71d348d1243921782de4e"
-    }
+    },
+    "layout_gates": {
+      "remapped_spread": {
+        "q8_native_scale_over_packed": true,
+        "q8_subgroup_layout_over_q8_native_scale": true,
+        "q8_shared_scale_over_q8_subgroup_layout": false,
+        "q8_shared_scale_over_q8_native_scale": false,
+        "q8_shared_scale_over_packed": false
+      },
+      "identity_spread": {
+        "q8_native_scale_over_packed": true,
+        "q8_subgroup_layout_over_q8_native_scale": true,
+        "q8_shared_scale_over_q8_subgroup_layout": false,
+        "q8_shared_scale_over_q8_native_scale": false,
+        "q8_shared_scale_over_packed": true
+      },
+      "identity_clustered": {
+        "q8_native_scale_over_packed": false,
+        "q8_subgroup_layout_over_q8_native_scale": true,
+        "q8_shared_scale_over_q8_subgroup_layout": false,
+        "q8_shared_scale_over_q8_native_scale": false,
+        "q8_shared_scale_over_packed": false
+      },
+      "identity_selected_pages": {
+        "q8_native_scale_over_packed": false,
+        "q8_subgroup_layout_over_q8_native_scale": true,
+        "q8_shared_scale_over_q8_subgroup_layout": false,
+        "q8_shared_scale_over_q8_native_scale": false,
+        "q8_shared_scale_over_packed": false
+      }
+    },
+    "component_performance_gate": false
   }
 }
