@@ -1024026,6 +1024026,67 @@
           "kernel": "7.0.0-38-generic",
           "devcoredump": false
         }
+      },
+      {
+        "stage": "boundary",
+        "passed": true,
+        "environment_sha256": "6207c189588692ea7d416cf7daa1caa8bcf2d2644b5a3e0493ea7c6688bc0627",
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-qsa-q8-value-v6/sycl_qsa_bf16_prefix_ordered_exp_bench",
+          "--boundary"
+        ],
+        "providers": {
+          "initialized_ELFs": 33,
+          "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "timer_p99_ns": 30,
+        "page_size": 4,
+        "shapes": [
+          [
+            262143,
+            3,
+            33,
+            1,
+            1,
+            0
+          ],
+          [
+            262144,
+            3,
+            33,
+            1,
+            1,
+            0
+          ]
+        ],
+        "compact_allocations": {
+          "262143": {
+            "payload_bytes": 270532608,
+            "allocated_bytes": 270532736
+          },
+          "262144": {
+            "payload_bytes": 270532608,
+            "allocated_bytes": 270532736
+          }
+        },
+        "results": {},
+        "native_exit_code": 0,
+        "host_probe_accepted": true,
+        "device": "Intel(R) Arc(TM) B570 Graphics",
+        "driver": "1.17.39758+17",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        }
       }
     ],
     "build_plan": {
