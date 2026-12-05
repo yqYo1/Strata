@@ -1028279,5 +1028279,39 @@
     "model_assets_sha256": "986be81744907994c44c232523362a2f30e7256b8f23339407d3e2f6e87ef2ff",
     "plans_sha256": "52e07f1088dbc7bd8b22cfdc93c07b05e27dbe937295b16e46eb6c6fd13c60d9",
     "environment_template_sha256": "5a837da39bb93f18f459deec82fb5063bdcc982d3bf6a8bd28d748db0f36fb13"
+  },
+  "dflash2_prefill_q8_context_frames_v1": {
+    "plan": "A completed request has exactly one state publication within its own native request markers. A cancelled pass has none. The parked restore proof precedes its request marker and follows the preceding state.",
+    "source_commit": "2dce58e32bed0c95c02e03efc17d092d4f744adb",
+    "source_sha256": "18eef09b735c9e09ea2a8825d2dcbb0dbf705962f6faa9267d746f082535a9f4",
+    "context_source": "a3f2ce23dc2b7ced2adb7547efcc040e20263351",
+    "build_sha256": "4e7273395e8e2dcadaad4063454a8f2715ae7f8218a317f92adc24c8527775ab",
+    "stages": [
+      {
+        "arm": "ordinary",
+        "original_outcome_sha256": "a31a073587d58f24a231b666a58af162f8633879afc82ace3a31d89ae38558f2",
+        "native_log_sha256": "da296954e66c9236b252f8f93230e0fc6d2923277cbfec3ca68a360a0ad0a241",
+        "request_frames": {
+          "a": {
+            "prompt": 82,
+            "reused": 0,
+            "state_position": 98,
+            "loan_generation": 0
+          },
+          "b": {
+            "prompt": 82,
+            "reused": 0,
+            "state_position": 98,
+            "loan_generation": 0
+          },
+          "retry": {
+            "prompt": 82,
+            "reused": 0,
+            "state_position": 98,
+            "loan_generation": 0
+          }
+        }
+      }
+    ]
   }
 }
