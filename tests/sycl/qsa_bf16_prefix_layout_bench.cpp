@@ -347,6 +347,11 @@ int main(int argc,char **argv) {
   try {
     std::cout.setf(std::ios::unitbuf);
 #if defined(STRATA_QSA_BENCH_FULLFIT_OVERLAP)
+    if (argc == 2 && std::string_view(argv[1]) == "--arena-backing") {
+      const bench::fullfit_overlap::FullArena arena;
+      arena.probe_backing();
+      return 0;
+    }
     const bool source_admission = argc == 2 && std::string(argv[1]) == "--source-admission";
 #else
     constexpr bool source_admission = false;

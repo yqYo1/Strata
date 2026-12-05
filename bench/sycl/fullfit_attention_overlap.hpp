@@ -99,6 +99,23 @@ public:
         return prefix;
     }
 
+    void probe_backing() const {
+        const auto &layout = kernels::cpu::expert_layout();
+        const auto first = layer(0);
+        std::cout << "arena_backing allocator=" << arena_.note() << '\n';
+        std::cout << "arena_backing base=" << reinterpret_cast<uintptr_t>(first.data)
+                  << " payload_bytes=" << layout.total << " mapping_bytes=" << layout.total + layout.max_blob << '\n';
+        std::string command;
+        require(bool(std::getline(std::cin, command)) && command == "HASH",
+                "expected HASH after observing arena backing");
+        uint64_t hash = 1469598103934665603ull;
+        for (int64_t index = 0; index < layout.n_layers; ++index) {
+            const auto view = layer(index);
+            hash = core::fnv1a64(view.data, view.bytes, hash);
+        }
+        std::cout << "arena_backing payload_fnv1a64=" << hash << '\n';
+    }
+
 private:
     core::ArenaExpertSource arena_;
 };

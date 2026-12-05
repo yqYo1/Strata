@@ -201,7 +201,8 @@ void* reserve(uint64_t bytes, PageBacking& got, std::string& note, const std::st
 
     // STRATA_NO_LARGEPAGES=1 is the same-run A/B switch the Windows branch documents; honor it
     // here too, so the large-page path can be compared without changing the pool or rebooting.
-    if (std::getenv("STRATA_NO_LARGEPAGES") != nullptr) {
+    const bool no_large_pages = std::getenv("STRATA_NO_LARGEPAGES") != nullptr;
+    if (no_large_pages) {
         note = "large pages skipped (STRATA_NO_LARGEPAGES); using 4 KB pages";
     } else {
         void* p = mmap(nullptr, bytes, PROT_READ | PROT_WRITE,
@@ -222,11 +223,31 @@ void* reserve(uint64_t bytes, PageBacking& got, std::string& note, const std::st
             std::fclose(f);
         }
         note = "MAP_HUGETLB unavailable (needed " + std::to_string(need) + " 2 MiB pages, vm.nr_hugepages=" +
-               (have_pool ? std::to_string(pool) : std::string("?")) + "); using 4 KB pages";
+               (have_pool ? std::to_string(pool) : std::string("?")) + "); using anonymous mmap";
     }
+#if defined(STRATA_ENABLE_SYCL) && defined(MADV_HUGEPAGE)
+    const char* thp = std::getenv("STRATA_SYCL_EXPERT_ARENA_THP");
+    const bool advise_thp = !no_large_pages && thp && std::strcmp(thp, "1") == 0;
+    char advice_note[64];
+    if (advise_thp) note.reserve(note.size() + sizeof advice_note);
+#endif
     void* p = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     got = PageBacking::NormalPages;
-    return p == MAP_FAILED ? nullptr : p;
+    if (p == MAP_FAILED) return nullptr;
+#if defined(STRATA_ENABLE_SYCL) && defined(MADV_HUGEPAGE)
+    // Advise the private RAM mapping before mlock or the loader first touches it.
+    // The kernel chooses the backing pages for this mapping.
+    if (advise_thp) {
+        const int status = madvise(p, bytes, MADV_HUGEPAGE);
+        const int advice_error = errno;
+        if (status == 0) note += "; MADV_HUGEPAGE accepted";
+        else {
+            std::snprintf(advice_note, sizeof advice_note, "; MADV_HUGEPAGE refused (errno %d)", advice_error);
+            note += advice_note;
+        }
+    }
+#endif
+    return p;
 #endif
 }
 

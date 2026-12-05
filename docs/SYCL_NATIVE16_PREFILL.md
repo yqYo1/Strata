@@ -19103,6 +19103,34 @@ keeps all individual timings; full source/recipe is recoverable from its pinned
 Git evidence. Closed fixture binaries, raw traces and research transaction/source
 copies are retired. No model PP/TG/TTFT, saturation or default adoption follows.
 
+## CPU expert arena page backing
+
+The fixed-work comparison at `6e310ebb8` changes the actual page backing
+of the same packed weights on Zen 3. Two held-out width-two shapes pass all
+three independent pairs. The paired geometric-mean whole-pass time ratios
+are 0.98695 for IQ3_XXS Gate/Up and 0.96918 for IQ3_S Gate/Up, both with
+IQ4_NL Down. The advised mappings report full 2 MiB backing and the control
+reports zero. Keep these results scoped to the CPU fixture.
+
+The opt-in `STRATA_SYCL_EXPERT_ARENA_THP=1` gives the Linux kernel advice
+for the private anonymous SYCL arena before the existing lock or loader
+touches it. A successful advice call leaves page placement with the kernel.
+The shared-file and explicit hugetlb paths return before the advice, and
+`STRATA_NO_LARGEPAGES` takes precedence.
+[Linux THP controls and mapping counters](https://docs.kernel.org/admin-guide/mm/transhuge.html)
+
+Use the existing full-fit fixture's `--arena-backing` entrypoint for admission.
+It opens the actual private weight arena with the buffered GGUF loader.
+Observe the reported mapping while the owner is live, then request the full
+payload fingerprint. On separate fresh stock and advised processes, check
+the exact topology and resident footprint, mapping-local `AnonHugePages`,
+swap, load time, memory headroom and matching payload with normal closure.
+Report actual backing even when the advice obtains few large pages. Leave
+system page settings alone. If the arena admits a useful separation, compare
+thinking-on DFlash2 decode with matched work and verify prefill and TTFT in
+the same build before selecting it. Run admission and timing in separate
+owned slots from the current prefill comparison.
+
 ## Single-expert decode transfer
 
 Four independent processes on one binary compare stock placement and
