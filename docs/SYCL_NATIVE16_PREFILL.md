@@ -5956,6 +5956,19 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   249,857-token case and its 11,520-token output cap at the same cut.
   Require both layouts to admit two resident passes with the same warmup.
 
+  The bounded handoff trace at `5e50959a8` uses the existing diagnostic
+  executable target. Select the long prose request with
+  `STRATA_SYCL_DFLASH2_HANDOFF_TRACE_REQUEST=6` after the same four warmups
+  and code request. Keep the two original wires and the 0.6 confidence
+  setting. Each trace covers at most 16 completed verifier windows with
+  absolute positions, anchor IDs, raw token/probability pairs, widths
+  before confidence, after confidence and at dispatch, target selections
+  and accepted length. Join the first equal-history windows to the existing
+  tap-payload audit. Compare the proposal and target streams before context
+  diverges. Count post-gate width minus one as offered drafts. Retain the
+  first material difference and its position, and use clean serving for
+  latency comparisons.
+
   Each fresh request resets the streaming KV counters with the session.
   The stock end-of-request footer estimates 2,142 MiB from RAM on compact
   code and 2,696 MiB on compact prose, at 4,224 bytes per counted miss.
