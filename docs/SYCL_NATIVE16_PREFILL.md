@@ -6109,7 +6109,17 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   request takes 268.022 s, or 733.6 tok/s, with client TTFT of 268.279 s.
   The subsequent requests achieve 752.3 and 751.5 tok/s with TTFT of
   261.704 and 261.873 s. The control process closes normally with no fresh
-  Xe faults. The first earlier-cut process is next in the ordered comparison.
+  Xe faults. The first earlier-cut request passes both 98,304-row resident
+  mode16 passes and the short DFlash2 handoff gate. It reads the same
+  196,609-token body with zero reuse in 205.1035 s, or 958.6 tok/s, and
+  client TTFT is 205.345 s. Prefill is 62.9185 s shorter in this first
+  matched input. The two passes request 70,147,456,000 expert H2D bytes
+  across 34,396 uploads and have zero host residual bytes. The first
+  request generates 24 tokens with 14/16 drafts accepted in both arms.
+  The CPU expert counts differ slightly (7,020/9,487 to 7,028/9,500
+  unique jobs/entries). Keep the prediction about avoided residual
+  transfers separate from any physical bus attribution. The candidate
+  process and the remaining counterbalanced pairs are still open.
 
   All 12 compact passes in the sustained cohort publish 31 permanent
   expert slots and zero hits. The mode16 demand path groups the jobs by
