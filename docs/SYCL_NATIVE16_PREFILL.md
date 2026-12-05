@@ -5711,7 +5711,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   short DFlash2 handoff. Compare first-request TTFT and subsequent PP/TTFT
   independently. The nine process plans are pinned at `4453f2781`, and
   both Python frontend probes have passed. The first no-preparation
-  model process is the next eligible run.
+  process completes all three resident requests with the frozen prefill
+  and DFlash2 work. It records 37.811 s in the buffered GGUF reader and
+  62.058–62.144 s from launch to server readiness. First long prefill
+  is 964.8 tok/s with 242.389 s client TTFT, and launch to first long
+  output is 378.051 s. The two subsequent requests reach 1,000.7 and
+  1,001.2 tok/s. The owner exits normally and the Xe log check is clear.
+  Continue with the first serial arm on the same pinned build.
 
   The third first-request pair saves 99.503 s (339.828 to 240.325 s).
   At the separately measured 256 MiB host-USM H2D rate of 6.292–6.485
