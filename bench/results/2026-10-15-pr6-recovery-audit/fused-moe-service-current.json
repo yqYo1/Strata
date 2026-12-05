@@ -1034767,13 +1034767,19 @@
         "STRATA_SYCL_PREFILL_QSA_STREAM": "1"
       }
     },
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "complete": false,
     "passed": false,
     "ownership_closed": true,
     "scope": "Compare preparation and first dispatch of direct-Q8 prefill kernels on one JIT image.",
     "retention": "Retain through the bounded Q8 module reuse and smoke comparison, then review.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-native-v1/build/CMakeCache.txt": "a517780a3d9de714a49f313477642f6b40a5819653457a2ee95f368e304e40f0",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-native-v1/build/compile_commands.json": "a4851f9c7a9b7fed605b9c1c94d3fe63bf673fb228ca63f3c17e2e1be461e306",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-native-v1/build/build.ninja": "b807d753577162fe109947d0b9b67ee1071f547f39096248a8d6b4c63e70c333",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-native-v1/build/CMakeFiles/rules.ninja": "4bbfa2376a63939b1e53117cb9c74b115ae4625d6301846b5ae69d11d0909f0b"
+    },
     "controller_sources": {
       "files": 902,
       "sha256": "7a603e432807ef748aed07dc29e8916abefcc9f5994a6cd0773abc2ebc1809a0"
