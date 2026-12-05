@@ -5853,6 +5853,22 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   runtime change also needs a separate decode preservation check. The
   candidate is recorded in Git and awaits its isolated build.
 
+  The diagnostic delta at `4e6140288` partitions the existing `gemm_submit`
+  clock by actual submit path. It separates oneMKL, joint-matrix submission,
+  Xe2 FP16/BF16 compact and wide beta-zero dispatch, and fused GU and Down.
+  The existing host observer supplies the timestamps. The new footer is
+  available only when counts, exceptions and CPU/wall clocks reconcile with
+  the original total, including time inside instrumented waits.
+  The partition begins at the existing submit scopes and leaves queue lookup
+  and earlier setup outside those clocks. It does not measure GPU or bus
+  service. Before a serving span-check comparison, build this diagnostic
+  delta against the exact compact image with all affected translation units
+  rebuilt. Keep span batching disabled and check the first 233,600-input
+  request after four standard warmups. Compare the observed and quiet
+  requests from that same image for work, PP and client TTFT under the
+  existing 1.15 observer ceiling. Use the measured beta-zero fraction to
+  bound what the span change can save. The diagnostic source is unbuilt.
+
   A separate allocation calculation prices 8,192-row-aligned first cuts
   from 98,304 through 131,072 against the same observed lower free-memory
   bound. With compact scratch, the first eligible input falls from
