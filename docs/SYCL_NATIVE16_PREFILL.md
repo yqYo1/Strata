@@ -5622,10 +5622,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   1,001.850 tok/s compact, a 42.84% improvement, with client TTFT of
   333.334 and 233.432 s. First prefill is 688.6 and 950.9 tok/s. Both
   compact processes exceed 1,000 tok/s on their subsequent samples.
-  The third independent pair sets the final speed-screen decision.
-  Its padded process closes cleanly at `b22e44a41`, with a subsequent
-  median of 701.106 tok/s and 333.449 s client TTFT. The last compact
-  process is the remaining timed arm.
+  The third independent pair closes at `a3f2ce23d`. Its subsequent
+  medians are 701.106 tok/s padded and 1,002.317 tok/s compact, with
+  client TTFT of 333.449 and 233.323 s. All six independent processes
+  complete with checked routes, zero input reuse and no fresh Xe faults.
+  The compact arm passes the prespecified speed screen in all pairs.
+  Its six subsequent samples range from 1,001.095 to 1,002.605 tok/s,
+  with a median of process medians of 1,002.317 tok/s. The first long
+  request after standard warmups ranges from 950.856 to 973.305 tok/s.
+  Record both scopes in the [performance CSV](../bench/performance-records.csv).
+  Advance the exact image to the physical-context and handoff checks.
 
   The compact request reloads 2,789,376 KV pages against 2,494,464 in the
   control. Its two staged expert passes submit 38,052,915,200 and
