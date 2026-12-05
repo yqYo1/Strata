@@ -19088,10 +19088,8 @@ trees and preserves all 11 targets. The reversible delta changes only
 `src/prefill/layer_major.inc`. Keep `dflash2-primary-prefill-native-v1`
 for the existing full-context and prefill reference, and
 `dflash2-decode-kv-compact-native-v3` for decode preservation and the
-pending Q6 C4 model check. Use the full-bank candidate as the temporary
-third generation through the paired context and serving gates. Retire
-the candidate at the first failed gate or select the validated reference
-before adding another generation.
+pending Q6 C4 model check. The full-bank candidate was the temporary
+third generation for the paired context and serving gates.
 
 The dual-image timings, context and RESTORE comparisons are closed. Its
 earlier recipe and reversible overlays recover 1,328 original sources
@@ -19163,19 +19161,18 @@ and symlink targets in a compact JSON array. All 35 retained executable
 identities match before and after removal across the production full-bank,
 primary prefill and width-four decode builds.
 
-Compare `1` and `full` on the production candidate with the ordinary
-scheduler and three independent AB, BA, AB process pairs at 253,919 fresh
-tokens. Keep the same prefill shape and decode placement. Record PP/TTFT
-with first-use and warmed samples separate.
-The four earlier ordinary 253,919-token processes span 376.639–395.531 s
-on first use and 368.864–383.404 s for their warmed medians. The three
-original body hashes still match the pinned `bench.sh` workload. The
-single diagnostic pair's 4.118 s difference fits inside those historical
-ranges. Use the counterbalanced pairs and observed launch, placement and
-request receipts to distinguish a repeatable source benefit from variance.
-Use the source-preparation and upload clocks in a separate diagnostic
-pair. The eliminated RAM copy payload is a logical byte count.
-Actual DRAM and PCIe traffic and candidate speed remain to be measured.
+The clean comparison at `39152e1d8` closes all six production processes
+in AB, BA, AB order. The 18 requests match the original three
+253,919-token bodies, ordinary 512-slot prefill work and decode placement,
+with zero reuse and 24 outputs each. The first-use prompt improvements are
+3.472, 4.756 and −4.369 seconds. The three warmed paired improvements
+are 2.821, 2.496 and 3.017 seconds. The process-median warm PP is
+688.179 → 693.143 tok/s and client TTFT is 369.247 → 366.614 seconds.
+Read-only Orca workers with a 5% CPU quota and no GPU access overlapped
+parts of the last pair. Every process exits normally with no fresh Xe
+fault. The ordinary route passes its prefill speed screen and remains
+opt-in. The eliminated RAM copy is a logical byte count. Actual DRAM and
+PCIe traffic and sustained-generation qualification remain open.
 
 The first clean controller at `ebd35ecfe` closes as failed. Its three 253,919
 token bodies and live route checks pass, and the process exits normally with
@@ -19195,6 +19192,20 @@ result-reader check. The old source, plan and failure are reachable from
 bytes with SHA-256 `4f472e8405aa97dc95202b7dcc3d5f81ffebab07a6ed0fa497fff0fb890dd0c4`
 in the same format as the STOP cleanup above. V2 consumes the committed
 failure receipt, and its retained executable hash matched after removal.
+
+The V2 result, original controls and build recovery stay linked in Git.
+Recovered 1,327 source inputs and 550 controls and matched the original
+recipe, 1,475 compiler inputs, 30 link inputs, 139 objects and all 11
+executable hashes. Retired the closed temporary generation and raw timings
+under the measurement lock. Both sealed `record.json` receipts remain.
+All 24 executable identities across the primary prefill and width-four
+decode references match after cleanup. The next grouped-QSA build uses the
+recovered two-pass lineage.
+
+| State root | Removed paths | Entries | Regular bytes | Inventory SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `dflash2-prefill-full-bank-source-native-v1` | `build`, `cache`, `owned`, `ownership.json`, `source`, `tmp` | 2,093 | 223,720,867 | `d0f284700c72fa7090ce270d751ba5c4a822e11802243a0a36db9dcc54ba81be` |
+| `dflash2-prefill-full-bank-source-speed-v2` | `0`–`5`, `host` | 839 | 75,252,132 | `22ad4b2e1ee9c7d57a916ba9eed103a97922e1c908ae34b3e1048f9d12c9dc4b` |
 
 The closed `expert_upload_chain_v2` result tests the existing four-slot Host-USM
 staging through upload, GU/Down dequant, native16 GU, SwiGLU and Down. Six fresh
