@@ -6163,11 +6163,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   At the lowest measured 4,151,496,704-byte free budget the unsplit small-bank
   route instead needs 4,322,844,960 bytes and is predicted to fall back to
   98,304 resident rows plus 1,509,969,920 bytes of host residuals. These are
-  placement calculations for the 172,034-token case. After the 196,609-token
-  comparison and its state checks, compare the two existing sweep policies
-  on the same native image. Verify each actual cut, residual placement, DFlash2
-  handoff and clean clocks. Use the result to decide whether this shorter
-  range needs a separate selector. Keep the full-context policy independent.
+  placement calculations for the 172,034-token case. The
+  [mixed sweep controller](../bench/dflash2_prefill_mixed_sweep_speed.py)
+  uses three counterbalanced pairs on the same native image after the
+  196,609-token comparison and its state checks. The route reader checks the
+  actual mode16 and mode10 admission, absolute QSA extents, bank retirement
+  and short DFlash2 handoff on each counted request. Use the result to decide
+  whether this shorter range needs its own dispatch policy.
 
   All 12 compact passes in the sustained cohort publish 31 permanent
   expert slots and zero hits. The mode16 demand path groups the jobs by
