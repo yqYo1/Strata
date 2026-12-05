@@ -6154,6 +6154,21 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   brings readers of the same layer closer should first show its residual
   lifetime and cost, with exact per-layer expert sets if it needs reuse evidence.
 
+  Below the two-mode16 floor, the existing host-spill sweep is a same-image
+  alternative to a new mixed-mode planner. At 172,034 fresh input tokens,
+  its fixed 98,304-row first sweep leaves 73,729 batched rows in mode10 and
+  one final verifier token. The first sweep has the measured 3,029,599,232-byte
+  layout. The second needs 2,309,579,040 bytes with the 32-slot bank, BF16
+  residuals, 177,541,152-byte absolute Q8 prefix, status and reserve.
+  At the lowest measured 4,151,496,704-byte free budget the unsplit small-bank
+  route instead needs 4,322,844,960 bytes and is predicted to fall back to
+  98,304 resident rows plus 1,509,969,920 bytes of host residuals. These are
+  placement calculations for the 172,034-token case. After the 196,609-token
+  comparison and its state checks, compare the two existing sweep policies
+  on the same native image. Verify each actual cut, residual placement, DFlash2
+  handoff and clean clocks. Use the result to decide whether this shorter
+  range needs a separate selector. Keep the full-context policy independent.
+
   All 12 compact passes in the sustained cohort publish 31 permanent
   expert slots and zero hits. The mode16 demand path groups the jobs by
   expert and reuses the dequantized outputs within each group. A single
