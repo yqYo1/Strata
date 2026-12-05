@@ -22,7 +22,7 @@ CHANGES = ('include/strata/prefill/expert_bank_plan.hpp', 'src/prefill/layer_maj
 
 def experiment():
     candidate = bank.basis.core.source.device.load_module('prefill_aligned_cut_builder', reference.__file__)
-    candidate.KEY, candidate.ROOT, candidate.TREE = KEY, ROOT, ROOT / 'source'
+    candidate.KEY, candidate.ROOT, candidate.TREE, candidate.THIS = KEY, ROOT, ROOT / 'source', THIS
 
     def inputs(revision, *, historical=False):
         retained = bank.previous.read(reference.ROOT / 'record.json')

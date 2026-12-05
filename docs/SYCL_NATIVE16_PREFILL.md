@@ -5717,8 +5717,14 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   [build controller](../bench/dflash2_prefill_aligned_cut_build.py)
   recovers the exact Q8 tree and replaces just the three changed native
   files. It retains the fixed-cut Q8 and independent decode references.
-  Run the committed host checks after the fixed-cut GPU work releases
-  the measurement slot. Device state and timing comparisons remain open.
+  The [cut comparison controller](../bench/dflash2_prefill_aligned_cut_speed.py)
+  checks the same-build host and Arc fixtures, then compares 131,072 and
+  114,688 first-pass rows on one binary with the original three exact
+  233,600-token bodies. The route reader checks the actual cut, alias,
+  chunk coverage, expert uploads, KV counters and DFlash2 handoff.
+  Keep first-use and subsequent clocks separate across the three reversed
+  pairs. This screen uses 24 generated tokens. The full model's device
+  state and sustained decode still need their own qualification.
 
   Keep the current first cut when it fits in the default policy. Price
   both alternative passes before the first mutates state and recheck
@@ -5857,6 +5863,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Their native decode work differs across arms. Keep the first-long code
   PP spread in both arms and finish the third planned pair. Use an
   independent counted long workload for weak-draft coverage.
+  The third padded process closes at `5b3f89795` with normal native exit
+  and no fresh Xe fault. Code records 679.3 PP, 344.270 s client TTFT and
+  14.452 TG at the same 2,872 outputs and 2,002/2,055 draft counts as the
+  other padded processes. Their code TG spans 14.452–15.392. Prose records
+  695.3 PP, 336.253 s client TTFT and 10.976 TG across 8,965 outputs,
+  with 3,691/4,815 drafts accepted. Keep its different work counts with
+  its timings when completing the third pair.
 
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
