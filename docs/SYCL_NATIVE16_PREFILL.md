@@ -5663,6 +5663,27 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   [Bulk H2D calibration](https://github.com/yqYo1/Strata/commit/badfafe750471fb68f76f2a90b299184a1dce868) ·
   [Two-pass admission](https://github.com/yqYo1/Strata/blob/8aa22aae602f9e30d88bc5be0abf7836ac7a4337/src/prefill/layer_major.inc#L444-L452).
 
+  The separate 320 MiB ordinary-RAM copy fixture on the same boot and
+  driver provides both directions. Its three process medians span
+  5.934–6.011 GB/s H2D and 5.537–5.546 GB/s D2H. For each process,
+  almost all of the approximately 60.5 ms D2H interval is inside
+  `cudaMemcpyAsync`; the following explicit drain takes about 14–16 µs.
+  Applying these rates to the net requested bytes gives 46.9–47.2 s of
+  serialized service in the model. The fixture uses the same compatibility
+  implementation and ordinary RAM, with a different payload size and no
+  model producer or queue backlog.
+  The model stores 151,679 host BF16 rows across each of 47 layer boundaries.
+  A full 8,192-row copy is 167,772,160 bytes and the 4,223-row tail is
+  86,487,040 bytes. Reconcile the expected 893 host stores and
+  146,000,138,240 requested D2H bytes against the observed route before
+  attributing its service. The existing CPU-wait profile can time the
+  host-store wrapper with the two-pass gate enabled. Its host-store region
+  ends before the explicit queue drain. Use device intervals and the wait
+  partition to bound exposure, and validate collector direction labels
+  against the actual allocation kinds and copy payloads.
+  [Copy calibration](../bench/results/2026-10-15-pr6-recovery-audit/fused-moe-service-current.json#L9961) ·
+  [BF16 residual store](https://github.com/yqYo1/Strata/blob/8aa22aae602f9e30d88bc5be0abf7836ac7a4337/src/prefill/layer_major.inc#L1467-L1488).
+
   A separate allocation calculation prices 8,192-row-aligned first cuts
   from 98,304 through 131,072 against the same observed lower free-memory
   bound. With compact scratch, the first eligible input falls from
