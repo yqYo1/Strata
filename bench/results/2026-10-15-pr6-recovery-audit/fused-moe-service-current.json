@@ -1013109,10 +1013109,60 @@
         }
       }
     ],
-    "stage": "prepared",
-    "results": [],
-    "passed": false,
-    "complete": false,
+    "stage": "small_passed",
+    "results": [
+      {
+        "step": "small",
+        "fixtures": [
+          {
+            "target": "sycl_qsa_bf16_prefix_ordered_exp_test",
+            "exit_code": 0,
+            "ownership_closed": true,
+            "live_cells": 71,
+            "page_size": 4,
+            "selector_slices": 2,
+            "suffix_transitions": 14,
+            "invalid_extents": 4,
+            "checked_selected_ids": true,
+            "checked_output_bits": true,
+            "checked_guards": true,
+            "providers": {
+              "initialized_ELFs": 33,
+              "sha256": "466dbf7948b6a440b45ee62972771eb070ce686928b9c122d57e7aa42efe583d",
+              "required_providers_verified": true,
+              "source": "glibc constructors;not speed or hardware utilization"
+            },
+            "validation": {
+              "pid": 3067151,
+              "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+              "threads_before": 1,
+              "preinit": 37,
+              "config_enabled": true,
+              "first_init": true,
+              "dispatch_result": 46,
+              "output_untouched": true,
+              "retained_reference_until_exit": true,
+              "runtime_teardown_qualified": false
+            }
+          }
+        ],
+        "host_probe_accepted": true,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "complete": true,
     "ownership_closed": true,
     "active": false,
     "scope": "Grouped and explicit selection IDs and BF16 output must match across selector slices and retained-page transitions. Record device validation and checked owner closure."
