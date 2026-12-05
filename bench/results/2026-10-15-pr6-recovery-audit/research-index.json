@@ -43635,6 +43635,20 @@
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-residual-exact-checkpoint-cut-20261201/report.md",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-residual-exact-checkpoint-cut-20261201-control/review-digest.json"
   },
+  "prefill-q8-overlay-route-crossover-20261205": {
+    "classification": "decision_support",
+    "source_revision": "35c5e3d120b8f492a005d8e120311019660018bc",
+    "stage": "native_reviewed",
+    "schedulable_now": false,
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-q8-overlay-route-crossover-20261205/report.md",
+    "report_sha256": "5139c337e30ffdcfc935187d7e6577ce65cb0c58b71d4f4b3bf84ec37d137c47",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-q8-overlay-route-crossover-20261205-control/native-review.md",
+    "review_sha256": "a80c44f495bdae7d1185ed894c75c70a6b5b626db49a30d45bb58d240bbb9fb4",
+    "finding": "Use 233600 fresh counted input tokens for an in-band capacity-only comparison. Both arms must use the same direct Q8 reader with padded or compact allocation. Verify the ordinary fallback and both actual two-pass admissions before timing.",
+    "correction": "One verifier anchor leaves 102527 batched rows in pass 2, with 378787840 tail bytes. The old and compact prefixes need 480281600 and 241075200 bytes. The existing bench.sh prefill exact-count option can supply the input.",
+    "consumer": "Implement an opt-in same-reader model route only after the compact scratch component closes. Follow the measured capacity budget and verify DFlash2 state handoff separately."
+  },
   "prefill-two-pass-vram-owners-20261201": {
     "finding": "The checked long-transition target-head retirement has released 521,472,000 bytes in an earlier diagnostic. It adds headroom only when the capacity snapshot precedes that release. A decode-cache loan still lacks a measured eligible extent and proof that the intended allocation would use it.",
     "correction": "The exact first-pass admission gap is 68,678,656 bytes. At the observed 2,662,400-byte stride, a 26-slot reduction would save 69,222,400 logical bytes and change the transfer schedule. Physical allocation savings and both cut admissions still need observation.",
