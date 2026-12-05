@@ -5925,6 +5925,21 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   the measured beta-zero fraction as the caller-scope bound for the span
   change. Keep the caller clocks separate from the clean fixture timings.
 
+  For a future resident single-pass layout, the compact reference's first
+  admission reports 4,211,433,472 free bytes. Keeping the 512 MiB reserve
+  and its 32 expert slots leaves at most 3,589,365,760 bytes for all other
+  allocations. The 233,599 batched HC4 rows contain 2,392,053,760 values.
+  This puts an optimistic ceiling of 12.0043 stored bits per value,
+  including any metadata. A fixed 12-bit payload would leave just
+  1,285,120 bytes for remaining allocations. At 262,143 batched rows and
+  the same budget the ceiling would be 10.6972 bits. A new layout also
+  needs to address the existing 131,072-row mode-16 workspace limit.
+  The measured two-pass route requests 21,118,438,400 extra expert H2D
+  bytes relative to the one-pass spill control. This corresponds to
+  3.51–3.56 s of serialized service at the separately measured bulk
+  ordinary-RAM rate. Size a scheduling trial from actual retained ranges,
+  live allocations and exposed transfer time.
+
   A separate allocation calculation prices 8,192-row-aligned first cuts
   from 98,304 through 131,072 against the same observed lower free-memory
   bound. With compact scratch, the first eligible input falls from
