@@ -1029221,9 +1029221,9 @@
       "regular-code": "cfed43fb01fb85697df6d28b0c9b35f8ef3724bb76b7f3e9b6a1c82c63ca15e5",
       "varied-prose": "91ffcfe1268f74af00074570ac1963a1e7359fd583a8708406bebe6824352ffa"
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "991998de8ba661274e1095ad79df4f367b4b1f11",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1029527,6 +1029527,16 @@
       "decision": "For each workload record all paired PP, TTFT and TG ratios, the differing decode counters and observed draft classes. Decode preservation requires matched measured work in all three pairs, a geometric mean TG ratio of at least one and fewer than two paired losses. Report observed rates, strong/weak coverage and the 70 tok/s threshold separately.",
       "stop": "Refuse changed assets, requests or providers. Stop the cohort after a route, workload, ownership, validation or Xe fault failure."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 875,
       "sha256": "edc0671b4ed1aa959ec124a6369c3cae560db66226e1601c2f5c2cf541d6f600"
