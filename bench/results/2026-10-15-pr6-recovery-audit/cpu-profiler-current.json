@@ -42692,9 +42692,31 @@
     ],
     "index": 0,
     "prior_sha256": [],
-    "stage": "prepared",
+    "stage": "failed",
     "source_commit": "92daae742b5d57090579a74da8dd75c67cd2a882",
-    "outcomes": [],
+    "outcomes": [
+      {
+        "host_probe_accepted": false,
+        "providers": {
+          "files": 35,
+          "sha256": "531d99caa179b0b3477cafd8313b02d7b6fb14e0cd10e4f4854314b6caaaefbe"
+        },
+        "native_exit_code": -15,
+        "error": "RuntimeError('prefix fixture or owned process failed')",
+        "ownership_closed": false,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": false
+      }
+    ],
     "budgets": {
       "wall": 120,
       "cpu": 120,
@@ -42704,7 +42726,7 @@
       "total_cap": 134217728
     },
     "active": false,
-    "ownership_closed": true,
+    "ownership_closed": false,
     "complete": false,
     "passed": false,
     "scope": "Four independent processes with private empty caches in cold, prepared, prepared, cold order. Execute the same two exact-bit and guard cases in all four processes. Compare matching SPIR-V launches and creation intervals, smoke-only clocks and clocks including preparation.",
