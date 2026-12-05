@@ -29,8 +29,16 @@ REQUIRED = (*primary.REQUIRED_SOURCES, 'src/prefill/layer_major.inc',
             'include/strata/kernels/qsa_bf16_prefix.hpp', 'tests/sycl/qsa_bf16_prefix_layout_bench.cpp')
 
 
-def inputs(revision):
-    reference, base, native, _, controls = foundation.retained_build_inputs(revision, CONTROLLERS)
+def historical_sources(revision, prefixes):
+    names = source.git(bank.P, 'ls-tree', '-r', '--name-only', '-z', revision, '--', *prefixes)
+    paths = names.decode().rstrip('\0').split('\0')
+    require(paths and all(paths), 'the recorded source inventory is missing')
+    return dict(source.blobs(bank.P, revision, paths))
+
+
+def inputs(revision, *, historical=False):
+    reference, base, native, _, controls = foundation.retained_build_inputs(
+        revision, CONTROLLERS, historical_controls=historical)
     component = bank.previous.historic(COMPONENT, 'prefill_qsa_q8_value_v6')
     require(component['component_performance_gate'] and not component['model_tested']
             and tuple(s['stage'] for s in component['stages']) == ('build', 'smoke', 'boundary', '0', '1', '2')
@@ -47,9 +55,13 @@ def inputs(revision):
             and speed['native_build_sha256'] == bank.signature(builder.compact(decode))
             and bank.sha(decode_binary['path']) == decode_binary['sha256'],
             'keep the independent compact-KV reference through the prefill trial')
-    files = source.pin(bank.P, PREFIXES)['source_sha256']
-    payload = dict(source.blobs(bank.P, revision, files))
-    require(bank.stage.hashed(payload) == files, 'commit the complete current SYCL source and fixture')
+    if historical:
+        payload = historical_sources(revision, PREFIXES)
+        files = bank.stage.hashed(payload)
+    else:
+        files = source.pin(bank.P, PREFIXES)['source_sha256']
+        payload = dict(source.blobs(bank.P, revision, files))
+        require(bank.stage.hashed(payload) == files, 'commit the complete current SYCL source and fixture')
     old, new = str(primary.ROOT), str(ROOT)
     recipe = base['recipe']
     configure = [arg.replace(old, new) for arg in recipe['configure']]
@@ -66,11 +78,13 @@ def inputs(revision):
     return fields, payload, native
 
 
-def check(row, committed=True):
+def check(row, committed=True, *, historical=False):
+    require(not historical or (committed and foundation.retained.closed(row, 'built')),
+            'historical verification requires a closed committed build')
     if committed:
         require(validation.committed(bank.RESULT, (KEY,)) == builder.compact(row),
                 'commit the preceding whole-engine build stage')
-    fields, _, native = inputs(row['source_commit'])
+    fields, _, native = inputs(row['source_commit'], historical=historical)
     require(all(row[k] == v for k, v in fields.items())
             and {p.relative_to(TREE).as_posix() for p in TREE.rglob('*') if p.is_file()} == row['source_files'].keys()
             and all(bank.sha(TREE / p) == h for p, h in row['source_files'].items())

@@ -21,8 +21,8 @@ STARTS = dict(ordinary=(), fresh=(0, original.CUT),
               parked=(0, original.CUT, original.CHECKPOINT), stop=(0,))
 
 
-def runtime():
-    native, _ = timing.checks.basis()
+def runtime(*, historical=False):
+    native, _ = timing.checks.basis(historical=historical)
     identity = bank.signature(timing.checks.build.builder.compact(native))
     measured = bank.previous.read(timing.ROOT / 'record.json')
     published = basis.validation.committed(bank.RESULT, (timing.KEY,))

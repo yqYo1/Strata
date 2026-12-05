@@ -54,11 +54,12 @@ def environment(row, plan):
     return dict(env, **{SELECTOR: plan['arm']})
 
 
-def baseline():
-    native, reference = checks.basis()
+def baseline(*, historical=False):
+    native, reference = checks.basis(historical=historical)
     same_build = basis.validation.committed(bank.RESULT, (checks.KEY,))
     require(same_build['passed'] and same_build['complete'] and same_build['ownership_closed']
-            and same_build['plan'] == checks.plan(native, reference, same_build['plan']['controller_commit'])
+            and same_build['plan'] == checks.plan(native, reference, same_build['plan']['controller_commit'],
+                                                  historical=historical)
             and tuple(result['stage'] for result in same_build['results']) == checks.ORDER
             and all(result['passed'] and result['ownership_closed'] and not result.get('fresh_faults')
                     for result in same_build['results']), 'require exact-build layout and capacity checks')

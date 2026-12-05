@@ -37,9 +37,9 @@ def read_complete_suite(root, workload_id, *, workloads=WORKLOADS,
     params, identity, out = result['params'], result['comparison_identity'], result['results']
     client = suite.official.d.client
     version, target, minimum, upper = client.long_generation.COUNTED_INPUTS[input_case]
-    near_capacity = input_case == client.long_generation.NEAR_CAPACITY_INPUT_CASE
-    require(near_capacity or not standard_warmup, 'standard warmup override requires near-capacity input')
-    warmup = ('standard' if standard_warmup else 'chat-only') if near_capacity else None
+    exact_input = input_case in client.long_generation.EXACT_INPUT_CASES
+    require(exact_input or not standard_warmup, 'standard warmup override requires exact generation input')
+    warmup = ('standard' if standard_warmup else 'chat-only') if exact_input else None
     chat_only = warmup == 'chat-only'
     journal = client.verify_request_journal(path.parent)
     workload = dict(workload_id=workload_id, nonce=workload_id, nonce_policy='fixed-id')

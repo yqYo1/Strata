@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 
 MIN_OUTPUT_TOKENS = 1024
 MAX_OUTPUT_TOKENS = 16384
@@ -21,8 +22,11 @@ STANDARD_INPUT_CASE = "standard-v5-33k"
 SPLIT_INPUT_CASE = "split-v1-96k"
 DOSSIER_INPUT_CASE = "methods-v1-33k"
 NEAR_CAPACITY_INPUT_CASE = "near-capacity-v1-249857"
-INPUT_CASES = (STANDARD_INPUT_CASE, SPLIT_INPUT_CASE, DOSSIER_INPUT_CASE, NEAR_CAPACITY_INPUT_CASE)
+Q8_CROSSOVER_INPUT_CASE = "near-capacity-v1-233600"
+EXACT_INPUT_CASES = (NEAR_CAPACITY_INPUT_CASE, Q8_CROSSOVER_INPUT_CASE)
+INPUT_CASES = (STANDARD_INPUT_CASE, SPLIT_INPUT_CASE, DOSSIER_INPUT_CASE, *EXACT_INPUT_CASES)
 NEAR_CAPACITY_INPUT_TOKENS = 249857
+Q8_CROSSOVER_INPUT_TOKENS = 233600
 SPLIT_TARGET_INPUT_TOKENS = 98304
 SPLIT_MIN_INPUT_TOKENS = 90114
 SPLIT_MAX_INPUT_TOKENS = 117489
@@ -31,7 +35,19 @@ COUNTED_INPUTS = {
     DOSSIER_INPUT_CASE: ("methods-v1", TARGET_INPUT_TOKENS, MIN_INPUT_TOKENS, 40960),
     NEAR_CAPACITY_INPUT_CASE: ("near-capacity-v2-chat-warmup", NEAR_CAPACITY_INPUT_TOKENS,
                                NEAR_CAPACITY_INPUT_TOKENS, NEAR_CAPACITY_INPUT_TOKENS),
+    Q8_CROSSOVER_INPUT_CASE: ("near-capacity-v1-233600", Q8_CROSSOVER_INPUT_TOKENS,
+                              Q8_CROSSOVER_INPUT_TOKENS, Q8_CROSSOVER_INPUT_TOKENS),
 }
+
+
+def validate_exact_body_hashes(hashes, input_case, workload, runs):
+    if not hashes:
+        return
+    workload_count = 1 if workload else len(WORKLOADS)
+    if input_case not in EXACT_INPUT_CASES or len(hashes) != runs * workload_count:
+        raise ValueError("supply one body SHA-256 per exact generation request")
+    if any(not re.fullmatch(r"[0-9a-f]{64}", digest) for digest in hashes):
+        raise ValueError("expected body SHA-256 must be 64 lowercase hexadecimal digits")
 
 
 def word_list_messages(name, tag, background):
