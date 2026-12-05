@@ -5914,7 +5914,8 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   The partition begins at the existing submit scopes and leaves queue lookup
   and earlier setup outside those clocks. It does not measure GPU or bus
   service. The [caller comparison](../bench/dflash2_prefill_gemm_caller_speed.py)
-  qualifies the same image's host planner, Q8 smoke and final-cell fixtures.
+  passes the same image's host planner, Q8 smoke and final-cell fixtures at
+  positions 262,143 and 262,144. Those fixture checks precede model timing.
   It keeps span batching disabled and compares quiet/observed and
   observed/quiet processes on the first two original 233,600-input bodies
   after four standard warmups. Both pairs must preserve work, PP and client
