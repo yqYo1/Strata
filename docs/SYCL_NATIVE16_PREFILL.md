@@ -5677,18 +5677,24 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   the same 28 launches and moves both module creations before smoke.
   Smoke takes 4.407 s cold and 3.420 s prepared. Including preparation
   gives 4.408 s cold and 4.428 s prepared from runtime readiness. The
-  loader-overlap hypothesis still needs the reversed pair and a separate
-  serving comparison. Use the same image and private empty caches.
+  [reversed pair](https://github.com/yqYo1/Strata/commit/84054738c)
+  confirms the same 28 launches and module reuse. Smoke takes 4.404 s
+  cold and 3.402 s prepared, with 4.405 s and 4.397 s respectively from
+  runtime readiness. All four runs pass exact output and guard checks
+  with no fresh Xe faults. The 0.988–1.002 s of avoided first-use smoke
+  time supports measuring loader overlap on the serving route.
 
   The isolated startup follow-up at `7c2d77d24` uses the same immutable
   value-storage selector for startup preparation and layer-major prefill.
   Padded and compact Q8 both select the direct bundle. The existing
   buffered-loader preparation owns the selected context and device, and
-  logs which bundle was requested. Qualify the component pair at `67b57ea75`
-  first. Then build the follow-up with the existing opt-in startup flag
-  and compare none, serial and overlap with identical compact placement.
-  Separate startup to readiness, first long PP and TTFT, later PP, and
-  DFlash2 handoff. The follow-up is unbuilt.
+  logs which bundle was requested. The
+  [serving build controller](../bench/dflash2_prefill_q8_jit_startup_build.py)
+  binds the four component results and verifies the opt-in startup flag on
+  both generation entrypoints. Compare none, serial and overlap on this
+  image with identical compact placement. Record startup to readiness,
+  first long PP and TTFT, later PP, and DFlash2 handoff. The follow-up is
+  unbuilt.
 
   The third first-request pair saves 99.503 s (339.828 to 240.325 s).
   At the separately measured 256 MiB host-USM H2D rate of 6.292–6.485
