@@ -5956,6 +5956,19 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   caller partition at both positions, without establishing GPU service
   time, PCIe saturation or a speed improvement.
 
+  Retired the closed caller and span generation after recovering native
+  source `4e6140288` and its exact build recipe from Git. The audit matched
+  1,370 source files, 907 build controls, 1,485 compiler inputs, 30 link
+  inputs, 142 objects and 14 final executables. All 26 phase-reference
+  executables rehashed before and after removal. Each root keeps its
+  unchanged `record.json`.
+
+  | Retired root | Paths | Entries | Regular bytes | Inventory SHA-256 |
+  | --- | --- | ---: | ---: | --- |
+  | `dflash2-prefill-gemm-caller-speed-v1` | `0`, `1`, `2`, `3`, `host` | 569 | 60,780,000 | `e935ae39e8e3740461ead97c80f4ee165ae03aec744d4a3a543fcb6cd21bad75` |
+  | `dflash2-prefill-gemm-caller-checks-v1` | `host`, `measure-boundary`, `measure-smoke` | 23 | 498,981 | `4865aa6e4ac9b8a9e2967c216aacfb4f7008a2ac86766edaabb3b38fae056073` |
+  | `dflash2-prefill-gemm-span-native-v1` | `build`, `cache`, `owned`, `ownership.json`, `source`, `tmp` | 2,155 | 231,742,852 | `148921c0504426cbc5302ee839ec7bcb87a7c3e1f96f867d463d979ee1d73f8c` |
+
   The first and subsequent observed requests spend 12.030 and 11.900 s
   in the existing GEMM submit scopes. Xe2 beta-zero accounts for 72,016
   of 156,890 calls and 6.036 s in the first, and 72,284 of 157,124 calls
