@@ -19997,8 +19997,11 @@ one-token hits and 23 CPU misses. This prior-window pair has relatively
 high reuse among the four inspected windows. Use it to price the handoff
 and scheduling under useful residency, then use independent data to
 evaluate coverage and policy. The mixed arms share the same weights,
-four activation rows, one grouped launch and 40,960-byte readback. On
-the CPU each applies the same SwiGLU to the eight returned pairs,
+four activation rows (11,680 bytes uploaded), one grouped launch and
+40,960-byte readback. Counting each routed expert's packed weights once,
+the host weight footprint falls from 72,217,600 to 60,953,600 bytes.
+Actual DRAM traffic depends on cache residency and how the pool splits
+the rows. On the CPU each applies the same SwiGLU to the eight returned pairs,
 quantizes for Down and runs those Down rows. The misses use the same
 native five-worker-plus-caller pool as the all-CPU control. Compare
 serial placement to all CPU, and overlapping placement to serial, in
@@ -20006,6 +20009,18 @@ three independent processes. Charge the final CPU Down rows in each arm.
 Require bitwise SwiGLU handoff and final outputs, guard checks and the
 grouped timing gate before the mixed speed run. Routing and resident
 index construction are prepared before timing. The fixture is unbuilt.
+
+The mixed observation at `b6feec1fb` runs after the three clean mixed
+timing processes. It uses the decode service ledger to measure caller
+wall and thread CPU time for the CPU pool, GPU submission, readback wait
+and the caller's SwiGLU, quantization and serial Down for the eight hits.
+The native event wait is nested within the readback wrapper. Verify
+clock conservation, one invocation of each active phase per window,
+and the exact wait location. Keep the observation for quantitative
+attribution when each observed median is within 15% of its clean
+median. A median outside that envelope remains diagnostic, with the
+clean decision preserved. The host ledger measures exposed wait and
+submission costs. Device execution overlap requires separate evidence.
 
 The separate observation at `7fb9b9f59` uses the same queue, copies and
 submissions after the three clean timing processes. An observed process
