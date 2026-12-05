@@ -20046,6 +20046,16 @@ timing isolates submission cost. A production trial needs resident-hit
 coverage from independent windows and must charge the remaining CPU or
 refill work.
 
+Ranking only earlier captured jobs by frequency, then recency and expert
+ID, gives 0/30, 2/12 and 4/25 single-token hits at windows 2769, 4801 and
+5799 with 35 slots. Replacing with just the latest captured window gives
+0/30, 2/12 and 0/25. The 70-slot cap admits all 63 earlier distinct pairs
+before window 5799 and reaches 8/25 there. At that point the 35- and
+63-pair sets request 49,280,000 and 88,704,000 raw device bytes. These
+four sparse captures test reuse at those positions; measure coverage on
+independent consecutive model windows before choosing a cache policy.
+[Original route receipt](https://github.com/yqYo1/Strata/commit/cd60b5041c7655a56c111a995f7d74348b81d8da).
+
 The mixed fixture at `41ed53117` retains the 35 Gate/Up pairs from window
 2769 (49,280,000 device bytes) and replays window 5799, with eight
 one-token hits and 23 CPU misses. This prior-window pair has relatively
