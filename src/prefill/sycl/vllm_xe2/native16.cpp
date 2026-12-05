@@ -8,6 +8,7 @@
 #include <sycl/ext/oneapi/experimental/device_architecture.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <limits>
 #include <stdexcept>
@@ -26,9 +27,14 @@ static_assert(sizeof(cutlass::half_t) == 2 && sizeof(cutlass::bfloat16_t) == 2);
 bool batch_prefill_gemm_span_checks() {
   static const bool enabled = [] {
     const char *setting = std::getenv("STRATA_SYCL_PREFILL_GEMM_BATCH_SPAN_CHECKS");
-    if (!setting || std::string_view(setting) == "0") return false;
-    if (std::string_view(setting) == "1") return true;
-    throw std::invalid_argument("STRATA_SYCL_PREFILL_GEMM_BATCH_SPAN_CHECKS must be 0 or 1");
+    if (!setting) return false;
+    const std::string_view mode(setting);
+    if (mode != "0" && mode != "1")
+      throw std::invalid_argument("STRATA_SYCL_PREFILL_GEMM_BATCH_SPAN_CHECKS must be 0 or 1");
+    const bool batch = mode == "1";
+    std::fprintf(stderr, "strata prefill: Xe2 beta0 device span checks=%s\n",
+                 batch ? "batch" : "individual");
+    return batch;
   }();
   return enabled;
 }
