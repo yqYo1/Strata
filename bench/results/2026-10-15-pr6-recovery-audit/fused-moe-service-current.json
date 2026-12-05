@@ -1018444,9 +1018444,9 @@
     "expert_ranking": "/home/yayoi/orca/workspaces/Strata/sycl/data/expert-profile.bin",
     "expert_ranking_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "q6_high_plane_admission_sha256": "bf1cdae4fa5e4c7d9281d2fa195f7e96cc38bc7bea4c14dc24192866eaeceaa9",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "40b8852cd3ce02da560e85e3ae7a9545c6af69a8",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1018727,6 +1018727,16 @@
       "stop": "Stop on any changed work input, incorrect executed route, invalid clock, ownership or validation failure.",
       "route_policy": "Switch only dense C4 high-plane loads. Verify actual capture shapes and per-request compact replay counts."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 858,
       "sha256": "6cc54149464afac886d7d1860e2edc40dc2a2a9235912c533f34b994cfa3c449"
