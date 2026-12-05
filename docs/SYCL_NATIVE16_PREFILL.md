@@ -19918,6 +19918,11 @@ The other arm uploads Q8_K activations, submits the resident Gate/Up pair,
 reads both projections back and runs SwiGLU on the host. Require bitwise
 equality before timing and keep the completed raw projection result if
 the handoff comparison fails. Time both arms in three independent processes.
+At `3f32167bf`, the fixture recovers the Q8 source and recipe from the
+sealed build and same-build checks, with the original benchmark environment.
+It checks the live compiler, dependencies, Xe driver, runtime and validation
+probe, then checks the fixture's actual build inputs and executable. The
+ongoing model comparison still uses its two separately retained references.
 No case qualifies model throughput. The fixture is unbuilt.
 
 Separately, a pair of packed IQ3_S Gate/Up matrices is 1,408,000 bytes.
