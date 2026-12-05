@@ -1010919,9 +1010919,9 @@
     "prior_speed_sha256": "d65fa85997a52fcff1b665c40a194bff3b85cdd496dd1a65c0f8a64d2bfd05a5",
     "failed_collection_sha256": "28ee4b38f82d7dcac2c41213f8b637550c14339185afb539a3f67a45c47b1a89",
     "cancellation_sha256": "146e3b064bf087f73860926ea27f7f4456e0de1e756b59ce24e3837a05448f6b",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "c6d4b65f15ad5d9d9065e94f7a30c46ea3646b00",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1011199,6 +1011199,16 @@
         "f63ab7df77d7f266412aab9028ee4f737ed441950f0df814ac7d34dd78d9bab2"
       ]
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 849,
       "sha256": "42b5aab815315a3b5acec839d87cfeb37b14b9e650b2d35c78a4fa9051e0d399"
