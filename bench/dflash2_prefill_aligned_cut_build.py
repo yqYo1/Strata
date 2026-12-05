@@ -96,7 +96,6 @@ def derive(key, patch, changes, controller, *, configure_flags=()):
 
 def experiment():
     candidate = derive(KEY, CUT, CHANGES, THIS)
-    candidate.REQUIRED = (*candidate.REQUIRED, 'src/prefill/prefill.cpp')
     prepare, save = candidate.prepare, candidate.save
 
     def prepare_cut():

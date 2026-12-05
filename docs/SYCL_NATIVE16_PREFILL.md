@@ -5961,6 +5961,20 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   96 empty per-layer/pass upload loops. They request 71,410,764,800 H2D
   payload bytes in total.
 
+  The conserved V4 wait and host ledgers put the first-minus-subsequent
+  prompt deltas at 6.726 and 6.620 s in the two observed processes. The
+  unclassified wall interval grows by 6.752 and 6.553 s. Of those increases,
+  2.055 and 2.052 s are calling-thread CPU time. The existing measured GPU
+  wait wall interval grows by 0.022 and 0.045 s. The two positions use
+  different frozen bodies, so the difference includes body-dependent work.
+  It localizes the observed gap to work outside the named regions. On the
+  earlier 118,785-token route, measured PLE future waits accounted for over
+  five seconds on the first request. The compact image has the existing
+  PLE wait observer and early-read selector. For a follow-up, check both
+  pass positions and actual Direct I/O dispatch, then compare early-read
+  off and on on the same image and body order. Qualify clean PP and TTFT
+  separately. The older PLE result does not assign the current gap.
+
   The warmed 128-slot mode-10 comparison at `982211f5c` saved 2.55% with
   batched expert uploads. The closer 32-slot mode-16 comparison at
   `60db3b84b` increased prefill time in all three 102,401-token pairs,
@@ -6017,11 +6031,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   including changes in expert-bank staging and queue overlap. Separately
   measure the transition from host spill to residency below 221,186.
   The opt-in planner at `b2c8d33b4` and the STOP and fresh-boundary host
-  cases and the VRAM/physical boundaries through `cd4cf159b` are on
-  `perf/sycl-mode16-aligned-cut`. The
+  cases and the VRAM/physical boundaries through `cd4cf159b` are reachable
+  on `feature/sycl` through `335d30feb`. The
   [build controller](../bench/dflash2_prefill_aligned_cut_build.py)
   recovers the exact Q8 tree and replaces just the three changed native
-  files. It retains the fixed-cut Q8 and independent decode references.
+  files. It checks the compiled prefill translation unit, retains the
+  fixed-cut Q8 and independent decode references, and prepares the candidate
+  after retirement of the GEMM caller generation.
   The [cut comparison controller](../bench/dflash2_prefill_aligned_cut_speed.py)
   checks the same-build host and Arc fixtures, then compares 131,072 and
   114,688 first-pass rows on one binary with the original three exact
