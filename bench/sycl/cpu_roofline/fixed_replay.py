@@ -137,7 +137,10 @@ need, sha, git = recipe.need, owned.sha, recipe.git
 
 
 def locality_page_policy():
-    paths = ('enabled', 'defrag', 'hugepages-2048kB/enabled', 'hpage_pmd_size')
+    paths = ['enabled', 'defrag', 'hugepages-2048kB/enabled', 'hpage_pmd_size']
+    paths.extend(path.relative_to(LOCALITY_PAGE_SYSFS).as_posix()
+                 for path in sorted(LOCALITY_PAGE_SYSFS.glob('hugepages-*kB/enabled'))
+                 if path.parent.name != 'hugepages-2048kB')
     policy = {name: (LOCALITY_PAGE_SYSFS / name).read_text().strip() for name in paths}
     policy['base_page_bytes'] = os.sysconf('SC_PAGE_SIZE')
     need(policy['base_page_bytes'] == 4096 and int(policy['hpage_pmd_size']) == LOCALITY_PAGE_BYTES,

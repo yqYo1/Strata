@@ -2414,6 +2414,18 @@ and page inspection are outside timing. This checks the CPU component with
 about 70 MiB of rotating weights, separate from 46.84 GiB serving readiness
 and GPU overlap. Run it after the frozen model cohort. [Linux THP behavior](https://docs.kernel.org/admin-guide/mm/transhuge.html)
 
+The 33K V3 control uses the same CPU expert source, headers and phase selectors
+as the live tree's page replay scope. Its startup receipt records 23,983
+requested explicit 2 MiB pages, an empty hugetlb pool and failed `mlock` before
+the ordinary anonymous arena's buffered load. The two replay slices use
+IQ3_XXS and IQ3_S with IQ4_NL Down. Of the first eight jobs in each slice,
+seven and six respectively have one token row. The measured replay must keep
+the same job lists and actual backing check. Freeze every anonymous THP size
+policy as well as PMD size and global defragmentation policy, since the kernel
+may fall back to smaller sizes on the advised mapping. `AnonHugePages` measures
+PMD-mapped anonymous bytes. Keep these checks outside the timed interval.
+[Linux THP accounting and per-size policy](https://docs.kernel.org/admin-guide/mm/transhuge.html#monitoring-usage)
+
 The Ryzen 5 5600X exposes six sibling pairs. The serving pool uses one
 logical CPU on each of five worker cores and reserves the sixth core for
 the caller. The fixed CPU replay compares five workers against seven
