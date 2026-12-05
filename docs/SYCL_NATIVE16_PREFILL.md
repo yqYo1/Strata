@@ -13099,6 +13099,26 @@ The VRAM saving alone falls short of the 137,040,896-byte deficit above.
 These pool calculations exclude maps, padding, scratch and runtime effects.
 [KV pool sizing](../src/core/layer.cpp#L521) · [CLI validation](../src/program/generate.cpp#L2311)
 
+For a decode-only streaming design, keep the same device payload budget
+and a four-cell page. It holds 6,625 K8V4 pages, or 26,500 resident cells
+per layer, before map and scratch costs. Alternatively, keep 20,480
+resident cells and measure the freed bytes with the expert allocation held
+fixed. In the measured 96K code run, the requested KV miss payload is
+1,356.5 MiB. With the same misses, reducing each cell from 1,056 to 816
+bytes saves 308.3 MiB of requested transfers, about 0.05 s at the separate
+bulk copy calibration. The exposed miss and attention costs remain unknown.
+
+Converting the full 262,144-cell V mirror after a K8V8 prefill would read
+1,660,944,384 bytes and write 905,969,664 bytes. If this uses serial host to
+device and device to host copies at the bulk reference, the payload alone
+takes 0.396–0.408 s. With an unchanged K mirror, keeping both V formats
+through transition temporarily needs 4,227,858,432 host payload bytes.
+At the measured 96K request's miss volume, the serial conversion moves as
+many bytes as roughly eight comparable decode requests would save. This
+calculation holds the miss count fixed and excludes quantization,
+overlap, cache behavior and quality. Use it to distinguish a conversion
+experiment from a same-format streaming experiment.
+
 Keep the current split, bank, KV format and reserve while attributing the
 persistent allocations after the standard warmups. The warmup layout uses a
 bounded bump allocation inside the same expert cache. Its accounted bytes measure
