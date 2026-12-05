@@ -577,11 +577,11 @@ class Suite:
                 raise ValueError("the methods dossier uses the varied-prose workload")
             self.generation_workload = "varied-prose"
         self.generation_input_case = generation_input_case
-        near_capacity = generation_input_case == long_generation.NEAR_CAPACITY_INPUT_CASE
-        if standard_warmup and not (near_capacity or prefill_exact_tokens is not None):
+        exact_generation_input = generation_input_case in long_generation.EXACT_INPUT_CASES
+        if standard_warmup and not (exact_generation_input or prefill_exact_tokens is not None):
             raise ValueError('standard-warmup selection requires exact prefill or near-capacity long generation')
         self.standard_warmup = standard_warmup
-        self.chat_only_warmup = near_capacity and not standard_warmup
+        self.chat_only_warmup = exact_generation_input and not standard_warmup
         self.frozen_generation_inputs = {}
         self.journal = journal
         self.fail_fast_engine_error = (fail_fast_engine_error or prefill_only or warmup_only or
@@ -794,7 +794,7 @@ class Suite:
             return {}
         version, target, minimum, upper = lg.COUNTED_INPUTS[self.generation_input_case]
         dossier = self.generation_input_case == lg.DOSSIER_INPUT_CASE
-        exact = self.generation_input_case == lg.NEAR_CAPACITY_INPUT_CASE
+        exact = self.generation_input_case in lg.EXACT_INPUT_CASES
         selected = [self.generation_workload] if self.generation_workload else list(lg.WORKLOADS)
         return {"long_generation_input": dict(case=self.generation_input_case, version=version,
             target_input_tokens=target, minimum_input_tokens=minimum, maximum_selector_input_tokens=upper,
@@ -843,7 +843,7 @@ class Suite:
         lg = long_generation
         counted = self.generation_input_case in lg.COUNTED_INPUTS
         dossier = self.generation_input_case == lg.DOSSIER_INPUT_CASE
-        exact = self.generation_input_case == lg.NEAR_CAPACITY_INPUT_CASE
+        exact = self.generation_input_case in lg.EXACT_INPUT_CASES
         _, target, minimum, upper = lg.COUNTED_INPUTS.get(
             self.generation_input_case, (None, lg.TARGET_INPUT_TOKENS, lg.MIN_INPUT_TOKENS, None))
         maximum = self.generation_max_tokens
@@ -1813,7 +1813,7 @@ def parse_arguments(argv=None):
     if a.long_generation_input_case != long_generation.STANDARD_INPUT_CASE and not a.long_generation_only:
         ap.error("counted --long-generation-input-case requires --long-generation-only")
     if a.standard_warmup and not (a.prefill_exact_tokens is not None or
-                                  a.long_generation_input_case == long_generation.NEAR_CAPACITY_INPUT_CASE):
+                                  a.long_generation_input_case in long_generation.EXACT_INPUT_CASES):
         ap.error('--standard-warmup requires exact prefill or near-capacity long generation')
     if a.long_generation_input_case == long_generation.DOSSIER_INPUT_CASE and a.long_generation_workload not in (None, "varied-prose"):
         ap.error("the methods dossier uses the varied-prose workload")

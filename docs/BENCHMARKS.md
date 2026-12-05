@@ -162,8 +162,20 @@ Add `--standard-warmup` to exercise the same exact request after the four
 regular warmup requests. This choice is recorded with the comparison
 identity. The command above uses only the short chat warmup.
 
-This leaves the standard v4 33K case unchanged. The new case targets approximately
-98,304 input tokens using the same word-list calibration and generation tasks.
+Select `near-capacity-v1-233600` to compare sustained generation at exactly
+233,600 fresh input tokens, where compact Q8 scratch can enable resident
+prefill on the Arc B570. A 262,144-token context leaves room for the default
+16,384-token generation budget and the count preflight reserve.
+Verify the actual resident or spill route in each native request.
+
+```sh
+./bench.sh --url http://127.0.0.1:18096 --long-generation-only --think \
+  --long-generation-input-case near-capacity-v1-233600 \
+  --standard-warmup --workload-id q8-crossover-v1
+```
+
+The `split-v1-96k` case targets approximately 98,304 input tokens using
+the same word-list calibration and generation tasks as the standard case.
 It requires the fork's count-only endpoint. Before each timed request, it counts
 that exact final JSON body, including the task/run nonce, thinking-template
 overrides and selected output cap. It does not repair the body after counting

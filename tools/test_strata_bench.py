@@ -505,8 +505,13 @@ class BenchmarkTest(unittest.TestCase):
             chat.assert_not_called();self.assertIn('long-generation',suite.out['skipped'])
 
     def test_near_capacity_generation_counts_and_streams_the_same_bytes(self):
-        target = lg.NEAR_CAPACITY_INPUT_TOKENS
-        cap = lg.NEAR_CAPACITY_OUTPUT_TOKENS
+        cases = ((lg.NEAR_CAPACITY_INPUT_CASE, 249857, lg.NEAR_CAPACITY_OUTPUT_TOKENS),
+                 (lg.Q8_CROSSOVER_INPUT_CASE, 233600, lg.MAX_OUTPUT_TOKENS))
+        for case, target, cap in cases:
+            with self.subTest(case=case):
+                self.check_exact_generation_wire(case, target, cap)
+
+    def check_exact_generation_wire(self, case, target, cap):
         accepted_payloads, streamed_payloads = [], []
 
         def open_request(request, timeout):
@@ -533,13 +538,15 @@ class BenchmarkTest(unittest.TestCase):
             journal_root = Path(tmp)
             suite = bench.Suite('http://localhost', '', 262144, 1, True, log=lambda _: None,
                 want_long_generation=True, long_generation_only=True, generation_max_tokens=cap,
-                generation_input_case=lg.NEAR_CAPACITY_INPUT_CASE, generation_sampling='qwen-thinking',
+                generation_input_case=case, generation_sampling='qwen-thinking',
                 generation_seed=11, workload_id='near-capacity-control',
                 journal=bench.RequestJournal(journal_root, lambda text: text))
             with patch.object(bench, 'long_prompt', return_value='header\n' + 'q' * 32 + '\n\nquestion'), \
                     patch.object(bench.urllib.request, 'urlopen', side_effect=open_request):
                 suite.run_long_generation()
             self.assertEqual(accepted_payloads, streamed_payloads)
+            metadata = suite.out['long_generation']['long_generation_input']
+            self.assertEqual((metadata['case'], metadata['target_input_tokens']), (case, target))
             self.assertEqual(len(streamed_payloads), 2)
             self.assertNotEqual(streamed_payloads[0], streamed_payloads[1])
             events = [json.loads(line) for line in (journal_root / 'requests.jsonl').read_text().splitlines()]
@@ -582,6 +589,7 @@ class BenchmarkTest(unittest.TestCase):
 
     def test_near_capacity_generation_selects_the_recorded_warmup_history(self):
         for case, standard in ((lg.NEAR_CAPACITY_INPUT_CASE, False), (lg.NEAR_CAPACITY_INPUT_CASE, True),
+                               (lg.Q8_CROSSOVER_INPUT_CASE, False), (lg.Q8_CROSSOVER_INPUT_CASE, True),
                                (lg.SPLIT_INPUT_CASE, False), (lg.STANDARD_INPUT_CASE, False)):
             with self.subTest(case=case, standard_warmup=standard):
                 suite = bench.Suite('http://localhost', '', 262144, 1, True, log=lambda _: None,
@@ -591,18 +599,19 @@ class BenchmarkTest(unittest.TestCase):
                         patch.object(suite, 'run_long_generation'):
                     suite.run()
                 phases = [call.args[0] for call in request.call_args_list]
-                if case == lg.NEAR_CAPACITY_INPUT_CASE and not standard:
+                if case in lg.EXACT_INPUT_CASES and not standard:
                     self.assertEqual(phases, ['warm-up/chat'])
                     calibrate.assert_not_called()
                 else:
                     self.assertEqual(phases, ['warm-up/chat', 'warm-up/prompt'])
                     calibrate.assert_called_once()
-                if case == lg.NEAR_CAPACITY_INPUT_CASE:
+                if case in lg.EXACT_INPUT_CASES:
                     expected = 'standard' if standard else 'chat-only'
                     self.assertEqual(suite.generation_case_metadata()['long_generation_input']['warmup'], expected)
         options = ['--long-generation-only', '--standard-warmup']
-        self.assertTrue(bench.parse_arguments(
-            [*options, '--long-generation-input-case', lg.NEAR_CAPACITY_INPUT_CASE]).standard_warmup)
+        for case in lg.EXACT_INPUT_CASES:
+            self.assertTrue(bench.parse_arguments(
+                [*options, '--long-generation-input-case', case]).standard_warmup)
         with patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit):
             bench.parse_arguments(options)
 
