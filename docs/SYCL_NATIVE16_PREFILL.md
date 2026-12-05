@@ -5422,6 +5422,47 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   lowers paired time in every process on all three identity shapes. Record the
   remapped result separately. Stop on invalid output, provider, fault,
   budget or ownership. Keep model PP, TTFT and decode checks separate.
+
+  V3 closed at `b74f8f416`. Both address-map smoke cases and the
+  262,143- and 262,144-cell checks agreed bitwise and passed the guards
+  on Arc B570. All five device processes closed without a fresh Xe
+  fault. The following are ranges of paired interval changes across
+  the three clean processes:
+
+  | Layout | Direct Q8 V with unchanged pack | Direct Q8 V with V pack omitted |
+  | --- | ---: | ---: |
+  | Remapped, spread | +0.14% to +0.34% | +0.09% to +0.20% |
+  | Identity, spread | −0.32% to −0.09% | −0.52% to −0.23% |
+  | Identity, clustered | +12.03% to +12.14% | +11.80% to +11.95% |
+  | Identity, ordered pages | +8.71% to +8.73% | +8.53% to +8.56% |
+
+  Omitting the V pack saves 0.09–0.27% against the direct reader with
+  packing. The consumer change outweighs that saving in the two
+  locality cases. The frozen performance gate fails. The 221,186-token
+  overlay bound remains a capacity calculation.
+
+  The next component trial changes only FP16 scale widening in the
+  direct V consumer. The existing `q6_f16_widen_device_v2` exhaustive
+  device fixture validated finite native widening, including subnormal
+  and signed-zero inputs. The V4 fixture compares software and native
+  scale widening on the same binary, keeps both V-pack controls, and
+  exercises representative subnormal, signed-zero and minimum-normal
+  scales in the small and final-cell cases. The producer's scale checks,
+  addressing, score/order and BF16 rounding are the same across arms.
+  Use the same four layouts and three independent processes. Repeat
+  four counterbalanced orders twice per process. Advancement requires the
+  native-scale direct reader to improve upon the software direct reader
+  and the packed reference in every process for each identity layout.
+  The pack footprint remains fixed for this trial.
+
+  The V3 fixture was retired after checking its three source overlays,
+  four build commands, 698 compiled inputs, 27 link inputs, two driver
+  inputs and final hash against the original committed plan. Removed
+  all children of `prefill-qsa-q8-value-v3` except `record.json` under the
+  measurement lock after all owners closed. The inventory covers 35
+  files and 34,497,353 bytes at SHA-256
+  `04129210e46bf977a6f84b1ec3f4651abc99fe7251324005ee4e6b7ffeba8417`.
+
   A separate candidate specializes selected-row lookup for the full KV
   staging pool. Its owner constructs an immutable identity page table
   and passes that table with the stage. The candidate selector requires

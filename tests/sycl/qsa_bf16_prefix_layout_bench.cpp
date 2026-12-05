@@ -198,6 +198,13 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
     }
   }
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+  if (queries < 100) {
+    const size_t row = size_t(table.front()) * KV * Page;
+    vs[row*4] = 0x0001;      // Smallest positive binary16 subnormal.
+    vs[row*4+1] = 0x83ff;    // Largest negative binary16 subnormal.
+    vs[row*4+2] = 0x0400;    // Smallest positive normal.
+    vs[row*4+3] = 0x8000;    // Negative zero.
+  }
   for (int b=0;b<queries;++b) {
     auto *row=ids.data()+size_t(b)*cap;
     if (selected_pages) {
@@ -313,6 +320,9 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
   const std::vector<uint16_t> blank(q.size()+32,marker);
   const std::vector<uint16_t> untouched(size_t(rows)*Dim+32,marker);
+  constexpr std::array q8_arms{PrefillQ8Value::KeepPack, PrefillQ8Value::SoftwareScale,
+                              PrefillQ8Value::NativeScale};
+  constexpr int arm_count = 1 + int(q8_arms.size());
   const auto submit_value = [&](int arm, int live, int retained_pages) {
     out.put(blank);
     const auto start=std::chrono::steady_clock::now();
@@ -322,7 +332,7 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
           out.data()+16,queries,{pages,pages},live,scratch,retained_pages,&rt->compute());
     } else {
       admitted=prefill_qsa_ordered_exp_q8_value_suffix(dq.data(),pools,di.data(),ds.data(),cap,shape,
-          out.data()+16,queries,{pages,pages},live,scratch,retained_pages,arm==1,&rt->compute());
+          out.data()+16,queries,{pages,pages},live,scratch,retained_pages,q8_arms[arm-1],&rt->compute());
     }
     require(admitted,"ordered Q8 V admission");
     rt->wait();
@@ -336,10 +346,12 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
   submit_value(1,cells,0);
   guards();
   require(out.get()==reference,"direct V with original producer");
-  pv.put(untouched);
-  submit_value(2,cells,0);
-  guards();
-  require(out.get()==reference && pv.get()==untouched,"unexpanded V buffer or output changed");
+  for (int arm=2;arm<arm_count;++arm) {
+    pv.put(untouched);
+    submit_value(arm,cells,0);
+    guards();
+    require(out.get()==reference && pv.get()==untouched,"unexpanded V buffer or output changed");
+  }
   if (queries<100) {
     const auto saved=vs;
     const size_t physical=size_t(table[0])*KV*Page;
@@ -350,7 +362,7 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
     for (size_t i=0;i<q.size();++i)
       require(invalid[i+16]==(i/Dim%Heads<12 ? uint16_t(0x7fc0) : reference[i+16]),
               "selected V scale changed the wrong head");
-    for (int arm=1;arm<3;++arm) {
+    for (int arm=1;arm<arm_count;++arm) {
       submit_value(arm,cells,0);
       guards();
       require(out.get()==invalid,"Q8 V diagnostic bit mismatch");
@@ -366,7 +378,7 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
       const size_t row=(size_t(cell/Page)*KV+1)*Page+cell%Page;
       vs[row*4+2]=0x7c00;
       dvs.put(vs);
-      for (int arm=0;arm<3;++arm) {
+      for (int arm=0;arm<arm_count;++arm) {
         submit_value(arm,cells,0);
         guards();
         require(pb.get()[16+row]==1 && out.get()==reference,
@@ -379,7 +391,7 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
         prefix_steps[size_t(b)*kStepCount+kStepPos]=Page-1;
         prefix_steps[size_t(b)*kStepCount+kStepNKv]=Page;
       }
-      for (int arm=0;arm<3;++arm) {
+      for (int arm=0;arm<arm_count;++arm) {
         pv.put(untouched);
         ds.put(prefix_steps);
         submit_value(arm,Page,0);
@@ -387,16 +399,17 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
         submit_value(arm,cells,1);
         guards();
         require(out.get()==reference,"retained-page output differs from the fresh pack");
-        if (arm==2)
+        if (arm>=2)
           require(pv.get()==untouched,"retained-page Q8 pack changed expanded V");
       }
     }
   }
-  constexpr std::array<std::array<int,3>,6> order{{
-      {0,1,2},{1,2,0},{2,0,1},{2,1,0},{0,2,1},{1,0,2}}};
-  const int rounds=queries<100 ? 0 : 6;
-  for (int round=0;round<rounds;++round) for (int slot=0;slot<3;++slot) {
-    const int arm=order[(round+process_id)%6][slot];
+  // Each arm follows every other arm once in the four rows.
+  constexpr std::array<std::array<int,arm_count>,arm_count> order{{
+      {0,1,3,2},{1,2,0,3},{2,3,1,0},{3,0,2,1}}};
+  const int rounds=queries<100 ? 0 : 2*arm_count;
+  for (int round=0;round<rounds;++round) for (int slot=0;slot<arm_count;++slot) {
+    const int arm=order[(round+process_id)%arm_count][slot];
     const double ms=submit_value(arm,cells,0);
     guards();
     require(out.get()==reference,"timed Q8 V output bits differ");
@@ -409,7 +422,7 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
       <<" expanded_untouched=1 finite_bits=1 invalid_scale_checked="<<(queries<100)
       <<" unselected_invalid_checked="<<(queries<100 && identity)
       <<" retained_page_checked="<<(queries<100 && identity)<<'\n';
-  const int sample_count=rounds*3;
+  const int sample_count=rounds*arm_count;
 #elif defined(STRATA_QSA_BENCH_FULLFIT_OVERLAP)
   auto submit_ordered = [&] {
     require(qsa_bf16_prefix_ordered_exp_batch(dq.data(),pools,di.data(),ds.data(),cap,shape,

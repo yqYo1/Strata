@@ -19,10 +19,11 @@ FIRST_BUILD = 'ce7e64c4d53e0dbb7b8cd09570ae0b0b7af30bfa'
 SOURCE = '9639531fddd1a43bd3aba38e2940b518f291a7ef'
 ROOT = bank.B / 'prefill-qsa-groups-v3'
 KEY = 'prefill_qsa_groups_v3'
-VALUE_ROOT = bank.B / 'prefill-qsa-q8-value-v3'
-VALUE_KEY = 'prefill_qsa_q8_value_v3'
+VALUE_ROOT = bank.B / 'prefill-qsa-q8-value-v4'
+VALUE_KEY = 'prefill_qsa_q8_value_v4'
 VALUE_ORIGIN = '146f71321c459176d9476c4bfc02895eedd6e487'
 VALUE_MODEL = 'ff98319db20c1c05f1c71d348d1243921782de4e'
+VALUE_PREVIOUS = 'b74f8f41614653298898c4476cc773b48076bb40'
 VALUE_HEADER = 'include/strata/kernels/qsa_bf16_prefix.hpp'
 TARGET = 'sycl_qsa_bf16_prefix_ordered_exp_bench'
 BENCH = 'tests/sycl/qsa_bf16_prefix_layout_bench.cpp'
@@ -67,6 +68,13 @@ def value_inputs():
     require(model['stage'] == 'closed' and model['ownership_closed'] and not model['active']
             and all(p['passed'] and not p['fresh_faults'] for p in model['processes']),
             'require the closed near-capacity explicit-ID baseline')
+    previous = bank.previous.historic(VALUE_PREVIOUS, 'prefill_qsa_q8_value_v3')
+    require([s['stage'] for s in previous['stages']] == list(VALUE_STAGES)
+            and all(s['passed'] and s['ownership_closed'] and not s.get('fresh_faults') for s in previous['stages'])
+            and not previous['component_performance_gate']
+            and all(previous['layout_gates'][layout]['q8_over_q8_with_copy']
+                    for layout in ('identity_spread', 'identity_clustered', 'identity_selected_pages')),
+            'require the closed Q8 V comparison isolating the consumer cost')
     return native, speed, parent, dict(build_sha256=speed['native_build_sha256'])
 
 
@@ -189,12 +197,14 @@ def value_samples(stdout, action):
     else:
         shapes = [(39260, 6491, 2051, *layout)
                   for layout in ((0, 0, 0), (1, 0, 0), (1, 1, 0), (1, 0, 1))]
+    order = ((0, 1, 3, 2), (1, 2, 0, 3), (2, 3, 1, 0), (3, 0, 2, 1))
+    arms = ('packed', 'q8_with_copy', 'q8', 'q8_native_scale')
+    rounds = 2 * len(order)
+    sample_count = rounds * len(arms)
     require(sum(x.startswith('q8_v_checked ') for x in lines) == len(shapes)
-            and sum(x.startswith('q8_v_sample ') for x in lines) == (18*len(shapes) if timed else 0)
+            and sum(x.startswith('q8_v_sample ') for x in lines) == (sample_count*len(shapes) if timed else 0)
             and lines.count('fixture_status=PASS model_quality=UNRUN model_PP=UNRUN physical262144_model=UNRUN faults=EXTERNAL_REQUIRED') == 1,
             'incomplete Q8 value fixture')
-    permutations = ((0,1,2), (1,2,0), (2,0,1), (2,1,0), (0,2,1), (1,0,2))
-    arms = ('packed', 'q8_with_copy', 'q8')
     results = {}
     for cells, queries, cap, identity, clustered, selected_pages in shapes:
         shape = f'cells={cells} queries={queries} cap={cap}'
@@ -208,23 +218,25 @@ def value_samples(stdout, action):
             continue
         prefix = f'q8_v_sample {shape} {mapping} '
         observed = [s.removeprefix(prefix) for s in lines if s.startswith(prefix)]
-        require(len(observed) == 18, 'missing layout samples')
-        triples = []
-        for rnd in range(6):
+        require(len(observed) == sample_count, 'missing layout samples')
+        blocks = []
+        for rnd in range(rounds):
             block = {}
-            for slot, arm in enumerate(permutations[(rnd+int(action))%6]):
+            for slot, arm in enumerate(order[(rnd+int(action))%len(order)]):
                 expected = f'round={rnd} slot={slot} arm={arm} ms='
-                sample = observed[rnd*3+slot]
+                sample = observed[rnd*len(arms)+slot]
                 require(sample.startswith(expected), 'unexpected arm order')
                 ms = float(sample.removeprefix(expected))
                 require(math.isfinite(ms) and 10 <= ms < 60000 and int(match[2]) < ms*10000, 'ineligible V interval')
                 block[arms[arm]] = ms
-            triples.append(block)
-        ratios = {f'{a}_over_{b}': statistics.median(t[a]/t[b] for t in triples)
-                  for a,b in ((arms[1],arms[0]), (arms[2],arms[1]), (arms[2],arms[0]))}
+            blocks.append(block)
+        contrasts = ((arms[1],arms[0]), (arms[2],arms[1]), (arms[2],arms[0]),
+                     (arms[3],arms[2]), (arms[3],arms[0]))
+        ratios = {f'{a}_over_{b}': statistics.median(t[a]/t[b] for t in blocks)
+                  for a,b in contrasts}
         pattern = 'selected_pages' if selected_pages else ('clustered' if clustered else 'spread')
         name = ('identity' if identity else 'remapped') + '_' + pattern
-        results[name] = dict(intervals_ms=triples, paired_time_ratios=ratios)
+        results[name] = dict(intervals_ms=blocks, paired_time_ratios=ratios)
     return dict(timer_p99_ns=int(match[2]), page_size=4, shapes=shapes, results=results)
 
 
@@ -332,7 +344,7 @@ def execute(action, values=False):
     if values:
         env = dict(native['recipe']['environment'], TMPDIR=str(root/'tmp'), XDG_CACHE_HOME=str(root/'cache'))
         plan = dict(commands=commands, environment_sha256=bank.signature(env),
-                    stages=list(stages), previous_attempt='prefill_qsa_q8_value_v1',
+                    stages=list(stages), previous_attempt=VALUE_PREVIOUS,
                     origin=VALUE_ORIGIN, explicit_model_reference=VALUE_MODEL)
         if action == 'prepare':
             require(key not in result and not root.exists(), 'inspect existing Q8 value plan')
@@ -383,7 +395,9 @@ def execute(action, values=False):
                              for contrast in first['paired_time_ratios']}
                     for layout, first in timings[0]['results'].items()}
                 row['component_performance_gate'] = all(
-                    row['layout_gates'][layout]['q8_over_packed'] for layout in ('identity_spread','identity_clustered','identity_selected_pages'))
+                    row['layout_gates'][layout][contrast]
+                    for layout in ('identity_spread','identity_clustered','identity_selected_pages')
+                    for contrast in ('q8_native_scale_over_q8', 'q8_native_scale_over_packed'))
             else:
                 row['component_performance_gate'] = all(t['median_paired_ratio'] < 1 for t in timings)
         current = bank.previous.read(bank.RESULT)

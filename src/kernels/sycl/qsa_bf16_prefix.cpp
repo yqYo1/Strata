@@ -110,7 +110,7 @@ bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream) {
 namespace prefill_aot_image {
 #endif
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
-enum class PrefillValueSource { Expanded, QuantizedWithPack, Quantized };
+enum class PrefillValueSource { Expanded, QuantizedWithPack, Quantized, QuantizedNativeScale };
 #endif
 template<int ScoreStride, bool TilePacked = false, bool SubgroupSoftmax = false,
          bool CacheQueries = false, bool VectorK4 = false, bool VectorV4 = false,
@@ -133,11 +133,14 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   static_assert(Dim % 4 == 0);
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
   constexpr bool direct_value = ValueSource != PrefillValueSource::Expanded;
-  constexpr bool expand_value = ValueSource != PrefillValueSource::Quantized;
+  constexpr bool expand_value = ValueSource == PrefillValueSource::Expanded ||
+                                ValueSource == PrefillValueSource::QuantizedWithPack;
+  constexpr bool native_v_scale = ValueSource == PrefillValueSource::QuantizedNativeScale;
   static_assert(!direct_value || (OrderedExp && !CaptureState));
 #else
   constexpr bool direct_value = false;
   constexpr bool expand_value = true;
+  [[maybe_unused]] constexpr bool native_v_scale = false;
 #endif
   // Reuse the qualified admission contract; it never enqueues or waits.
   if (!qsa_prompt_attn_bf16_validate(query, pools, ids, steps, cap, shape,
@@ -499,7 +502,14 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
               codes.load(0, sycl::address_space_cast<
                   sycl::access::address_space::global_space,
                   sycl::access::decorated::no>(pools.v_q + row * Dim + d));
-              scale = f32_from_f16(pools.v_scale[row * 4 + d / 64]);
+              const uint16_t bits = pools.v_scale[row * 4 + d / 64];
+              if constexpr (native_v_scale) {
+                static_assert(sizeof(sycl::half) == sizeof(uint16_t) &&
+                              std::is_trivially_copyable_v<sycl::half>);
+                scale = float(sycl::bit_cast<sycl::half>(bits));
+              } else {
+                scale = f32_from_f16(bits);
+              }
             }
             for (int j = 0; j < 4; ++j)
               kv[cell * Dim + d + j] = BFloat(float(int8_t(codes[j])) * scale);
@@ -665,10 +675,14 @@ bool prefill_qsa_ordered_exp_q8_value_suffix(const uint16_t *query, const QsaAtt
     const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
     int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages,
-    bool expand_value, void *stream) {
-  if (expand_value)
+    PrefillQ8Value value, void *stream) {
+  if (value == PrefillQ8Value::KeepPack)
     return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
         PrefillValueSource::QuantizedWithPack>(query, pools, ids, steps, cap, shape,
+        output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
+  if (value == PrefillQ8Value::NativeScale)
+    return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
+        PrefillValueSource::QuantizedNativeScale>(query, pools, ids, steps, cap, shape,
         output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
   return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
       PrefillValueSource::Quantized>(query, pools, ids, steps, cap, shape,

@@ -72,11 +72,12 @@ bool prefill_qsa_bf16_ordered_exp_suffix(const uint16_t *q, const QsaAttnPools &
 
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
 // Isolate Q8 value reads with or without expanded value writes in the fixture.
+enum class PrefillQ8Value { KeepPack, SoftwareScale, NativeScale };
 bool prefill_qsa_ordered_exp_q8_value_suffix(const uint16_t *q, const QsaAttnPools &pools,
     const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
     int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages,
-    bool expand_value, void *stream);
+    PrefillQ8Value value, void *stream);
 #endif
 
 // Diagnostic-only online state for one query, KV group and head row. Includes
