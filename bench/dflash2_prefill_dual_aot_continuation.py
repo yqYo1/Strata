@@ -128,6 +128,14 @@ def experiment():
 
 
 def closed_jit_baseline():
+    base = closed_jit_configuration()
+    binary = base['binary']
+    require(bank.sha(binary['path']) == binary['sha256'], 'retained JIT executable changed')
+    return base
+
+
+def closed_jit_configuration():
+    """Recover the qualified runtime configuration and prompt identities from receipts."""
     row = bank.previous.read(ROOT / 'record.json')
     campaign = experiment()
     compact = campaign.compact(row)
@@ -135,11 +143,9 @@ def closed_jit_baseline():
             and compact == basis.validation.committed(bank.RESULT, (KEY,)),
             'finish and commit the dual-image cohort')
     base = qualified_baseline(*timing.measured_receipts())
-    binary = base['binary']
-    require(bank.sha(binary['path']) == binary['sha256']
-            and timing.build.builder.guards.driver_guard() == base['driver']
+    require(timing.build.builder.guards.driver_guard() == base['driver']
             and base['boot'] == Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
-            'retained executable, driver or boot changed')
+            'retained driver or boot changed')
     manifest = base['runtime_manifest']
     providers = bank.previous.read(Path(manifest['path']))
     require(bank.sha(manifest['path']) == manifest['sha256'] and len(providers) == manifest['files']

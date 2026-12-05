@@ -25,14 +25,12 @@ ORDER = ('canonical', 'reuse-high', 'reuse-high', 'canonical', 'canonical', 'reu
 
 
 def native():
-    base = trial.reference.closed_jit_baseline()
+    base = trial.reference.closed_jit_configuration()
     record = bank.previous.read(build.ROOT / 'record.json')
-    ctx = build.context()
-    ctx.check(record)
-    require(ctx.legacy.retained.closed(record, 'built') and record['driver'] == base['driver'],
-            'require the coherent Q6 model build on the retained runtime')
+    receipt = build.check_launch(record)
+    require(record['driver'] == base['driver'], 'require the coherent Q6 model build on the retained runtime')
     return dict(base, binary=record['binaries']['strata'], native_source_commit=record['native_source_commit'],
-                native_build_sha256=bank.signature(ctx.builder.compact(record))), record
+                native_build_sha256=bank.signature(receipt)), record
 
 
 def environment(ctx, base, plan):
@@ -96,7 +94,8 @@ def check(action):
     inherited_inputs = ctx.check_inputs
 
     def check_inputs(revision):
-        record, envs, base, payloads = inherited_inputs(revision)
+        prompt_reference = trial.reference.closed_jit_configuration()
+        record, envs, base, payloads = inherited_inputs(revision, prompt_reference=prompt_reference)
         same_environment(record['cases'][1:], envs[1:])
         return record, envs, base, payloads
 

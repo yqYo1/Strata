@@ -6337,6 +6337,16 @@ Keep the prefill path,
 compact KV selection and DFlash2 settings fixed. Wider agent, low-acceptance,
 full-context and RAM restore checks follow an eligible speed result.
 
+The build at `c3adb1aaf` closes with 13 verified executables, 1,484
+compiler inputs, 30 link inputs and 142 fresh objects. The first admission
+preparation stops before native launch because its input reconstruction
+expects the retired dual-image executable. Keep that refusal. Recover the
+original configuration and prompt from the verified receipts, retain the
+live-image check for the older launchers, and verify this trial's separate
+retained fallback and complete native build. The corrected launch inputs
+are pinned in a new admission plan. The original build receipt and
+materialized sources remain the evidence for the native executable.
+
 The scoped dispatcher at `d5589d27f` uses the verified C2 implementation for
 these four shapes only in half-width projections of an opt-in split T4
 decode graph. Its width-two counts are separate from the width-four count.

@@ -27,7 +27,7 @@ CHANGED = {*KERNEL, *TEST_INPUTS, 'src/core/verify.cpp', 'include/strata/core/ve
            'include/strata/core/verify_window_policy.hpp', 'tests/core/verify_window_policy_test.cpp'}
 
 
-def inputs(revision):
+def inputs(revision, *, launch_check=False):
     prior = bank.previous.read(previous.ROOT / 'record.json')
     receipt = original.builder.compact(prior)
     fallback = prior['binaries']['strata']
@@ -66,8 +66,9 @@ def inputs(revision):
             and all(payload[name] == raw for name, raw in measured.items()),
             'only the high-plane C4 component, dispatcher and matching controls may differ')
     controls = dict(original.source.blobs(bank.P, revision, (THIS, TRIAL)))
-    require(all((bank.P / name).read_bytes() == raw for name, raw in controls.items()),
-            'commit the exact high-plane build and trial controllers')
+    if not launch_check:
+        require(all((bank.P / name).read_bytes() == raw for name, raw in controls.items()),
+                'commit the exact high-plane build and trial controllers')
     payload.update(controls)
     pins.update(bank.stage.hashed(controls))
 
@@ -96,6 +97,19 @@ def context():
     ctx.KEY, ctx.ROOT, ctx.TREE, ctx.inputs = KEY, ROOT, ROOT / 'source', inputs
     ctx.REQUIRED = (*ctx.REQUIRED, *KERNEL)
     return ctx
+
+
+def check_launch(record):
+    ctx = context()
+    require(ctx.legacy.retained.closed(record, 'built')
+            and all(str(ctx.TREE / path) not in record['actual_inputs'][group]
+                    for path in (THIS, TRIAL) for group in bank.previous.ACTUAL),
+            'a launcher correction requires a sealed build with independent native inputs')
+    # Check the immutable build snapshot and actual inputs. The run separately
+    # pins the corrected launch controllers before it can execute this image.
+    ctx.inputs = lambda revision: inputs(revision, launch_check=True)
+    ctx.check(record)
+    return ctx.builder.compact(record)
 
 
 def main(action):

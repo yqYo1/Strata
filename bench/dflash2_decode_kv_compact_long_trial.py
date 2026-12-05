@@ -108,7 +108,7 @@ def pins(context, revision):
                        trial.suite.THIS, *phase.model.SOURCES))(revision)
 
 
-def check_inputs(revision):
+def check_inputs(revision, *, prompt_reference=None):
     base, engine = native()
     context = trial.reference.jit_experiment()
     files = pins(context, revision)
@@ -118,7 +118,9 @@ def check_inputs(revision):
     require(short['thinking'] and (len(short['ids']), short['generated']) == GEOMETRY[0]
             and short['wire_sha256'] == validation.committed(bank.RESULT, (trial.SHORT,))['wire_sha256'],
             'recover the original short DFlash2 fixture')
-    long, prompt = phase.pilot.prompt(trial.reference.closed_jit_baseline(), tokenizer)
+    if prompt_reference is None:
+        prompt_reference = trial.reference.closed_jit_baseline()
+    long, prompt = phase.pilot.prompt(prompt_reference, tokenizer)
     payloads = (wire(short['ids'], short['generated']), long, wire(short['ids'], short['generated']))
     cases, envs = [], []
     for index, arm in enumerate(ORDER):
