@@ -5669,8 +5669,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   reaped with an empty session and no fresh Xe fault. The second protocol
   consumes one scratch record and one numerical case summary per shape.
   A host replay accepts the measured interleaving in both arms and rejects
-  the missing-summary sequence. Keep the original failed capture and use
-  fresh private caches for the revised pair on the same build.
+  the missing-summary sequence. The first revised cold capture at
+  `cffb7e44c` passes with 28 direct-Q8 launches across three kernel IDs.
+  Two matching SPIR-V modules are created during the smoke interval, for
+  0.986 s of summed module API time. Both numerical cases close normally
+  with no fresh Xe fault. Keep the same image and private empty caches
+  for the three remaining arms.
 
   The isolated startup follow-up at `7c2d77d24` uses the same immutable
   value-storage selector for startup preparation and layer-major prefill.
