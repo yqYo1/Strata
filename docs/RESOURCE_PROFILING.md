@@ -5150,6 +5150,31 @@ matches the archived aggregate counts, and the per-layer traffic and
 physical DRAM bytes of the current request remain unmeasured. Use the budget
 to prioritize changes to packed expert work and verifier scheduling.
 
+The first matched width-two candidate at `3cfa0cac6` uses 1,987 compact
+width-two replays with the same output, reasoning and expert work. Decode
+improves from 12.493 to 12.846 tok/s in that pair. Prefill time and client
+TTFT increase 0.80% and 0.77%. The second candidate process, index 2, stops
+advancing at 11,648 outputs. Across 43 seconds of that stall, the same Xe
+client's CCS busy counter advances by 826,265,409 ticks against 826,265,699
+total ticks. This shows near-continuous engine occupancy and provides no
+kernel-completion or forward-progress evidence. The native log confirms
+the compact width-two capture; the stalled layer and kernel are unknown.
+
+After 150 seconds of repeated output count in the log, Main interrupted
+the exact measurement supervisor. Its owner reaped the benchmark and
+recorded an empty session without survivors. At 10:49:45 JST on December 5,
+the kernel logged a CCS engine reset at `0000:05:00.0`, in the same second
+as the owner's recorded close. A later journal check found this reset while
+the controller's fault list is empty. Preserve the original failed receipt
+at `1d2be6d04`, including its incomplete ownership/postcondition gate,
+alongside the physical closure and journal evidence. The PCI function is
+still bound to `xe` on the same boot. Driver binding alone does not qualify
+a GPU workload.
+Hold this width-two route and this cohort. Before another model run on the
+candidate, inspect compact planner/copy ordering and graph retirement and
+establish the last completed segment with a separate bounded diagnostic
+plan. The temporal association does not locate a fault in the planner.
+
 The closed [lossless size screen](https://github.com/yqYo1/Strata/blob/127b9d1faa8a781401e976fc26a527fa88af1bfc/bench/dflash2_packed_expert_compression.py)
 sampled expert IDs 64, 192, 320 and 448 from all 48 layers of the matched
 IQ3_S pack. The shapes, quantization types, offsets and blob sizes match the
