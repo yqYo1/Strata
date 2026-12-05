@@ -178,10 +178,12 @@ def decision(processes):
         decode_losses=sum(p['decode_rate_ratio'] < 1 for p in pairs),
         decode_geomean=statistics.geometric_mean(p['decode_rate_ratio'] for p in pairs))
         for name, pairs in comparisons.items()}
+    draft_coverage = all(c['qualified'] for c in classes.values())
+    preserved = all(x['matched_decode_pairs'] == len(x['pairs'])
+                    and x['decode_geomean'] >= 1 and x['decode_losses'] < 2 for x in by_workload.values())
     return dict(workloads=by_workload, observed_draft_classes=classes, adopted=False,
-        draft_class_coverage=all(c['qualified'] for c in classes.values()),
-        decode_preservation_screen=all(x['matched_decode_pairs'] == len(x['pairs'])
-            and x['decode_geomean'] >= 1 and x['decode_losses'] < 2 for x in by_workload.values()),
+        draft_class_coverage=draft_coverage, decode_preservation_screen=preserved,
+        handoff_screen_passed=draft_coverage and preserved,
         sustained_70_all_compact=all(p['rates'][1] >= 70 for pairs in comparisons.values() for p in pairs))
 
 
