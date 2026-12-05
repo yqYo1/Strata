@@ -5658,6 +5658,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   suffix exercise separate boundaries. Add a long suffix from a nonzero
   restored position that actually enters the two-pass planner, and check
   the executed ranges and state against the corresponding full read.
+  An initial admission case is 196,608 batched rows split 98,304/98,304.
+  Try starts 4,096 and 4,097 for separate aligned and partial-page
+  correctness cases. With the current aligned KV policy, the latter
+  reloads the prefix at each chunk, so keep that timing separate.
+  Check the original fixed route and rejection on insufficient memory
+  in the host planner before running alternate-cut device cases.
   At the earlier STOP boundary verify the absolute progress, checked
   retirement and return of borrowed slots, no second-pass or drafter
   publication, and successful retry. Drive STOP expectations from the

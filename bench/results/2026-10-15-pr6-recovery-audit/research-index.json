@@ -46083,5 +46083,24 @@
     "startup": "Eleven immutable inputs, no DRM and ready worker-side Orca IPC verified.",
     "owners_closed": true,
     "schedulable_now": false
+  },
+  "prefill-mode16-aligned-cut-contract-20261205": {
+    "classification": "decision_support",
+    "stage": "reviewed_decision_support",
+    "source_revision": "41cdb11495d9c09edff51724fb3e2a69dedc68e6",
+    "worker": "Orca gpt-6-luna medium",
+    "task": "task_d6557591265b",
+    "dispatch": "ctx_6eb680f44e06",
+    "finding": "Keep the eligible 131,072-row cut. Check earlier-cut host admission, absolute RESTORE positions and STOP retirement before timing a new schedule.",
+    "consumer": "The Mode 16 planner and alternate-cut handoff tests after the current fixed-cut comparison.",
+    "limits": "The source audit identifies positional contracts. Alternate dispatch, STOP retirement, correctness and throughput await their own checks. The first native review exceeded 1,150 bytes at 1,275. The second review met the budget at 585.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-mode16-aligned-cut-contract-20261205/report.md",
+    "report_sha256": "f2aadf8a6293f5659cc8d8d4ec231dcd8973643e8daaa1ca60f086367e0ff37a",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-mode16-aligned-cut-contract-20261205-control/native-review-v2/digest.json",
+    "review_sha256": "ea71ecdcd319c5f5ec74b8e5d7bb03d7ef05fef05722e8ee2b17a8a1ac670626",
+    "reviewer": "native Codex gpt-6-luna max",
+    "startup": "Eleven immutable inputs, no DRM, ready worker-side Orca IPC and exact terminal closure verified.",
+    "owners_closed": true,
+    "schedulable_now": false
   }
 }
