@@ -1034894,5 +1034894,51 @@
       "partial_archive_reuse": false,
       "uncovered": 0
     }
+  },
+  "dflash2_prefill_q8_jit_component_retirement_v1": {
+    "reason": "Component trials closed. The serving startup build reads committed component proofs and the two retained phase references.",
+    "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-native-v1",
+    "removed_paths": [
+      "build",
+      "cache",
+      "owned",
+      "ownership.json",
+      "source",
+      "tmp"
+    ],
+    "entries": 2150,
+    "regular_bytes": 229035415,
+    "inventory_sha256": "f7dbd118f250b77d2dbebee85439be6043f8260d49e7fd5602071978562007f5",
+    "native_source_commit": "67b57ea75343a1736beb2eaea35c23ca26810ac5",
+    "build_inputs_commit": "31c352bfbc5d6365e5e6f32ebec290339e9039c0",
+    "built_evidence_commit": "92daae742",
+    "reachable_primary_commit": "9c258fc5e87da27530c000a9fbd076886c78b74d",
+    "checked_compiler_inputs": 1484,
+    "checked_executables": 13,
+    "checked_closed_sessions": 6,
+    "retained_record_sha256": "fa61f77e6bf229f3119ba65d278a9aa87bb0a30c25d7aa4d087dda27d2c26cf7",
+    "retained_phase_references": {
+      "prefill": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-value-native-v1/build/strata",
+        "sha256": "d0cdbb71d69bd5c6136a7a3d92217203a33b0b3a5773408337fe42f121e18783",
+        "bytes": 27107760
+      },
+      "decode": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-decode-kv-compact-native-v3/build/strata",
+        "sha256": "239c1a621ecdadf747951260bc8fcb93b2f028b637b2f1b183c869d0c4dc91e4",
+        "bytes": 27199152
+      }
+    },
+    "component_proof": {
+      "build_sha256": "2cc8f450529919418d1466e22db14edceed6ca32a75397b1bbf22f0a39373751",
+      "receipt_sha256": {
+        "dflash2_prefill_q8_jit_fixture_0_v2": "b27f5ef8663fe0fe01502c6514f37689157bec061d83d095ef3f485c27bb7825",
+        "dflash2_prefill_q8_jit_fixture_1_v2": "744aaf6a59b6e63243dc55a40e0e3553e5f195265ca4d71ee742d1786ffae1c7",
+        "dflash2_prefill_q8_jit_fixture_2_v2": "6469105325bca7d4e5e4377617ccc063e99987f6ec8021c65422a94ddd1df06e",
+        "dflash2_prefill_q8_jit_fixture_3_v2": "8fd39bc6c9dda605f46b22242b68f21b7aa2f1c616231a60b71d74bd267aca36"
+      }
+    },
+    "completed": true,
+    "verified_utc": "2026-12-05T19:56:58.337455+00:00"
   }
 }
