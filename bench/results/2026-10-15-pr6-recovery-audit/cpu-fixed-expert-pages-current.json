@@ -1,5 +1,5 @@
 {
-  "stage": "built",
+  "stage": "checked",
   "source_commit": "d55671554212f4be8f3f13677ec62ee00c9991eb",
   "machine": {
     "boot_id": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
@@ -299,7 +299,484 @@
     "file": 67108864,
     "total": 402653184
   },
-  "processes": [],
+  "processes": [
+    {
+      "round": 0,
+      "mode": "4k-4",
+      "cores": 5,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "caller_computes": false
+      },
+      "locality": {
+        "kind": "locality_input",
+        "layout": "4k",
+        "batch": 4,
+        "gu": 18,
+        "down": 20,
+        "jobs": 8,
+        "entries": 9,
+        "logical_bytes": 69632000,
+        "allocated_bytes": 69632000,
+        "address_bytes": 69632000,
+        "serial_output_equal": true
+      },
+      "locality_pages": [
+        {
+          "kind": "locality_pages",
+          "stage": "before",
+          "mapped_bytes": 71303168,
+          "huge_bytes": 0
+        },
+        {
+          "kind": "locality_pages",
+          "stage": "after",
+          "mapped_bytes": 71303168,
+          "huge_bytes": 0
+        }
+      ],
+      "worker_census": {
+        "kind": "locality_workers",
+        "passes": 32,
+        "slots": [
+          {
+            "slot": 0,
+            "calls": 1162,
+            "rows": 669059,
+            "token_rows": 738779,
+            "wall_ns": 77636684,
+            "cpu_ns": 76707762
+          },
+          {
+            "slot": 1,
+            "calls": 1103,
+            "rows": 654341,
+            "token_rows": 730073,
+            "wall_ns": 77402420,
+            "cpu_ns": 76274767
+          },
+          {
+            "slot": 2,
+            "calls": 1075,
+            "rows": 638290,
+            "token_rows": 729852,
+            "wall_ns": 79074772,
+            "cpu_ns": 78118647
+          },
+          {
+            "slot": 3,
+            "calls": 1155,
+            "rows": 658388,
+            "token_rows": 749624,
+            "wall_ns": 76667234,
+            "cpu_ns": 75721092
+          },
+          {
+            "slot": 4,
+            "calls": 1137,
+            "rows": 656722,
+            "token_rows": 738072,
+            "wall_ns": 77264504,
+            "cpu_ns": 76347089
+          },
+          {
+            "slot": 64,
+            "calls": 1024,
+            "rows": 655360,
+            "token_rows": 737280,
+            "wall_ns": 1436717,
+            "cpu_ns": 754013
+          }
+        ]
+      },
+      "owner": {
+        "pid": 2364865,
+        "direct_identity": {
+          "pid": 2364865,
+          "state": "R",
+          "ppid": 2364685,
+          "pgid": 2364865,
+          "sid": 2364865,
+          "start_ticks": 478453045,
+          "rss_bytes": 294912
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 0.9622026868164539,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 349474816
+      }
+    },
+    {
+      "round": 0,
+      "mode": "thp-4",
+      "cores": 5,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "caller_computes": false
+      },
+      "locality": {
+        "kind": "locality_input",
+        "layout": "thp",
+        "batch": 4,
+        "gu": 18,
+        "down": 20,
+        "jobs": 8,
+        "entries": 9,
+        "logical_bytes": 69632000,
+        "allocated_bytes": 69632000,
+        "address_bytes": 69632000,
+        "serial_output_equal": true
+      },
+      "locality_pages": [
+        {
+          "kind": "locality_pages",
+          "stage": "before",
+          "mapped_bytes": 71303168,
+          "huge_bytes": 71303168
+        },
+        {
+          "kind": "locality_pages",
+          "stage": "after",
+          "mapped_bytes": 71303168,
+          "huge_bytes": 71303168
+        }
+      ],
+      "worker_census": {
+        "kind": "locality_workers",
+        "passes": 32,
+        "slots": [
+          {
+            "slot": 0,
+            "calls": 1074,
+            "rows": 638616,
+            "token_rows": 697104,
+            "wall_ns": 74387751,
+            "cpu_ns": 73484384
+          },
+          {
+            "slot": 1,
+            "calls": 1157,
+            "rows": 658450,
+            "token_rows": 765592,
+            "wall_ns": 75726009,
+            "cpu_ns": 74746041
+          },
+          {
+            "slot": 2,
+            "calls": 1102,
+            "rows": 660850,
+            "token_rows": 730606,
+            "wall_ns": 75838767,
+            "cpu_ns": 74424975
+          },
+          {
+            "slot": 3,
+            "calls": 1131,
+            "rows": 658434,
+            "token_rows": 750208,
+            "wall_ns": 75415665,
+            "cpu_ns": 74451852
+          },
+          {
+            "slot": 4,
+            "calls": 1168,
+            "rows": 660450,
+            "token_rows": 742890,
+            "wall_ns": 75804016,
+            "cpu_ns": 74491865
+          },
+          {
+            "slot": 64,
+            "calls": 1024,
+            "rows": 655360,
+            "token_rows": 737280,
+            "wall_ns": 1372546,
+            "cpu_ns": 744063
+          }
+        ]
+      },
+      "owner": {
+        "pid": 2364902,
+        "direct_identity": {
+          "pid": 2364902,
+          "state": "R",
+          "ppid": 2364685,
+          "pgid": 2364902,
+          "sid": 2364902,
+          "start_ticks": 478453149,
+          "rss_bytes": 311296
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 0.8964536366984248,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 363642880
+      }
+    },
+    {
+      "round": 0,
+      "mode": "4k-5",
+      "cores": 5,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "caller_computes": false
+      },
+      "locality": {
+        "kind": "locality_input",
+        "layout": "4k",
+        "batch": 5,
+        "gu": 21,
+        "down": 20,
+        "jobs": 8,
+        "entries": 10,
+        "logical_bytes": 74547200,
+        "allocated_bytes": 74547200,
+        "address_bytes": 74547200,
+        "serial_output_equal": true
+      },
+      "locality_pages": [
+        {
+          "kind": "locality_pages",
+          "stage": "before",
+          "mapped_bytes": 75497472,
+          "huge_bytes": 0
+        },
+        {
+          "kind": "locality_pages",
+          "stage": "after",
+          "mapped_bytes": 75497472,
+          "huge_bytes": 0
+        }
+      ],
+      "worker_census": {
+        "kind": "locality_workers",
+        "passes": 32,
+        "slots": [
+          {
+            "slot": 0,
+            "calls": 1062,
+            "rows": 642366,
+            "token_rows": 809554,
+            "wall_ns": 95526608,
+            "cpu_ns": 94566366
+          },
+          {
+            "slot": 1,
+            "calls": 1173,
+            "rows": 656767,
+            "token_rows": 815724,
+            "wall_ns": 94808842,
+            "cpu_ns": 93815820
+          },
+          {
+            "slot": 2,
+            "calls": 1114,
+            "rows": 658775,
+            "token_rows": 833019,
+            "wall_ns": 95375757,
+            "cpu_ns": 94029723
+          },
+          {
+            "slot": 3,
+            "calls": 1139,
+            "rows": 660135,
+            "token_rows": 823807,
+            "wall_ns": 95292746,
+            "cpu_ns": 93768534
+          },
+          {
+            "slot": 4,
+            "calls": 1144,
+            "rows": 658757,
+            "token_rows": 813896,
+            "wall_ns": 95448043,
+            "cpu_ns": 94185765
+          },
+          {
+            "slot": 64,
+            "calls": 1024,
+            "rows": 655360,
+            "token_rows": 819200,
+            "wall_ns": 1730134,
+            "cpu_ns": 934024
+          }
+        ]
+      },
+      "owner": {
+        "pid": 2364937,
+        "direct_identity": {
+          "pid": 2364937,
+          "state": "R",
+          "ppid": 2364685,
+          "pgid": 2364937,
+          "sid": 2364937,
+          "start_ticks": 478453251,
+          "rss_bytes": 311296
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 1.0777049260213971,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 462811136
+      }
+    },
+    {
+      "round": 0,
+      "mode": "thp-5",
+      "cores": 5,
+      "placement": {
+        "kind": "replay_placement",
+        "host_cpu": 0,
+        "workers": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "caller_computes": false
+      },
+      "locality": {
+        "kind": "locality_input",
+        "layout": "thp",
+        "batch": 5,
+        "gu": 21,
+        "down": 20,
+        "jobs": 8,
+        "entries": 10,
+        "logical_bytes": 74547200,
+        "allocated_bytes": 74547200,
+        "address_bytes": 74547200,
+        "serial_output_equal": true
+      },
+      "locality_pages": [
+        {
+          "kind": "locality_pages",
+          "stage": "before",
+          "mapped_bytes": 75497472,
+          "huge_bytes": 75497472
+        },
+        {
+          "kind": "locality_pages",
+          "stage": "after",
+          "mapped_bytes": 75497472,
+          "huge_bytes": 75497472
+        }
+      ],
+      "worker_census": {
+        "kind": "locality_workers",
+        "passes": 32,
+        "slots": [
+          {
+            "slot": 0,
+            "calls": 1107,
+            "rows": 661482,
+            "token_rows": 821897,
+            "wall_ns": 96860889,
+            "cpu_ns": 95898531
+          },
+          {
+            "slot": 1,
+            "calls": 1163,
+            "rows": 664917,
+            "token_rows": 832863,
+            "wall_ns": 96157147,
+            "cpu_ns": 95200160
+          },
+          {
+            "slot": 2,
+            "calls": 1108,
+            "rows": 654334,
+            "token_rows": 827331,
+            "wall_ns": 96180200,
+            "cpu_ns": 94656797
+          },
+          {
+            "slot": 3,
+            "calls": 1116,
+            "rows": 634206,
+            "token_rows": 787262,
+            "wall_ns": 99149649,
+            "cpu_ns": 98137013
+          },
+          {
+            "slot": 4,
+            "calls": 1138,
+            "rows": 661861,
+            "token_rows": 826647,
+            "wall_ns": 95788979,
+            "cpu_ns": 94527032
+          },
+          {
+            "slot": 64,
+            "calls": 1024,
+            "rows": 655360,
+            "token_rows": 819200,
+            "wall_ns": 1844172,
+            "cpu_ns": 815110
+          }
+        ]
+      },
+      "owner": {
+        "pid": 2364980,
+        "direct_identity": {
+          "pid": 2364980,
+          "state": "R",
+          "ppid": 2364685,
+          "pgid": 2364980,
+          "sid": 2364980,
+          "start_ticks": 478453367,
+          "rss_bytes": 311296
+        },
+        "exit_code": 0,
+        "elapsed_seconds": 1.0412784777581692,
+        "observation_complete": true,
+        "direct_child_reaped": true,
+        "session_empty": true,
+        "session_anchored": true,
+        "errors": [],
+        "cleanup": [],
+        "peak_session_rss_bytes": 351248384
+      }
+    }
+  ],
   "active": false,
   "ownership_closed": true,
   "gpu_executed": false,
