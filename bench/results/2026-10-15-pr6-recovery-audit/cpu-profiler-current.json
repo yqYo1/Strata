@@ -43174,5 +43174,100 @@
       "files": 904,
       "sha256": "40abfdf59cbe85b32580d5d3e43e4f47eb2913e6692123fc7cee9720c8126415"
     }
+  },
+  "dflash2_prefill_q8_jit_fixture_2_v2": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "67b57ea75343a1736beb2eaea35c23ca26810ac5",
+    "build_sha256": "2cc8f450529919418d1466e22db14edceed6ca32a75397b1bbf22f0a39373751",
+    "level_zero_driver": "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+    "fixture": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-native-v1/build/sycl_qsa_q8_value_bench",
+      "sha256": "95a80289cca09ad7b90489b77fc6095d12e113fc29d77b005eda2e0d6b40e4f6",
+      "bytes": 1821320
+    },
+    "tools": {
+      "unitrace": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244",
+        "bytes": 513168
+      },
+      "libunitrace_tool.so": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/libunitrace_tool.so",
+        "sha256": "07d9c2ed812573fd4594f9fcfe67923b1c90bc8894a0ac951f3d76868f16464a",
+        "bytes": 1230144
+      }
+    },
+    "metadata_build_sha256": "7b09050598fe5fafa94c0d32b16677244a677689764e3076d4d9596a586b58eb",
+    "expected_prefix_kernels": [
+      "QsaOrderedExpQ8JitPack",
+      "QsaOrderedExpQ8JitSuffix",
+      "QsaOrderedExpQ8JitAttention"
+    ],
+    "order": [
+      "cold",
+      "prepared",
+      "prepared",
+      "cold"
+    ],
+    "index": 2,
+    "previous_protocol_failure": "b2fc7043ef9b8951c804a9d201a52d79730eead3455c6701b45659617cb5c804",
+    "prior_sha256": [
+      "3b8591cb19ee2acbb710e91307b51ab2fa6655a3cea2e0a3bd35e25b4e928e36",
+      "526d17df2b695a899573d52eb3b328e61c31a29822e2fd2c5569d620ed3e48d4"
+    ],
+    "stage": "prepared",
+    "source_commit": "58c14554923818bdcf2ea9f93b83b5e94489452a",
+    "outcomes": [],
+    "budgets": {
+      "wall": 120,
+      "cpu": 120,
+      "rss_cap": 4294967296,
+      "text_cap": 16777216,
+      "file_cap": 67108864,
+      "total_cap": 134217728
+    },
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "scope": "Four independent processes with private empty caches in cold, prepared, prepared, cold order. Execute the same two exact-bit and guard cases in all four processes. Compare matching SPIR-V launches and creation intervals, smoke-only clocks and clocks including preparation.",
+    "launch": {
+      "argv": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "--chrome-call-logging",
+        "--chrome-event-buffer-size",
+        "128",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-native-v1/build/sycl_qsa_q8_value_bench",
+        "--prepare-q8-jit"
+      ],
+      "environment_sha256": "466f8805042b66746d7b25c2a606f93e82c3ed1aaa4b350765f3785171816dfc"
+    },
+    "source_inputs": {
+      "files": 904,
+      "sha256": "40abfdf59cbe85b32580d5d3e43e4f47eb2913e6692123fc7cee9720c8126415"
+    }
   }
 }
