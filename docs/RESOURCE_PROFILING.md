@@ -5533,6 +5533,22 @@ weights and local CPU service before testing per-miss uploads. These are
 limits for the counted work and one process. Different placement, proposal
 policy or verifier width changes the work and requires its own comparison.
 
+The first matched-input compact process at `7d3e96480` passes route and
+post-run checks. Both arms have the same native executable and DFlash2
+handoff extent. Their output and expert counters differ. Applying the
+same window bounds gives the following diagnostic ranges.
+
+| Request | Padded → compact mean decode wall (ms/window) | Padded → compact outputs/window |
+| --- | ---: | ---: |
+| Code | 213.49–214.48 → 213.89–214.85 | 3.286–3.301 → 3.260–3.275 |
+| Varied prose | 155.99–156.10 → 155.90–156.09 | 1.758–1.759 → 1.553–1.555 |
+
+The prose rates of 11.268 and 9.959 tok/s coincide with similar mean
+window costs and lower output yield in the compact process. Its CPU expert
+misses per output rise from 386.09 to 406.01. This normalization is scoped
+to one pair with different work. Retain both raw rates and the original
+matched-work preservation gate.
+
 The default `0.6` Arc threshold is documented in the launcher against an
 A750 with IQ3_XXS, 298 expert slots and suffix drafting. The current B570
 uses IQ3_S, 1,256 expert slots and no suffix drafting. After the active

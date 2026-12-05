@@ -5778,9 +5778,20 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   2,002 of 2,055 drafts accepted. Varied prose records 696.0 PP, 335.912 s
   TTFT and 11.268 TG across 10,485 outputs, with 4,524 of 5,792 drafts
   accepted. Its 78.11% acceptance does not provide weak-draft coverage.
-  Continue the sealed compact process and its repetitions. Use an independent
-  counted long workload to establish weak-draft coverage if this pair of
-  bodies fails that gate.
+  The first compact process closes at `7d3e96480`. Both long requests
+  run the two resident passes, ingest 2,046 DFlash2 tail rows and close
+  with no fresh Xe fault. They use the same counted request bodies with
+  zero reuse.
+
+  | Request | PP (tok/s) | Client TTFT (s) | TG (tok/s) | Output tokens | Accepted / offered |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | Code | 960.5 | 243.477 | 15.241 | 2,898 | 2,013 / 2,066 |
+  | Varied prose | 992.0 | 235.753 | 9.959 | 4,976 | 1,775 / 2,575 |
+
+  Both first-pair samples have different native decode work across arms.
+  Keep them as observed request rates and continue the sealed reverse-order
+  pair. Use an independent counted long workload for weak-draft coverage
+  if the original cohort misses that gate.
 
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
