@@ -19694,8 +19694,8 @@ The shared-file and explicit hugetlb paths return before the advice, and
 
 Use the existing full-fit fixture's `--arena-backing` entrypoint for admission.
 It opens the actual private weight arena with the buffered GGUF loader.
-It samples its own `smaps` after load and again after fingerprinting the full
-payload. If a VMA extends outside the weight range, it bounds the counters by
+It samples its own `smaps` after load and again after checking bytes from
+each layer. If a VMA extends outside the weight range, it bounds the counters by
 how much that outside RAM could contribute. On separate fresh stock and advised
 processes, check resident bytes, mapping-local `AnonHugePages`, swap, load
 time, memory headroom and matching payload with normal closure.
@@ -19719,6 +19719,14 @@ link operands. Both fixture runs require the private anonymous allocator path.
 For the host-only comparison, zero PMD bytes in stock and at least 90% PMD
 coverage in the advised arm at both observations qualifies the backing change.
 The result preserves the observed coverage and load clocks separately.
+
+The full-size admission closed at `362759e75`. The advised arm mapped
+8,891,924,480 bytes through PMDs, or 17.68% of the 50,292,326,400-byte
+payload. The control measured zero. This falls below the declared 90%
+gate. Both allocations remained unlocked, and loader times include
+different file-cache histories. Keep ordinary allocation and use a new
+backing mechanism to revisit this result. The fixture generations were
+retired at `c92ed2379`. [Full-arena outcome](../bench/results/2026-10-15-pr6-recovery-audit/cpu-full-arena-thp-current.json).
 
 ## Single-expert decode transfer
 

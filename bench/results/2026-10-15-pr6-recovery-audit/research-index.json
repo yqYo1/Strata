@@ -45959,12 +45959,12 @@
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-anonymous-expert-arena-page-granularity-20261205-control/native-review.md",
     "review_sha256": "c313c6fbc8d37357f0f00daa1cdb410e53f8c93d4adcc66b6c5c0cd15297c507",
     "owners_closed": true,
-    "schedulable_now": true,
+    "schedulable_now": false,
     "finding": "For the private PinnedArena, use mapping-local advice before the buffered load first touches the mapping. The fixed-work PMD replay passes at 6e310ebb8.",
     "correction": "AnonHugePages covers PMD-mapped anonymous THP only. Per-size global counters cannot verify this arena’s mTHP coverage.",
-    "prerequisite": "Both CPU shapes passed all three pairs at 6e310ebb8. Prepare a bounded host-only admission against the actual private arena loader and verify memory headroom.",
-    "consumer": "Establish full arena admission and backing before any separate serving benchmark. No duplicate research scope.",
-    "retention": "Retain this report and short native review for the full-arena decision."
+    "prerequisite": "Both CPU shapes passed all three pairs at 6e310ebb8. The full-arena check at 362759e75 observed 17.68 percent advised PMD coverage against the declared 90 percent admission gate.",
+    "consumer": "Keep ordinary allocation. Retrieve the report for a new arena-backing mechanism with concrete evidence that can change full-size coverage.",
+    "retention": "The compact full-arena result records the completed fixture retirement at c92ed2379."
   },
   "prefill-full-bank-arena-stop-lifetime-20261205": {
     "classification": "decision support",
