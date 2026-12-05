@@ -1008852,7 +1008852,6 @@
       "aggregate_sha256": "1673354b1da940ecf57f917f05ef64c6cab88edc0b3331cd0a30f4f0cae03f83"
     },
     "binary": {
-      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/q6-c4-high-plane-component-v1/build/sycl_q6_canonical_component",
       "sha256": "8a36cbb7874ad93e30654f95a91c98dcb4708d485310a2e893f6336dbc9acc3a",
       "bytes": 11702624,
       "source_commit": "3988ac34488192825280ce0e1477026a60326394"
@@ -1009019,6 +1009018,42 @@
       40,
       40
     ],
-    "next_consumer": "Use the original committed evidence when preparing the opt-in decode C4 model check. Retire the standalone build and raw captures after exact source, fixture and recipe recovery."
+    "next_consumer": "Use the original committed evidence when preparing the opt-in decode C4 model check.",
+    "artifact_retirement": {
+      "paths": [
+        "actual-inputs.json",
+        "build",
+        "cache",
+        "check-execution.json",
+        "check-small-execution.json",
+        "check-small-validation.log",
+        "check-validation.log",
+        "execution.json",
+        "host-execution.json",
+        "owned",
+        "owned-check",
+        "owned-check-small",
+        "owned-host",
+        "owned-time0",
+        "owned-time1",
+        "owned-time2",
+        "time0-execution.json",
+        "time1-execution.json",
+        "time2-execution.json",
+        "tmp"
+      ],
+      "files_and_links": 76,
+      "bytes": 41346168,
+      "inventory_sha256": "3aa238ac0587df1a72de0b2f68ad42b92595cb081b7ae44f93a21b2db623587b",
+      "source": "3988ac34488192825280ce0e1477026a60326394",
+      "original_evidence": "8cd694dd2",
+      "recipe_sha256": "a4d066436f38b650fa974803003ec8dfcb09c4058e93dbf067b91e39d79dbd10",
+      "binary_sha256": "8a36cbb7874ad93e30654f95a91c98dcb4708d485310a2e893f6336dbc9acc3a",
+      "source_files": 957,
+      "compiler_files": 801,
+      "external_link_files": 24,
+      "reason": "Closed component and no model controller consumes this standalone fixture or raw captures.",
+      "state": "complete"
+    }
   }
 }
