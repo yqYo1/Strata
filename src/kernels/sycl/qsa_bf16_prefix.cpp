@@ -80,13 +80,22 @@ bool matrix_available(const sycl::device &device, size_t local_payload) {
 class QsaOrderedExpJitPack;
 class QsaOrderedExpJitSuffix;
 class QsaOrderedExpJitAttention;
+class QsaOrderedExpQ8JitPack;
+class QsaOrderedExpQ8JitSuffix;
+class QsaOrderedExpQ8JitAttention;
 
-bool prefill_qsa_bf16_ordered_exp_jit_supported(const sycl::device &device) {
-  return !prefill_qsa_bf16_ordered_exp_selects_aot() && matrix_available(device, LocalPayload<Cells + 1, true>);
+bool prefill_qsa_bf16_ordered_exp_jit_supported(const sycl::device &device, bool direct_q8_value) {
+  return !prefill_qsa_bf16_ordered_exp_selects_aot() &&
+         (!direct_q8_value || device.has(sycl::aspect::fp16)) &&
+         matrix_available(device, LocalPayload<Cells + 1, true>);
 }
 
-bool prefill_qsa_bf16_ordered_exp_prepare_jit(const sycl::context &context, const sycl::device &device) {
-  const std::vector<sycl::kernel_id> kernels{
+bool prefill_qsa_bf16_ordered_exp_prepare_jit(const sycl::context &context, const sycl::device &device,
+                                           bool direct_q8_value) {
+  const auto kernels = direct_q8_value ? std::vector<sycl::kernel_id>{
+      sycl::get_kernel_id<QsaOrderedExpQ8JitPack>(),
+      sycl::get_kernel_id<QsaOrderedExpQ8JitSuffix>(),
+      sycl::get_kernel_id<QsaOrderedExpQ8JitAttention>()} : std::vector<sycl::kernel_id>{
       sycl::get_kernel_id<QsaOrderedExpJitPack>(),
       sycl::get_kernel_id<QsaOrderedExpJitSuffix>(),
       sycl::get_kernel_id<QsaOrderedExpJitAttention>()};
@@ -97,11 +106,11 @@ bool prefill_qsa_bf16_ordered_exp_prepare_jit(const sycl::context &context, cons
   });
 }
 
-bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream) {
+bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream, bool direct_q8_value) {
   auto &queue = sycl_backend::queue_for(stream);
   const auto device = queue.get_device();
-  return prefill_qsa_bf16_ordered_exp_jit_supported(device) &&
-         prefill_qsa_bf16_ordered_exp_prepare_jit(queue.get_context(), device);
+  return prefill_qsa_bf16_ordered_exp_jit_supported(device, direct_q8_value) &&
+         prefill_qsa_bf16_ordered_exp_prepare_jit(queue.get_context(), device, direct_q8_value);
 }
 #endif
 
@@ -225,9 +234,10 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
 #if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
     const auto submit = [&](auto body) {
       const auto range = sycl::nd_range<1>(active_rows * 64, 64);
-      if constexpr (OrderedExp && !CaptureState && !direct_value)
-        return queue.parallel_for<QsaOrderedExpJitPack>(range, body);
-      else
+      if constexpr (OrderedExp && !CaptureState) {
+        using Pack = std::conditional_t<direct_value, QsaOrderedExpQ8JitPack, QsaOrderedExpJitPack>;
+        return queue.parallel_for<Pack>(range, body);
+      } else
         return queue.parallel_for(range, body);
     };
     return submit([=](sycl::nd_item<1> item) {
@@ -246,11 +256,11 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
         pack_row(first_row + item.get_group_linear_id(), item.get_local_linear_id());
       };
 #if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
-      if constexpr (!direct_value)
-        prepared = queue.parallel_for<QsaOrderedExpJitSuffix>(range, pack_suffix);
-      else
+      using Suffix = std::conditional_t<direct_value, QsaOrderedExpQ8JitSuffix, QsaOrderedExpJitSuffix>;
+      prepared = queue.parallel_for<Suffix>(range, pack_suffix);
+#else
+      prepared = queue.parallel_for(range, pack_suffix);
 #endif
-        prepared = queue.parallel_for(range, pack_suffix);
     } else prepared = pack_all();
   } else prepared = pack_all();
   // queue_for requires in_order; no host tensor work or wait is introduced for
@@ -272,9 +282,10 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
 #if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
     const auto submit = [&](auto body) {
       const auto range = sycl::nd_range<1>(size_t(queries) * 2 * Workgroup, Workgroup);
-      if constexpr (OrderedExp && !CaptureState && !direct_value)
-        handler.parallel_for<QsaOrderedExpJitAttention>(range, body);
-      else
+      if constexpr (OrderedExp && !CaptureState) {
+        using Attention = std::conditional_t<direct_value, QsaOrderedExpQ8JitAttention, QsaOrderedExpJitAttention>;
+        handler.parallel_for<Attention>(range, body);
+      } else
         handler.parallel_for(range, body);
     };
     submit([=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(Subgroup)]] {

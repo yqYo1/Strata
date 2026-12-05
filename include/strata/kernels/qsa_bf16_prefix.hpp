@@ -49,9 +49,10 @@ bool prefill_qsa_bf16_ordered_exp_selects_aot();
 #if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST)
 // Admit on the startup thread. The preparation itself uses owned context and
 // device handles and submits no tensor work.
-bool prefill_qsa_bf16_ordered_exp_jit_supported(const sycl::device &device);
-bool prefill_qsa_bf16_ordered_exp_prepare_jit(const sycl::context &context, const sycl::device &device);
-bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream);
+bool prefill_qsa_bf16_ordered_exp_jit_supported(const sycl::device &device, bool direct_q8_value = false);
+bool prefill_qsa_bf16_ordered_exp_prepare_jit(const sycl::context &context, const sycl::device &device,
+    bool direct_q8_value = false);
+bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream, bool direct_q8_value = false);
 #endif
 
 // Experimental cached-Q/KVvec4 route: parallel exp2, ascending FP32 sum.

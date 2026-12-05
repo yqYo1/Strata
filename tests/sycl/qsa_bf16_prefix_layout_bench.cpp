@@ -44,6 +44,7 @@ decltype(strata::kernels::qsa_bf16_prefix_ordered_exp_batch) qsa_bf16_prefix_ord
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 using namespace strata;
 using namespace strata::kernels;
@@ -553,8 +554,15 @@ int main(int argc,char **argv) {
 #else
     constexpr bool boundary = false;
 #endif
-    require(source_admission || boundary || ((argc==2 || argc==3) && (std::string(argv[1])=="--smoke" ||
-        std::string(argv[1])=="--component")),"explicit fixture mode required");
+    const std::string_view mode = argc >= 2 ? argv[1] : "";
+#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT) && defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST)
+    const bool prepare_q8_jit = argc == 2 && mode == "--prepare-q8-jit";
+#else
+    constexpr bool prepare_q8_jit = false;
+#endif
+    require(source_admission || boundary || prepare_q8_jit ||
+        ((argc == 2 || argc == 3) && (mode == "--smoke" || mode == "--component")),
+        "explicit fixture mode required");
     if (argc==3) { process_id=std::stoi(argv[2]);require(process_id>=0 && process_id<3,"process ordinal"); }
     const char *g=std::getenv("STRATA_TEST_MAIN_GATES");const bool gated=g && std::string(g)=="1";
     gate(gated,"before-runtime");rt=sycl_backend::runtime_for();
@@ -565,10 +573,20 @@ int main(int argc,char **argv) {
     check_timer();
 #endif
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
+#if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST)
+    if (prepare_q8_jit) {
+      const auto start = std::chrono::steady_clock::now();
+      require(prefill_qsa_bf16_ordered_exp_prepare_jit(&rt->compute(), /*direct_q8_value=*/true),
+              "ordered-exp direct Q8 V JIT bundle preparation");
+      const auto elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start);
+      std::cout << "QSA_Q8_JIT_PREPARED kernels=3 seconds=" << elapsed.count() << '\n';
+    }
+    if (prepare_q8_jit || mode == "--smoke") gate(gated, "before-q8-smoke");
+#endif
     if (boundary) {
       run(262143,3,33,true,false,true);
       run(262144,3,33,true,false,true);
-    } else if (std::string(argv[1])=="--smoke") {
+    } else if (prepare_q8_jit || mode == "--smoke") {
       run(97,3,33,false);
       run(97,3,33,false,false,true);
     } else {
