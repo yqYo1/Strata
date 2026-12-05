@@ -3608,24 +3608,27 @@ int main(int argc, char** argv) {
             }
             auto& queue = strata::sycl_backend::queue_for(main_cs);
             const auto device = queue.get_device();
-            if (!strata::kernels::prefill_qsa_bf16_ordered_exp_jit_supported(device))
+            const bool direct_q8_value = strata::kernels::prefill_qsa_q8_value_scratch().has_value();
+            if (!strata::kernels::prefill_qsa_bf16_ordered_exp_jit_supported(device, direct_q8_value))
                 throw std::invalid_argument("ordered-exp JIT kernels are unavailable on the prefill device");
             qsa_prepare.overlap = mode == "overlap";
             if (mode != "none") {
-                qsa_prepare.prepare = [context = queue.get_context(), device] {
+                qsa_prepare.prepare = [context = queue.get_context(), device, direct_q8_value] {
                     using Clock = std::chrono::steady_clock;
                     const auto ns = [](Clock::time_point t) {
                         return static_cast<long long>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                             t.time_since_epoch()).count());
                     };
                     const auto begin = Clock::now();
-                    if (!strata::kernels::prefill_qsa_bf16_ordered_exp_prepare_jit(context, device))
+                    if (!strata::kernels::prefill_qsa_bf16_ordered_exp_prepare_jit(context, device, direct_q8_value))
                         throw std::runtime_error("the ordered-exp bundle lacks a required kernel");
                     std::fprintf(stderr, "strata prefill: QSA JIT prepared kernels=3 begin_ns=%lld end_ns=%lld\n",
                                  ns(begin), ns(Clock::now()));
                 };
             }
             arena_side_work = &qsa_prepare;
+            if (direct_q8_value)
+                std::fprintf(stderr, "strata prefill: QSA JIT value source=direct-q8\n");
             std::fprintf(stderr, "strata prefill: QSA JIT startup mode=%s\n", option);
         } catch (const std::exception& e) {
             std::fprintf(stderr, "strata prefill: QSA JIT startup: %s\n", e.what());

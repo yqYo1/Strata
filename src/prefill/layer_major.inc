@@ -143,13 +143,7 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     const bool qsa16_on = native16::qsa::requested();
     const auto qsa_math = native16::qsa::attention_math();
     using Q8ValueScratch = strata::kernels::PrefillQ8ValueScratch;
-    static const auto q8_value_scratch = []() -> std::optional<Q8ValueScratch> {
-        const char* value = std::getenv("STRATA_SYCL_PREFILL_QSA_Q8_VALUE");
-        if (!value || std::strcmp(value, "off") == 0) return std::nullopt;
-        if (std::strcmp(value, "padded") == 0) return Q8ValueScratch::Padded;
-        if (std::strcmp(value, "compact") == 0) return Q8ValueScratch::Compact;
-        throw std::invalid_argument("STRATA_SYCL_PREFILL_QSA_Q8_VALUE requires off, padded or compact");
-    }();
+    const auto q8_value_scratch = strata::kernels::prefill_qsa_q8_value_scratch();
     const bool compact_q8_value = q8_value_scratch == Q8ValueScratch::Compact;
     if (q8_value_scratch &&
         (!qsa16_on || qsa_math != native16::qsa::AttentionMath::bf16_prefix_ordered_exp ||

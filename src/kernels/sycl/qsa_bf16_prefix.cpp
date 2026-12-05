@@ -76,6 +76,20 @@ bool matrix_available(const sycl::device &device, size_t local_payload) {
 }
 } // namespace
 
+#ifndef STRATA_QSA_ORDERED_EXP_ONLY
+std::optional<PrefillQ8ValueScratch> prefill_qsa_q8_value_scratch() {
+  static const auto storage = []() -> std::optional<PrefillQ8ValueScratch> {
+    const char *option = std::getenv("STRATA_SYCL_PREFILL_QSA_Q8_VALUE");
+    const std::string_view value = option ? option : "off";
+    if (value == "off") return std::nullopt;
+    if (value == "padded") return PrefillQ8ValueScratch::Padded;
+    if (value == "compact") return PrefillQ8ValueScratch::Compact;
+    throw std::invalid_argument("STRATA_SYCL_PREFILL_QSA_Q8_VALUE requires off, padded or compact");
+  }();
+  return storage;
+}
+#endif
+
 #if defined(STRATA_QSA_PREFILL_JIT_PREPARE_TEST) && !defined(STRATA_QSA_ORDERED_EXP_ONLY)
 class QsaOrderedExpJitPack;
 class QsaOrderedExpJitSuffix;
