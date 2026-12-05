@@ -46206,5 +46206,26 @@
     "limits": "Quality evidence does not transfer to Qwen3.8/256K; rotated Q4_0 V and long-context task quality remain unvalidated.",
     "consumer": "Retain streamed K8V8. Revisit K8V4 if capacity blocks a required route, using the matched 256K state and task-quality comparison before B570 timing.",
     "schedulable_now": false
+  },
+  "dflash2-ja-en-weak-workload-20261206": {
+    "stage": "reviewed_conditional_retrieval",
+    "classification": "decision_support",
+    "source_revision": "6db02bd241842598b868285ace802c003e2a5e7e",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "dispatch": "ctx_1b5254688a13",
+    "task": "task_3e662d9bbbd9",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-ja-en-weak-workload-20261206/report.md",
+    "report_bytes": 6148,
+    "report_sha256": "447eb62d445447b9f98a819262f926e2a69203ad74f00385b8df96d30693705e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-ja-en-weak-workload-20261206-control/native-review/digest.json",
+    "review_sha256": "efcb59dbf5ded555e58ab248270638422d98a744a91b32c0cadd69fb531caaff",
+    "startup": "Worker recorded Orca readiness, report write access and no DRM devices. Exact settlement and terminal closure verified.",
+    "finding": "Hold the answer oracle and input table fixed across Japanese and English. The comparison design and invoice alternative add coverage above the existing English ledger.",
+    "correction": "At most 40% acceptance, including exactly 40%, and at least 1024 native output tokens. The English ledger generator, oracle and host token counts already exist at b47646a77. A paired-language model plan and Japanese wire proof remain open.",
+    "limits": "No measured acceptance or speed for the localized candidate. Input language change can alter native token count and verifier work.",
+    "consumer": "Reuse the tested ledger data and oracle for a separate Japanese instruction variant. Check both actual token counts and equivalent answer requirements. If screening passes, freeze a counterbalanced held-out plan at spec4 and confidence 0.6.",
+    "schedulable_now": false
   }
 }
