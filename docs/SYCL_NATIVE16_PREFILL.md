@@ -5799,6 +5799,31 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   interval before prioritizing span or submit changes. The allocation
   owner must remain live through completion of every submitted operation.
 
+  The isolated candidate `2a58b1617` batches registered device span checks
+  for the Xe2 prefill beta-zero adapter. Each call still checks X, W and Y
+  against their live allocation bounds and the supplied queue domain. The
+  batch acquires the registry mutex and reads the queue device and context
+  once per call. It retains overlap, alignment and sticky runtime checks,
+  and uses the original queue submission and buffer ownership. Select the
+  benchmark arm before process launch with `STRATA_SYCL_PREFILL_GEMM_BATCH_SPAN_CHECKS`.
+  This targets one part of the measured GEMM wrapper time. The number of
+  beta-zero calls and their share of that time remain to be established.
+
+  Rebuild the complete dependency closure on the compact-Q8 source. Run
+  `sycl_vllm_native16_test` guards and smoke in both modes. The guards
+  check foreign context, host USM, unregistered device USM, truncated
+  input and output, and aliasing. Then use the existing paired GEMM fixture
+  with resident eight-submit bursts for shapes 0, 1, 4 and 5. Compare the
+  actual wide and compact routes in three independent counterbalanced
+  pairs with matched input, storage and guard outcomes. Keep caller CPU
+  submission, completion wall and ordered device service clocks separate.
+  Advance a winning route only after repeated host submission savings
+  and preserved completion time. On the serving route, identify the
+  actual beta-zero call count, verify the same prefill work, and measure
+  clean request time and TTFT against the compact reference. Any shared
+  runtime change also needs a separate decode preservation check. The
+  candidate is committed in the isolated worktree and unbuilt.
+
   A separate allocation calculation prices 8,192-row-aligned first cuts
   from 98,304 through 131,072 against the same observed lower free-memory
   bound. With compact scratch, the first eligible input falls from
