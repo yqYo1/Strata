@@ -5595,10 +5595,30 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   4,153,933,824 bytes. Measure the compact arm's own free memory again
   at each pass. Its second pass would reload 294,912 additional K8V8 pages
   across nine retaining layers, or 1,245,708,288 requested H2D bytes.
-  Compare the recorded expert uploads and net request clocks before
-  attributing a gain to eliminating the host residual. At 262,144 input
-  tokens, both prefix layouts fit the planned second-pass tail by size;
-  the physical full-context check remains separate.
+  At 262,144 input tokens, both prefix layouts fit the planned second-pass
+  tail by size. The physical full-context check remains separate.
+
+  The first compact request passes the wire and route gates with the same
+  233,600-token input as the first padded request. Actual free memory
+  at the two admissions is 4,211,433,472 and 4,890,750,976 bytes, with
+  the 10,132,807,680-byte allocation limit. All 131,072 and 102,527 residual
+  rows stay in VRAM. The 24 QSA layer dispatches, workspace guards and
+  checked drains complete, followed by the same 2,046-row DFlash2 ingest
+  and 14 of 17 drafts accepted. Prefill takes 240.007 s, or 973.305 tok/s,
+  and client TTFT is 240.264 s. This saves 100.412 s of prefill (29.50%)
+  against the matched first control. The first compact process continues.
+
+  The compact request reloads 2,789,376 KV pages against 2,494,464 in the
+  control. Its two staged expert passes submit 38,052,915,200 and
+  33,357,849,600 bytes. The same-build source views establish 50,292,326,400
+  payload bytes for the control's single 48-layer full-bank upload through
+  `fill_slot`. Across residual, expert and KV requests together, the
+  compact route saves about 123.64 GB H2D and 146.00 GB D2H. It also removes
+  the control's explicit host expert slab preparation. This accounting
+  describes requested payloads. Time attributable to each mechanism awaits
+  separate instrumentation. At this length the first compact prefill has
+  6.407 s left to recover to reach 1,000 tok/s.
+
   The [compact context controller](../bench/dflash2_prefill_q8_value_context.py)
   reuses the leased terminal cases and checks the compact allocations and
   executed Q8 dispatch at their absolute positions. It admits the exact
