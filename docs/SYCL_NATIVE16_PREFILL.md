@@ -5814,10 +5814,31 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   process medians for explicit IDs was 136.445 ms and for grouped IDs
   132.605 ms. The paired time ratios were 0.97083, 0.97182 and 0.96965.
   The component gate passed using the original allocation in both arms.
-  This fixture cannot qualify a model fallback: if grouped attention
-  declines after selection, regenerate explicit IDs before any consumer,
-  including diagnostics. Score storage is reused every 256 rows, so replay
-  of earlier slices also needs their scores again. Model routing is still open.
+  The fixture supplies one ID representation per run. Regenerating explicit
+  IDs after grouped selection would require computing the earlier slices'
+  scores again, because each slice reuses the 256-row score buffer.
+
+  The 253,919-token two-pass control at `3bf06bd3b` uses radix4 with early
+  selection disabled and ordered-exp BF16 attention. Its warmed medians need
+  1.248–1.254 seconds less prompt time. At the weakest measured component
+  ratio of 0.97182, closing that gap via grouped IDs alone would require
+  about 44.5 seconds of similarly exposed selection-through-attention time.
+  The fixture used synthetic scores through 39,260 cells. The exact long
+  route's exposed interval and the gain at larger live extents remain unknown.
+
+  Recover only the grouped producer and consumer delta from `9639531fd`
+  onto the faster two-pass baseline. Keep the existing ID allocation, score
+  slices, retained packed-KV suffix, AOT/JIT selection and all decode work
+  fixed in the first comparison. Choose the same ID representation in
+  selection and attention before any selector slice writes. Preserve explicit
+  IDs for diagnostics and non-admitted shapes. Grouped slices use their own
+  row stride. A failure after a grouped submission aborts and drains the
+  request through checked retirement.
+  Prove actual dispatch, exact selected IDs and attention output on a small
+  mixed-width case, then check the final physical slot, STOP and RESTORE.
+  Compare on the two-pass workloads with first-use and warmed clocks
+  separate before changing storage size or considering default selection.
+
   The 117489-token ordinary control at `9c03b44d0` routed 56,394,240 rows
   on each fresh prompt (48 layers, ten experts per token). Across the four
   original bodies, jobs of at least 2334 rows carried 52,160,499–52,231,136
@@ -19120,8 +19141,9 @@ N2560/F640 three-slot dependency probes, not model throughput or the384-slot sch
 The all-shape gain criterion fails. Keep global staging disabled; do not advance
 that flag to a model trial. The1280-row results justify investigating an
 actual-job-size policy, not assuming the same gain at other rows or fused jobs.
-Map the production job geometry before that new experiment. The independent
-cached-QSA candidate remains eligible for its own32K/64K model comparison.
+Map the production job geometry before that new experiment. The separate
+cached-subgroup QSA comparison at `d085a3b29` missed its repeated warm gain
+criterion at both 32K and 64K. Grouped selector IDs are a different candidate.
 
 In the two identical 32,769-token diagnostic censuses at `46bb1a831`, the
 1280–1535 first-consumer bucket contains 220 IQ2_S / IQ4_NL uploads with
