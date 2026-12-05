@@ -24,7 +24,7 @@ void multiply(const uint16_t *x, const uint16_t *w, float *y, int64_t T,
   validate_spans({{y, size_t(T - 1) * ld * 4 + size_t(N) * 4}},
                  {{x, size_t(T) * K * 2}, {w, size_t(N) * K * 2}});
   auto &gemm_queue = queue_for(stream);
-  cpu_wait_profile::Host gemm_submit_profile(cpu_wait_profile::gemm_submit);
+  cpu_wait_profile::Host gemm_submit_profile(cpu_wait_profile::GemmPath::one_mkl);
   auto event = oneapi::mkl::blas::row_major::gemm(
       gemm_queue, oneapi::mkl::transpose::nontrans,
       oneapi::mkl::transpose::trans, T, N, K, 1.f,
@@ -123,7 +123,7 @@ void Gemm::f16_vendor_out16(const uint16_t *x, const uint16_t *w, uint16_t *y,
     throw std::invalid_argument("vendor FP16 GEMM requires GPU half support");
   for (auto span : {input, weight, output})
     validate_device_span(span.pointer, span.bytes, queue);
-  cpu_wait_profile::Host submit_profile(cpu_wait_profile::gemm_submit);
+  cpu_wait_profile::Host submit_profile(cpu_wait_profile::GemmPath::one_mkl);
   auto event = oneapi::mkl::blas::row_major::gemm(
       queue, oneapi::mkl::transpose::nontrans, oneapi::mkl::transpose::trans,
       T, N, K, sycl::half(1), reinterpret_cast<const sycl::half *>(x), K,

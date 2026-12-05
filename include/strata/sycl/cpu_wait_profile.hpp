@@ -17,6 +17,14 @@ enum HostKind { source_copy, host_group, gemm_submit, route_exchange,
     residual_store_host, residual_store_device,
     moe_map_upload, moe_job_weights, moe_dequant_gu, moe_dequant_down,
     moe_gather, moe_swiglu, moe_accumulate, moe_status, host_kinds };
+enum class GemmPath : unsigned {
+    one_mkl, joint_matrix, xe_fp16_compact, xe_fp16_wide,
+    xe_bf16_compact, xe_bf16_wide, xe_fused_gu, xe_fused_down, count
+};
+struct GemmClock {
+    double cpu = 0, wall = 0, wait_cpu = 0, wait_wall = 0;
+    unsigned long long calls = 0, throws = 0;
+};
 enum Kind { compute_queue, transfer_queue, event, compat_queue, direct_queue, kinds };
 enum StatusKind { status_tag, status_precheck, status_queue, status_enqueue,
     status_observer, status_drain, status_postcheck, status_after_drain,
@@ -43,6 +51,7 @@ struct State {
     double host_cpu[host_kinds]{}, host_wall[host_kinds]{};
     double host_wait_cpu[host_kinds]{}, host_wait_wall[host_kinds]{};
     unsigned long long host_count[host_kinds]{}, host_throws[host_kinds]{};
+    GemmClock gemm[static_cast<unsigned>(GemmPath::count)]{};
     unsigned host_depth = 0;
     unsigned depth = 0;
     double status_cpu[status_kinds]{}, status_wall[status_kinds]{};
@@ -165,28 +174,36 @@ template<class F> inline void blocking(Kind k, F&& f) {
 class Host {
     State* s_ = active;
     HostKind kind_;
+    GemmClock* gemm_ = nullptr;
     Stamp begin_;
     double wc_ = 0, ww_ = 0;
     int exceptions_ = 0;
     bool open_ = false, measured_ = false;
-public:
-    explicit Host(HostKind k) noexcept : kind_(k) {
+    Host(HostKind k, GemmPath path) noexcept : kind_(k) {
         if (!s_) return;
         open_ = true;
         ++s_->host_count[kind_];
+        if (path != GemmPath::count) {
+            gemm_ = &s_->gemm[static_cast<unsigned>(path)];
+            ++gemm_->calls;
+        }
         if (s_->host_depth++ || s_->depth) { s_->invalid = true; return; }
         measured_ = true;
         for (int i = 0; i < kinds; ++i) { wc_ += s_->cpu[i]; ww_ += s_->wall[i]; }
         exceptions_ = std::uncaught_exceptions();
         begin_ = stamp();
     }
+public:
+    explicit Host(HostKind k) noexcept : Host(k, GemmPath::count) {}
+    explicit Host(GemmPath path) noexcept : Host(gemm_submit, path) {}
     void finish() noexcept {
         if (!open_) return;
         open_ = false;
         --s_->host_depth;
         if (!measured_) return;
         const auto end = stamp();
-        if (std::uncaught_exceptions() > exceptions_) ++s_->host_throws[kind_];
+        const bool threw = std::uncaught_exceptions() > exceptions_;
+        if (threw) ++s_->host_throws[kind_];
         double wc = 0, ww = 0;
         for (int i = 0; i < kinds; ++i) { wc += s_->cpu[i]; ww += s_->wall[i]; }
         const double cpu = end.cpu - begin_.cpu, wall = end.wall - begin_.wall;
@@ -196,6 +213,11 @@ public:
             !duration(cpu - wc) || !duration(wall - ww)) { s_->invalid = true; return; }
         s_->host_cpu[kind_] += cpu; s_->host_wall[kind_] += wall;
         s_->host_wait_cpu[kind_] += wc; s_->host_wait_wall[kind_] += ww;
+        if (gemm_) {
+            gemm_->cpu += cpu; gemm_->wall += wall;
+            gemm_->wait_cpu += wc; gemm_->wait_wall += ww;
+            if (threw) ++gemm_->throws;
+        }
     }
     ~Host() noexcept { finish(); }
     Host(const Host&) = delete;
@@ -279,6 +301,40 @@ public:
                 names[k], available ? state_.host_cpu[k] : -1., names[k], available ? state_.host_wall[k] : -1.,
                 names[k], available ? state_.host_cpu[k] - state_.host_wait_cpu[k] : -1.,
                 names[k], available ? state_.host_wall[k] - state_.host_wait_wall[k] : -1.);
+        std::fputc('\n', stderr);
+        // These rows partition gemm_submit. They share its timestamps and are
+        // never added to the enclosing host total a second time.
+        GemmClock covered;
+        for (const auto& g : state_.gemm) {
+            covered.calls += g.calls; covered.throws += g.throws;
+            covered.cpu += g.cpu; covered.wall += g.wall;
+            covered.wait_cpu += g.wait_cpu; covered.wait_wall += g.wait_wall;
+        }
+        const auto same_seconds = [](double a, double b) noexcept {
+            // Allow different floating-point summation order across paths.
+            return std::abs(a - b) <= 1e-7;
+        };
+        const bool gemm_available = available
+            && covered.calls == state_.host_count[gemm_submit]
+            && covered.throws == state_.host_throws[gemm_submit]
+            && same_seconds(covered.cpu, state_.host_cpu[gemm_submit])
+            && same_seconds(covered.wall, state_.host_wall[gemm_submit])
+            && same_seconds(covered.wait_cpu, state_.host_wait_cpu[gemm_submit])
+            && same_seconds(covered.wait_wall, state_.host_wait_wall[gemm_submit]);
+        std::fprintf(stderr, "strata prefill gemm submit: version=1 available=%d complete=%d",
+                     int(gemm_available), int(complete_));
+        const char* gemm_names[] = {"one_mkl", "joint_matrix", "xe_fp16_compact", "xe_fp16_wide",
+            "xe_bf16_compact", "xe_bf16_wide", "xe_fused_gu", "xe_fused_down"};
+        static_assert(sizeof(gemm_names) / sizeof(gemm_names[0]) == static_cast<unsigned>(GemmPath::count));
+        for (unsigned i = 0; i < static_cast<unsigned>(GemmPath::count); ++i) {
+            const auto& g = state_.gemm[i];
+            const char* name = gemm_names[i];
+            std::fprintf(stderr, " %s_count=%llu %s_throws=%llu %s_cpu_s=%.9f %s_wall_s=%.9f "
+                "%s_outside_wait_cpu_s=%.9f %s_outside_wait_wall_s=%.9f",
+                name, g.calls, name, g.throws, name, gemm_available ? g.cpu : -1.,
+                name, gemm_available ? g.wall : -1., name, gemm_available ? g.cpu - g.wait_cpu : -1.,
+                name, gemm_available ? g.wall - g.wait_wall : -1.);
+        }
         std::fputc('\n', stderr);
         std::fprintf(stderr, "strata prefill status: version=1 available=%d complete=%d "
             "scopes=%llu completed=%llu open_scopes=%u open_parts=%u cpu_s=%.9f wall_s=%.9f "

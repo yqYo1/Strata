@@ -23,6 +23,7 @@
 #include <sycl/ext/oneapi/matrix/matrix.hpp>
 
 namespace strata::prefill {
+using sycl_backend::cpu_wait_profile::GemmPath;
 #if defined(STRATA_SYCL_VLLM_XE2_NATIVE16)
 struct Native16BackendState {
   // Member order ensures the original Runtime outlives the borrowing adapter.
@@ -138,16 +139,19 @@ sycl::event vllm_submit(std::shared_ptr<Native16BackendState> &state,
   namespace vx = experimental::vllm_xe2_native16;
   auto &bound = vllm_state(state, x, stream);
   const auto &config = backend_config();
-  const auto tile = config.tile == VllmTile::compact ||
-                    (config.tile == VllmTile::automatic && t < 128)
-      ? vx::Tile::compact_16x64 : vx::Tile::wide_128x128;
+  const bool compact = config.tile == VllmTile::compact ||
+                       (config.tile == VllmTile::automatic && t < 128);
+  const auto tile = compact ? vx::Tile::compact_16x64 : vx::Tile::wide_128x128;
   vx::Problem problem;
   problem.x = x; problem.w = w; problem.y = y;
   problem.t = t; problem.n = n; problem.k = k; problem.ldy = ld;
   problem.input = input_bf16 ? vx::Storage::bf16 : vx::Storage::fp16;
   problem.output = output_bf16 ? vx::Storage::bf16 : vx::Storage::fp16;
   problem.beta = beta;
-  sycl_backend::cpu_wait_profile::Host submission(sycl_backend::cpu_wait_profile::gemm_submit);
+  const auto path = input_bf16
+      ? (compact ? GemmPath::xe_bf16_compact : GemmPath::xe_bf16_wide)
+      : (compact ? GemmPath::xe_fp16_compact : GemmPath::xe_fp16_wide);
+  sycl_backend::cpu_wait_profile::Host submission(path);
   auto event = bound.adapter.beta0(problem, tile);
   submission.finish();
   return event;
@@ -233,7 +237,7 @@ uint8_t matrix_support(const sycl::device &device) {
 template <class Input, class Output>
 void submit(const uint16_t *x, const uint16_t *w, uint16_t *y,
             Geometry g, float beta, void *stream, sycl::queue &q) {
-  cpu_wait_profile::Host submission(cpu_wait_profile::gemm_submit);
+  cpu_wait_profile::Host submission(GemmPath::joint_matrix);
   auto event = q.submit([&](sycl::handler &h) {
     sycl::local_accessor<Tiles<Input>, 1> storage(1, h);
     h.parallel_for(sycl::nd_range<1>(g.global, WG),
@@ -377,7 +381,7 @@ bool Gemm::try_gu_swiglu16(const uint16_t *x, const uint16_t *w, uint16_t *hidde
 #if defined(STRATA_SYCL_VLLM_XE2_NATIVE16)
   namespace vx = experimental::vllm_xe2_native16;
   auto &bound = vllm_state(out16_backend_, x, stream_);
-  sycl_backend::cpu_wait_profile::Host submission(sycl_backend::cpu_wait_profile::gemm_submit);
+  sycl_backend::cpu_wait_profile::Host submission(GemmPath::xe_fused_gu);
   const auto event = bound.adapter.gu_swiglu({x, w, hidden, t, nullptr},
       compact ? vx::Tile::compact_16x64 : vx::Tile::wide_128x128);
   submission.finish();
@@ -399,7 +403,7 @@ bool Gemm::try_down_scatter16(const detail::MoeWindowRoutes &plan, size_t index,
   if (plan.jobs().at(index).rows < 2334) return false;
   namespace vx = experimental::vllm_xe2_native16;
   auto &bound = vllm_state(out16_backend_, x, stream_);
-  sycl_backend::cpu_wait_profile::Host submission(sycl_backend::cpu_wait_profile::gemm_submit);
+  sycl_backend::cpu_wait_profile::Host submission(GemmPath::xe_fused_down);
   const auto event = bound.adapter.down_scatter(
       {&plan, index, x, w, source, original, weights, accumulator, status, nullptr},
       vx::Tile::wide_128x128, vx::ScatterLayout::matrix_row_cache);
@@ -425,7 +429,7 @@ bool Gemm::try_down_scatter16_split(const detail::MoeWindowRoutes &plan, size_t 
   if (plan.jobs().at(index).rows < 2334) return false;
   namespace vx = experimental::vllm_xe2_native16;
   auto &bound = vllm_state(out16_backend_, x, stream_);
-  sycl_backend::cpu_wait_profile::Host submission(sycl_backend::cpu_wait_profile::gemm_submit);
+  sycl_backend::cpu_wait_profile::Host submission(GemmPath::xe_fused_down);
   const vx::DownScatterProblem problem{
       &plan, index, x, w, source, original, weights, primary, status, nullptr};
   const auto event = [&]() -> sycl::event {
