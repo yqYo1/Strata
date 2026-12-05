@@ -5905,6 +5905,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Keep this image only for the separate caller attribution, with batching
   disabled in every request.
 
+  The original receipts at `0c05516a2` and `6add07a3f` match the complete
+  local V1 and V2 records and include all owner and decision evidence.
+  Retire their two closed raw roots. The caller cohort consumes the native
+  image and independent qualification, with no dependency on these roots.
+
+  | Removed root | Entries | Regular bytes | Inventory SHA-256 |
+  | --- | ---: | ---: | --- |
+  | `dflash2-prefill-gemm-span-component-v1` | 45 | 844,404 | `d20294d8950cb82fe33738f1c5c3219946491fbe02dba42644f24da738dee8c6` |
+  | `dflash2-prefill-gemm-span-component-v2` | 229 | 1,637,191 | `0ecbc05a7cd4e17090868d23df82f604827bd9f8b83c47064d8a9b46ce8f80b9` |
+
   The diagnostic delta at `4e6140288` partitions the existing `gemm_submit`
   clock by actual submit path. It separates oneMKL, joint-matrix submission,
   Xe2 FP16/BF16 compact and wide beta-zero dispatch, and fused GU and Down.
@@ -5924,6 +5934,10 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   first-use and subsequent requests independently. Use
   the measured beta-zero fraction as the caller-scope bound for the span
   change. Keep the caller clocks separate from the clean fixture timings.
+  The first quiet process closes with no fresh Xe fault. Both exact input
+  bodies, warmups and prefill/DFlash2 work match the historical reference.
+  The first and subsequent requests measure 975.9 and 1,002.4 tok/s with
+  client TTFT of 239.628 and 233.323 s. The observed arm is next.
 
   For a future resident single-pass layout, the compact reference's first
   admission reports 4,211,433,472 free bytes. Keeping the 512 MiB reserve
