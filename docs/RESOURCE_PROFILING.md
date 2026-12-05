@@ -91,6 +91,22 @@ collector coexistence and coverage. Sustained rates require a longer
 calibration. Preserve the separate Level Zero query-pool refusal recorded in
 [the metric inventory](../bench/results/2026-10-15-pr6-recovery-audit/metric-inventory-current.json).
 
+The [VTune fixture controller](../bench/profile_compat_vtune.py) pins
+the retained ordinary graph fixture, the installed VTune launcher, the
+interpreter and the runtime. Use its `prepare`, `direct` and `vtune`
+stages under the existing measurement lock. Commit the exact compact
+plan and then the direct result before starting the collector. Run
+characterization from application launch because Level Zero does not
+support the attach target. Pin the native validation preload at the final
+fixture exec and check its startup evidence before releasing the runtime
+gate. Both arms must complete guarded replay and teardown with no new Xe
+faults. The computing-task report qualifies replay coverage when it
+contains four instances of each named fixture kernel. Keep metric-column
+presence separate from counter calibration. The collector uses a 24 MB
+data limit, with a 96 MiB total budget for the two arms and the report.
+[Intel GPU Compute/Media Hotspots](https://www.intel.com/content/www/us/en/docs/vtune-profiler/user-guide/2026-1/gpu-compute-media-hotspots-analysis.html) ·
+[Intel VTune GPU CLI examples](https://www.intel.com/content/www/us/en/docs/vtune-profiler/cookbook/2025-4/profiling-gpu-from-cli.html)
+
 Keep numerical/lifetime/fault gates, physical262144 and RESTORE requirements.
 Serialize builds/tests/GPU/cleanup, fix provider controls before native exec,
 and follow [artifact retention](ARTIFACT_RETENTION.md). Commit compact evidence
