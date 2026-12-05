@@ -5635,8 +5635,33 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   At 233,600 tokens both scratch layouts fit a 114,688/118,911 split,
   with the modeled peak falling from 4,036,232,192 to 3,662,646,272 bytes.
   This gives an independent schedule comparison after the fixed-cut
-  cohort. Continue checking actual memory at each pass, absolute state
-  positions and safe STOP retirement before adopting any other split.
+  cohort. For the same 233,599 batched rows and 8,192-row chunks, the
+  observed nine retaining QSA layers would reload 4,096 fewer K8V8 pages
+  each on entry to the second pass. The three nonretaining tap layers
+  still reload 831,488 pages each across the identical chunk starts.
+  Predicted total reloads fall from 2,789,376 to 2,752,512 pages, or
+  155,713,536 requested H2D bytes. At 6 GB/s this is about 26 ms of
+  serialized copy service. The larger opportunity is admission to the
+  resident route at shorter lengths. At 233,600 compare the cuts with
+  compact scratch and both passes resident to isolate scheduling cost,
+  including changes in expert-bank staging and queue overlap. Separately
+  measure the transition from host spill to residency below 221,186.
+
+  Keep the current first cut when it fits in the default policy. Price
+  both alternative passes before the first mutates state and recheck
+  memory at each admission. Derive both token offsets and the packed QSA
+  prefix bounds from the absolute start and selected cut. The existing
+  sweeps share GDN recurrence and PLE token history across the cut, stage
+  each QSA layer from the KV host mirror and capture the DFlash2 tail in
+  absolute positions. Check 2,046 complete DFlash2 rows, target state
+  and cache return on success. A physical fill and its short restored
+  suffix exercise separate boundaries. Add a long suffix from a nonzero
+  restored position that actually enters the two-pass planner, and check
+  the executed ranges and state against the corresponding full read.
+  At the earlier STOP boundary verify the absolute progress, checked
+  retirement and return of borrowed slots, no second-pass or drafter
+  publication, and successful retry. Drive STOP expectations from the
+  declared and executed cut, since the existing fixture expects 131,072.
 
   The [compact context controller](../bench/dflash2_prefill_q8_value_context.py)
   reuses the leased terminal cases and checks the compact allocations and
