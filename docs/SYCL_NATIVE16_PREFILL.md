@@ -19208,6 +19208,13 @@ are 0.98695 for IQ3_XXS Gate/Up and 0.96918 for IQ3_S Gate/Up, both with
 IQ4_NL Down. The advised mappings report full 2 MiB backing and the control
 reports zero. Keep these results scoped to the CPU fixture.
 
+As a sensitivity estimate, apply the two measured width-two ratios to the
+entire 85.10 ms mean CPU-pool region of the older 1,024-window code request.
+With all of the gain exposed, that saves 1.14–2.69 s out of 198.96 s, or
+0.57–1.35% of request decode time. The real request mixes verifier widths
+and weight types, so use the estimate to size the admission work. Reducing
+expert visits and the exposed CPU/GPU dependency remain larger opportunities.
+
 The opt-in `STRATA_SYCL_EXPERT_ARENA_THP=1` gives the Linux kernel advice
 for the private anonymous SYCL arena before the existing lock or loader
 touches it. A successful advice call leaves page placement with the kernel.
@@ -19237,6 +19244,8 @@ The [host admission controller](../bench/dflash2_cpu_expert_arena_backing.py)
 uses `prepare`, `scan`, `build`, `stock` and `advised` as separate committed
 stages. It scans and pins the actual include closure before compiling those two
 translation units, then checks the completed link against the retained inputs.
+The read-only `source-check` verifies four committed inputs and twelve pinned
+link operands. Both fixture runs require the private anonymous allocator path.
 For the host-only comparison, zero PMD bytes in stock and at least 90% PMD
 coverage in the advised arm at both observations qualifies the backing change.
 The result preserves the observed coverage and load clocks separately.

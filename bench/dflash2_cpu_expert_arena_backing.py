@@ -193,6 +193,13 @@ def prepare():
               complete=False, passed=False, outcomes={}))
 
 
+def source_check():
+    revision = validation.git('rev-parse', 'HEAD').decode().strip()
+    proof, _, native, _ = plan(revision)
+    print(f'Checked {len(proof["sources"])} committed inputs and {len(proof["pinned_link_operands"])} retained link '
+          f'operands against {native["native_source_commit"]}. Plan SHA-256 {bank.signature(proof)}.')
+
+
 def dependencies(suffix, proof, native, actual):
     result = {}
     for label in ('allocator', 'fixture'):
@@ -237,7 +244,8 @@ def inspect_case(text, arm):
         'production arena load'))
     require(math.isfinite(millis) and millis > 0 and 'device=' not in text, 'invalid host-only admission')
     note = serving.context.capacity.one(text, r'^arena_backing allocator=(.+)$', 'actual allocator')
-    require(('MADV_HUGEPAGE accepted' in note) == (arm == 'advised'), 'actual advice differs')
+    require('using anonymous mmap' in note and ('MADV_HUGEPAGE accepted' in note) == (arm == 'advised'),
+            'private anonymous arena or actual advice differs')
     fnv = serving.context.capacity.one(text, r'^arena_backing payload_fnv1a64=(\d+)$', 'full arena fingerprint')
     return dict(backing=extent, load_ms=millis, payload_fnv1a64=int(fnv), allocator=note)
 
@@ -349,10 +357,13 @@ def run_case(row, arm, task, command, proof, native):
     row.update(stage='closed', complete=True, passed=True, eligible_for_model_probe=separated)
 
 
-if __name__ == '__main__':
-    action, = sys.argv[1:]
+def main(action):
     require(sys.executable == basis.reference.model.PYTHON
-            and action in ('prepare', 'scan', 'build', *ORDER), 'use the pinned interpreter and a declared stage')
+            and action in ('source-check', 'prepare', 'scan', 'build', *ORDER),
+            'use the pinned interpreter and a declared stage')
+    if action == 'source-check':
+        source_check()
+        return
     with (bank.B / 'owned-v0141-measurement.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         bank.builder.guards.no_model_owners([])
@@ -360,3 +371,7 @@ if __name__ == '__main__':
             prepare()
         else:
             execute(action)
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
