@@ -83,6 +83,21 @@ static void check_two_mode16_passes() {
               (*restored)[1].pos0 == start + 98304 && (*restored)[1].rows == 98304 &&
               (*restored)[1].pos0 + (*restored)[1].rows == start + suffix_rows,
               "aligned and unaligned restored positions keep suffix-relative chunk boundaries");
+
+        int64_t rows_done = 0;
+        std::string stop_error;
+        const auto consume = [&](const PrefillSweepRange& pass) {
+            check(pass.pos0 - start == rows_done, "restored pass starts at the next absolute position");
+            rows_done += pass.rows;
+            return true;
+        };
+        check(!run_prefill_sweep_pair(*restored, [&] { return rows_done == 98304; }, consume, stop_error) &&
+              rows_done == 98304 && stop_error == "cancelled",
+              "STOP after the earlier cut leaves the restored suffix untouched");
+        rows_done = 0;
+        stop_error.clear();
+        check(run_prefill_sweep_pair(*restored, [] { return false; }, consume, stop_error) &&
+              rows_done == suffix_rows && stop_error.empty(), "restored retry covers both alternate passes");
     }
 
     auto limited = budget;
