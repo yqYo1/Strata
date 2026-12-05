@@ -6128,8 +6128,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   matched bodies with zero reuse. Its first request is 973.4 tok/s with
   client TTFT of 202.228 s. The next two reach 1,005.7 and 1,005.6 tok/s,
   with TTFT of 195.728 and 195.765 s. It closes normally with no fresh Xe
-  fault. The reverse-order control, final pair, physical-context checks
-  and sustained DFlash2 comparison remain pending.
+  fault. The reverse-order control closes without a fresh Xe fault and
+  repeats the 2,013,265,920-byte host residual tail on all three bodies.
+  Its first request reaches 733.4 tok/s with 268.341 s TTFT. The subsequent
+  requests reach 751.9 and 751.0 tok/s with TTFT of 261.871 and 262.039 s.
+  The earlier cut saves 66.113 s of first client TTFT and 66.209 s at the
+  median of the subsequent requests in this pair. The final pair,
+  physical-context checks and sustained DFlash2 comparison remain pending.
 
   The 12 admitted passes in the first two candidate processes each report
   one MoE window per layer, equal upload and dequant counts, zero permanent
