@@ -5722,8 +5722,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   It verifies the RAM image through position 262,144, restores its
   253,918-token checkpoint, reads three new tokens and generates one.
   The native trial passes. The first frame audit interpreted the input
-  mode flag as reuse and rejected the restored request. Its refusal
-  is retained. The revised audit checks the closed logs before STOP.
+  mode flag as reuse and rejected the restored request. The refusal is
+  retained at `8d3341357`. The revised audit passes for the parked case
+  at `6a1a96e79`. STOP closes the original trial at `4d1a530e6`: the
+  253,919-token request stops after 131,072 rows, returns cache loan
+  generation 1 to decode and generates zero tokens. The 82-token retry
+  starts at position zero and generates 16 tokens, matching the ordinary
+  control. All four native owners exit normally without fresh Xe faults.
+  The final frame audit at `6bccbb33a` confirms that only the retry
+  publishes state in the STOP process. The compact route now passes
+  direct physical fill, RAM restore and between-pass cancellation.
 
   Run the sustained DFlash2 handoff comparison at exactly 233,600 input
   tokens. With the fixed cut, the 102,527-row second pass has 378,787,840
@@ -5754,7 +5762,7 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   answer per workload. Assign the draft classes by measured acceptance.
   A recurring decode decrease blocks adoption until the handoff is
   isolated. Use task answer checks and actual work counts for qualification.
-  The child controller at `65bbd0b68` verifies its retained native image
+  The child controller at `6a0daf1cd` verifies its retained native image
   against the historical build and fixture sources while pinning the
   updated benchmark client separately. Require the physical frame
   audits before preparation. Record any changes in generated tokens,
