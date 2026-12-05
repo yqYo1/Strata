@@ -19,18 +19,20 @@ SELECTOR = 'STRATA_SYCL_PREFILL_QSA_GROUPED_IDS'
 RECEIPT = re.compile(r'^strata prefill QSA IDs: layer=(\d+) grouped_chunks=(\d+) explicit_chunks=(\d+)$', re.M)
 
 
-def grouped_work(log, spans):
-    groups = []
+def selection_work(log, spans, *, grouped):
+    work = []
     for rows, start, end in zip(spans, aligned.WINDOW_BEGIN.finditer(log), aligned.WINDOW_END.finditer(log), strict=True):
-        require(int(start[1]) == rows and start.start() < end.start(), 'grouped-ID window extent differs')
+        require(int(start[1]) == rows and start.start() < end.start(), 'QSA selection window extent differs')
         selected = [tuple(map(int, match)) for match in RECEIPT.findall(log[start.start():end.end()])]
         chunks = (rows + physical.speed.CHUNK - 1) // physical.speed.CHUNK
-        require(selected == [(layer, chunks, 0) for layer in range(3, 48, 4)],
-                'ordered-exp prefill missed grouped IDs in a QSA layer')
-        groups.append(dict(rows=rows, layers=len(selected), grouped_chunks=chunks * len(selected)))
-    require(sum(item['layers'] for item in groups) == len(RECEIPT.findall(log)),
-            'grouped IDs ran outside the long-prefill windows')
-    return groups
+        counts = (chunks, 0) if grouped else (0, chunks)
+        require(selected == [(layer, *counts) for layer in range(3, 48, 4)],
+                'ordered-exp prefill used another ID format in a QSA layer')
+        work.append(dict(rows=rows, layers=len(selected), grouped_chunks=counts[0] * len(selected),
+                         explicit_chunks=counts[1] * len(selected)))
+    require(sum(item['layers'] for item in work) == len(RECEIPT.findall(log)),
+            'QSA selection receipt outside the long-prefill windows')
+    return work
 
 
 def experiment():
@@ -77,7 +79,7 @@ def experiment():
                 and aligned.kv_work(result) == aligned.kv_work(original)
                 and result['attention_input'] == original['attention_input'],
                 'grouped IDs changed final state, recovery or prefill work: ' + arm)
-        return dict(result, grouped_work=grouped_work(log, aligned.SPANS[arm]))
+        return dict(result, grouped_work=selection_work(log, aligned.SPANS[arm], grouped=True))
 
     ctx.KEY, ctx.ROOT = KEY, ROOT
     ctx.SCRIPTS.extend((THIS, device.THIS, device.build.THIS, device.checks.THIS))

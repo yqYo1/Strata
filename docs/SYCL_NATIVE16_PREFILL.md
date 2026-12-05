@@ -5866,6 +5866,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   and handoff evidence. Build and execution await the full-bank comparison's
   serialized slot and generation review.
 
+  The [same-binary speed comparison](../bench/dflash2_prefill_qsa_groups_speed.py)
+  requires the closed small, boundary and model checks. It holds the original
+  four standard warmups, three fresh 253,919-token bodies per process and
+  borrowed-input two-pass placement fixed. Across AB, BA and AB process pairs,
+  verify the selected format in all 372 QSA chunks per request and match the
+  remaining prefill, KV and short decode work. Advance with faster warmed
+  prefill in every pair and preserved median paired client TTFT. Report
+  first-use clocks and the three warmed 1,000 tok/s decisions separately.
+
   The 117489-token ordinary control at `9c03b44d0` routed 56,394,240 rows
   on each fresh prompt (48 layers, ten experts per token). Across the four
   original bodies, jobs of at least 2334 rows carried 52,160,499–52,231,136
