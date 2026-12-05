@@ -1033652,9 +1033652,9 @@
       "varied-prose": "91ffcfe1268f74af00074570ac1963a1e7359fd583a8708406bebe6824352ffa"
     },
     "clean_continuation_sha256": "b79f5a1d83037e4e092932725b3745e08cc6a1dabef82fee0424973db959ade5",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "e18fed951d42a8236e3edcb37c14231b4fc6cf0f",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1033772,6 +1033772,16 @@
       "gates": "Require the same native route and closed independent owner receipts. Verify one complete v4 caller CPU partition within each native prefill clock, including disjoint wait counts and times and the source-derived BF16 spill input and store counts.",
       "decision": "Interpret the partitions quantitatively only when clean code work matches within each layout and the prompt and TTFT ratios to the matching medians lie within 1/1.15 to 1.15. Retain other observations separately. Wrapper timings can include earlier queued work. The checked store drain is outside the store wrapper. Device service and wire bytes require separate evidence."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 877,
       "sha256": "f531f7d755383702ead3ed7599b8dfe8e1bb70f457639235f788ee70973313ec"
