@@ -5943,6 +5943,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   prefill time ratios are 1.00135 and 0.99969. Both caller partitions
   reconcile. The reversed pair remains required for attribution.
 
+  The reversed observed process closes with both request routes and
+  historical work reproduced, a normal exit and no fresh Xe fault. Its
+  first and subsequent requests measure 975.1 and 1,002.8 tok/s, with
+  client TTFT of 239.833 and 233.222 s. GEMM submit scopes account for
+  12.070 and 11.940 s, including 6.068 and 6.145 s of Xe2 beta-zero.
+  The reversed quiet process remains the final attribution gate.
+
   The first and subsequent observed requests spend 12.030 and 11.900 s
   in the existing GEMM submit scopes. Xe2 beta-zero accounts for 72,016
   of 156,890 calls and 6.036 s in the first, and 72,284 of 157,124 calls
