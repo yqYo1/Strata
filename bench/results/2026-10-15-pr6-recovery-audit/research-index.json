@@ -45863,5 +45863,25 @@
     "finding": "The report isolates retaining the shared high plane across four units, with register pressure and 210-byte row alignment as key tradeoffs. The prior-coverage file does not establish overlap with high-plane residency.",
     "limits": "In scope as conditional, read-only decision support. No build, ISA inspection, profiling, or GPU results were collected. Qualify the claim that prior weight prepacking was checked and not repeated: its prior-coverage entry has null report, finding, limits, and consumer fields, so that boundary cannot be verified from the supplied coverage.",
     "consumer": "High-only C4 passed the owned fixture; use exact runtime dispatch and matched model timing next. If latency regresses, distinguish gather issue and register pressure with supported runtime measurements."
+  },
+  "sparse-embedding-tier-placement-methods-20261205": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_incomplete_handoff",
+    "task": "task_4fc4fe761bc4",
+    "dispatch": "ctx_ed8a583841f6",
+    "source_revision": "efb905fd6703316d1060722d79f2eb6778330f7a",
+    "owners_closed": true,
+    "worker_outcome": "failed: SIGTERM before worker_done",
+    "worker_preflight_sha256": "689211feb966773444e73e88ba059f0d17f0ce11bd5674e72ad1bf5338fa3805",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/sparse-embedding-tier-placement-methods-20261205/report.md",
+    "report_bytes": 6525,
+    "report_sha256": "d151e5e2bf3a8191732b44caf3f4418e4dbbe31254a1da60873ac19d0aac3a35",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/sparse-embedding-tier-placement-methods-20261205-native/review.json",
+    "review_sha256": "288c38dbbaf0d7195cde1ac3e7436c7f593f02a2f61bf1cdded3ab57fda7b966",
+    "reviewer": "native Codex gpt-6-luna max",
+    "schedulable_now": false,
+    "finding": "Distinct from the two prior-coverage entries: this focuses on exact-row residency, cache admission, frequency policies, and row-versus-page granularity. It explicitly accounts for existing page-job deduplication and separates prefill from decode behavior.",
+    "limits": "Incomplete handoff, not a successful dispatch. The saved report is substantive and appears complete as a scoped knowledge collection: it compares placement/admission strategies, gives a discriminating evaluation plan and limits, and proposes no implementation or new performance result. No specific factual error is established from the permitted files. Citations are present, but exact source revisions and the claimed pinned source view were not independently verified; treat source-specific figures and licensing statements as reported evidence, not verified findings.",
+    "consumer": "Retention is justified for a narrow future question: under equal memory budgets, does admission filtering or a page cache improve exposed wait/tail latency over exact-row clock across hot-set shifts and prefill-to-decode replay? The report correctly makes varied-prompt evidence, byte accounting, parity, and latency gains prerequisites; it supplies no answer to that question."
   }
 }
