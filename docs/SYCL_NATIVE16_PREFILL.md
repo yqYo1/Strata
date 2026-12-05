@@ -5664,6 +5664,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   runtime-ready through completion and smoke-only times. Verified reuse
   admits separate loader overlap work on this Q8 route. Sustained decode
   and startup-inclusive request benefits require their own comparisons.
+  The first cold capture at `1f2a1c438` stopped after the reader mistook
+  the case summary for a second scratch-check line. The process was
+  reaped with an empty session and no fresh Xe fault. The second protocol
+  consumes one scratch record and one numerical case summary per shape.
+  A host replay accepts the measured interleaving in both arms and rejects
+  the missing-summary sequence. Keep the original failed capture and use
+  fresh private caches for the revised pair on the same build.
 
   The isolated startup follow-up at `7c2d77d24` uses the same immutable
   value-storage selector for startup preparation and layer-major prefill.

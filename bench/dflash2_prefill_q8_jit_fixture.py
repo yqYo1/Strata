@@ -17,6 +17,8 @@ import prefill_qsa_groups as q8
 bank, builder, probe, require = prior_fixture.bank, prior_fixture.builder, prior_fixture.probe, prior_fixture.require
 legacy = prior_fixture.legacy
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
+FAILED_PROTOCOL = '1f2a1c43858607b679bcd4159848cbed3ef41069'
+FAILED_KEY = 'dflash2_prefill_q8_jit_fixture_0_v1'
 ORDER = prior_fixture.PRIME_ORDER
 TAGS = ('QsaOrderedExpQ8JitPack', 'QsaOrderedExpQ8JitSuffix', 'QsaOrderedExpQ8JitAttention')
 SCOPE = ('Four independent processes with private empty caches in cold, prepared, prepared, cold order. '
@@ -25,7 +27,7 @@ SCOPE = ('Four independent processes with private empty caches in cold, prepared
 
 
 def key(index):
-    return f'dflash2_prefill_q8_jit_fixture_{index}_v1'
+    return f'dflash2_prefill_q8_jit_fixture_{index}_v2'
 
 
 def inputs(index):
@@ -34,6 +36,12 @@ def inputs(index):
     build.experiment().check(native, historical=True)
     base = probe.basis()
     dossier = probe.pti.committed_json(probe.pti.RESULT, bank.P)
+    historical = json.loads(probe.pti.blob(bank.P, FAILED_PROTOCOL, str(probe.pti.RESULT.relative_to(bank.P))))
+    failed = dossier[FAILED_KEY]
+    failure, = failed['outcomes']
+    require(failed == historical[FAILED_KEY] and failed['stage'] == 'failed' and not failed['active']
+            and failure['native_exit_code'] == -15 and not failure['fresh_faults'],
+            'preserve the failed original Q8 stdout protocol observation')
     collector = prior_fixture.closed_filtered_collector(dossier)
     proof = dossier[prior_fixture.previous.collector.KEY]
     observed, = proof['outcomes']
@@ -49,7 +57,8 @@ def inputs(index):
     fields = dict(base, fixture=native['binaries'][TARGET],
                   build_sha256=bank.signature(builder.compact(native)), native_source_commit=native['native_source_commit'],
                   tools=collector['artifacts'], metadata_build_sha256=bank.signature(collector),
-                  expected_prefix_kernels=list(TAGS), order=list(ORDER), index=index)
+                  expected_prefix_kernels=list(TAGS), order=list(ORDER), index=index,
+                  previous_protocol_failure=bank.signature(failed))
     outcomes = []
     for i in range(index):
         record = probe.validation.committed(probe.pti.RESULT, (key(i),))
@@ -111,7 +120,12 @@ def experiment(index):
         require(io.line(20) == 'QSA_BF16_READY before-q8-smoke', 'missing first smoke launch boundary')
         phase['smoke_release'] = now()
         io.send(b'X')
-        require(all(io.line(30).startswith('q8_v_checked ') for _ in range(2)), 'missing two checked Q8 smoke cases')
+        for _ in range(2):
+            require(io.line(30).startswith('q8_v_checked '), 'missing Q8 scratch checks')
+            case = io.line(30)
+            require(case.startswith('case cells=97 queries=3 cap=33 page_size=4 ')
+                    and case.endswith('full_bits=PASS guards=PASS inputs=PASS status=PASS'),
+                    'missing completed Q8 smoke case')
         phase['completed'] = now()
         return phase
 
