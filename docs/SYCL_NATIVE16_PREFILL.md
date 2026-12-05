@@ -5941,14 +5941,20 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   both requests' work, closes without a fresh Xe fault and measures 974.6
   and 1,002.7 tok/s with TTFT of 239.947 and 233.234 s. Observed/quiet
   prefill time ratios are 1.00135 and 0.99969. Both caller partitions
-  reconcile. The reversed pair remains required for attribution.
+  reconcile.
 
   The reversed observed process closes with both request routes and
   historical work reproduced, a normal exit and no fresh Xe fault. Its
   first and subsequent requests measure 975.1 and 1,002.8 tok/s, with
   client TTFT of 239.833 and 233.222 s. GEMM submit scopes account for
   12.070 and 11.940 s, including 6.068 and 6.145 s of Xe2 beta-zero.
-  The reversed quiet process remains the final attribution gate.
+  The reversed quiet process closes at 971.9 and 1,002.3 tok/s with
+  client TTFT of 240.624 and 233.321 s. Its observed/quiet prompt-time
+  ratios are 0.99667 and 0.99947. All eight requests reproduce the
+  original work across both orders, with no reuse or fresh Xe faults.
+  The first and later attribution gates pass. These clocks qualify the
+  caller partition at both positions, without establishing GPU service
+  time, PCIe saturation or a speed improvement.
 
   The first and subsequent observed requests spend 12.030 and 11.900 s
   in the existing GEMM submit scopes. Xe2 beta-zero accounts for 72,016
@@ -5985,8 +5991,7 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   would remove. Keep demand issue. The scoped compact-route candidate
   at `65a1be96e` and its 32-slot cancellation fixture are source only.
   Revisit if two-pass measurements show a specific exposed delay that
-  batching can remove. Close the reversed caller pair first, then
-  prioritize the already pinned cut comparison that can change actual
+  batching can remove. Prioritize the pinned cut comparison that can change actual
   residency at 196,609 tokens. Keep its both-resident 233,600-token
   schedule comparison and decode handoff checks separate.
 

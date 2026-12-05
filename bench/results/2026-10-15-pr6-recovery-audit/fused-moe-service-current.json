@@ -1042644,13 +1042644,13 @@
         "5c5cce5c46df964e85a3929da82d24d034fea7a79156aa9ad4b7d9645386de3e"
       ]
     },
-    "stage": "running",
+    "stage": "closed",
     "source_commit": "83ffdfd75b1c199438e3ef82f9fe04cef50f953a",
     "host_passed": true,
     "ownership_closed": true,
     "active": false,
-    "passed": false,
-    "complete": false,
+    "passed": true,
+    "complete": true,
     "plans": [
       {
         "index": 0,
@@ -1044018,6 +1044018,305 @@
           true,
           true
         ]
+      },
+      {
+        "index": 3,
+        "read": 233600,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": false,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/strata",
+          "sha256": "48a84e4a149b352abce0e2b8fe567c089ed4c99eb892eecb21f50f3bf40d0884",
+          "bytes": 27110608
+        },
+        "native_source_commit": "4e6140288e916e78bc364741b546a55d3d5e4e3d",
+        "native_identity": {
+          "pid": 1139446,
+          "start_ticks": 485755029,
+          "sid": 1139381
+        },
+        "warmup_history": {
+          "successful_warmups": 4,
+          "successful_long_requests": 0,
+          "phase_order": [
+            "warm-up/chat",
+            "calibration",
+            "calibration",
+            "warm-up/prompt"
+          ],
+          "request_sha256": [
+            "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+            "b1ead48ec9835f069df306a738e7525c49a21569972ff2772507d9800b9540d3",
+            "50ea02b1633faf805e953da1d6e3cc4346e12c3c0b22dd63911683ba3de737bd",
+            "7d800c550e4478fe8da10b36c0c10bb6d30a054ce4fa603255a3767025a706e4"
+          ],
+          "native_counts": [
+            [
+              74,
+              0,
+              74,
+              24,
+              19,
+              21
+            ],
+            [
+              266,
+              0,
+              266,
+              1,
+              0,
+              0
+            ],
+            [
+              912,
+              0,
+              912,
+              1,
+              0,
+              0
+            ],
+            [
+              1069,
+              0,
+              1069,
+              8,
+              5,
+              6
+            ]
+          ]
+        },
+        "request_bodies_checked_before_submit": 2,
+        "request_routes_checked_before_continue": 2,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 1139446,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "admission": {
+              "storage": "compact",
+              "admitted": "1",
+              "free": "4211433472",
+              "max_alloc": "10132807680",
+              "prefix_first": "135266304",
+              "prefix_second": "241075200"
+            },
+            "passes": [
+              {
+                "owner": {
+                  "storage": "compact",
+                  "start": "0",
+                  "rows": "131072",
+                  "free": "4211433472",
+                  "max_alloc": "10132807680",
+                  "prefix_bytes": "135266304",
+                  "overlay": "1"
+                },
+                "window": 16,
+                "residual_gpu_rows": 131072,
+                "residual_host_bytes": 0,
+                "kv": {
+                  "reload_pages": 737280,
+                  "reuse_pages": 2211840
+                },
+                "uploads": [
+                  {
+                    "uploads": "18653",
+                    "requested_H2D_bytes": "38052915200",
+                    "permanent_hits": "0",
+                    "permanent_slots": "31",
+                    "total_slots": "32",
+                    "final_drain": "checked"
+                  }
+                ]
+              },
+              {
+                "owner": {
+                  "storage": "compact",
+                  "start": "131072",
+                  "rows": "102527",
+                  "free": "4890750976",
+                  "max_alloc": "10132807680",
+                  "prefix_bytes": "241075200",
+                  "overlay": "1"
+                },
+                "window": 16,
+                "residual_gpu_rows": 102527,
+                "residual_host_bytes": 0,
+                "kv": {
+                  "reload_pages": 2052096,
+                  "reuse_pages": 4976640
+                },
+                "uploads": [
+                  {
+                    "uploads": "16368",
+                    "requested_H2D_bytes": "33357849600",
+                    "permanent_hits": "0",
+                    "permanent_slots": "31",
+                    "total_slots": "32",
+                    "final_drain": "checked"
+                  }
+                ]
+              }
+            ],
+            "checked_qsa_rows": 2803188,
+            "native_request": [
+              233600,
+              0,
+              233600,
+              24,
+              14,
+              17
+            ],
+            "decode_cpu": [
+              7411,
+              9846
+            ],
+            "drafter_bytes": 845776220,
+            "gemm_caller": null
+          },
+          {
+            "admission": {
+              "storage": "compact",
+              "admitted": "1",
+              "free": "4151504896",
+              "max_alloc": "10132807680",
+              "prefix_first": "135266304",
+              "prefix_second": "241075200"
+            },
+            "passes": [
+              {
+                "owner": {
+                  "storage": "compact",
+                  "start": "0",
+                  "rows": "131072",
+                  "free": "4151504896",
+                  "max_alloc": "10132807680",
+                  "prefix_bytes": "135266304",
+                  "overlay": "1"
+                },
+                "window": 16,
+                "residual_gpu_rows": 131072,
+                "residual_host_bytes": 0,
+                "kv": {
+                  "reload_pages": 737280,
+                  "reuse_pages": 2211840
+                },
+                "uploads": [
+                  {
+                    "uploads": "18728",
+                    "requested_H2D_bytes": "38212889600",
+                    "permanent_hits": "0",
+                    "permanent_slots": "31",
+                    "total_slots": "32",
+                    "final_drain": "checked"
+                  }
+                ]
+              },
+              {
+                "owner": {
+                  "storage": "compact",
+                  "start": "131072",
+                  "rows": "102527",
+                  "free": "4869705728",
+                  "max_alloc": "10132807680",
+                  "prefix_bytes": "241075200",
+                  "overlay": "1"
+                },
+                "window": 16,
+                "residual_gpu_rows": 102527,
+                "residual_host_bytes": 0,
+                "kv": {
+                  "reload_pages": 2052096,
+                  "reuse_pages": 4976640
+                },
+                "uploads": [
+                  {
+                    "uploads": "16411",
+                    "requested_H2D_bytes": "33424844800",
+                    "permanent_hits": "0",
+                    "permanent_slots": "31",
+                    "total_slots": "32",
+                    "final_drain": "checked"
+                  }
+                ]
+              }
+            ],
+            "checked_qsa_rows": 2803188,
+            "native_request": [
+              233600,
+              0,
+              233600,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7196,
+              9550
+            ],
+            "drafter_bytes": 845776220,
+            "gemm_caller": null
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 233600,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 240361.7,
+            "prompt_tps": 971.9,
+            "ttft_s": 240.624,
+            "total_s": 242.443,
+            "generated_tokens": 24,
+            "request_sha256": "e603a6d4f491519ebac05980971865f693e4afc03cdc5b78939e225758a7e7d1",
+            "drafts_offered": 17,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 233600,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 233064.7,
+            "prompt_tps": 1002.3,
+            "ttft_s": 233.321,
+            "total_s": 234.975,
+            "generated_tokens": 24,
+            "request_sha256": "5c5cce5c46df964e85a3929da82d24d034fea7a79156aa9ad4b7d9645386de3e",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 233064.7,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "0",
+        "matches_historical_work": [
+          true,
+          true
+        ]
       }
     ],
     "budgets": {
@@ -1044055,6 +1044354,49 @@
         "passed": true
       }
     ],
+    "decision": {
+      "pairs": [
+        [
+          {
+            "observed_over_quiet": {
+              "prompt_ms": 1.0013451938771118,
+              "ttft_s": 1.0013312300732804
+            },
+            "matched_work": true,
+            "overhead_eligible": true
+          },
+          {
+            "observed_over_quiet": {
+              "prompt_ms": 0.9996880361208687,
+              "ttft_s": 0.9996185545359866
+            },
+            "matched_work": true,
+            "overhead_eligible": true
+          }
+        ],
+        [
+          {
+            "observed_over_quiet": {
+              "prompt_ms": 0.9966708506388496,
+              "ttft_s": 0.9967127136112773
+            },
+            "matched_work": true,
+            "overhead_eligible": true
+          },
+          {
+            "observed_over_quiet": {
+              "prompt_ms": 0.9994713914204939,
+              "ttft_s": 0.9995756918579982
+            },
+            "matched_work": true,
+            "overhead_eligible": true
+          }
+        ]
+      ],
+      "first_attribution_eligible": true,
+      "subsequent_attribution_eligible": true,
+      "clean_speed_qualified": false
+    },
     "source_inputs": {
       "files": 864,
       "sha256": "bc18119d45f52989780d41d060353f40eb2e7ad4d4603a956823cf479ebc2c70"
