@@ -14,9 +14,11 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <memory>
@@ -53,6 +55,67 @@ inline SourceKind source_kind() {
     if (kind == "staged") return SourceKind::Staged;
     if (kind == "borrowed") return SourceKind::Borrowed;
     throw std::runtime_error("missing actual layer source");
+}
+
+struct ArenaBacking {
+    uint64_t resident_lower = 0;
+    uint64_t pmd_lower = 0;
+    uint64_t pmd_upper = 0;
+    uint64_t swap_upper = 0;
+};
+
+inline ArenaBacking arena_backing(uintptr_t begin, uint64_t bytes) {
+    require(bytes && bytes <= UINTPTR_MAX - begin, "invalid expert arena address range");
+    const uintptr_t end = begin + bytes;
+    std::ifstream smaps("/proc/self/smaps");
+    require(smaps.good(), "open smaps for the expert arena");
+    constexpr std::array<std::string_view, 3> fields = {"Rss:", "AnonHugePages:", "Swap:"};
+    constexpr unsigned complete = (1u << fields.size()) - 1;
+    struct Bound { uint64_t lower = 0, upper = 0; };
+    std::array<Bound, fields.size()> totals{};
+    uint64_t extent = 0, overlap = 0;
+    uintptr_t covered_to = begin;
+    unsigned observed = 0;
+    std::string line;
+    while (std::getline(smaps, line)) {
+        unsigned long long lo = 0, hi = 0;
+        char access[5]{};
+        if (std::sscanf(line.c_str(), "%llx-%llx %4s", &lo, &hi, access) == 3) {
+            require(!overlap || observed == complete, "missing expert arena mapping counters");
+            overlap = 0;
+            if (lo >= end) break;
+            if (hi <= begin) continue;
+            const auto start = std::max<uint64_t>(lo, begin);
+            const auto stop = std::min<uint64_t>(hi, end);
+            require(start == covered_to && stop > start && std::strcmp(access, "rw-p") == 0,
+                    "expert arena mapping has a gap or changed permissions");
+            covered_to = stop;
+            extent = hi - lo;
+            overlap = stop - start;
+            observed = 0;
+        } else if (overlap) {
+            for (size_t i = 0; i < fields.size(); ++i) {
+                if (!line.starts_with(fields[i])) continue;
+                unsigned long long kib = 0;
+                char unit[3]{};
+                const unsigned bit = 1u << i;
+                require(!(observed & bit) &&
+                        std::sscanf(line.c_str() + fields[i].size(), "%llu %2s", &kib, unit) == 2 &&
+                        std::strcmp(unit, "kB") == 0 && kib <= extent / 1024,
+                        "invalid expert arena mapping counter");
+                observed |= bit;
+                // Linux may merge the arena with an adjacent compatible mapping.
+                const uint64_t measured = kib * 1024;
+                const uint64_t outside = extent - overlap;
+                totals[i].lower += measured > outside ? measured - outside : 0;
+                totals[i].upper += std::min(measured, overlap);
+                break;
+            }
+        }
+    }
+    require(!smaps.bad() && covered_to == end && (!overlap || observed == complete),
+            "incomplete expert arena coverage");
+    return {totals[0].lower, totals[1].lower, totals[1].upper, totals[2].upper};
 }
 
 class FullArena {
@@ -101,18 +164,22 @@ public:
 
     void probe_backing() const {
         const auto &layout = kernels::cpu::expert_layout();
-        const auto first = layer(0);
+        const auto base = reinterpret_cast<uintptr_t>(layer(0).data);
+        const auto sample = [&](const char *phase) {
+            const auto backing = arena_backing(base, layout.total);
+            std::cout << "arena_backing phase=" << phase << " payload_bytes=" << layout.total
+                      << " resident_bytes_lower=" << backing.resident_lower
+                      << " pmd_bytes_lower=" << backing.pmd_lower << " pmd_bytes_upper=" << backing.pmd_upper
+                      << " swap_bytes_upper=" << backing.swap_upper << '\n';
+        };
         std::cout << "arena_backing allocator=" << arena_.note() << '\n';
-        std::cout << "arena_backing base=" << reinterpret_cast<uintptr_t>(first.data)
-                  << " payload_bytes=" << layout.total << " mapping_bytes=" << layout.total + layout.max_blob << '\n';
-        std::string command;
-        require(bool(std::getline(std::cin, command)) && command == "HASH",
-                "expected HASH after observing arena backing");
+        sample("loaded");
         uint64_t hash = 1469598103934665603ull;
         for (int64_t index = 0; index < layout.n_layers; ++index) {
             const auto view = layer(index);
             hash = core::fnv1a64(view.data, view.bytes, hash);
         }
+        sample("fingerprinted");
         std::cout << "arena_backing payload_fnv1a64=" << hash << '\n';
     }
 

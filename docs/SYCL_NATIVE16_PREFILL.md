@@ -19121,15 +19121,22 @@ The shared-file and explicit hugetlb paths return before the advice, and
 
 Use the existing full-fit fixture's `--arena-backing` entrypoint for admission.
 It opens the actual private weight arena with the buffered GGUF loader.
-Observe the reported mapping while the owner is live, then request the full
-payload fingerprint. On separate fresh stock and advised processes, check
-the exact topology and resident footprint, mapping-local `AnonHugePages`,
-swap, load time, memory headroom and matching payload with normal closure.
+It samples its own `smaps` after load and again after fingerprinting the full
+payload. If a VMA extends outside the weight range, it bounds the counters by
+how much that outside RAM could contribute. On separate fresh stock and advised
+processes, check resident bytes, mapping-local `AnonHugePages`, swap, load
+time, memory headroom and matching payload with normal closure.
 Report actual backing even when the advice obtains few large pages. Leave
 system page settings alone. If the arena admits a useful separation, compare
 thinking-on DFlash2 decode with matched work and verify prefill and TTFT in
 the same build before selecting it. Run admission and timing in separate
 owned slots from the current prefill comparison.
+
+The retained width-four build `784e7eeb5` matches the three pre-change native
+files and exposes the full-fit fixture's original Ninja compile and link
+commands. A separate host-admission link can reuse the verified archives
+after recompiling the arena allocator and the fixture that includes the
+backing reader. This keeps the full decode build available for comparison.
 
 ## Single-expert decode transfer
 
