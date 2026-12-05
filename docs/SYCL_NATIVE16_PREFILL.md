@@ -5868,8 +5868,10 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   and preserved completion time. On the serving route, identify the
   actual beta-zero call count, verify the same prefill work, and measure
   clean request time and TTFT against the compact reference. Any shared
-  runtime change also needs a separate decode preservation check. The
-  candidate is recorded in Git and awaits its isolated build.
+  runtime change also needs a separate decode preservation check. The fresh
+  B570 build of `4e6140288` verifies 1,370 source files, 1,485 actual compiler
+  inputs, 30 link inputs and all 14 executables. Its fixture and model
+  qualification remain separate.
 
   The diagnostic delta at `4e6140288` partitions the existing `gemm_submit`
   clock by actual submit path. It separates oneMKL, joint-matrix submission,
