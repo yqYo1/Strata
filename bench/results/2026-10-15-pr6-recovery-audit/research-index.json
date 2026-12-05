@@ -43644,7 +43644,7 @@
     "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-q8-overlay-route-crossover-20261205/report.md",
     "report_sha256": "5139c337e30ffdcfc935187d7e6577ce65cb0c58b71d4f4b3bf84ec37d137c47",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-q8-overlay-route-crossover-20261205-control/native-review.md",
-    "review_sha256": "a80c44f495bdae7d1185ed894c75c70a6b5b626db49a30d45bb58d240bbb9fb4",
+    "review_sha256": "e2df1326308cbc590de9ed7e179c739575f99c711f6952e8f78917d62d6457b3",
     "finding": "Use 233600 fresh counted input tokens for an in-band capacity-only comparison. Both arms must use the same direct Q8 reader with padded or compact allocation. Verify the ordinary fallback and both actual two-pass admissions before timing.",
     "correction": "One verifier anchor leaves 102527 batched rows in pass 2, with 378787840 tail bytes. The old and compact prefixes need 480281600 and 241075200 bytes. The existing bench.sh prefill exact-count option can supply the input.",
     "consumer": "Implement an opt-in same-reader model route only after the compact scratch component closes. Follow the measured capacity budget and verify DFlash2 state handoff separately."

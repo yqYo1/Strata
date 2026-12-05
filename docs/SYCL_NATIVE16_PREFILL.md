@@ -5531,6 +5531,34 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   the expanded-BF16 contrast separately. Neither measurement proves
   real two-pass VRAM admission.
 
+  V6 closed at `327a0e767`. The two address-map smoke cases and the
+  physical 262,143/262,144-cell cases produce identical output bits.
+  Wrong V spans and overlapping K/flags are rejected before writing.
+  At the physical limit the compact device allocation is 270,532,736
+  bytes, including guards. Its payload is 256 MiB smaller than the
+  same rounded expanded V/K/flags capacity. Across the three clean
+  processes, compact is 0.08–0.82% faster than padded on the same
+  direct reader and passes every layout's gate. Compared with expanded
+  BF16 V it is 0.45–0.48% faster for ordered pages and 0.44–0.48% slower
+  for clustered IDs. All five B570 runs close with no new Xe fault.
+
+  Advance to a separate opt-in capacity model trial at 233,600 actual
+  fresh input tokens. Use the same direct subgroup-mapped Q8 V reader
+  in both arms and vary only padded or compact scratch policy. The
+  existing counted `bench.sh --prefill-exact-tokens` entry supplies
+  the payload. After reserving the final verifier anchor, the modeled
+  passes have 131,072 and 102,527 rows. The latter exposes 378,787,840
+  tail bytes. The expanded prefix needs 480,281,600 bytes and the
+  compact prefix needs 241,075,200. At the chosen length, confirm
+  the padded arm finishes through its ordinary fallback and the
+  compact arm executes both passes. Capture actual free VRAM,
+  single-allocation limits and stage ownership at each admission.
+  Keep target-head retirement, decode leases and other tuning out of
+  this comparison. A second-pass failure must propagate without
+  retrying the full request after any layer mutates model state.
+  Check DFlash2 handoff, STOP, physical context and RAM RESTORE on the
+  production route ahead of adoption.
+
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
   inputs and final hash against the original committed plan. Removed
@@ -5548,6 +5576,11 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   and 34,806,985 bytes at SHA-256
   `d34cc9205faa95c32faa06099fed45c7aad9c59e7dfa61c1697cf5d62d82a9bd`.
   The original `record.json` and both serving references verified.
+  Retired the V6 fixture and its raw outputs after verifying its
+  original source, recipe and executable. The removed children of
+  `prefill-qsa-q8-value-v6` cover 35 files and 34,574,362 bytes at
+  SHA-256 `5533985682c0dac96f9372972133fac26aa1f767215c970f5f2e9634c53e76ea`.
+  Its original receipt remains for the production-route comparison.
 
   A separate candidate specializes selected-row lookup for the full KV
   staging pool. Its owner constructs an immutable identity page table
