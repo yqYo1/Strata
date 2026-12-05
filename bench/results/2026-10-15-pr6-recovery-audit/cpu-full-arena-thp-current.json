@@ -1,5 +1,5 @@
 {
-  "stage": "prepared",
+  "stage": "failed",
   "toolchain": {
     "/usr/bin/cmake": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
     "/usr/bin/ninja": "5965527e09fe2b3787772aa4f711d6a36b393e7f2fcaa744a7a96c5a4ddf59cb",
@@ -148,6 +148,7 @@
   },
   "active": false,
   "ownership_closed": true,
+  "error": "RuntimeError('duplicate selected source compilation requires explicit admission')",
   "project": {
     "root": "/home/yayoi/ghq/github.com/yqYo1/Strata/.worktree/verify-arena-thp-load",
     "revision": "4ec8bed70a6596325603e4f23fbdb1eeb39d248f",
@@ -168,5 +169,18 @@
       "aggregate_sha256": "66875926f8dac08c4a39af4ffbf57cfc18a375f608629dd535dd3994291c89a0"
     }
   ],
-  "commands": []
+  "commands": [
+    {
+      "label": "configure",
+      "exit_code": 0,
+      "error": null,
+      "session_empty": true
+    },
+    {
+      "label": "planned",
+      "exit_code": 0,
+      "error": null,
+      "session_empty": true
+    }
+  ]
 }
