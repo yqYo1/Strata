@@ -5989,10 +5989,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   It localizes the observed gap to work outside the named regions. On the
   earlier 118,785-token route, measured PLE future waits accounted for over
   five seconds on the first request. The compact image has the existing
-  PLE wait observer and early-read selector. For a follow-up, check both
-  pass positions and actual Direct I/O dispatch, then compare early-read
-  off and on on the same image and body order. Qualify clean PP and TTFT
-  separately. The older PLE result does not assign the current gap.
+  PLE wait observer and early-read selector. At 118,785 tokens the earlier
+  first-gather schedule saved 0.72–1.20 s on the first request in three
+  pairs. Source proposal `20cd83ce7` prepares a same-image test at 233,600
+  tokens with the original first two bodies and three counterbalanced
+  pairs. The controller checks one consumed early gather inside each
+  resident pass. Layer 0 issues after the boundary drain, and the future
+  joins before the request guard restores the borrowed state. Keep any
+  later PLE wait attribution and the full-context, STOP and RESTORE gates
+  distinct from this clean PP and TTFT comparison. The new controller
+  awaits host validation and a measurement slot.
 
   The warmed 128-slot mode-10 comparison at `982211f5c` saved 2.55% with
   batched expert uploads. The closer 32-slot mode-16 comparison at
@@ -6098,8 +6104,10 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   processes. The first fixed-cut process reports 4,211,433,472 free bytes
   and declines the 131,072/65,536 split. The native admission logs match
   the projected 98,304 BF16 GPU rows and 2,013,265,920-byte host tail on
-  mode 10. This is in-flight placement evidence. The completed request
-  and DFlash2 handoff still need the timing controller's gates.
+  mode 10. Its first request passes the counted-input, actual route and
+  short DFlash2 handoff gates. It reads 196,609 tokens with zero reuse in
+  268.022 s, for 733.6 tok/s and client TTFT of 268.279 s. The rest of the
+  control process and the earlier-cut arm remain in the ordered comparison.
 
   All 12 compact passes in the sustained cohort publish 31 permanent
   expert slots and zero hits. The mode16 demand path groups the jobs by
