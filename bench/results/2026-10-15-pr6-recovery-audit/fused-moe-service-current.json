@@ -1012010,6 +1012010,218 @@
         },
         "passed": true,
         "arm": "slab"
+      },
+      {
+        "index": 4,
+        "read": 253919,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-full-bank-source-native-v1/build/strata",
+          "sha256": "53cdf323aaf9e462d06237cc3de07eddef524e9670e64f7248fca691b21ef0b2",
+          "bytes": 26695112
+        },
+        "native_source_commit": "59301d4fa77d3e1810671f4e1e1dabd1c0450120",
+        "native_identity": {
+          "pid": 2894511,
+          "start_ticks": 479759001,
+          "sid": 2894450
+        },
+        "request_bodies_checked_before_submit": 3,
+        "request_routes_checked_before_continue": 3,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 2894511,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "passes": [
+              {
+                "start": 0,
+                "rows": 253918,
+                "slots": 512,
+                "placement": {
+                  "pieces": 480,
+                  "direct": 0,
+                  "copy_bytes": 80530636800,
+                  "gpu_rows": 90112,
+                  "host_rows": 163806,
+                  "window_mode": 10,
+                  "maximum_rows": 81920
+                },
+                "kv": {
+                  "reload_pages": 2856960,
+                  "reuse_pages": 8570880
+                },
+                "staged_upload": null
+              }
+            ],
+            "dflash2_vram_bytes": 845776220,
+            "native_request": [
+              253919,
+              0,
+              253919,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7189,
+              9530
+            ],
+            "source": {
+              "staging_bytes": 1363148800,
+              "borrowed_payload_bytes": 0
+            }
+          },
+          {
+            "passes": [
+              {
+                "start": 0,
+                "rows": 253918,
+                "slots": 512,
+                "placement": {
+                  "pieces": 480,
+                  "direct": 0,
+                  "copy_bytes": 80530636800,
+                  "gpu_rows": 81920,
+                  "host_rows": 171998,
+                  "window_mode": 10,
+                  "maximum_rows": 81920
+                },
+                "kv": {
+                  "reload_pages": 2856960,
+                  "reuse_pages": 8570880
+                },
+                "staged_upload": null
+              }
+            ],
+            "dflash2_vram_bytes": 845776220,
+            "native_request": [
+              253919,
+              0,
+              253919,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7186,
+              9536
+            ],
+            "source": {
+              "staging_bytes": 1363148800,
+              "borrowed_payload_bytes": 0
+            }
+          },
+          {
+            "passes": [
+              {
+                "start": 0,
+                "rows": 253918,
+                "slots": 512,
+                "placement": {
+                  "pieces": 480,
+                  "direct": 0,
+                  "copy_bytes": 80530636800,
+                  "gpu_rows": 81920,
+                  "host_rows": 171998,
+                  "window_mode": 10,
+                  "maximum_rows": 81920
+                },
+                "kv": {
+                  "reload_pages": 2856960,
+                  "reuse_pages": 8570880
+                },
+                "staged_upload": null
+              }
+            ],
+            "dflash2_vram_bytes": 845776220,
+            "native_request": [
+              253919,
+              0,
+              253919,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7180,
+              9535
+            ],
+            "source": {
+              "staging_bytes": 1363148800,
+              "borrowed_payload_bytes": 0
+            }
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 253919,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 376809.4,
+            "prompt_tps": 673.9,
+            "ttft_s": 377.084,
+            "total_s": 378.944,
+            "generated_tokens": 24,
+            "request_sha256": "6514f40404e35f92ada9c2a6ba10780c716a81117ed927b3ffe5b047127104a2",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 253919,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 369087.0,
+            "prompt_tps": 688.0,
+            "ttft_s": 369.366,
+            "total_s": 371.054,
+            "generated_tokens": 24,
+            "request_sha256": "3ebbc0676aea45587e108b9c61492eb5313caf3cb13140b135ed54b71acf27b6",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 253919,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 369606.5,
+            "prompt_tps": 687.0,
+            "ttft_s": 369.885,
+            "total_s": 371.53,
+            "generated_tokens": 24,
+            "request_sha256": "f63ab7df77d7f266412aab9028ee4f737ed441950f0df814ac7d34dd78d9bab2",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 369346.75,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "slab"
       }
     ],
     "budgets": {
