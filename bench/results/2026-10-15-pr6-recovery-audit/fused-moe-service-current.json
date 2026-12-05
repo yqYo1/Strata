@@ -1015025,6 +1015025,379 @@
         },
         "passed": true,
         "arm": "explicit"
+      },
+      {
+        "index": 1,
+        "read": 253919,
+        "heads": 1,
+        "complete": true,
+        "host_probe_accepted": true,
+        "model_executed": true,
+        "clean_speed": true,
+        "binary": {
+          "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-groups-native-v2/build/strata",
+          "sha256": "60318c8066c5e7a38030b1540a0b565210b69848e7b2946fdf505c1c9db14b3c",
+          "bytes": 26779728
+        },
+        "native_source_commit": "a190f0f6822fd34b2c5f5634614c316e644d173d",
+        "native_identity": {
+          "pid": 3194675,
+          "start_ticks": 480502783,
+          "sid": 3194615
+        },
+        "warmup_history": {
+          "successful_warmups": 4,
+          "successful_long_requests": 0,
+          "phase_order": [
+            "warm-up/chat",
+            "calibration",
+            "calibration",
+            "warm-up/prompt"
+          ],
+          "request_sha256": [
+            "6976dd85c26437117139f185ce0ac4da0ab9d1d4eb576dd2f9e252ae99d63f03",
+            "7fedc9603cd7d37d72365c455ecd5138a140fe3c39a2925c689e0c5faa6b899d",
+            "2ae0807529de929cc0d5d8079c9a1248be1a46e6e06f4fe662ebd39254f97f7c",
+            "ea7d8d22045bcec1290006e7e8bbaea6ed34796979490cc8dc5d8e9a4e6168e9"
+          ],
+          "native_counts": [
+            [
+              74,
+              0,
+              74,
+              24,
+              19,
+              21
+            ],
+            [
+              265,
+              0,
+              265,
+              1,
+              0,
+              0
+            ],
+            [
+              911,
+              0,
+              911,
+              1,
+              0,
+              0
+            ],
+            [
+              1068,
+              0,
+              1068,
+              8,
+              5,
+              6
+            ]
+          ]
+        },
+        "request_bodies_checked_before_submit": 3,
+        "request_routes_checked_before_continue": 3,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 3194675,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "routes": [
+          {
+            "passes": [
+              {
+                "start": 0,
+                "rows": 131072,
+                "alias_bytes": 269484032,
+                "admitted_bytes": 4036232192,
+                "available_bytes": 4211433472,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reload_pages": 737280,
+                  "reuse_pages": 2211840
+                },
+                "requested_H2D_bytes": 38093721600,
+                "expert_uploads": 18670
+              },
+              {
+                "start": 131072,
+                "rows": 122846,
+                "alias_bytes": 522059520,
+                "admitted_bytes": 3783529472,
+                "available_bytes": 4889964544,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reload_pages": 2414592,
+                  "reuse_pages": 6064128
+                },
+                "requested_H2D_bytes": 33787955200,
+                "expert_uploads": 16585
+              }
+            ],
+            "native_request": [
+              253919,
+              0,
+              253919,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7187,
+              9528
+            ],
+            "dflash2_vram_bytes": 845776220,
+            "attention_input": [
+              {
+                "rows": 131072,
+                "eligible": 736,
+                "borrowed": 736,
+                "borrowed_bytes": 123480309760,
+                "copy_bytes": 0,
+                "checked_layers": 0
+              },
+              {
+                "rows": 122846,
+                "eligible": 690,
+                "borrowed": 690,
+                "borrowed_bytes": 115730759680,
+                "copy_bytes": 0,
+                "checked_layers": 0
+              }
+            ],
+            "selection": [
+              {
+                "rows": 131072,
+                "layers": 12,
+                "grouped_chunks": 192,
+                "explicit_chunks": 0
+              },
+              {
+                "rows": 122846,
+                "layers": 12,
+                "grouped_chunks": 180,
+                "explicit_chunks": 0
+              }
+            ]
+          },
+          {
+            "passes": [
+              {
+                "start": 0,
+                "rows": 131072,
+                "alias_bytes": 269484032,
+                "admitted_bytes": 4036232192,
+                "available_bytes": 4150718464,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reload_pages": 737280,
+                  "reuse_pages": 2211840
+                },
+                "requested_H2D_bytes": 38232396800,
+                "expert_uploads": 18739
+              },
+              {
+                "start": 131072,
+                "rows": 122846,
+                "alias_bytes": 522059520,
+                "admitted_bytes": 3783529472,
+                "available_bytes": 4868919296,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reload_pages": 2414592,
+                  "reuse_pages": 6064128
+                },
+                "requested_H2D_bytes": 33854028800,
+                "expert_uploads": 16615
+              }
+            ],
+            "native_request": [
+              253919,
+              0,
+              253919,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7197,
+              9534
+            ],
+            "dflash2_vram_bytes": 845776220,
+            "attention_input": [
+              {
+                "rows": 131072,
+                "eligible": 736,
+                "borrowed": 736,
+                "borrowed_bytes": 123480309760,
+                "copy_bytes": 0,
+                "checked_layers": 0
+              },
+              {
+                "rows": 122846,
+                "eligible": 690,
+                "borrowed": 690,
+                "borrowed_bytes": 115730759680,
+                "copy_bytes": 0,
+                "checked_layers": 0
+              }
+            ],
+            "selection": [
+              {
+                "rows": 131072,
+                "layers": 12,
+                "grouped_chunks": 192,
+                "explicit_chunks": 0
+              },
+              {
+                "rows": 122846,
+                "layers": 12,
+                "grouped_chunks": 180,
+                "explicit_chunks": 0
+              }
+            ]
+          },
+          {
+            "passes": [
+              {
+                "start": 0,
+                "rows": 131072,
+                "alias_bytes": 269484032,
+                "admitted_bytes": 4036232192,
+                "available_bytes": 4150714368,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reload_pages": 737280,
+                  "reuse_pages": 2211840
+                },
+                "requested_H2D_bytes": 38055577600,
+                "expert_uploads": 18652
+              },
+              {
+                "start": 131072,
+                "rows": 122846,
+                "alias_bytes": 522059520,
+                "admitted_bytes": 3783529472,
+                "available_bytes": 4868915200,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reload_pages": 2414592,
+                  "reuse_pages": 6064128
+                },
+                "requested_H2D_bytes": 33566489600,
+                "expert_uploads": 16482
+              }
+            ],
+            "native_request": [
+              253919,
+              0,
+              253919,
+              24,
+              14,
+              16
+            ],
+            "decode_cpu": [
+              7188,
+              9537
+            ],
+            "dflash2_vram_bytes": 845776220,
+            "attention_input": [
+              {
+                "rows": 131072,
+                "eligible": 736,
+                "borrowed": 736,
+                "borrowed_bytes": 123480309760,
+                "copy_bytes": 0,
+                "checked_layers": 0
+              },
+              {
+                "rows": 122846,
+                "eligible": 690,
+                "borrowed": 690,
+                "borrowed_bytes": 115730759680,
+                "copy_bytes": 0,
+                "checked_layers": 0
+              }
+            ],
+            "selection": [
+              {
+                "rows": 131072,
+                "layers": 12,
+                "grouped_chunks": 192,
+                "explicit_chunks": 0
+              },
+              {
+                "rows": 122846,
+                "layers": 12,
+                "grouped_chunks": 180,
+                "explicit_chunks": 0
+              }
+            ]
+          }
+        ],
+        "samples": [
+          {
+            "actual_read_tokens": 253919,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 267540.1,
+            "prompt_tps": 949.1,
+            "ttft_s": 267.809,
+            "total_s": 269.553,
+            "generated_tokens": 24,
+            "request_sha256": "6514f40404e35f92ada9c2a6ba10780c716a81117ed927b3ffe5b047127104a2",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 253919,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 257810.7,
+            "prompt_tps": 984.9,
+            "ttft_s": 258.082,
+            "total_s": 259.75,
+            "generated_tokens": 24,
+            "request_sha256": "3ebbc0676aea45587e108b9c61492eb5313caf3cb13140b135ed54b71acf27b6",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          },
+          {
+            "actual_read_tokens": 253919,
+            "actual_reused_tokens": 0,
+            "prompt_ms": 257636.4,
+            "prompt_tps": 985.6,
+            "ttft_s": 257.91,
+            "total_s": 259.579,
+            "generated_tokens": 24,
+            "request_sha256": "f63ab7df77d7f266412aab9028ee4f737ed441950f0df814ac7d34dd78d9bab2",
+            "drafts_offered": 16,
+            "drafts_accepted": 14,
+            "timing_frontend_state": "post-count-preflight"
+          }
+        ],
+        "subsequent_median_ms": 257723.55,
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true,
+        "arm": "grouped"
       }
     ],
     "budgets": {
