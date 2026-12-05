@@ -19123,6 +19123,15 @@ actual-job-size policy, not assuming the same gain at other rows or fused jobs.
 Map the production job geometry before that new experiment. The independent
 cached-QSA candidate remains eligible for its own32K/64K model comparison.
 
+In the two identical 32,769-token diagnostic censuses at `46bb1a831`, the
+1280–1535 first-consumer bucket contains 220 IQ2_S / IQ4_NL uploads with
+308,194 rows, and 13 IQ4_XS / IQ4_NL uploads with 18,282 rows. For a bucket
+with `N` uploads and `S` rows, at most `floor((1535*N-S)/255)` can have
+exactly 1280 rows. The two formats can therefore cover at most 121 of 22,320
+accepted uploads (0.54%) at the tested width. Measure representative
+`bench.sh` geometry and additional widths before prioritizing another staged
+model trial. The bucket bound applies only to this diagnostic route.
+
 V1 failed because its CPU oracle BF16-rounded FP16 inputs. The actual path uses
 FP16 inputs, FP32 accumulation and BF16 output. The corrected source
 `3efcb16e2` passes both formats at32/640/1280 rows, all17direct/staged output pairs
