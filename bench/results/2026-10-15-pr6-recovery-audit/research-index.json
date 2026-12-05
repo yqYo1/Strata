@@ -46044,5 +46044,25 @@
     "reviewer": "native Codex gpt-6-luna max",
     "owners_closed": true,
     "schedulable_now": false
+  },
+  "zen3-expert-pool-weight-affinity-20261205": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed",
+    "source_revision": "b549ed2ea0fcc652d186d9f03b7a31d1d2e983cc",
+    "worker": "Orca gpt-6-luna medium",
+    "task": "task_bb340569a25e",
+    "dispatch": "ctx_2b444e1d28a8",
+    "finding": "On one Zen 3 CCD, stable expert assignment could preserve private cache and TLB state. Local-first stealing could trade that reuse for shorter worker tails. The observed pool and barrier times and logical job count motivate a fixed-work comparison. Private-cache reuse, physical DRAM traffic and verifier latency effects await measurement.",
+    "correction": "Hold each expert and activation row fixed, preserving the addresses and sizes of weight reads while changing only worker ownership. Equal arithmetic cost alone leaves the memory workload underdetermined.",
+    "consumer": "After proving expert repetition and qualifying CPU attribution, compare global claims, stable ownership and local-first stealing on the same expert replay. Measure the completion tail, per-core locality and LLC/memory events. Keep sparse T=1 row splitting separate.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-expert-pool-weight-affinity-20261205/report.md",
+    "report_bytes": 7654,
+    "report_sha256": "5591743831375740f77c75ebb9aa2afd23538f230e27ffbba3635256e6f5d12e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/zen3-expert-pool-weight-affinity-20261205-control/native-review-v4/digest.json",
+    "review_sha256": "78f9be27a0118001dc5fdbb07f8bbddf3ed64ad02fd8a1d2ac2a63d50d92042a",
+    "reviewer": "native Codex gpt-6-luna max",
+    "startup": "Ten immutable inputs verified, no DRM device and ready Orca runtime and graph.",
+    "owners_closed": true,
+    "schedulable_now": false
   }
 }
