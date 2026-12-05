@@ -1039220,5 +1039220,803 @@
         }
       ]
     }
+  },
+  "dflash2_prefill_gemm_span_component_v2": {
+    "native_source_commit": "4e6140288e916e78bc364741b546a55d3d5e4e3d",
+    "native_build_sha256": "b3643cf3587e435d91686642babe6f8c2233a48f4acc9d07e26729daaf1a0661",
+    "binaries": {
+      "sycl_vllm_native16_test": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_vllm_native16_test",
+        "sha256": "078e5869b2bcec09258b9bd7048fda32f1b504bcbe415d04f8b87172a9b243a1",
+        "bytes": 2462384
+      },
+      "sycl_native16_paired_gemm_bench": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+        "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+        "bytes": 14265960
+      }
+    },
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "selected_adapter": "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/coherent-prefill-speed-v1/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "environment_template": {
+      "PATH": "/home/yayoi/.local/share/strata-sycl/venv/bin:/usr/bin:/bin",
+      "HOME": "/home/yayoi",
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "LD_LIBRARY_PATH": "/opt/intel/oneapi/compiler/2026.2/lib:/opt/intel/oneapi/umf/1.2/lib:/opt/intel/oneapi/mkl/2026.1/lib",
+      "MKLROOT": "/opt/intel/oneapi/mkl/2026.1",
+      "OMP_NUM_THREADS": "1",
+      "PYTHONUNBUFFERED": "1",
+      "ONEAPI_DEVICE_SELECTOR": "level_zero:gpu",
+      "UR_ADAPTERS_FORCE_LOAD": "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0.12.0",
+      "SYCL_CACHE_PERSISTENT": "0",
+      "NEOReadDebugKeys": "1",
+      "EnableDirectSubmission": "0",
+      "UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD": "1",
+      "STRATA_SYCL_VERIFY_NATIVE_CAPTURE": "0",
+      "STRATA_SYCL_MMQ_XMX": "1",
+      "STRATA_SYCL_MMQ_XMX_TILE": "8",
+      "STRATA_SYCL_MMQ_XMX_EXACT": "1",
+      "STRATA_SYCL_MMQ_XMX_PACK": "0",
+      "STRATA_SYCL_MMQ_XMX_COMPACT": "1",
+      "STRATA_SYCL_PREFILL_SAME_QUEUE": "1",
+      "STRATA_PREFILL_RING": "8",
+      "STRATA_PREFILL_MMQ": "0",
+      "STRATA_PREFILL_MOE_COMPACT_FP16": "1",
+      "STRATA_WATCHDOG_S": "480",
+      "STRATA_SYCL_PROMPT_DIRECT": "1",
+      "STRATA_PREFILL_LAYER_MAJOR": "1",
+      "STRATA_PREFILL_LAYER_MAJOR_R_DTYPE": "bf16",
+      "STRATA_PREFILL_LAYER_MAJOR_R_GPU": "auto",
+      "STRATA_PREFILL_RELEASE_MTP_EXPERTS": "1",
+      "STRATA_SYCL_KV_COPY_GROUPS": "0",
+      "STRATA_IQ_SINGLE_EXACT": "0",
+      "STRATA_SYCL_PARALLEL_IQ_DEQUANT": "1",
+      "STRATA_PREFILL_LAYER_MAJOR_SHAPE_CENSUS": "0",
+      "STRATA_PREFILL_RELEASE_HEADS": "1",
+      "STRATA_PREFILL_NATIVE_DENSE_BANK": "1",
+      "STRATA_SYCL_PREFILL_SCRATCH_ALIAS": "1",
+      "STRATA_SYCL_QSA_INDEXER_DEVICE_BATCH": "1",
+      "STRATA_GR_UNFUSED": "0",
+      "STRATA_PREFILL_BF16X2": "0",
+      "STRATA_PF_FUSED": "0",
+      "STRATA_PREFILL_CANONICAL_DENSE_BANK": "1",
+      "STRATA_SYCL_SELECT_RADIX4": "1",
+      "STRATA_SYCL_SELECT_CYCLIC": "0",
+      "STRATA_SYCL_PROMPT_K_CELL_MAJOR": "0",
+      "STRATA_SYCL_PROMPT_NATIVE_KV_MIN": "0",
+      "XDG_CACHE_HOME": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/cache",
+      "STRATA_SYCL_PREFILL_NATIVE16": "bf16",
+      "STRATA_SYCL_PREFILL_QSA_MATH": "bf16-prefix-ordered-exp",
+      "STRATA_SYCL_PREFILL_NATIVE16_BACKEND": "vllm",
+      "STRATA_SYCL_PREFILL_NATIVE16_QSA": "1",
+      "STRATA_SYCL_PREFILL_NATIVE16_VLLM_TILE": "auto",
+      "STRATA_ROPE_TABLE": "1",
+      "STRATA_SYCL_PREFILL_MOE_WINDOW": "10",
+      "STRATA_SYCL_SCORE_QUERY_TILE": "8",
+      "STRATA_SYCL_SCORE_HEAD_PARALLEL": "1",
+      "STRATA_SYCL_PREFILL_SCORE_GEMM": "1",
+      "TMPDIR": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/tmp",
+      "STRATA_MEASUREMENT_ROOT": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2",
+      "ZES_ENABLE_SYSMAN": "0",
+      "STRATA_SYCL_PREFILL_GDN_COLUMNS": "4",
+      "STRATA_SYCL_PREFILL_GDN_CHUNK64": "0",
+      "STRATA_SYCL_PREFILL_GU_SWIGLU": "large",
+      "STRATA_SYCL_PREFILL_EXPERT_SOURCE_VIEW": "1",
+      "STRATA_SYCL_PREFILL_DOWN_SCATTER": "large",
+      "STRATA_SYCL_PREFILL_MIXED_SCRATCH": "1",
+      "STRATA_SYCL_PREFILL_EXPERT_BANK_SLOTS": "384",
+      "STRATA_SYCL_CACHE_SCRATCH_LEASE": "1",
+      "STRATA_SYCL_VERIFY_ARENA_COPY": "0",
+      "STRATA_SYCL_VERIFY_PCIE_EARLY": "0",
+      "CUDA_MODULE_LOADING": "EAGER",
+      "STRATA_MTP_BATCH_F16": "1",
+      "STRATA_SYCL_PREFILL_EXPERT_BANK_PACKED": "1",
+      "STRATA_IQ2_PAIR": "1",
+      "STRATA_SYCL_MTP_OBSERVER": "0",
+      "STRATA_SYCL_PREFILL_CANONICAL_CHUNK64": "0",
+      "STRATA_SYCL_PREFILL_CANONICAL_RESTORE_AUDIT": "0",
+      "STRATA_PREFILL_TRANSITION_PROFILE": "0",
+      "STRATA_PREFILL_LAYER_MAJOR_PROFILE": "0",
+      "UR_ENABLE_LAYERS": "UR_LAYER_PARAMETER_VALIDATION",
+      "UR_LOG_VALIDATION": "level:warning;flush:warning;output:file,/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/validation.log",
+      "UR_LOG_LOADER": "level:warning;flush:warning;output:stderr",
+      "UR_LOG_LEVEL_ZERO": "level:warning;flush:warning;output:stderr",
+      "PYTHONNOUSERSITE": "1",
+      "PYTHONPYCACHEPREFIX": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/cache/python",
+      "STRATA_SYCL_PREFILL_MOE_SPLIT_ACCUMULATOR": "1",
+      "STRATA_SYCL_PREFILL_DOWN_SPLIT_KERNEL": "original",
+      "STRATA_SYCL_PREFILL_TOPK_EARLY": "0",
+      "STRATA_SYCL_PREFILL_GDN_BARRIERS3": "1",
+      "ZE_ENABLE_ALT_DRIVERS": "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+      "STRATA_SYCL_PREFILL_GDN_FP16": "1",
+      "STRATA_IQ3_PAIR": "1",
+      "STRATA_IQ3_PAIR_AUDIT": "0",
+      "STRATA_CPU_SERVICE": "0",
+      "STRATA_CPU_WORK_CENSUS": "0",
+      "STRATA_SYCL_DECODE_Q6_COLUMNS": "1",
+      "STRATA_SYCL_ADAPT_SYNC": "1",
+      "STRATA_SYCL_DECODE_Q6_CENTERING": "0",
+      "STRATA_SYCL_DECODE_Q6_NATIVE_HALF": "0",
+      "STRATA_SYCL_Q6_ROUTE_AUDIT": "0",
+      "STRATA_SYCL_DECODE_Q6_DPAS_HEAD": "2",
+      "STRATA_SYCL_DECODE_Q6_DPAS_DENSE": "1",
+      "STRATA_PREFILL_HEAD_HOST_BACKING": "0",
+      "STRATA_KV_STAGE_OWN": "1",
+      "STRATA_SYCL_PREFILL_QSA_STREAM": "1",
+      "STRATA_SYCL_PREFILL_MOE_CENSUS": "1",
+      "STRATA_SYCL_PREFILL_EXPERT_UPLOAD_STAGING": "0",
+      "STRATA_SYCL_PREFILL_QSA_BULK_HOST_MIRROR": "1"
+    },
+    "controller_sha256": "cb54c07964d8f49f88dc41ef7fbb03f9f13162641fd6c1d93a9aea0c56c9d42a",
+    "original_refusal_sha256": "fb99f29bae1023d16d12ba736d5aed51e24c34c342a58f911d797a2413285356",
+    "source_commit": "a7a19779ef7473b569ccf850fe9942a32fe3b037",
+    "plan": {
+      "stages": [
+        "guards",
+        "0",
+        "1",
+        "2"
+      ],
+      "shapes": {
+        "0": [
+          160,
+          1280,
+          2560
+        ],
+        "1": [
+          160,
+          2560,
+          640
+        ],
+        "4": [
+          64,
+          1280,
+          2560
+        ],
+        "5": [
+          64,
+          2560,
+          640
+        ]
+      },
+      "selector": "STRATA_SYCL_PREFILL_GEMM_BATCH_SPAN_CHECKS",
+      "process_order": [
+        [
+          "individual",
+          "batch"
+        ],
+        [
+          "batch",
+          "individual"
+        ],
+        [
+          "individual",
+          "batch"
+        ]
+      ],
+      "shape_order": [
+        [
+          0,
+          1,
+          4,
+          5
+        ],
+        [
+          5,
+          4,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          4,
+          5
+        ]
+      ],
+      "guards": "With validation and tracing, require 26 rejected inputs and all 32 dyadic cases in each mode.",
+      "providers": "For quiet timings, require the pinned SYCL and Level Zero libraries and the configured UR Level Zero V2 adapter in the post-drain maps. Keep every mapped library in the pinned manifest.",
+      "floor": {
+        "submit_cpu_s": 5e-05,
+        "clock_multiplier": 100,
+        "device_timer_ticks": 300
+      },
+      "total_bytes": 201326592,
+      "decision": "Compare the median of three eligible eight-submit bursts per route and process. Require a lower submit CPU median in all three pairs and preserved completion wall geometric mean for the production-selected route on every shape. Retain alternate-route observations.",
+      "limits": "FP16 resident operands with BF16 output and matched output hashes. Component evidence does not establish model throughput or memory bandwidth. Retire raw owner logs after closure."
+    },
+    "budgets": {
+      "wall": 180,
+      "cpu": 360,
+      "rss_cap": 4294967296,
+      "text_cap": 25165824,
+      "file_cap": 33554432,
+      "total_cap": 67108864
+    },
+    "stages": [],
+    "passed": false,
+    "commands": {
+      "guards": [
+        {
+          "mode": "individual",
+          "suite": "guards",
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_vllm_native16_test",
+            "--device",
+            "0",
+            "--suite",
+            "guards"
+          ],
+          "environment_sha256": "563de4720e8a972db139c65dae5e732b4aebb6add6e85e2687cf95efc1de07a0",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_vllm_native16_test",
+            "sha256": "078e5869b2bcec09258b9bd7048fda32f1b504bcbe415d04f8b87172a9b243a1",
+            "bytes": 2462384
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": "guards",
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_vllm_native16_test",
+            "--device",
+            "0",
+            "--suite",
+            "guards"
+          ],
+          "environment_sha256": "300ff0c2f9305d874162420b8e95453bbefbe1505426b62a777d69a170c5a8f6",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_vllm_native16_test",
+            "sha256": "078e5869b2bcec09258b9bd7048fda32f1b504bcbe415d04f8b87172a9b243a1",
+            "bytes": 2462384
+          }
+        },
+        {
+          "mode": "individual",
+          "suite": "smoke",
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_vllm_native16_test",
+            "--device",
+            "0",
+            "--suite",
+            "smoke"
+          ],
+          "environment_sha256": "530010e352f9ce5e8ddbaadbe0eafde96168c2db636f63c752b23991b0d860eb",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_vllm_native16_test",
+            "sha256": "078e5869b2bcec09258b9bd7048fda32f1b504bcbe415d04f8b87172a9b243a1",
+            "bytes": 2462384
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": "smoke",
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_vllm_native16_test",
+            "--device",
+            "0",
+            "--suite",
+            "smoke"
+          ],
+          "environment_sha256": "e4e47296e6d1d671650fdb4229ba7e76a116080fec3e45159a985c679dac5940",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_vllm_native16_test",
+            "sha256": "078e5869b2bcec09258b9bd7048fda32f1b504bcbe415d04f8b87172a9b243a1",
+            "bytes": 2462384
+          }
+        }
+      ],
+      "0": [
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 0,
+          "repeat": 0,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "0",
+            "fp16",
+            "--process",
+            "0"
+          ],
+          "environment_sha256": "65a919992f1bfc550eb28f62a4c435f9395c9d07213a31add9219550583f282d",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 0,
+          "repeat": 0,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "0",
+            "fp16",
+            "--process",
+            "0"
+          ],
+          "environment_sha256": "d710e93c35463c8ad0379d25d2f8754ce247b8b9aba2784b53e35d3187c2d35a",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 1,
+          "repeat": 0,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "1",
+            "fp16",
+            "--process",
+            "0"
+          ],
+          "environment_sha256": "fa2942729b748aa6eef732f53730036e77f9446a2715f81bffe1ce773557a449",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 1,
+          "repeat": 0,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "1",
+            "fp16",
+            "--process",
+            "0"
+          ],
+          "environment_sha256": "350c575f9bae965d77ea93ffa29da02af33cfb13c4ca20a9e83fd3eea5706925",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 4,
+          "repeat": 0,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "4",
+            "fp16",
+            "--process",
+            "0"
+          ],
+          "environment_sha256": "92f7c8be32fe563926b6019e08213a3c2ffb627dfca79c777e27c90f0b9bfd4c",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 4,
+          "repeat": 0,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "4",
+            "fp16",
+            "--process",
+            "0"
+          ],
+          "environment_sha256": "087a1e6153b7261ac91130f019e1219ba35d2b9b12bf8efb4eaa2b003929617b",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 5,
+          "repeat": 0,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "5",
+            "fp16",
+            "--process",
+            "0"
+          ],
+          "environment_sha256": "84a87c5f44a70f9a0475f43a765d2a1d03f56ad04412785293d38b82e054e72c",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 5,
+          "repeat": 0,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "5",
+            "fp16",
+            "--process",
+            "0"
+          ],
+          "environment_sha256": "3d620bd402c221c6dc262f5a5706013ff82ef4cc84e9588610c165515c3ed8e7",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        }
+      ],
+      "1": [
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 5,
+          "repeat": 1,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "5",
+            "fp16",
+            "--process",
+            "1"
+          ],
+          "environment_sha256": "b0c65cc14f0609ea52583f71848717e4729306e20d887a01b7d7ce0281820ccc",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 5,
+          "repeat": 1,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "5",
+            "fp16",
+            "--process",
+            "1"
+          ],
+          "environment_sha256": "497d9647ce2d899b0d0fe26c47dfbef4908e84bd9dc05f013a460442a4069576",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 4,
+          "repeat": 1,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "4",
+            "fp16",
+            "--process",
+            "1"
+          ],
+          "environment_sha256": "d16bbe2d880c4da82c7f93e747f543016802601d6a6de7bb9e8d2f84602390f9",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 4,
+          "repeat": 1,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "4",
+            "fp16",
+            "--process",
+            "1"
+          ],
+          "environment_sha256": "5d6cdd3a87efe34c2ee7652238d7b0a197df07c66a7922cbe077bc7c6e21f4da",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 1,
+          "repeat": 1,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "1",
+            "fp16",
+            "--process",
+            "1"
+          ],
+          "environment_sha256": "7f5471ad609e6bf3ea58b7edb585bbf3470e697c6c2acf453fbe415ff6211e2b",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 1,
+          "repeat": 1,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "1",
+            "fp16",
+            "--process",
+            "1"
+          ],
+          "environment_sha256": "0f97b4e120babddac2ff21f3445b6b2935e0f0cffabc2cf841b1f2d714855826",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 0,
+          "repeat": 1,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "0",
+            "fp16",
+            "--process",
+            "1"
+          ],
+          "environment_sha256": "0aa7edcc8e9b1c0c9846905bc2e007b60a2aba69f6ac3ae6766c98517b687869",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 0,
+          "repeat": 1,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "0",
+            "fp16",
+            "--process",
+            "1"
+          ],
+          "environment_sha256": "c91a1939d56a0a3884a3c3a6a84f0bc8bf4a1c614f48f020c9ee5639b7a859e9",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        }
+      ],
+      "2": [
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 0,
+          "repeat": 2,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "0",
+            "fp16",
+            "--process",
+            "2"
+          ],
+          "environment_sha256": "1c1f1325274a31d59ede6f745cfe93228f9a766335a945b8a240327be4a22a6f",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 0,
+          "repeat": 2,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "0",
+            "fp16",
+            "--process",
+            "2"
+          ],
+          "environment_sha256": "1ecd0001d1016e5039192079928401ed9a61ae2deb3e76657c4b9b51381c2e25",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 1,
+          "repeat": 2,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "1",
+            "fp16",
+            "--process",
+            "2"
+          ],
+          "environment_sha256": "0dd5d56658da84a71ff303996d5568e679ec242f9f6cfbc413cbaedee8bba1d8",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 1,
+          "repeat": 2,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "1",
+            "fp16",
+            "--process",
+            "2"
+          ],
+          "environment_sha256": "35dddcaa774f39b2aecf78f2b72f398d2e3a6d8c84351faa6412f737f3a467af",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 4,
+          "repeat": 2,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "4",
+            "fp16",
+            "--process",
+            "2"
+          ],
+          "environment_sha256": "7028ac15eb0ad0d7c2d7fb477005c89ac4998283e3ca86f819a1dc957ab41deb",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 4,
+          "repeat": 2,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "4",
+            "fp16",
+            "--process",
+            "2"
+          ],
+          "environment_sha256": "3d25c7d3c7aa25c03c464cff92986db859c639f795e2a0134fc73f072544ea56",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "individual",
+          "suite": null,
+          "shape": 5,
+          "repeat": 2,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "5",
+            "fp16",
+            "--process",
+            "2"
+          ],
+          "environment_sha256": "44b347a6b4744d7d5a1ac3f08ad35a85dfcf3f35e59df7d9020003fa892ba3f8",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        },
+        {
+          "mode": "batch",
+          "suite": null,
+          "shape": 5,
+          "repeat": 2,
+          "argv": [
+            "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "--resident",
+            "5",
+            "fp16",
+            "--process",
+            "2"
+          ],
+          "environment_sha256": "30960cac61938ee0f4d68a4535b37f6aac23013b7dd3c1ed720e0a035c3ab20d",
+          "binary": {
+            "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/sycl_native16_paired_gemm_bench",
+            "sha256": "2b92816b48707d2f4235f8f20d10ecff4c2851aa3dd87370d388c9cecaf08bb9",
+            "bytes": 14265960
+          }
+        }
+      ]
+    }
   }
 }
