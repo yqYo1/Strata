@@ -20229,14 +20229,22 @@ registered device bytes from the driver's free-memory reading. Run this
 at matched input, request order and capture widths in a separate
 diagnostic pair after the clean comparison, keeping the clean clocks
 separate. Allocation admission requires an actual qualified allocation.
-The [handoff memory controller](../bench/dflash2_prefill_q8_handoff_memory.py)
-reuses the qualified image and the first exact code body after the same
-four standard warmups. Each fresh process enables the two memory
-observers before exec. Verify capture widths 1, 4, 2 and 3, output and
-draft work, cache geometry and full closure. Compare driver and registry
-bytes at the adjacent activation and decode marks, and keep refill as
-a driver-only checkpoint. Match each diagnostic process to the clean
-cases in its own arm before attributing the paired difference.
+The [paired handoff observation](https://github.com/yqYo1/Strata/commit/4f29d841b)
+closes on the qualified image. Both processes match all three clean code
+repeats in their own arm, including output, drafts and expert work. Both
+record capture widths 1, 4, 2 and 3, the same 1,256 expert slots and no
+fresh Xe fault. Before prefill, the driver's two free-memory readings
+differ by 69,632 bytes. After refill, the compact reading is lower by
+85,319,680 bytes (81.37 MiB), with the same difference after draft
+activation and after decode. At those last two checkpoints, both arms
+register 335 allocations and 8,805,195,980 requested device bytes.
+After activation, driver-reported free space is 210,796,544 bytes padded
+and 125,476,864 bytes compact. The extra driver-accounted bytes precede
+draft activation and persist through decode. The allocation registry
+cannot identify their backing or owner. Use the compact reading for
+placement budgeting and verify admission with actual allocations. The
+one-slot bank comparison can separately test whether reducing the prefill
+bank changes the post-refill reading.
 
 The mixed observation at `b6feec1fb` runs after the three clean mixed
 timing processes. It uses the decode service ledger to measure caller
