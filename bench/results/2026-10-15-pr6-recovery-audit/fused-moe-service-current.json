@@ -1024537,6 +1024537,231 @@
           "kernel": "7.0.0-38-generic",
           "devcoredump": false
         }
+      },
+      {
+        "stage": "2",
+        "passed": true,
+        "environment_sha256": "3c0cd211d3fade545d8c5f9f8a7d952444abeb704b1d7e6ae89e51e77ad79aaf",
+        "argv": [
+          "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-qsa-q8-value-v6/sycl_qsa_bf16_prefix_ordered_exp_bench",
+          "--component",
+          "2"
+        ],
+        "timer_p99_ns": 30,
+        "page_size": 4,
+        "shapes": [
+          [
+            39260,
+            6491,
+            2051,
+            0,
+            0,
+            0
+          ],
+          [
+            39260,
+            6491,
+            2051,
+            1,
+            0,
+            0
+          ],
+          [
+            39260,
+            6491,
+            2051,
+            1,
+            1,
+            0
+          ],
+          [
+            39260,
+            6491,
+            2051,
+            1,
+            0,
+            1
+          ]
+        ],
+        "compact_allocations": {
+          "39260": {
+            "payload_bytes": 40516320,
+            "allocated_bytes": 40516448
+          }
+        },
+        "results": {
+          "remapped_spread": {
+            "intervals_ms": [
+              {
+                "q8_compact": 152.70729,
+                "packed": 164.762259,
+                "q8_padded": 153.620113
+              },
+              {
+                "q8_compact": 152.343902,
+                "q8_padded": 153.551804,
+                "packed": 164.173406
+              },
+              {
+                "packed": 164.696503,
+                "q8_compact": 152.746512,
+                "q8_padded": 152.93061
+              },
+              {
+                "q8_padded": 152.866859,
+                "packed": 164.431792,
+                "q8_compact": 152.263879
+              },
+              {
+                "packed": 164.03397,
+                "q8_padded": 153.458936,
+                "q8_compact": 152.717766
+              },
+              {
+                "q8_padded": 153.129273,
+                "q8_compact": 152.601506,
+                "packed": 164.187138
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_padded_over_packed": 0.9325126244070521,
+              "q8_compact_over_q8_padded": 0.9956128803250435,
+              "q8_compact_over_packed": 0.9276937084692647
+            }
+          },
+          "identity_spread": {
+            "intervals_ms": [
+              {
+                "q8_compact": 157.817454,
+                "packed": 171.317934,
+                "q8_padded": 158.687007
+              },
+              {
+                "q8_compact": 158.159359,
+                "q8_padded": 158.924124,
+                "packed": 171.454319
+              },
+              {
+                "packed": 171.909429,
+                "q8_compact": 158.100256,
+                "q8_padded": 159.111767
+              },
+              {
+                "q8_padded": 158.558442,
+                "packed": 171.516415,
+                "q8_compact": 157.627973
+              },
+              {
+                "packed": 171.049513,
+                "q8_padded": 157.954169,
+                "q8_compact": 157.751015
+              },
+              {
+                "q8_padded": 158.418045,
+                "q8_compact": 158.130952,
+                "packed": 170.915768
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_padded_over_packed": 0.9259138987143491,
+              "q8_compact_over_q8_padded": 0.9948540936309939,
+              "q8_compact_over_packed": 0.9217249293100054
+            }
+          },
+          "identity_clustered": {
+            "intervals_ms": [
+              {
+                "q8_compact": 111.353211,
+                "packed": 110.879426,
+                "q8_padded": 112.103308
+              },
+              {
+                "q8_compact": 111.63879,
+                "q8_padded": 112.15185,
+                "packed": 111.061019
+              },
+              {
+                "packed": 110.829421,
+                "q8_compact": 111.282888,
+                "q8_padded": 111.931752
+              },
+              {
+                "q8_padded": 112.167899,
+                "packed": 110.823619,
+                "q8_compact": 113.464888
+              },
+              {
+                "packed": 110.70757,
+                "q8_padded": 112.030749,
+                "q8_compact": 111.562495
+              },
+              {
+                "q8_padded": 112.148962,
+                "q8_compact": 111.506879,
+                "packed": 111.48134
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_padded_over_packed": 1.0104920743342687,
+              "q8_compact_over_q8_padded": 0.9948500201531338,
+              "q8_compact_over_packed": 1.004737629601274
+            }
+          },
+          "identity_selected_pages": {
+            "intervals_ms": [
+              {
+                "q8_compact": 134.066334,
+                "packed": 134.706723,
+                "q8_padded": 134.761367
+              },
+              {
+                "q8_compact": 134.119624,
+                "q8_padded": 134.74759,
+                "packed": 134.725077
+              },
+              {
+                "packed": 134.741047,
+                "q8_compact": 134.102771,
+                "q8_padded": 134.810078
+              },
+              {
+                "q8_padded": 134.782926,
+                "packed": 134.724154,
+                "q8_compact": 134.124672
+              },
+              {
+                "packed": 134.734504,
+                "q8_padded": 134.765894,
+                "q8_compact": 134.132146
+              },
+              {
+                "q8_padded": 134.765521,
+                "q8_compact": 134.10816,
+                "packed": 134.672455
+              }
+            ],
+            "paired_time_ratios": {
+              "q8_padded_over_packed": 1.0004209455674642,
+              "q8_compact_over_q8_padded": 0.9951191892868763,
+              "q8_compact_over_packed": 0.9955176538712263
+            }
+          }
+        },
+        "native_exit_code": 0,
+        "host_probe_accepted": true,
+        "device": "Intel(R) Arc(TM) B570 Graphics",
+        "driver": "1.17.39758+17",
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        }
       }
     ],
     "build_plan": {
@@ -1024689,6 +1024914,13 @@
       "previous_attempt": "625276fc23abc8688b5480b364af4a0d63de171d",
       "origin": "146f71321c459176d9476c4bfc02895eedd6e487",
       "explicit_model_reference": "ff98319db20c1c05f1c71d348d1243921782de4e"
-    }
+    },
+    "layout_gates": {
+      "remapped_spread": true,
+      "identity_spread": true,
+      "identity_clustered": true,
+      "identity_selected_pages": true
+    },
+    "component_performance_gate": true
   }
 }
