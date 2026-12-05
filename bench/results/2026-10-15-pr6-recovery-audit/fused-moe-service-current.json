@@ -1017527,6 +1017527,116 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "canonical": {
+        "index": 1,
+        "arm": "canonical",
+        "host_probe_accepted": true,
+        "native_identity": {
+          "pid": 3414804,
+          "start_ticks": 481127745,
+          "sid": 3414804
+        },
+        "requests": [
+          {
+            "read": 82,
+            "generated": 32,
+            "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+            "accepted": 23,
+            "offered": 23,
+            "prefill_ms": 26514.3,
+            "decode_ms": 2888.6,
+            "native_first_ms": 26765.702902
+          },
+          {
+            "read": 96204,
+            "generated": 128,
+            "output_sha256": "4b66e19e095b34d72e6e67b84a33435377db08eca843c23fd7788008d33f3c60",
+            "accepted": 72,
+            "offered": 87,
+            "prefill_ms": 104979.8,
+            "decode_ms": 9562.0,
+            "native_first_ms": 105129.86594
+          },
+          {
+            "read": 82,
+            "generated": 32,
+            "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+            "accepted": 23,
+            "offered": 23,
+            "prefill_ms": 4069.6,
+            "decode_ms": 1605.4,
+            "native_first_ms": 4159.900115
+          }
+        ],
+        "native_exit_code": 0,
+        "providers": {
+          "initialized_ELFs": 37,
+          "sha256": "6a7434323eb08cd14d77b43fc469d69e56f19655b51b9e450d41e0d4adc42424",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "routes": {
+          "width4_replays": [
+            7,
+            21,
+            7
+          ],
+          "compact_replays": [
+            0,
+            21,
+            0
+          ],
+          "width4_captures": [
+            1,
+            1,
+            1
+          ],
+          "expert_work": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              9573,
+              12590
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              42047,
+              53458
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              9573,
+              12590
+            ]
+          ]
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "active": false,
