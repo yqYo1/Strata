@@ -1039602,6 +1039602,574 @@
         "passed": true,
         "controller_thread_clock_spacing_p99_ns": 1102,
         "submit_floor_s": 0.00011020000000000001
+      },
+      {
+        "name": "0",
+        "cases": [
+          {
+            "mode": "individual",
+            "suite": null,
+            "shape": 0,
+            "repeat": 0,
+            "passed": true,
+            "samples": {
+              "vllm_compact16x64_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.0002609090000000036,
+                  "submit_to_completion_wall_seconds": 0.001139714,
+                  "kernel_total_seconds": 0.0010218760000000001
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00026159900000000125,
+                  "submit_to_completion_wall_seconds": 0.001139754,
+                  "kernel_total_seconds": 0.001024167
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00025663100000000716,
+                  "submit_to_completion_wall_seconds": 0.001145394,
+                  "kernel_total_seconds": 0.001029062
+                }
+              ],
+              "vllm_wide128x128_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.0002577229999999875,
+                  "submit_to_completion_wall_seconds": 0.000745101,
+                  "kernel_total_seconds": 0.000629375
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002904749999999845,
+                  "submit_to_completion_wall_seconds": 0.00074989,
+                  "kernel_total_seconds": 0.000630105
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002680530000000181,
+                  "submit_to_completion_wall_seconds": 0.000743889,
+                  "kernel_total_seconds": 0.000628332
+                }
+              ]
+            },
+            "work": {
+              "T": 160,
+              "N": 1280,
+              "K": 2560,
+              "input_fnv1a64": "4629625525706256101",
+              "weight_fnv1a64": "10777993185871135461"
+            },
+            "output_fingerprints": {
+              "vllm_compact16x64_bf16_output": "15858346268910805852",
+              "vllm_wide128x128_bf16_output": "15858346268910805852"
+            },
+            "provider_sha256": "ded777946a76a6ca530906c08a11a3ca6b341f186a50d7e1e2d64a95cb3e533a",
+            "device_timer_resolution_ns": 52,
+            "pid": 1041526,
+            "start_ticks": 485510640,
+            "host_probe_accepted": true,
+            "ownership_closed": true,
+            "fresh_faults": [],
+            "boot_unchanged": true,
+            "driver_after": {
+              "pci": "/sys/bus/pci/devices/0000:05:00.0",
+              "driver": "xe",
+              "vendor": "0x8086",
+              "device": "0xe20c",
+              "kernel": "7.0.0-38-generic",
+              "devcoredump": false
+            }
+          },
+          {
+            "mode": "batch",
+            "suite": null,
+            "shape": 0,
+            "repeat": 0,
+            "passed": true,
+            "samples": {
+              "vllm_compact16x64_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.00026238200000000544,
+                  "submit_to_completion_wall_seconds": 0.001139873,
+                  "kernel_total_seconds": 0.001022081
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002718889999999974,
+                  "submit_to_completion_wall_seconds": 0.001144522,
+                  "kernel_total_seconds": 0.0010231250000000002
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.000263932999999994,
+                  "submit_to_completion_wall_seconds": 0.001139703,
+                  "kernel_total_seconds": 0.0010213540000000001
+                }
+              ],
+              "vllm_wide128x128_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.00026260200000000067,
+                  "submit_to_completion_wall_seconds": 0.000748387,
+                  "kernel_total_seconds": 0.000629167
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.000271017999999984,
+                  "submit_to_completion_wall_seconds": 0.000748688,
+                  "kernel_total_seconds": 0.000629896
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002649170000000034,
+                  "submit_to_completion_wall_seconds": 0.000744761,
+                  "kernel_total_seconds": 0.00062823
+                }
+              ]
+            },
+            "work": {
+              "T": 160,
+              "N": 1280,
+              "K": 2560,
+              "input_fnv1a64": "4629625525706256101",
+              "weight_fnv1a64": "10777993185871135461"
+            },
+            "output_fingerprints": {
+              "vllm_compact16x64_bf16_output": "15858346268910805852",
+              "vllm_wide128x128_bf16_output": "15858346268910805852"
+            },
+            "provider_sha256": "ded777946a76a6ca530906c08a11a3ca6b341f186a50d7e1e2d64a95cb3e533a",
+            "device_timer_resolution_ns": 52,
+            "pid": 1041550,
+            "start_ticks": 485510681,
+            "host_probe_accepted": true,
+            "ownership_closed": true,
+            "fresh_faults": [],
+            "boot_unchanged": true,
+            "driver_after": {
+              "pci": "/sys/bus/pci/devices/0000:05:00.0",
+              "driver": "xe",
+              "vendor": "0x8086",
+              "device": "0xe20c",
+              "kernel": "7.0.0-38-generic",
+              "devcoredump": false
+            }
+          },
+          {
+            "mode": "individual",
+            "suite": null,
+            "shape": 1,
+            "repeat": 0,
+            "passed": true,
+            "samples": {
+              "vllm_compact16x64_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.0002592679999999792,
+                  "submit_to_completion_wall_seconds": 0.000505611,
+                  "kernel_total_seconds": 0.000389894
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002604289999999787,
+                  "submit_to_completion_wall_seconds": 0.000503186,
+                  "kernel_total_seconds": 0.000387291
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002627920000000117,
+                  "submit_to_completion_wall_seconds": 0.000506001,
+                  "kernel_total_seconds": 0.00038895700000000005
+                }
+              ],
+              "vllm_wide128x128_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.0002676010000000062,
+                  "submit_to_completion_wall_seconds": 0.000371509,
+                  "kernel_total_seconds": 0.000253126
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00026151099999999206,
+                  "submit_to_completion_wall_seconds": 0.000373112,
+                  "kernel_total_seconds": 0.000256147
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002625810000000117,
+                  "submit_to_completion_wall_seconds": 0.00037224,
+                  "kernel_total_seconds": 0.000253854
+                }
+              ]
+            },
+            "work": {
+              "T": 160,
+              "N": 2560,
+              "K": 640,
+              "input_fnv1a64": "16807894093963417829",
+              "weight_fnv1a64": "11317224156872055269"
+            },
+            "output_fingerprints": {
+              "vllm_compact16x64_bf16_output": "2753770375559726410",
+              "vllm_wide128x128_bf16_output": "2753770375559726410"
+            },
+            "provider_sha256": "ded777946a76a6ca530906c08a11a3ca6b341f186a50d7e1e2d64a95cb3e533a",
+            "device_timer_resolution_ns": 52,
+            "pid": 1041570,
+            "start_ticks": 485510722,
+            "host_probe_accepted": true,
+            "ownership_closed": true,
+            "fresh_faults": [],
+            "boot_unchanged": true,
+            "driver_after": {
+              "pci": "/sys/bus/pci/devices/0000:05:00.0",
+              "driver": "xe",
+              "vendor": "0x8086",
+              "device": "0xe20c",
+              "kernel": "7.0.0-38-generic",
+              "devcoredump": false
+            }
+          },
+          {
+            "mode": "batch",
+            "suite": null,
+            "shape": 1,
+            "repeat": 0,
+            "passed": true,
+            "samples": {
+              "vllm_compact16x64_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.00025783300000001286,
+                  "submit_to_completion_wall_seconds": 0.000504449,
+                  "kernel_total_seconds": 0.00038635400000000005
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00026787200000000233,
+                  "submit_to_completion_wall_seconds": 0.000518786,
+                  "kernel_total_seconds": 0.00038718600000000003
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00026661000000000046,
+                  "submit_to_completion_wall_seconds": 0.000511372,
+                  "kernel_total_seconds": 0.00038781300000000004
+                }
+              ],
+              "vllm_wide128x128_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.0002582439999999908,
+                  "submit_to_completion_wall_seconds": 0.000373683,
+                  "kernel_total_seconds": 0.000253126
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00028673900000000807,
+                  "submit_to_completion_wall_seconds": 0.000379553,
+                  "kernel_total_seconds": 0.000253124
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00030962300000000886,
+                  "submit_to_completion_wall_seconds": 0.000423306,
+                  "kernel_total_seconds": 0.000255415
+                }
+              ]
+            },
+            "work": {
+              "T": 160,
+              "N": 2560,
+              "K": 640,
+              "input_fnv1a64": "16807894093963417829",
+              "weight_fnv1a64": "11317224156872055269"
+            },
+            "output_fingerprints": {
+              "vllm_compact16x64_bf16_output": "2753770375559726410",
+              "vllm_wide128x128_bf16_output": "2753770375559726410"
+            },
+            "provider_sha256": "ded777946a76a6ca530906c08a11a3ca6b341f186a50d7e1e2d64a95cb3e533a",
+            "device_timer_resolution_ns": 52,
+            "pid": 1041603,
+            "start_ticks": 485510763,
+            "host_probe_accepted": true,
+            "ownership_closed": true,
+            "fresh_faults": [],
+            "boot_unchanged": true,
+            "driver_after": {
+              "pci": "/sys/bus/pci/devices/0000:05:00.0",
+              "driver": "xe",
+              "vendor": "0x8086",
+              "device": "0xe20c",
+              "kernel": "7.0.0-38-generic",
+              "devcoredump": false
+            }
+          },
+          {
+            "mode": "individual",
+            "suite": null,
+            "shape": 4,
+            "repeat": 0,
+            "passed": true,
+            "samples": {
+              "vllm_compact16x64_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.0002600779999999969,
+                  "submit_to_completion_wall_seconds": 0.000475905,
+                  "kernel_total_seconds": 0.000356666
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002598160000000238,
+                  "submit_to_completion_wall_seconds": 0.000470305,
+                  "kernel_total_seconds": 0.00035625
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002586260000000118,
+                  "submit_to_completion_wall_seconds": 0.0004731,
+                  "kernel_total_seconds": 0.000358333
+                }
+              ],
+              "vllm_wide128x128_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.0002593369999999984,
+                  "submit_to_completion_wall_seconds": 0.000589509,
+                  "kernel_total_seconds": 0.000474375
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00026232099999998204,
+                  "submit_to_completion_wall_seconds": 0.000591343,
+                  "kernel_total_seconds": 0.000475104
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002568609999999971,
+                  "submit_to_completion_wall_seconds": 0.000589458,
+                  "kernel_total_seconds": 0.00047562600000000004
+                }
+              ]
+            },
+            "work": {
+              "T": 64,
+              "N": 1280,
+              "K": 2560,
+              "input_fnv1a64": "16669166520643708645",
+              "weight_fnv1a64": "10777993185871135461"
+            },
+            "output_fingerprints": {
+              "vllm_compact16x64_bf16_output": "15135735231121697788",
+              "vllm_wide128x128_bf16_output": "15135735231121697788"
+            },
+            "provider_sha256": "ded777946a76a6ca530906c08a11a3ca6b341f186a50d7e1e2d64a95cb3e533a",
+            "device_timer_resolution_ns": 52,
+            "pid": 1041627,
+            "start_ticks": 485510806,
+            "host_probe_accepted": true,
+            "ownership_closed": true,
+            "fresh_faults": [],
+            "boot_unchanged": true,
+            "driver_after": {
+              "pci": "/sys/bus/pci/devices/0000:05:00.0",
+              "driver": "xe",
+              "vendor": "0x8086",
+              "device": "0xe20c",
+              "kernel": "7.0.0-38-generic",
+              "devcoredump": false
+            }
+          },
+          {
+            "mode": "batch",
+            "suite": null,
+            "shape": 4,
+            "repeat": 0,
+            "passed": true,
+            "samples": {
+              "vllm_compact16x64_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.00025896599999999936,
+                  "submit_to_completion_wall_seconds": 0.000470855,
+                  "kernel_total_seconds": 0.000356146
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00025304300000000834,
+                  "submit_to_completion_wall_seconds": 0.000471457,
+                  "kernel_total_seconds": 0.000357397
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00025542900000000146,
+                  "submit_to_completion_wall_seconds": 0.000473541,
+                  "kernel_total_seconds": 0.00035604100000000003
+                }
+              ],
+              "vllm_wide128x128_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.0002644870000000077,
+                  "submit_to_completion_wall_seconds": 0.000589409,
+                  "kernel_total_seconds": 0.00047500000000000005
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002550869999999872,
+                  "submit_to_completion_wall_seconds": 0.00059045,
+                  "kernel_total_seconds": 0.00047500000000000005
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00025909400000001526,
+                  "submit_to_completion_wall_seconds": 0.00059059,
+                  "kernel_total_seconds": 0.000474687
+                }
+              ]
+            },
+            "work": {
+              "T": 64,
+              "N": 1280,
+              "K": 2560,
+              "input_fnv1a64": "16669166520643708645",
+              "weight_fnv1a64": "10777993185871135461"
+            },
+            "output_fingerprints": {
+              "vllm_compact16x64_bf16_output": "15135735231121697788",
+              "vllm_wide128x128_bf16_output": "15135735231121697788"
+            },
+            "provider_sha256": "ded777946a76a6ca530906c08a11a3ca6b341f186a50d7e1e2d64a95cb3e533a",
+            "device_timer_resolution_ns": 52,
+            "pid": 1041646,
+            "start_ticks": 485510845,
+            "host_probe_accepted": true,
+            "ownership_closed": true,
+            "fresh_faults": [],
+            "boot_unchanged": true,
+            "driver_after": {
+              "pci": "/sys/bus/pci/devices/0000:05:00.0",
+              "driver": "xe",
+              "vendor": "0x8086",
+              "device": "0xe20c",
+              "kernel": "7.0.0-38-generic",
+              "devcoredump": false
+            }
+          },
+          {
+            "mode": "individual",
+            "suite": null,
+            "shape": 5,
+            "repeat": 0,
+            "passed": true,
+            "samples": {
+              "vllm_compact16x64_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.00026053900000000407,
+                  "submit_to_completion_wall_seconds": 0.000353775,
+                  "kernel_total_seconds": 0.00023343700000000002
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00026211000000000984,
+                  "submit_to_completion_wall_seconds": 0.000346381,
+                  "kernel_total_seconds": 0.00023208400000000002
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002560679999999982,
+                  "submit_to_completion_wall_seconds": 0.000348756,
+                  "kernel_total_seconds": 0.000233646
+                }
+              ],
+              "vllm_wide128x128_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.0013959389999999988,
+                  "submit_to_completion_wall_seconds": 0.001791078,
+                  "kernel_total_seconds": 0.000184062
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00026849300000000853,
+                  "submit_to_completion_wall_seconds": 0.000369104,
+                  "kernel_total_seconds": 0.000175729
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.00030192599999998015,
+                  "submit_to_completion_wall_seconds": 0.000415701,
+                  "kernel_total_seconds": 0.000185104
+                }
+              ]
+            },
+            "work": {
+              "T": 64,
+              "N": 2560,
+              "K": 640,
+              "input_fnv1a64": "14739519724620044005",
+              "weight_fnv1a64": "11317224156872055269"
+            },
+            "output_fingerprints": {
+              "vllm_compact16x64_bf16_output": "15063438158184192466",
+              "vllm_wide128x128_bf16_output": "15063438158184192466"
+            },
+            "provider_sha256": "ded777946a76a6ca530906c08a11a3ca6b341f186a50d7e1e2d64a95cb3e533a",
+            "device_timer_resolution_ns": 52,
+            "pid": 1041669,
+            "start_ticks": 485510884,
+            "host_probe_accepted": true,
+            "ownership_closed": true,
+            "fresh_faults": [],
+            "boot_unchanged": true,
+            "driver_after": {
+              "pci": "/sys/bus/pci/devices/0000:05:00.0",
+              "driver": "xe",
+              "vendor": "0x8086",
+              "device": "0xe20c",
+              "kernel": "7.0.0-38-generic",
+              "devcoredump": false
+            }
+          },
+          {
+            "mode": "batch",
+            "suite": null,
+            "shape": 5,
+            "repeat": 0,
+            "passed": true,
+            "samples": {
+              "vllm_compact16x64_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.00025795200000000573,
+                  "submit_to_completion_wall_seconds": 0.000341312,
+                  "kernel_total_seconds": 0.000226354
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002535550000000164,
+                  "submit_to_completion_wall_seconds": 0.000344649,
+                  "kernel_total_seconds": 0.000230625
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.000263846000000012,
+                  "submit_to_completion_wall_seconds": 0.000348075,
+                  "kernel_total_seconds": 0.000232916
+                }
+              ],
+              "vllm_wide128x128_bf16_output": [
+                {
+                  "thread_cpu_submit_seconds": 0.00025373499999999105,
+                  "submit_to_completion_wall_seconds": 0.000345129,
+                  "kernel_total_seconds": 0.000174376
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002608790000000194,
+                  "submit_to_completion_wall_seconds": 0.000337495,
+                  "kernel_total_seconds": 0.000175624
+                },
+                {
+                  "thread_cpu_submit_seconds": 0.0002554270000000025,
+                  "submit_to_completion_wall_seconds": 0.000343987,
+                  "kernel_total_seconds": 0.00017875
+                }
+              ]
+            },
+            "work": {
+              "T": 64,
+              "N": 2560,
+              "K": 640,
+              "input_fnv1a64": "14739519724620044005",
+              "weight_fnv1a64": "11317224156872055269"
+            },
+            "output_fingerprints": {
+              "vllm_compact16x64_bf16_output": "15063438158184192466",
+              "vllm_wide128x128_bf16_output": "15063438158184192466"
+            },
+            "provider_sha256": "ded777946a76a6ca530906c08a11a3ca6b341f186a50d7e1e2d64a95cb3e533a",
+            "device_timer_resolution_ns": 52,
+            "pid": 1041691,
+            "start_ticks": 485510918,
+            "host_probe_accepted": true,
+            "ownership_closed": true,
+            "fresh_faults": [],
+            "boot_unchanged": true,
+            "driver_after": {
+              "pci": "/sys/bus/pci/devices/0000:05:00.0",
+              "driver": "xe",
+              "vendor": "0x8086",
+              "device": "0xe20c",
+              "kernel": "7.0.0-38-generic",
+              "devcoredump": false
+            }
+          }
+        ],
+        "passed": true,
+        "controller_thread_clock_spacing_p99_ns": 1162,
+        "submit_floor_s": 0.0001162
       }
     ],
     "passed": false,
