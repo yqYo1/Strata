@@ -38484,6 +38484,17 @@
       "result": "The worker verified all 18 read-only inputs and its Orca connection. The scope ended at the wall-clock limit. A transient 11,699-byte draft exceeded the 9,216-byte report budget. The report directory contained the two startup proofs at closure.",
       "followup": "Keep the source projection, named JIT kernel identity and retained-page pack audit. Use a smaller report that retains the concrete numerical and boundary cases, with time reserved for delivery."
     },
+    "current_fixture_review": {
+      "source_revision": "ddeceea0ccdc06312039ae7f7f1cccc648a260d9",
+      "stage": "native_reviewed",
+      "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-qsa-q8-value-fixture-check-20261205/report.md",
+      "report_sha256": "54c1e0a8eabe4f49b3107243997782411a97563423c958bf3ed0db9a2cdeb47d",
+      "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/prefill-qsa-q8-value-fixture-check-20261205-control/native-review.md",
+      "review_sha256": "6033ac06cea7e1f53247fbbe56b0b29a567a0790081ef43c16205d62eac17284",
+      "finding": "Source review supports the separate JIT identities, page and tail checks, retained-page cases and same-image comparison. Resolve the report's relative source links through the pinned source manifest.",
+      "timer_correction": "The committed V3 plan requires 10 ms minimum and timer p99 below 1%, with an independent p99 limit of 5000 ns. The controller enforces those gates. The report's 10000-fold claim does not apply.",
+      "consumer": "V3 committed component build and Arc smoke, final-cell and timing stages. GPU behavior and production model qualification remain pending."
+    },
     "worker_completion": {
       "task": "task_ce5775039769",
       "dispatch": "ctx_31c40fad7241",
