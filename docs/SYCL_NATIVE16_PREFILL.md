@@ -19991,6 +19991,22 @@ timing isolates submission cost. A production trial needs resident-hit
 coverage from independent windows and must charge the remaining CPU or
 refill work.
 
+The mixed fixture at `41ed53117` retains the 35 Gate/Up pairs from window
+2769 (49,280,000 device bytes) and replays window 5799, with eight
+one-token hits and 23 CPU misses. This prior-window pair has relatively
+high reuse among the four inspected windows. Use it to price the handoff
+and scheduling under useful residency, then use independent data to
+evaluate coverage and policy. The mixed arms share the same weights,
+four activation rows, one grouped launch and 40,960-byte readback. On
+the CPU each applies the same SwiGLU to the eight returned pairs,
+quantizes for Down and runs those Down rows. The misses use the same
+native five-worker-plus-caller pool as the all-CPU control. Compare
+serial placement to all CPU, and overlapping placement to serial, in
+three independent processes. Charge the final CPU Down rows in each arm.
+Require bitwise SwiGLU handoff and final outputs, guard checks and the
+grouped timing gate before the mixed speed run. Routing and resident
+index construction are prepared before timing. The fixture is unbuilt.
+
 The separate observation at `7fb9b9f59` uses the same queue, copies and
 submissions after the three clean timing processes. An observed process
 records six alternating pairs. Partition host wall and caller-thread CPU
