@@ -587,6 +587,26 @@ class BenchmarkTest(unittest.TestCase):
                 suite.run_long_generation()
         chat.assert_not_called()
 
+    def test_exact_generation_refuses_changed_pinned_body_before_stream(self):
+        case = lg.Q8_CROSSOVER_INPUT_CASE
+        sha = '0' * 64
+        args = ['--long-generation-only', '--runs', '1', '--long-generation-input-case', case,
+                '--long-generation-body-sha256', sha]
+        with patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit):
+            bench.parse_arguments(args)
+        parsed = bench.parse_arguments([*args, '--long-generation-workload', 'regular-code'])
+        self.assertEqual(parsed.long_generation_body_sha256, [sha])
+        suite = bench.Suite('http://localhost', '', 262144, 1, True, log=lambda _: None,
+            want_long_generation=True, long_generation_only=True, generation_input_case=case,
+            generation_workload='regular-code', generation_body_hashes=[sha])
+        counted = ([], b'{}'), {'counted_input_tokens': 233600}
+        with patch.object(bench, 'long_prompt', return_value='header\nfiller\n\nquestion'), \
+                patch.object(suite, 'exact_generation_payload', return_value=counted), \
+                patch.object(bench, 'chat') as chat:
+            with self.assertRaisesRegex(bench.EngineRequestError, 'expected SHA-256'):
+                suite.run_long_generation()
+        chat.assert_not_called()
+
     def test_near_capacity_generation_selects_the_recorded_warmup_history(self):
         for case, standard in ((lg.NEAR_CAPACITY_INPUT_CASE, False), (lg.NEAR_CAPACITY_INPUT_CASE, True),
                                (lg.Q8_CROSSOVER_INPUT_CASE, False), (lg.Q8_CROSSOVER_INPUT_CASE, True),

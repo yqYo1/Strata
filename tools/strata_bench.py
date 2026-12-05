@@ -505,7 +505,8 @@ class Suite:
                  generation_max_tokens=long_generation.MAX_OUTPUT_TOKENS, characterize_prefill=False,
                  prefill_exact_tokens=None, generation_input_case=long_generation.STANDARD_INPUT_CASE,
                  short_prefill_diagnostic=False, generation_sampling="greedy", generation_seed=None,
-                 prefill_corpus=None, prefill_repeat_body=False, warmup_only=False, standard_warmup=False):
+                 prefill_corpus=None, prefill_repeat_body=False, warmup_only=False, standard_warmup=False,
+                 generation_body_hashes=None):
         self.base, self.key, self.ctx, self.runs, self.think, self.log = base, key, ctx, runs, think, log
         self.prefill_only, self.prefill_tokens = prefill_only, prefill_tokens
         self.prefill_exact_tokens = prefill_exact_tokens
@@ -578,6 +579,9 @@ class Suite:
             self.generation_workload = "varied-prose"
         self.generation_input_case = generation_input_case
         exact_generation_input = generation_input_case in long_generation.EXACT_INPUT_CASES
+        self.generation_body_hashes = tuple(generation_body_hashes or ())
+        long_generation.validate_exact_body_hashes(self.generation_body_hashes, generation_input_case,
+                                                   self.generation_workload, runs)
         if standard_warmup and not (exact_generation_input or prefill_exact_tokens is not None):
             raise ValueError('standard-warmup selection requires exact prefill or near-capacity long generation')
         self.standard_warmup = standard_warmup
@@ -799,6 +803,7 @@ class Suite:
         return {"long_generation_input": dict(case=self.generation_input_case, version=version,
             target_input_tokens=target, minimum_input_tokens=minimum, maximum_selector_input_tokens=upper,
             **({"warmup": "chat-only" if self.chat_only_warmup else "standard"} if exact else {}),
+            **({"expected_request_sha256": list(self.generation_body_hashes)} if self.generation_body_hashes else {}),
             context_reserve=lg.CONTEXT_RESERVE, max_tokens=self.generation_max_tokens,
             workload=self.workload_identity(), selected_workloads=selected,
             instructions_sha256={name: hashlib.sha256((lg.DOSSIER_TASK if dossier else lg.WORKLOADS[name]["instruction"]).encode()).hexdigest()
@@ -897,6 +902,8 @@ class Suite:
                         tokens = proof["counted_input_tokens"]
                         if not (minimum <= tokens <= upper and tokens + maximum + lg.CONTEXT_RESERVE <= self.ctx):
                             raise ValueError("counted input is outside selector or context bounds")
+                        if self.generation_body_hashes and proof["body_sha256"] != self.generation_body_hashes[len(order)]:
+                            raise ValueError("counted body differs from its expected SHA-256")
                     except Exception as error:
                         reason = "count-only preflight failed: " + str(error)
                         if self.journal:
@@ -1750,6 +1757,8 @@ def parse_arguments(argv=None):
     ap.add_argument("--long-generation-input-case", choices=long_generation.INPUT_CASES,
                     default=long_generation.STANDARD_INPUT_CASE,
                     help="prompt case (default standard-v5-33k). Counted inputs require --long-generation-only.")
+    ap.add_argument("--long-generation-body-sha256", action="append",
+                    help="expected body SHA-256 for an exact generation input, repeated in request order")
     ap.add_argument("--long-generation-max-tokens", type=int, choices=long_generation.OUTPUT_TOKEN_CHOICES,
                     help="finite output budget including thinking (default 16384); use the same budget in both arms")
     ap.add_argument("--long-generation-sampling", choices=long_generation.SAMPLING_PROFILES,
@@ -1812,6 +1821,11 @@ def parse_arguments(argv=None):
         ap.error("--long-generation-speed-only requires --long-generation-only")
     if a.long_generation_input_case != long_generation.STANDARD_INPUT_CASE and not a.long_generation_only:
         ap.error("counted --long-generation-input-case requires --long-generation-only")
+    try:
+        long_generation.validate_exact_body_hashes(a.long_generation_body_sha256, a.long_generation_input_case,
+                                                   a.long_generation_workload, max(1, a.runs))
+    except ValueError as error:
+        ap.error(str(error))
     if a.standard_warmup and not (a.prefill_exact_tokens is not None or
                                   a.long_generation_input_case in long_generation.EXACT_INPUT_CASES):
         ap.error('--standard-warmup requires exact prefill or near-capacity long generation')
@@ -1928,6 +1942,7 @@ def main(argv=None) -> int:
                       generation_max_tokens=a.long_generation_max_tokens,
                       generation_sampling=a.long_generation_sampling, generation_seed=a.long_generation_seed,
                       generation_input_case=a.long_generation_input_case,
+                      generation_body_hashes=a.long_generation_body_sha256,
                       characterize_prefill=a.prefill_scaling, prefill_exact_tokens=a.prefill_exact_tokens,
                       short_prefill_diagnostic=a.prefill_short_diagnostic, prefill_corpus=corpus,
                       prefill_repeat_body=a.prefill_repeat_body, warmup_only=a.warmup_only,

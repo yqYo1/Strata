@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 
 MIN_OUTPUT_TOKENS = 1024
 MAX_OUTPUT_TOKENS = 16384
@@ -37,6 +38,16 @@ COUNTED_INPUTS = {
     Q8_CROSSOVER_INPUT_CASE: ("near-capacity-v1-233600", Q8_CROSSOVER_INPUT_TOKENS,
                               Q8_CROSSOVER_INPUT_TOKENS, Q8_CROSSOVER_INPUT_TOKENS),
 }
+
+
+def validate_exact_body_hashes(hashes, input_case, workload, runs):
+    if not hashes:
+        return
+    workload_count = 1 if workload else len(WORKLOADS)
+    if input_case not in EXACT_INPUT_CASES or len(hashes) != runs * workload_count:
+        raise ValueError("supply one body SHA-256 per exact generation request")
+    if any(not re.fullmatch(r"[0-9a-f]{64}", digest) for digest in hashes):
+        raise ValueError("expected body SHA-256 must be 64 lowercase hexadecimal digits")
 
 
 def word_list_messages(name, tag, background):
