@@ -1038121,13 +1038121,19 @@
       }
     },
     "startup_build_sha256": "75cb95afd54cf8cef9150ff9fb748d714eb70ebea0cd8d427cdc60928c1cf537",
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "complete": false,
     "passed": false,
     "ownership_closed": true,
     "scope": "Use one image for the span fixture comparison and a separate observer-overhead comparison.",
     "retention": "Keep the two phase references and this build through the two scoped comparisons.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/CMakeCache.txt": "d0444ed296991810a2deabd6f6e4b4ecd3c49e78969d3f5eae549a85dfe900bd",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/compile_commands.json": "a365f26a2f973b104295b9293a2b28e487d7f182336e16b2adbd5e417775b7d6",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/build.ninja": "1d2fb1699094bc71527186ea20b7c84cbf98a2d242abbdbc1456479a45198d00",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-gemm-span-native-v1/build/CMakeFiles/rules.ninja": "a9f68754bfd6aba5e8a5b4ab744ecfd35123f4ae8b5c042686e5b8d56173411e"
+    },
     "controller_sources": {
       "files": 907,
       "sha256": "7f277cc0119ff714c1d0ccab0b8ce35c274e3fa65b267bc76238e2e824fb7e37"

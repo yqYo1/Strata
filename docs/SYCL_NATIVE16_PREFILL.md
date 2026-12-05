@@ -5744,7 +5744,7 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   first-block startup clocks. Keep the startup policy opt-in and prioritize
   the GEMM caller attribution before scheduling any new startup screen.
 
-  Retire `build`, `cache`, `owned`, `ownership.json`, `source` and `tmp`
+  Retired `build`, `cache`, `owned`, `ownership.json`, `source` and `tmp`
   under `dflash2-prefill-q8-jit-startup-native-v1`. The recovery check
   matched `7c2d77d24`, the original recipe, 1,370 Git source files, 1,484
   compiler inputs, 30 link inputs, 13 executables and both retained phase
