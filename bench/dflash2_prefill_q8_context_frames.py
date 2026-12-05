@@ -12,13 +12,16 @@ import dflash2_prefill_q8_value_context as trial
 
 
 bank, basis, original, require = trial.bank, trial.basis, trial.original, trial.require
-KEY = 'dflash2_prefill_q8_context_frames_v1'
+KEY = 'dflash2_prefill_q8_context_frames_v2'
 SOURCE = Path(__file__).resolve().relative_to(bank.P).as_posix()
 STATE = re.compile(r'^strata serve: STATE_HASH L=(\d+)\b.*$', re.M)
+PROMPT = re.compile(r'^strata serve: prompt (\d+) tokens = (\d+) reused \+ (\d+) read in ', re.M)
 SNAPSHOT = 'strata serve: SNAPSHOT_VERIFY '
 ORDER = original.ORDER
 PLAN = ('A completed request has exactly one state publication within its own native request markers. '
-        'A cancelled pass has none. The parked restore proof precedes its request marker and follows the preceding state.')
+        'The marker binds prompt length and file input mode; completed prompt summaries bind reuse and read counts. '
+        'A cancelled pass has no state publication. The parked restore proof precedes its request marker '
+        'and follows the preceding state.')
 
 
 def frames(log, arm, outcome):
@@ -27,8 +30,8 @@ def frames(log, arm, outcome):
         requests = dict(cancel=dict(prompt=original.CHECKPOINT + 1, reused=0), **requests)
     markers = list(original.taps.REQUEST.finditer(log))
     require(requests and [tuple(map(int, marker.groups())) for marker in markers] ==
-            [(res['prompt'], res['reused']) for res in requests.values()],
-            'native request extents do not match the frozen protocol responses')
+            [(res['prompt'], 0) for res in requests.values()],
+            'native request length or input mode differs from the frozen text requests')
     require(not STATE.search(log[:markers[0].start()]), 'state publication before first request')
     ends = [marker.start() for marker in markers[1:]] + [len(log)]
     previous_state_end = 0
@@ -47,6 +50,11 @@ def frames(log, arm, outcome):
         require(len(states) == 1 and states[0][1] == res['state']['L'],
                 'expected one matching state publication for ' + label)
         state, = states
+        summaries = list(PROMPT.finditer(frame))
+        require(len(summaries) == 1 and summaries[0].start() > state.end()
+                and tuple(map(int, summaries[0].groups())) ==
+                (res['prompt'], res['reused'], res['prompt'] - res['reused']),
+                'prompt summary differs from the completed protocol response for ' + label)
         preceding = log[previous_state_end:marker.start()]
         require(preceding.count(SNAPSHOT) == int(label == 'restore-full')
                 and SNAPSHOT not in frame[:state.start()],

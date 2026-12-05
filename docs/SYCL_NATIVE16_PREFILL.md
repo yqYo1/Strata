@@ -5705,7 +5705,9 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   `audit ordinary` action on the original hashed stderr, then commit the
   receipt. Launch each remaining case with its `run` action, publish the
   original outcome, and audit the case before advancing. Match each
-  published state to its native prompt and reuse counts. The restore
+  published state to its native request length and to the completed
+  prompt summary's reuse and read counts. The native marker also
+  identifies file input mode. The restore
   verification is emitted before its own request marker and after the
   preceding state's publication. Require the full position and owning
   loan generation on fill, and absence of state or drafter publication
@@ -5716,8 +5718,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   all 262,144 tokens and reports state position 262,144 under cache
   loan generation 1, with one terminal commit, a checked drain and
   zero outputs. The subsequent short request passes, and native exit
-  is normal with no new Xe fault. Parked RESTORE and STOP are separate
-  pending cases.
+  is normal with no new Xe fault. The parked case closes at `62a43128d`.
+  It verifies the RAM image through position 262,144, restores its
+  253,918-token checkpoint, reads three new tokens and generates one.
+  The native trial passes. The first frame audit interpreted the input
+  mode flag as reuse and rejected the restored request. Its refusal
+  is retained. The revised audit checks the closed logs before STOP.
 
   Run the sustained DFlash2 handoff comparison at exactly 233,600 input
   tokens. With the fixed cut, the 102,527-row second pass has 378,787,840

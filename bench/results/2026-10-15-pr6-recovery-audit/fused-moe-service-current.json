@@ -1028777,6 +1028777,50 @@
           }
         }
       }
-    ]
+    ],
+    "refusal": {
+      "arm": "parked",
+      "passed": false,
+      "reason": "native request extents do not match the frozen protocol responses",
+      "native_result_commit": "62a43128d",
+      "original_outcome_sha256": "51270cfa8e52b254c4a35d5d520b02948c82064ff19ecc91b1143f17c8f4efa6",
+      "native_log_sha256": "628c73b42b8afdd3f8cd39f0a68a706c42bf3e1274a64f229b7e127b785e1b0e",
+      "observed_markers": [
+        [
+          262144,
+          0
+        ],
+        [
+          82,
+          0
+        ],
+        [
+          253921,
+          0
+        ],
+        [
+          82,
+          0
+        ]
+      ],
+      "expected_markers": [
+        [
+          262144,
+          0
+        ],
+        [
+          82,
+          0
+        ],
+        [
+          253921,
+          253918
+        ],
+        [
+          82,
+          0
+        ]
+      ]
+    }
   }
 }
