@@ -19956,6 +19956,19 @@ Those integer bounds leave headroom before FP32 conversion. Separate
 the packed sign preparation, packed dot lowering and device occupancy
 when testing a native dot-product variant.
 
+The layer-17 replay at `cd60b5041` contains 14–35 CPU-miss jobs in its
+four captured windows. Window 5799 contains 31 distinct experts with
+25 one-token, five two-token and one three-token job. A grouped resident
+comparison for that exact window would need 43,648,000 bytes of Gate/Up
+weights if all 31 were kept, plus scratch and metadata. Sharing its four
+already-quantized input rows reduces requested activation uploads from
+110,960 to 11,680 bytes. Returning all raw Gate/Up outputs still moves
+194,560 bytes, with a single completion available for a contiguous result.
+Use the actual resident subset and captured token indices to compare
+per-job and grouped submission if the single-job screen exposes launch
+or readback latency. Check available VRAM and include the CPU SwiGLU
+handoff before advancing that route.
+
 Verified the measured source `708b91984`, recipe `5de47ba30`, 1,328
 native files, 538 controller inputs, 1,477 compiler inputs, 142 objects
 and all 13 executables against the final build. The retained ordinary

@@ -46227,5 +46227,27 @@
     "limits": "No measured acceptance or speed for the localized candidate. Input language change can alter native token count and verifier work.",
     "consumer": "Reuse the tested ledger data and oracle for a separate Japanese instruction variant. Check both actual token counts and equivalent answer requirements. If screening passes, freeze a counterbalanced held-out plan at spec4 and confidence 0.6.",
     "schedulable_now": false
+  },
+  "b570-iq3s-q8k-packed-dot-20261206": {
+    "stage": "native_reviewed_conditional_reference_with_corrections",
+    "classification": "decision_support",
+    "source_revision": "8094cdf17a2e3c02fe164f31e5e7f0d1c6bce8f6",
+    "candidate_revision": "3f32167bf6b586678b160061997922595e9f04fc",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "dispatch": "ctx_74410197ad9b",
+    "task": "task_d729556461ad",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/b570-iq3s-q8k-packed-dot-20261206/report.md",
+    "report_bytes": 6159,
+    "report_sha256": "c027fd337e9ff1e27277f9d226010bb52a62f8e4d7cf98e4e09af97d5ed411db",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/b570-iq3s-q8k-packed-dot-20261206-control/native-review/digest.json",
+    "review_sha256": "e4ca92644c69bc88da4f12ec35f766a69f21d4641416af55ab75e1d4288bbf2b",
+    "startup": "Worker confirmed Orca, report write access and no DRM devices. Exact worker settlement and terminal closure verified.",
+    "finding": "Installed ordinary SYCL dot_acc has scalar byte arithmetic; ESIMD dp4a has vendor intrinsic wrappers. This confirms the available APIs and leaves B570 execution and lowering open.",
+    "correction": "The reviewer returned delivery_passed=false, 1027 bytes against 980 and an array in next_scope. Retain the original receipt. Packed-dot fusion was already indexed. The added scope is exact projection compatibility, with a separate device gate.",
+    "limits": "Packed GPU sign and dot speed is unmeasured. The 217\u2013224 us number is a payload calculation for per-job weight upload. ESIMD operand polarity must be established explicitly.",
+    "consumer": "After the raw six-arm and SwiGLU handoff screens, consider a distinct B570 ESIMD fixture if device dot service warrants it. Preserve -128 wrap, packed order and FP32 reduction; check parity and 1\u20133-column wall intervals.",
+    "schedulable_now": false
   }
 }
