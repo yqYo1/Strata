@@ -2322,8 +2322,11 @@ Recover the projected source and original recipe at `24a600333` and
 30 external link inputs, 143 objects and 14 final executables. Preserve
 the original build receipt's false aggregate ownership field. Every
 recorded command has an empty session, with no live owner, and the nine
-serving processes close normally. Retire the following paths under the
-measurement lock from `dflash2-decode-iq2-packed-native-v2`.
+serving processes close normally. The listed paths and two empty directories
+were removed under the measurement lock from
+`dflash2-decode-iq2-packed-native-v2`. The original commits remain reachable
+from `feature/sycl` at `8662092db`; the finished local and remote child
+branches were retired.
 
 | Path | Files and links | Regular bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |

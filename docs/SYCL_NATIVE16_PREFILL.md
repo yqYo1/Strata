@@ -18981,11 +18981,31 @@ is checked during direct submissions and retires through the existing lease.
 The [build controller](../bench/dflash2_prefill_full_bank_source_build.py)
 checks the exact old prefill source, the reversible one-file delta and the
 retained compiler and recipe. It keeps the ordinary measured fallback.
-The source-only check at `6871e1dd7` recovers 1,327 native inputs and
-533 controller inputs, checks both dependency trees and preserves all 11
-targets. The reversible delta changes only `src/prefill/layer_major.inc`.
-The primary and sweep generations remain the two retained builds. The
-check creates no candidate build directory.
+The source-only check recovers 1,327 native inputs, checks both dependency
+trees and preserves all 11 targets. The reversible delta changes only
+`src/prefill/layer_major.inc`. Keep `dflash2-primary-prefill-native-v1`
+for the existing full-context and prefill reference, and
+`dflash2-decode-kv-compact-native-v3` for decode preservation and the
+pending Q6 C4 model check. Use the full-bank candidate as the temporary
+third generation through the paired context and serving gates. Retire
+the candidate at the first failed gate or select the validated reference
+before adding another generation.
+
+The dual-image timings, context and RESTORE comparisons are closed. Its
+earlier recipe and reversible overlays recover 1,328 original sources
+from Git, with 1,476 compiler inputs, 30 external link inputs, 141
+objects and all 12 final executables matching. Keep the sealed receipt for
+an exact rebuild if another JIT/AOT comparison needs it. The active
+copy-source build uses the primary reference, and Q6 C4 uses the retained
+width-four build. Retire these closed dual-image outputs under the
+measurement lock from `dflash2-prefill-dual-aot-native-v1`.
+
+| Path | Files and links | Regular bytes | Inventory SHA-256 |
+| --- | ---: | ---: | --- |
+| `build` | 196 | 205,791,920 | `cc597b1814caee9690f83837941c1e2129345fc9fa92f114189f07ce2c4ba99a` |
+| `source` | 1,328 | 18,660,040 | `ab46dcd469c9264d08c6f68a25b3dd3966cee987200b6bab17e325f93aeba98d` |
+| `owned` | 4 | 2,678,418 | `6b20f92ae34f67e58872758d9d4e8cdcaa9da7d78cf6b6b78db45c251bae3681` |
+
 The [physical correctness controller](../bench/dflash2_prefill_full_bank_source_context.py)
 reconstructs the prior exact token fixture, then runs the slab and immutable
 source on the same diagnostic executable. Require observed 512-slot bank and
