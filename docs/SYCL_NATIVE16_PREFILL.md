@@ -19048,8 +19048,8 @@ controller, recipe and link identities are at `f276f867d`, `7a273182a` and
 `71d51e934`. The verified recipe reproduces the unmodified production link,
 and the generated function body and dependency closure match the diagnostic
 receipt. The clean performance controller consumes only the committed
-cancellation outcome and the original production build. Retire these two
-closed roots under the measurement lock.
+cancellation outcome and the original production build. Removed both closed
+diagnostic roots under the measurement lock.
 
 | State root | Files and links | Regular bytes | Inventory SHA-256 |
 | --- | ---: | ---: | --- |
@@ -19057,8 +19057,9 @@ closed roots under the measurement lock.
 | `dflash2-prefill-full-bank-stop-v2` | 172 | 36,764,868 | `b394aa770a5cd7e2ec206a77609a158055d974b292be8751000aca94c76bf797` |
 
 The digest covers sorted relative paths, directories, file sizes and hashes,
-and symlink targets in a compact JSON array. Keep the production full-bank
-build, primary prefill reference and width-four decode reference.
+and symlink targets in a compact JSON array. All 35 retained executable
+identities match before and after removal across the production full-bank,
+primary prefill and width-four decode builds.
 
 Compare `1` and `full` on the production candidate with the ordinary
 scheduler and three independent AB, BA, AB process pairs at 253,919 fresh
