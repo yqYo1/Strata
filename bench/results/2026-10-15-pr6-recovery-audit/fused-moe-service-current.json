@@ -1038632,6 +1038632,33 @@
         "passed": true,
         "controller_thread_clock_spacing_p99_ns": 1042,
         "submit_floor_s": 0.00010420000000000001
+      },
+      {
+        "name": "0",
+        "cases": [
+          {
+            "mode": "individual",
+            "suite": null,
+            "shape": 0,
+            "repeat": 0,
+            "passed": false,
+            "ownership_closed": true,
+            "fresh_faults": [],
+            "boot_unchanged": true,
+            "driver_after": {
+              "pci": "/sys/bus/pci/devices/0000:05:00.0",
+              "driver": "xe",
+              "vendor": "0x8086",
+              "device": "0xe20c",
+              "kernel": "7.0.0-38-generic",
+              "devcoredump": false
+            }
+          }
+        ],
+        "passed": false,
+        "controller_thread_clock_spacing_p99_ns": 1523,
+        "submit_floor_s": 0.00015230000000000002,
+        "error": "RuntimeError('unexpected GEMM fixture providers')"
       }
     ],
     "passed": false,

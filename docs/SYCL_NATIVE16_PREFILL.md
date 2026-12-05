@@ -5873,6 +5873,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   inputs, 30 link inputs and all 14 executables. Its fixture and model
   qualification remain separate.
 
+  All four guard/smoke owners close normally. Both modes reject all 26
+  invalid inputs and pass all 32 smoke cases under native UR validation.
+  The first quiet case also completes its 12 numerical checks. Its 35
+  post-drain libraries are all in the pinned runtime manifest, including
+  SYCL, the configured UR Level Zero V2 adapter and the Intel GPU provider.
+  The V1 timing gate requires a separately mapped `libur_loader.so`, which
+  the quiet fixture does not map. V1 stops after that case with no fresh
+  Xe fault. Preserve the failed timing screen and its original criteria.
+
   The diagnostic delta at `4e6140288` partitions the existing `gemm_submit`
   clock by actual submit path. It separates oneMKL, joint-matrix submission,
   Xe2 FP16/BF16 compact and wide beta-zero dispatch, and fused GU and Down.
