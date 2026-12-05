@@ -33,6 +33,7 @@ ORDER = ('stock', 'advised')
 ADVICE = 'STRATA_SYCL_EXPERT_ARENA_THP'
 PAYLOAD = 50_292_326_400
 PMD = 2 << 20
+MIN_AVAILABLE_BYTES = 64 << 30
 BOOT = Path('/proc/sys/kernel/random/boot_id')
 THP = Path('/sys/kernel/mm/transparent_hugepage')
 POLICY = (THP / 'enabled', THP / 'defrag', THP / 'hugepages-2048kB/enabled', THP / 'hpage_pmd_size')
@@ -152,6 +153,7 @@ def plan(revision):
                pinned_link_operands={p: actual[p] for p in operands}, tools=tools, commands=commands, build_env=env,
                boot=BOOT.read_text().strip(), driver=native['driver'], page_policy=platform,
                memlock_limit=list(resource.getrlimit(resource.RLIMIT_MEMLOCK)),
+               minimum_available_bytes=MIN_AVAILABLE_BYTES,
                pack=pack, shard=shard, model_assets_sha256=bank.signature(prior['model_assets']),
                cases={arm: dict(command=[str(ELF), '--arena-backing'],
                                 environment_sha256=bank.signature(case_environment(native, pack, shard, arm)))
@@ -327,15 +329,19 @@ def run_case(row, arm, task, command, proof, native):
     require(serving.identity(ELF) == row['binary']
             and all(bank.sha(p) == h for p, h in (row['link_inputs'] | row['new_products']).items()),
             'linked arena probe or actual link inputs changed')
-    available = next(int(s.split()[1]) for s in Path('/proc/meminfo').read_text().splitlines()
-                     if s.startswith('MemAvailable:'))
-    require(available >= 64 << 20, 'full-arena admission requires the previously qualified 64 GiB headroom')
+    line, = (line for line in Path('/proc/meminfo').read_text().splitlines()
+             if line.startswith('MemAvailable:'))
+    _, available_kib, unit = line.split()
+    require(unit == 'kB', 'unexpected MemAvailable units')
+    available_bytes = int(available_kib) * 1024
+    require(available_bytes >= proof['minimum_available_bytes'],
+            'full-arena admission requires at least 64 GiB available before launch')
     env = case_environment(native, proof['pack'], proof['shard'], arm)
     require(bank.signature(env) == proof['cases'][arm]['environment_sha256'], 'arena launch environment changed')
     journal = subprocess.check_output(['journalctl', '-k', '-b', '-n', '0', '--show-cursor', '--no-pager'],
                                       text=True, timeout=15)
     cursor, = (line.removeprefix('-- cursor: ') for line in journal.splitlines() if line.startswith('-- cursor: '))
-    result = dict(available_before_bytes=available * 1024, host_probe_accepted=False)
+    result = dict(available_before_bytes=available_bytes, host_probe_accepted=False)
     row['outcomes'][arm] = result
     try:
         out = command(arm, proof['cases'][arm]['command'], env, HOST_BUDGET)
