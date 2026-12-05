@@ -19087,12 +19087,12 @@ Its preflight also recovers the already-built native controller hashes from
 the build revision in Git. The linked source snapshot and actual native
 inputs remain checked against the original build receipt. A fresh build
 still checks its current controller files against the committed inputs.
-Retire the closed `dflash2-prefill-full-bank-source-speed-v1` root after the
+Removed the closed `dflash2-prefill-full-bank-source-speed-v1` root after the
 result-reader check. The old source, plan and failure are reachable from
 `ebd35ecfe`. Its inventory covers 86 files and links and 12,691,081 regular
 bytes with SHA-256 `4f472e8405aa97dc95202b7dcc3d5f81ffebab07a6ed0fa497fff0fb890dd0c4`
 in the same format as the STOP cleanup above. V2 consumes the committed
-failure receipt.
+failure receipt, and its retained executable hash matched after removal.
 
 The closed `expert_upload_chain_v2` result tests the existing four-slot Host-USM
 staging through upload, GU/Down dequant, native16 GU, SwiGLU and Down. Six fresh
