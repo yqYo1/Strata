@@ -57,6 +57,7 @@
 #include "strata/sycl/command_profile.hpp"
 #include "strata/kernels/qsa_bf16_attention_late_flags.hpp"
 #include "strata/kernels/qsa_bf16_prefix.hpp"
+#include "strata/kernels/qsa_prefill_groups.hpp"
 #include "strata/kernels/qsa_topk_prefill_early.hpp"
 #include "strata/kernels/mrope.hpp"
 #endif
@@ -2578,6 +2579,14 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
     int64_t packed_kv_end = -1;
     const bool report_packed_kv = m.layer_major_active && std::getenv("STRATA_SYCL_PREFILL_PACK_KV_SUFFIX");
     uint64_t packed_pages_written = 0, packed_pages_reused = 0;
+    static const char* const qsa_grouped_ids = std::getenv("STRATA_SYCL_PREFILL_QSA_GROUPED_IDS");
+    static const bool use_qsa_grouped_ids = [] {
+        if (!qsa_grouped_ids || std::strcmp(qsa_grouped_ids, "0") == 0) return false;
+        if (std::strcmp(qsa_grouped_ids, "1") == 0) return true;
+        throw std::invalid_argument("STRATA_SYCL_PREFILL_QSA_GROUPED_IDS requires 0 or 1");
+    }();
+    const bool report_qsa_ids = m.layer_major_active && qsa_grouped_ids;
+    uint64_t qsa_grouped_chunks = 0, qsa_explicit_chunks = 0;
     // Expose actual reload/reuse counts in both arms of a clean comparison.
     // Each attention layer publishes once, after all its chunks have finished.
     const bool report_kv_stage = m.layer_major_active &&
@@ -3568,6 +3577,18 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                     if (qp) qp->end(QsaProfile::indexer_append, m.cs);
                     if (qp) qp->begin(QsaProfile::selection, m.cs);
                     pt.mark(kPfQsaSel, cs);
+                    static const bool selection_overlap = std::getenv("STRATA_SEL_OVERLAP") != nullptr;
+                    static const bool selection_fp16_check = std::getenv("STRATA_IDX_FP16_CHECK") != nullptr;
+                    static const char* const selection_dump = std::getenv("STRATA_QSA_DUMP");
+#if defined(STRATA_ENABLE_SYCL)
+                    // Select the representation before the first slice overwrites the score buffer.
+                    const bool grouped_ids = use_qsa_grouped_ids && typed_qsa && m.layer_major_active &&
+                        staged && same_queue && m.copy == m.cs && !selection_overlap &&
+                        !selection_fp16_check && !selection_dump &&
+                        native16::qsa::attention_math() == native16::qsa::AttentionMath::bf16_prefix_ordered_exp &&
+                        !strata::kernels::qsa_prefill_topk_early_enabled() &&
+                        strata::kernels::prefill_qsa_grouped_selection_supported(m.cap, s);
+#endif
                     for (int64_t t0 = 0; t0 < T; t0 += m.sel_batch) {
                         const int64_t nb = std::min(m.sel_batch, T - t0);
                         const int32_t* steps0 = m.steps_dev + t0 * strata::kernels::kStepCount;
@@ -3597,7 +3618,11 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                                                               m.max_blocks, s, m.sel_scores, m.cs, active);
                         }
 #if defined(STRATA_ENABLE_SYCL)
-                        if (m.layer_major_active) {
+                        if (grouped_ids) {
+                            const auto stride = strata::kernels::qsa_prefill_groups::row_words(uint32_t(m.cap));
+                            strata::kernels::prefill_qsa_select_grouped_ids(m.sel_scores, steps0, nb,
+                                m.max_blocks, m.cap, s, m.sel_ids + t0 * stride, m.cs, active);
+                        } else if (m.layer_major_active) {
                             const auto topk = strata::kernels::qsa_prefill_topk_early_enabled()
                                 ? strata::kernels::qsa_block_topk_prefill_early
                                 : strata::kernels::qsa_block_topk_prefill;
@@ -3611,7 +3636,7 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                     }
                     // STRATA_SEL_OVERLAP (debug, D-1's question): how much do neighbouring queries' selections share?
                     // Per tile of 16 queries: the union of their selected cells against the sum of their widths.
-                    if (static const bool ovl = std::getenv("STRATA_SEL_OVERLAP") != nullptr; ovl && qsa_index == 0) {
+                    if (selection_overlap && qsa_index == 0) {
                         std::vector<int32_t> ids((size_t) (T * m.cap));
                         cudaMemcpyAsync(ids.data(), m.sel_ids, ids.size() * 4, cudaMemcpyDeviceToHost, m.cs);
                         cudaStreamSynchronize(m.cs);
@@ -3633,7 +3658,7 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                     // design's last question). Every query is selected again from the pooled keys and `dead` rounded
                     // to fp16 (exactly what an fp16 store reads back); the agreement with the fp32 selection is
                     // printed cumulatively after each chunk's last QSA layer. Debug: syncs per layer.
-                    if (static const bool f16chk = std::getenv("STRATA_IDX_FP16_CHECK") != nullptr; f16chk) {
+                    if (selection_fp16_check) {
                         static float *pooled16 = nullptr, *dead16 = nullptr;
                         static int32_t* ids16 = nullptr;
                         static double shared = 0, cells = 0;
@@ -3689,14 +3714,14 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                     // STRATA_QSA_DUMP=<file>: append every QSA layer's selected cells for the prompt's last
                     // STRATA_QSA_DUMP_LAST (4096) positions - records of int32 {qsa layer, pos0, T, cap} + T*cap cells,
                     // for tools/qsa_locality.py (how local the sparse attention's reads are: the KV-streaming question)
-                    if (static const char* dump = std::getenv("STRATA_QSA_DUMP"); dump != nullptr) {
+                    if (selection_dump) {
                         static const long long last = std::getenv("STRATA_QSA_DUMP_LAST")
                                                           ? std::atoll(std::getenv("STRATA_QSA_DUMP_LAST")) : 4096;
                         if (p0 + T > pos0 + n - last) {
                             std::vector<int32_t> h((size_t) (T * m.cap));
                             cudaMemcpyAsync(h.data(), m.sel_ids, h.size() * 4, cudaMemcpyDeviceToHost, m.cs);
                             cudaStreamSynchronize(m.cs);
-                            if (std::FILE* f = std::fopen(dump, "ab")) {
+                            if (std::FILE* f = std::fopen(selection_dump, "ab")) {
                                 const int32_t hdr[4] = {(int32_t) qsa_index, (int32_t) p0, (int32_t) T, (int32_t) m.cap};
                                 std::fwrite(hdr, 4, 4, f);
                                 std::fwrite(h.data(), 4, h.size(), f);
@@ -3733,18 +3758,22 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                                 m.qsa_q16, pools, m.sel_ids, m.steps_dev, m.cap, s, m.qsa_attn16, T,
                                 typed_bounds, p0 + T, m.qsa_prefix, m.cs);
                         else if (arithmetic == native16::qsa::AttentionMath::bf16_prefix_ordered_exp) {
-                            int64_t retained = 0;
-                            if (keep_packed_kv && staged) {
-                                if (p0 == packed_kv_end) retained = p0 / s.page_size;
+                            const bool retain_suffix = keep_packed_kv && staged;
+                            const int64_t retained = retain_suffix && p0 == packed_kv_end ? p0 / s.page_size : 0;
+                            if (grouped_ids) {
+                                matrix_used = strata::kernels::prefill_qsa_attend_grouped_ids(
+                                    m.qsa_q16, pools, m.sel_ids, m.steps_dev, m.cap, s, m.qsa_attn16, T,
+                                    typed_bounds, p0 + T, m.qsa_prefix, retained, m.cs);
+                            } else if (retain_suffix) {
                                 matrix_used = strata::kernels::prefill_qsa_bf16_ordered_exp_suffix(
                                     m.qsa_q16, pools, m.sel_ids, m.steps_dev, m.cap, s, m.qsa_attn16, T,
                                     typed_bounds, p0 + T, m.qsa_prefix, retained, m.cs);
-                                packed_kv_end = matrix_used ? p0 + T : -1;
                             } else {
                                 matrix_used = strata::kernels::qsa_bf16_prefix_ordered_exp_batch(
                                     m.qsa_q16, pools, m.sel_ids, m.steps_dev, m.cap, s, m.qsa_attn16, T,
                                     typed_bounds, p0 + T, m.qsa_prefix, m.cs);
                             }
+                            if (retain_suffix) packed_kv_end = matrix_used ? p0 + T : -1;
                             if (matrix_used && staged && report_packed_kv) {
                                 packed_pages_reused += retained;
                                 packed_pages_written += (p0 + T + s.page_size - 1) / s.page_size - retained;
@@ -3780,6 +3809,10 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                                 typed_bounds, m.cs);
                         if (!matrix_used) {
                             err = "prefill QSA16: unsupported typed attention; no fallback submitted"; return false;
+                        }
+                        if (report_qsa_ids) {
+                            if (grouped_ids) ++qsa_grouped_chunks;
+                            else ++qsa_explicit_chunks;
                         }
                     } else
 #endif
@@ -4769,6 +4802,9 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
     if (packed_pages_written)
         std::fprintf(stderr, "strata prefill packed KV: layer=%lld packed_pages=%llu reused_pages=%llu\n",
                      (long long) LB, (unsigned long long) packed_pages_written, (unsigned long long) packed_pages_reused);
+    if (qsa_grouped_chunks || qsa_explicit_chunks)
+        std::fprintf(stderr, "strata prefill QSA IDs: layer=%lld grouped_chunks=%llu explicit_chunks=%llu\n",
+                     (long long) LB, (unsigned long long) qsa_grouped_chunks, (unsigned long long) qsa_explicit_chunks);
 #endif
     ss.ple_prev[0] = prev[0];
     ss.ple_prev[1] = prev[1];

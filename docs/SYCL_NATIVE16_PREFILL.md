@@ -5839,6 +5839,20 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Compare on the two-pass workloads with first-use and warmed clocks
   separate before changing storage size or considering default selection.
 
+  The current source restores the owned `9639531fd` emitter and grouped
+  reader through `STRATA_SYCL_PREFILL_QSA_GROUPED_IDS=1`. Admission requires
+  the typed layer-major route, staged four-cell KV pages, the same queue,
+  ordered-exp attention and the radix4 selector. The explicit-ID observers
+  retain their original route. Both images retain the packed-KV suffix
+  contract, with checked retirement owned by the layer-major lease. Keep the
+  separate JIT startup preparation experiment disabled in both arms of the
+  first timing comparison so its prepared stock kernel cannot bias the
+  first-use clock. Before model admission, run the existing ordered-exp
+  fixture's `--grouped-suffix` mode with radix4 on. It compares actual
+  selected cells over two selector slices and checks exact output, guards
+  and suffix reuse through the last live cell at 262,144. Build and execution
+  are pending the serialized slot.
+
   The 117489-token ordinary control at `9c03b44d0` routed 56,394,240 rows
   on each fresh prompt (48 layers, ten experts per token). Across the four
   original bodies, jobs of at least 2334 rows carried 52,160,499–52,231,136
