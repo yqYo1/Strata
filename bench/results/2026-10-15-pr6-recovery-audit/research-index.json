@@ -46123,5 +46123,27 @@
     "startup": "Sixteen immutable inputs, no DRM and ready worker-side Orca IPC verified.",
     "owners_closed": true,
     "schedulable_now": false
+  },
+  "dflash2-q8-physical-context-proof-20261205": {
+    "classification": "decision_support",
+    "stage": "failed_delivery_reviewed",
+    "source_revision": "ac0b18a41c465d17736094bfd637b70bba192916",
+    "native_source_revision": "8aa22aae602f9e30d88bc5be0abf7836ac7a4337",
+    "worker": "Orca gpt-6-luna medium",
+    "task": "task_00e61cbc5b54",
+    "dispatch": "ctx_a72a0a7c40f7",
+    "finding": "A global count of state hashes alone can pass when one moves between native requests. Match each request frame by its prompt and reuse counts before accepting its state position.",
+    "limits": "The report exceeded its 8192-byte cap at 9207 bytes. Native review used the bounded prefix. The source-only report establishes no numerical or speed qualification.",
+    "resolution": "The owned additive frame audit at 2dce58e32 preserves the frozen context plan. At be3e33dd9 the ordinary replay evidence binds all three requests. Moving one state to the next request or changing reuse fails.",
+    "consumer": "The physical fill, parked RESTORE and STOP stages use the new frame audit before advancing.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-q8-physical-context-proof-20261205/report.md",
+    "report_bytes": 9207,
+    "report_sha256": "bd5070279ede12b2dad701bec87e63441b0fe214d8f41d5f5f0bca5c77b6a0a1",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-q8-physical-context-proof-20261205-control/native-review/digest.json",
+    "review_sha256": "103c709dba0163d216f19767ccc49b384e2fc4a0c84e8b0102b7af5ec516f6c8",
+    "reviewer": "native Codex gpt-6-luna max",
+    "startup": "Seventeen immutable inputs, no DRM and ready worker-side IPC verified.",
+    "owners_closed": true,
+    "schedulable_now": false
   }
 }
