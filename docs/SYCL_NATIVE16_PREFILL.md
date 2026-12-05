@@ -5815,7 +5815,10 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   This targets one part of the measured GEMM wrapper time. The number of
   beta-zero calls and their share of that time remain to be established.
 
-  Rebuild the complete dependency closure on the compact-Q8 source. Run
+  The [build controller](../bench/dflash2_prefill_gemm_span_build.py)
+  reconstructs the checked compact-Q8 startup image and changes exactly
+  those three native files. It adds the existing guard fixture to the
+  complete rebuild after the startup comparison build retires. Run
   `sycl_vllm_native16_test` guards and smoke in both modes. The guards
   check foreign context, host USM, unregistered device USM, truncated
   input and output, and aliasing. Then use the existing paired GEMM fixture
