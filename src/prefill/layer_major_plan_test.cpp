@@ -25,7 +25,12 @@ template<class F> static void rejected(F f, const char* message) {
 static void check_two_mode16_passes() {
     constexpr int64_t capacity = 262144, first_rows = 131072, batched_rows = capacity - 1;
     constexpr uint64_t first_budget = 4036232192ull, second_budget = 4036201472ull;
-    const auto prefix_bytes = [](int64_t end) { return uint64_t((end + 3) / 4) * 4 * 2056; };
+    const auto prefix_bytes = [](int64_t end) {
+        return uint64_t((end + 3) / 4) * 4 * qsa_prefix_working_cell_bytes(false);
+    };
+    const auto compact_prefix_bytes = [](int64_t end) {
+        return uint64_t((end + 3) / 4) * 4 * qsa_prefix_working_cell_bytes(true);
+    };
     const SplitPrefillBudget budget{
         .chunk = 8192, .width = 10240, .requested_gpu_rows = -1, .requested_slots = 32,
         .stride = 2662400, .free_gpu = first_budget, .headroom = 512ull << 20,
@@ -48,6 +53,14 @@ static void check_two_mode16_passes() {
           "a second pass outside the split workspace's row range is refused");
     check(!budget.plan_pair(0, 221185, capacity, prefix_bytes),
           "a second prefix that crosses the accumulator payload is refused");
+    constexpr int64_t crossover = 233600 - 1;
+    const auto compact_passes = budget.plan_pair(0, crossover, capacity, compact_prefix_bytes);
+    check(!budget.plan_pair(0, crossover, capacity, prefix_bytes) &&
+          compact_passes && (*compact_passes)[0].rows == first_rows &&
+          (*compact_passes)[1].pos0 == first_rows && (*compact_passes)[1].rows == 102527,
+          "only compact QSA scratch admits both passes in the crossover case");
+    check(prefix_bytes(crossover) == 480281600 && compact_prefix_bytes(crossover) == 241075200,
+          "the QSA prefix budgets account for the partial last page");
 
     auto limited = budget;
     limited.free_gpu = first_budget - 1;

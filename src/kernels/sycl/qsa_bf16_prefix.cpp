@@ -109,36 +109,26 @@ bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream) {
 // Keep separately compiled pack and attention kernels distinct from JIT kernels.
 namespace prefill_aot_image {
 #endif
-#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
-enum class PrefillValueSource { Expanded, DirectPadded, DirectCompact };
-#endif
+enum class PrefillValueSource { Expanded, Direct };
 template<int ScoreStride, bool TilePacked = false, bool SubgroupSoftmax = false,
          bool CacheQueries = false, bool VectorK4 = false, bool VectorV4 = false,
-         bool OrderedExp = false, bool CaptureState = false
-#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
-         , PrefillValueSource ValueSource = PrefillValueSource::Expanded
-#endif
-         >
+         bool OrderedExp = false, bool CaptureState = false,
+         PrefillValueSource ValueSource = PrefillValueSource::Expanded>
 static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
                              const int32_t *ids, const int32_t *steps,
                              int64_t cap, const QsaShapes &shape, uint16_t *output,
                              int64_t queries, const QsaPromptBf16Bounds &bounds,
                              int64_t live_cells, const QsaBf16PackedScratch &scratch, void *stream,
-                             QsaPrefixStateProbe probe = {}, int64_t retained_pages = 0) {
+                             QsaPrefixStateProbe probe = {}, int64_t retained_pages = 0,
+                             PrefillQ8ValueScratch storage = PrefillQ8ValueScratch::Padded) {
   static_assert(!SubgroupSoftmax || !TilePacked);
   static_assert(!CacheQueries || !TilePacked);
   static_assert(!VectorK4 || (CacheQueries && !TilePacked));
   static_assert(!VectorV4 || (VectorK4 && !TilePacked));
   static_assert(!OrderedExp || (VectorV4 && !SubgroupSoftmax && !TilePacked));
   static_assert(Dim % 4 == 0);
-#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
-  constexpr bool direct_value = ValueSource != PrefillValueSource::Expanded;
-  constexpr bool compact_v_scratch = ValueSource == PrefillValueSource::DirectCompact;
+  constexpr bool direct_value = ValueSource == PrefillValueSource::Direct;
   static_assert(!direct_value || (OrderedExp && !CaptureState));
-#else
-  constexpr bool direct_value = false;
-  constexpr bool compact_v_scratch = false;
-#endif
   // Reuse the qualified admission contract; it never enqueues or waits.
   if (!qsa_prompt_attn_bf16_validate(query, pools, ids, steps, cap, shape,
                                     output, queries, bounds, stream)) return false;
@@ -156,12 +146,11 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   if (retained_pages < 0 || uint64_t(retained_pages) >= active_pages)
     throw std::invalid_argument("QSA packed suffix must include the last live page");
   const size_t active_rows = checked_count(checked_count(active_pages, 2), shape.page_size);
-#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
   if constexpr (direct_value) {
     constexpr size_t row_limit = std::numeric_limits<int32_t>::max();
-    if (rows_count > row_limit || active_rows > row_limit) return false;
+    if (!queue.get_device().has(sycl::aspect::fp16) ||
+        rows_count > row_limit || active_rows > row_limit) return false;
   }
-#endif
   const size_t packed_bytes = checked_count(checked_count(active_rows, Dim), 2);
   const size_t query_bytes = checked_count(checked_count(checked_count(queries, 24), Dim), 2);
   const Span pk{scratch.k, packed_bytes}, pv{scratch.v, packed_bytes},
@@ -174,7 +163,7 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
         {pools.k_scale, checked_count(checked_count(rows_count, 4), 2)},
         {pools.v_scale, checked_count(checked_count(rows_count, 4), 2)}}, 1);
   };
-  if constexpr (compact_v_scratch) {
+  if (direct_value && storage == PrefillQ8ValueScratch::Compact) {
     if (scratch.v) throw std::invalid_argument("compact prefill scratch requires no expanded V");
     check_scratch({pk, bad, {output, query_bytes}});
     validate_spans({}, {pk}, 2); validate_spans({}, {bad}, 4);
@@ -675,21 +664,15 @@ bool prefill_qsa_bf16_ordered_exp_suffix(const uint16_t *query, const QsaAttnPoo
   return prefix_batch_impl<Cells + 1, false, false, true, true, true, true>(query,
       pools, ids, steps, cap, shape, output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
 }
-#if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
 bool prefill_qsa_ordered_exp_q8_value_suffix(const uint16_t *query, const QsaAttnPools &pools,
     const int32_t *ids, const int32_t *steps, int64_t cap, const QsaShapes &shape,
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
     int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages,
     PrefillQ8ValueScratch storage, void *stream) {
-  if (storage == PrefillQ8ValueScratch::Compact)
-    return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
-        PrefillValueSource::DirectCompact>(query, pools, ids, steps, cap, shape,
-        output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
   return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
-      PrefillValueSource::DirectPadded>(query, pools, ids, steps, cap, shape,
-      output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
+      PrefillValueSource::Direct>(query, pools, ids, steps, cap, shape,
+      output, queries, bounds, live_cells, scratch, stream, {}, retained_pages, storage);
 }
-#endif
 #endif
 
 #ifndef STRATA_QSA_ORDERED_EXP_ONLY

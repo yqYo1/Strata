@@ -875,6 +875,7 @@ struct Prefill::Impl {
     GdnChunkBuffers gdn_chunk;
     GdnHalfBuffers gdn_half; // alternate views, used only by the long native16 lease
     strata::kernels::QsaBf16PackedScratch qsa_prefix; // borrowed only during the long-prefill lease
+    std::optional<strata::kernels::PrefillQ8ValueScratch> qsa_q8_value_scratch;
     qsa_score_gemm::Scratch score_gemm; // attn_h arena + independent sticky status, long lease only
     // Disjoint typed subviews of existing QSA reservations; no new allocation.
     uint16_t *qsa_Kraw16 = nullptr, *qsa_Krope16 = nullptr, *qsa_V16 = nullptr,
@@ -2578,6 +2579,7 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
     int64_t packed_kv_end = -1;
     const bool report_packed_kv = m.layer_major_active && std::getenv("STRATA_SYCL_PREFILL_PACK_KV_SUFFIX");
     uint64_t packed_pages_written = 0, packed_pages_reused = 0;
+    uint64_t qsa_q8_value_chunks = 0, qsa_q8_value_rows = 0;
     // Expose actual reload/reuse counts in both arms of a clean comparison.
     // Each attention layer publishes once, after all its chunks have finished.
     const bool report_kv_stage = m.layer_major_active &&
@@ -3733,18 +3735,22 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                                 m.qsa_q16, pools, m.sel_ids, m.steps_dev, m.cap, s, m.qsa_attn16, T,
                                 typed_bounds, p0 + T, m.qsa_prefix, m.cs);
                         else if (arithmetic == native16::qsa::AttentionMath::bf16_prefix_ordered_exp) {
-                            int64_t retained = 0;
-                            if (keep_packed_kv && staged) {
-                                if (p0 == packed_kv_end) retained = p0 / s.page_size;
+                            const bool keep_prefix = keep_packed_kv && staged;
+                            const int64_t retained = keep_prefix && p0 == packed_kv_end ? p0 / s.page_size : 0;
+                            if (m.qsa_q8_value_scratch) {
+                                matrix_used = strata::kernels::prefill_qsa_ordered_exp_q8_value_suffix(
+                                    m.qsa_q16, pools, m.sel_ids, m.steps_dev, m.cap, s, m.qsa_attn16, T,
+                                    typed_bounds, p0 + T, m.qsa_prefix, retained, *m.qsa_q8_value_scratch, m.cs);
+                                if (matrix_used) {
+                                    ++qsa_q8_value_chunks;
+                                    qsa_q8_value_rows += T;
+                                }
+                            } else {
                                 matrix_used = strata::kernels::prefill_qsa_bf16_ordered_exp_suffix(
                                     m.qsa_q16, pools, m.sel_ids, m.steps_dev, m.cap, s, m.qsa_attn16, T,
                                     typed_bounds, p0 + T, m.qsa_prefix, retained, m.cs);
-                                packed_kv_end = matrix_used ? p0 + T : -1;
-                            } else {
-                                matrix_used = strata::kernels::qsa_bf16_prefix_ordered_exp_batch(
-                                    m.qsa_q16, pools, m.sel_ids, m.steps_dev, m.cap, s, m.qsa_attn16, T,
-                                    typed_bounds, p0 + T, m.qsa_prefix, m.cs);
                             }
+                            if (keep_prefix) packed_kv_end = matrix_used ? p0 + T : -1;
                             if (matrix_used && staged && report_packed_kv) {
                                 packed_pages_reused += retained;
                                 packed_pages_written += (p0 + T + s.page_size - 1) / s.page_size - retained;
@@ -4769,6 +4775,10 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
     if (packed_pages_written)
         std::fprintf(stderr, "strata prefill packed KV: layer=%lld packed_pages=%llu reused_pages=%llu\n",
                      (long long) LB, (unsigned long long) packed_pages_written, (unsigned long long) packed_pages_reused);
+    if (qsa_q8_value_chunks)
+        std::fprintf(stderr, "strata prefill Q8 V dispatch: layer=%lld start=%lld rows=%llu chunks=%llu\n",
+                     (long long) LB, (long long) pos0, (unsigned long long) qsa_q8_value_rows,
+                     (unsigned long long) qsa_q8_value_chunks);
 #endif
     ss.ple_prev[0] = prev[0];
     ss.ple_prev[1] = prev[1];

@@ -142,6 +142,22 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
     }
     const bool qsa16_on = native16::qsa::requested();
     const auto qsa_math = native16::qsa::attention_math();
+    using Q8ValueScratch = strata::kernels::PrefillQ8ValueScratch;
+    static const auto q8_value_scratch = []() -> std::optional<Q8ValueScratch> {
+        const char* value = std::getenv("STRATA_SYCL_PREFILL_QSA_Q8_VALUE");
+        if (!value || std::strcmp(value, "off") == 0) return std::nullopt;
+        if (std::strcmp(value, "padded") == 0) return Q8ValueScratch::Padded;
+        if (std::strcmp(value, "compact") == 0) return Q8ValueScratch::Compact;
+        throw std::invalid_argument("STRATA_SYCL_PREFILL_QSA_Q8_VALUE requires off, padded or compact");
+    }();
+    const bool compact_q8_value = q8_value_scratch == Q8ValueScratch::Compact;
+    if (q8_value_scratch &&
+        (!qsa16_on || qsa_math != native16::qsa::AttentionMath::bf16_prefix_ordered_exp ||
+         strata::kernels::prefill_qsa_bf16_ordered_exp_selects_aot() ||
+         !sycl_backend::queue_for(m.cs).get_device().has(sycl::aspect::fp16))) {
+        err = "prefill Q8 V requires JIT ordered-exp native16 QSA and device FP16";
+        return false;
+    }
     static const bool overlay_qsa_prefix = [] {
         const char* value = std::getenv("STRATA_SYCL_PREFILL_QSA_PREFIX_OVERLAY");
         if (!value || std::strcmp(value, "0") == 0) return false;
@@ -346,20 +362,19 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         err = "prefill expert bank: slots must be decimal0..512"; return false;
     }
     const uint64_t map_bytes = detail::layer_major_mul(detail::layer_major_mul(g.n_layers, NE), sizeof(int32_t));
-    // Exact transient live-prefix storage: two BF16 tensors plus one INT32
-    // diagnostic per [logical cell,KV head]. Reserve cumulatively with the
-    // expert cache and residual plan before submitting this request's work.
+    // Transient BF16 K, optional BF16 V and INT32 diagnostics per cell/head.
+    // Reserve them together with the expert cache and residual plan.
     const auto qsa_page = strata::kernels::qsa_real_shapes().page_size;
+    const uint64_t prefix_bytes_per_cell = detail::qsa_prefix_working_cell_bytes(compact_q8_value);
     const auto prefix_cells_at = [&](int64_t end) {
         return detail::layer_major_mul((end + qsa_page - 1) / qsa_page, qsa_page);
     };
     const auto prefix_bytes_at = [&](int64_t end) {
-        constexpr uint64_t bytes_per_cell = 2 * 2 * 256 * 2 + 2 * 4;
-        return qsa_prefix_on ? detail::layer_major_mul(prefix_cells_at(end), bytes_per_cell) : 0;
+        return qsa_prefix_on ? detail::layer_major_mul(prefix_cells_at(end), prefix_bytes_per_cell) : 0;
     };
     const uint64_t prefix_cells = prefix_cells_at(pos0 + n);
     const uint64_t prefix_tensor_bytes = qsa_prefix_on ?
-        detail::layer_major_mul(detail::layer_major_mul(prefix_cells, 2 * 256), 2) : 0;
+        detail::layer_major_mul(prefix_cells, detail::qsa_prefix_tensor_cell_bytes) : 0;
     const uint64_t prefix_bytes = prefix_bytes_at(pos0 + n);
     // Half/head scratch borrows attn_h only BEFORE gate overwrites it. Qf is
     // still a gate INPUT and must not be reused. Only sticky status is additional.
@@ -439,6 +454,13 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         std::fprintf(stderr, "strata prefill two-pass: active=%d start=%lld first=%lld second=%lld\n",
                      int(passes.has_value()), (long long)pos0, (long long)first_pass_rows,
                      (long long)(n - first_pass_rows));
+        if (q8_value_scratch)
+            std::fprintf(stderr, "strata prefill Q8 V pair: storage=%s admitted=%d free=%zu max_alloc=%llu "
+                         "prefix_first=%llu prefix_second=%llu\n",
+                         compact_q8_value ? "compact" : "padded", int(passes.has_value()), free_gpu,
+                         (unsigned long long)max_alloc,
+                         (unsigned long long)prefix_bytes_at(pos0 + first_pass_rows),
+                         (unsigned long long)prefix_bytes);
         if (passes) {
             const bool ok = detail::run_prefill_sweep_pair(*passes, [&] { return should_stop && should_stop(); },
                 [&](const detail::PrefillSweepRange& pass) {
@@ -824,8 +846,12 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         window_context->command_trace.reset(new sycl_backend::command_profile::Trace(m.cs));
     struct PrefixBorrow {
         Impl& m; strata::kernels::QsaBf16PackedScratch previous;
-        ~PrefixBorrow() noexcept { m.qsa_prefix = previous; }
-    } prefix_borrow{m, m.qsa_prefix};
+        std::optional<Q8ValueScratch> previous_storage;
+        ~PrefixBorrow() noexcept {
+            m.qsa_prefix = previous;
+            m.qsa_q8_value_scratch = previous_storage;
+        }
+    } prefix_borrow{m, m.qsa_prefix, m.qsa_q8_value_scratch};
     struct ScoreBorrow {
         Impl& m; qsa_score_gemm::Scratch previous;
         ~ScoreBorrow() noexcept { m.score_gemm = previous; }
@@ -1055,10 +1081,20 @@ bool Prefill::run_layer_major(const int64_t* tokens, int64_t n, int64_t pos0, st
         }
         if (prefix_in_accumulator_tail) prefix_buffer = p;
     }
-    if (prefix_buffer)
+    if (prefix_buffer) {
+        auto* after_k = prefix_buffer + prefix_tensor_bytes;
+        auto* flags = after_k + (compact_q8_value ? 0 : prefix_tensor_bytes);
         m.qsa_prefix = {reinterpret_cast<uint16_t*>(prefix_buffer),
-                        reinterpret_cast<uint16_t*>(prefix_buffer + prefix_tensor_bytes),
-                        reinterpret_cast<int32_t*>(prefix_buffer + 2 * prefix_tensor_bytes)};
+                        compact_q8_value ? nullptr : reinterpret_cast<uint16_t*>(after_k),
+                        reinterpret_cast<int32_t*>(flags)};
+        m.qsa_q8_value_scratch = q8_value_scratch;
+        if (q8_value_scratch)
+            std::fprintf(stderr, "strata prefill Q8 V owner: storage=%s start=%lld rows=%lld free=%zu "
+                         "max_alloc=%llu prefix_bytes=%llu overlay=%d\n",
+                         compact_q8_value ? "compact" : "padded", (long long)pos0, (long long)n,
+                         free_gpu, (unsigned long long)max_alloc, (unsigned long long)prefix_bytes,
+                         int(prefix_in_accumulator_tail));
+    }
     if (overlay_qsa_prefix)
         std::fprintf(stderr, "strata prefill QSA prefix overlay: active=%d shared_bytes=%llu\n",
                      int(prefix_in_accumulator_tail),

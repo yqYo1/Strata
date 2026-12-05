@@ -86,6 +86,12 @@ struct PrefillSweepRange {
     int64_t pos0, rows;
 };
 
+inline constexpr uint64_t qsa_prefix_tensor_cell_bytes = 2 * 256 * sizeof(uint16_t);
+
+constexpr uint64_t qsa_prefix_working_cell_bytes(bool compact_value) {
+    return (compact_value ? 1 : 2) * qsa_prefix_tensor_cell_bytes + 2 * sizeof(int32_t);
+}
+
 // Per-pass arithmetic only. The caller supplies the live allocation limits
 // and proves the phase and callback ownership before allowing an overlay.
 struct SplitPrefillBudget {

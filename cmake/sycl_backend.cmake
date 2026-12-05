@@ -671,6 +671,12 @@ if(STRATA_SYCL_TESTS)
   target_compile_options(sycl_qsa_bf16_prefix_ordered_exp_bench PRIVATE -fno-fast-math -ffp-contract=off)
   target_compile_definitions(sycl_qsa_bf16_prefix_ordered_exp_bench PRIVATE STRATA_QSA_BENCH_ORDERED_EXP=1)
 
+  add_executable(sycl_qsa_q8_value_bench EXCLUDE_FROM_ALL tests/sycl/qsa_bf16_prefix_layout_bench.cpp)
+  target_link_libraries(sycl_qsa_q8_value_bench PRIVATE strata_kernels)
+  target_compile_features(sycl_qsa_q8_value_bench PRIVATE cxx_std_20)
+  target_compile_options(sycl_qsa_q8_value_bench PRIVATE -fno-fast-math -ffp-contract=off)
+  target_compile_definitions(sycl_qsa_q8_value_bench PRIVATE STRATA_QSA_PREFILL_Q8_V_COMPONENT=1)
+
   add_executable(sycl_fullfit_arena_source_bench EXCLUDE_FROM_ALL tests/sycl/qsa_bf16_prefix_layout_bench.cpp)
   target_include_directories(sycl_fullfit_arena_source_bench PRIVATE ${CMAKE_SOURCE_DIR}/bench/sycl)
   target_compile_features(sycl_fullfit_arena_source_bench PRIVATE cxx_std_20)
