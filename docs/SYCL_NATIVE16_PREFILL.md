@@ -5717,7 +5717,14 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   is 964.8 tok/s with 242.389 s client TTFT, and launch to first long
   output is 378.051 s. The two subsequent requests reach 1,000.7 and
   1,001.2 tok/s. The owner exits normally and the Xe log check is clear.
-  Continue with the first serial arm on the same pinned build.
+  The first serial arm also matches all three requests and closes without
+  a fresh Xe fault. Preparation takes 1.039 s and completes before the
+  32.789 s GGUF read. First long prefill is 977.0 tok/s with 239.361 s
+  client TTFT. Launch to first long output is 367.543 s. The subsequent
+  requests reach 1,002.0 and 997.3 tok/s. The first two GGUF reads differ
+  by about 5.02 s, and the four benchmark warmups take 66.90 and 65.54 s
+  respectively. Keep these intervals separate before interpreting the
+  launch-to-output gap. The first overlap arm is next.
 
   The third first-request pair saves 99.503 s (339.828 to 240.325 s).
   At the separately measured 256 MiB host-USM H2D rate of 6.292–6.485
