@@ -5954,18 +5954,20 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   96 empty per-layer/pass upload loops. They request 71,410,764,800 H2D
   payload bytes in total.
 
-  The earlier mode-10 scheduling comparison at `982211f5c` measured a
-  0.974529 batched/demand prompt-time ratio on its warmed inputs. If that
-  ratio carried over to the current 239.693 s first request, it would
-  save about 6.11 s against the 6.09 s gap to 1,000 tok/s. That first-use
-  projection motivates checking the exact mode-16 owner and route before
-  a new batched/demand test. The existing gate requires 128 slots and
-  nonrelocated workspace; the compact route uses relocated workspace and
-  32 slots. Check the private bank footprint, same-queue last packed
-  readers, cancellation and checked drain on the compact layout. First
-  isolate scheduling with per-expert copies, since coalescing failed its
-  separate incremental gate at `982211f5c`. Keep the decode path unchanged
-  and verify its placement and handoff in the new prefill trial.
+  The warmed 128-slot mode-10 comparison at `982211f5c` saved 2.55% with
+  batched expert uploads. The closer 32-slot mode-16 comparison at
+  `60db3b84b` increased prefill time in all three 102,401-token pairs,
+  by 0.17–0.19% on later requests and 0.08–1.77% on the first. The current
+  233,600-token request needs 6.09 s less first-use prompt time. Its
+  two-pass geometry gives more upload calls, but host upload wrapper
+  time alone cannot establish how many GPU waits the same-queue variant
+  would remove. Keep demand issue. The scoped compact-route candidate
+  at `65a1be96e` and its 32-slot cancellation fixture are source only.
+  Revisit if two-pass measurements show a specific exposed delay that
+  batching can remove. Close the reversed caller pair first, then
+  prioritize the already pinned cut comparison that can change actual
+  residency at 196,609 tokens. Keep its both-resident 233,600-token
+  schedule comparison and decode handoff checks separate.
 
   For a future resident single-pass layout, the compact reference's first
   admission reports 4,211,433,472 free bytes. Keeping the 512 MiB reserve
