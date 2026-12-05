@@ -5888,6 +5888,23 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   match the pinned manifest. Replaying the original output checks the
   reader and its missing/unpinned-adapter refusals. Collect new timings.
 
+  V2 closes four guard and 24 timed processes with exact matched output
+  bits, the pinned runtime and no fresh Xe fault. The table gives paired
+  geometric-mean batch/individual ratios for the tiles selected in production.
+
+  | Rows / N / K | Caller CPU submit | Wall through completion | GPU service |
+  | --- | ---: | ---: | ---: |
+  | 160 / 1280 / 2560 | 0.98150 | 0.99919 | 0.99669 |
+  | 160 / 2560 / 640 | 1.05152 | 1.01821 | 1.00027 |
+  | 64 / 1280 / 2560 | 0.97273 | 1.00225 | 1.00253 |
+  | 64 / 2560 / 640 | 1.00420 | 0.99879 | 0.99435 |
+
+  Both 160-row shapes and the 64-row Down shape miss the repeated CPU
+  gain gate. The 64-row GU shape saves CPU in all three pairs but misses
+  the wall-completion gate. Reject the batching candidate for model speed.
+  Keep this image only for the separate caller attribution, with batching
+  disabled in every request.
+
   The diagnostic delta at `4e6140288` partitions the existing `gemm_submit`
   clock by actual submit path. It separates oneMKL, joint-matrix submission,
   Xe2 FP16/BF16 compact and wide beta-zero dispatch, and fused GU and Down.
