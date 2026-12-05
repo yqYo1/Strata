@@ -320,8 +320,8 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
   const std::vector<uint16_t> blank(q.size()+32,marker);
   const std::vector<uint16_t> untouched(size_t(rows)*Dim+32,marker);
-  constexpr std::array q8_arms{PrefillQ8Value::KeepPack, PrefillQ8Value::SoftwareScale,
-                              PrefillQ8Value::NativeScale};
+  constexpr std::array q8_arms{PrefillQ8Value::NativeScale, PrefillQ8Value::SubgroupLayout,
+                              PrefillQ8Value::SharedScale};
   constexpr int arm_count = 1 + int(q8_arms.size());
   const auto submit_value = [&](int arm, int live, int retained_pages) {
     out.put(blank);
@@ -343,10 +343,7 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
   require(std::all_of(reference.begin()+16,reference.end()-16,[=](uint16_t x) {
     return x!=marker && std::isfinite(std::bit_cast<float>(uint32_t(x)<<16));
   }),"incomplete finite baseline");
-  submit_value(1,cells,0);
-  guards();
-  require(out.get()==reference,"direct V with original producer");
-  for (int arm=2;arm<arm_count;++arm) {
+  for (int arm=1;arm<arm_count;++arm) {
     pv.put(untouched);
     submit_value(arm,cells,0);
     guards();
@@ -399,7 +396,7 @@ void run(int cells,int queries,int cap,bool clustered, bool blocks4 = false,
         submit_value(arm,cells,1);
         guards();
         require(out.get()==reference,"retained-page output differs from the fresh pack");
-        if (arm>=2)
+        if (arm!=0)
           require(pv.get()==untouched,"retained-page Q8 pack changed expanded V");
       }
     }

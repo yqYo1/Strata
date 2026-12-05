@@ -5480,6 +5480,25 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   scale-sharing comparison would still need the packed-control gate
   before any model comparison.
 
+  V5 uses four same-image arms: packed BF16 V, the V4 direct reader
+  indexed by work-item ID, direct per-lane widening indexed by subgroup
+  and lane, and the same subgroup layout with one native widening and
+  a broadcast. Compare the mapping change, the share operation and the
+  combined change individually. SYCL leaves the work-item membership of
+  subgroups implementation-defined, so both subgroup-layout arms use the
+  explicit subgroup and lane IDs. All 16 lanes reach the broadcast in
+  every iteration, even for a missing cell. The lane-zero scale load
+  occurs only for an admitted row. The 128-item group covers exact
+  128-item batches of four-code vectors, so no lane skips the last
+  collective. See the [SYCL group functions](https://github.khronos.org/SYCL_Reference/iface/group-functions.html)
+  and [subgroup membership contract](https://github.khronos.org/SYCL_Reference/iface/sub_group.html).
+  Use `bench/sycl/prefill_qsa_groups.py --q8-value` for the frozen
+  build, two guarded checks and three uninstrumented timing processes.
+  Timing includes pack and attention submission through queue drain.
+  Require bitwise output, intact guards and the timing rules above.
+  The shared arm must beat both direct controls and packed BF16 in
+  each process for all three identity layouts.
+
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
   inputs and final hash against the original committed plan. Removed

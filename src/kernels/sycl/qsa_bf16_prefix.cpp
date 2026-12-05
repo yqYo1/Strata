@@ -29,7 +29,7 @@ namespace {
 namespace mx = sycl::ext::oneapi::experimental::matrix;
 namespace mi = sycl::ext::intel::experimental::matrix;
 using BFloat = sycl::ext::oneapi::bfloat16;
-constexpr int Dim = 256, Heads = 12, Cells = 32, Workgroup = 128;
+constexpr int Dim = 256, Heads = 12, Cells = 32, Workgroup = 128, Subgroup = 16;
 template<int Count> struct alignas(4) MatrixTile { BFloat values[Count]; };
 static_assert(std::is_trivially_copyable_v<MatrixTile<16 * Dim>>);
 static_assert(alignof(MatrixTile<16 * Dim>) >= 4);
@@ -62,7 +62,7 @@ bool matrix_available(const sycl::device &device, size_t local_payload) {
       device.get_info<sycl::info::device::local_mem_size>() < local_payload + 4096)
     return false;
   const auto subgroups = device.get_info<sycl::info::device::sub_group_sizes>();
-  if (std::find(subgroups.begin(), subgroups.end(), 16) == subgroups.end()) return false;
+  if (std::find(subgroups.begin(), subgroups.end(), Subgroup) == subgroups.end()) return false;
   const auto fits = [](size_t fixed, size_t maximum, size_t needed) {
     return fixed == needed || (!fixed && maximum >= needed);
   };
@@ -110,7 +110,7 @@ bool prefill_qsa_bf16_ordered_exp_prepare_jit(void *stream) {
 namespace prefill_aot_image {
 #endif
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
-enum class PrefillValueSource { Expanded, QuantizedWithPack, Quantized, QuantizedNativeScale };
+enum class PrefillValueSource { Expanded, NativeScale, SubgroupLayout, SharedScale };
 #endif
 template<int ScoreStride, bool TilePacked = false, bool SubgroupSoftmax = false,
          bool CacheQueries = false, bool VectorK4 = false, bool VectorV4 = false,
@@ -133,14 +133,14 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
   static_assert(Dim % 4 == 0);
 #if defined(STRATA_QSA_PREFILL_Q8_V_COMPONENT)
   constexpr bool direct_value = ValueSource != PrefillValueSource::Expanded;
-  constexpr bool expand_value = ValueSource == PrefillValueSource::Expanded ||
-                                ValueSource == PrefillValueSource::QuantizedWithPack;
-  constexpr bool native_v_scale = ValueSource == PrefillValueSource::QuantizedNativeScale;
+  constexpr bool subgroup_v_layout = ValueSource == PrefillValueSource::SubgroupLayout ||
+                                     ValueSource == PrefillValueSource::SharedScale;
+  constexpr bool share_v_scale = ValueSource == PrefillValueSource::SharedScale;
   static_assert(!direct_value || (OrderedExp && !CaptureState));
 #else
   constexpr bool direct_value = false;
-  constexpr bool expand_value = true;
-  [[maybe_unused]] constexpr bool native_v_scale = false;
+  constexpr bool subgroup_v_layout = false;
+  constexpr bool share_v_scale = false;
 #endif
   // Reuse the qualified admission contract; it never enqueues or waits.
   if (!qsa_prompt_attn_bf16_validate(query, pools, ids, steps, cap, shape,
@@ -218,11 +218,11 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
       [[maybe_unused]] float v = 0.f;
       if (valid) {
         k = float(pools.k_q[source_row * Dim + d]) * f32_from_f16(pools.k_scale[source_row * 4 + d / 64]);
-        if constexpr (expand_value)
+        if constexpr (!direct_value)
           v = float(pools.v_q[source_row * Dim + d]) * f32_from_f16(pools.v_scale[source_row * 4 + d / 64]);
       }
       packed.k[row * Dim + d] = sycl::bit_cast<uint16_t>(BFloat(k));
-      if constexpr (expand_value)
+      if constexpr (!direct_value)
         packed.v[row * Dim + d] = sycl::bit_cast<uint16_t>(BFloat(v));
     }
   };
@@ -282,10 +282,10 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
       else
         handler.parallel_for(range, body);
     };
-    submit([=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(16)]] {
+    submit([=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(Subgroup)]] {
 #else
     handler.parallel_for(sycl::nd_range<1>(size_t(queries) * 2 * Workgroup, Workgroup),
-        [=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(16)]] {
+        [=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(Subgroup)]] {
 #endif
       auto qtile = sycl::address_space_cast<sycl::access::address_space::local_space,
           sycl::access::decorated::no>(qstorage[0].values);
@@ -493,7 +493,14 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
           }
         }
         if constexpr (direct_value) {
-          for (int i = tid; i < Cells * (Dim / 4); i += Workgroup) {
+          static_assert(sizeof(sycl::half) == sizeof(uint16_t) &&
+                        std::is_trivially_copyable_v<sycl::half>);
+          static_assert(Subgroup * 4 == 64 && Dim % 64 == 0 &&
+                        Workgroup % Subgroup == 0 && (Cells * (Dim / 4)) % Workgroup == 0);
+          // Assign a scale group explicitly to each subgroup and keep a
+          // whole number of iterations, including tiles with missing cells.
+          const int value_tid = subgroup_v_layout ? subgroup * Subgroup + lane : tid;
+          for (int i = value_tid; i < Cells * (Dim / 4); i += Workgroup) {
             const int cell = i / (Dim / 4), d = (i % (Dim / 4)) * 4;
             const int64_t row = rows[Cells + cell];
             sycl::vec<int8_t, 4> codes{int8_t(0)};
@@ -502,15 +509,13 @@ static bool prefix_batch_impl(const uint16_t *query, const QsaAttnPools &pools,
               codes.load(0, sycl::address_space_cast<
                   sycl::access::address_space::global_space,
                   sycl::access::decorated::no>(pools.v_q + row * Dim + d));
-              const uint16_t bits = pools.v_scale[row * 4 + d / 64];
-              if constexpr (native_v_scale) {
-                static_assert(sizeof(sycl::half) == sizeof(uint16_t) &&
-                              std::is_trivially_copyable_v<sycl::half>);
+              if (!share_v_scale || lane == 0) {
+                const uint16_t bits = pools.v_scale[row * 4 + d / 64];
                 scale = float(sycl::bit_cast<sycl::half>(bits));
-              } else {
-                scale = f32_from_f16(bits);
               }
             }
+            if constexpr (share_v_scale)
+              scale = sycl::group_broadcast(sg, scale);
             for (int j = 0; j < 4; ++j)
               kv[cell * Dim + d + j] = BFloat(float(int8_t(codes[j])) * scale);
           }
@@ -676,16 +681,16 @@ bool prefill_qsa_ordered_exp_q8_value_suffix(const uint16_t *query, const QsaAtt
     uint16_t *output, int64_t queries, const QsaPromptBf16Bounds &bounds,
     int64_t live_cells, const QsaBf16PackedScratch &scratch, int64_t retained_pages,
     PrefillQ8Value value, void *stream) {
-  if (value == PrefillQ8Value::KeepPack)
+  if (value == PrefillQ8Value::SubgroupLayout)
     return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
-        PrefillValueSource::QuantizedWithPack>(query, pools, ids, steps, cap, shape,
+        PrefillValueSource::SubgroupLayout>(query, pools, ids, steps, cap, shape,
         output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
-  if (value == PrefillQ8Value::NativeScale)
+  if (value == PrefillQ8Value::SharedScale)
     return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
-        PrefillValueSource::QuantizedNativeScale>(query, pools, ids, steps, cap, shape,
+        PrefillValueSource::SharedScale>(query, pools, ids, steps, cap, shape,
         output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
   return prefix_batch_impl<Cells + 1, false, false, true, true, true, true, false,
-      PrefillValueSource::Quantized>(query, pools, ids, steps, cap, shape,
+      PrefillValueSource::NativeScale>(query, pools, ids, steps, cap, shape,
       output, queries, bounds, live_cells, scratch, stream, {}, retained_pages);
 }
 #endif
