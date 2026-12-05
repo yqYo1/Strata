@@ -1,4 +1,5 @@
 #include "strata/sycl/cpu_wait_profile.hpp"
+#include "strata/sycl/launch.hpp"
 #include "strata/sycl/runtime.hpp"
 #include "strata/sycl/checked_cleanup.hpp"
 
@@ -33,6 +34,25 @@ DeviceRegistry &host_registry() {
   // As with device owners, compat allocations can retire after other statics.
   static DeviceRegistry* const registry = new DeviceRegistry;
   return *registry;
+}
+const DeviceSpan &find_device_span_locked(const DeviceRegistry &registry,
+                                          const void *pointer, size_t bytes) {
+  const auto address = reinterpret_cast<uintptr_t>(pointer);
+  if (!pointer || !bytes || bytes > UINTPTR_MAX - address)
+    throw std::invalid_argument("invalid registered SYCL device span");
+  const auto next = registry.spans.upper_bound(address);
+  if (next == registry.spans.begin())
+    throw std::invalid_argument("unregistered SYCL device span");
+  const auto &[base, entry] = *std::prev(next);
+  const size_t offset = address - base;
+  if (offset > entry.bytes || bytes > entry.bytes - offset)
+    throw std::invalid_argument("SYCL device span exceeds allocation or queue domain");
+  return entry;
+}
+void require_device_domain(const DeviceSpan &span, const sycl::context &context,
+                           const sycl::device &device) {
+  if (context != span.runtime->context() || device != span.runtime->device())
+    throw std::invalid_argument("SYCL device span exceeds allocation or queue domain");
 }
 sycl::device select_device(int ordinal) {
   auto candidates = Runtime::devices();
@@ -187,26 +207,26 @@ DeviceAllocationFootprint registered_device_allocations() {
 
 std::shared_ptr<Runtime> runtime_for_device_span(const void *pointer, size_t bytes,
                                                const sycl::queue &queue) {
-  const auto address = reinterpret_cast<uintptr_t>(pointer);
-  if (!pointer || !bytes || bytes > UINTPTR_MAX - address)
-    throw std::invalid_argument("invalid registered SYCL device span");
   auto &registry = device_registry();
   std::lock_guard lock(registry.mutex);
-  auto next = registry.spans.upper_bound(address);
-  if (next == registry.spans.begin())
-    throw std::invalid_argument("unregistered SYCL device span");
-  const auto &[base, entry] = *std::prev(next);
-  const size_t offset = address - base;
-  if (offset > entry.bytes || bytes > entry.bytes - offset ||
-      queue.get_context() != entry.runtime->context() ||
-      queue.get_device() != entry.runtime->device())
-    throw std::invalid_argument("SYCL device span exceeds allocation or queue domain");
+  const auto &entry = find_device_span_locked(registry, pointer, bytes);
+  require_device_domain(entry, queue.get_context(), queue.get_device());
   return entry.runtime;
 }
 
 void validate_device_span(const void *pointer, size_t bytes,
                           const sycl::queue &queue) {
   (void)runtime_for_device_span(pointer, bytes, queue);
+}
+
+void validate_device_spans(std::initializer_list<Span> spans,
+                           const sycl::queue &queue) {
+  const auto context = queue.get_context();
+  const auto device = queue.get_device();
+  auto &registry = device_registry();
+  std::lock_guard lock(registry.mutex);
+  for (auto span : spans)
+    require_device_domain(find_device_span_locked(registry, span.pointer, span.bytes), context, device);
 }
 
 void validate_host_span(const void *pointer, size_t bytes,

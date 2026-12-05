@@ -12,6 +12,13 @@ struct Span {
   const void *pointer;
   size_t bytes;
 };
+
+// Check every span against the live device registry in one queue domain.
+// As with validate_device_span, the caller keeps the allocations and queue
+// alive until their submitted operations complete.
+void validate_device_spans(std::initializer_list<Span> spans,
+                           const sycl::queue &queue);
+
 inline void validate_spans(std::initializer_list<Span> outputs,
                            std::initializer_list<Span> inputs,
                            size_t alignment = 4) {

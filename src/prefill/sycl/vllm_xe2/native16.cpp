@@ -8,8 +8,10 @@
 #include <sycl/ext/oneapi/experimental/device_architecture.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 
@@ -20,6 +22,16 @@ using sycl_backend::validate_device_span;
 using sycl_backend::validate_spans;
 static_assert(sizeof(long) == 8, "Pinned TLA block2D payload ABI needs LP64");
 static_assert(sizeof(cutlass::half_t) == 2 && sizeof(cutlass::bfloat16_t) == 2);
+
+bool batch_prefill_gemm_span_checks() {
+  static const bool enabled = [] {
+    const char *setting = std::getenv("STRATA_SYCL_PREFILL_GEMM_BATCH_SPAN_CHECKS");
+    if (!setting || std::string_view(setting) == "0") return false;
+    if (std::string_view(setting) == "1") return true;
+    throw std::invalid_argument("STRATA_SYCL_PREFILL_GEMM_BATCH_SPAN_CHECKS must be 0 or 1");
+  }();
+  return enabled;
+}
 
 size_t mul(size_t a, size_t b) {
   if (b && a > std::numeric_limits<size_t>::max() / b)
@@ -1114,9 +1126,13 @@ sycl::event Gemm::beta0(const Problem &p, Tile tile) {
   if (!has_fp16_ && (p.input == Storage::fp16 || p.output == Storage::fp16))
     throw std::invalid_argument("Xe2 GEMM: native fp16 support required");
   validate_spans({{p.y, g.yb}}, {{p.x, g.xb}, {p.w, g.wb}}, 64);
-  validate_device_span(p.x, g.xb, queue_);
-  validate_device_span(p.w, g.wb, queue_);
-  validate_device_span(p.y, g.yb, queue_);
+  const std::initializer_list<sycl_backend::Span> device_spans{
+      {p.x, g.xb}, {p.w, g.wb}, {p.y, g.yb}};
+  if (batch_prefill_gemm_span_checks()) {
+    sycl_backend::validate_device_spans(device_spans, queue_);
+  } else {
+    for (auto span : device_spans) validate_device_span(span.pointer, span.bytes, queue_);
+  }
   runtime_.check();
   if (p.input == Storage::fp16) {
     if (p.output == Storage::fp16)
