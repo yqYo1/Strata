@@ -6118,13 +6118,14 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   request generates 24 tokens with 14/16 drafts accepted in both arms.
   The CPU expert counts differ slightly (7,020/9,487 to 7,028/9,500
   unique jobs/entries). Keep the prediction about avoided residual
-  transfers separate from any physical bus attribution. The subsequent
-  request on the same process also passes its wire, route and handoff
-  gates with zero reuse. It reaches 1,005.9 tok/s in 195.4481 s with
-  TTFT of 195.686 s, compared with 752.3 tok/s and 261.704 s TTFT for the
-  same body on the fixed-cut control. Mark this crossing separately from
-  the first-use result. The candidate process and the remaining
-  counterbalanced pairs are still open.
+  transfers separate from any physical bus attribution. The two subsequent
+  requests also pass their body, route and handoff checks with zero reuse.
+  They reach 1,005.9 and 1,006.4 tok/s in 195.4481 and 195.3607 s,
+  with TTFT of 195.686 and 195.604 s. The matching fixed-cut inputs
+  reach 752.3 and 751.5 tok/s with TTFT of 261.704 and 261.873 s.
+  Both processes in the first pair closed normally with no fresh Xe faults.
+  Two independent process pairs, the physical-context checks and the
+  sustained DFlash2 comparison remain pending.
 
   All 12 compact passes in the sustained cohort publish 31 permanent
   expert slots and zero hits. The mode16 demand path groups the jobs by
