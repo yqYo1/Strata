@@ -5907,28 +5907,45 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   other padded processes. Their code TG spans 14.452–15.392. Prose records
   695.3 PP, 336.253 s client TTFT and 10.976 TG across 8,965 outputs,
   with 3,691/4,815 drafts accepted. Keep its different work counts with
-  its timings when completing the third pair.
+  its paired timings. The third compact process closes at `17f7f13a7`.
+  Code records 962.8 PP, 242.887 s TTFT and 15.372 TG. Prose records
+  993.1 PP, 235.489 s TTFT and 10.304 TG. Each repeats its compact
+  workload's output, draft and CPU expert counts. All six owners exit
+  normally with no fresh Xe faults and unchanged model hashes. Compact
+  wins all three PP and TTFT pairs for both workloads. The median TTFT
+  reductions are 29.21% for code and 29.82% for prose. Both workloads
+  change decode work across arms. The frozen decode-preservation and
+  weak-draft gates fail, so keep adoption pending.
 
   The stock decode cache footer counts ten lookups for each verified row
-  in each of 48 layers on this zero-PCIe expert route. For all ten closed
+  in each of 48 layers on this zero-PCIe expert route. For all 12 closed
   long requests, lookups equal hits plus CPU entries. Dividing by 480
   and subtracting the offered drafts gives the number of verifier windows.
   The resulting committed-minus-emitted count is two for code and zero
-  for prose, within the one-window terminal bound. In the two complete
-  pairs, code uses 872/887 windows padded/compact and emits 0.8% fewer
-  tokens per window on compact, which spends 0.2% and 1.1% more time per
-  window. Prose uses 5,961/3,201 and 6,007/3,201 windows. Compact prose
-  emits 11.6% and 11.9% fewer tokens per window while spending under 0.01%
-  and 1.6% less time per window. Its TG decrease is accounted for by
-  lower yield in these pairs. CPU jobs per window also change from
-  679–683 to 631. Use matched-work repetitions to qualify preservation.
+  for prose, within the one-window terminal bound. Code uses 872/887
+  windows padded/compact in every pair. Compact emits 0.8% fewer tokens
+  per window, with time per window changing by +0.2%, +1.1% and −6.7%.
+  Prose uses 5,961/3,201, 6,007/3,201 and 5,274/3,201 windows. Compact
+  emits 8.5–11.9% fewer tokens per window and spends up to 2.6% less time
+  per window. Lower yield accounts for the prose TG decrease. CPU jobs
+  per window also change from 662–683 to 631. Use matched-work repetitions
+  to qualify preservation.
   At the observed compact yield, 70 tok/s allows 46.7 ms/window for code
-  and 22.2 ms/window for prose, against 214–222 and 156–161 ms/window.
+  and 22.2 ms/window for prose, against 213–222 and 151–161 ms/window.
   If an instrumented continuation is needed, reconcile the coarse
   draft/verify/commit clocks with these stock counts and separate width
   distributions. To isolate scratch storage, use the existing
   249,857-token case and its 11,520-token output cap at the same cut.
   Require both layouts to admit two resident passes with the same warmup.
+
+  Each fresh request resets the streaming KV counters with the session.
+  The stock end-of-request footer estimates 2,142 MiB from RAM on compact
+  code and 2,696 MiB on compact prose, at 4,224 bytes per counted miss.
+  At the measured 5.934–6.011 GB/s bulk upload rate, those entire-request
+  payloads are equivalent to at most 0.48 s of bulk copy service. The
+  counters cover the request and estimate logical payload. Price small-copy,
+  queue and resident attention costs separately. Prioritize the measured
+  CPU expert and GPU verifier costs over bulk KV upload bandwidth alone.
 
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
