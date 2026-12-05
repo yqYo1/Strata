@@ -46102,5 +46102,26 @@
     "startup": "Eleven immutable inputs, no DRM, ready worker-side Orca IPC and exact terminal closure verified.",
     "owners_closed": true,
     "schedulable_now": false
+  },
+  "dflash2-staged-expert-activation-contract-20261205": {
+    "classification": "decision_support",
+    "stage": "reviewed_conditional_retrieval",
+    "source_revision": "e0a7c40e933bda157bc999d150a4daca6d3c4069",
+    "worker": "Orca gpt-6-luna medium",
+    "task": "task_90ad644441e7",
+    "dispatch": "ctx_56fafff45b60",
+    "finding": "A fixed one-expert, stage-tapped replay can isolate arithmetic before a move; exact CPU-byte replay needs a GPU reader for Q8_K/Q8_0, absent from the current Q8_1 path.",
+    "correction": "Q8_1 storage for H=2560 is 2,880 bytes and for FF=640 is 720 bytes. The combined payload is 3,600 bytes per token.",
+    "limits": "Source-only evidence. No GPU reader for the CPU-produced formats, arithmetic equivalence or placement speed is established by this report.",
+    "consumer": "The staged-expert correctness plan. If a CPU-format GPU reader is selected, compare one pinned layer-17 row at activation packing, Gate/Up, SwiGLU and Down before retesting placement.",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-staged-expert-activation-contract-20261205/report.md",
+    "report_bytes": 5843,
+    "report_sha256": "c7fc6624bbff969866b88dff43806f419ab2ce9d54ee3d1da96131c00b065f28",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-staged-expert-activation-contract-20261205-control/native-review/digest.json",
+    "review_sha256": "eebe34ecdc41f1d2960c15f7ee27d5fb610b9e1bc29fb0f9137f061128ab1ff7",
+    "reviewer": "native Codex gpt-6-luna max",
+    "startup": "Sixteen immutable inputs, no DRM and ready worker-side Orca IPC verified.",
+    "owners_closed": true,
+    "schedulable_now": false
   }
 }
