@@ -19964,10 +19964,16 @@ weights if all 31 were kept, plus scratch and metadata. Sharing its four
 already-quantized input rows reduces requested activation uploads from
 110,960 to 11,680 bytes. Returning all raw Gate/Up outputs still moves
 194,560 bytes, with a single completion available for a contiguous result.
-Use the actual resident subset and captured token indices to compare
-per-job and grouped submission if the single-job screen exposes launch
-or readback latency. Check available VRAM and include the CPU SwiGLU
-handoff before advancing that route.
+The grouped fixture at `e43bd27bb` replays the captured routes and packed
+weight pairs with seeded Q8_K inputs. Both arms share the same upload
+and readback. Compare 31 submissions of the same kernel with one
+submission over all 38 routed entries. Require CPU bitwise parity,
+isolated invalid route outputs, guard checks and lower grouped wall
+times in three independent processes. Its controller sample parsing
+and archived route geometry pass host-side checks. The device fixture
+is unbuilt while the sustained prefill comparison uses the measurement
+slot. A grouped win advances to the full handoff with CPU SwiGLU and
+actual VRAM admission.
 
 Verified the measured source `708b91984`, recipe `5de47ba30`, 1,328
 native files, 538 controller inputs, 1,477 compiler inputs, 142 objects
