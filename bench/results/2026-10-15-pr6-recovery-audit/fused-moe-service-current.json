@@ -1032558,9 +1032558,9 @@
       "varied-prose": "91ffcfe1268f74af00074570ac1963a1e7359fd583a8708406bebe6824352ffa"
     },
     "clean_continuation_sha256": "b79f5a1d83037e4e092932725b3745e08cc6a1dabef82fee0424973db959ade5",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "17f7f13a725ee8c84d92f8d6672d5a8f41c91cbc",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1032676,6 +1032676,16 @@
       "gates": "Require the closed clean cohort, the exact count and wire, all original prefill and handoff checks, ordered allocation snapshots, capture widths 1,4,2,3, normal owner exit and no Xe fault.",
       "decision": "Compare driver used bytes and registered device payload at the paired activation and decode checkpoints, plus driver free memory around refill and graph capture. Match each diagnostic against clean work in its own arm before attributing a paired delta. Keep unmatched observations. The snapshots do not establish physical residency, allocation admission or a speed result."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 876,
       "sha256": "935ab29df8981baf798d5b7513b2948d07cb085557d98fd9afac4f140dee65e5"
