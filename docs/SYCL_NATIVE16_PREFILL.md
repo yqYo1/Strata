@@ -5650,8 +5650,11 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   The isolated candidate `67b57ea75` names the direct full pack, suffix pack
   and attention kernels without changing their bodies. It extends the
   existing `sycl_qsa_q8_value_bench` target when built with the JIT preparation
-  option. Build it from the exact Q8 source and recipe with prefix AOT off,
-  then compare `--smoke` and `--prepare-q8-jit` in two reversed pairs with
+  option. The [build controller](../bench/dflash2_prefill_q8_jit_build.py)
+  recovers the exact Q8 source plus the four candidate files. It checks JIT
+  kernel IDs and the original floating-point flags on both the prefix and
+  fixture objects with prefix AOT off. The candidate remains unbuilt.
+  Compare `--smoke` and `--prepare-q8-jit` in two reversed pairs with
   identical private initial cache contents. Use the existing bounded Level
   Zero module/launch capture and require the direct Q8 modules to be reused
   through full-pack and retained-page cases. Require exact output bits,

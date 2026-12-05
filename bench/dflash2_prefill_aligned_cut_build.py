@@ -20,9 +20,10 @@ CHANGES = ('include/strata/prefill/expert_bank_plan.hpp', 'src/prefill/layer_maj
            'src/prefill/layer_major_plan_test.cpp')
 
 
-def experiment():
-    candidate = bank.basis.core.source.device.load_module('prefill_aligned_cut_builder', reference.__file__)
-    candidate.KEY, candidate.ROOT, candidate.TREE, candidate.THIS = KEY, ROOT, ROOT / 'source', THIS
+def derive(key, patch, changes, controller, *, configure_flags=()):
+    root = bank.B / key.replace('_', '-')
+    candidate = bank.basis.core.source.device.load_module(key, reference.__file__)
+    candidate.KEY, candidate.ROOT, candidate.TREE, candidate.THIS = key, root, root / 'source', controller
 
     def inputs(revision, *, historical=False):
         retained = bank.previous.read(reference.ROOT / 'record.json')
@@ -35,8 +36,8 @@ def experiment():
         require(all(Path(item['path']).stat().st_size == item['bytes']
                     and bank.sha(item['path']) == item['sha256'] for item in references.values()),
                 'a retained phase reference changed')
-        delta = source.git(bank.P, 'diff', '--name-only', BASE, CUT, '--', *NATIVE).decode().splitlines()
-        require(tuple(delta) == CHANGES, 'the aligned-cut candidate changes unrelated native source')
+        delta = source.git(bank.P, 'diff', '--name-only', BASE, patch, '--', *NATIVE).decode().splitlines()
+        require(tuple(delta) == changes, 'the candidate changes unrelated native source')
 
         foundation = retained['foundation']
         original_path = builder.original.ROOT / 'record.json'
@@ -62,7 +63,7 @@ def experiment():
 
         names = source.git(bank.P, 'ls-tree', '-r', '--name-only', revision, '--', 'bench', 'tools').decode().splitlines()
         paths = [name for name in names if name.endswith('.py') and '/results/' not in name]
-        require(THIS in paths, 'commit the aligned-cut controller first')
+        require(THIS in paths and controller in paths, 'commit the derivative build controllers first')
         controls = bank.stage.hashed(dict(source.blobs(bank.P, revision, [*paths, 'bench.sh'])))
         if not historical:
             require(all(bank.sha(bank.P / path) == digest for path, digest in controls.items()),
@@ -70,16 +71,19 @@ def experiment():
 
         payload = dict(source.blobs(bank.P, BASE, retained['source_files']))
         require(bank.stage.hashed(payload) == retained['source_files'], 'cannot recover the compact Q8 source')
-        overlay = dict(source.blobs(bank.P, CUT, CHANGES))
+        overlay = dict(source.blobs(bank.P, patch, changes))
         payload.update(overlay)
-        old, new = str(reference.ROOT), str(ROOT)
+        old, new = str(reference.ROOT), str(root)
         recipe = retained['recipe']
         require(recipe['targets'] == candidate.TARGETS and recipe['configure'][2] == str(reference.TREE),
                 'retain the original source resolver and same-build targets')
-        relocated = dict(recipe, configure=[arg.replace(old, new) for arg in recipe['configure']],
+        options = {flag.split(':', 1)[0].split('=', 1)[0] for flag in configure_flags}
+        require(not any(arg.split(':', 1)[0].split('=', 1)[0] in options for arg in recipe['configure']),
+                'the retained recipe already sets a candidate option')
+        relocated = dict(recipe, configure=[arg.replace(old, new) for arg in recipe['configure']] + list(configure_flags),
                          environment={key: value.replace(old, new) for key, value in recipe['environment'].items()})
         fields = {key: retained[key] for key in ('foundation', 'external_inputs', 'build_tools', 'driver')}
-        fields.update(source_commit=revision, native_source_commit=CUT, native_base_commit=BASE, overlay_commit=CUT,
+        fields.update(source_commit=revision, native_source_commit=patch, native_base_commit=BASE, overlay_commit=patch,
                       overlays=bank.stage.hashed(overlay), source_files=bank.stage.hashed(payload),
                       controller_sources=controls, fixed_cut_native_build_sha256=bank.signature(archive),
                       retained_references=references, recipe=relocated)
@@ -87,6 +91,10 @@ def experiment():
 
     candidate.inputs = inputs
     return candidate
+
+
+def experiment():
+    return derive(KEY, CUT, CHANGES, THIS)
 
 
 if __name__ == '__main__':
