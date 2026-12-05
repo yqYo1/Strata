@@ -5884,6 +5884,15 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   zero additional shared-arena headroom at this chunk size. Keep the first
   comparison focused on selection and attention throughput.
 
+  The measured two-pass route also borrows the same shared arena for MoE.
+  At 131,072 rows its relocated job layout uses 841,486,336 bytes there
+  plus 335,544,320 bytes of mixed FP16 tail. The retained
+  [workspace calculator](../tools/sycl/prefill_workspace_admission.py)
+  gives a 1,177,030,656-byte floor for that pass. A typed-only GDN
+  reservation could therefore reclaim at most 3,667,968 bytes without
+  changing the two-pass MoE layout. A smaller arena would fail that pass's
+  admission even if the typed GDN and grouped QSA tensors fit.
+
   The 117489-token ordinary control at `9c03b44d0` routed 56,394,240 rows
   on each fresh prompt (48 layers, ten experts per token). Across the four
   original bodies, jobs of at least 2334 rows carried 52,160,499–52,231,136
