@@ -5182,6 +5182,17 @@ candidate, inspect compact planner/copy ordering and graph retirement and
 establish the last completed segment with a separate bounded diagnostic
 plan. The temporal association does not locate a fault in the planner.
 
+All three long processes reported 93.7 MiB free at the initial width-two
+capture. That observation cannot resolve the late stall. The stalled process
+had a 480-second native watchdog and was stopped sooner, so its native
+stall report did not run. For separate bounded diagnostics, choose the
+pre-exec watchdog from the measured cold or already warmed startup scope
+and let it emit the verifier's position, width and stage. Keep failure logs
+and clean timing separate. Audit same-queue planner/copy ordering and the
+uniform reduction/scan branches before a small candidate check.
+[SYCL in-order queues](https://github.khronos.org/SYCL_Reference/iface/queue.html#sycl-property-queue-in-order) ·
+[SYCL group participation](https://github.khronos.org/SYCL_Reference/iface/group-functions.html)
+
 The closed [lossless size screen](https://github.com/yqYo1/Strata/blob/127b9d1faa8a781401e976fc26a527fa88af1bfc/bench/dflash2_packed_expert_compression.py)
 sampled expert IDs 64, 192, 320 and 448 from all 48 layers of the matched
 IQ3_S pack. The shapes, quantization types, offsets and blob sizes match the
