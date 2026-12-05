@@ -46310,5 +46310,25 @@
     "correction": "The oneMKL scope starts after shape, span and queue checks. The Xe2 adapter scope includes live span checks, runtime checking and submission. A retained Runtime does not extend allocation ownership to event completion.",
     "consumer": "Use compact-arm entrypoint and shape attribution before selecting any admission A/B. Reconcile disjoint clocks to the original GEMM scope and validate observer overhead. The generic command-graph alternative is already indexed.",
     "schedulable_now": false
+  },
+  "dflash2-q6-odd-width-weight-reuse-20261206": {
+    "classification": "decision_support",
+    "stage": "reviewed",
+    "source_revision": "a268fa389b45b2ff50f11a319fb261f369bcd81b",
+    "native_source_commit": "4b4ac554cc604a9047da692523df7b336cd3cbcb",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_2f5bff455106",
+    "dispatch": "ctx_e015a4a1285c",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-q6-odd-width-weight-reuse-20261206/report.md",
+    "report_sha256": "a3efa0364eb2764a7eb3b0c7825f34b1f49b6e7a8cc567f5842d4572cd452a45",
+    "report_bytes": 7679,
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/dflash2-q6-odd-width-weight-reuse-20261206-control/review-digest.json",
+    "review_sha256": "c163f58f2099d5be57cabc401eb41e6153492811461411d6a70d50e78b1ecb2c",
+    "finding": "Fused C4 plus one may retain decoded Q6 between operations. Separate submissions can repeat the weight reads, while RC8 adds inactive work. These are logical work estimates.",
+    "correction": "The newer owned source efb905fd6 already has canonical C5 head and dense dispatch using DPAS repeat count five. Component f282d174d and head comparison b71522878 are actual B570 evidence. The selected dense model comparison at 7360c14ac changed verifier and expert work. Use current C5 as the control and use source-level compiler diagnostics for any new resource comparison.",
+    "consumer": "Retrieve for a future isolated C5 alternative only if current model evidence identifies material exposed C5 projection cost. Keep the qualified width-four work and CPU expert reduction ahead of a new C5 kernel trial.",
+    "schedulable_now": false
   }
 }
