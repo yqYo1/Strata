@@ -1012928,13 +1012928,19 @@
       "src/kernels/sycl/qsa_select.cpp": "2278aea713b108a3568dbbc74966a5df953a9934780d377ce4209b866f00a407"
     },
     "paired_baseline_sha256": "ba23a40ccaa063bbec44f3809bace08aef5453e789e7b84774bbae7e87977838",
-    "stage": "prepared",
+    "stage": "configured",
     "active": false,
     "passed": false,
     "complete": false,
     "ownership_closed": true,
     "scope": "Compare only the grouped QSA IDs on the measured two-pass JIT engine.",
     "retention": "Retain for grouped suffix safety, model admission and same-binary timing. Review at closure.",
+    "configured_files": {
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-groups-native-v2/build/CMakeCache.txt": "30a1ec81cef874daa1d2f43d7d257502bea594360be1f018790d97b8e805deb4",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-groups-native-v2/build/build.ninja": "b2d80abb479910cf5d68fa07a5cb32c86531c385e20c1ccdcb55b8e576b89682",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-groups-native-v2/build/compile_commands.json": "b4463aa1e60a3d87cdc8f8ae9753ed0bb5571ff2bd93939530af99abf6e9cde7",
+      "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-qsa-groups-native-v2/build/CMakeFiles/rules.ninja": "87cdea6697de79c781daa4216017c4f32e9520b2349687a298e910adf2232aa2"
+    },
     "controller_sources": {
       "files": 545,
       "sha256": "9ea784c7d1d6572af79f2f0039c06476cc464006731a376e0897780ea9c48430"
