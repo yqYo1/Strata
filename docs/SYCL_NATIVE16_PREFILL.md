@@ -5606,7 +5606,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   checked drains complete, followed by the same 2,046-row DFlash2 ingest
   and 14 of 17 drafts accepted. Prefill takes 240.007 s, or 973.305 tok/s,
   and client TTFT is 240.264 s. This saves 100.412 s of prefill (29.50%)
-  against the matched first control. The first compact process continues.
+  against the matched first control. The matched subsequent request also
+  passes both route checks and reaches 1,002.317 tok/s in 233.060 s,
+  with 233.329 s TTFT. Its first output arrives 100.274 s earlier than in
+  the corresponding padded request. Both use zero input reuse and accept
+  14 of 16 drafts. The first compact process continues on its third
+  request. Independent-process repeatability remains open.
 
   The compact request reloads 2,789,376 KV pages against 2,494,464 in the
   control. Its two staged expert passes submit 38,052,915,200 and
