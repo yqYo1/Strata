@@ -16,7 +16,7 @@ import measurement_owner as owned
 
 
 P, B = build.P, build.B
-ROOT = B / 'dflash2-arena-thp-load-v1'
+ROOT = B / 'dflash2-arena-thp-load-v2'
 SEED = B / 'dflash2-decode-kv-compact-native-v3/record.json'
 MODEL = B / 'dflash2-decode-kv-compact-width2-speed-v3/record.json'
 RESULT = P / 'bench/results/2026-10-15-pr6-recovery-audit/cpu-full-arena-thp-current.json'
@@ -25,6 +25,9 @@ TARGET = 'file_expert_source_test'
 ARENA_BYTES = 50_292_326_400
 MIN_AVAILABLE = 64 << 30
 ORDER = ('0', '1')
+PRIOR_FAILURE = '613b470b1'
+DUAL_TARGET = {'src/kernels/sycl/qsa_bf16_prefix.cpp':
+               ('strata_kernels', 'strata_qsa_prefill_prefix_aot')}
 require, sha = guards.require, source.digest
 
 
@@ -109,7 +112,8 @@ def current(row):
 
 
 def prepare():
-    require(not ROOT.exists() and not RESULT.exists(), 'inspect existing arena comparison')
+    prior = source.git(P, 'show', PRIOR_FAILURE + ':' + str(RESULT.relative_to(P)))
+    require(not ROOT.exists() and RESULT.read_bytes() == prior, 'inspect existing arena comparison')
     seed = read(SEED)
     require(seed['stage'] == 'built' and seed['passed'] and seed['ownership_closed']
             and seed['native_source_commit'] == '784e7eeb5fc95f51f57a929535d1dba58b2fd4a9',
@@ -136,6 +140,7 @@ def prepare():
               configure=configure, environment=environment, assets=assets,
               policy=dict(order=ORDER, minimum_available_bytes=MIN_AVAILABLE, expected_payload_bytes=ARENA_BYTES,
                           candidate_min_pmd_fraction=0.9, admit_only=True,
+                          prior_plan_refusal=PRIOR_FAILURE, dual_target_source=DUAL_TARGET,
                           interpretation='One process per arm for load and backing admission, not a startup speed claim.'),
               active=False, ownership_closed=True, commands=[]))
 
@@ -205,7 +210,8 @@ def execute(stage):
         if stage == 'configure':
             run('configure', row['configure'])
             out, _ = run('planned', ['/usr/bin/ninja', '-C', str(build_dir), '-t', 'commands', TARGET])
-            planned = context.planned_compilation(out.read_text())
+            allowed = {P / name: targets for name, targets in row['policy']['dual_target_source'].items()}
+            planned = context.planned_compilation(out.read_text(), allowed_duplicate_targets=allowed)
             units = sorted(item['file'] for item in planned)
             require({str(P / name) for name in ('tests/core/file_expert_source_test.cpp',
                      'src/core/pinned.cu', 'src/core/expert_source.cpp')} <= set(units),
