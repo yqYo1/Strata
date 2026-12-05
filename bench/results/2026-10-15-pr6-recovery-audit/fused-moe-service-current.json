@@ -1010062,7 +1010062,58 @@
       "scope": "Reuse the verified function-body-only diagnostic link. Cancel the ordinary 512-slot immutable path after 32 accepted transfers/by the normal STOP wire. Check checked retirement, no publication and same-process fresh retry against two fresh controls.",
       "retention": "One diagnostic object/archive and executable for the pending STOP test. Keep all original base outputs untouched; retire proof copies after closure."
     },
-    "outcomes": {},
+    "outcomes": {
+      "slab": {
+        "complete": true,
+        "host_probe_accepted": true,
+        "output": {
+          "token": 271,
+          "read": 16385,
+          "accepted": 0,
+          "offered": 0,
+          "reused": 0
+        },
+        "native_exit_code": 0,
+        "provider": {
+          "pid": 2581292,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "state_hash": {
+          "L": "16385",
+          "gdn": "4be35b6df7cf35cc",
+          "ple": "4368a8555e9ff8d8",
+          "tail": "66ce35919fe03185",
+          "pooled": "5d2c00c592a80829",
+          "kv": "757b889c4ad530f9",
+          "mtp": "14650fb0739d0383",
+          "ple_prev": "4095,0"
+        },
+        "dflash2": {
+          "rows": 2046,
+          "vram_bytes": 845776220
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    },
     "active": false,
     "ownership_closed": true,
     "complete": false,
