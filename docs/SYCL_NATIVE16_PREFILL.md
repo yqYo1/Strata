@@ -5623,6 +5623,9 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   333.334 and 233.432 s. First prefill is 688.6 and 950.9 tok/s. Both
   compact processes exceed 1,000 tok/s on their subsequent samples.
   The third independent pair sets the final speed-screen decision.
+  Its padded process closes cleanly at `b22e44a41`, with a subsequent
+  median of 701.106 tok/s and 333.449 s client TTFT. The last compact
+  process is the remaining timed arm.
 
   The compact request reloads 2,789,376 KV pages against 2,494,464 in the
   control. Its two staged expert passes submit 38,052,915,200 and
@@ -5653,6 +5656,10 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   compact scratch and both passes resident to isolate scheduling cost,
   including changes in expert-bank staging and queue overlap. Separately
   measure the transition from host spill to residency below 221,186.
+  The opt-in planner and host cases are staged for validation at
+  `b2c8d33b4` on `perf/sycl-mode16-aligned-cut`. Run the committed
+  host checks after the fixed-cut GPU work releases the measurement slot.
+  The candidate still needs its device state and timing comparisons.
 
   Keep the current first cut when it fits in the default policy. Price
   both alternative passes before the first mutates state and recheck
