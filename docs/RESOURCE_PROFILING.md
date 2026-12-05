@@ -2426,6 +2426,13 @@ may fall back to smaller sizes on the advised mapping. `AnonHugePages` measures
 PMD-mapped anonymous bytes. Keep these checks outside the timed interval.
 [Linux THP accounting and per-size policy](https://docs.kernel.org/admin-guide/mm/transhuge.html#monitoring-usage)
 
+The V1 check closes at `5f0b4b0ed` with a JSON reader rejection after the
+first base-page process exits normally. Its output appended the integer
+value of a multi-character C++ literal instead of closing the JSON line.
+The V2 producer emits the correct delimiter. Use a fresh build and the same
+shape, worker, page-coverage and timing criteria. The failed V1 receipt is
+recoverable from Git and supplies no timing or THP admission evidence.
+
 The Ryzen 5 5600X exposes six sibling pairs. The serving pool uses one
 logical CPU on each of five worker cores and reserves the sixth core for
 the caller. The fixed CPU replay compares five workers against seven

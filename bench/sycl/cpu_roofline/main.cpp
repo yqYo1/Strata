@@ -730,7 +730,7 @@ void replay_locality(ReplayBatch& batch, cpu::ExpertPool& pool, int batch_index,
     const auto report_backing = [&](std::string_view stage) {
         const auto huge = locality_huge_backing(backing, mapped_extent);
         std::cout << "{\"kind\":\"locality_pages\",\"stage\":\"" << stage << "\",\"mapped_bytes\":" << mapped_extent
-                  << ",\"huge_bytes\":" << huge << '}\n';
+                  << ",\"huge_bytes\":" << huge << "}\n";
         require(layout == "thp" ? huge >= mapped_extent - mapped_extent / 10 : huge == 0,
                 "actual locality weight page coverage differs from the comparison plan");
     };
