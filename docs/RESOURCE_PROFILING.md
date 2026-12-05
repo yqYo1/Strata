@@ -6347,6 +6347,15 @@ retained fallback and complete native build. The corrected launch inputs
 are pinned in a new admission plan. The original build receipt and
 materialized sources remain the evidence for the native executable.
 
+Both admission arms complete the 82 / 96,204 / 82-token sequence and
+produce the same 192 output IDs, expert work and draft counts. Both
+capture the expected four dense shapes once per request and replay 7,
+21 and 7 width-four windows. The long request uses compact KV for all
+21 windows. All owners close normally and no fresh Xe fault is reported.
+The observed long decode clocks are 9.5620 and 9.2119 seconds with
+validation enabled and 128 outputs. Use the predeclared six-process
+clean comparison for the speed decision.
+
 The scoped dispatcher at `d5589d27f` uses the verified C2 implementation for
 these four shapes only in half-width projections of an opt-in split T4
 decode graph. Its width-two counts are separate from the width-four count.

@@ -1017509,7 +1017509,7 @@
     },
     "native_source_commit": "efb905fd6703316d1060722d79f2eb6778330f7a",
     "native_build_sha256": "11b89e0555be6b81e542df9587fbcb1ade624c2af4842a3402a8f5a7980bbab9",
-    "stage": "running",
+    "stage": "closed",
     "outcomes": {
       "host": {
         "arm": "host",
@@ -1017637,11 +1017637,121 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "reuse-high": {
+        "index": 2,
+        "arm": "reuse-high",
+        "host_probe_accepted": true,
+        "native_identity": {
+          "pid": 3428165,
+          "start_ticks": 481156026,
+          "sid": 3428165
+        },
+        "requests": [
+          {
+            "read": 82,
+            "generated": 32,
+            "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+            "accepted": 23,
+            "offered": 23,
+            "prefill_ms": 25167.9,
+            "decode_ms": 2798.4,
+            "native_first_ms": 25405.914924
+          },
+          {
+            "read": 96204,
+            "generated": 128,
+            "output_sha256": "4b66e19e095b34d72e6e67b84a33435377db08eca843c23fd7788008d33f3c60",
+            "accepted": 72,
+            "offered": 87,
+            "prefill_ms": 103970.2,
+            "decode_ms": 9211.9,
+            "native_first_ms": 104105.330951
+          },
+          {
+            "read": 82,
+            "generated": 32,
+            "output_sha256": "f89d5882a33ff7b3ee2bfd3a8f0a8198708262128344be889add1419eb85dadd",
+            "accepted": 23,
+            "offered": 23,
+            "prefill_ms": 4109.7,
+            "decode_ms": 1595.1,
+            "native_first_ms": 4216.418984
+          }
+        ],
+        "native_exit_code": 0,
+        "providers": {
+          "initialized_ELFs": 37,
+          "sha256": "6a7434323eb08cd14d77b43fc469d69e56f19655b51b9e450d41e0d4adc42424",
+          "required_providers_verified": true,
+          "source": "glibc constructors;not speed or hardware utilization"
+        },
+        "routes": {
+          "width4_replays": [
+            7,
+            21,
+            7
+          ],
+          "compact_replays": [
+            0,
+            21,
+            0
+          ],
+          "width4_captures": [
+            1,
+            1,
+            1
+          ],
+          "expert_work": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              9573,
+              12590
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              42047,
+              53458
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              9573,
+              12590
+            ]
+          ]
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "active": false,
-    "complete": false,
-    "passed": false,
+    "complete": true,
+    "passed": true,
     "ownership_closed": true
   }
 }
