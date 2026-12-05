@@ -6133,8 +6133,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Its first request reaches 733.4 tok/s with 268.341 s TTFT. The subsequent
   requests reach 751.9 and 751.0 tok/s with TTFT of 261.871 and 262.039 s.
   The earlier cut saves 66.113 s of first client TTFT and 66.209 s at the
-  median of the subsequent requests in this pair. The final pair,
-  physical-context checks and sustained DFlash2 comparison remain pending.
+  median of the subsequent requests in this pair. The final fixed-cut
+  control closes without a fresh Xe fault and repeats the same host spill
+  and checked request bodies. It reaches 734.3 tok/s on the first request
+  and 752.1/750.4 tok/s subsequently, with TTFT of 267.991, 261.662 and
+  262.245 s. Its paired candidate, the physical-context checks and the
+  sustained DFlash2 comparison remain pending.
 
   The 12 admitted passes in the first two candidate processes each report
   one MoE window per layer, equal upload and dequant counts, zero permanent
