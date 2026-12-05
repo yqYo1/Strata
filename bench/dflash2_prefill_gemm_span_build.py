@@ -1,4 +1,4 @@
-"""Build the compact Q8 image with one isolated prefill GEMM span change."""
+"""Build one compact Q8 image for the span comparison and caller diagnostic."""
 
 from pathlib import Path
 import sys
@@ -12,10 +12,13 @@ source, builder = retained.source, retained.builder
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_prefill_gemm_span_native_v1'
 ROOT = bank.B / KEY.replace('_', '-')
-PATCH = '415bd1b8eed0d7420ddcfd952606eae6f72562eb'
+SPAN = '415bd1b8eed0d7420ddcfd952606eae6f72562eb'
+PATCH = '4e6140288e916e78bc364741b546a55d3d5e4e3d'
 RUNTIME = 'src/sycl/runtime.cpp'
 ADAPTER = 'src/prefill/sycl/vllm_xe2/native16.cpp'
-OVERLAYS = ('include/strata/sycl/launch.hpp', ADAPTER, RUNTIME)
+SPAN_FILES = ('include/strata/sycl/launch.hpp', ADAPTER, RUNTIME)
+PROFILE_FILES = ('include/strata/sycl/cpu_wait_profile.hpp', 'src/prefill/sycl/gemm.cpp', 'src/prefill/sycl/gemm16.cpp')
+OVERLAYS = (*SPAN_FILES, *PROFILE_FILES)
 GUARD_FIXTURE = 'sycl_vllm_native16_test'
 GUARD_SOURCE = 'tests/sycl/vllm_native16.cpp'
 
@@ -25,7 +28,7 @@ def experiment():
     candidate = bank.basis.core.source.device.load_module(KEY, retained.reference.__file__)
     candidate.KEY, candidate.ROOT, candidate.TREE, candidate.THIS = KEY, ROOT, ROOT / 'source', THIS
     candidate.TARGETS = [*parent.TARGETS, GUARD_FIXTURE]
-    candidate.REQUIRED = (*parent.REQUIRED, ADAPTER, RUNTIME, GUARD_SOURCE)
+    candidate.REQUIRED = (*parent.REQUIRED, ADAPTER, RUNTIME, *PROFILE_FILES[1:], GUARD_SOURCE)
     prepare, save = candidate.prepare, candidate.save
 
     def inputs(revision, *, historical=False):
@@ -35,11 +38,14 @@ def experiment():
         require(startup.closed(sealed, 'built') and builder.compact(sealed) == committed
                 and fields['source_files'] == sealed['source_files'] and fields['recipe'] == sealed['recipe'],
                 'recover the exact compact Q8 startup source and recipe')
-        delta = source.git(bank.P, 'diff', '--name-only', startup.PATCH, PATCH,
-                           '--', *retained.NATIVE).decode().splitlines()
-        require(tuple(delta) == OVERLAYS and all(path in payload for path in OVERLAYS)
+        def changed(old, new):
+            return tuple(source.git(bank.P, 'diff', '--name-only', old, new,
+                                    '--', *retained.NATIVE).decode().splitlines())
+
+        require(changed(startup.PATCH, SPAN) == SPAN_FILES and changed(SPAN, PATCH) == PROFILE_FILES
+                and all(path in payload for path in OVERLAYS)
                 and GUARD_SOURCE in payload and THIS in fields['controller_sources'],
-                'change only the three span sources and pin the existing guard fixture')
+                'pin the separate span and caller-clock changes and existing guard fixture')
         overlay = dict(source.blobs(bank.P, PATCH, OVERLAYS))
         payload.update(overlay)
         old, new = str(parent.ROOT), str(ROOT)
@@ -60,8 +66,8 @@ def experiment():
 
     def publish(row):
         if row['stage'] == 'prepared':
-            row['scope'] = 'Compare individual and batched span checks on the same Xe2 GEMM image and fixtures.'
-            row['retention'] = 'Keep the two independent phase references and this build through the span comparison.'
+            row['scope'] = 'Use one image for the span fixture comparison and a separate observer-overhead comparison.'
+            row['retention'] = 'Keep the two phase references and this build through the two scoped comparisons.'
         save(row)
 
     candidate.inputs, candidate.prepare, candidate.save = inputs, prepare_candidate, publish

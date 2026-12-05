@@ -5732,9 +5732,17 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Subsequent requests reach 1,003.0 and 1,002.2 tok/s. Relative to the
   first no-preparation run, launch to first output is 15.779 s shorter,
   the buffered read is 6.507 s shorter and client TTFT is 3.629 s shorter.
-  This block confirms actual overlap and matched work. Use the remaining
-  two blocks to judge the latency effect across independent processes,
-  starting with serial in the second block.
+  This block confirms actual overlap and matched work.
+  The second block's serial process exits normally and closes its owner
+  without a fresh Xe fault. All three request-body and route checks pass.
+  The second request makes 16,414 expert uploads in its second pass against
+  16,411 expected, adding 5,836,800 requested H2D bytes. Decode uses 7,218
+  unique CPU jobs and 9,558 entries against 7,196 and 9,550 expected.
+  The draft and output counts match. The first and third requests match
+  the frozen work. The controller rejects the process at the exact-work
+  gate and stops the campaign. Retain the original failed comparison and
+  first-block startup clocks. Keep the startup policy opt-in and prioritize
+  the GEMM caller attribution before scheduling any new startup screen.
 
   The third first-request pair saves 99.503 s (339.828 to 240.325 s).
   At the separately measured 256 MiB host-USM H2D rate of 6.292–6.485
@@ -5833,9 +5841,10 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   beta-zero calls and their share of that time remain to be established.
 
   The [build controller](../bench/dflash2_prefill_gemm_span_build.py)
-  reconstructs the checked compact-Q8 startup image and changes exactly
-  those three native files. It adds the existing guard fixture to the
-  complete rebuild after the startup comparison build retires. Run
+  reconstructs the checked compact-Q8 startup image, verifies the span
+  and caller-clock changes as separate source deltas, and compiles both
+  on one new image. It adds the existing guard fixture to the complete
+  rebuild after the startup comparison build retires. Run
   `sycl_vllm_native16_test` guards and smoke in both modes. The guards
   check foreign context, host USM, unregistered device USM, truncated
   input and output, and aliasing. The [comparison controller](../bench/dflash2_prefill_gemm_span_compare.py)
@@ -5861,13 +5870,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   the original total, including time inside instrumented waits.
   The partition begins at the existing submit scopes and leaves queue lookup
   and earlier setup outside those clocks. It does not measure GPU or bus
-  service. Before a serving span-check comparison, build this diagnostic
-  delta against the exact compact image with all affected translation units
-  rebuilt. Keep span batching disabled and check the first 233,600-input
-  request after four standard warmups. Compare the observed and quiet
-  requests from that same image for work, PP and client TTFT under the
-  existing 1.15 observer ceiling. Use the measured beta-zero fraction to
-  bound what the span change can save. The diagnostic source is unbuilt.
+  service. The [caller comparison](../bench/dflash2_prefill_gemm_caller_speed.py)
+  qualifies the same image's host planner, Q8 smoke and final-cell fixtures.
+  It keeps span batching disabled and compares quiet/observed and
+  observed/quiet processes on the first two original 233,600-input bodies
+  after four standard warmups. Both pairs must preserve work, PP and client
+  TTFT under the existing 1.15 observer factor at the same request index
+  before interpreting the partition. Retain workload differences and judge
+  first-use and subsequent requests independently. Use
+  the measured beta-zero fraction as the caller-scope bound for the span
+  change. Keep the caller clocks separate from the clean fixture timings.
 
   A separate allocation calculation prices 8,192-row-aligned first cuts
   from 98,304 through 131,072 against the same observed lower free-memory
