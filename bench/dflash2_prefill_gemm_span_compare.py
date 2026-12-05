@@ -18,7 +18,8 @@ import dflash2_prefill_q8_value_speed as q8
 bank, require = build.bank, build.require
 validation, device, owner = q8.basis.validation, build.bank.device, build.builder.ownership
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
-KEY = 'dflash2_prefill_gemm_span_component_v1'
+ORIGINAL = 'dflash2_prefill_gemm_span_component_v1'
+KEY = 'dflash2_prefill_gemm_span_component_v2'
 ROOT = bank.B / KEY.replace('_', '-')
 FLAG = 'STRATA_SYCL_PREFILL_GEMM_BATCH_SPAN_CHECKS'
 MARKER = 'strata prefill: Xe2 beta0 device span checks='
@@ -36,6 +37,8 @@ PLAN = dict(stages=list(STAGES), shapes={str(k): list(v) for k, v in SHAPES.item
             selector=FLAG, process_order=[['individual', 'batch'], ['batch', 'individual'], ['individual', 'batch']],
             shape_order=[[0, 1, 4, 5], [5, 4, 1, 0], [0, 1, 4, 5]],
             guards='With validation and tracing, require 26 rejected inputs and all 32 dyadic cases in each mode.',
+            providers='For quiet timings, require the pinned SYCL and Level Zero libraries and the configured UR '
+                      'Level Zero V2 adapter in the post-drain maps. Keep every mapped library in the pinned manifest.',
             floor=dict(submit_cpu_s=CPU_FLOOR_S, clock_multiplier=CLOCK_RATIO, device_timer_ticks=DEVICE_TICKS),
             total_bytes=WHOLE_BYTES,
             decision='Compare the median of three eligible eight-submit bursts per route and process. Require a '
@@ -56,12 +59,30 @@ def inputs(revision):
     probe = ref['native_validation_probe']
     require(all(bank.sha(v['path']) == v['sha256'] for v in probe.values()), 'validation providers changed')
     sources = native['controller_sources']
-    require(native['source_commit'] == revision and sources.get(THIS) == bank.sha(bank.P / THIS),
-            'commit the exact component controller before building')
-    return dict(native_source_commit=native['native_source_commit'], native_build_sha256=bank.signature(build.builder.compact(native)),
-                binaries={t: native['binaries'][t] for t in (build.GUARD_FIXTURE, GEMM)}, driver=native['driver'],
+    old_source = dict(build.source.blobs(bank.P, native['source_commit'], (THIS,)))
+    revised_source = dict(build.source.blobs(bank.P, revision, (THIS,)))
+    controller_sha = bank.sha(bank.P / THIS)
+    require(sources.get(THIS) == bank.stage.hashed(old_source)[THIS]
+            and bank.stage.hashed(revised_source)[THIS] == controller_sha
+            and all(bank.sha(bank.P / p) == sha for p, sha in sources.items() if p != THIS),
+            'pin the exact revised reader and preserve the original build controls')
+    reference = validation.committed(bank.RESULT, (ORIGINAL,))
+    native_hash = bank.signature(build.builder.compact(native))
+    binaries = {t: native['binaries'][t] for t in (build.GUARD_FIXTURE, GEMM)}
+    failed = reference['stages'][-1]
+    require(reference['native_build_sha256'] == native_hash and reference['binaries'] == binaries
+            and reference['source_commit'] == native['source_commit'] and reference['controller_sha256'] == sources[THIS]
+            and not reference['passed'] and failed['name'] == '0' and not failed['passed']
+            and failed['error'] == "RuntimeError('unexpected GEMM fixture providers')"
+            and len(failed['cases']) == 1 and failed['cases'][0]['ownership_closed']
+            and failed['cases'][0]['fresh_faults'] == [], 'close and retain the original component refusal')
+    adapter = Path(ref['environment_template']['UR_ADAPTERS_FORCE_LOAD']).resolve()
+    require('libur_adapter_level_zero_v2.so' in adapter.name, 'require the configured Level Zero V2 adapter')
+    return dict(native_source_commit=native['native_source_commit'], native_build_sha256=native_hash,
+                binaries=binaries, driver=native['driver'], selected_adapter=str(adapter),
                 boot=ref['boot'], native_validation_probe=probe, runtime_manifest=native['foundation']['runtime_manifest'],
-                environment_template=ref['environment_template'], controller_sha256=sources[THIS])
+                environment_template=ref['environment_template'], controller_sha256=controller_sha,
+                original_refusal_sha256=bank.signature(reference))
 
 
 def launch(row, case, directory):
@@ -100,16 +121,19 @@ def case_plan(row, stage, index, case):
     return pin, directory, env
 
 
-def clocks_from_fixture(stdout, pid, case, provider_manifest, cpu_floor):
+def clocks_from_fixture(stdout, pid, case, provider_manifest, selected_adapter, cpu_floor):
     events = [json.loads(line) for line in stdout.splitlines() if line.startswith('{')]
     device_info, = (e for e in events if e['kind'] == 'device')
     plan, = (e for e in events if e['kind'] == 'plan')
     result, = (e for e in events if e['kind'] == 'result')
     maps = [e for e in events if e['kind'] == 'libraries']
-    mapped = {str(Path(name).resolve()) for entry in maps for name in entry['paths']}
     require([e['phase'] for e in maps] == ['before_runtime', 'after_checked_drain']
-            and all(e['pid'] == pid for e in maps) and mapped <= provider_manifest.keys()
-            and all(any(fragment in p for p in mapped) for fragment in ('libsycl.so', 'libur_loader.so', 'libze_intel_gpu.so')),
+            and all(e['pid'] == pid for e in maps), 'unexpected GEMM fixture provider capture')
+    initial, completed = ({str(Path(name).resolve()) for name in entry['paths']} for entry in maps)
+    mapped = initial | completed
+    require(mapped <= provider_manifest.keys() and selected_adapter in completed
+            and all(any(prefix in Path(p).name for p in completed)
+                    for prefix in ('libsycl.so', 'libze_loader.so', 'libze_intel_gpu.so')),
             'unexpected GEMM fixture providers')
     require('B570' in device_info['name'] and device_info['in_order'] and device_info['one_runtime_one_compute_queue']
             and device_info['profiling_timer_resolution_ns'] > 0
@@ -181,8 +205,7 @@ def save(row):
 def execute(stage):
     if stage == 'prepare':
         require(not ROOT.exists() and KEY not in validation.committed(bank.RESULT), 'fresh span comparison required')
-        native = bank.previous.read(build.ROOT / 'record.json')
-        revision = native['source_commit']
+        revision = build.source.git(bank.P, 'rev-parse', 'HEAD').decode().strip()
         row = dict(inputs(revision), source_commit=revision, plan=PLAN, budgets=BUDGET, stages=[], passed=False)
         row['commands'] = {stage: [case_plan(row, stage, i, case)[0] for i, case in enumerate(cases(stage))]
                            for stage in STAGES}
@@ -242,7 +265,7 @@ def execute(stage):
                 else:
                     require(not re.search(r'UR_RESULT_ERROR_|ZE_RESULT_ERROR_|strata UR validation:', log),
                             'unexpected validation or runtime error in clean timing')
-                    result.update(clocks_from_fixture(text, command['pid'], case, providers, cpu_floor))
+                    result.update(clocks_from_fixture(text, command['pid'], case, providers, row['selected_adapter'], cpu_floor))
                 result.update(pid=command['pid'], start_ticks=command['direct_identity']['start_ticks'], host_probe_accepted=True)
             finally:
                 validation.finish(result, owned, cursor, row['boot'])

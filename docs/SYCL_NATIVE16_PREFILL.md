@@ -5881,6 +5881,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   The V1 timing gate requires a separately mapped `libur_loader.so`, which
   the quiet fixture does not map. V1 stops after that case with no fresh
   Xe fault. Preserve the failed timing screen and its original criteria.
+  V2 keeps the same verified fixture images, clock floors, shapes and
+  repetitions. Its new controller pins the configured UR Level Zero V2
+  adapter and requires it with SYCL, the Level Zero loader and the Intel GPU
+  provider after the checked drain. Every reported library still has to
+  match the pinned manifest. Replaying the original output checks the
+  reader and its missing/unpinned-adapter refusals. Collect new timings.
 
   The diagnostic delta at `4e6140288` partitions the existing `gemm_submit`
   clock by actual submit path. It separates oneMKL, joint-matrix submission,
