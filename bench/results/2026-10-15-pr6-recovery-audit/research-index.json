@@ -45825,5 +45825,24 @@
     "finding": "Descriptor batches can reduce software issue overhead. The current on-device gather produces the addresses, so a host-issued list would need address readback or a different capture contract.",
     "limits": "Neither B570 support nor fewer hardware transactions was demonstrated. The 4,224 bytes per page is logical payload. The worker preflight is self-reported.",
     "consumer": "Retrieve if the model comparison points to exposed scatter copy service. Compare existing compact-copy caps 0, 128 and 256 with identical selections, victim order, residency and checksums at 0, 16, 64 and 384 misses."
+  },
+  "tile-reuse-early-row-publication-20261205": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "task": "task_df259caef319",
+    "dispatch": "ctx_7302398ee135",
+    "source_revision": "e9685a8ef29b2a74f349b83159257290fd1e932d",
+    "owners_closed": true,
+    "worker_preflight_sha256": "46b2cae7b7fce005919cea1155765b20c1b69fefacf5dfc65bb4f852faa6b27a",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/tile-reuse-early-row-publication-20261205/report.md",
+    "report_bytes": 7508,
+    "report_sha256": "b7aba3f240e65bc5bbbca6c5d8a2547e5ddc9ed068e7f3cc5aa5a8fa65c3f56d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research-reviews/tile-reuse-early-row-publication-20261205-native-v2/review.json",
+    "review_sha256": "259de2ca57670df2d8f56e11dd7961c6211284e9dae7c547b66dd36e488499ec",
+    "reviewer": "native Codex gpt-6-luna max",
+    "schedulable_now": false,
+    "finding": "The candidate would preserve a single C4 Q6 traversal while publishing ready rows. It isolates conditional row readiness from the earlier extra C2 weight traversal.",
+    "limits": "B570 visibility, independent progress, tile residency and latency gain remain unverified. The accepted worker-side status receipt covers Orca readiness.",
+    "consumer": "Before GPU execution, select a real Q6 tile and prove a bounded readiness and drain contract. Compare delayed rows with the same C4 launch and work after all rows are ready. Require exact parity and separately price first-row readiness and full-call completion."
   }
 }
