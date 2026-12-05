@@ -5704,7 +5704,10 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   replays the exact first code request and its four warmups in each layout
   after the clean cohort closes. Enable only `STRATA_PREFILL_CPU_WAIT_PROFILE`.
   Require 893 host inputs and stores for padded, zero for compact, and
-  complete CPU/wall partition conservation. Compare each request with its
+  complete CPU/wall partition conservation within the native prefill clock.
+  The top-level scope encloses both compact passes and has one footer.
+  Keep the distinct wait categories, host grouping, and submit time.
+  Compare each request with its
   own layout's matching clean work. Use the clocks quantitatively when
   prefill and client TTFT are within a factor of 1.15 of their clean medians.
   Keep this run independent of the VRAM observer. Use Level Zero device

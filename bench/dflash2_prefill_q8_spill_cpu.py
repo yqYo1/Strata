@@ -19,7 +19,9 @@ ROW_BYTES = 20480
 LAYER_BOUNDARIES = 47
 PADDED_HOST_ROWS = 151679
 OVERHEAD = 1.15
-HOST_REGIONS = ('source_copy', 'upload_submit', 'residual_input_host', 'residual_store_host')
+WAIT_REGIONS = ('compute', 'transfer', 'event', 'compat', 'direct')
+HOST_REGIONS = ('source_copy', 'host_group', 'gemm_submit', 'route_exchange', 'upload_submit',
+                'residual_input_host', 'residual_store_host')
 HOST_CLOCKS = ('cpu_s', 'wall_s', 'outside_wait_cpu_s', 'outside_wait_wall_s')
 CLOCKS = ('prompt_ms', 'ttft_s')
 PLAN = dict(order=list(handoff.ORDER), read=clean.timing.READ, workload=handoff.WORKLOAD,
@@ -27,16 +29,27 @@ PLAN = dict(order=list(handoff.ORDER), read=clean.timing.READ, workload=handoff.
     scope='Replay the same 233600-token thinking code request and four warmups on each storage layout. '
           'Use only the existing caller CPU/wall observer and retain the frozen clean trials for baselines.',
     gates='Require the same native route and closed independent owner receipts. Verify one complete v4 '
-          'CPU partition per long request, including the source-derived BF16 spill input and store counts.',
+          'caller CPU partition within each native prefill clock, including disjoint wait counts and times '
+          'and the source-derived BF16 spill input and store counts.',
     decision='Interpret the partitions quantitatively only when clean code work matches within each layout '
              'and the prompt and TTFT ratios to the matching medians lie within 1/1.15 to 1.15. Retain '
              'other observations separately. Wrapper timings can include earlier queued work. The checked '
              'store drain is outside the store wrapper. Device service and wire bytes require separate evidence.')
 
 
-def caller_clocks(frame, route, arm):
+def caller_clocks(frame, route, arm, prompt_ms):
     observed = bench_engine.extract_cpu_observers(frame, expected_version=4)
     wait, host = observed['wait'], observed['host']
+    scope_wall = float(wait['wall_s'])
+    require(0 < scope_wall <= prompt_ms / 1000 + 0.001,
+            'the CPU observer is outside the native prefill clock')
+    waits = {key: dict(count=int(wait[key + '_count']), cpu_s=float(wait[key + '_cpu_s']),
+                      wall_s=float(wait[key + '_wall_s'])) for key in WAIT_REGIONS}
+    require(sum(item['count'] for item in waits.values()) == int(wait['wait_count'])
+            and all(abs(sum(item[unit] for item in waits.values()) - float(wait['wait_' + unit])) < 1e-7
+                    for unit in ('cpu_s', 'wall_s'))
+            and abs(float(wait['main_cpu_s']) - float(wait['wait_cpu_s']) - float(wait['outside_wait_cpu_s'])) < 1e-7,
+            'whole-scope CPU or wait accounting differs from its partition')
     spill_bytes = sum(p['residual_host_bytes'] for p in route['passes'])
     host_rows, remainder = divmod(spill_bytes, ROW_BYTES)
     require(not remainder and host_rows == (PADDED_HOST_ROWS if arm == 'padded' else 0),
@@ -54,14 +67,18 @@ def caller_clocks(frame, route, arm):
         requested_residual_bytes_per_direction=LAYER_BOUNDARIES * spill_bytes,
         expected_calls_per_direction=expected_calls,
         scope={name: float(wait[name]) for name in
-               ('wall_s', 'main_cpu_s', 'wait_cpu_s', 'wait_wall_s', 'compat_cpu_s', 'compat_wall_s')},
+               ('wall_s', 'main_cpu_s', 'wait_cpu_s', 'wait_wall_s', 'outside_wait_cpu_s')},
+        prefill_minus_observer_wall_s=prompt_ms / 1000 - scope_wall, waits=waits,
         unclassified={name: float(host['unclassified_' + name]) for name in ('cpu_s', 'wall_s')},
         host=regions)
 
 
 def routes(text, samples, arm):
     route, frame = handoff.code_route(text, samples, arm)
-    return {handoff.WORKLOAD: dict(route, caller=caller_clocks(frame, route, arm))}
+    sample = samples[-1]
+    require(len(samples) == 5 and sample['phase'] == handoff.PHASE,
+            'the observed code request must follow the four standard warmups')
+    return {handoff.WORKLOAD: dict(route, caller=caller_clocks(frame, route, arm, sample['prompt_ms']))}
 
 
 def decision(processes, original):
