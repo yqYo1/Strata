@@ -5617,6 +5617,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   with no fresh Xe faults. Continue the frozen reversed and forward pairs
   to assess independent-process repeatability.
 
+  The reversed pair also closes with all routes checked and no fresh Xe
+  faults at `a9902ffab`. Subsequent medians are 701.360 tok/s padded and
+  1,001.850 tok/s compact, a 42.84% improvement, with client TTFT of
+  333.334 and 233.432 s. First prefill is 688.6 and 950.9 tok/s. Both
+  compact processes exceed 1,000 tok/s on their subsequent samples.
+  The third independent pair sets the final speed-screen decision.
+
   The compact request reloads 2,789,376 KV pages against 2,494,464 in the
   control. Its two staged expert passes submit 38,052,915,200 and
   33,357,849,600 bytes. The same-build source views establish 50,292,326,400
