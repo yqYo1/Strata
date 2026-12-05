@@ -10,7 +10,8 @@ import prefill_qsa_groups as fixture
 
 
 bank, require = build.bank, build.require
-KEY = 'dflash2_prefill_q8_value_checks_v1'
+KEY = 'dflash2_prefill_q8_value_checks_v2'
+SETUP_FAILURE = 'd7999add1e5091acb9a1aa5212071cb88fde689c'
 ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 FIXTURE_CONTROLLER = Path(fixture.__file__).resolve().relative_to(bank.P).as_posix()
@@ -33,6 +34,7 @@ def plan(native, reference, revision):
     require(bank.stage.hashed(dict(build.source.blobs(bank.P, revision, hashes))) == hashes,
             'commit the same-build fixture controls')
     return dict(controller_commit=revision, controls=controls['aggregate_sha256'],
+                previous_setup_failure=SETUP_FAILURE,
                 native_source_commit=native['native_source_commit'],
                 native_build_sha256=bank.signature(build.builder.compact(native)),
                 reference_environment_sha256=bank.signature(reference['environment_template']),
@@ -54,6 +56,7 @@ def save(row):
 
 def check_host(result, argv, native):
     directory = ROOT / 'host'
+    directory.mkdir(mode=0o700)
     owner = build.builder.ownership.Owner(directory / 'owned', lambda: bank.stage.write(
         directory / 'execution.json', owner.commands))
     try:
@@ -86,7 +89,7 @@ def execute(action):
             and tuple(r['stage'] for r in row['results']) == ORDER[:ORDER.index(action)]
             and all(r['passed'] and r['ownership_closed'] for r in row['results']),
             'commit the exact preceding same-library check')
-    result = dict(stage=action, passed=False, ownership_closed=False)
+    result = dict(stage=action, passed=False, ownership_closed=True)
     try:
         argv = row['plan']['commands'][action]
         if action == 'host':
