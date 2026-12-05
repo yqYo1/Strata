@@ -19156,6 +19156,13 @@ files and exposes the full-fit fixture's original Ninja compile and link
 commands. A separate host-admission link can reuse the verified archives
 after recompiling the arena allocator and the fixture that includes the
 backing reader. This keeps the full decode build available for comparison.
+The [host admission controller](../bench/dflash2_cpu_expert_arena_backing.py)
+uses `prepare`, `scan`, `build`, `stock` and `advised` as separate committed
+stages. It scans and pins the actual include closure before compiling those two
+translation units, then checks the completed link against the retained inputs.
+For the host-only comparison, zero PMD bytes in stock and at least 90% PMD
+coverage in the advised arm at both observations qualifies the backing change.
+The result preserves the observed coverage and load clocks separately.
 
 ## Single-expert decode transfer
 
