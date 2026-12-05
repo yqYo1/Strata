@@ -5559,6 +5559,17 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   Check DFlash2 handoff, STOP, physical context and RAM RESTORE on the
   production route ahead of adoption.
 
+  The whole-engine build at `dcf54dfc2` closes with 1,484 tracked
+  compiler inputs and no uncovered inputs or reused archives. The host
+  planner and both Arc fixture stages pass at `c8d865e52`, including
+  bitwise output and guarded views at 262,143 and 262,144 cells. The
+  smoke and boundary processes close with no fresh Xe faults. The first
+  host plan stopped before launching a fixture because the output parent
+  was missing (`d7999add1`). The first model preparation at `ff2d77740`
+  also stopped before launch, while reading the compact source receipt.
+  The repaired preparation checks the source map against that receipt
+  and freezes all counted bodies before creating the process directories.
+
   The V3 fixture was retired after checking its three source overlays,
   four build commands, 698 compiled inputs, 27 link inputs, two driver
   inputs and final hash against the original committed plan. Removed

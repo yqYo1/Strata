@@ -71,7 +71,7 @@ def baseline():
     env['STRATA_SYCL_PREFILL_QSA_GROUPED_IDS'] = '0'
     require(previous['arm'] == 'explicit' and bank.signature(env) == previous['environment_sha256']
             and prior['driver'] == native['driver']
-            and bank.sha(bank.P / 'data/expert-profile.bin') == original['sources']['data/expert-profile.bin']
+            and bank.sha(bank.P / 'data/expert-profile.bin') == prior['sources']['data/expert-profile.bin']
             and all(bank.sha(p) == sha for p, sha in prior['dflash2_assets'].items()),
             'historical explicit launch, weights or Arc stack changed')
     basis.comparison.shared.models.model_pins(prior['configuration'], prior['model_assets'], full=False)
@@ -203,18 +203,23 @@ def decision(processes):
                 adopted=False)
 
 
-def experiment():
+def experiment(*, preparing):
     ctx = clock.experiment()
     ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
-    ctx.protocol, ctx.baseline = PLAN, baseline
+    ctx.protocol = PLAN
     ctx.configuration, ctx.environment, ctx.command = legacy.configuration, environment, command
     ctx.pins = legacy.sweep.adapters.pin_reader(owned.experiment().pins, (
         THIS, checks.THIS, checks.build.THIS, 'tools/strata_tokenizer.py'))
     save_state, check_current = ctx.save, ctx.current
 
+    def model_baseline():
+        row = baseline()
+        if preparing:
+            row['request_hashes'] = {str(READ): wire_hashes(row['model_assets'])}
+        return row
+
     def save(row):
         if row['stage'] == 'prepared':
-            row['request_hashes'] = {str(READ): wire_hashes(row['model_assets'])}
             for plan in row['plans']:
                 plan.update(read=READ, heads=1)
         save_state(row)
@@ -277,9 +282,9 @@ def experiment():
                                  validate_model_text=validate, decision=decision)
         runner.run(index, policy)
 
-    ctx.current, ctx.save, ctx.run = current, save, run
+    ctx.baseline, ctx.current, ctx.save, ctx.run = model_baseline, current, save, run
     return ctx
 
 
 if __name__ == '__main__':
-    clock.main(experiment())
+    clock.main(experiment(preparing=sys.argv[1:] == ['prepare']))
