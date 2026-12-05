@@ -5764,6 +5764,17 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   with the existing tokenizer and standard warmups. Judge this residency
   change independently of the both-resident 233,600-token comparison.
 
+  All 12 compact passes in the sustained cohort publish 31 permanent
+  expert slots and zero hits. The mode16 demand path groups the jobs by
+  expert and reuses the dequantized outputs within each group. A single
+  packed-weight scratch slot should retain the same uploads while saving
+  82,534,400 allocation bytes (78.7 MiB) at the observed stride. This lowers
+  the modeled fixed-cut budget at 233,600 tokens to 3,953,697,792 bytes.
+  Screen one versus 32 slots on the retained fixed-cut binary with the
+  same in-order demand schedule. Require identical upload counts and bytes,
+  checked retirement and both resident passes. Keep this storage comparison
+  separate from changing the cut or enabling a rolling copy queue.
+
   Keep the current first cut when it fits in the default policy. Price
   both alternative passes before the first mutates state and recheck
   memory at each admission. Derive both token offsets and the packed QSA
