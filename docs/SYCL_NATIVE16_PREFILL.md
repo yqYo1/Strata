@@ -5746,12 +5746,12 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   `near-capacity-v1-233600`. The sustained controller at `402c53224`
   counts both bodies using the real tokenizer during preparation and
   puts their hashes in the committed launch commands. The benchmark
-  verifies the count and hash before streaming each request. Keep the
-  changes in their local worktree until the fixed-cut measurements
-  release their pinned client and the new tests run. Complete the
-  exact-build physical context, STOP and RESTORE checks in the main
-  worktree before preparing the sustained comparison. Preserve the
-  original 249,857 case and its body identity. Use thinking, the four
+  verifies the count and hash before streaming each request. The benchmark
+  changes were integrated at `991998de8` after the exact-build context
+  checks and the host test suite. The plan at `cfbe48ef2` binds both 233,600-token
+  bodies and six process launches to the qualified build. Client and server
+  import probes pass at `ce858b58e`. The original 249,857 case keeps its
+  original body identity. Use thinking, the four
   standard warmups and a 16,384-token output cap with a 262,144-token
   context. Check the actual two resident passes or single spill and the
   2,046-row DFlash2 ingest before attributing changes to the prefill
@@ -5762,7 +5762,7 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   answer per workload. Assign the draft classes by measured acceptance.
   A recurring decode decrease blocks adoption until the handoff is
   isolated. Use task answer checks and actual work counts for qualification.
-  The child controller at `6a0daf1cd` verifies its retained native image
+  The controller at `6a0daf1cd` verifies its retained native image
   against the historical build and fixture sources while pinning the
   updated benchmark client separately. Require the physical frame
   audits before preparation. Record any changes in generated tokens,
