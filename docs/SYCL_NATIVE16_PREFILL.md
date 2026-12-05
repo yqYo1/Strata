@@ -19895,6 +19895,12 @@ same I/O plus the per-job weight upload. It compares complete batch wall
 times across three independent processes, after parity and guard checks.
 `ed97f10e1` adds a pre-device check of the production CPU dispatch. It
 requires the stock GGML single-token and Zen 3 AVX2 multi-token settings.
+The paired Gate/Up launch at `eab2158d7` keeps the dot arithmetic, Q8_K
+upload and FP32 readback of the resident-I/O arm. It submits both matrices
+in one kernel, with tests for distinct matrices, partial work-groups and
+a truncated second span. Run the five-arm protocol after the GPU slot
+is released. Advance the paired route for a given width only if it beats
+both the CPU and two-launch resident-I/O routes in each independent process.
 No case qualifies model throughput. The fixture is unbuilt.
 
 Separately, a pair of packed IQ3_S Gate/Up matrices is 1,408,000 bytes.
