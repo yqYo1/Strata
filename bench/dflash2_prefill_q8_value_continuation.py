@@ -28,6 +28,9 @@ INPUT_CASE = bench.long_generation.Q8_CROSSOVER_INPUT_CASE
 MAX_OUTPUT = bench.long_generation.MAX_OUTPUT_TOKENS
 COUNTS = ('prompt_tokens', 'reused_tokens', 'read_tokens', 'generated_tokens',
           'drafts_accepted', 'drafts_offered')
+DECODE_COUNTS = (*COUNTS[3:], *clock.footer.COPY_KEYS[6:])
+FRAME_KEY = 'dflash2_prefill_q8_context_frames_v1'
+FRAME_CONTROLLER = 'bench/dflash2_prefill_q8_context_frames.py'
 PLAN = dict(order=list(ORDER), workloads=list(WORKLOADS), read=timing.READ,
     context=262144, max_output=MAX_OUTPUT, thinking=True, sampling='greedy', warmup='standard',
     scope='Three opposite-order pairs on the exact physical-context checked binary. Only Q8 value '
@@ -36,15 +39,16 @@ PLAN = dict(order=list(ORDER), workloads=list(WORKLOADS), read=timing.READ,
     gates='Require the exact body hashes before streaming, complete visible answers and at least '
           '1024 generated tokens including thinking. Check both resident passes or the single spill, '
           'each QSA dispatch, 2046 DFlash2 tail rows and the native decode footer.',
-    decision='For each workload record all paired PP, TTFT and TG ratios, actual decode work and '
-             'observed draft classes. A geometric mean TG ratio below one fails preservation. '
-             'Report the 70 tok/s target separately from the preservation judgment.',
+    decision='For each workload record all paired PP, TTFT and TG ratios, the differing decode counters '
+             'and observed draft classes. Decode preservation requires matched measured work in all '
+             'three pairs, a geometric mean TG ratio of at least one and fewer than two paired losses. '
+             'Report observed rates, strong/weak coverage and the 70 tok/s threshold separately.',
     stop='Refuse changed assets, requests or providers. Stop the cohort after a route, workload, '
          'ownership, validation or Xe fault failure.')
 
 
 def baseline():
-    native, measured, build_sha = physical.runtime()
+    native, measured, build_sha = physical.runtime(historical=True)
     context = basis.validation.committed(bank.RESULT, (physical.KEY,))
     require(timing.legacy.closed(context) and context['build_sha256'] == build_sha
             and context['binary'] == native['binaries']['strata']
@@ -57,11 +61,17 @@ def baseline():
             and context['outcomes']['parked']['requests']['restore-full']['snapshot']['result'] == 'PASS'
             and context['outcomes']['stop']['cancelled']['retry_from_zero'],
             'require the exact compact full-context, RESTORE and STOP qualification')
-    row = timing.baseline()
+    frames = basis.validation.committed(bank.RESULT, (FRAME_KEY,))
+    require(frames['build_sha256'] == build_sha and frames['context_source'] == context['source_commit']
+            and tuple(stage['arm'] for stage in frames['stages']) == physical.original.ORDER
+            and all(stage['original_outcome_sha256'] == bank.signature(context['outcomes'][stage['arm']])
+                    for stage in frames['stages']),
+            'require the committed state attribution audits for the same context outcomes')
+    row = timing.baseline(historical=True)
     require(row['binary'] == context['binary'] and row['native_build_sha256'] == build_sha
             and row['native_source_commit'] == context['native_source_commit'],
             'sustained comparison does not use the qualified native build')
-    return dict(row, context_result_sha256=bank.signature(context),
+    return dict(row, context_result_sha256=bank.signature(context), context_frames_sha256=bank.signature(frames),
                 capacity_result_sha256=measured['capacity_result_sha256'])
 
 
@@ -154,17 +164,24 @@ def decision(processes):
                     for p in (padded, compact))
             require(a['request_sha256'] == b['request_sha256'], 'paired bodies differ')
             tg = [p['evidence']['decode_rates'][name] for p in (padded, compact)]
+            baseline = (*(a[k] for k in COUNTS[3:]), *padded['routes'][name]['decode_cpu'])
+            candidate = (*(b[k] for k in COUNTS[3:]), *compact['routes'][name]['decode_cpu'])
+            changed = {field: [before, after] for field, before, after in
+                       zip(DECODE_COUNTS, baseline, candidate, strict=True) if before != after}
             comparisons[name].append(dict(prompt_time_ratio=b['prompt_ms'] / a['prompt_ms'],
                 ttft_ratio=b['ttft_s'] / a['ttft_s'], rates=tg, decode_rate_ratio=tg[1] / tg[0],
-                matched_decode_work=all(a[k] == b[k] for k in COUNTS[3:])
-                    and padded['routes'][name]['decode_cpu'] == compact['routes'][name]['decode_cpu']))
+                matched_decode_work=not changed, changed_decode_counters=changed))
     by_workload = {name: dict(pairs=pairs,
         prefill_wins=sum(p['prompt_time_ratio'] < 1 for p in pairs),
         ttft_ratio_median=statistics.median(p['ttft_ratio'] for p in pairs),
+        matched_decode_pairs=sum(p['matched_decode_work'] for p in pairs),
+        decode_losses=sum(p['decode_rate_ratio'] < 1 for p in pairs),
         decode_geomean=statistics.geometric_mean(p['decode_rate_ratio'] for p in pairs))
         for name, pairs in comparisons.items()}
     return dict(workloads=by_workload, observed_draft_classes=classes, adopted=False,
-        decode_preservation_screen=all(x['decode_geomean'] >= 1 for x in by_workload.values()),
+        draft_class_coverage=all(c['qualified'] for c in classes.values()),
+        decode_preservation_screen=all(x['matched_decode_pairs'] == len(x['pairs'])
+            and x['decode_geomean'] >= 1 and x['decode_losses'] < 2 for x in by_workload.values()),
         sustained_70_all_compact=all(p['rates'][1] >= 70 for pairs in comparisons.values() for p in pairs))
 
 
@@ -179,7 +196,7 @@ def experiment(wires):
     ctx.configuration, ctx.environment = timing.legacy.configuration, timing.environment
     profiles = continuation.standard.profiles
     ctx.pins = timing.legacy.sweep.adapters.pin_reader(timing.experiment(preparing=False).pins, (
-        THIS, physical.THIS, physical.original.THIS, physical.aligned.THIS, clock.THIS,
+        THIS, FRAME_CONTROLLER, physical.THIS, physical.original.THIS, physical.aligned.THIS, clock.THIS,
         continuation.THIS, continuation.standard.THIS, profiles.THIS, *profiles.profile.SOURCES))
     former_current = ctx.current
 
