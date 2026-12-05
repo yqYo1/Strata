@@ -1045021,9 +1045021,9 @@
         "8c78b6f6d3fd549927b57aafeb3aba2f3070ea44e75410082bc2a57a950aae2b"
       ]
     },
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "e706f7ab41be3dcb39038509b9a9657c8a054faa",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1045296,6 +1045296,16 @@
       "gates": "Require the fixed cut to decline the pair and actually spill BF16 rows. Require the earlier cut to complete both 98304-row resident passes with checked QSA extents and no spill. Check the exact body and DFlash2 work in both layouts.",
       "decision": "Keep first-request and subsequent medians separate. Advance the earlier cut for a warm speed improvement in all three paired comparisons and no median warm TTFT loss. Record short-output work, state and sustained decode as separate questions."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 864,
       "sha256": "77a9bc23d2ee8b7643d05329849433abed2da82d5a053274fe6b4098f4552b20"
