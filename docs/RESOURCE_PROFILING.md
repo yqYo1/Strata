@@ -6324,10 +6324,12 @@ width-four replays in the timed request and verify equal expert work before
 attributing a difference to the high-plane kernel. The full output head uses
 its own dispatcher.
 
-The [build controller](../bench/dflash2_decode_q6_high_plane_build.py) uses the
-retained width-four source, compiler inputs and recipe, with the C4 component,
-dispatcher and associated controls as the only source differences. The
-[comparison controller](../bench/dflash2_decode_q6_high_plane.py) compares both
+The [build controller](../bench/dflash2_decode_q6_high_plane_build.py) recovers
+the historical native source at `efb905fd6` and checks its input hashes against
+the retained width-four reference `784e7eeb5`. Only the eight C4 component,
+dispatcher and fixture files differ. The two current controller files are
+pinned separately. The compiler and recipe are pinned to the retained build.
+The [comparison controller](../bench/dflash2_decode_q6_high_plane.py) compares both
 kernels on one executable. Run the host policy and guarded short, long, short
 admission before three independent 96K `bench.sh` pairs. Record a failed
 admission if output, draft or replay work changes across those three requests.

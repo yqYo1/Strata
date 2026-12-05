@@ -15,6 +15,7 @@ ROOT = bank.B / KEY.replace('_', '-')
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 TRIAL = 'bench/dflash2_decode_q6_high_plane.py'
 REFERENCE = '784e7eeb5fc95f51f57a929535d1dba58b2fd4a9'
+NATIVE = 'efb905fd6703316d1060722d79f2eb6778330f7a'
 REFERENCE_SPEED = 'ec73f43afc7176391e5b8c3c9260b4041e0d08a9'
 REFERENCE_SPEED_KEY = 'dflash2_decode_kv_compact_long_speed_v1'
 COMPONENT = '8cd694dd268433fa57c4cb32165af3199d69d797'
@@ -58,12 +59,17 @@ def inputs(revision):
             'require the closed high-plane component comparison and all four winning shapes')
     measured = dict(original.source.blobs(bank.P, component['project']['revision'], (*KERNEL, *TEST_INPUTS)))
     old_pins = prior['source_files']
-    pins = original.source.pin(bank.P, (*old_pins, THIS, TRIAL))['source_sha256']
-    payload = dict(original.source.blobs(bank.P, revision, pins))
-    require(bank.stage.hashed(payload) == pins and set(pins) == {*old_pins, THIS, TRIAL}
+    payload = dict(original.source.blobs(bank.P, NATIVE, old_pins))
+    pins = bank.stage.hashed(payload)
+    require(set(pins) == set(old_pins)
             and {name for name, digest in old_pins.items() if pins[name] != digest} == CHANGED
             and all(payload[name] == raw for name, raw in measured.items()),
             'only the high-plane C4 component, dispatcher and matching controls may differ')
+    controls = dict(original.source.blobs(bank.P, revision, (THIS, TRIAL)))
+    require(all((bank.P / name).read_bytes() == raw for name, raw in controls.items()),
+            'commit the exact high-plane build and trial controllers')
+    payload.update(controls)
+    pins.update(bank.stage.hashed(controls))
 
     old, new = str(previous.ROOT), str(ROOT)
     recipe = prior['recipe']
@@ -72,12 +78,13 @@ def inputs(revision):
     require(configure[2:5] == [str(ROOT / 'source'), '-B', str(ROOT / 'build')]
             and finalizations == [list(original.legacy.FINALIZATION)],
             'relocate the exact dual-image reference recipe')
-    fields = dict(source_commit=revision, native_source_commit=revision, source_files=pins,
+    fields = dict(source_commit=revision, native_source_commit=NATIVE, source_files=pins,
                   controller_sources={name: pins[name] for name in (*prior['controller_sources'], THIS, TRIAL)},
                   foundation=foundation, driver=prior['driver'], external_inputs=prior['external_inputs'],
                   build_tools=prior['build_tools'], base_binary=fallback, base_build_sha256=bank.signature(receipt),
                   component_sha256=bank.signature(component),
                   projection=dict(extra_aot_finalizations=finalizations,
+                                  native_base=REFERENCE,
                                   component_evidence=COMPONENT, width4_speed_evidence=REFERENCE_SPEED),
                   recipe=dict(configure=configure, targets=recipe['targets'], environment={
                       name: value.replace(old, new) for name, value in recipe['environment'].items()}))
