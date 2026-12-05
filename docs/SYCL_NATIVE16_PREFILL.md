@@ -5663,6 +5663,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   admits separate loader overlap work on this Q8 route. Sustained decode
   and startup-inclusive request benefits require their own comparisons.
 
+  The isolated startup follow-up at `7c2d77d24` uses the same immutable
+  value-storage selector for startup preparation and layer-major prefill.
+  Padded and compact Q8 both select the direct bundle. The existing
+  buffered-loader preparation owns the selected context and device, and
+  logs which bundle was requested. Qualify the component pair at `67b57ea75`
+  first. Then build the follow-up with the existing opt-in startup flag
+  and compare none, serial and overlap with identical compact placement.
+  Separate startup to readiness, first long PP and TTFT, later PP, and
+  DFlash2 handoff. The follow-up is unbuilt.
+
   The third first-request pair saves 99.503 s (339.828 to 240.325 s).
   At the separately measured 256 MiB host-USM H2D rate of 6.292–6.485
   GB/s, the net 123.64 GB of H2D requests represents 19.1–19.7 s of
