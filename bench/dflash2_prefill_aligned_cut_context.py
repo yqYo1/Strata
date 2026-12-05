@@ -18,7 +18,7 @@ restore = original.restore
 THIS = Path(__file__).resolve().relative_to(bank.P).as_posix()
 KEY = 'dflash2_prefill_aligned_cut_context_v1'
 ROOT = bank.B / KEY.replace('_', '-')
-ORDER = ('ordinary', 'fresh', 'parked', 'stop')
+ORDER = ('ordinary', 'auto-full', 'fresh', 'parked', 'stop')
 CAPACITY = route.CONTEXT
 START, CUT = 65535, 98304
 ROWS = CAPACITY - START - 1
@@ -29,6 +29,9 @@ SNAPSHOT = 'strata serve: SNAPSHOT_VERIFY '
 
 
 def requests(arm, short):
+    if arm == 'auto-full':
+        yield from original.requests('fresh', short)
+        return
     if arm in ('ordinary', 'stop'):
         if arm == 'stop':
             ids = short + [256 + i % 16 for i in range(STOP_READ - len(short))]
@@ -171,18 +174,34 @@ def experiment():
     ctx.RUNTIME_FIELDS += ('boundary_result_sha256',)
     route_source = Path(route.__file__).resolve().relative_to(bank.P).as_posix()
     ctx.SCRIPTS.extend((THIS, build.THIS, route_source, speed.THIS))
-    ctx.runtime, ctx.inspect = runtime, inspect
+    ctx.runtime = runtime
     short = original.reset_prompt()
     ctx.requests = lambda arm: requests(arm, short)
     environment, command, exchange = ctx.environment, ctx.command, ctx.exchange
+    inspect_full = ctx.inspect
 
     def diagnostic_command(row, arm):
+        if arm == 'auto-full':
+            return command(row, 'fresh')
         argv = command(row, arm)
         argv[argv.index('--turn-token') + 1] = '-1'
         return argv
 
+    def diagnostic_environment(row, case):
+        cut = 'auto' if case['arm'] == 'auto-full' else str(CUT)
+        return dict(environment(row, case), **{speed.SELECTOR: cut})
+
+    def inspect_case(log, arm, responses, previous, pid, probe):
+        if arm != 'auto-full':
+            return inspect(log, arm, responses, previous, pid, probe)
+        outcome = inspect_full(log, 'fresh', responses, previous, pid, probe)
+        fill = outcome['requests']['fill']
+        require(fill['state']['L'] == str(CAPACITY) and fill['reused'] == fill['generated'] == 0,
+                'the automatic cut did not reach the final physical slot from an empty prefix')
+        return outcome
+
     ctx.command = diagnostic_command
-    ctx.environment = lambda row, case: dict(environment(row, case), **{speed.SELECTOR: str(CUT)})
+    ctx.environment, ctx.inspect = diagnostic_environment, inspect_case
     ctx.exchange = lambda io, arm, frozen, vocab: (
         stop_exchange(io, frozen, vocab, short) if arm == 'stop' else exchange(io, arm, frozen, vocab))
     return ctx
