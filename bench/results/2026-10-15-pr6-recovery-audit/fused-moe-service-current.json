@@ -1010406,9 +1010406,9 @@
     "native_build_sha256": "70a30f62d37cbe350d4900083b744323085497aa43e529886070b31b8775ac91",
     "prior_speed_sha256": "d65fa85997a52fcff1b665c40a194bff3b85cdd496dd1a65c0f8a64d2bfd05a5",
     "cancellation_sha256": "146e3b064bf087f73860926ea27f7f4456e0de1e756b59ce24e3837a05448f6b",
-    "stage": "prepared",
+    "stage": "ready",
     "source_commit": "5b766340401ee3f815084dc870f3b0c17ebe6de0",
-    "host_passed": false,
+    "host_passed": true,
     "ownership_closed": true,
     "active": false,
     "passed": false,
@@ -1010679,6 +1010679,16 @@
       "decision": "All three matched pairs must reduce warmed prompt time. Report first-use and warm PP and client TTFT separately, and compare TTFT before advancing. Stop on a route, owner, runtime or fresh-fault failure.",
       "limits": "The short generation only checks handoff and matched work. No decode speed, agent, restore or default adoption."
     },
+    "host_results": [
+      {
+        "role": "benchmark",
+        "passed": true
+      },
+      {
+        "role": "server",
+        "passed": true
+      }
+    ],
     "source_inputs": {
       "files": 849,
       "sha256": "b47714ee61955219a2a26d2f62b99a86aa237cefa0e5ddb7b984b5c279726ed4"
