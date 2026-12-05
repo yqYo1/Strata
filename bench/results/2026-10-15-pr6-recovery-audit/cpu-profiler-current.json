@@ -42632,5 +42632,96 @@
       "files": 844,
       "sha256": "7dbbf8212c0b0c7072f11def9ea3ee822f48e6799e24bed1d54d9d342afb0354"
     }
+  },
+  "dflash2_prefill_q8_jit_fixture_0_v1": {
+    "runtime_manifest": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-kv-upload-speed-v2/runtime-inputs.json",
+      "sha256": "43de9b527585addcc6da1f8fdc6f1e8266e2d982ba4c752d909578ed8c7bde21",
+      "files": 84
+    },
+    "native_validation_probe": {
+      "library": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/ur-validation-preload-v2/libstrata_ur_validation.so",
+        "sha256": "1d4e69d672d55fa0a126ae43b7b4743482cccca7e2f2bc22e0db2bfdad5bdc7c"
+      },
+      "loader": {
+        "path": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+        "sha256": "81771b8372db7b81dc0c770f55d0171a806754ff4658a6fa301a7d2ad239d60d"
+      }
+    },
+    "boot": "cfda0b6a-7c13-4fe2-bdf5-8f9202770840",
+    "driver": {
+      "pci": "/sys/bus/pci/devices/0000:05:00.0",
+      "driver": "xe",
+      "vendor": "0x8086",
+      "device": "0xe20c",
+      "kernel": "7.0.0-38-generic",
+      "devcoredump": false
+    },
+    "native_source_commit": "67b57ea75343a1736beb2eaea35c23ca26810ac5",
+    "build_sha256": "2cc8f450529919418d1466e22db14edceed6ca32a75397b1bbf22f0a39373751",
+    "level_zero_driver": "/usr/lib/x86_64-linux-gnu/libze_intel_gpu.so.1.17.39758",
+    "fixture": {
+      "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-native-v1/build/sycl_qsa_q8_value_bench",
+      "sha256": "95a80289cca09ad7b90489b77fc6095d12e113fc29d77b005eda2e0d6b40e4f6",
+      "bytes": 1821320
+    },
+    "tools": {
+      "unitrace": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "sha256": "6faac1e74f18ce481581f3ed112611ec3e0a1f81eac7990b57b622f212294244",
+        "bytes": 513168
+      },
+      "libunitrace_tool.so": {
+        "path": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/libunitrace_tool.so",
+        "sha256": "07d9c2ed812573fd4594f9fcfe67923b1c90bc8894a0ac951f3d76868f16464a",
+        "bytes": 1230144
+      }
+    },
+    "metadata_build_sha256": "7b09050598fe5fafa94c0d32b16677244a677689764e3076d4d9596a586b58eb",
+    "expected_prefix_kernels": [
+      "QsaOrderedExpQ8JitPack",
+      "QsaOrderedExpQ8JitSuffix",
+      "QsaOrderedExpQ8JitAttention"
+    ],
+    "order": [
+      "cold",
+      "prepared",
+      "prepared",
+      "cold"
+    ],
+    "index": 0,
+    "prior_sha256": [],
+    "stage": "prepared",
+    "source_commit": "92daae742b5d57090579a74da8dd75c67cd2a882",
+    "outcomes": [],
+    "budgets": {
+      "wall": 120,
+      "cpu": 120,
+      "rss_cap": 4294967296,
+      "text_cap": 16777216,
+      "file_cap": 67108864,
+      "total_cap": 134217728
+    },
+    "active": false,
+    "ownership_closed": true,
+    "complete": false,
+    "passed": false,
+    "scope": "Four independent processes with private empty caches in cold, prepared, prepared, cold order. Execute the same two exact-bit and guard cases in all four processes. Compare matching SPIR-V launches and creation intervals, smoke-only clocks and clocks including preparation.",
+    "launch": {
+      "argv": [
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/unitrace-module-only-collector-v1/unitrace",
+        "--chrome-call-logging",
+        "--chrome-event-buffer-size",
+        "128",
+        "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/dflash2-prefill-q8-jit-native-v1/build/sycl_qsa_q8_value_bench",
+        "--smoke"
+      ],
+      "environment_sha256": "d6c6f95332eddf16071f4c66582a5000479c38120287b943f07edf7a413e0634"
+    },
+    "source_inputs": {
+      "files": 904,
+      "sha256": "f225f3898de27f4949b76e933e1a3f23f5690b5944e25da4b3a9c422ec6afe8b"
+    }
   }
 }
