@@ -6095,7 +6095,11 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   and 13 executable hashes. Host arithmetic, Arc smoke and final-cell
   checks pass through `e706f7ab4`. The input-count and frontend gates at
   `c64234165` freeze three distinct exact-count bodies for the six ordered
-  processes. The first process uses the fixed-cut spill control.
+  processes. The first fixed-cut process reports 4,211,433,472 free bytes
+  and declines the 131,072/65,536 split. The native admission logs match
+  the projected 98,304 BF16 GPU rows and 2,013,265,920-byte host tail on
+  mode 10. This is in-flight placement evidence. The completed request
+  and DFlash2 handoff still need the timing controller's gates.
 
   All 12 compact passes in the sustained cohort publish 31 permanent
   expert slots and zero hits. The mode16 demand path groups the jobs by
