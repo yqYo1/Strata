@@ -6079,6 +6079,24 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   with the existing tokenizer and standard warmups. Judge this residency
   change independently of the both-resident 233,600-token comparison.
 
+  At the prior 4,172,931,072-byte free-memory reading, the fixed-cut
+  fallback budgets 1,363,148,800 bytes for its 512 expert slots,
+  202,899,456 for the compact working prefix and 536,870,912 for the
+  reserve. After the 256-byte status allocation, 2,070,011,648 bytes
+  remain for residuals. The planner rounds down to 98,304 GPU rows,
+  leaving a 2,013,265,920-byte BF16 host tail. If each of the 47 inter-layer
+  boundaries writes and reads that whole tail once, they request 94.62 GB
+  in each direction. The H2D payload corresponds to 14.59–15.04 s at the
+  independent bulk calibration. Check the actual row admission and charge
+  the earlier cut for its repeated weight transfers and layer work before
+  attributing any measured time difference to the bus.
+
+  The coherent candidate build at `0c244bdae` verifies 141 fresh objects
+  and 13 executable hashes. Host arithmetic, Arc smoke and final-cell
+  checks pass through `e706f7ab4`. The input-count and frontend gates at
+  `c64234165` freeze three distinct exact-count bodies for the six ordered
+  processes. The first process uses the fixed-cut spill control.
+
   All 12 compact passes in the sustained cohort publish 31 permanent
   expert slots and zero hits. The mode16 demand path groups the jobs by
   expert and reuses the dequantized outputs within each group. A single
