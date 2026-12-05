@@ -1,4 +1,5 @@
 #include "strata/core/expert_source.hpp"
+#include "strata/core/pinned.hpp"
 #include "strata/core/cpu_work_census.hpp"
 #include "strata/kernels/cpu/expert.hpp"
 #include "strata/kernels/cpu/expert_layout.hpp"
@@ -14,6 +15,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -21,9 +23,15 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <vector>
+
+#if defined(__linux__) && defined(STRATA_ENABLE_SYCL) && defined(STRATA_NATIVE_EXPERTS)
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
 
 namespace fs = std::filesystem;
 
@@ -497,8 +505,97 @@ void test_arena_copy_dispatch() {
 }
 #endif
 
-int main() {
+#if defined(__linux__) && defined(STRATA_ENABLE_SYCL) && defined(STRATA_NATIVE_EXPERTS)
+namespace {
+
+struct ArenaPages {
+    uint64_t mapped = 0, resident = 0, huge = 0, locked = 0;
+};
+
+ArenaPages arena_pages(const uint8_t* base, uint64_t bytes) {
+    const long page = sysconf(_SC_PAGESIZE);
+    require(page > 0, "cannot read base page size");
+    const auto first = reinterpret_cast<uintptr_t>(base);
+    const auto end = first + (bytes + page - 1) / page * page;
+    std::ifstream maps("/proc/self/smaps");
+    require(maps.good(), "cannot read arena backing");
+    ArenaPages pages;
+    bool arena = false;
+    for (std::string line; std::getline(maps, line);) {
+        unsigned long low = 0, high = 0;
+        if (std::sscanf(line.c_str(), "%lx-%lx", &low, &high) == 2) {
+            arena = low < end && high > first;
+            if (arena) {
+                require(low >= first && high <= end, "arena mapping merged with unrelated storage");
+                pages.mapped += high - low;
+            }
+            continue;
+        }
+        if (!arena) continue;
+        unsigned long kib = 0;
+        if (std::sscanf(line.c_str(), "Rss: %lu kB", &kib) == 1)
+            pages.resident += kib * 1024;
+        else if (std::sscanf(line.c_str(), "AnonHugePages: %lu kB", &kib) == 1)
+            pages.huge += kib * 1024;
+        else if (std::sscanf(line.c_str(), "Locked: %lu kB", &kib) == 1)
+            pages.locked += kib * 1024;
+    }
+    require(pages.mapped == end - first && pages.huge <= pages.resident &&
+            pages.resident <= pages.mapped && pages.locked <= pages.mapped,
+            "cannot account for exact arena mapping");
+    return pages;
+}
+
+void real_arena_load(const std::string& pack, const std::string& native) {
+    using strata::core::ArenaExpertSource;
+    using strata::kernels::cpu::expert_layout;
+    using strata::kernels::cpu::expert_layout_load;
+    constexpr int layers = 48, experts = 512, readers = 6;
+    constexpr uint64_t expected = 50'292'326'400;
+    std::string err;
+    const bool layout_loaded = expert_layout_load(pack, layers, experts, err);
+    require(layout_loaded, "expert layout: " + err);
+    const auto& lay = expert_layout();
+    require(lay.native && lay.n_expert == experts && lay.total == expected &&
+            !fs::exists(fs::path(pack) / "experts.bin"), "wrong full-size native GGUF arena");
+    ArenaExpertSource source;
+    source.set_gguf(native);
+    const bool loaded = source.open(pack, layers, experts, readers, err);
+    require(loaded, "real expert arena: " + err);
+    const auto* base = source.resident_layer(0).data;
+    require(base != nullptr, "missing private arena");
+    const ArenaPages pages = arena_pages(base, lay.total + lay.max_blob);
+    uint64_t sampled = 14695981039346656037ull;
+    for (int layer = 0; layer < layers; ++layer) {
+        const auto view = source.resident_layer(layer);
+        require(view.data == base + lay.layer_offset(layer) && view.bytes == lay.blob_bytes(layer) * experts,
+                "wrong resident layer extent");
+        sampled = strata::core::fnv1a64(view.data, 4096, sampled);
+        sampled = strata::core::fnv1a64(view.data + view.bytes - 4096, 4096, sampled);
+    }
+    rusage usage{};
+    require(getrusage(RUSAGE_SELF, &usage) == 0, "cannot read arena process usage");
+    std::cout << "arena_backing=" << source.note() << '\n'
+              << "arena_load payload_bytes=" << lay.total << " mapped_bytes=" << pages.mapped
+              << " resident_bytes=" << pages.resident << " pmd_bytes=" << pages.huge
+              << " locked_bytes=" << pages.locked << " peak_rss_bytes=" << uint64_t(usage.ru_maxrss) * 1024
+              << " minor_faults=" << usage.ru_minflt << " major_faults=" << usage.ru_majflt
+              << " load_s=" << source.load_seconds() << " sample_fnv64=" << sampled << '\n';
+}
+}  // namespace
+#endif
+
+int main(int argc, char** argv) {
     try {
+#if defined(__linux__) && defined(STRATA_ENABLE_SYCL) && defined(STRATA_NATIVE_EXPERTS)
+        if (argc == 4 && std::string_view(argv[1]) == "--arena-load") {
+            real_arena_load(argv[2], argv[3]);
+            return 0;
+        }
+#else
+        (void) argc;
+        (void) argv;
+#endif
         test_complement_plan();
         test_resident_lend_region();
         test_resident_exchange();
