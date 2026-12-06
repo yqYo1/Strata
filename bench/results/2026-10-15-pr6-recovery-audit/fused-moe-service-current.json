@@ -1047104,7 +1047104,7 @@
     },
     "capacity_result_sha256": "d9c2dbecb335bcbe4656a5400ef4f8cb1ee768fa6b098e568b34c7f745a2b8e8",
     "boundary_result_sha256": "9856f8b7ccebd94ef526ad9751aeefa17ffd55173c5d73528eae9ccb0e908663",
-    "stage": "prepared",
+    "stage": "running",
     "source_commit": "5165053838ab856bf273cd8732af98f11cf0c9cb",
     "native_source_commit": "cd4cf159bd5cfd2529e0b8210696442770f42bde",
     "build_sha256": "87cb532007abc41652c188d9a86fc817cb6fc24977f8fa697559fdaaf3a94d49",
@@ -1047122,7 +1047122,76 @@
       "root": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/prefill-ordinary-bank-comparison-v1/1",
       "environment_sha256": "5990eab9654303568db3c00994aafcc93671f5e549f6420fdaa10aae86d3999b"
     },
-    "outcomes": {},
+    "outcomes": {
+      "ordinary": {
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 1458537,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "requests": {
+          "retry": {
+            "prompt": 82,
+            "reused": 0,
+            "generated": 16,
+            "output_sha256": "5ae656de070d72aaa0baa81cbc1f14297e3a9197268e9853059374d152f7eeed",
+            "offered": 11,
+            "accepted": 11,
+            "publications": [
+              81
+            ],
+            "finish": "length",
+            "generation": 0,
+            "state": {
+              "L": "98",
+              "gdn": "8a88ba8930f0dfab",
+              "ple": "2b1b24fd4750c9f8",
+              "tail": "1647bfb8119edc93",
+              "pooled": "b21e09993d506364",
+              "kv": "c7c1af9f478a8ae8",
+              "mtp": "14650fb0739d0383",
+              "ple_prev": "3269,440"
+            },
+            "tap": {
+              "prompt": 82,
+              "first": 0,
+              "rows": 81,
+              "width": 2560,
+              "readback_bytes": 4147200,
+              "layer_digests": {
+                "5": "ccca5b76e361a98d",
+                "15": "ecabd168a31c99ea",
+                "25": "c2830715533c6d35",
+                "35": "6c7282e5768ae508",
+                "45": "ed7e4c50369e8ea0"
+              }
+            }
+          }
+        },
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
+      }
+    },
     "passed": false,
     "complete": false,
     "ownership_closed": true,
