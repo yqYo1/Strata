@@ -6215,6 +6215,13 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   131,072 and 131,071 batched rows and one final width-one verifier commit.
   The short request after the full context uses the ordinary retry wire
   and compares the resulting target state, output and DFlash2 taps.
+  The ordinary reference and fresh `auto-full` case passed on the aligned-cut
+  build. Both full-context passes remained resident. The diagnostic committed
+  the final slot with zero output and checked the cache refill. The subsequent
+  82-token request matches the independent ordinary reference's 16 output
+  tokens, 11 accepted drafts of 11, active state and DFlash2 tap digests.
+  Both owners exited normally with no fresh Xe fault. Live-prefix, RAM
+  RESTORE and STOP cases remain part of the same comparison.
   The live-prefix, RESTORE and STOP checks also run the automatic planner.
   For their 196,608 batched rows the only eligible first cut is 98,304;
   each route check still requires that exact cut and its actual extent.

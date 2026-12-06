@@ -1047190,6 +1047190,203 @@
           "devcoredump": false
         },
         "passed": true
+      },
+      "auto-full": {
+        "complete": true,
+        "host_probe_accepted": true,
+        "native_exit_code": 0,
+        "validation": {
+          "pid": 1464446,
+          "loader": "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0",
+          "threads_before": 1,
+          "preinit": 37,
+          "config_enabled": true,
+          "first_init": true,
+          "dispatch_result": 46,
+          "output_untouched": true,
+          "retained_reference_until_exit": true,
+          "runtime_teardown_qualified": false
+        },
+        "requests": {
+          "fill": {
+            "prompt": 262144,
+            "reused": 0,
+            "generated": 0,
+            "output_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "offered": 0,
+            "accepted": 0,
+            "publications": [
+              8192,
+              16384,
+              24576,
+              32768,
+              40960,
+              49152,
+              57344,
+              65536,
+              73728,
+              81920,
+              90112,
+              98304,
+              106496,
+              114688,
+              122880,
+              131072,
+              139264,
+              147456,
+              155648,
+              163840,
+              172032,
+              180224,
+              188416,
+              196608,
+              204800,
+              212992,
+              221184,
+              229376,
+              237568,
+              245760,
+              253952,
+              262143
+            ],
+            "finish": "length",
+            "generation": 1,
+            "state": {
+              "L": "262144",
+              "gdn": "2ce358ffd388a1a3",
+              "ple": "95e991e24e37e144",
+              "tail": "4ec0636c7d78a133",
+              "pooled": "cb4b1b9f12f956f4",
+              "kv": "b79e25f77cf3f4a7",
+              "mtp": "14650fb0739d0383",
+              "ple_prev": "62,4095"
+            },
+            "passes": [
+              {
+                "start": 0,
+                "rows": 131072,
+                "alias_bytes": 135266304,
+                "admitted_bytes": 4036232192,
+                "available_bytes": 4947808256,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reloaded_pages": 737280,
+                  "reused_pages": 2211840,
+                  "mirror_D2H_calls": 768,
+                  "mirror_D2H_bytes": 1660944384
+                }
+              },
+              {
+                "start": 131072,
+                "rows": 131071,
+                "alias_bytes": 270532608,
+                "admitted_bytes": 4036201472,
+                "available_bytes": 5490012160,
+                "store_D2D_bytes": 0,
+                "kv": {
+                  "reloaded_pages": 2605056,
+                  "reused_pages": 6635520,
+                  "mirror_D2H_calls": 864,
+                  "mirror_D2H_bytes": 1660931712
+                }
+              }
+            ],
+            "tap": {
+              "prompt": 262144,
+              "first": 260097,
+              "rows": 2046,
+              "width": 2560,
+              "readback_bytes": 104755200,
+              "layer_digests": {
+                "5": "3b4c7e02fe56fd63",
+                "15": "fe8a1a1ddb0ef141",
+                "25": "84cf7e5db625a02f",
+                "35": "ad097c05d8d1ed53",
+                "45": "11ded23ad817e93d"
+              }
+            }
+          },
+          "retry": {
+            "prompt": 82,
+            "reused": 0,
+            "generated": 16,
+            "output_sha256": "5ae656de070d72aaa0baa81cbc1f14297e3a9197268e9853059374d152f7eeed",
+            "offered": 11,
+            "accepted": 11,
+            "publications": [
+              81
+            ],
+            "finish": "length",
+            "generation": 0,
+            "state": {
+              "L": "98",
+              "gdn": "8a88ba8930f0dfab",
+              "ple": "2b1b24fd4750c9f8",
+              "tail": "1647bfb8119edc93",
+              "pooled": "b21e09993d506364",
+              "kv": "c7c1af9f478a8ae8",
+              "mtp": "14650fb0739d0383",
+              "ple_prev": "3269,440"
+            },
+            "tap": {
+              "prompt": 82,
+              "first": 0,
+              "rows": 81,
+              "width": 2560,
+              "readback_bytes": 4147200,
+              "layer_digests": {
+                "5": "ccca5b76e361a98d",
+                "15": "ecabd168a31c99ea",
+                "25": "c2830715533c6d35",
+                "35": "6c7282e5768ae508",
+                "45": "ed7e4c50369e8ea0"
+              }
+            }
+          }
+        },
+        "q8_work": {
+          "spans": [
+            [
+              0,
+              131072
+            ],
+            [
+              131072,
+              131071
+            ]
+          ],
+          "layer_calls": 24
+        },
+        "attention_input": [
+          {
+            "rows": 131072,
+            "eligible": 736,
+            "borrowed": 736,
+            "borrowed_bytes": 123480309760,
+            "copy_bytes": 0,
+            "checked_layers": 48
+          },
+          {
+            "rows": 131071,
+            "eligible": 736,
+            "borrowed": 736,
+            "borrowed_bytes": 123479367680,
+            "copy_bytes": 0,
+            "checked_layers": 48
+          }
+        ],
+        "ownership_closed": true,
+        "fresh_faults": [],
+        "boot_unchanged": true,
+        "driver_after": {
+          "pci": "/sys/bus/pci/devices/0000:05:00.0",
+          "driver": "xe",
+          "vendor": "0x8086",
+          "device": "0xe20c",
+          "kernel": "7.0.0-38-generic",
+          "devcoredump": false
+        },
+        "passed": true
       }
     },
     "passed": false,
