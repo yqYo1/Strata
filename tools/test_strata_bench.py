@@ -504,9 +504,10 @@ class BenchmarkTest(unittest.TestCase):
             with patch.object(bench,'chat') as chat:suite.run_long_generation()
             chat.assert_not_called();self.assertIn('long-generation',suite.out['skipped'])
 
-    def test_near_capacity_generation_counts_and_streams_the_same_bytes(self):
+    def test_exact_generation_counts_and_streams_the_same_bytes(self):
         cases = ((lg.NEAR_CAPACITY_INPUT_CASE, 249857, lg.NEAR_CAPACITY_OUTPUT_TOKENS),
-                 (lg.Q8_CROSSOVER_INPUT_CASE, 233600, lg.MAX_OUTPUT_TOKENS))
+                 (lg.Q8_CROSSOVER_INPUT_CASE, 233600, lg.MAX_OUTPUT_TOKENS),
+                 (lg.ALIGNED_CUT_INPUT_CASE, 196609, lg.MAX_OUTPUT_TOKENS))
         for case, target, cap in cases:
             with self.subTest(case=case):
                 self.check_exact_generation_wire(case, target, cap)
@@ -610,6 +611,7 @@ class BenchmarkTest(unittest.TestCase):
     def test_near_capacity_generation_selects_the_recorded_warmup_history(self):
         for case, standard in ((lg.NEAR_CAPACITY_INPUT_CASE, False), (lg.NEAR_CAPACITY_INPUT_CASE, True),
                                (lg.Q8_CROSSOVER_INPUT_CASE, False), (lg.Q8_CROSSOVER_INPUT_CASE, True),
+                               (lg.ALIGNED_CUT_INPUT_CASE, True),
                                (lg.SPLIT_INPUT_CASE, False), (lg.STANDARD_INPUT_CASE, False)):
             with self.subTest(case=case, standard_warmup=standard):
                 suite = bench.Suite('http://localhost', '', 262144, 1, True, log=lambda _: None,
