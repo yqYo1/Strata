@@ -6137,8 +6137,16 @@ commit `3abcceba08b25a632f4e26bde7551039120ac42a`](https://github.com/yqYo1/Stra
   control closes without a fresh Xe fault and repeats the same host spill
   and checked request bodies. It reaches 734.3 tok/s on the first request
   and 752.1/750.4 tok/s subsequently, with TTFT of 267.991, 261.662 and
-  262.245 s. Its paired candidate, the physical-context checks and the
-  sustained DFlash2 comparison remain pending.
+  262.245 s. Its paired candidate reaches 973.2 tok/s and 202.253 s TTFT
+  on the first request, then 1,004.8 and 1,005.4 tok/s with 195.917 and
+  195.824 s TTFT. All six processes exit normally, verify their final model
+  assets and record no fresh Xe fault. The earlier cut passes the speed
+  screen in every pair, reducing the subsequent prefill time by 25.3%
+  and subsequent client TTFT by 25.3% at the paired medians. The six
+  subsequent candidate requests all exceed 1,000 tok/s with zero reuse.
+  Short-decode work differs in each pair over its three requests. Advance
+  to the physical-context checks on the same image. Sustained DFlash2
+  preservation and default adoption remain open.
 
   The 12 admitted passes in the first two candidate processes each report
   one MoE window per layer, equal upload and dequant counts, zero permanent
