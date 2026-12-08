@@ -1,6 +1,7 @@
 # Qwen4-35B-A3B on this Arc B570
 
-The initial route is text inference with Unsloth `UD-Q4_K_XL`. It uses upstream
+The routes are text inference with Unsloth `UD-Q4_K_XL` (default) and nokeepai
+Unbound `Q4_K_M`. They use upstream
 Strata's `q4_lite` geometry in the Linux `engine/sycl` build. The separate
 `engine/src/q4lite/sycl/port` program is for `.strata` weights. The Qwen4 server,
 chat template and engine are based on Niko1221/Strata v0.2.29 commit
@@ -34,6 +35,49 @@ shape, placement, output, process shutdown and Xe logs. Port Qwen4 DFlash2
 separately: the Flash-Next drafter and its target tap are incompatible.
 No throughput, 32K, 262144-token capacity, picture, or drafter qualification
 follows from this smoke test.
+
+## Unbound, MTP and Engram
+
+Unbound uses the two files in [nokeepai's Q4_K_M directory](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/tree/cba214e66a68eb0388dd6573ff7f88d23b64d479/Q4_K_M)
+at revision `cba214e66a68eb0388dd6573ff7f88d23b64d479`. Place them in
+`~/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M`.
+Its 14,080,315,584-byte shard 2 is the bundled Q5_0 Engram table; the Unsloth
+route continues to read its own IQ4_NL shard 2. The API model ID for Unbound
+is `qwen4-35b-a3b-unbound-q4_k_m`.
+
+```sh
+tools/sycl/qwen4_arc.sh prepare --model unbound --mtp
+tools/sycl/qwen4_arc.sh serve --model unbound --mtp --engram ram
+```
+
+Omit `--model unbound` to select Unsloth. Omit `--mtp` to run without
+speculative decoding. Preparing with `--mtp` uses the embedded layer of
+the selected GGUF and stores a separate, verified draft runtime. It uses
+the native routed expert types, the model's own head and a three-token
+verification window. Neither model needs a separate draft download.
+
+Use `--engram ram` to map, prefault and lock the table in RAM. The launcher
+checks available memory and the memlock limit before startup; check for
+`PLE table locked in RAM` in native stderr to confirm the kernel granted the
+lock. The default `--engram ssd` reads rows from the original shard on disk.
+`--context 65536` allows the long benchmark and changes session allocation.
+
+Verify short text separately for plain SSD, MTP SSD, and MTP RAM on Unbound,
+plus the Unsloth RAM/MTP route and its existing default. Require a normal
+answer with thinking, actual MTP selection, actual RAM lock, and clean
+shutdown with no fresh Xe fault. For long inputs first validate a 512-row
+chunk path under parameter validation, with the dedicated copy queue disabled
+(`STRATA_COPY_ENGINE=0`); stop if a route faults, errors or stalls.
+Long-run comparison: serialize Unbound SSD/plain, RAM/plain and RAM/MTP at
+65,536 context, 512-row chunks, same int8 KV and prompt IDs, one short warmup
+per process. Use the maintained `bench.sh` long-generation suite with the
+same fixed workload ID, thinking, two samples per workload, and zero cached
+prompt tokens. Classify draft behavior from accepted/offered counts; require
+32K actual new input and >=1,024 generated tokens for throughput comparisons.
+Report each sample and median separately for prefill, client TTFT and decode.
+Record a short or incomplete result as a diagnostic, with no long-run claim.
+Run the agent-session workload separately on the stable configuration when
+the long runs have succeeded.
 
 ## Initial results (2026-12-08 JST)
 

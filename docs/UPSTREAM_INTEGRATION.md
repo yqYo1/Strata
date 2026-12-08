@@ -335,7 +335,7 @@ remaining API/CLI behaviors; complete host validation; and the unmodified
 upstream's hardware-tuned comparison. Reconcile each applicable function
 through the observed target. Required server/API/CLI/UI/setup functions must be
 preserved or adapted to this SYCL engine even when inference components are
-retained locally. [Qwen4-35B-A3B UD-Q4_K_XL](QWEN4_ARC.md) is in scope on
+retained locally. [The two Qwen4-35B-A3B GGUF routes](QWEN4_ARC.md) are in scope on
 Intel SYCL; DeepSeek and other 35B models remain excluded.
 
 Evaluate unmodified upstream with hardware-tuned settings and the maintained

@@ -12612,7 +12612,7 @@ for the last actual check, fetched revision and next due time, and
 component decisions and outstanding validation. Fetching a revision does not
 complete its functional ports or the hardware-tuned unmodified-upstream
 evaluation. Keep those obligations moving alongside tuning.
-The scoped Qwen4-35B-A3B UD-Q4_K_XL request is tracked in
+The scoped Qwen4-35B-A3B GGUF routes are tracked in
 [`QWEN4_ARC.md`](QWEN4_ARC.md) independently of the Flash-Next speed work.
 DeepSeek and other 35B models remain out of scope.
 

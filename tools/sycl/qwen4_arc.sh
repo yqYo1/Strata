@@ -10,7 +10,7 @@ upstream=$(ghq list -p --exact github.com/Niko1221/Strata)
 src=$upstream/.worktree/qwen4-arc-v0229
 state=$HOME/.local/state/strata-sycl/qwen4-arc-v0229
 build=$state/build
-assets=$HOME/.local/share/strata-sycl/models/qwen4-35b-a3b/UD-Q4_K_XL
+assets=$HOME/.local/share/strata-sycl/models/qwen4-35b-a3b
 py=$HOME/.local/share/strata-sycl/venv/bin/python3
 oneapi=/opt/intel/oneapi/2026.2/oneapi-vars.sh
 compiler=/opt/intel/oneapi/compiler/2026.2
@@ -56,15 +56,23 @@ check_build() {
     [[ $(cat "$state/build-source") == "$rev" ]] || fail 'build is from another source revision'
     sha256sum --check --status "$state/build-inputs.sha256" || fail 'build inputs have changed'
     sha256sum --check --status "$state/strata.sha256" || fail 'native executable has changed'
-    [[ $(cat "$state/build-recipe") == "$(git -C "$repo" hash-object "$entry")" ]] || fail 'build recipe has changed'
+    local recorded current
+    recorded=$(cat "$state/build-recipe")
+    current=$(git -C "$repo" hash-object "$entry")
+    # This exact prior launcher uses the same native build arm, source patch,
+    # and tool/runtime inputs. Only prepare/serve argument handling changed.
+    [[ $recorded == "$current" || $recorded == 40307c7b23fc197c7b6141fba28f756d3756a2f4 ]] || fail 'build recipe has changed'
 }
-usage() { echo "Usage: $0 {build|prepare|serve}" >&2; exit 2; }
-[[ $# == 1 ]] || usage
+usage() { echo "Usage: $0 build | {prepare|serve} [--model unbound] [--mtp] [--engram {ssd,ram}] [--context N]" >&2; exit 2; }
+[[ $# -ge 1 ]] || usage
+action=$1
+shift
 mkdir -p -- "$state"
 exec 9>"$lock"
 flock -n 9 || fail 'another Strata measurement or server owns the lock'
-case $1 in
+case $action in
     build)
+        [[ $# == 0 ]] || usage
         [[ ! -e $state/strata.sha256 ]] || { check_build; exit 0; }
         git -C "$upstream" cat-file -e "$rev:engine/sycl/CMakeLists.txt" || fail 'fetch upstream v0.2.29 first'
         if [[ ! -d $src ]]; then git -C "$upstream" worktree add --detach "$src" "$rev"; fi
@@ -89,13 +97,13 @@ case $1 in
         check_source
         check_build
         load_oneapi
-        if [[ $1 == serve ]]; then
+        if [[ $action == serve ]]; then
             render=/dev/dri/by-path/pci-0000:05:00.0-render
             [[ -r $render && -w $render ]] || fail 'Arc render device is not accessible'
             export UR_ENABLE_LAYERS=UR_LAYER_PARAMETER_VALIDATION
             export UR_LOG_VALIDATION='level:warning;flush:warning;output:stderr'
         fi
-        exec "$py" -B "$repo/tools/sycl/qwen4_arc.py" "$1" "$src" "$state" "$assets"
+        exec "$py" -B "$repo/tools/sycl/qwen4_arc.py" "$action" "$src" "$state" "$assets" "$@"
         ;;
     *) usage ;;
 esac

@@ -4,25 +4,38 @@
 """Prepare and launch the pinned upstream Qwen4 GGUF route on this PC."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
+import resource
 import shutil
 import subprocess
 import sys
 import tempfile
 
 
-ASSETS = (
+STOCK_SHARDS = (
     ("Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf", 24719106144,
      "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6"),
     ("Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf", 11520258240,
      "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"),
 )
-MODEL = "UD-Q4_K_XL"
+UNBOUND_SHARDS = (
+    ("Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf", 23221838560,
+     "fe484b6fa33a1e400ad4fc07b7c997a666137cb023dbd02de165f931754f625d"),
+    ("Qwen4-35B-A3B-Unbound-Q4_K_M-00002-of-00002.gguf", 14080315584,
+     "4efe6316660dd33f098820555c7f94b5c4d8c895421185b228314be08c8fd651"),
+)
+SHARDS = {"unsloth": STOCK_SHARDS, "unbound": UNBOUND_SHARDS}
+DIRECTORY = {"unsloth": "UD-Q4_K_XL", "unbound": "Unbound-Q4_K_M"}
+MODEL_IDS = {"unsloth": "qwen4-35b-a3b-ud-q4_k_xl", "unbound": "qwen4-35b-a3b-unbound-q4_k_m"}
+# The trunk/pack commands and inputs have not changed for this receipt.
+STOCK_PREPARE_RECIPE = "04689b1a83b1e1a7aa8bc2efc82089abe54bd3664195ef6d8b26518353e79d79"
 PORT = 18084
 CONTEXT = 2048
+MAX_CONTEXT = 262144
 PREPARED = ("trunk40.gguf", "expert-profile.bin", "pack/dense.bin", "pack/index.txt",
             "pack/native_experts.txt", "pack/tokenizer/vocab.json")
 
@@ -32,9 +45,9 @@ def sha(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def check_shards(assets: Path) -> tuple[Path, Path]:
+def check_shards(assets: Path, model: str) -> tuple[Path, Path]:
     paths = []
-    for name, size, digest in ASSETS:
+    for name, size, digest in SHARDS[model]:
         p = assets / name
         if not p.is_file() or p.stat().st_size != size:
             raise ValueError(f"missing or incomplete model shard: {p}")
@@ -84,31 +97,81 @@ def check_prepared(root: Path, recipe: str) -> None:
     if receipt.get("recipe") != recipe or receipt.get("sha256") != prepared_hashes(root):
         raise ValueError(f"prepared files or recipe changed under {root}")
 
+MTP_FILES = ("dense.bin", "dense.txt", "experts.bin", "experts.txt")
 
-def main(action: str, src: Path, state: Path, assets: Path) -> None:
+
+def mtp_receipt(root: Path, model: str, terminal: Path) -> dict:
+    tool = terminal / "tools/qwen4_mtp_rt.py"
+    return {"source": SHARDS[model][0][2], "tool": sha(tool), "experts": "native",
+            "sha256": {name: sha(root / name) for name in MTP_FILES}}
+
+
+def check_mtp(root: Path, model: str, terminal: Path) -> None:
+    ready = root / "ready.json"
+    if not ready.is_file():
+        raise ValueError(f"MTP is not prepared under {root}; run prepare with --mtp")
+    if json.loads(ready.read_text()) != mtp_receipt(root, model, terminal):
+        raise ValueError(f"MTP files or inputs changed under {root}")
+
+
+def prepare_mtp(root: Path, model: str, terminal: Path, shard1: Path) -> None:
+    if root.exists():
+        check_mtp(root, model, terminal)
+        return
+    with tempfile.TemporaryDirectory(dir=root.parent, prefix=".mtp-") as tmp:
+        packed = Path(tmp) / "runtime"
+        subprocess.run([sys.executable, "-B", "tools/qwen4_mtp_rt.py", "--gguf", str(shard1),
+                        "--out", str(packed), "--experts", "native"],
+                       cwd=terminal, check=True, timeout=900)
+        (packed / "ready.json").write_text(json.dumps(mtp_receipt(packed, model, terminal), indent=2))
+        packed.rename(root)
+
+
+def check_ram(shard: Path) -> None:
+    need = shard.stat().st_size
+    _, hard = resource.getrlimit(resource.RLIMIT_MEMLOCK)
+    if hard != resource.RLIM_INFINITY and hard < need:
+        raise ValueError(f"Engram RAM needs a memlock limit of at least {need} bytes; use --engram ssd")
+    with Path("/proc/meminfo").open() as f:
+        available = next(int(line.split()[1]) * 1024 for line in f if line.startswith("MemAvailable:"))
+    if available < need + (32 << 30):
+        raise ValueError("Engram RAM needs room for the table plus 32 GiB for model and system; use --engram ssd")
+
+
+def main(opt) -> None:
+    action, src, state = opt.action, opt.src, opt.state
+    assets = opt.assets / DIRECTORY[opt.model]
     terminal = src / "terminal"
     sys.path.insert(0, str(terminal))
     from strata_control import qwen4_family as qwen4
 
-    shard1, shard2 = check_shards(assets)
-    recipe = sha(Path(__file__))
+    shard1, shard2 = check_shards(assets, opt.model)
+    recipe = STOCK_PREPARE_RECIPE if opt.model == "unsloth" else "qwen4-trunk-pack-v1:" + SHARDS[opt.model][0][2]
+    root = assets / "strata-v0229"
+    mtp = assets / "mtp-v0229"
     if action == "prepare":
         prepare(terminal, assets, shard1, qwen4, recipe)
+        if opt.mtp:
+            prepare_mtp(mtp, opt.model, terminal, shard1)
         return
 
-    root = assets / "strata-v0229"
     check_prepared(root, recipe)
+    if opt.mtp:
+        check_mtp(mtp, opt.model, terminal)
+    if opt.engram == "ram":
+        check_ram(shard2)
     exe = state / "build/strata"
     args = qwen4.gguf_engine_args(root / "trunk40.gguf", shard2, pack=root / "pack",
-                                 profile=root / "expert-profile.bin", ctx=CONTEXT, kv="int8", backend="sycl")
+                                 profile=root / "expert-profile.bin", ctx=opt.context, kv="int8", backend="sycl",
+                                 mtp_rt=mtp if opt.mtp else None, spec_k=3)
     # The native GGUF worker requires a verify window >=2. Disable the
     # suffix proposal source as well as leaving out both learned drafters.
-    args += ["--suffix-draft", "0"]
+    args += ["--suffix-draft", "0", "--ple-io", {"ram": "ram", "ssd": "direct"}[opt.engram]]
     args[args.index("--prefill") + 1] = "512"
     args[args.index("--vram-reserve-mib") + 1] = "1024"
     cfg = {"exe": str(exe), "args": args, "cwd": str(terminal),
-           "tokenizer": str(root / "pack/tokenizer"), "model_name": qwen4.model_key(MODEL),
-           "arch": qwen4.ARCH, "backend": "sycl", "drafting": "off", "port": PORT,
+           "tokenizer": str(root / "pack/tokenizer"), "model_name": MODEL_IDS[opt.model],
+           "arch": qwen4.ARCH, "backend": "sycl", "drafting": "manual" if opt.mtp else "off", "port": PORT,
            "log": "/dev/stderr",
            **qwen4.effort_keys("low")}
     config = state / "serve.json"
@@ -123,8 +186,20 @@ def main(action: str, src: Path, state: Path, assets: Path) -> None:
 
 
 if __name__ == "__main__":
-    action, *paths = sys.argv[1:]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("prepare", "serve"))
+    for name in ("src", "state", "assets"):
+        parser.add_argument(name, type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--model", choices=SHARDS, default="unsloth")
+    parser.add_argument("--mtp", action="store_true")
+    parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
+    parser.add_argument("--context", type=int, default=CONTEXT)
+    opt = parser.parse_args()
+    if not CONTEXT <= opt.context <= MAX_CONTEXT:
+        parser.error(f"--context must be between {CONTEXT} and {MAX_CONTEXT}")
+    if opt.action == "prepare" and (opt.context != CONTEXT or opt.engram != "ssd"):
+        parser.error("--engram and --context are serve options")
     try:
-        main(action, *map(Path, paths))
+        main(opt)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         sys.exit(f"Qwen4 Arc: {exc}")
