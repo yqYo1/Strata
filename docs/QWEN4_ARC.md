@@ -1,6 +1,7 @@
 # Qwen4-35B-A3B on this Arc B570
 
-The initial route is text inference with Unsloth `UD-Q4_K_XL`. It uses upstream
+The routes are text inference with Unsloth `UD-Q4_K_XL` (default) and nokeepai
+Unbound `Q4_K_M`. They use upstream
 Strata's `q4_lite` geometry in the Linux `engine/sycl` build. The separate
 `engine/src/q4lite/sycl/port` program is for `.strata` weights. The Qwen4 server,
 chat template and engine are based on Niko1221/Strata v0.2.29 commit
@@ -34,6 +35,99 @@ shape, placement, output, process shutdown and Xe logs. Port Qwen4 DFlash2
 separately: the Flash-Next drafter and its target tap are incompatible.
 No throughput, 32K, 262144-token capacity, picture, or drafter qualification
 follows from this smoke test.
+
+## Unbound, MTP and Engram
+
+Unbound uses the two files in [nokeepai's Q4_K_M directory](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/tree/cba214e66a68eb0388dd6573ff7f88d23b64d479/Q4_K_M)
+at revision `cba214e66a68eb0388dd6573ff7f88d23b64d479`. Place them in
+`~/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M`.
+Its 14,080,315,584-byte shard 2 is the bundled Q5_0 Engram table; the Unsloth
+route continues to read its own IQ4_NL shard 2. The API model ID for Unbound
+is `qwen4-35b-a3b-unbound-q4_k_m`.
+
+The original mixed gate/up types were refused by the native packer. In layers
+0–9 and 39 the engine needs a shared format for those two projections.
+Preparation converts only the 21 affected Q4_K/Q6_K projections to Q8_0,
+checks every weight against its original GGUF dequantization (relative L2
+at most 1% for each tensor), and leaves the already-Q8_0 projection and all
+down tensors unchanged. The supplied GGUF, Engram and MTP files are not
+modified. Task quality is a separate check from the conversion error.
+
+```sh
+tools/sycl/qwen4_arc.sh prepare --model unbound --mtp
+tools/sycl/qwen4_arc.sh serve --model unbound --mtp --engram ram
+```
+
+Omit `--model unbound` to select Unsloth. Omit `--mtp` to run without
+speculative decoding. Preparing with `--mtp` uses the embedded layer of
+the selected GGUF and stores a separate, verified draft runtime. It uses
+the native routed expert types, the model's own head and a three-token
+verification window. Neither model needs a separate draft download.
+
+Use `--engram ram` to map, prefault and lock the table in RAM. The launcher
+checks available memory and the memlock limit before startup; check for
+`PLE table locked in RAM` in native stderr to confirm the kernel granted the
+lock. The default `--engram ssd` reads rows from the original shard on disk.
+`--context 65536` allows the long benchmark and changes session allocation.
+
+Verify short text separately for plain SSD, MTP SSD, and MTP RAM on Unbound,
+plus the Unsloth RAM/MTP route and its existing default. Require a normal
+answer with thinking, actual MTP selection, actual RAM lock, and clean
+shutdown with no fresh Xe fault. For long inputs first validate a 512-row
+chunk path under parameter validation, with the dedicated copy queue disabled
+(`STRATA_COPY_ENGINE=0`); stop if a route faults, errors or stalls.
+Long-run comparison: serialize Unbound SSD/plain, RAM/plain and RAM/MTP at
+65,536 context, 512-row chunks, same int8 KV and matched warmup requests
+per process. Use the maintained `bench.sh` long-generation suite with the
+same fixed workload ID, thinking, two samples per workload, and zero cached
+prompt tokens. Classify draft behavior from accepted/offered counts; require
+32K actual new input and >=1,024 generated tokens for throughput comparisons.
+Report each sample and median separately for prefill, client TTFT and decode.
+Record a short or incomplete result as a diagnostic, with no long-run claim.
+Run the agent-session workload separately on the stable configuration when
+the long runs have succeeded.
+
+`tools/sycl/qwen4_arc_bench.py` checks the committed benchmark inputs,
+launches and closes its own server, verifies the selected placement and
+drafter, and calls `bench.sh`. Invoke it with the dedicated state output
+directory (new for each arm) and the matching `--engram` and `--mtp` options.
+The order is plain SSD, plain RAM, then RAM with MTP. Separate workloads and
+repetitions have different request bodies; match body hashes across arms.
+Disable stored prompt and conversation state for the long comparison. Keep
+normal cache settings for the separate agent run.
+
+The first chunk diagnostic read 1,436 fresh tokens, emitted 160 thinking
+tokens, and closed normally with no Xe fault, but failed the answer-body
+gate (input gave two instructions and the output cap was exhausted). It
+was not a speed sample. The revised diagnostic gives a single question
+and up to 512 tokens including a 128-token thinking budget.
+
+### Unbound and option checks (2026-12-08 JST)
+
+The Unbound trunk and dense pack hashes are
+`2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd` and
+`63240607176a3a75d1553fd8d65c3c7064570caa0dd2f579010626a0659560e5`.
+The 21 converted tensors measured 0.5395–0.5799% relative L2 error.
+The MTP pack preserves the embedded Q4_0 experts (452,984,832 bytes).
+The fork used the unchanged B570 native executable recorded below.
+All the checks below emitted thinking and final `42`, exited normally,
+and left no new Xe hang, reset or fault. No speed ranking follows from them.
+
+| Model | Engram | MTP | Context | New input | Output | Accepted/offered |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Unsloth | SSD | off | 2048 | 39 | 15 | 0/0 |
+| Unsloth | RAM | on | 2048 | 39 | 19 | 12/14 |
+| Unbound | SSD | off | 2048 | 39 | 19 | 0/0 |
+| Unbound | SSD | on | 2048 | 39 | 15 | 10/10 |
+| Unbound | RAM | on | 2048 | 39 | 15 | 10/10 |
+| Unbound | RAM | on | 65536 | 1424 | 6 | 3/4 |
+
+Unbound's RAM check locked 13,750,312 KiB in the worker. At 2048 context the
+MTP load reported 540 MiB of VRAM; the expert cache shrank from 2,251 slots
+(4.45 GiB) to 1,986 (3.92 GiB). At 65,536 the RAM/MTP check reported a
+620 MiB MTP load and 953 MiB free when ready. The latter ran the dedicated
+prefill in three chunks and then generated normally. The timed long-input
+comparison uses fork source `954430c2485839a1b4c08a8d7d77c768d2aacc07`.
 
 ## Initial results (2026-12-08 JST)
 
