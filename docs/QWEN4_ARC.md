@@ -178,6 +178,29 @@ inputs did not reach the suite's weak-MTP band (40% or less), and two
 repeats do not qualify that workload classification. Leave MTP selectable;
 choose it for sustained generation, with the observed prefill and VRAM tradeoff.
 
+The standard `bench.sh --long --think --runs 1` suite then completed with
+RAM Engram and MTP, normal shutdown, a complete journal and no fresh Xe
+fault. Its nominal 32K prompt read 32,049 tokens, at 380.9 PP tok/s and
+84.195 s TTFT. It is not an eligible 32,768+ sample. Its three short chat
+requests used their 100-token cap on thinking, so they are not answer tests.
+The agent session returned a final answer in all six turns, with 990 output
+tokens total, including thinking. The benchmark excludes turn 0 from its
+aggregate: follow-up input reuse was 69.99%, median TTFT 15.476 s, median
+decode 49.6 tok/s, and no prior input had to be read again in those follow-ups.
+
+| Agent turn | Input | Reused | Read | Output | TTFT s | TG tok/s | Drafts accepted/offered |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 540 | 0 | 540 | 92 | 3.641 | 62.5 | 56/65 |
+| 1 | 3579 | 633 | 2946 | 161 | 16.067 | 47.7 | 87/122 |
+| 2 | 5205 | 3741 | 1464 | 181 | 7.950 | 53.8 | 107/132 |
+| 3 | 8760 | 5387 | 3373 | 192 | 18.503 | 45.1 | 101/149 |
+| 4 | 11747 | 8952 | 2795 | 155 | 15.476 | 49.6 | 82/122 |
+| 5 | 14452 | 11903 | 2549 | 209 | 13.424 | 52.4 | 123/157 |
+
+Full physical context, vision, DFlash2 and quality beyond these text
+workloads remain unqualified. These results are for Qwen4, separate from
+the Flash-Next speed targets. There is no unattended process left running.
+
 ## Initial results (2026-12-08 JST)
 
 - AOT `bmg-g21` build with the committed header patch, compiler oneAPI 2026.2,
@@ -244,3 +267,23 @@ these temporary logs under `~/.local/state/strata-sycl/qwen4-arc-v0229`:
 The run start times were 18:34:55 and 18:39:39 JST; the results and pinned
 inputs above are sufficient for the next check. No raw trace reader depends on
 these files.
+
+For the Unbound/MTP/RAM boundary, retire the 57 temporary files (521,205 bytes)
+in the following exact run groups under the same state directory. Each group
+includes its present `.log`, `.started` and `.xe` files and, where created,
+its result directory with the same stem. The SHA-256 of the sorted manifest
+of `sha256  relative-path\n` records is
+`4e5121b539de4dda16e46676066e156b7e431ae027cb0b1ba961e969c068e5ee`.
+Completed outcomes and the two failed checks are captured above or here:
+the first default regression retry was refused by TCP TIME_WAIT before model
+start (fixed in `dfebc20e6`), and the original mixed GGUF failed during
+packing. No remaining validation reads these raw files.
+
+- `unbound-prepare`, `unbound-prepare-q8`, `unsloth-mtp-prepare`
+- `unsloth-default`, `unsloth-default2`, `unsloth-mtp-ram`
+- `unbound-smoke-ram-mtp`, `unbound-smoke-ssd-plain`, `unbound-smoke-ssd-mtp`
+- `unbound-chunk-ram-mtp`, `unbound-chunk-ram-mtp-v2`
+- `unbound-long-ssd-plain`, `unbound-long-ram-plain`, `unbound-long-ram-mtp`, `unbound-agent-ram-mtp`
+
+Both Qwen4 variants use the same retained native build. Their verified model
+shards, trunks, packs and draft runtimes remain required for user launches.
