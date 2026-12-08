@@ -20,12 +20,19 @@ ROOT = Path(__file__).resolve().parents[2]
 INPUTS = ("bench.sh", "tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_arc_smoke.py",
           "tools/strata_bench.py", "tools/ab_engine.py", "tools/agent_turns_bench.py",
           "tools/serve_load.py", "tools/long_generation_bench.py", "tools/prefill_scaling_bench.py")
+AGENT_FILES = ("README.md", "docs/HOW_IT_WORKS.md", "docs/DETAILS.md", "docs/INSTALL.md",
+               "docs/MODELS.md", "docs/COMMUNITY_BENCHMARKS.md")
 sys.path.insert(0, str(ROOT / "tools"))
 from strata_bench import chat, digest, long_prompt  # noqa: E402
 
 
-def check_inputs():
-    for name in INPUTS:
+def check_inputs(case):
+    for name in INPUTS + (AGENT_FILES if case == "agent" else ()):
+        if name in AGENT_FILES and not (ROOT / name).exists():
+            tracked = subprocess.run(["git", "cat-file", "-e", f"HEAD:{name}"], cwd=ROOT,
+                                     stderr=subprocess.DEVNULL).returncode == 0
+            if not tracked:
+                continue  # bench.sh generates deterministic filler for missing files
         expected = subprocess.check_output(["git", "rev-parse", f"HEAD:{name}"], cwd=ROOT)
         actual = subprocess.check_output(["git", "hash-object", name], cwd=ROOT)
         if expected != actual:
@@ -40,7 +47,7 @@ def main():
     parser.add_argument("--engram", choices=("ssd", "ram"), required=True)
     parser.add_argument("--mtp", action="store_true")
     opt = parser.parse_args()
-    check_inputs()
+    check_inputs(opt.case)
     opt.out.mkdir()
     with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -50,6 +57,7 @@ def main():
     if opt.mtp:
         args.append("--mtp")
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "STRATA_COPY_ENGINE": "0"}
+    env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" else "1"
     env.pop("STRATA_TRACE", None)
     if opt.case == "chunk":
         env["STRATA_TRACE"] = "1"
@@ -79,9 +87,11 @@ def main():
             if opt.mtp and "mtp: draft layer loaded" not in boot:
                 raise RuntimeError("MTP startup was not observed")
             if opt.case == "chunk":
+                context = long_prompt(1300).rsplit("\n\n", 1)[0]
                 raw = chat(BASE, "", [{"role": "user", "content":
-                           long_prompt(1300) + "\nWhat is 17 plus 25? Finish by stating the number."}],
-                           160, True, timeout=180, request_overrides={"reasoning_effort": "low"})
+                           context + "\n\nIgnore the word list. What is 17 plus 25? Answer with just the number."}],
+                           512, True, timeout=180, request_overrides={"reasoning_effort": "low",
+                                                                    "reasoning_budget_tokens": 128})
                 row = digest(raw)
                 print(json.dumps(row), flush=True)
                 if not (row["ok"] and (row["read_tokens"] or 0) > 512 and row["reused_tokens"] == 0

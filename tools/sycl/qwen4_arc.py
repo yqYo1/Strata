@@ -171,6 +171,8 @@ def main(opt) -> None:
     # The native GGUF worker requires a verify window >=2. Disable the
     # suffix proposal source as well as leaving out both learned drafters.
     args += ["--suffix-draft", "0", "--ple-io", {"ram": "ram", "ssd": "direct"}[opt.engram]]
+    if os.getenv("STRATA_QWEN4_BENCH_FRESH") == "1":
+        args += ["--prompt-cache", "0", "--conversation-cache-mib", "0"]
     args[args.index("--prefill") + 1] = "512"
     args[args.index("--vram-reserve-mib") + 1] = "1024"
     cfg = {"exe": str(exe), "args": args, "cwd": str(terminal),

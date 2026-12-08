@@ -93,6 +93,14 @@ drafter, and calls `bench.sh`. Invoke it with the dedicated state output
 directory (new for each arm) and the matching `--engram` and `--mtp` options.
 The order is plain SSD, plain RAM, then RAM with MTP. Separate workloads and
 repetitions have different request bodies; match body hashes across arms.
+Disable stored prompt and conversation state for the long comparison. Keep
+normal cache settings for the separate agent run.
+
+The first chunk diagnostic read 1,436 fresh tokens, emitted 160 thinking
+tokens, and closed normally with no Xe fault, but failed the answer-body
+gate (input gave two instructions and the output cap was exhausted). It
+was not a speed sample. The revised diagnostic gives a single question
+and up to 512 tokens including a 128-token thinking budget.
 
 ## Initial results (2026-12-08 JST)
 
