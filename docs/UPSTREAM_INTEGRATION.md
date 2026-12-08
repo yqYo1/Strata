@@ -351,11 +351,12 @@ in [SYCL_NATIVE16_PREFILL.md](SYCL_NATIVE16_PREFILL.md) and the single
 and its old speed figures remain in [their original document revision](https://github.com/yqYo1/Strata/blob/0820688a4ff14947b659d96bff112ed293559ca8/docs/UPSTREAM_INTEGRATION.md);
 they do not describe the current selected engines.
 
-The fork's verified default is `bbe0e9331`: [PR 310](https://github.com/yqYo1/Strata/pull/310)
-added the isolated [Qwen4 Arc route](QWEN4_ARC.md) to PR 308's `f6e943ea3`.
-The ghq mirror is updated, the default is merged into `feature/sycl`, and the
-Qwen4 publication branch is retired. Its tested source/evidence remains
-reachable on the primary. The full upstream integration is still pending.
+The fork's verified default is `758f226a3`: [PR 311](https://github.com/yqYo1/Strata/pull/311)
+extends the isolated [Qwen4 Arc route](QWEN4_ARC.md) from PR 310 with
+Unbound Q4_K_M, MTP, and the RAM Engram option. The ghq mirror is updated,
+the default is merged into `feature/sycl`, and the Qwen4 publication branch
+is retired. Its tested source and evidence remain reachable on the primary.
+The full upstream integration is still pending.
 [PR 309](https://github.com/yqYo1/Strata/pull/309) remains open for the separate
 four-process placement timing boundary; its earlier squash attempt was
 rejected. Reconcile its older snapshot against the new default before
