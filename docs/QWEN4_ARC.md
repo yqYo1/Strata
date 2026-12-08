@@ -125,6 +125,45 @@ boundaries. The 24-token-output prefill screen cannot qualify decode speed.
 Use only compact paired metrics, provenance and safety outcomes for the
 durable result; remove temporary output once those consumers are served.
 
+If both 2048 arms pass, repeat the same admission/answer screen for 4096.
+On each passing model compare 4096 with the 2048 samples above, holding
+the executable and request bodies fixed. Use the same paired speed and
+TTFT gates. Record any admission cap, disabled paths or borrow/refill counts.
+Keep the 2048 result as the reference if 4096 loses any pair. If successful,
+measure the selected cap with the existing long-generation and agent-session
+entrypoints, keeping the original 512 behavior available. Leave copy off
+and do not change the arithmetic or decode dispatch for this comparison.
+Enable `STRATA_PREFILL_TIMING=1` on the bounded 4096 smoke only. Its
+on-queue intervals include host stalls and adjacent markers. Use them to
+locate exposed gaps, not to calculate physical PCIe traffic or to rank speed.
+
+#### 512 and 2048 results
+
+Fork comparison source `4974bec4204bef7dec9083e28ae3975ed8c9db05`. The native
+build is the same v0.2.29 executable and SHA-256 listed below. All four
+processes passed readiness, completed cleanly with no fresh Xe fault, and
+reported a zero-reuse 39,224-token read with 24 generated tokens for each
+long prompt. Each process did one short warmup before these requests.
+
+| Model | Chunk | PP 1 | PP 2 | Median PP | Prefill sec 1 / 2 | TTFT sec 1 / 2 | Expert slots | Slots lent |
+| --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |
+| unsloth | 512 | 389.7 | 397.1 | 393.4 | 100.659 / 98.778 | 100.752 / 98.824 | 2345 | 154 |
+| unsloth | 2048 | 832.8 | 875.2 | 854.0 | 47.096 / 44.818 | 47.148 / 44.867 | 2345 | 358 |
+| unbound | 512 | 396.1 | 399.7 | 397.9 | 99.034 / 98.122 | 99.102 / 98.168 | 2136 | 164 |
+| unbound | 2048 | 867.1 | 880.5 | 873.8 | 45.234 / 44.548 | 45.295 / 44.595 | 2136 | 366 |
+
+Matched HTTP body SHA-256, in request order:
+
+- `f7842c3f89e01d52b0988a80285373273acfc98fc88877f9afc9a5821231fac1`
+- `07000e87334ec59b86c6cc82b8e0b572dc2264e0d4a054739b2620898de42a21`
+
+The two bounded 2048 smoke requests each read 2,736 new tokens and
+produced thinking and the final answer 42. The 512 and 2048 long runs
+read 77 and 20 chunks respectively, counting the final partial chunk.
+The larger cap passed the prefill speed screen for both models. The
+response cap does not qualify sustained decode. The work count shows
+fewer expert passes; PCIe byte counters have not been collected.
+
 ### Unbound and option checks (2026-12-08 JST)
 
 The Unbound trunk and dense pack hashes are
