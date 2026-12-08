@@ -377,6 +377,10 @@ Unbound. Five chunks measured roughly 26.7 and 27.0 seconds, about
 useful predictor, with a changing per-token cost and combination of
 kernels. The fit alone gives neither a compute ceiling nor PCIe bytes.
 
+The final `--fast-prefill` smoke at `17dffb2e2` repeated the positive
+9,195-token two-chunk result with the fixed reserve, full loan return and
+clean native shutdown on both models.
+
 #### MTP check at 8192
 
 Fork comparison plan `5768ff7235c1e9d16021f6215e63170bf6b4b140`.
@@ -609,3 +613,12 @@ directories and three source markers. Sorted SHA-256/path inventory digest
 `f45427a7c1b58b4dde96658c1d05908734dc3f1181ee4175f21ad455deefaeb2`. The compact tables above and the
 performance CSV preserve the useful speed, handoff and safety evidence. The
 raw output has no remaining comparison consumer.
+
+The 8192 trial's temporary raw timing, smoke and code runs are covered by
+these compact tables and the performance CSV. The closed raw captures
+were retired after review. Their paths are relative to `qwen4-arc-v0229`.
+
+- `prefill-8192-20261209` had 3 files and 11,073 bytes.
+  Sorted path and content inventory SHA-256 `912b97224362fd56a03f2fd7d31859afc789a3bede85c5a660209c548d5d680f`.
+- `prefill-8192-fixed-20261209` had 49 files and 377,376 bytes.
+  Sorted path and content inventory SHA-256 `3a8c41b297828c4ada78ecb58a54384597b983beb13743e8d38f25bbb92ab1f8`.

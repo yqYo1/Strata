@@ -46404,5 +46404,39 @@
     "review_sha256": "0b8da76dfbbd8e35003d44095191f986d592974bc63d21fc6ca9fb24bbcaaafa",
     "consumer": "Retrieve for a Qwen4 gather_batch attribution question about row deduplication, CPU staging, storage, or PCIe.",
     "schedulable_now": false
+  },
+  "qwen4-prefill-expert-crossover-20261209": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "3ded0fedae93e7a29a97a7237c740a9e2c0bf292",
+    "native_source_commit": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_a4af672d8a30",
+    "dispatch": "ctx_414528868891",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/qwen4-prefill-expert-crossover-20261209/report.md",
+    "report_sha256": "dcea043dc0a99032c703e938f4cb8577912902954cf1ef47aebdfe12e1413861",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/qwen4-prefill-expert-crossover-20261209-review.md",
+    "review_sha256": "ba4bca4e1cdcb6ff5464b30ffbdd617ece68abacec6bfcc98c4e8281c5023958",
+    "consumer": "Use if a bounded arithmetic change needs exact routed-group shape and format coverage. Forcing INT8 was slower for both 39K arms.",
+    "schedulable_now": false
+  },
+  "qwen4-long-chunk-limits-20261209": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_incomplete_delivery",
+    "source_revision": "3ded0fedae93e7a29a97a7237c740a9e2c0bf292",
+    "native_source_commit": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_ff1dfd06f113",
+    "dispatch": "ctx_c7e60c0ef779",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/qwen4-long-chunk-limits-20261209/report.md",
+    "report_sha256": "7997a605e27c41d96042170d08bf2a166f46ce63fecf3bdaf7e9fad0d85eb03a",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/qwen4-long-chunk-limits-20261209-review.md",
+    "review_sha256": "fa5ccf6b7d6ce700a07ee91b0440329c977d4c82b4e10a85239bd1bf4f37403d",
+    "consumer": "Use for scratch and loan sizing at the next cap; Main independently verified two chunks on 9,195 input. The worker timed out and was fenced failed.",
+    "schedulable_now": false
   }
 }
