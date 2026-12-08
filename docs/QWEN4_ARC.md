@@ -45,6 +45,14 @@ Its 14,080,315,584-byte shard 2 is the bundled Q5_0 Engram table; the Unsloth
 route continues to read its own IQ4_NL shard 2. The API model ID for Unbound
 is `qwen4-35b-a3b-unbound-q4_k_m`.
 
+The original mixed gate/up types were refused by the native packer. In layers
+0–9 and 39 the engine needs a shared format for those two projections.
+Preparation converts only the 21 affected Q4_K/Q6_K projections to Q8_0,
+checks every weight against its original GGUF dequantization (relative L2
+at most 1% for each tensor), and leaves the already-Q8_0 projection and all
+down tensors unchanged. The supplied GGUF, Engram and MTP files are not
+modified. Task quality is a separate check from the conversion error.
+
 ```sh
 tools/sycl/qwen4_arc.sh prepare --model unbound --mtp
 tools/sycl/qwen4_arc.sh serve --model unbound --mtp --engram ram

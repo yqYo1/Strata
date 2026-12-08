@@ -94,6 +94,7 @@ case $action in
         ;;
     prepare|serve)
         check_repo_file tools/sycl/qwen4_arc.py
+        check_repo_file tools/sycl/qwen4_unbound_trunk.py
         check_source
         check_build
         load_oneapi

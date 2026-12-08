@@ -64,7 +64,7 @@ def prepared_hashes(root: Path) -> dict[str, str]:
     return {p: sha(root / p) for p in sorted(rels)}
 
 
-def prepare(terminal: Path, assets: Path, shard1: Path, qwen4, recipe: str) -> None:
+def prepare(terminal: Path, assets: Path, shard1: Path, qwen4, recipe: str, converter: Path | None) -> None:
     root = assets / "strata-v0229"
     if root.exists():
         check_prepared(root, recipe)
@@ -74,8 +74,11 @@ def prepare(terminal: Path, assets: Path, shard1: Path, qwen4, recipe: str) -> N
     # Keep pack's absolute source paths stable. Publish readiness last.
     root.mkdir()
     try:
-        subprocess.run([sys.executable, "-B", "tools/qwen4_split_gguf.py", "--gguf", str(shard1),
-                        "--out", str(root / "trunk40.gguf")], cwd=terminal, check=True, timeout=900)
+        trunk = str(root / "trunk40.gguf")
+        split = [sys.executable, "-B", "tools/qwen4_split_gguf.py", "--gguf", str(shard1), "--out", trunk]
+        if converter:
+            split = [sys.executable, "-B", str(converter), str(terminal), str(shard1), trunk]
+        subprocess.run(split, cwd=terminal, check=True, timeout=900)
         subprocess.run([sys.executable, "-B", "tools/iq_pack.py", "--gguf", str(root / "trunk40.gguf"),
                         "--out", str(root / "pack"), "--compat-bf16"], cwd=terminal, check=True, timeout=900)
         qwen4.write_uniform_profile(root / "expert-profile.bin", backend="sycl")
@@ -146,11 +149,12 @@ def main(opt) -> None:
     from strata_control import qwen4_family as qwen4
 
     shard1, shard2 = check_shards(assets, opt.model)
-    recipe = STOCK_PREPARE_RECIPE if opt.model == "unsloth" else "qwen4-trunk-pack-v1:" + SHARDS[opt.model][0][2]
+    converter = Path(__file__).with_name("qwen4_unbound_trunk.py") if opt.model == "unbound" else None
+    recipe = STOCK_PREPARE_RECIPE if converter is None else "qwen4-trunk-pack-v2:" + sha(converter)
     root = assets / "strata-v0229"
     mtp = assets / "mtp-v0229"
     if action == "prepare":
-        prepare(terminal, assets, shard1, qwen4, recipe)
+        prepare(terminal, assets, shard1, qwen4, recipe, converter)
         if opt.mtp:
             prepare_mtp(mtp, opt.model, terminal, shard1)
         return
