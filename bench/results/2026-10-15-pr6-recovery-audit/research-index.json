@@ -46370,5 +46370,39 @@
     "correction": "CUDA scientific-codec and ordinary H2D figures are not HC4/Battlemage evidence. Worst-case GPU fallback cannot fit; host raw fallback is safe but does not establish GPU residency.",
     "consumer": "First capture real BF16 blocks; measure exact round trip, max encoded size with metadata/workspace, fallback rate, and end-to-end cost.",
     "schedulable_now": false
+  },
+  "qwen4-b570-expert-transfer-20261209": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "4974bec4204bef7dec9083e28ae3975ed8c9db05",
+    "native_source_commit": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_fc004669df4c",
+    "dispatch": "ctx_7fa33b7f06ef",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/qwen4-b570-expert-transfer-20261209/report.md",
+    "report_sha256": "753b9c3ed0997d0c57836143ca9e8958acb987189979aefe38c4a48cd5657a8d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/qwen4-prefill-expert-transfer-20261209-review.md",
+    "review_sha256": "790e5ed7b3224efcacb13a79513b9a563dc0c2d0af06b4d5a6287a6bcc144751",
+    "consumer": "Retrieve when instrumenting the actual routed-only prefill transfer and expert-stage waits at the selected chunk size.",
+    "schedulable_now": false
+  },
+  "qwen4-ple-offload-20261209": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed",
+    "source_revision": "4974bec4204bef7dec9083e28ae3975ed8c9db05",
+    "native_source_commit": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_845748ed1813",
+    "dispatch": "ctx_f5e3c50b03eb",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/qwen4-ple-offload-20261209/report.md",
+    "report_sha256": "427a676f39a8cb9714e348c35d6f96bd36cca8ec6279d4850c79619cb48913f0",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/qwen4-ple-offload-20261209-review.md",
+    "review_sha256": "0b8da76dfbbd8e35003d44095191f986d592974bc63d21fc6ca9fb24bbcaaafa",
+    "consumer": "Retrieve for a Qwen4 gather_batch attribution question about row deduplication, CPU staging, storage, or PCIe.",
+    "schedulable_now": false
   }
 }
