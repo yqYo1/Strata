@@ -28,7 +28,8 @@ do not introduce another license through a copied header or template. Hold an
 uncertain proposal out of the active implementation until its origin is resolved.
 Upstream contributions are not currently planned. CUDA/HIP implementation and
 validation are outside this work's scope.
-Qwen4-35B-A3B is in scope on Intel SYCL with Unsloth `UD-Q4_K_XL` only.
+Qwen4-35B-A3B is in scope on Intel SYCL with Unsloth `UD-Q4_K_XL` and
+nokeepai Unbound `Q4_K_M`. Use model-matched MTP and offer SSD or RAM Engram.
 Keep its engine and model configuration separate from Flash-Next. DeepSeek,
 other 35B models and other Qwen4 builds remain outside scope until explicitly
 requested, including during future syncs.

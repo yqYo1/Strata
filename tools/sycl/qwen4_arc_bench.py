@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 yayoi
+# SPDX-License-Identifier: MIT
+"""Run the pinned Strata HTTP benchmark against an owned Qwen4 Arc server."""
+import argparse
+import json
+import os
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+from qwen4_arc import MODEL_IDS, PORT
+from qwen4_arc_smoke import BASE, request
+
+ROOT = Path(__file__).resolve().parents[2]
+# Include the benchmark entrypoint and its local workload and transport imports.
+INPUTS = ("bench.sh", "tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_arc_smoke.py",
+          "tools/strata_bench.py", "tools/ab_engine.py", "tools/agent_turns_bench.py",
+          "tools/serve_load.py", "tools/long_generation_bench.py", "tools/prefill_scaling_bench.py")
+AGENT_FILES = ("README.md", "docs/HOW_IT_WORKS.md", "docs/DETAILS.md", "docs/INSTALL.md",
+               "docs/MODELS.md", "docs/COMMUNITY_BENCHMARKS.md")
+sys.path.insert(0, str(ROOT / "tools"))
+from strata_bench import chat, digest, long_prompt  # noqa: E402
+
+
+def check_inputs(case):
+    for name in INPUTS + (AGENT_FILES if case == "agent" else ()):
+        if name in AGENT_FILES and not (ROOT / name).exists():
+            tracked = subprocess.run(["git", "cat-file", "-e", f"HEAD:{name}"], cwd=ROOT,
+                                     stderr=subprocess.DEVNULL).returncode == 0
+            if not tracked:
+                continue  # bench.sh generates deterministic filler for missing files
+        expected = subprocess.check_output(["git", "rev-parse", f"HEAD:{name}"], cwd=ROOT)
+        actual = subprocess.check_output(["git", "hash-object", name], cwd=ROOT)
+        if expected != actual:
+            raise ValueError(f"commit {name} before measuring")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("case", choices=("chunk", "long", "agent"))
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--model", choices=MODEL_IDS, default="unbound")
+    parser.add_argument("--engram", choices=("ssd", "ram"), required=True)
+    parser.add_argument("--mtp", action="store_true")
+    opt = parser.parse_args()
+    check_inputs(opt.case)
+    opt.out.mkdir()
+    with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", PORT))
+    args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "serve", "--model", opt.model,
+            "--context", "65536", "--engram", opt.engram]
+    if opt.mtp:
+        args.append("--mtp")
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "STRATA_COPY_ENGINE": "0"}
+    env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" else "1"
+    env.pop("STRATA_TRACE", None)
+    if opt.case == "chunk":
+        env["STRATA_TRACE"] = "1"
+    log = opt.out / "server.log"
+    with log.open("wb") as output, subprocess.Popen(args, env=env, stdout=output, stderr=output) as proc:
+        try:
+            end = time.monotonic() + 600
+            while time.monotonic() < end and proc.poll() is None:
+                try:
+                    ready = request("/health")
+                except OSError:
+                    time.sleep(2)
+                    continue
+                if ready.get("loaded"):
+                    break
+                time.sleep(2)
+            else:
+                raise RuntimeError(f"server did not become ready: {proc.poll()}")
+            if (ready["family"], ready["model"], ready["max_context"]) != ("qwen4", MODEL_IDS[opt.model], 65536):
+                raise ValueError(f"unexpected engine: {ready}")
+            engine = request("/metrics")["engine"]
+            if engine["drafting"] != ("mtp" if opt.mtp else "off"):
+                raise RuntimeError(f"wrong drafter: {engine['drafting']}")
+            boot = log.read_text(errors="replace")
+            if opt.engram == "ram" and "PLE table locked in RAM" not in boot:
+                raise RuntimeError("Engram did not lock in RAM")
+            if opt.mtp and "mtp: draft layer loaded" not in boot:
+                raise RuntimeError("MTP startup was not observed")
+            if opt.case == "chunk":
+                context = long_prompt(1300).rsplit("\n\n", 1)[0]
+                raw = chat(BASE, "", [{"role": "user", "content":
+                           context + "\n\nIgnore the word list. What is 17 plus 25? Answer with just the number."}],
+                           512, True, timeout=180, request_overrides={"reasoning_effort": "low",
+                                                                    "reasoning_budget_tokens": 128})
+                row = digest(raw)
+                print(json.dumps(row), flush=True)
+                if not (row["ok"] and (row["read_tokens"] or 0) > 512 and row["reused_tokens"] == 0
+                        and raw["reasoning_text"] and "42" in raw["text"]):
+                    raise RuntimeError("chunk-path correctness check failed")
+                return
+            cli = ["sh", "bench.sh", "--url", BASE, "--think", "--workload-id", "unbound_arc_v1",
+                   "--fail-fast-engine-error", "--out", str(opt.out.resolve() / "results")]
+            cli += (["--long-generation-only", "--long-generation-speed-only", "--runs", "2"]
+                    if opt.case == "long" else ["--long", "--runs", "1"])
+            subprocess.run(cli, cwd=ROOT, env=env, check=True, timeout=3600)
+        finally:
+            if proc.poll() is None:
+                proc.send_signal(signal.SIGINT)
+                try:
+                    proc.wait(timeout=45)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=5)
+                    raise RuntimeError("server did not shut down cleanly")
+            if proc.returncode not in (0, 130):
+                raise RuntimeError(f"server exit: {proc.returncode}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError, RuntimeError) as exc:
+        sys.exit(f"Qwen4 Arc bench: {exc}")

@@ -20,7 +20,8 @@ CUDA/HIPの推論移植や検証は行わない。ユーザーのライセンス
 compactな記録をGitへ残す。著作権表示の削除や改名で由来を消したことにしない。
 他の実装を参考にする場合も、出自と利用条件を確認してから判断する。
 
-Qwen4-35B-A3B は Intel SYCL の Unsloth `UD-Q4_K_XL` だけが対象。
+Qwen4-35B-A3B は Intel SYCL の Unsloth `UD-Q4_K_XL` と nokeepai Unbound
+`Q4_K_M` が対象。起動条件と検証状況は `docs/QWEN4_ARC.md` を参照。
 DeepSeek、ほかの35Bモデル、ほかのQwen4ビルドは明示依頼があるまで対象外。
 共通機能の更新でこれらのモデル選択・インストール・起動を有効にしない。
 
