@@ -351,11 +351,12 @@ in [SYCL_NATIVE16_PREFILL.md](SYCL_NATIVE16_PREFILL.md) and the single
 and its old speed figures remain in [their original document revision](https://github.com/yqYo1/Strata/blob/0820688a4ff14947b659d96bff112ed293559ca8/docs/UPSTREAM_INTEGRATION.md);
 they do not describe the current selected engines.
 
-The fork's verified default is `f6e943ea3`, published through PR 308. PR 309
-proposes the exact tree at `5ecce83dd`, including the four-process placement
-timing close. The protected branch policy rejected the ordinary squash
-request. Repository auto-merge is disabled. The PR remains open.
-The original measured commits are reachable from `feature/sycl`. When the
-PR merges through the protected workflow, verify the published tree, pull
-the clean ghq mirror, merge the default into the primary and retire the
-temporary publication branch. [Fork PR 309](https://github.com/yqYo1/Strata/pull/309).
+The fork's verified default is `bbe0e9331`: [PR 310](https://github.com/yqYo1/Strata/pull/310)
+added the isolated [Qwen4 Arc route](QWEN4_ARC.md) to PR 308's `f6e943ea3`.
+The ghq mirror is updated, the default is merged into `feature/sycl`, and the
+Qwen4 publication branch is retired. Its tested source/evidence remains
+reachable on the primary. The full upstream integration is still pending.
+[PR 309](https://github.com/yqYo1/Strata/pull/309) remains open for the separate
+four-process placement timing boundary; its earlier squash attempt was
+rejected. Reconcile its older snapshot against the new default before
+publishing the placement results; do not remove the Qwen4 route.
