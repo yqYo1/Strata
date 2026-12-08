@@ -201,10 +201,11 @@ tools/sycl/qwen4_arc.sh serve --fast-prefill
 tools/sycl/qwen4_arc.sh serve --model unbound --fast-prefill
 ```
 
-This selects 65,536 context slots, 4096-token chunks and the ordinary
-copy queue. A launch without the option keeps its existing settings.
-The comparison used SSD Engram and MTP off. The usual Engram and MTP
-options remain available and have separate qualification below.
+This selects 65,536 context slots and the ordinary copy queue. The current
+profile uses 8192-token chunks with SSD Engram and MTP off, or 4096 with
+MTP or RAM Engram. Select `--context 65536 --prefill-chunk 4096` to hold
+the original chunk cap explicitly. A launch without the option keeps its
+existing settings. See the paired results below for each scope.
 
 #### Decode handoff and session qualification plan
 
@@ -375,6 +376,46 @@ Unbound. Five chunks measured roughly 26.7 and 27.0 seconds, about
 3 s faster than the 29.8 and 29.7 s predictions. Chunk count is a
 useful predictor, with a changing per-token cost and combination of
 kernels. The fit alone gives neither a compute ceiling nor PCIe bytes.
+
+#### MTP check at 8192
+
+Fork comparison plan `5768ff7235c1e9d16021f6215e63170bf6b4b140`.
+These four SSD/MTP runs use the same 33,184-token code bodies as the
+recorded 4096 arms. Each generated at least 1,024 tokens, including
+thinking and a substantive answer. No new Xe fault appeared.
+
+| Model | Run | PP tok/s | TTFT s | Generated (thinking) | TG tok/s | Drafts accepted/offered |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| unsloth | 0 | 976.0 | 34.046 | 2404 (545) | 69.0 | 1587/1602 |
+| unsloth | 1 | 1368.2 | 24.302 | 2020 (161) | 69.9 | 1335/1348 |
+| unbound | 0 | 1246.1 | 26.677 | 1988 (129) | 67.5 | 1319/1332 |
+| unbound | 1 | 1367.2 | 24.322 | 2123 (264) | 66.2 | 1403/1434 |
+
+UD does not pass the per-pair MTP screen. The first prompt slowed and
+TG fell on both pairs, with different generated work. Unbound's paired
+PP improved, and TG median changed from 66.90 to 66.85 tok/s with
+different output and acceptance. Keep 4096 for MTP; neither model has
+an 8192-token-chunk MTP recommendation. The 8192 agent promotion gate
+is deferred pending a successful sustained TG comparison.
+
+#### Forced INT8 at 8192
+
+Both bounded arithmetic requests returned 42 and logged explicit DPAS
+dispatch without a fallback message. Neither saw a new Xe fault.
+Long-input comparison uses the plan commit `5768ff723`, with the same
+39,224-token bodies and readiness conditions as the auto route.
+
+| Model | PP samples tok/s | Median PP | Prefill s | Client TTFT s |
+| --- | --- | ---: | --- | --- |
+| unsloth | 1234.7 / 1355.6 | 1295.15 | 31.767 / 28.936 | 31.819 / 28.981 |
+| unbound | 1274.5 / 1412.2 | 1343.35 | 30.775 / 27.776 | 30.872 / 27.823 |
+
+Keep auto. Forced INT8 reduces the trace's dequantization interval by
+about 0.20–0.24 s on the shared 9,195-token diagnostic but adds 0.42 s
+on UD and 0.55 s on Unbound to its batched wall time. The on-queue
+phases mix copy and arithmetic dependencies. For a kernel change,
+measure exposed copies and the gate/up, down and combine work with
+format and group-row counts separately.
 
 ### Unbound and option checks (2026-12-08 JST)
 

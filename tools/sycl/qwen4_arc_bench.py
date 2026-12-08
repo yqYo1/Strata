@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-from qwen4_arc import MODEL_IDS, PORT, PREFILL_CHUNKS
+from qwen4_arc import MODEL_IDS, PORT, PREFILL_CHUNKS, fast_prefill_chunk
 from qwen4_arc_smoke import BASE, request
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,15 +47,19 @@ def main():
     parser.add_argument("--model", choices=MODEL_IDS, default="unbound")
     parser.add_argument("--engram", choices=("ssd", "ram"), required=True)
     parser.add_argument("--mtp", action="store_true")
-    parser.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512)
+    prefill = parser.add_mutually_exclusive_group()
+    prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512)
+    prefill.add_argument("--fast-prefill", action="store_true")
     opt = parser.parse_args()
+    if opt.fast_prefill:
+        opt.prefill_chunk = fast_prefill_chunk(opt.mtp, opt.engram)
     check_inputs(opt.case)
     opt.out.mkdir()
     with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(("127.0.0.1", PORT))
     args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "serve", "--model", opt.model, "--engram", opt.engram]
-    args += (["--fast-prefill"] if opt.prefill_chunk == 4096 else
+    args += (["--fast-prefill"] if opt.fast_prefill else
              ["--context", "65536", "--prefill-chunk", str(opt.prefill_chunk)])
     if opt.mtp:
         args.append("--mtp")
@@ -91,6 +95,9 @@ def main():
                 free = re.findall(r"(\d+) MiB of VRAM free with everything loaded", boot)
                 if not reserve or reserve[1] != "1024" or not free or int(free[-1]) < 512:
                     raise RuntimeError("expected 1024 MiB of requested reserve and at least 512 MiB free")
+                if (not re.search(rf"(?:^| )--prefill {opt.prefill_chunk}(?: |$)", starts[-1])
+                        or f"prompt chunk {opt.prefill_chunk} ->" in boot):
+                    raise RuntimeError(f"expected native prompt chunk {opt.prefill_chunk}")
             if opt.engram == "ram" and "PLE table locked in RAM" not in boot:
                 raise RuntimeError("Engram did not lock in RAM")
             if opt.mtp and "mtp: draft layer loaded" not in boot:

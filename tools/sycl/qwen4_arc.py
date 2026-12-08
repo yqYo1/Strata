@@ -41,6 +41,10 @@ PREPARED = ("trunk40.gguf", "expert-profile.bin", "pack/dense.bin", "pack/index.
             "pack/native_experts.txt", "pack/tokenizer/vocab.json")
 
 
+def fast_prefill_chunk(mtp: bool, engram: str) -> int:
+    return 8192 if not mtp and engram == "ssd" else 4096
+
+
 def sha(path: Path) -> str:
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
@@ -216,7 +220,8 @@ if __name__ == "__main__":
     if opt.fast_prefill:
         if opt.context not in (None, 65536):
             parser.error("--fast-prefill selects a 65,536-token context")
-        opt.context, opt.prefill_chunk = 65536, 4096
+        opt.context = 65536
+        opt.prefill_chunk = fast_prefill_chunk(opt.mtp, opt.engram)
     elif opt.context is None:
         opt.context = CONTEXT
     if not CONTEXT <= opt.context <= MAX_CONTEXT:
