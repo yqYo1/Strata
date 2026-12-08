@@ -299,6 +299,29 @@ short-request routing change with input length. The nominal 32K case
 reads 32,049 tokens, so the repeated 39,224-token test supplies the
 strict >=32,768 evidence.
 
+#### 8192-token comparison (2026-12-09 JST)
+
+Test a second doubling because 4096 halved the number of expert sweeps
+again but still spent time in expert staging and on-queue MoE intervals.
+The 39,224-token workload would go from ten sweeps to five. Based on the
+2048→4096 loan delta, a linear estimate is about 1,180 of 2,345 UD or
+2,136 Unbound slots at 65,536 context with MTP off. Actual allocation,
+portable queue validation and full refill must all pass before timing.
+Use the pre-existing arithmetic smoke once per model with trace and
+`STRATA_PREFILL_TIMING=1`, and check the real chunk, that the request spans
+two chunks, that the answer is 42, and that all loaned slots return before
+decode. Stop on a fault, error, clamp, failed answer, incomplete refill,
+bad shutdown or timeout. The timing samples use neither observer.
+
+Keep the v0.2.29 native binary and all other settings fixed. Fresh servers,
+one short warmup and two matched 39,224-token requests per arm. Run UD
+4096 then 8192, and Unbound 8192 then 4096. Check exact body hashes, read
+counts, zero reuse and startup placement. Advance per model only if both
+pairs gain PP and reduce client TTFT, and the cache is unchanged before and
+after the loan. If adopted, keep the 4096 profile selectable until the
+larger cap passes the corresponding model's sustained generation and
+agent-session checks. Context 262144 requires separate qualification.
+
 ### Unbound and option checks (2026-12-08 JST)
 
 The Unbound trunk and dense pack hashes are

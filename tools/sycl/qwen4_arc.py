@@ -36,7 +36,7 @@ STOCK_PREPARE_RECIPE = "04689b1a83b1e1a7aa8bc2efc82089abe54bd3664195ef6d8b265183
 PORT = 18084
 CONTEXT = 2048
 MAX_CONTEXT = 262144
-PREFILL_CHUNKS = (512, 1024, 2048, 4096)
+PREFILL_CHUNKS = (512, 1024, 2048, 4096, 8192)
 PREPARED = ("trunk40.gguf", "expert-profile.bin", "pack/dense.bin", "pack/index.txt",
             "pack/native_experts.txt", "pack/tokenizer/vocab.json")
 
