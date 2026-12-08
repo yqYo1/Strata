@@ -129,6 +129,55 @@ MTP load reported 540 MiB of VRAM; the expert cache shrank from 2,251 slots
 prefill in three chunks and then generated normally. The timed long-input
 comparison uses fork source `954430c2485839a1b4c08a8d7d77c768d2aacc07`.
 
+### Unbound long benchmark (2026-12-08 JST)
+
+Arc B570 and Ryzen 5 5600X. One independent launch per arm; two repeats per
+workload after the same warmups (`bench.sh --long-generation-only
+--long-generation-speed-only --think --runs 2 --workload-id unbound_arc_v1`).
+Context 65,536, int8 KV, 512-token chunks, dedicated copy queue disabled,
+no prompt/conversation cache. Kernel log and request journal checks passed
+all three arms; every request ended normally and read its entire input.
+The repeated runs use the same request hashes across arms. Code uses 33,184
+tokens; Japanese prose 33,254. Output counts include reasoning. Requests
+0 and 1 for each workload run in the order code 0, prose 0, prose 1, code 1.
+
+| Engram / MTP | Workload | Run | Output (thinking) | PP tok/s | Prefill s | TTFT s | TG tok/s | Decode s | Total s | Drafts accepted/offered |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SSD / off | Code | 0 | 1938 (79) | 378.2 | 87.733 | 87.777 | 41.7 | 46.452 | 134.207 | 0/0 |
+| SSD / off | Code | 1 | 1916 (57) | 399.3 | 83.098 | 83.151 | 41.4 | 46.297 | 129.415 | 0/0 |
+| SSD / off | Prose | 0 | 13070 (6877) | 405.1 | 82.098 | 82.159 | 42.5 | 307.440 | 389.572 | 0/0 |
+| SSD / off | Prose | 1 | 11020 (7862) | 403.7 | 82.381 | 82.433 | 42.0 | 262.582 | 344.984 | 0/0 |
+| RAM / off | Code | 0 | 1938 (79) | 378.6 | 87.659 | 87.734 | 41.7 | 46.501 | 134.212 | 0/0 |
+| RAM / off | Code | 1 | 1916 (57) | 398.4 | 83.295 | 83.370 | 41.3 | 46.409 | 129.747 | 0/0 |
+| RAM / off | Prose | 0 | 13070 (6877) | 405.1 | 82.078 | 82.137 | 42.5 | 307.497 | 389.597 | 0/0 |
+| RAM / off | Prose | 1 | 11020 (7862) | 404.1 | 82.301 | 82.354 | 42.0 | 262.156 | 344.479 | 0/0 |
+| RAM / on | Code | 0 | 1999 (140) | 368.7 | 89.992 | 90.041 | 69.0 | 28.960 | 118.974 | 1328/1335 |
+| RAM / on | Code | 1 | 1916 (57) | 383.7 | 86.483 | 86.538 | 67.3 | 28.464 | 114.968 | 1275/1281 |
+| RAM / on | Prose | 0 | 11018 (5448) | 399.9 | 83.159 | 83.216 | 47.7 | 231.152 | 314.338 | 4469/8028 |
+| RAM / on | Prose | 1 | 11433 (6585) | 387.5 | 85.813 | 85.869 | 48.2 | 236.985 | 322.819 | 4788/8394 |
+
+Request SHA-256 by workload and run:
+
+- Code 0: `89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32`
+- Code 1: `aacf59c62a139bdde87f377badd69849967bd749daa5e843e72b5a879d61376d`
+- Prose 0: `95a2d72ccf93b717bee72594b83c72cf173874f9649188d08190828fb84e0cee`
+- Prose 1: `456f8a4ef6204c8c7dc4c8e209c9b734596ef35da45231e61449bc40acb9d363`
+
+SSD and RAM without MTP both used 2,136 cached expert slots. The matching
+answer and reasoning hashes were identical for all four pairs. RAM changed
+PP by at most 0.23% and TG by at most 0.1 tok/s. Keep SSD as default for
+this workload; no cold-storage or isolated PLE bandwidth claim follows.
+
+RAM with MTP used 1,833 expert slots (3.62 GiB versus 4.22 GiB).
+Median decode improved from 41.50 to 68.15 tok/s for code (+64.2%) and from
+42.25 to 47.95 for prose (+13.5%). Median PP fell from 388.50 to 376.20
+for code and from 404.60 to 393.70 for prose. Median client TTFT increased
+2.74 seconds for code and 2.30 seconds for prose. Pooled acceptance was
+2603/2616 (99.5%) for code and 9257/16422 (56.4%) for prose. The prose
+inputs did not reach the suite's weak-MTP band (40% or less), and two
+repeats do not qualify that workload classification. Leave MTP selectable;
+choose it for sustained generation, with the observed prefill and VRAM tradeoff.
+
 ## Initial results (2026-12-08 JST)
 
 - AOT `bmg-g21` build with the committed header patch, compiler oneAPI 2026.2,
