@@ -23,7 +23,9 @@ for both source shards plus a trunk and a pack.
 Use `tools/sycl/qwen4_arc.sh build`, `tools/sycl/qwen4_arc.sh prepare`, then
 `tools/sycl/qwen4_arc.sh serve`. Build and prepare are one-time steps. The
 launcher uses an isolated upstream worktree and external build directory and
-shares the Flash-Next measurement lock. The first smoke plan uses one B570,
+shares the Flash-Next measurement lock. Native diagnostics go to stderr.
+The launcher does not run upstream's stale-engine cleanup across installs.
+The smoke plan uses one B570,
 2,048 context slots, 512-row prefill chunks, 1,024 MiB VRAM reserve, text with
 thinking enabled, no MTP or DFlash2, and
 one request to the local OpenAI API at port 18084. Validate the Qwen4 shape,

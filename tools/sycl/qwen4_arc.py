@@ -109,9 +109,13 @@ def main(action: str, src: Path, state: Path, assets: Path) -> None:
     cfg = {"exe": str(exe), "args": args, "cwd": str(terminal),
            "tokenizer": str(root / "pack/tokenizer"), "model_name": qwen4.model_key(MODEL),
            "arch": qwen4.ARCH, "backend": "sycl", "drafting": "off", "port": PORT,
+           "log": "/dev/stderr",
            **qwen4.effort_keys("low")}
     config = state / "serve.json"
     config.write_text(json.dumps(cfg, indent=2) + "\n")
+    # The fork lock governs our processes. Never ask the upstream server
+    # to terminate processes found in shared Strata state.
+    os.environ["STRATA_KEEP_LEFTOVERS"] = "1"
     os.chdir(terminal)
     os.execv(sys.executable, [sys.executable, "-B", str(src / "engine/sycl/serve/server_intel.py"),
                              "--engine", "strata", "--config", str(config), "--host", "127.0.0.1",
