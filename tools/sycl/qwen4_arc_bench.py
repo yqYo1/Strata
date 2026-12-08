@@ -41,7 +41,7 @@ def check_inputs(case):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("chunk", "prefill", "long", "agent"))
+    parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "agent"))
     parser.add_argument("out", type=Path)
     parser.add_argument("--model", choices=MODEL_IDS, default="unbound")
     parser.add_argument("--engram", choices=("ssd", "ram"), required=True)
@@ -53,8 +53,9 @@ def main():
     with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(("127.0.0.1", PORT))
-    args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "serve", "--model", opt.model,
-            "--context", "65536", "--engram", opt.engram, "--prefill-chunk", str(opt.prefill_chunk)]
+    args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "serve", "--model", opt.model, "--engram", opt.engram]
+    args += (["--fast-prefill"] if opt.prefill_chunk == 4096 else
+             ["--context", "65536", "--prefill-chunk", str(opt.prefill_chunk)])
     if opt.mtp:
         args.append("--mtp")
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "STRATA_COPY_ENGINE": "0"}
@@ -103,8 +104,10 @@ def main():
                    "--fail-fast-engine-error", "--out", str(opt.out.resolve() / "results")]
             if opt.case == "prefill":
                 cli += ["--prefill-only", "--prefill-tokens", "32768", "--runs", "2"]
-            elif opt.case == "long":
+            elif opt.case in ("long", "code"):
                 cli += ["--long-generation-only", "--long-generation-speed-only", "--runs", "2"]
+                if opt.case == "code":
+                    cli += ["--long-generation-workload", "regular-code"]
             else:
                 cli += ["--long", "--runs", "1"]
             subprocess.run(cli, cwd=ROOT, env=env, check=True, timeout=3600)

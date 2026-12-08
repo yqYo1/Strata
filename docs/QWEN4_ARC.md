@@ -164,6 +164,66 @@ The larger cap passed the prefill speed screen for both models. The
 response cap does not qualify sustained decode. The work count shows
 fewer expert passes; PCIe byte counters have not been collected.
 
+#### 4096 results
+
+Fork comparison plan `f33eff8a591da44bdb99f0260a84f97e88d1f8f6`.
+Same executable, context, safety settings and request hashes as the 2048
+arm. Both 4096-token arms ran exactly 10 chunks for each 39,224-token
+sample. They passed the paired PP and TTFT gates, and exited normally
+with no fresh Xe fault.
+
+| Model | PP 1 | PP 2 | Median PP | Prefill sec 1 / 2 | TTFT sec 1 / 2 | Expert slots | Slots lent |
+| --- | ---: | ---: | ---: | --- | --- | ---: | ---: |
+| unsloth | 1134.2 | 1217.4 | 1175.80 | 34.582 / 32.220 | 34.630 / 32.265 | 2345 | 632 |
+| unbound | 1118.8 | 1209.1 | 1163.95 | 35.058 / 32.440 | 35.169 / 32.486 | 2136 | 632 |
+
+The traced arithmetic request read 4,889 new tokens on each model and
+returned 42 after thinking. After 4,888 batched tokens, both refilled all
+632 borrowed slots before decode. The refill took 355 ms on UD and 345 ms
+on Unbound. The subsequent long-read tests ran with profiling disabled.
+
+| Traced batch | Wall ms | Dequant interval ms | Combine interval ms | Copy wait interval ms | Host staging ms | PLE host ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| unsloth | 7672 | 2924 | 1793 | 80 | 1841 | 1707 |
+| unbound | 7190 | 2870 | 1393 | 79 | 2121 | 1309 |
+
+These event-to-event intervals can include submissions, dependencies and
+copies associated with adjacent phases. Staging and PLE can overlap each
+other and GPU work. They do not give kernel-only time or bus utilization.
+With the dedicated copy engine disabled, Strata still submits copies to
+its own ordinary in-order queue. Routed-only staging stays at eight slots
+at these resident-expert fractions. The main change is fewer chunk sweeps.
+
+Use the tested long-input profile with either model.
+
+```sh
+tools/sycl/qwen4_arc.sh serve --fast-prefill
+tools/sycl/qwen4_arc.sh serve --model unbound --fast-prefill
+```
+
+This selects 65,536 context slots, 4096-token chunks and the ordinary
+copy queue. A launch without the option keeps its existing settings.
+The comparison used SSD Engram and MTP off. The usual Engram and MTP
+options remain available and have separate qualification below.
+
+#### Decode handoff and session qualification plan
+
+For each model compare the selected cap with 512 on `regular-code` from
+`bench.sh --long-generation-only --long-generation-workload regular-code`
+with two repetitions, thinking and MTP enabled, SSD Engram and 65,536
+context. Start each cap in its own process. Require the same calibration
+and matched body hashes, 32K or more fresh input, and at least 1,024 tokens
+including reasoning and an answer body on every sample. Compare engine
+TG, TTFT, expert slots and accepted/offered drafts. If TG repeatedly
+decreases, keep the candidate out of a recommended MTP configuration until
+the handoff or output-dependent cost is explained. The code-only screen
+does not classify MTP behavior on weak workloads.
+
+Compare `agent` separately on the same configurations, one run per cap
+and model, comparing read/reused counts, successful turns and client TTFT.
+Keep this opt-in at the 65,536-context setting until longer context,
+RESTORE and decode qualification have their own evidence.
+
 ### Unbound and option checks (2026-12-08 JST)
 
 The Unbound trunk and dense pack hashes are
