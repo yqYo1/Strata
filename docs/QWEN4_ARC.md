@@ -20,8 +20,9 @@ MTP layer. The pack retains the native expert types and uses the upstream
 BF16 compatibility conversion for designated dense tensors. Allow disk space
 for both source shards plus a trunk and a pack.
 
-Use `tools/sycl/qwen4_arc.sh build`, `tools/sycl/qwen4_arc.sh prepare`, then
-`tools/sycl/qwen4_arc.sh serve`. Build and prepare are one-time steps. The
+Once the two shards are in place, run `tools/sycl/qwen4_arc.sh build` and
+`tools/sycl/qwen4_arc.sh prepare` once, then launch with
+`tools/sycl/qwen4_arc.sh serve`. The
 launcher uses an isolated upstream worktree and external build directory and
 shares the Flash-Next measurement lock. Native diagnostics go to stderr.
 The launcher does not run upstream's stale-engine cleanup across installs.
@@ -53,9 +54,25 @@ follows from this smoke test.
   shut down normally. DRM fdinfo showed 8,287,668 KiB of resident VRAM during
   loading. The Arc handle closed and no Xe hang, fault, reset or devcoredump
   appeared in the kernel log during the run. The first run's upstream server
-  discarded native stderr, so native diagnostics require the follow-up smoke.
+  discarded native stderr.
+- The diagnostic smoke at `5bc8c6f93ee139626d646da5bc8a7dc135ec50db`
+  regenerated preparation output with identical hashes and used the same
+  executable, request, and startup arguments. It reproduced the same token
+  counts, reasoning, final answer and normal shutdown with no new Xe fault.
+  The trace confirmed the B570, 2,462 cached expert pairs in 4.79 GiB VRAM,
+  19.92 GiB host expert arena, and 1,173 MiB reported VRAM free at readiness.
+  With this startup policy CPU workers compute nonresident experts in decode.
+  The short prompt used verify windows, not the dedicated chunk path.
+  The only bandwidth samples are startup probes: 6.1 GB/s host to device
+  and 11,844 PLE direct-I/O rows/s (about 49 MB/s at 4 KiB per read).
+  These figures do not establish a long-input bottleneck or throughput.
 - Retain the current build and model artifacts for this distinct Qwen4 route.
   The Flash-Next build is still used for its existing route. Review Qwen4
   build and prepared-artifact retention when a replacement has passed the
   same gates. Next model checks: numerical/task fixtures and repeated 32K+
   and agent-session runs, then physical 262144-token fill and RESTORE.
+  Before the first chunk-path run, audit upstream's own copy queue and its
+  dependencies: the Flash-Next same-queue environment switch is not read by
+  this source path. Compare PLE `direct` and `mmap` under bounded loads before
+  selecting a long-input I/O policy. Check launch-time VRAM admission again
+  when raising the context. The pinned launcher currently exposes 2,048.
