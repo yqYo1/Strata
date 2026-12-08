@@ -69,7 +69,7 @@ shutdown with no fresh Xe fault. For long inputs first validate a 512-row
 chunk path under parameter validation, with the dedicated copy queue disabled
 (`STRATA_COPY_ENGINE=0`); stop if a route faults, errors or stalls.
 Long-run comparison: serialize Unbound SSD/plain, RAM/plain and RAM/MTP at
-65,536 context, 512-row chunks, same int8 KV and prompt IDs, one short warmup
+65,536 context, 512-row chunks, same int8 KV and matched warmup requests
 per process. Use the maintained `bench.sh` long-generation suite with the
 same fixed workload ID, thinking, two samples per workload, and zero cached
 prompt tokens. Classify draft behavior from accepted/offered counts; require
@@ -78,6 +78,13 @@ Report each sample and median separately for prefill, client TTFT and decode.
 Record a short or incomplete result as a diagnostic, with no long-run claim.
 Run the agent-session workload separately on the stable configuration when
 the long runs have succeeded.
+
+`tools/sycl/qwen4_arc_bench.py` checks the committed benchmark inputs,
+launches and closes its own server, verifies the selected placement and
+drafter, and calls `bench.sh`. Invoke it with the dedicated state output
+directory (new for each arm) and the matching `--engram` and `--mtp` options.
+The order is plain SSD, plain RAM, then RAM with MTP. Separate workloads and
+repetitions have different request bodies; match body hashes across arms.
 
 ## Initial results (2026-12-08 JST)
 
