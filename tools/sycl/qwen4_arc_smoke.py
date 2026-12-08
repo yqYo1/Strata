@@ -34,6 +34,7 @@ def main():
     model_id = MODEL_IDS[opt.model]
     launch = Path(__file__).with_name("qwen4_arc.sh")
     with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         probe.bind(("127.0.0.1", PORT))  # never send the test to an existing server
     args = ["bash", str(launch), "serve", "--model", opt.model, "--engram", opt.engram]
     if opt.mtp:

@@ -43,6 +43,7 @@ def main():
     check_inputs()
     opt.out.mkdir()
     with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(("127.0.0.1", PORT))
     args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "serve", "--model", opt.model,
             "--context", "65536", "--engram", opt.engram]
