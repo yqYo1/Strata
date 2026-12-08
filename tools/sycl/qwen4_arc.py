@@ -36,6 +36,7 @@ STOCK_PREPARE_RECIPE = "04689b1a83b1e1a7aa8bc2efc82089abe54bd3664195ef6d8b265183
 PORT = 18084
 CONTEXT = 2048
 MAX_CONTEXT = 262144
+PREFILL_CHUNKS = (512, 1024, 2048, 4096)
 PREPARED = ("trunk40.gguf", "expert-profile.bin", "pack/dense.bin", "pack/index.txt",
             "pack/native_experts.txt", "pack/tokenizer/vocab.json")
 
@@ -173,7 +174,7 @@ def main(opt) -> None:
     args += ["--suffix-draft", "0", "--ple-io", {"ram": "ram", "ssd": "direct"}[opt.engram]]
     if os.getenv("STRATA_QWEN4_BENCH_FRESH") == "1":
         args += ["--prompt-cache", "0", "--conversation-cache-mib", "0"]
-    args[args.index("--prefill") + 1] = "512"
+    args[args.index("--prefill") + 1] = str(opt.prefill_chunk)
     args[args.index("--vram-reserve-mib") + 1] = "1024"
     cfg = {"exe": str(exe), "args": args, "cwd": str(terminal),
            "tokenizer": str(root / "pack/tokenizer"), "model_name": MODEL_IDS[opt.model],
@@ -185,6 +186,9 @@ def main(opt) -> None:
     # The fork lock governs our processes. Never ask the upstream server
     # to terminate processes found in shared Strata state.
     os.environ["STRATA_KEEP_LEFTOVERS"] = "1"
+    if opt.prefill_chunk > 512:
+        # Larger prompt loans were qualified with the portable copy queue.
+        os.environ["STRATA_COPY_ENGINE"] = "0"
     os.chdir(terminal)
     os.execv(sys.executable, [sys.executable, "-B", str(src / "engine/sycl/serve/server_intel.py"),
                              "--engine", "strata", "--config", str(config), "--host", "127.0.0.1",
@@ -199,12 +203,24 @@ if __name__ == "__main__":
     parser.add_argument("--model", choices=SHARDS, default="unsloth")
     parser.add_argument("--mtp", action="store_true")
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
-    parser.add_argument("--context", type=int, default=CONTEXT)
+    parser.add_argument("--context", type=int)
+    prefill = parser.add_mutually_exclusive_group()
+    prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512,
+                         help="maximum prompt chunk in tokens")
+    prefill.add_argument("--fast-prefill", action="store_true",
+                         help="use the 65,536-context long-input profile")
     opt = parser.parse_args()
+    if opt.fast_prefill:
+        if opt.context not in (None, 65536):
+            parser.error("--fast-prefill selects a 65,536-token context")
+        opt.context, opt.prefill_chunk = 65536, 4096
+    elif opt.context is None:
+        opt.context = CONTEXT
     if not CONTEXT <= opt.context <= MAX_CONTEXT:
         parser.error(f"--context must be between {CONTEXT} and {MAX_CONTEXT}")
-    if opt.action == "prepare" and (opt.context != CONTEXT or opt.engram != "ssd"):
-        parser.error("--engram and --context are serve options")
+    if opt.action == "prepare" and (opt.context != CONTEXT or opt.engram != "ssd" or opt.prefill_chunk != 512
+                                    or opt.fast_prefill):
+        parser.error("--engram, --context and the prefill options are serve options")
     try:
         main(opt)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:

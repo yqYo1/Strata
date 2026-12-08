@@ -102,6 +102,128 @@ gate (input gave two instructions and the output cap was exhausted). It
 was not a speed sample. The revised diagnostic gives a single question
 and up to 512 tokens including a 128-token thinking budget.
 
+### Prompt chunk comparison (2026-12-09 JST)
+
+The 512-token cap repeats the MoE expert-window sweep through 40 layers.
+Test 2048 first to amortize the stream of nonresident experts. Keep the
+native executable, MTP-off setting, 65536 context, int8 cache, 1024 MiB
+reserve, SSD Engram and single copy/compute queue fixed. Screen the new
+cap once per model with the fresh multi-chunk arithmetic question and a
+real answer after thinking. Stop on a Xe fault, device hang, cancellation,
+incorrect result or failed engine shutdown. A native clamp is a different
+arm and must be recorded at the delivered size.
+
+Run the maintained `bench.sh --prefill-only --prefill-tokens 32768`
+via `tools/sycl/qwen4_arc_bench.py prefill`. On UD run 512 then 2048;
+on Unbound run 2048 then 512. Each fresh server has the same short warmup
+and two long requests. Compare matched body hashes and actual token counts,
+at least 32768 new tokens without reuse. A useful result needs both paired
+prefill samples faster per model and no larger TTFT in either paired sample.
+Retain the 512 cap for short/default service while the selected candidate
+is checked with thinking generation, agent sessions, MTP and context
+boundaries. The 24-token-output prefill screen cannot qualify decode speed.
+Use only compact paired metrics, provenance and safety outcomes for the
+durable result; remove temporary output once those consumers are served.
+
+If both 2048 arms pass, repeat the same admission/answer screen for 4096.
+On each passing model compare 4096 with the 2048 samples above, holding
+the executable and request bodies fixed. Use the same paired speed and
+TTFT gates. Record any admission cap, disabled paths or borrow/refill counts.
+Keep the 2048 result as the reference if 4096 loses any pair. If successful,
+measure the selected cap with the existing long-generation and agent-session
+entrypoints, keeping the original 512 behavior available. Leave copy off
+and do not change the arithmetic or decode dispatch for this comparison.
+Enable `STRATA_PREFILL_TIMING=1` on the bounded 4096 smoke only. Its
+on-queue intervals include host stalls and adjacent markers. Use them to
+locate exposed gaps, not to calculate physical PCIe traffic or to rank speed.
+
+#### 512 and 2048 results
+
+Fork comparison source `4974bec4204bef7dec9083e28ae3975ed8c9db05`. The native
+build is the same v0.2.29 executable and SHA-256 listed below. All four
+processes passed readiness, completed cleanly with no fresh Xe fault, and
+reported a zero-reuse 39,224-token read with 24 generated tokens for each
+long prompt. Each process did one short warmup before these requests.
+
+| Model | Chunk | PP 1 | PP 2 | Median PP | Prefill sec 1 / 2 | TTFT sec 1 / 2 | Expert slots | Slots lent |
+| --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |
+| unsloth | 512 | 389.7 | 397.1 | 393.4 | 100.659 / 98.778 | 100.752 / 98.824 | 2345 | 154 |
+| unsloth | 2048 | 832.8 | 875.2 | 854.0 | 47.096 / 44.818 | 47.148 / 44.867 | 2345 | 358 |
+| unbound | 512 | 396.1 | 399.7 | 397.9 | 99.034 / 98.122 | 99.102 / 98.168 | 2136 | 164 |
+| unbound | 2048 | 867.1 | 880.5 | 873.8 | 45.234 / 44.548 | 45.295 / 44.595 | 2136 | 366 |
+
+Matched HTTP body SHA-256, in request order:
+
+- `f7842c3f89e01d52b0988a80285373273acfc98fc88877f9afc9a5821231fac1`
+- `07000e87334ec59b86c6cc82b8e0b572dc2264e0d4a054739b2620898de42a21`
+
+The two bounded 2048 smoke requests each read 2,736 new tokens and
+produced thinking and the final answer 42. The 512 and 2048 long runs
+read 77 and 20 chunks respectively, counting the final partial chunk.
+The larger cap passed the prefill speed screen for both models. The
+response cap does not qualify sustained decode. The work count shows
+fewer expert passes; PCIe byte counters have not been collected.
+
+#### 4096 results
+
+Fork comparison plan `f33eff8a591da44bdb99f0260a84f97e88d1f8f6`.
+Same executable, context, safety settings and request hashes as the 2048
+arm. Both 4096-token arms ran exactly 10 chunks for each 39,224-token
+sample. They passed the paired PP and TTFT gates, and exited normally
+with no fresh Xe fault.
+
+| Model | PP 1 | PP 2 | Median PP | Prefill sec 1 / 2 | TTFT sec 1 / 2 | Expert slots | Slots lent |
+| --- | ---: | ---: | ---: | --- | --- | ---: | ---: |
+| unsloth | 1134.2 | 1217.4 | 1175.80 | 34.582 / 32.220 | 34.630 / 32.265 | 2345 | 632 |
+| unbound | 1118.8 | 1209.1 | 1163.95 | 35.058 / 32.440 | 35.169 / 32.486 | 2136 | 632 |
+
+The traced arithmetic request read 4,889 new tokens on each model and
+returned 42 after thinking. After 4,888 batched tokens, both refilled all
+632 borrowed slots before decode. The refill took 355 ms on UD and 345 ms
+on Unbound. The subsequent long-read tests ran with profiling disabled.
+
+| Traced batch | Wall ms | Dequant interval ms | Combine interval ms | Copy wait interval ms | Host staging ms | PLE host ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| unsloth | 7672 | 2924 | 1793 | 80 | 1841 | 1707 |
+| unbound | 7190 | 2870 | 1393 | 79 | 2121 | 1309 |
+
+These event-to-event intervals can include submissions, dependencies and
+copies associated with adjacent phases. Staging and PLE can overlap each
+other and GPU work. They do not give kernel-only time or bus utilization.
+With the dedicated copy engine disabled, Strata still submits copies to
+its own ordinary in-order queue. Routed-only staging stays at eight slots
+at these resident-expert fractions. The main change is fewer chunk sweeps.
+
+Use the tested long-input profile with either model.
+
+```sh
+tools/sycl/qwen4_arc.sh serve --fast-prefill
+tools/sycl/qwen4_arc.sh serve --model unbound --fast-prefill
+```
+
+This selects 65,536 context slots, 4096-token chunks and the ordinary
+copy queue. A launch without the option keeps its existing settings.
+The comparison used SSD Engram and MTP off. The usual Engram and MTP
+options remain available and have separate qualification below.
+
+#### Decode handoff and session qualification plan
+
+For each model compare the selected cap with 512 on `regular-code` from
+`bench.sh --long-generation-only --long-generation-workload regular-code`
+with two repetitions, thinking and MTP enabled, SSD Engram and 65,536
+context. Start each cap in its own process. Require the same calibration
+and matched body hashes, 32K or more fresh input, and at least 1,024 tokens
+including reasoning and an answer body on every sample. Compare engine
+TG, TTFT, expert slots and accepted/offered drafts. If TG repeatedly
+decreases, keep the candidate out of a recommended MTP configuration until
+the handoff or output-dependent cost is explained. The code-only screen
+does not classify MTP behavior on weak workloads.
+
+Compare `agent` separately on the same configurations, one run per cap
+and model, comparing read/reused counts, successful turns and client TTFT.
+Keep this opt-in at the 65,536-context setting until longer context,
+RESTORE and decode qualification have their own evidence.
+
 ### Unbound and option checks (2026-12-08 JST)
 
 The Unbound trunk and dense pack hashes are

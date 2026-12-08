@@ -63,7 +63,7 @@ check_build() {
     # and tool/runtime inputs. Only prepare/serve argument handling changed.
     [[ $recorded == "$current" || $recorded == 40307c7b23fc197c7b6141fba28f756d3756a2f4 ]] || fail 'build recipe has changed'
 }
-usage() { echo "Usage: $0 build | {prepare|serve} [--model unbound] [--mtp] [--engram {ssd,ram}] [--context N]" >&2; exit 2; }
+usage() { echo "Usage: $0 build | {prepare|serve} [--model unbound] [--mtp] [--engram {ssd,ram}] [--context N] [--fast-prefill | --prefill-chunk N]" >&2; exit 2; }
 [[ $# -ge 1 ]] || usage
 action=$1
 shift
