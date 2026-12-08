@@ -22,8 +22,7 @@ for both source shards plus a trunk and a pack.
 
 Once the two shards are in place, run `tools/sycl/qwen4_arc.sh build` and
 `tools/sycl/qwen4_arc.sh prepare` once, then launch with
-`tools/sycl/qwen4_arc.sh serve`. The
-launcher uses an isolated upstream worktree and external build directory and
+`tools/sycl/qwen4_arc.sh serve`. The launcher uses an isolated upstream worktree and external build directory and
 shares the Flash-Next measurement lock. Native diagnostics go to stderr.
 The launcher does not run upstream's stale-engine cleanup across installs.
 The smoke plan uses one B570, 2,048 context slots, 512-row prefill chunks,
@@ -76,3 +75,29 @@ follows from this smoke test.
   this source path. Compare PLE `direct` and `mmap` under bounded loads before
   selecting a long-input I/O policy. Check launch-time VRAM admission again
   when raising the context. The pinned launcher currently exposes 2,048.
+
+## Temporary artifacts
+
+Retire `models/qwen4-35b-a3b/UD-Q4_K_XL/strata-v0229-first-smoke` under
+`~/.local/share/strata-sycl` (24,945,049,467 apparent bytes; receipt SHA-256
+`72d6f0c6ae0b3156f67ae89fa4c52051438406e630a234f83aeeb30f803aeccb`).
+Its preparation recipe matches the original smoke commit; the regenerated
+`strata-v0229` has identical payload hashes and is the only live input path.
+Keep both original GGUF shards, the regenerated preparation and the current
+executable with its build receipt. After recording the outcomes above, retire
+these temporary logs under `~/.local/state/strata-sycl/qwen4-arc-v0229`:
+
+| File | SHA-256 |
+| --- | --- |
+| `build-unmodified.log` | `9261442132602451859a7f738b6227b94b5c7b38ff6cccae3d6d9e3d00cbb5fd` |
+| `build.log` | `be636a1271f90b565ef23ff0dd227fc603edbe1e8609de255e83f30aa0d7893a` |
+| `host-tests.log` | `6f8affb34823247e58dfe593e3ca7d2a2908e113b11d1bbf296716b5593efac9` |
+| `prepare.log`, `prepare-traced.log` | `92829888b1687d7ae8b3e893364be480a7bf52e8199e7e76e4b4643b95f5a3cf` |
+| `smoke.log` | `fcb8f131c10409475d72ac9d80957a33dda9276c0f0f50b39cee3388b48ea9a0` |
+| `smoke-traced.log` | `33896d4528b74b9fc4cf11d69d589570209a8652e40eef7ef078e13a6f61f9dc` |
+| `smoke.started` | `2d5f455fb3248306e19075c228eadf53d3290ff0d9f5c1a5566e70f408522ac4` |
+| `smoke-traced.started` | `c44b75decdff9f792f6cc6ad2cfb307b8fd005b9c2008e4b449710268071f496` |
+
+The run start times were 18:34:55 and 18:39:39 JST; the results and pinned
+inputs above are sufficient for the next check. No raw trace reader depends on
+these files.
