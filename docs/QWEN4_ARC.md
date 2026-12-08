@@ -102,6 +102,33 @@ gate (input gave two instructions and the output cap was exhausted). It
 was not a speed sample. The revised diagnostic gives a single question
 and up to 512 tokens including a 128-token thinking budget.
 
+### Unbound and option checks (2026-12-08 JST)
+
+The Unbound trunk and dense pack hashes are
+`2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd` and
+`63240607176a3a75d1553fd8d65c3c7064570caa0dd2f579010626a0659560e5`.
+The 21 converted tensors measured 0.5395–0.5799% relative L2 error.
+The MTP pack preserves the embedded Q4_0 experts (452,984,832 bytes).
+The fork used the unchanged B570 native executable recorded below.
+All the checks below emitted thinking and final `42`, exited normally,
+and left no new Xe hang, reset or fault. No speed ranking follows from them.
+
+| Model | Engram | MTP | Context | New input | Output | Accepted/offered |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Unsloth | SSD | off | 2048 | 39 | 15 | 0/0 |
+| Unsloth | RAM | on | 2048 | 39 | 19 | 12/14 |
+| Unbound | SSD | off | 2048 | 39 | 19 | 0/0 |
+| Unbound | SSD | on | 2048 | 39 | 15 | 10/10 |
+| Unbound | RAM | on | 2048 | 39 | 15 | 10/10 |
+| Unbound | RAM | on | 65536 | 1424 | 6 | 3/4 |
+
+Unbound's RAM check locked 13,750,312 KiB in the worker. At 2048 context the
+MTP load reported 540 MiB of VRAM; the expert cache shrank from 2,251 slots
+(4.45 GiB) to 1,986 (3.92 GiB). At 65,536 the RAM/MTP check reported a
+620 MiB MTP load and 953 MiB free when ready. The latter ran the dedicated
+prefill in three chunks and then generated normally. The timed long-input
+comparison uses fork source `954430c2485839a1b4c08a8d7d77c768d2aacc07`.
+
 ## Initial results (2026-12-08 JST)
 
 - AOT `bmg-g21` build with the committed header patch, compiler oneAPI 2026.2,
