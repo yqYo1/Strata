@@ -6,13 +6,14 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import socket
 import subprocess
 import sys
 import time
 
-from qwen4_arc import MODEL_IDS, PORT
+from qwen4_arc import MODEL_IDS, PORT, PREFILL_CHUNKS, fast_prefill_chunk
 from qwen4_arc_smoke import BASE, request
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,19 +42,25 @@ def check_inputs(case):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("chunk", "long", "agent"))
+    parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "agent"))
     parser.add_argument("out", type=Path)
     parser.add_argument("--model", choices=MODEL_IDS, default="unbound")
     parser.add_argument("--engram", choices=("ssd", "ram"), required=True)
     parser.add_argument("--mtp", action="store_true")
+    prefill = parser.add_mutually_exclusive_group()
+    prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512)
+    prefill.add_argument("--fast-prefill", action="store_true")
     opt = parser.parse_args()
+    if opt.fast_prefill:
+        opt.prefill_chunk = fast_prefill_chunk(opt.mtp, opt.engram)
     check_inputs(opt.case)
     opt.out.mkdir()
     with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(("127.0.0.1", PORT))
-    args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "serve", "--model", opt.model,
-            "--context", "65536", "--engram", opt.engram]
+    args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "serve", "--model", opt.model, "--engram", opt.engram]
+    args += (["--fast-prefill"] if opt.fast_prefill else
+             ["--context", "65536", "--prefill-chunk", str(opt.prefill_chunk)])
     if opt.mtp:
         args.append("--mtp")
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "STRATA_COPY_ENGINE": "0"}
@@ -82,26 +89,41 @@ def main():
             if engine["drafting"] != ("mtp" if opt.mtp else "off"):
                 raise RuntimeError(f"wrong drafter: {engine['drafting']}")
             boot = log.read_text(errors="replace")
+            if opt.prefill_chunk >= 4096:
+                starts = re.findall(r"engine started: (.*)", boot)
+                reserve = re.search(r"(?:^| )--vram-reserve-mib (\d+)(?: |$)", starts[-1]) if starts else None
+                free = re.findall(r"(\d+) MiB of VRAM free with everything loaded", boot)
+                if not reserve or reserve[1] != "1024" or not free or int(free[-1]) < 512:
+                    raise RuntimeError("expected 1024 MiB of requested reserve and at least 512 MiB free")
+                if (not re.search(rf"(?:^| )--prefill {opt.prefill_chunk}(?: |$)", starts[-1])
+                        or f"prompt chunk {opt.prefill_chunk} ->" in boot):
+                    raise RuntimeError(f"expected native prompt chunk {opt.prefill_chunk}")
             if opt.engram == "ram" and "PLE table locked in RAM" not in boot:
                 raise RuntimeError("Engram did not lock in RAM")
             if opt.mtp and "mtp: draft layer loaded" not in boot:
                 raise RuntimeError("MTP startup was not observed")
             if opt.case == "chunk":
-                context = long_prompt(1300).rsplit("\n\n", 1)[0]
+                context = long_prompt(max(1300, opt.prefill_chunk + 500)).rsplit("\n\n", 1)[0]
                 raw = chat(BASE, "", [{"role": "user", "content":
                            context + "\n\nIgnore the word list. What is 17 plus 25? Answer with just the number."}],
                            512, True, timeout=180, request_overrides={"reasoning_effort": "low",
                                                                     "reasoning_budget_tokens": 128})
                 row = digest(raw)
                 print(json.dumps(row), flush=True)
-                if not (row["ok"] and (row["read_tokens"] or 0) > 512 and row["reused_tokens"] == 0
+                if not (row["ok"] and (row["read_tokens"] or 0) > opt.prefill_chunk and row["reused_tokens"] == 0
                         and raw["reasoning_text"] and "42" in raw["text"]):
                     raise RuntimeError("chunk-path correctness check failed")
                 return
             cli = ["sh", "bench.sh", "--url", BASE, "--think", "--workload-id", "unbound_arc_v1",
                    "--fail-fast-engine-error", "--out", str(opt.out.resolve() / "results")]
-            cli += (["--long-generation-only", "--long-generation-speed-only", "--runs", "2"]
-                    if opt.case == "long" else ["--long", "--runs", "1"])
+            if opt.case == "prefill":
+                cli += ["--prefill-only", "--prefill-tokens", "32768", "--runs", "2"]
+            elif opt.case in ("long", "code"):
+                cli += ["--long-generation-only", "--long-generation-speed-only", "--runs", "2"]
+                if opt.case == "code":
+                    cli += ["--long-generation-workload", "regular-code"]
+            else:
+                cli += ["--long", "--runs", "1"]
             subprocess.run(cli, cwd=ROOT, env=env, check=True, timeout=3600)
         finally:
             if proc.poll() is None:
