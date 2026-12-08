@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import socket
 import subprocess
@@ -84,6 +85,12 @@ def main():
             if engine["drafting"] != ("mtp" if opt.mtp else "off"):
                 raise RuntimeError(f"wrong drafter: {engine['drafting']}")
             boot = log.read_text(errors="replace")
+            if opt.prefill_chunk >= 4096:
+                starts = re.findall(r"engine started: (.*)", boot)
+                reserve = re.search(r"(?:^| )--vram-reserve-mib (\d+)(?: |$)", starts[-1]) if starts else None
+                free = re.findall(r"(\d+) MiB of VRAM free with everything loaded", boot)
+                if not reserve or reserve[1] != "1024" or not free or int(free[-1]) < 512:
+                    raise RuntimeError("expected 1024 MiB of requested reserve and at least 512 MiB free")
             if opt.engram == "ram" and "PLE table locked in RAM" not in boot:
                 raise RuntimeError("Engram did not lock in RAM")
             if opt.mtp and "mtp: draft layer loaded" not in boot:

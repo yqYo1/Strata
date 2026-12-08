@@ -322,6 +322,15 @@ after the loan. If adopted, keep the 4096 profile selectable until the
 larger cap passes the corresponding model's sustained generation and
 agent-session checks. Context 262144 requires separate qualification.
 
+The first UD smoke at `3ded0feda` read 9,195 tokens, answered 42 after
+thinking and restored 1,176 loaned slots in 645 ms without a fresh Xe fault.
+The server had rewritten 1,024 MiB of reserve to 100 MiB, so only 51 MiB
+was free and the decode cache had grown to 2,807 slots. The run was closed
+before any long samples. The Unbound launcher was interrupted while hashing
+model assets, before starting the native worker. The revised arms mark the
+reserve as fixed in the server config. Require 1,024 MiB in the native
+command and at least 512 MiB free at readiness before sending a request.
+
 ### Unbound and option checks (2026-12-08 JST)
 
 The Unbound trunk and dense pack hashes are
