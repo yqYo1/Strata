@@ -331,6 +331,51 @@ model assets, before starting the native worker. The revised arms mark the
 reserve as fixed in the server config. Require 1,024 MiB in the native
 command and at least 512 MiB free at readiness before sending a request.
 
+For the passing cap, compare the two 33,184-token `regular-code` requests
+and the thinking agent session at 4096 and 8192 with MTP and SSD Engram.
+Keep the matched body, 1,024-token minimum and substantial-answer gates
+above, plus the 1,024 MiB request reserve and readiness margin. Record the
+actual decode cache, selected prefill chunk and proposal counts. A pair
+with a lower TG needs its output and drafts checked before recommending
+the candidate for MTP. Keep 4096 available for any configuration without
+matched evidence.
+
+For the next bottleneck, bracket trace-free timing with separate bounded
+diagnostics on the 9,195-token answer fixture. Profile the regular cap
+and a forced INT8 expert dispatch at the same cap using
+`STRATA_PREFILL_MMQ=1`. Check the visible true branch selection and stop
+on a fallback, engine error, failed answer or Xe fault. The existing
+auto arm can choose FP16 when the expert rows exceed its synthetic
+crossover; larger chunks increase its exposure. The flag also controls
+native MMQ admission, so use it as a diagnostic first. If forced INT8
+passes a clean matched 39K PP/TTFT screen on both models, its numerical,
+MTP and decode preservation gates still apply before adoption.
+
+#### 8192 paired results
+
+Fork runtime settings and harness `657fe9a598cca9fb9c4953e0ea9bca1e8612d34f`.
+Both models read 39,224 new tokens in each request, with the same two
+body hashes as the earlier cap comparison. The same startup cache and
+free VRAM were observed at both caps for each model. All processes
+closed normally without a fresh Xe fault.
+
+| Model | Chunk | Samples PP tok/s | Median PP | Prefill s | Client TTFT s | Slots lent / total | Free MiB |
+| --- | ---: | --- | ---: | --- | --- | --- | ---: |
+| unsloth | 4096 | 1133.6 / 1216.5 | 1175.05 | 34.600 / 32.245 | 34.653 / 32.289 | 632 / 2345 | 973 |
+| unsloth | 8192 | 1394.4 / 1552.0 | 1473.20 | 28.129 / 25.274 | 28.191 / 25.319 | 1177 / 2345 | 973 |
+| unbound | 4096 | 1121.4 / 1208.3 | 1164.85 | 34.977 / 32.462 | 35.071 / 32.519 | 632 / 2136 | 960 |
+| unbound | 8192 | 1377.9 / 1538.3 | 1458.10 | 28.466 / 25.498 | 28.516 / 25.543 | 1171 / 2136 | 960 |
+
+The new cap reduced the observed full path from ten to five chunks.
+The 9,195-token sanity inputs returned 42 with reasoning after borrowing
+1,177 UD or 1,171 Unbound slots and restoring all of them in about 643 ms.
+The previous 512/2048/4096 medians fit 39K elapsed time as
+`24.96 + 0.974 × chunks` s on UD and `24.88 + 0.959 × chunks` s on
+Unbound. Five chunks measured roughly 26.7 and 27.0 seconds, about
+3 s faster than the 29.8 and 29.7 s predictions. Chunk count is a
+useful predictor, with a changing per-token cost and combination of
+kernels. The fit alone gives neither a compute ceiling nor PCIe bytes.
+
 ### Unbound and option checks (2026-12-08 JST)
 
 The Unbound trunk and dense pack hashes are
