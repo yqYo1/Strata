@@ -107,7 +107,7 @@ and up to 512 tokens including a 128-token thinking budget.
 The 512-token cap repeats the MoE expert-window sweep through 40 layers.
 Test 2048 first to amortize the stream of nonresident experts. Keep the
 native executable, MTP-off setting, 65536 context, int8 cache, 1024 MiB
-reserve, SSD Engram and single copy/compute queue fixed. Screen the new
+reserve, SSD Engram and ordinary copy queue fixed. Screen the new
 cap once per model with the fresh multi-chunk arithmetic question and a
 real answer after thinking. Stop on a Xe fault, device hang, cancellation,
 incorrect result or failed engine shutdown. A native clamp is a different
@@ -223,6 +223,81 @@ Compare `agent` separately on the same configurations, one run per cap
 and model, comparing read/reused counts, successful turns and client TTFT.
 Keep this opt-in at the 65,536-context setting until longer context,
 RESTORE and decode qualification have their own evidence.
+
+The MTP-on result applies to the measured drafter and workload. A no-MTP
+decode comparison needs its own matched samples.
+
+#### MTP code results
+
+Fork comparison source `c7a3e2dbf708cad74092be12613d837d24d91265`.
+All eight requests read 33,184 fresh tokens and produced substantive code
+after thinking, with matching request hashes at both caps. Every native
+run stopped cleanly and no fresh Xe fault appeared.
+
+| Model | Chunk | Run | PP tok/s | Prefill s | TTFT s | Generated (thinking) | TG tok/s | Drafts accepted/offered |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| unsloth | 512 | 0 | 351.7 | 94.364 | 94.413 | 2063 (204) | 70.6 | 1367/1374 |
+| unsloth | 512 | 1 | 388.8 | 85.354 | 85.401 | 2055 (196) | 69.1 | 1355/1373 |
+| unsloth | 4096 | 0 | 1026.6 | 32.324 | 32.372 | 2017 (158) | 70.6 | 1340/1344 |
+| unsloth | 4096 | 1 | 1105.5 | 30.016 | 30.064 | 2020 (161) | 70.1 | 1337/1347 |
+| unbound | 512 | 0 | 368.5 | 90.040 | 90.125 | 1999 (140) | 68.5 | 1328/1335 |
+| unbound | 512 | 1 | 401.7 | 82.606 | 82.657 | 2031 (172) | 66.5 | 1347/1358 |
+| unbound | 4096 | 0 | 1037.7 | 31.979 | 32.063 | 1986 (127) | 67.7 | 1319/1334 |
+| unbound | 4096 | 1 | 1115.2 | 29.756 | 29.805 | 2348 (489) | 66.1 | 1538/1587 |
+
+At both chunk sizes the MTP placement used 1,985 slots on UD and
+1,833 on Unbound. UD's TG median moved from 69.85 to 70.35 tok/s,
+and Unbound's from 67.50 to 66.90 tok/s. UD's first pair was equal and the
+second improved. Unbound ran slightly slower in both pairs and the
+second produced 317 more tokens including a longer reasoning segment.
+Keep Unbound's fast MTP mode opt-in. Establish a fixed continuation
+and compare repeated decode at matched draft acceptance before deciding
+whether the handoff itself changes performance.
+
+The request hashes match the Code 0 and Code 1 hashes in the December 8
+table below. That older run used different Engram or drafting settings.
+
+#### Agent session and input lengths
+
+SSD Engram, MTP on, 65,536 context, one independent process per arm.
+All four standard suites completed with six stop-terminated agent turns,
+healthy request journals, clean shutdown and no fresh Xe fault. Later
+agent bodies depend on earlier model output; compare them as session
+observations. The three fresh fixed prompts match across the four arms.
+
+| Model | Chunk | 4,020 PP / sec | 16,058 PP / sec | 32,049 PP / sec | Follow-up TTFT median s | Prefix reuse % | Reread tokens |
+| --- | ---: | --- | --- | --- | ---: | ---: | ---: |
+| unsloth | 512 | 362.1 / 11.102 | 376.0 / 42.703 | 366.4 / 87.462 | 15.413 | 69.78 | 1 |
+| unsloth | 4096 | 712.5 / 5.642 | 1136.8 / 14.126 | 1133.0 / 28.286 | 6.246 | 69.89 | 1 |
+| unbound | 512 | 363.6 / 11.056 | 381.5 / 42.087 | 379.7 / 84.416 | 15.648 | 69.99 | 0 |
+| unbound | 4096 | 750.3 / 5.358 | 1129.0 / 14.224 | 1144.8 / 27.996 | 6.297 | 70.01 | 0 |
+
+Individual agent turns in order 0–5. Read and reuse counts are tokens.
+
+| Model | Chunk | Read | Reused | Client TTFT s |
+| --- | ---: | --- | --- | --- |
+| unsloth | 512 | 540/2947/1465/3374/2796/2549 | 0/611/3709/5352/8864/11791 | 3.835/16.200/9.219/18.655/15.413/13.354 |
+| unsloth | 4096 | 540/2946/1464/3374/2796/2549 | 0/658/3756/5382/8885/11790 | 3.306/6.801/4.945/6.974/6.246/5.555 |
+| unbound | 512 | 540/2946/1464/3373/2795/2549 | 0/633/3741/5387/8952/11903 | 3.911/16.481/8.191/18.834/15.648/13.569 |
+| unbound | 4096 | 540/2946/1464/3374/2795/2549 | 0/632/3735/5381/8977/11917 | 3.351/8.637/4.786/6.976/6.297/5.549 |
+
+Descriptive fits use prompt time in seconds and actual read tokens `n`.
+The held-out error predicts 4,020 tokens using the two longer points.
+The three lengths have only one sample per arm, so the intercept is
+not a measured startup constant and there is no extrapolation.
+
+| Model | Chunk | Fit t = a + b·n | 16K→32K slope ms/token | 4K held-out error s |
+| --- | ---: | --- | ---: | ---: |
+| unsloth | 512 | -0.3172 s + 2.7283 ms·n | 2.7990 | -2.094 |
+| unsloth | 4096 | +1.9087 s + 0.8120 ms·n | 0.8855 | -2.176 |
+| unbound | 512 | +0.3486 s + 2.6189 ms·n | 2.6471 | -0.835 |
+| unbound | 4096 | +1.7758 s + 0.8105 ms·n | 0.8613 | -1.502 |
+
+The fast slope at the two long lengths is about 0.86–0.89 ms/token.
+The 4K point is 1.5–2.2 s above that extrapolation. Chunk count and
+short-request routing change with input length. The nominal 32K case
+reads 32,049 tokens, so the repeated 39,224-token test supplies the
+strict >=32,768 evidence.
 
 ### Unbound and option checks (2026-12-08 JST)
 
@@ -409,3 +484,10 @@ packing. No remaining validation reads these raw files.
 
 Both Qwen4 variants use the same retained native build. Their verified model
 shards, trunks, packs and draft runtimes remain required for user launches.
+
+The temporary `qwen4-arc-v0229/prefill-chunks-20261209` run directory
+held 77 files (867,712 bytes), including 18 server logs, 14 benchmark
+directories and three source markers. Sorted SHA-256/path inventory digest
+`f45427a7c1b58b4dde96658c1d05908734dc3f1181ee4175f21ad455deefaeb2`. The compact tables above and the
+performance CSV preserve the useful speed, handoff and safety evidence. The
+raw output has no remaining comparison consumer.
