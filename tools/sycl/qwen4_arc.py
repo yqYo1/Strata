@@ -36,6 +36,7 @@ STOCK_PREPARE_RECIPE = "04689b1a83b1e1a7aa8bc2efc82089abe54bd3664195ef6d8b265183
 PORT = 18084
 CONTEXT = 2048
 MAX_CONTEXT = 262144
+PREFILL_CHUNKS = (512, 1024, 2048, 4096)
 PREPARED = ("trunk40.gguf", "expert-profile.bin", "pack/dense.bin", "pack/index.txt",
             "pack/native_experts.txt", "pack/tokenizer/vocab.json")
 
@@ -173,7 +174,7 @@ def main(opt) -> None:
     args += ["--suffix-draft", "0", "--ple-io", {"ram": "ram", "ssd": "direct"}[opt.engram]]
     if os.getenv("STRATA_QWEN4_BENCH_FRESH") == "1":
         args += ["--prompt-cache", "0", "--conversation-cache-mib", "0"]
-    args[args.index("--prefill") + 1] = "512"
+    args[args.index("--prefill") + 1] = str(opt.prefill_chunk)
     args[args.index("--vram-reserve-mib") + 1] = "1024"
     cfg = {"exe": str(exe), "args": args, "cwd": str(terminal),
            "tokenizer": str(root / "pack/tokenizer"), "model_name": MODEL_IDS[opt.model],
@@ -200,11 +201,13 @@ if __name__ == "__main__":
     parser.add_argument("--mtp", action="store_true")
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
     parser.add_argument("--context", type=int, default=CONTEXT)
+    parser.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512,
+                        help="maximum prompt chunk in tokens")
     opt = parser.parse_args()
     if not CONTEXT <= opt.context <= MAX_CONTEXT:
         parser.error(f"--context must be between {CONTEXT} and {MAX_CONTEXT}")
-    if opt.action == "prepare" and (opt.context != CONTEXT or opt.engram != "ssd"):
-        parser.error("--engram and --context are serve options")
+    if opt.action == "prepare" and (opt.context != CONTEXT or opt.engram != "ssd" or opt.prefill_chunk != 512):
+        parser.error("--engram, --context and --prefill-chunk are serve options")
     try:
         main(opt)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:

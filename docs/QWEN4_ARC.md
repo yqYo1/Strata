@@ -102,6 +102,29 @@ gate (input gave two instructions and the output cap was exhausted). It
 was not a speed sample. The revised diagnostic gives a single question
 and up to 512 tokens including a 128-token thinking budget.
 
+### Prompt chunk comparison (2026-12-09 JST)
+
+The 512-token cap repeats the MoE expert-window sweep through 40 layers.
+Test 2048 first to amortize the stream of nonresident experts. Keep the
+native executable, MTP-off setting, 65536 context, int8 cache, 1024 MiB
+reserve, SSD Engram and single copy/compute queue fixed. Screen the new
+cap once per model with the fresh multi-chunk arithmetic question and a
+real answer after thinking. Stop on a Xe fault, device hang, cancellation,
+incorrect result or failed engine shutdown. A native clamp is a different
+arm and must be recorded at the delivered size.
+
+Run the maintained `bench.sh --prefill-only --prefill-tokens 32768`
+via `tools/sycl/qwen4_arc_bench.py prefill`. On UD run 512 then 2048;
+on Unbound run 2048 then 512. Each fresh server has the same short warmup
+and two long requests. Compare matched body hashes and actual token counts,
+at least 32768 new tokens without reuse. A useful result needs both paired
+prefill samples faster per model and no larger TTFT in either paired sample.
+Retain the 512 cap for short/default service while the selected candidate
+is checked with thinking generation, agent sessions, MTP and context
+boundaries. The 24-token-output prefill screen cannot qualify decode speed.
+Use only compact paired metrics, provenance and safety outcomes for the
+durable result; remove temporary output once those consumers are served.
+
 ### Unbound and option checks (2026-12-08 JST)
 
 The Unbound trunk and dense pack hashes are
