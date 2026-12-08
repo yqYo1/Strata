@@ -293,8 +293,8 @@ not a measured startup constant and there is no extrapolation.
 | unbound | 512 | +0.3486 s + 2.6189 ms·n | 2.6471 | -0.835 |
 | unbound | 4096 | +1.7758 s + 0.8105 ms·n | 0.8613 | -1.502 |
 
-The fast slope at the two long lengths is about 0.86–0.89 ms/token;
-the 4K point is about 2 s above that extrapolation. Chunk count and
+The fast slope at the two long lengths is about 0.86–0.89 ms/token.
+The 4K point is 1.5–2.2 s above that extrapolation. Chunk count and
 short-request routing change with input length. The nominal 32K case
 reads 32,049 tokens, so the repeated 39,224-token test supplies the
 strict >=32,768 evidence.
@@ -484,3 +484,10 @@ packing. No remaining validation reads these raw files.
 
 Both Qwen4 variants use the same retained native build. Their verified model
 shards, trunks, packs and draft runtimes remain required for user launches.
+
+The temporary `qwen4-arc-v0229/prefill-chunks-20261209` run directory
+held 77 files (867,712 bytes), including 18 server logs, 14 benchmark
+directories and three source markers. Sorted SHA-256/path inventory digest
+`f45427a7c1b58b4dde96658c1d05908734dc3f1181ee4175f21ad455deefaeb2`. The compact tables above and the
+performance CSV preserve the useful speed, handoff and safety evidence. The
+raw output has no remaining comparison consumer.
