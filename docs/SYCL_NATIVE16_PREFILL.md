@@ -12612,8 +12612,9 @@ for the last actual check, fetched revision and next due time, and
 component decisions and outstanding validation. Fetching a revision does not
 complete its functional ports or the hardware-tuned unmodified-upstream
 evaluation. Keep those obligations moving alongside tuning.
-**DeepSeek and35B execution support remain excluded until the
-user explicitly requests them, including future syncs.**
+The scoped Qwen4-35B-A3B UD-Q4_K_XL request is tracked in
+[`QWEN4_ARC.md`](QWEN4_ARC.md) independently of the Flash-Next speed work.
+DeepSeek and other 35B models remain out of scope.
 
 Unsloth v3.1 catalog/pinned metadata and the stock DFlash2 Q4 pack are present.
 The current optional feature-validation generation is compiled at

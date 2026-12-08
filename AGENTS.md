@@ -28,10 +28,10 @@ do not introduce another license through a copied header or template. Hold an
 uncertain proposal out of the active implementation until its origin is resolved.
 Upstream contributions are not currently planned. CUDA/HIP implementation and
 validation are outside this work's scope.
-DeepSeek and 35B-model execution support are also outside scope until the user
-explicitly requests them. Exclude their model choices, installation and launch
-paths from upstream imports; adapt shared functional changes without enabling
-these models. This exception applies to future sync rounds too.
+Qwen4-35B-A3B is in scope on Intel SYCL with Unsloth `UD-Q4_K_XL` only.
+Keep its engine and model configuration separate from Flash-Next. DeepSeek,
+other 35B models and other Qwen4 builds remain outside scope until explicitly
+requested, including during future syncs.
 
 Investigate performance and correctness through project source, build settings
 and runtime measurements. Apply this scope to delegated research. Cybersecurity
