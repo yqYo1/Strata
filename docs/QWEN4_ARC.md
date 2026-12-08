@@ -25,11 +25,37 @@ Use `tools/sycl/qwen4_arc.sh build`, `tools/sycl/qwen4_arc.sh prepare`, then
 launcher uses an isolated upstream worktree and external build directory and
 shares the Flash-Next measurement lock. Native diagnostics go to stderr.
 The launcher does not run upstream's stale-engine cleanup across installs.
-The smoke plan uses one B570,
-2,048 context slots, 512-row prefill chunks, 1,024 MiB VRAM reserve, text with
-thinking enabled, no MTP or DFlash2, and
-one request to the local OpenAI API at port 18084. Validate the Qwen4 shape,
-model placement, output, process shutdown and Xe logs. Port Qwen4 DFlash2
+The smoke plan uses one B570, 2,048 context slots, 512-row prefill chunks,
+1,024 MiB VRAM reserve, and one text request with thinking enabled to the local
+OpenAI API at port 18084. MTP and DFlash2 are disabled. Run the repository's
+`tools/sycl/qwen4_arc_smoke.py` under a bounded timeout and log size, with
+`STRATA_TRACE=1` for startup and request-stage diagnostics. Check the Qwen4
+shape, placement, output, process shutdown and Xe logs. Port Qwen4 DFlash2
 separately: the Flash-Next drafter and its target tap are incompatible.
 No throughput, 32K, 262144-token capacity, picture, or drafter qualification
-follows from the first smoke test.
+follows from this smoke test.
+
+## Initial results (2026-12-08 JST)
+
+- AOT `bmg-g21` build with the committed header patch, compiler oneAPI 2026.2,
+  kernel `7.0.0-38-generic`, Level Zero GPU `26.35.39758.17`. Native SHA-256:
+  `7b1a656f571a96b414f10039c7256d81cc92025195a6f3e5447bff3468b430d9`.
+  The three upstream Qwen4 dialect, render and kind suites passed all 64 host
+  tests. The build recipe and header patch are in `96469a39b`.
+- Verified both pinned source shards. Upstream preparation produced a
+  40-layer trunk with 1,021 tensors and 320 byte-exact row splits. The dense
+  pack is 809,652,736 bytes; expert payloads are read from the native GGUF
+  layout, and the IQ4_NL PLE table is read separately from shard 2.
+- First smoke, fork revision `15fca839b6a3209918efb72fc94839991be00cfc`:
+  `/health` reported the Qwen4 family and the full configured 2,048 tokens.
+  One greedy request on the native B570 process read 39 tokens (zero cached),
+  generated 15 (12 reasoning), returned `42` with `finish_reason=stop`, and
+  shut down normally. DRM fdinfo showed 8,287,668 KiB of resident VRAM during
+  loading. The Arc handle closed and no Xe hang, fault, reset or devcoredump
+  appeared in the kernel log during the run. The first run's upstream server
+  discarded native stderr, so native diagnostics require the follow-up smoke.
+- Retain the current build and model artifacts for this distinct Qwen4 route.
+  The Flash-Next build is still used for its existing route. Review Qwen4
+  build and prepared-artifact retention when a replacement has passed the
+  same gates. Next model checks: numerical/task fixtures and repeated 32K+
+  and agent-session runs, then physical 262144-token fill and RESTORE.
