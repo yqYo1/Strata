@@ -25,9 +25,12 @@ check_repo_file() {
     [[ $(git -C "$repo" hash-object "$repo/$p") == "$(git -C "$repo" rev-parse "HEAD:$p")" ]] || fail "commit $p first"
 }
 check_repo_file tools/sycl/qwen4_arc.sh
+patch=tools/sycl/qwen4_arc_upstream.patch
+check_repo_file "$patch"
 check_source() {
     [[ $(git -C "$src" rev-parse HEAD) == "$rev" ]] || fail 'wrong upstream source revision'
-    [[ -z $(git -C "$src" status --porcelain --untracked-files=all --ignored=matching) ]] || fail 'upstream source directory is not clean'
+    [[ -z $(git -C "$src" ls-files --others) ]] || fail 'unexpected files in upstream source directory'
+    git -C "$src" diff --no-ext-diff --binary -U0 HEAD | cmp -s "$repo/$patch" - || fail 'upstream source does not match the committed patch'
 }
 build_inputs() {
     sha256sum "$oneapi" "$compiler/bin/icx" "$compiler/bin/icpx" "$compiler/bin/compiler/clang-23" \
@@ -65,6 +68,7 @@ case $1 in
         [[ ! -e $state/strata.sha256 ]] || { check_build; exit 0; }
         git -C "$upstream" cat-file -e "$rev:engine/sycl/CMakeLists.txt" || fail 'fetch upstream v0.2.29 first'
         if [[ ! -d $src ]]; then git -C "$upstream" worktree add --detach "$src" "$rev"; fi
+        if git -C "$src" diff --quiet HEAD; then git -C "$src" apply --unidiff-zero "$repo/$patch"; fi
         check_source
         load_oneapi
         build_inputs > "$state/build-inputs.sha256"
