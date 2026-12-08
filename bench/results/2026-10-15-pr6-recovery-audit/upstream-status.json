@@ -1,32 +1,32 @@
 {
   "schema": "strata-upstream-status-v3",
-  "queried_utc": "2026-12-05T23:31:48+00:00",
+  "queried_utc": "2026-12-08T09:19:36+00:00",
   "sole_upstream": "Niko1221/Strata",
   "skill": ".claude/skills/strata-upstream-sync/SKILL.md",
   "previous_observation": {
-    "queried_utc": "2026-12-04T00:00:33+00:00",
-    "observed_sha": "781d7d55abe30e99eb9394a8601f68536cf99f6c",
-    "status_commit": "3347afb1e93c766cea270db0140bd61b5ef1bc5a"
+    "queried_utc": "2026-12-05T23:31:48+00:00",
+    "observed_sha": "209be8e612f987e3f1ccb76f74e2dd16368106eb",
+    "status_commit": "79a6adf48a3263831a989a635b490f092d234d30"
   },
-  "observed_sha": "209be8e612f987e3f1ccb76f74e2dd16368106eb",
+  "observed_sha": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
   "changed_since_previous_observation": true,
   "source_fetched": true,
-  "fetch_command": "nice -n 19 ionice -c 3 git -c gc.auto=0 -c maintenance.auto=false fetch --no-tags --no-auto-maintenance origin refs/heads/main:refs/remotes/origin/main refs/tags/v0.2.28:refs/tags/v0.2.28",
+  "fetch_command": "git fetch origin refs/heads/main:refs/remotes/origin/main refs/tags/v0.2.29:refs/tags/v0.2.29",
   "remote_check": {
-    "command": "git ls-remote --symref origin HEAD refs/heads/main refs/tags/v0.2.28 'refs/tags/v0.2.28^{}'",
-    "observed_sha": "209be8e612f987e3f1ccb76f74e2dd16368106eb",
+    "command": "git ls-remote origin refs/heads/main refs/tags/v0.2.29 'refs/tags/v0.2.29^{}'",
+    "observed_sha": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
     "matches_fetched_origin_main": true,
-    "checked_utc": "2026-12-05T23:31:48+00:00",
-    "tag": "v0.2.28",
-    "tag_object": "ea6895db0092dc6fbc6c08c2b8fe5e8cab3fee30",
-    "peeled_tag_commit": "e654c31512de7dce66cd767c210ffb28d8e26fb9",
-    "commits_after_release_tag": 65,
+    "checked_utc": "2026-12-08T09:19:36+00:00",
+    "tag": "v0.2.29",
+    "tag_object": "c9eea9679fa71b2bb73b4e46128d8b91748c93d1",
+    "peeled_tag_commit": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
+    "commits_after_release_tag": 0,
     "latest_published_release_confirmed_by": "gh api repos/Niko1221/Strata/releases/latest",
-    "published_utc": "2026-12-05T09:01:02Z",
+    "published_utc": "2026-12-08T06:29:11Z",
     "previous_release": {
-      "tag": "v0.2.25",
-      "tag_object": "14bdd20cea997063123d45f76fa3fe736b5436c0",
-      "peeled_tag_commit": "781d7d55abe30e99eb9394a8601f68536cf99f6c"
+      "tag": "v0.2.28",
+      "tag_object": "ea6895db0092dc6fbc6c08c2b8fe5e8cab3fee30",
+      "peeled_tag_commit": "e654c31512de7dce66cd767c210ffb28d8e26fb9"
     }
   },
   "new_interval": {
@@ -209,8 +209,8 @@
   "current_engine_source_commit": "59411e1de2edcf76739205b54ca2cfd7a6681339",
   "current_engine_sha256": "1b56f94c7434cc332ada4092bf6bb69b677bde1df10c049867e7c0884462c5d2",
   "current_engine_changed_by_check": false,
-  "next_check_utc": "2026-12-07T23:31:48+00:00",
-  "pending": "Extend the non-inference ledger through 209be8e61 with v0.2.28 identified separately. Retain earlier pending ports and their original evidence commits. Resolve the supported Linux Arc Qwen3.8 execution and bench.sh entrypoints before vanilla measurements. This check applies no v0.2.28 code or inference parameters to the fork.",
+  "next_check_utc": "2026-12-10T09:19:36+00:00",
+  "pending": "Reconcile pending non-inference and per-component review through v0.2.29, preserving earlier incomplete results. The separate Qwen4 bring-up does not change or qualify the Flash-Next engine.",
   "legacy_upstream_clone_root": "Preserved the existing main checkout at 99f3dbd0b. Only remote-tracking refs were advanced.",
   "function_review": {
     "fork_revision": "21ad950a4cde54f57ab5f78d9318cca57631df91",
@@ -11446,5 +11446,23 @@
       }
     }
   },
-  "recurring_check_scope": "Fetched and verified the upstream default branch and released tag. Only the initial source scope is recorded here. The held fork comparison's inputs and executable retain their existing identities."
+  "recurring_check_scope": "Fetched and verified the upstream default branch and released tag. Only the initial source scope is recorded here. The held fork comparison's inputs and executable retain their existing identities.",
+  "v0229_review": {
+    "start": "209be8e612f987e3f1ccb76f74e2dd16368106eb",
+    "target": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
+    "commits": 364,
+    "changed_paths": 782,
+    "by_top_level_area": {
+      "AGENTS.md": 1,
+      "README.md": 1,
+      "app": 87,
+      "docs": 333,
+      "engine": 254,
+      "terminal": 88,
+      "tools": 18
+    },
+    "qwen4_gguf_sycl": "Isolated B570 q4_lite geometry and matching terminal server; committed window_limits include fix after vanilla build failed. See docs/QWEN4_ARC.md.",
+    "whole_integration_complete": false,
+    "unmodified_performance_complete": false
+  }
 }
