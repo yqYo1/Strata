@@ -36,9 +36,13 @@ STOCK_PREPARE_RECIPE = "04689b1a83b1e1a7aa8bc2efc82089abe54bd3664195ef6d8b265183
 PORT = 18084
 CONTEXT = 2048
 MAX_CONTEXT = 262144
-PREFILL_CHUNKS = (512, 1024, 2048, 4096)
+PREFILL_CHUNKS = (512, 1024, 2048, 4096, 8192)
 PREPARED = ("trunk40.gguf", "expert-profile.bin", "pack/dense.bin", "pack/index.txt",
             "pack/native_experts.txt", "pack/tokenizer/vocab.json")
+
+
+def fast_prefill_chunk(mtp: bool, engram: str) -> int:
+    return 8192 if not mtp and engram == "ssd" else 4096
 
 
 def sha(path: Path) -> str:
@@ -181,6 +185,9 @@ def main(opt) -> None:
            "arch": qwen4.ARCH, "backend": "sycl", "drafting": "manual" if opt.mtp else "off", "port": PORT,
            "log": "/dev/stderr",
            **qwen4.effort_keys("low")}
+    if opt.prefill_chunk >= 4096:
+        # Keep the safety margin when the upstream server fits a large chunk.
+        cfg["user_args"] = ["--vram-reserve-mib", "1024"]
     config = state / "serve.json"
     config.write_text(json.dumps(cfg, indent=2) + "\n")
     # The fork lock governs our processes. Never ask the upstream server
@@ -213,7 +220,8 @@ if __name__ == "__main__":
     if opt.fast_prefill:
         if opt.context not in (None, 65536):
             parser.error("--fast-prefill selects a 65,536-token context")
-        opt.context, opt.prefill_chunk = 65536, 4096
+        opt.context = 65536
+        opt.prefill_chunk = fast_prefill_chunk(opt.mtp, opt.engram)
     elif opt.context is None:
         opt.context = CONTEXT
     if not CONTEXT <= opt.context <= MAX_CONTEXT:

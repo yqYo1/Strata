@@ -201,10 +201,11 @@ tools/sycl/qwen4_arc.sh serve --fast-prefill
 tools/sycl/qwen4_arc.sh serve --model unbound --fast-prefill
 ```
 
-This selects 65,536 context slots, 4096-token chunks and the ordinary
-copy queue. A launch without the option keeps its existing settings.
-The comparison used SSD Engram and MTP off. The usual Engram and MTP
-options remain available and have separate qualification below.
+This selects 65,536 context slots and the ordinary copy queue. The current
+profile uses 8192-token chunks with SSD Engram and MTP off, or 4096 with
+MTP or RAM Engram. Select `--context 65536 --prefill-chunk 4096` to hold
+the original chunk cap explicitly. A launch without the option keeps its
+existing settings. See the paired results below for each scope.
 
 #### Decode handoff and session qualification plan
 
@@ -298,6 +299,127 @@ The 4K point is 1.5–2.2 s above that extrapolation. Chunk count and
 short-request routing change with input length. The nominal 32K case
 reads 32,049 tokens, so the repeated 39,224-token test supplies the
 strict >=32,768 evidence.
+
+#### 8192-token comparison (2026-12-09 JST)
+
+Test a second doubling because 4096 halved the number of expert sweeps
+again but still spent time in expert staging and on-queue MoE intervals.
+The 39,224-token workload would go from ten sweeps to five. Based on the
+2048→4096 loan delta, a linear estimate is about 1,180 of 2,345 UD or
+2,136 Unbound slots at 65,536 context with MTP off. Actual allocation,
+portable queue validation and full refill must all pass before timing.
+Use the pre-existing arithmetic smoke once per model with trace and
+`STRATA_PREFILL_TIMING=1`, and check the real chunk, that the request spans
+two chunks, that the answer is 42, and that all loaned slots return before
+decode. Stop on a fault, error, clamp, failed answer, incomplete refill,
+bad shutdown or timeout. The timing samples use neither observer.
+
+Keep the v0.2.29 native binary and all other settings fixed. Fresh servers,
+one short warmup and two matched 39,224-token requests per arm. Run UD
+4096 then 8192, and Unbound 8192 then 4096. Check exact body hashes, read
+counts, zero reuse and startup placement. Advance per model only if both
+pairs gain PP and reduce client TTFT, and the cache is unchanged before and
+after the loan. If adopted, keep the 4096 profile selectable until the
+larger cap passes the corresponding model's sustained generation and
+agent-session checks. Context 262144 requires separate qualification.
+
+The first UD smoke at `3ded0feda` read 9,195 tokens, answered 42 after
+thinking and restored 1,176 loaned slots in 645 ms without a fresh Xe fault.
+The server had rewritten 1,024 MiB of reserve to 100 MiB, so only 51 MiB
+was free and the decode cache had grown to 2,807 slots. The run was closed
+before any long samples. The Unbound launcher was interrupted while hashing
+model assets, before starting the native worker. The revised arms mark the
+reserve as fixed in the server config. Require 1,024 MiB in the native
+command and at least 512 MiB free at readiness before sending a request.
+
+For the passing cap, compare the two 33,184-token `regular-code` requests
+and the thinking agent session at 4096 and 8192 with MTP and SSD Engram.
+Keep the matched body, 1,024-token minimum and substantial-answer gates
+above, plus the 1,024 MiB request reserve and readiness margin. Record the
+actual decode cache, selected prefill chunk and proposal counts. A pair
+with a lower TG needs its output and drafts checked before recommending
+the candidate for MTP. Keep 4096 available for any configuration without
+matched evidence.
+
+For the next bottleneck, bracket trace-free timing with separate bounded
+diagnostics on the 9,195-token answer fixture. Profile the regular cap
+and a forced INT8 expert dispatch at the same cap using
+`STRATA_PREFILL_MMQ=1`. Check the visible true branch selection and stop
+on a fallback, engine error, failed answer or Xe fault. The existing
+auto arm can choose FP16 when the expert rows exceed its synthetic
+crossover; larger chunks increase its exposure. The flag also controls
+native MMQ admission, so use it as a diagnostic first. If forced INT8
+passes a clean matched 39K PP/TTFT screen on both models, its numerical,
+MTP and decode preservation gates still apply before adoption.
+
+#### 8192 paired results
+
+Fork runtime settings and harness `657fe9a598cca9fb9c4953e0ea9bca1e8612d34f`.
+Both models read 39,224 new tokens in each request, with the same two
+body hashes as the earlier cap comparison. The same startup cache and
+free VRAM were observed at both caps for each model. All processes
+closed normally without a fresh Xe fault.
+
+| Model | Chunk | Samples PP tok/s | Median PP | Prefill s | Client TTFT s | Slots lent / total | Free MiB |
+| --- | ---: | --- | ---: | --- | --- | --- | ---: |
+| unsloth | 4096 | 1133.6 / 1216.5 | 1175.05 | 34.600 / 32.245 | 34.653 / 32.289 | 632 / 2345 | 973 |
+| unsloth | 8192 | 1394.4 / 1552.0 | 1473.20 | 28.129 / 25.274 | 28.191 / 25.319 | 1177 / 2345 | 973 |
+| unbound | 4096 | 1121.4 / 1208.3 | 1164.85 | 34.977 / 32.462 | 35.071 / 32.519 | 632 / 2136 | 960 |
+| unbound | 8192 | 1377.9 / 1538.3 | 1458.10 | 28.466 / 25.498 | 28.516 / 25.543 | 1171 / 2136 | 960 |
+
+The new cap reduced the observed full path from ten to five chunks.
+The 9,195-token sanity inputs returned 42 with reasoning after borrowing
+1,177 UD or 1,171 Unbound slots and restoring all of them in about 643 ms.
+The previous 512/2048/4096 medians fit 39K elapsed time as
+`24.96 + 0.974 × chunks` s on UD and `24.88 + 0.959 × chunks` s on
+Unbound. Five chunks measured roughly 26.7 and 27.0 seconds, about
+3 s faster than the 29.8 and 29.7 s predictions. Chunk count is a
+useful predictor, with a changing per-token cost and combination of
+kernels. The fit alone gives neither a compute ceiling nor PCIe bytes.
+
+The final `--fast-prefill` smoke at `17dffb2e2` repeated the positive
+9,195-token two-chunk result with the fixed reserve, full loan return and
+clean native shutdown on both models.
+
+#### MTP check at 8192
+
+Fork comparison plan `5768ff7235c1e9d16021f6215e63170bf6b4b140`.
+These four SSD/MTP runs use the same 33,184-token code bodies as the
+recorded 4096 arms. Each generated at least 1,024 tokens, including
+thinking and a substantive answer. No new Xe fault appeared.
+
+| Model | Run | PP tok/s | TTFT s | Generated (thinking) | TG tok/s | Drafts accepted/offered |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| unsloth | 0 | 976.0 | 34.046 | 2404 (545) | 69.0 | 1587/1602 |
+| unsloth | 1 | 1368.2 | 24.302 | 2020 (161) | 69.9 | 1335/1348 |
+| unbound | 0 | 1246.1 | 26.677 | 1988 (129) | 67.5 | 1319/1332 |
+| unbound | 1 | 1367.2 | 24.322 | 2123 (264) | 66.2 | 1403/1434 |
+
+UD does not pass the per-pair MTP screen. The first prompt slowed and
+TG fell on both pairs, with different generated work. Unbound's paired
+PP improved, and TG median changed from 66.90 to 66.85 tok/s with
+different output and acceptance. Keep 4096 for MTP; neither model has
+an 8192-token-chunk MTP recommendation. The 8192 agent promotion gate
+is deferred pending a successful sustained TG comparison.
+
+#### Forced INT8 at 8192
+
+Both bounded arithmetic requests returned 42 and logged explicit DPAS
+dispatch without a fallback message. Neither saw a new Xe fault.
+Long-input comparison uses the plan commit `5768ff723`, with the same
+39,224-token bodies and readiness conditions as the auto route.
+
+| Model | PP samples tok/s | Median PP | Prefill s | Client TTFT s |
+| --- | --- | ---: | --- | --- |
+| unsloth | 1234.7 / 1355.6 | 1295.15 | 31.767 / 28.936 | 31.819 / 28.981 |
+| unbound | 1274.5 / 1412.2 | 1343.35 | 30.775 / 27.776 | 30.872 / 27.823 |
+
+Keep auto. Forced INT8 reduces the trace's dequantization interval by
+about 0.20–0.24 s on the shared 9,195-token diagnostic but adds 0.42 s
+on UD and 0.55 s on Unbound to its batched wall time. The on-queue
+phases mix copy and arithmetic dependencies. For a kernel change,
+measure exposed copies and the gate/up, down and combine work with
+format and group-row counts separately.
 
 ### Unbound and option checks (2026-12-08 JST)
 
@@ -491,3 +613,12 @@ directories and three source markers. Sorted SHA-256/path inventory digest
 `f45427a7c1b58b4dde96658c1d05908734dc3f1181ee4175f21ad455deefaeb2`. The compact tables above and the
 performance CSV preserve the useful speed, handoff and safety evidence. The
 raw output has no remaining comparison consumer.
+
+The 8192 trial's temporary raw timing, smoke and code runs are covered by
+these compact tables and the performance CSV. The closed raw captures
+were retired after review. Their paths are relative to `qwen4-arc-v0229`.
+
+- `prefill-8192-20261209` had 3 files and 11,073 bytes.
+  Sorted path and content inventory SHA-256 `912b97224362fd56a03f2fd7d31859afc789a3bede85c5a660209c548d5d680f`.
+- `prefill-8192-fixed-20261209` had 49 files and 377,376 bytes.
+  Sorted path and content inventory SHA-256 `3a8c41b297828c4ada78ecb58a54384597b983beb13743e8d38f25bbb92ab1f8`.
