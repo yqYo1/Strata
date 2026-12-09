@@ -189,7 +189,10 @@ def main(opt) -> None:
     # The native GGUF worker requires a verify window >=2. Keep suffix drafting explicit.
     args += ["--suffix-draft", str(opt.suffix_draft), "--ple-io", {"ram": "ram", "ssd": "direct"}[opt.engram]]
     if opt.spec_min_p is not None:
-        args += ["--spec-min-p", str(opt.spec_min_p)]
+        if "--spec-min-p" in args:
+            args[args.index("--spec-min-p") + 1] = str(opt.spec_min_p)
+        else:
+            args += ["--spec-min-p", str(opt.spec_min_p)]
     if opt.mtp and opt.mtp_q4 != "off":
         args += ["--mtp-q4", opt.mtp_q4]
     if opt.mtp and opt.mtp_hnorm != "pooled":
@@ -220,9 +223,33 @@ def main(opt) -> None:
         # Larger prompt loans were qualified with the portable copy queue.
         os.environ["STRATA_COPY_ENGINE"] = "0"
     os.chdir(terminal)
-    os.execv(sys.executable, [sys.executable, "-B", str(src / "engine/sycl/serve/server_intel.py"),
-                             "--engine", "strata", "--config", str(config), "--host", "127.0.0.1",
-                             "--port", str(PORT), "--offline"])
+    server_argv = [str(src / "engine/sycl/serve/server_intel.py"),
+                   "--engine", "strata", "--config", str(config), "--host", "127.0.0.1",
+                   "--port", str(PORT), "--offline"]
+    if opt.mtp:
+        # Upstream 0.1.78 strips explicit --mtp on partial-VRAM Arc cards for named
+        # Qwen4 builds (sycl_drafter_cfg). Keep explicit --mtp active on Linux Arc
+        # without modifying the upstream checkout.
+        import importlib.util
+        sys.argv = server_argv
+        sys.path.insert(0, str(src / "engine/sycl/serve"))
+        spec = importlib.util.spec_from_file_location("server_intel", server_argv[0])
+        si = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(si)
+        try:
+            from serve import qwen4_kind as qk
+            if hasattr(qk, "sycl_drafter_cfg"):
+                qk.sycl_drafter_cfg = lambda c, *a, **kw: c
+        except ImportError:
+            pass
+        si.install_two_card_spec()
+        si.install_xe_reader()
+        si.install_shared_embeddings()
+        si.install_narrator()
+        si.install_switcher(server_argv[1:])
+        si.install_logprobs()
+        sys.exit(si.S.main())
+    os.execv(sys.executable, [sys.executable, "-B", *server_argv])
 
 
 if __name__ == "__main__":
