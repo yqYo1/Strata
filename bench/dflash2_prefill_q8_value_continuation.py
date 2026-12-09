@@ -75,7 +75,7 @@ def baseline():
                 capacity_result_sha256=measured['capacity_result_sha256'])
 
 
-def count_wires(assets):
+def count_wires(assets, *, input_case=INPUT_CASE, workload_id=WORKLOAD_ID):
     """Use the production constructor and a real tokenizer without inference."""
     files = {Path(name): item['sha256'] for name, item in assets.items() if '/tokenizer/' in name}
     require(len(files) == len(timing.TOKENIZER_NAMES)
@@ -88,7 +88,8 @@ def count_wires(assets):
         tokens[index] = piece
     tokenizer = timing.strata_tokenizer.Tokenizer(tokens, (folder / 'merges.txt').read_text().split('\n'),
         json.loads((folder / 'token_type.json').read_text()))
-    service = timing.Service(timing.MockEngine(tokenizer, WORKLOAD_ID, max_context=PLAN['context']),
+    read = bench.long_generation.COUNTED_INPUTS[input_case][1]
+    service = timing.Service(timing.MockEngine(tokenizer, workload_id, max_context=PLAN['context']),
                              tokenizer, timing.ChatTemplate(folder / 'chat_template.jinja'))
 
     def count(_base, _key, body, _timeout):
@@ -102,8 +103,8 @@ def count_wires(assets):
     for name in WORKLOADS:
         suite = bench.Suite('', '', PLAN['context'], 1, True, log=lambda _: None,
             want_long_generation=True, long_generation_only=True, standard_warmup=True,
-            generation_input_case=INPUT_CASE, generation_workload=name,
-            generation_max_tokens=MAX_OUTPUT, workload_id=WORKLOAD_ID)
+            generation_input_case=input_case, generation_workload=name,
+            generation_max_tokens=MAX_OUTPUT, workload_id=workload_id)
         with patch.object(bench, 'count_chat_body_tokens', side_effect=count), \
                 patch.object(bench, 'chat', side_effect=WireReady) as chat:
             try:
@@ -114,7 +115,7 @@ def count_wires(assets):
         wire = chat.call_args.kwargs['payload']
         proof = suite.frozen_generation_inputs[('long-generation/' + name, 0)]
         sha = hashlib.sha256(wire).hexdigest()
-        require(proof['counted_input_tokens'] == timing.READ and proof['body_sha256'] == sha,
+        require(proof['counted_input_tokens'] == read and proof['body_sha256'] == sha,
                 'counted continuation body differs from the frozen input')
         wires[name] = sha
     require(len(set(wires.values())) == len(WORKLOADS)
@@ -122,7 +123,7 @@ def count_wires(assets):
     return wires
 
 
-def routes(text, samples, arm):
+def routes(text, samples, arm, *, read=timing.READ, route_reader=timing.request_route):
     require(text.count('strata native head DPAS: ready=1 columns=4 layout=canonical') == 1
             and not re.search(r'(?m)^strata (?:mtp: .*loaded|loan audit:|DFlash2 tap payload:|trace:|decode timing:)', text),
             'unexpected decode provider or timing observer')
@@ -136,10 +137,10 @@ def routes(text, samples, arm):
         frame, start = text[start:copy.end()], copy.end()
         if sample['phase'].startswith('long-generation/'):
             name = sample['workload']
-            require(name not in checked and actual[:3] == (timing.READ, 0, timing.READ)
+            require(name not in checked and actual[:3] == (read, 0, read)
                     and actual[3] >= bench.long_generation.MIN_OUTPUT_TOKENS,
                     'unexpected counted generation request')
-            checked[name] = timing.request_route(frame, dict(arm=arm))
+            checked[name] = route_reader(frame, dict(arm=arm))
     require(tuple(checked) == WORKLOADS, 'expected both verified Q8 routes')
     return checked
 
@@ -187,27 +188,18 @@ def decision(processes):
         sustained_70_all_compact=all(p['rates'][1] >= 70 for pairs in comparisons.values() for p in pairs))
 
 
-def experiment(wires):
+def configure_exact_requests(ctx, wires, *, input_case, workload_id, selector):
     require(set(wires) == set(WORKLOADS), 'missing frozen generation work')
     hashes = [wires[name] for name in WORKLOADS]
-    bench.long_generation.validate_exact_body_hashes(hashes, INPUT_CASE, None, 1)
-    ctx = clock.experiment()
-    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
-    ctx.WORKLOAD_ID, ctx.protocol, ctx.routes = WORKLOAD_ID, PLAN, routes
-    ctx.baseline = lambda: dict(baseline(), request_hashes=wires)
-    ctx.configuration, ctx.environment = timing.legacy.configuration, timing.environment
-    profiles = continuation.standard.profiles
-    ctx.pins = timing.legacy.sweep.adapters.pin_reader(timing.experiment(preparing=False).pins, (
-        THIS, FRAME_CONTROLLER, physical.THIS, physical.original.THIS, physical.aligned.THIS, clock.THIS,
-        continuation.THIS, continuation.standard.THIS, profiles.THIS, *profiles.profile.SOURCES))
+    bench.long_generation.validate_exact_body_hashes(hashes, input_case, None, 1)
     former_current = ctx.current
 
     def command(plan):
         root = Path(plan['root'])
         args = ['/bin/sh', str(bank.P / 'bench.sh'), '--config', str(root / 'config.json'),
                 '--port', str(plan['port']), '--long-generation-only', '--think', '--runs', '1',
-                '--long-generation-input-case', INPUT_CASE, '--standard-warmup',
-                '--long-generation-max-tokens', str(MAX_OUTPUT), '--workload-id', WORKLOAD_ID,
+                '--long-generation-input-case', input_case, '--standard-warmup',
+                '--long-generation-max-tokens', str(MAX_OUTPUT), '--workload-id', workload_id,
                 '--fail-fast-engine-error', '--ready-timeout', '600', '--out', str(root / 'bench')]
         for sha in hashes:
             args.extend(('--long-generation-body-sha256', sha))
@@ -217,20 +209,35 @@ def experiment(wires):
         layouts = []
         for plan in row['plans']:
             env = ctx.environment(row, plan)
-            require(env.pop(timing.SELECTOR) == plan['arm'], 'wrong Q8 selector')
+            require(env.pop(selector) == plan['arm'], 'wrong prefill selector')
             config = ctx.configuration(row, plan)
             layouts.append(json.dumps(dict(env=env, config=config), sort_keys=True).replace(plan['root'], '<process>'))
         require(len(set(layouts)) == 1, 'another setting differs between the two arms')
         return former_current(row)
 
-    def evidence(root, workload_id):
-        result = continuation.read_complete_suite(root, workload_id, input_case=INPUT_CASE,
+    def evidence(root, identity):
+        result = continuation.read_complete_suite(root, identity, input_case=input_case,
                                                   maximum_output=MAX_OUTPUT, standard_warmup=True)
         require({s['workload']: s['request_sha256'] for s in result['samples'] if 'workload' in s}
                 == wires, 'native run did not use the committed generation bodies')
         return result
 
     ctx.command, ctx.current = command, current
+    return evidence
+
+
+def experiment(wires):
+    ctx = clock.experiment()
+    ctx.ROOT, ctx.KEY, ctx.THIS, ctx.ORDER = ROOT, KEY, THIS, ORDER
+    ctx.WORKLOAD_ID, ctx.protocol, ctx.routes = WORKLOAD_ID, PLAN, routes
+    ctx.baseline = lambda: dict(baseline(), request_hashes=wires)
+    ctx.configuration, ctx.environment = timing.legacy.configuration, timing.environment
+    profiles = continuation.standard.profiles
+    ctx.pins = timing.legacy.sweep.adapters.pin_reader(timing.experiment(preparing=False).pins, (
+        THIS, FRAME_CONTROLLER, physical.THIS, physical.original.THIS, physical.aligned.THIS, clock.THIS,
+        continuation.THIS, continuation.standard.THIS, profiles.THIS, *profiles.profile.SOURCES))
+    evidence = configure_exact_requests(ctx, wires, input_case=INPUT_CASE, workload_id=WORKLOAD_ID,
+                                        selector=timing.SELECTOR)
     ctx.evidence_reader = SimpleNamespace(read_complete_suite=evidence, decide=decision)
     return ctx
 
