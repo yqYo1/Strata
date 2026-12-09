@@ -5204,7 +5204,7 @@ depends on the two isolated results.
 
 The candidate's first checks use stock projections on nonempty plans.
 The exact retained-engine source is `1fbd9f250`, with the build and initial
-fixture recipe at `e6976df47` on `perf/sycl-empty-resident`. Selection,
+fixture recipe at `e6976df47` in the `feature/sycl` history. Selection,
 publication and real-queue retirement are the first gates. Short real-model
 admission compares outputs and verifies completed width-four graph submissions
 and bypass counts with the audit enabled in both arms. The short-admission
