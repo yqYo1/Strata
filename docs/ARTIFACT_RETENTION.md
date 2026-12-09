@@ -22,6 +22,17 @@ tree if restoring its original commit is sufficient. Do not retain a second
 source snapshot, progress backup, compressed copy, archive directory or bundle.
 Another obsolete file linking to it is not a current consumer.
 
+Keep local work notes, document drafts and research notes under `.aget-notes/`
+at the worktree root. Confirm the directory is excluded by the user's Git
+ignore file with `git check-ignore -v`. Keep maintained code and runnable
+tools in their normal project paths. If an untracked code proposal is only
+useful as a note, keep the snippet in a fenced code block in a Markdown file.
+Apply the existing retention rules to build outputs and raw diagnostics.
+For retained local research notes, older references starting with `.cache/`
+resolve under `.aget-notes/.cache/` in this worktree. Raw captures and source
+snapshots from that migration are in
+`~/.local/state/strata-sycl/local-artifacts-20261210/` with their `.cache/` paths.
+
 This also applies to rejected or superseded experiment code. Remove unused
 exports, build targets, command modes and fixtures when no named current
 consumer needs them, preserving independent correctness fixes. Keep their
