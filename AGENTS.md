@@ -565,6 +565,9 @@ Its files live in `.claude/skills/strata-upstream-sync`, exposed by the relative
 
 Follow [docs/ARTIFACT_RETENTION.md](docs/ARTIFACT_RETENTION.md) for every measurement and investigation.
 
+- Store local work notes and drafts in `.aget-notes/` using the user's Git
+  excludes. Follow the [local notes policy](docs/ARTIFACT_RETENTION.md#active-files-and-git-history)
+  when a note contains code or references an earlier local artifact.
 - Apply retention rules to tracked files, untracked files, external state,
   build outputs and project caches, including everything under `bench/`.
   Retain information only for a named realistic future consumer and review point;
