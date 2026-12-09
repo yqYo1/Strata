@@ -5,11 +5,7 @@ set -euo pipefail
 umask 077
 entry=$(realpath -- "${BASH_SOURCE[0]}")
 repo=$(git -C "$(dirname -- "$entry")" rev-parse --show-toplevel)
-rev=3f72fa282604d2405e00a73c928c5076bc0c0df0
 upstream=$(ghq list -p --exact github.com/Niko1221/Strata)
-src=$upstream/.worktree/qwen4-arc-v0229
-state=$HOME/.local/state/strata-sycl/qwen4-arc-v0229
-build=$state/build
 assets=$HOME/.local/share/strata-sycl/models/qwen4-35b-a3b
 py=$HOME/.local/share/strata-sycl/venv/bin/python3
 oneapi=/opt/intel/oneapi/2026.2/oneapi-vars.sh
@@ -24,13 +20,40 @@ check_repo_file() {
     local p=$1
     [[ $(git -C "$repo" hash-object "$repo/$p") == "$(git -C "$repo" rev-parse "HEAD:$p")" ]] || fail "commit $p first"
 }
+usage() { echo "Usage: $0 [--engine {v0229,0178}] build | {prepare|serve} [--model unbound] [--mtp] [--engram {ssd,ram}] [--context N] [--fast-prefill | --prefill-chunk N] [--profile {uniform,calibrated}] [--kv {int8,k8v4,q4_0,fp16}] [--spec N] [--spec-min-p P] [--suffix-draft {0,1}] [--mtp-q4 {off,proj,head,all}] [--mtp-hnorm {pooled,stream}]" >&2; exit 2; }
+engine=v0229
+if [[ $# -ge 2 && $1 == --engine ]]; then
+    engine=$2
+    shift 2
+fi
+case $engine in
+    v0229)
+        rev=3f72fa282604d2405e00a73c928c5076bc0c0df0
+        src=$upstream/.worktree/qwen4-arc-v0229
+        state=$HOME/.local/state/strata-sycl/qwen4-arc-v0229
+        patch=tools/sycl/qwen4_arc_upstream.patch
+        ;;
+    0178)
+        rev=3c18849d1ec6a9d737c05a691b0f339f502da6e5
+        src=$upstream/.worktree/qwen4-arc-0178
+        state=$HOME/.local/state/strata-sycl/qwen4-arc-0178
+        patch=""
+        ;;
+    *) usage ;;
+esac
+build=$state/build
 check_repo_file tools/sycl/qwen4_arc.sh
-patch=tools/sycl/qwen4_arc_upstream.patch
-check_repo_file "$patch"
+if [[ -n $patch ]]; then
+    check_repo_file "$patch"
+fi
 check_source() {
     [[ $(git -C "$src" rev-parse HEAD) == "$rev" ]] || fail 'wrong upstream source revision'
     [[ -z $(git -C "$src" ls-files --others) ]] || fail 'unexpected files in upstream source directory'
-    git -C "$src" diff --no-ext-diff --binary -U0 HEAD | cmp -s "$repo/$patch" - || fail 'upstream source does not match the committed patch'
+    if [[ -n $patch ]]; then
+        git -C "$src" diff --no-ext-diff --binary -U0 HEAD | cmp -s "$repo/$patch" - || fail 'upstream source does not match the committed patch'
+    else
+        git -C "$src" diff --quiet HEAD || fail 'unmodified upstream source directory has local changes'
+    fi
 }
 build_inputs() {
     sha256sum "$oneapi" "$compiler/bin/icx" "$compiler/bin/icpx" "$compiler/bin/compiler/clang-23" \
@@ -59,11 +82,14 @@ check_build() {
     local recorded current
     recorded=$(cat "$state/build-recipe")
     current=$(git -C "$repo" hash-object "$entry")
-    # This exact prior launcher uses the same native build arm, source patch,
+    # For v0229, this exact prior launcher uses the same native build arm, source patch,
     # and tool/runtime inputs. Only prepare/serve argument handling changed.
-    [[ $recorded == "$current" || $recorded == 40307c7b23fc197c7b6141fba28f756d3756a2f4 ]] || fail 'build recipe has changed'
+    if [[ $engine == v0229 ]]; then
+        [[ $recorded == "$current" || $recorded == 40307c7b23fc197c7b6141fba28f756d3756a2f4 ]] || fail 'build recipe has changed'
+    else
+        [[ $recorded == "$current" ]] || fail 'build recipe has changed'
+    fi
 }
-usage() { echo "Usage: $0 build | {prepare|serve} [--model unbound] [--mtp] [--engram {ssd,ram}] [--context N] [--fast-prefill | --prefill-chunk N]" >&2; exit 2; }
 [[ $# -ge 1 ]] || usage
 action=$1
 shift
@@ -74,9 +100,9 @@ case $action in
     build)
         [[ $# == 0 ]] || usage
         [[ ! -e $state/strata.sha256 ]] || { check_build; exit 0; }
-        git -C "$upstream" cat-file -e "$rev:engine/sycl/CMakeLists.txt" || fail 'fetch upstream v0.2.29 first'
+        git -C "$upstream" cat-file -e "$rev:engine/sycl/CMakeLists.txt" || fail "fetch upstream $rev first"
         if [[ ! -d $src ]]; then git -C "$upstream" worktree add --detach "$src" "$rev"; fi
-        if git -C "$src" diff --quiet HEAD; then git -C "$src" apply --unidiff-zero "$repo/$patch"; fi
+        if [[ -n $patch ]] && git -C "$src" diff --quiet HEAD; then git -C "$src" apply --unidiff-zero "$repo/$patch"; fi
         check_source
         load_oneapi
         build_inputs > "$state/build-inputs.sha256"

@@ -27,18 +27,27 @@ def request(path, body=None, timeout=2):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", choices=("v0229", "0178"), default="v0229")
     parser.add_argument("--model", choices=MODEL_IDS, default="unsloth")
     parser.add_argument("--mtp", action="store_true")
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
+    parser.add_argument("--profile", choices=("uniform", "calibrated"), default="uniform")
+    parser.add_argument("--kv", choices=("int8", "k8v4", "q4_0", "fp16"), default="int8")
+    parser.add_argument("--spec", type=int, default=None)
+    parser.add_argument("--mtp-q4", choices=("off", "proj", "head", "all"), default="off")
+    parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default="pooled")
     opt = parser.parse_args()
     model_id = MODEL_IDS[opt.model]
     launch = Path(__file__).with_name("qwen4_arc.sh")
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         probe.bind(("127.0.0.1", PORT))  # never send the test to an existing server
-    args = ["bash", str(launch), "serve", "--model", opt.model, "--engram", opt.engram]
+    args = ["bash", str(launch), "--engine", opt.engine, "serve", "--model", opt.model,
+            "--engram", opt.engram, "--profile", opt.profile, "--kv", opt.kv]
     if opt.mtp:
-        args.append("--mtp")
+        args += ["--mtp", "--mtp-q4", opt.mtp_q4, "--mtp-hnorm", opt.mtp_hnorm]
+    if opt.spec is not None:
+        args += ["--spec", str(opt.spec)]
     with subprocess.Popen(args) as proc:
         try:
             deadline = time.monotonic() + 600

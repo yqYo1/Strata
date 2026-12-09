@@ -170,30 +170,53 @@ def main(opt) -> None:
     if opt.engram == "ram":
         check_ram(shard2)
     exe = state / "build/strata"
+    if opt.profile == "calibrated":
+        profile = terminal / "data/qwen4_strp_ranks.bin"
+        if not profile.is_file():
+            raise ValueError(f"calibrated profile not found: {profile}")
+    elif opt.profile_path is not None:
+        profile = opt.profile_path
+        if not profile.is_file():
+            raise ValueError(f"expert profile not found: {profile}")
+    else:
+        profile = root / "expert-profile.bin"
+    spec_k = opt.spec if opt.spec is not None else 3
     args = qwen4.gguf_engine_args(root / "trunk40.gguf", shard2, pack=root / "pack",
-                                 profile=root / "expert-profile.bin", ctx=opt.context, kv="int8", backend="sycl",
-                                 mtp_rt=mtp if opt.mtp else None, spec_k=3)
-    # The native GGUF worker requires a verify window >=2. Disable the
-    # suffix proposal source as well as leaving out both learned drafters.
-    args += ["--suffix-draft", "0", "--ple-io", {"ram": "ram", "ssd": "direct"}[opt.engram]]
+                                 profile=profile, ctx=opt.context, kv=opt.kv, backend="sycl",
+                                 mtp_rt=mtp if opt.mtp else None, spec_k=spec_k)
+    if not opt.mtp and opt.spec is not None:
+        args[args.index("--spec") + 1] = str(opt.spec)
+    # The native GGUF worker requires a verify window >=2. Keep suffix drafting explicit.
+    args += ["--suffix-draft", str(opt.suffix_draft), "--ple-io", {"ram": "ram", "ssd": "direct"}[opt.engram]]
+    if opt.spec_min_p is not None:
+        args += ["--spec-min-p", str(opt.spec_min_p)]
+    if opt.mtp and opt.mtp_q4 != "off":
+        args += ["--mtp-q4", opt.mtp_q4]
+    if opt.mtp and opt.mtp_hnorm != "pooled":
+        args += ["--mtp-hnorm", opt.mtp_hnorm]
     if os.getenv("STRATA_QWEN4_BENCH_FRESH") == "1":
         args += ["--prompt-cache", "0", "--conversation-cache-mib", "0"]
     args[args.index("--prefill") + 1] = str(opt.prefill_chunk)
-    args[args.index("--vram-reserve-mib") + 1] = "1024"
+    args[args.index("--vram-reserve-mib") + 1] = str(opt.vram_reserve_mib)
     cfg = {"exe": str(exe), "args": args, "cwd": str(terminal),
            "tokenizer": str(root / "pack/tokenizer"), "model_name": MODEL_IDS[opt.model],
            "arch": qwen4.ARCH, "backend": "sycl", "drafting": "manual" if opt.mtp else "off", "port": PORT,
            "log": "/dev/stderr",
            **qwen4.effort_keys("low")}
-    if opt.prefill_chunk >= 4096:
+    user_args = []
+    if opt.prefill_chunk >= 4096 or opt.vram_reserve_mib != 1024:
         # Keep the safety margin when the upstream server fits a large chunk.
-        cfg["user_args"] = ["--vram-reserve-mib", "1024"]
+        user_args += ["--vram-reserve-mib", str(opt.vram_reserve_mib)]
+    if opt.spec is not None:
+        user_args += ["--spec", str(opt.spec)]
+    if user_args:
+        cfg["user_args"] = user_args
     config = state / "serve.json"
     config.write_text(json.dumps(cfg, indent=2) + "\n")
     # The fork lock governs our processes. Never ask the upstream server
     # to terminate processes found in shared Strata state.
     os.environ["STRATA_KEEP_LEFTOVERS"] = "1"
-    if opt.prefill_chunk > 512:
+    if opt.prefill_chunk > 512 and "STRATA_COPY_ENGINE" not in os.environ:
         # Larger prompt loans were qualified with the portable copy queue.
         os.environ["STRATA_COPY_ENGINE"] = "0"
     os.chdir(terminal)
@@ -211,6 +234,15 @@ if __name__ == "__main__":
     parser.add_argument("--mtp", action="store_true")
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
     parser.add_argument("--context", type=int)
+    parser.add_argument("--profile", choices=("uniform", "calibrated"), default="uniform")
+    parser.add_argument("--profile-path", type=Path, default=None)
+    parser.add_argument("--kv", choices=("int8", "k8v4", "q4_0", "fp16"), default="int8")
+    parser.add_argument("--spec", type=int, default=None)
+    parser.add_argument("--spec-min-p", type=float, default=None)
+    parser.add_argument("--suffix-draft", type=int, choices=(0, 1), default=0)
+    parser.add_argument("--mtp-q4", choices=("off", "proj", "head", "all"), default="off")
+    parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default="pooled")
+    parser.add_argument("--vram-reserve-mib", type=int, default=1024)
     prefill = parser.add_mutually_exclusive_group()
     prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512,
                          help="maximum prompt chunk in tokens")

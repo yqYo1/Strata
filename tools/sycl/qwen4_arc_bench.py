@@ -42,11 +42,21 @@ def check_inputs(case):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "agent"))
+    parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "prose", "agent"))
     parser.add_argument("out", type=Path)
+    parser.add_argument("--engine", choices=("v0229", "0178"), default="v0229")
     parser.add_argument("--model", choices=MODEL_IDS, default="unbound")
     parser.add_argument("--engram", choices=("ssd", "ram"), required=True)
     parser.add_argument("--mtp", action="store_true")
+    parser.add_argument("--profile", choices=("uniform", "calibrated"), default="uniform")
+    parser.add_argument("--profile-path", type=Path, default=None)
+    parser.add_argument("--kv", choices=("int8", "k8v4", "q4_0", "fp16"), default="int8")
+    parser.add_argument("--spec", type=int, default=None)
+    parser.add_argument("--spec-min-p", type=float, default=None)
+    parser.add_argument("--suffix-draft", type=int, choices=(0, 1), default=0)
+    parser.add_argument("--mtp-q4", choices=("off", "proj", "head", "all"), default="off")
+    parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default="pooled")
+    parser.add_argument("--runs", type=int, default=None)
     prefill = parser.add_mutually_exclusive_group()
     prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512)
     prefill.add_argument("--fast-prefill", action="store_true")
@@ -58,12 +68,21 @@ def main():
     with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(("127.0.0.1", PORT))
-    args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "serve", "--model", opt.model, "--engram", opt.engram]
+    args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "--engine", opt.engine, "serve",
+            "--model", opt.model, "--engram", opt.engram, "--profile", opt.profile,
+            "--kv", opt.kv, "--suffix-draft", str(opt.suffix_draft)]
+    if opt.profile_path is not None:
+        args += ["--profile-path", str(opt.profile_path)]
     args += (["--fast-prefill"] if opt.fast_prefill else
              ["--context", "65536", "--prefill-chunk", str(opt.prefill_chunk)])
     if opt.mtp:
-        args.append("--mtp")
-    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "STRATA_COPY_ENGINE": "0"}
+        args += ["--mtp", "--mtp-q4", opt.mtp_q4, "--mtp-hnorm", opt.mtp_hnorm]
+    if opt.spec is not None:
+        args += ["--spec", str(opt.spec)]
+    if opt.spec_min_p is not None:
+        args += ["--spec-min-p", str(opt.spec_min_p)]
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    env.setdefault("STRATA_COPY_ENGINE", "0")
     env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" else "1"
     env.pop("STRATA_TRACE", None)
     if opt.case == "chunk":
@@ -116,14 +135,17 @@ def main():
                 return
             cli = ["sh", "bench.sh", "--url", BASE, "--think", "--workload-id", "unbound_arc_v1",
                    "--fail-fast-engine-error", "--out", str(opt.out.resolve() / "results")]
+            runs = opt.runs if opt.runs is not None else (1 if opt.case == "agent" else 2)
             if opt.case == "prefill":
-                cli += ["--prefill-only", "--prefill-tokens", "32768", "--runs", "2"]
-            elif opt.case in ("long", "code"):
-                cli += ["--long-generation-only", "--long-generation-speed-only", "--runs", "2"]
+                cli += ["--prefill-only", "--prefill-tokens", "32768", "--runs", str(runs)]
+            elif opt.case in ("long", "code", "prose"):
+                cli += ["--long-generation-only", "--long-generation-speed-only", "--runs", str(runs)]
                 if opt.case == "code":
                     cli += ["--long-generation-workload", "regular-code"]
+                elif opt.case == "prose":
+                    cli += ["--long-generation-workload", "varied-prose"]
             else:
-                cli += ["--long", "--runs", "1"]
+                cli += ["--long", "--runs", str(runs)]
             subprocess.run(cli, cwd=ROOT, env=env, check=True, timeout=3600)
         finally:
             if proc.poll() is None:
