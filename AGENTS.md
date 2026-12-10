@@ -33,9 +33,13 @@ nokeepai Unbound `Q4_K_M`. Use model-matched MTP and offer SSD or RAM Engram.
 Support Qwen4-35B-A3B up to its native **1,048,576-token (1M)** context,
 including context-length-adaptive KV/placement/runtime policies where measured
 beneficial. Keep its engine and model configuration separate from Flash-Next.
-Delegate simple or mechanical implementation and read-only research to cheaper
-subagent models (`flash`/`flash_lite`) while Main owns integration, builds,
-serialized GPU runs, and verification. DeepSeek,
+Delegate simple or mechanical implementation and read-only research to
+subagents: prefer Claude **Sonnet** whenever explicit model selection is
+available (such as in a `/swarm` session), and fall back to a cheaper Gemini
+model (`hydrogen` / `flash` / `flash_lite`) only when Sonnet hits a rate or
+quota limit (or when the tool schema only exposes tier aliases
+`flash`/`flash_lite`). Main owns integration, builds, serialized GPU runs, and
+verification. DeepSeek,
 other 35B models and other Qwen4 builds remain outside scope until explicitly
 requested, including during future syncs.
 
