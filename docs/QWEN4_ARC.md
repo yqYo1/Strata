@@ -751,3 +751,62 @@ Per `docs/ARTIFACT_RETENTION.md`, only the single validated `qwen4-arc-0178-opt`
   - `qwen4-arc-0178-opt/final-qual-3-20261211`: 12 files, 145,336 bytes, sorted manifest SHA-256 `ef64f0fa80c307f29f5c378c55938656b4cf51abcfcfca626415ab1c0b674c6a`.
   - `qwen4-arc-0178-opt/repro-unbound-code2-20261211`: 5 files, 46,786 bytes, sorted manifest SHA-256 `caedfa70ba94af5561bfd58af3ef28904e45ef451a44629520d21c893652cbfc`.
   - `qwen4-arc-0178-opt/repro-prose-code-20261211`: 1 file, 20,442 bytes, sorted manifest SHA-256 `2185951204782d8bc24641e18593ec1c3025bd5570db8b79a8e55a5cac6567ec`.
+
+## Unified single-binary runtime dispatch (`Flash-Next` + `Qwen4`, 2026-12-11 JST)
+
+`tools/sycl/unified_arc.sh` builds a single standalone ELF executable (`strata`,
+185 MiB) that preserves **100% of both engines' compile-time optimizations**
+without requiring `-DSTRATA_GEOMETRY` switching by the user:
+
+- **Internal architecture**:
+  - Builds Flash-Next (`src/` with `STRATA_SYCL_VLLM_XE2_NATIVE16=ON`,
+    `STRATA_SYCL_PREFILL_NATIVE_COPY=ON`, `STRATA_CPU_ARCH=znver3`,
+    `STRATA_NATIVE_EXPERTS=ON`) as a hidden-visibility AOT module
+    `libstrata_engine_flash_next.so` exporting only `strata_engine_main`.
+  - Builds Qwen4 `0178-opt` (`3c18849d1` + `tools/sycl/patches/01..05` +
+    `tools/sycl/unified/06-engine-module-entry.patch`, `q4_lite`, `bmg-g21` AOT,
+    `znver3`) as `libstrata_engine_q4_lite.so` exporting only `strata_engine_main`.
+  - Embeds both AOT modules into `.rodata` of a single ELF binary (`strata`)
+    fronted by `src/unified/model_detect.cpp` + `src/program/unified_main.cpp`.
+  - At startup, `strata` inspects the supplied model file (`--model <path>`,
+    `--native <gguf>`, `--pack <dir>`, or `argv[1]`) — reading GGUF v2/v3 header
+    metadata (`embedding_length`, `block_count`, `nextn_predict_layers`,
+    `expert_count`) or Strata pack `index.txt`/`native_experts.txt` — and loads
+    **only** the matching embedded module in-memory via `memfd_create` +
+    `dlopen("/proc/self/fd/<fd>", RTLD_NOW | RTLD_LOCAL)`. Zero SYCL kernel-name
+    collisions, zero inactive-engine VRAM overhead, and zero external `.so` files.
+
+```sh
+# Build the single unified binary once (~/.local/state/strata-sycl/unified-arc/build/strata)
+tools/sycl/unified_arc.sh build
+
+# Inspect which engine a model file selects (CPU-only, no GPU init)
+tools/sycl/unified_arc.sh detect --model ~/.local/share/strata-sycl/models/qwen3.8-flash-next-iq3_s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf
+tools/sycl/unified_arc.sh detect --model ~/.local/share/strata-sycl/models/qwen4-35b-a3b/UD-Q4_K_XL
+
+# Run Flash-Next or Qwen4 from the exact same single binary by passing --model
+tools/sycl/unified_arc.sh run --model <flash-next.gguf> [engine args...]
+tools/sycl/unified_arc.sh run --model <qwen4-dir-or-gguf> [engine args...]
+```
+
+- **Verified build & GPU checks** (fork commit `91dae461e0`, unified binary
+  SHA-256 `108aa4c463d121ee25412fcbf17571b36c362de81011b864f0862c1b0e31497c`,
+  185 MiB, zero Xe kernel faults):
+  - Host unit test `tests/unified/model_detect_test.cpp`: all synthetic + all 8
+    real workstation GGUFs/packs passed, including `--expert-profile` flag-value
+    preservation.
+  - **Flash-Next (`IQ3_S`)** via `--model .../Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf`:
+    auto-selected `flash_next` (`2560/48/512`), auto-resolved `pack`, loaded
+    engine `0.1.38` on Arc B570, generated 16 coherent tokens (`10.71 tok/s`).
+  - **Qwen4 Unsloth (`UD-Q4_K_XL`)** via `--model .../UD-Q4_K_XL`: auto-selected
+    `q4_lite` (`2048/40/256`), auto-resolved `pack`/`trunk40.gguf`/PLE shard 2,
+    loaded engine `0.1.78` (`STRATA_ARENA_USM_HOST=1`, `STRATA_Q6_PLANAR`,
+    `B60_DENSE_Q8_CACHE`, int8 DPAS ESIMD), generated 16 tokens cleanly.
+  - **Qwen4 Unbound (`Q4_K_M`) at 1M native context** (`--max-context 1048576
+    --kv nvfp4 --kv-resident 20480`) via `--model .../trunk40.gguf`:
+    auto-selected `q4_lite`, loaded 20,480/1,048,576 KV streaming + NVFP4 DPAS
+    ESIMD + Q8_0 SoA LM-head (`extra_vram=0`) + 2,207 VRAM expert slots,
+    generated 16 tokens (`26.70 tok/s`, MTP off).
+- **Retained build generations**: `unified-arc` (`108aa4c4...`, unified single
+  binary) and `qwen4-arc-0178-opt` (`84278e32...`, active consumer
+  `tools/sycl/qwen4_arc.sh`), staying within the two-generation retention limit.
