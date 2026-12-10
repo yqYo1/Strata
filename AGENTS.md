@@ -30,7 +30,12 @@ Upstream contributions are not currently planned. CUDA/HIP implementation and
 validation are outside this work's scope.
 Qwen4-35B-A3B is in scope on Intel SYCL with Unsloth `UD-Q4_K_XL` and
 nokeepai Unbound `Q4_K_M`. Use model-matched MTP and offer SSD or RAM Engram.
-Keep its engine and model configuration separate from Flash-Next. DeepSeek,
+Support Qwen4-35B-A3B up to its native **1,048,576-token (1M)** context,
+including context-length-adaptive KV/placement/runtime policies where measured
+beneficial. Keep its engine and model configuration separate from Flash-Next.
+Delegate simple or mechanical implementation and read-only research to cheaper
+subagent models (`flash`/`flash_lite`) while Main owns integration, builds,
+serialized GPU runs, and verification. DeepSeek,
 other 35B models and other Qwen4 builds remain outside scope until explicitly
 requested, including during future syncs.
 
