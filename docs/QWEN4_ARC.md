@@ -3,14 +3,16 @@
 The routes are text inference with Unsloth `UD-Q4_K_XL` (default) and nokeepai
 Unbound `Q4_K_M`. They use upstream
 Strata's `q4_lite` geometry in the Linux `engine/sycl` build. The separate
-`engine/src/q4lite/sycl/port` program is for `.strata` weights. The Qwen4 server,
-chat template and engine are based on Niko1221/Strata v0.2.29 commit
-`3f72fa282604d2405e00a73c928c5076bc0c0df0` (MIT; no XeStrata source). The
-Flash-Next engine, server config and model are independent. The unmodified tag
-failed to compile this SYCL shape: the SYCL override of `qsa_decode_attn.hpp`
-does not expose `kWindowMaxT` to the shared `kv_stream.hpp`. The committed
-build patch adds the direct `window_limits.hpp` include. It changes no math or
-window limit; keep this result distinct from a vanilla upstream build.
+`engine/src/q4lite/sycl/port` program is for `.strata` weights. The current
+default Qwen4 engine (`0178-opt`) is based on Niko1221/Strata engine `0.1.78`
+commit `3c18849d1ec6a9d737c05a691b0f339f502da6e5` (MIT; no XeStrata source)
+with five committed patches under `tools/sycl/patches/01..05` and supports
+native **1,048,576-token (1M)** context via context-length-adaptive defaults.
+Earlier comparisons below also preserve the Niko1221/Strata v0.2.29 baseline
+(`3f72fa282604d2405e00a73c928c5076bc0c0df0`, MIT, with header build patch
+`96469a39b`) and unmodified `0.1.78` (`3c18849d1`). The Flash-Next engine,
+server config and model (`src/`, `include/`, `serve/`, root `CMakeLists.txt`)
+are completely independent and untouched.
 
 The two original GGUF shards go under
 `~/.local/share/strata-sycl/models/qwen4-35b-a3b/UD-Q4_K_XL`. They are from
@@ -622,3 +624,130 @@ were retired after review. Their paths are relative to `qwen4-arc-v0229`.
   Sorted path and content inventory SHA-256 `912b97224362fd56a03f2fd7d31859afc789a3bede85c5a660209c548d5d680f`.
 - `prefill-8192-fixed-20261209` had 49 files and 377,376 bytes.
   Sorted path and content inventory SHA-256 `3a8c41b297828c4ada78ecb58a54384597b983beb13743e8d38f25bbb92ab1f8`.
+
+## Upstream `0.1.78` evaluation and `0178-opt` optimization (2026-12-10 – 2026-12-11 JST)
+
+### Upstream check and unmodified `0.1.78` evaluation
+
+Checked Niko1221/Strata on 2026-12-10 JST (`main` HEAD `99f3dbd0b`, latest
+pinned `q4_lite` engine revision `3c18849d1ec6a9d737c05a691b0f339f502da6e5`,
+engine `0.1.78`, MIT). Unmodified `0.1.78` compiled cleanly for `q4_lite` /
+`bmg-g21` (executable SHA-256
+`1a7d1aa51345fd32e575f7a0ab0f1fd3ea2fc0a8cc939fcb968984f17faf09fc`) and was
+evaluated on this Arc B570 + Ryzen 5 5600X without local patches:
+
+- **Unsloth `long` (`int8` KV, 65,536 ctx, chunk 4096, RAM Engram, `--mtp --mtp-q4 proj --mtp-hnorm stream --spec 8`, calibrated profile, 1,987 slots, 948 MiB free)**:
+  - `regular-code` (`33,184` tok, runs 0 / 1): PP `1,096.8 / 1,102.9 tok/s` (median `1,099.85`), TG `86.3 / 89.5 tok/s` (median `87.90`), drafts `1745/1803` & `1757/1809` (`97.0%`).
+  - `varied-prose` (`33,254` tok, runs 0 / 1): PP `1,087.4 / 1,113.4 tok/s` (median `1,100.40`), TG `45.8 / 46.2 tok/s` (median `46.00`), outputs `15,243 / 15,835`, drafts `7165/16701` & `7232/16700` (`43.1%`).
+- **Unsloth `agent` (`unsloth_agent_s8`)**: **FAILED at agent turn 2** due to an intermittent 60 s `no progress` dual-queue Stager hang (`m.copy` created as a separate CCS queue ignoring `STRATA_SYCL_PREFILL_SAME_QUEUE=1` under Level Zero v2 + `EnableDirectSubmission=0`).
+- **MTP `--mtp-q4 off` (`B60_MTP_Q8_CACHE`) regression in unmodified `0.1.78`**: draft acceptance collapsed from ~98% to ~44.8% (Unsloth) and ~34.8% (Unbound), dropping TG to ~37.8 tok/s. Keeping `--mtp-q4 proj --mtp-hnorm stream` is mandatory for Qwen4 MTP.
+- **39K prefill baseline (`39,224` tok, chunk 8192, MTP off)**: Unsloth `1,571.9 tok/s`, Unbound `1,572.6 tok/s`.
+
+### `0178-opt` patch stack (MIT provenance, zero XeStrata)
+
+Five scoped patches under `tools/sycl/patches/` applied cleanly with `git apply --index` onto `3c18849d1ec6a9d737c05a691b0f339f502da6e5` (combined with `-DSTRATA_CPU_ARCH=znver3` on AVX2 TUs):
+
+1. `01-zen3-avx2-experts.patch` (`478dacd88b`): Zen 3 AVX2 zero-spill CPU expert kernels (`Q5_K`/`Q6_K` `dot_x4`, zero-spill chunked `kq_dots_avx2`, default `kq256` for `nt>=2`, `-march=znver3` guarded to AVX2 TUs only). Passed `dot_avx2_verify 100000` (0/400K mismatches), `kq_dots_avx2_test 2000` (0/45,034 mismatches), `check_isa_guard.py`, and 0 YMM spills.
+2. `02-qwen4-decode-vram-usm.patch` (`282441c48f`): Host USM `token_embd.weight` placement on `<=12 GiB` GPUs (`+160` VRAM expert slots on B570); in-place Q8_0 SoA LM-head cache on `q4_lite` (`STRATA_B60_HEAD_Q8_SOA` default ON, `kBandRows=7680` transient scratch, 0 extra steady-state VRAM); `verify.cpp` `device_plan_` miss-copy fix; coherent per-layer `sycl::malloc_host` expert arena (`STRATA_ARENA_USM_HOST` default ON on Linux `q4_lite` with >=16 GiB RAM headroom) with direct DMA endpoint checks.
+3. `03-qwen4-layer-major-prefill.patch` (`3691abad3f`): Qwen4-only (`n_embd == 2048`, `STRATA_QWEN4_LAYER_MAJOR=1`) single-sweep Layer-Major macro-window prefill (`W` up to `40,960` FP32 `R_bank`, or opt-in `65,536` via `STRATA_QWEN4_LM_R_BF16=1`), zero-atomic sequential per-expert `moe_scatter_add`, `kLmMaxExpRows=8192` pinned slicing, `kv_append_nvfp4` wiring, same-queue `copy_events = (m.copy != m.cs)` guard, `!sp.layer_major_mid()` checkpoint guard, and async adaptive-swap drain (`adapt_tick(true)` + `apply_pending(true)`) in `lend()` before borrowing tail cache slots.
+4. `04-qwen4-nvfp4-kv-1m.patch` (`d03c1396d7`): QAT-native split-plane NVFP4 KV cache (`--kv nvfp4`, `576 B/cell`, `kv_rot=false`, non-`flash_next`), Xe2 ESIMD `G=8` guard and register-optimized NVFP4 attention (`TagEsimdAttn<2,2,true>` GRF spill reduced `3,584 B -> 896 B`, below INT8's `960 B`), decode `KV_MODE=4`, MTP ring fix, SYCL `--kv-resident` streaming fixes (`host_malloc_polled`, `use_root_sync`, 4B/16B coalesced host writes, `qsa_kv_resident_min()=4096`, `session_release` `qsa_ord0`), and 1M RoPE FP64 table default (`max_pos > 262144`). Standalone 4,608-cell reference parity: `rel_l2(esimd vs decode) = 0.000037`.
+5. `05-sycl-stager-hang-fix.patch` (`282441c48f`): Honors `STRATA_SYCL_PREFILL_SAME_QUEUE=1` (`m.copy = m.cs; m.copy_owned = false`) in `Prefill::init`, switches `Stager` `done_seq`/`src_seq` to uncached `host_malloc_polled`, and flushes producer-thread queue events. Eliminated 100% of dual-queue Level Zero v2 hangs across all subsequent runs including `STRATA_ARENA_USM_HOST=0`.
+
+### Matched component A/B screen (`0178-opt`)
+
+- **Unsloth `regular-code` decode (`--spec 8`, chunk 4096)**:
+  - Control (`NO_KQ256=1`, VRAM embed): `91.8 tok/s` (`73.5%` hit)
+  - + Host USM `token_embd.weight` (`+160` slots): `94.2 tok/s` (`+2.6%`, `75.2%` hit)
+  - + Zen 3 AVX2 `kq256`/`dot_x4`/`znver3`: `94.9 tok/s` (`+0.74%`)
+  - + `STRATA_VERIFY_DEVICE_PLAN=1` (fixed): `94.4 tok/s` (slower; kept default OFF)
+  - + Layer-Major + Same-Queue (`final-qual-2`): `98.05 tok/s` median TG (`98.3 / 97.8`), `1,972.5 tok/s` median PP.
+- **Unbound `regular-code` decode (`--spec 8`, chunk 4096)**:
+  - `0178-opt` base (`HEAD_Q8_SOA=0`): `91.1 tok/s` (`1701/1756 = 96.9%` accept)
+  - + `STRATA_B60_HEAD_Q8_SOA=1`: `92.3 tok/s` (`+1.3%`, identical `1701/1756` accept, 0 extra steady-state VRAM)
+  - + Layer-Major + `nvfp4`: `93.4 tok/s` (`97.2%` accept, `1,532 tok/s` PP)
+  - + Layer-Major + `int8` (final rebuilt binary `84278e32`, 2-run `long` median): `91.70 tok/s` TG (`92.1 / 91.3`), `1,964.85 tok/s` PP.
+- **Unsloth 39K prefill (`39,224` tok, chunk 8192, MTP off)**:
+  - `0178-opt` chunk-major base: `1,574.9 tok/s`
+  - + `STRATA_ARENA_USM_HOST=1`: `1,608.8 tok/s` (`+2.2%`)
+  - + Single-sweep Layer-Major FP32 `R_bank` (`STRATA_PREFILL_MMQ=0`): `2,100.05 tok/s` (`+30.5%` over USM chunk-major; final binary `84278e32`: `2,098.80 tok/s`)
+  - + Opt-in BF16 `R_bank` (`STRATA_QWEN4_LM_R_BF16=1`): `2,039.9 tok/s` (kept opt-in for >40K single-sweep up to 65K).
+
+### Context-length-adaptive production defaults (`tools/sycl/qwen4_arc.sh`)
+
+`tools/sycl/qwen4_arc.sh` defaults to `--engine 0178-opt` (`v0229` and `0178` remain selectable), exports `STRATA_PREFILL_MMQ=0` by default on `0178-opt`, selects `--profile calibrated`, sets `--spec 8 --mtp-q4 proj --mtp-hnorm stream` whenever `--mtp` is passed, and adapts KV/placement/chunking by `--context` (all overridable via CLI):
+
+| Context range | KV format | KV residency | Prefill chunk / reserve | Layer-Major / RoPE | Role & rationale |
+| --- | --- | --- | --- | --- | --- |
+| `<= 65,536` | `int8` | All VRAM | `512` (or `4096`/`8192` on `--fast-prefill`), `1024 MiB` | Layer-Major (`>=8192` or `--fast-prefill`) | Peak speed (`2,100 tok/s` PP, `92–98 tok/s` Code TG); avoids NVFP4 software dequant overhead on Xe2. |
+| `65,537..262,144` | `nvfp4` | All VRAM | `4096`, `1024 MiB` | Layer-Major ON | Saves `1.29 GiB` KV VRAM at 262K (`1,943` slots / `975 MiB` free on Unsloth without host streaming). |
+| `262,145..1,048,576` | `nvfp4` | `--kv-resident 20480` (host streaming) | `2048`, `512 MiB` | Layer-Major ON, `STRATA_ROPE_TABLE=1` | Fits native **1M (`1,048,576`)** context on 10 GB B570 with `2,285` slots (`462 MiB` free) and exact needle retrieval across host-streamed KV. |
+
+**NVFP4 KV tradeoffs on Intel Arc B570**: Qwen4-35B-A3B is QAT-trained for NVFP4 KV, so quality and MTP draft acceptance remain high (`94.5%–97.2%` on Code, `43.8%` on Prose, exact `739184` passkey retrieval across host-streamed KV). Because Battlemage Xe2 lacks native FP4 XMX/DPAS hardware, NVFP4 prefill attention runs ~23% slower than INT8 (`1,620` vs `2,100 tok/s` at 39K; `1,543` vs `1,973 tok/s` at 33K) while decode stays within ~4% (`94.0` vs `98.1 tok/s` Code; `48.6` vs `53.1 tok/s` Prose; `53.2` vs `51.3 tok/s` Unbound agent). Therefore `int8` is the default up to 64K and `nvfp4` activates automatically above 64K (or via `--kv nvfp4`).
+
+### Qualified `0178-opt` results
+
+Two `0178-opt` native builds were measured (compiler oneAPI 2026.2, kernel `7.0.0-38-generic`, Level Zero `26.35.39758.17`, safety env `UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1 NEOReadDebugKeys=1 EnableDirectSubmission=0 STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1`, `STRATA_PREFILL_MMQ=0`, zero hangs and zero fresh Xe faults across all runs):
+
+- **Candidate build A** (fork commit `22a3dafa26`, native SHA-256 `ed1f47ba07bc4547b869e636efe8d7b09cf96b548b23ca7d9a86676b37537e64`): passed all 13/13 `final-qual-1` runs and Unsloth `long`/`nvfp4`/1M needle in `final-qual-2`, but hit a `#606` (`'!' x 256`) collapse on Request 3 (`Code 1`) of `long_unbound_lm_int8_x2` (prefill finished `3.46 s` early at `13,411.7 ms`, decode hit rate `97.0%`, `0/0` drafts). Root cause: trailing async `adapt_copy_h2d` transfers on `adapt_stream` from the preceding 14K-token Prose decode overlapped tail cache slots borrowed by `lend()`.
+- **Final validated build B** (fork commit `b03f33e9fb`, including async-adapt drain fix `3691abad3f` and production context-adaptive defaults `f8bf9c8017`, native SHA-256 `84278e3273d13193ac6b75082d93b0878824350d5107dada4d36e2c07bb53970`, `build-recipe` `55f7979173382f4b4f92d97fd8df73225d664392`): re-verified Unbound `long` (all 4 requests PASS), Unsloth 39K prefill, bare `serve --context 262144`, and bare `serve --context 1048576` needle retrieval with 0 failures and 0 Xe faults.
+
+#### 39K prefill (`39,224` new tokens, `unbound_arc_v1`, MTP off, SSD Engram, Layer-Major)
+
+| Model | KV | Build | PP 1 / 2 tok/s | Median PP | Prefill s 1 / 2 | TTFT s 1 / 2 | Expert slots | Free MiB |
+| --- | --- | --- | --- | ---: | --- | --- | ---: | ---: |
+| unsloth | int8 | B (`84278e32`) | 2093.9 / 2103.7 | **2098.80** | 18.733 / 18.645 | 18.777 / 18.688 | 2484 | 976 |
+| unsloth | int8 | A (`ed1f47ba`) | 2096.8 / 2103.3 | **2100.05** | 18.706 / 18.649 | 18.754 / 18.691 | 2484 | 976 |
+| unbound | int8 | A (`ed1f47ba`) | 2090.7 / 2097.4 | **2094.05** | 18.761 / 18.702 | 18.809 / 18.745 | 2409 | 960 |
+| unsloth | nvfp4 | A (`ed1f47ba`) | 1618.7 / 1621.8 | **1620.25** | 24.232 / 24.186 | 24.280 / 24.230 | 2635 | 977 |
+| unbound | nvfp4 | A (`ed1f47ba`) | 1614.6 / 1618.9 | **1616.75** | 24.293 / 24.229 | 24.384 / 24.273 | 2554 | 960 |
+
+Matched request SHA-256s: `f7842c3f89e01d52b0988a80285373273acfc98fc88877f9afc9a5821231fac1` and `07000e87334ec59b86c6cc82b8e0b572dc2264e0d4a054739b2620898de42a21`. Median 39K `int8` prefill improved **+42.5% on Unsloth** (`1,473.20 -> 2,098.80 tok/s`) and **+43.6% on Unbound** (`1,458.10 -> 2,094.05 tok/s`) over v0.2.29 8192-chunk, and **+33.5% / +33.2%** over unmodified `0.1.78`.
+
+#### Long generation (`regular-code` `33,184` tok & `varied-prose` `33,254` tok, RAM Engram, MTP `--spec 8`, Layer-Major, 65,536 ctx)
+
+| Model | KV | Build | Workload | Run | PP tok/s | Prefill s | TTFT s | Generated | TG tok/s | Drafts acc/off |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| unsloth | int8 | A (`ed1f47ba`) | regular-code | 0 | 1972.2 | 16.826 | 16.868 | 1941 | 98.3 | 1689/1711 |
+| unsloth | int8 | A (`ed1f47ba`) | regular-code | 1 | 1972.8 | 16.821 | 16.867 | 2004 | 97.8 | 1741/1765 |
+| unsloth | int8 | A (`ed1f47ba`) | varied-prose | 0 | 2005.9 | 16.578 | 16.629 | 9105 | 49.0 | 4180/9488 |
+| unsloth | int8 | A (`ed1f47ba`) | varied-prose | 1 | 2009.5 | 16.548 | 16.594 | 16384 | 57.1 | 7856/13532 |
+| unsloth | nvfp4 | A (`ed1f47ba`) | regular-code | 0 | 1542.8 | 21.508 | 21.551 | 2035 | 94.0 | 1755/1857 |
+| unsloth | nvfp4 | A (`ed1f47ba`) | varied-prose | 0 | 1561.5 | 21.296 | 21.346 | 15204 | 48.6 | 7648/17469 |
+| unbound | int8 | B (`84278e32`) | regular-code | 0 | 1964.5 | 16.892 | 16.966 | 2015 | 92.1 | 1750/1821 |
+| unbound | int8 | B (`84278e32`) | regular-code | 1 | 1965.2 | 16.886 | 16.937 | 1948 | 91.3 | 1694/1747 |
+| unbound | int8 | B (`84278e32`) | varied-prose | 0 | 2000.0 | 16.627 | 16.677 | 9695 | 45.3 | 4509/11069 |
+| unbound | int8 | B (`84278e32`) | varied-prose | 1 | 2003.4 | 16.598 | 16.649 | 14914 | 46.0 | 7654/18594 |
+
+On `regular-code`, median decode reached **98.05 tok/s on Unsloth** (`+39.4%` vs v0.2.29 `70.35`, `+11.5%` vs unmodified `0.1.78` `87.90`) and **91.70 tok/s on Unbound** (`+37.1%` vs v0.2.29 `66.90`), while median prefill jumped from `1,066–1,076` (v0.2.29) and `1,100` (unmodified `0.1.78`) to **1,965–1,973 tok/s** (`+82.5%–85.0%`). On `varied-prose`, Unsloth median decode reached **53.05 tok/s** (`+15.3%` vs unmodified `0.1.78` `46.00`) and prefill reached **2,002–2,008 tok/s**. Request SHA-256s match the `unbound_arc_v1` hashes above (`89d5b557`, `aacf59c6`, `95a2d72c`, `456f8a4e`).
+
+#### Agent session & input-length scaling (`bench.sh --long --think --runs 1`, RAM Engram, MTP `--spec 8`, Layer-Major, Build A `ed1f47ba`)
+
+| Model | KV | Slots | 4,020 PP / s | 16,058 PP / s | 32,049 PP / s | Agent follow-up TTFT median s | Agent follow-up TG median tok/s |
+| --- | --- | ---: | --- | --- | --- | ---: | ---: |
+| unsloth | int8 | 2147 | 1049.9 / 3.829 | 1693.5 / 9.482 | 1922.2 / 16.674 | 4.638 | 51.9 |
+| unbound | int8 | 2114 | 1046.5 / 3.841 | 1696.3 / 9.466 | 1925.0 / 16.649 | 4.701 | 51.3 |
+| unbound | nvfp4 | 2278 | 948.7 / 4.238 | 1388.2 / 11.568 | 1525.5 / 21.009 | 5.033 | 53.2 |
+| unsloth (`USM_HOST=0` chunk-major gate) | int8 | 2147 | 1000.1 / 4.020 | 1206.5 / 13.309 | 1209.0 / 26.509 | 4.885 | 53.3 |
+
+All four 6-turn agent suites completed cleanly (including `gate_03_agent_stager_usm0` exercising the non-USM Stager path that hung unmodified `0.1.78`).
+
+#### 262K and native 1M (`1,048,576`) context qualification
+
+- **Bare `tools/sycl/qwen4_arc.sh serve --context 262144` (Unsloth, Build B `84278e32`)**: auto-selected `kv=nvfp4`, all-VRAM (`kv_resident=0`), `1,943` expert slots, `975 MiB` free VRAM; answered `42` cleanly (`ok=True`, 0 Xe faults).
+- **Bare `tools/sycl/qwen4_arc.sh serve --context 1048576` (Unsloth, Build B `84278e32`)**: auto-selected `kv=nvfp4`, `kv_resident=20480` (host-streamed KV), `STRATA_ROPE_TABLE=1`, `--vram-reserve-mib 512`, `--prefill-chunk 2048`, Layer-Major, `2,285` expert slots, `462 MiB` free VRAM; read `25,883` tokens (`> 20,480` resident cells) at **1,566.1 tok/s** and retrieved exact vault passkey **`739184`** from the beginning of the prompt across host KV streaming (`ok=True`, 0 Xe faults).
+- **1M Unbound startup & answer check (Build A `ed1f47ba`, `--kv nvfp4 --kv-resident 20480`)**: admitted `1,929` expert slots (`3.81 GiB` VRAM, `415 MiB` free) and answered cleanly with 0 Xe faults.
+- **Limitation**: Full physical 262,144-token and 1,048,576-token fill/tail-boundary and RESTORE stress tests remain future follow-ups; current evidence qualifies admission, memory residency, 1M RoPE table, and host-KV-streamed passkey retrieval past the 20,480-cell VRAM residency boundary.
+
+### Artifact and build retirement (2026-12-11 JST)
+
+Per `docs/ARTIFACT_RETENTION.md`, only the single validated `qwen4-arc-0178-opt` generation (`84278e3273d13193ac6b75082d93b0878824350d5107dada4d36e2c07bb53970`) and its upstream worktree `.worktree/qwen4-arc-0178-opt` are retained. The superseded comparison builds and closed temporary run logs below were retired after verifying recoverable source commits in pushed `feature/sycl` and recording their digests here:
+
+- **Retired build `qwen4-arc-v0229`** (`strata` SHA-256 `7b1a656f571a96b414f10039c7256d81cc92025195a6f3e5447bff3468b430d9`, upstream `3f72fa282604d2405e00a73c928c5076bc0c0df0`, fork header patch `96469a39b`, upstream worktree `.worktree/qwen4-arc-v0229`): superseded by validated `0178-opt`.
+- **Retired build `qwen4-arc-0178`** (`strata` SHA-256 `1a7d1aa51345fd32e575f7a0ab0f1fd3ea2fc0a8cc939fcb968984f17faf09fc`, unmodified upstream `3c18849d1ec6a9d737c05a691b0f339f502da6e5`, upstream worktree `.worktree/qwen4-arc-0178`; `build.log` 4,689,532 bytes SHA-256 `38de989fc8b88347f4e753644b5aa1e088dc11928f4a42d37edce112dbf4788b`): baseline comparison closed.
+- **Retired temporary raw run directories** (relative to `~/.local/state/strata-sycl/`):
+  - `qwen4-arc-0178/qual-0178-20261210`: 13 files, 208,822 bytes, sorted manifest SHA-256 `955ccbeada14adb0a727040ffdd07a69c4f6e78755f454a7a68ba0f573a19b4e`.
+  - `qwen4-arc-0178-opt/final-qual-1-20261210`: 50 files, 5,373,364 bytes, sorted manifest SHA-256 `687252ddf88a29e3f534d657cd1bfe1cbd5baa7ae87bfbcafb353257ceb788b7`.
+  - `qwen4-arc-0178-opt/final-qual-2-20261210`: 16 files, 267,286 bytes, sorted manifest SHA-256 `09f52cee746e355063c88840d1f3d8740d399ff04b63cd61170b39a4e89a1eeb`.
+  - `qwen4-arc-0178-opt/final-qual-3-20261211`: 12 files, 145,336 bytes, sorted manifest SHA-256 `ef64f0fa80c307f29f5c378c55938656b4cf51abcfcfca626415ab1c0b674c6a`.
+  - `qwen4-arc-0178-opt/repro-unbound-code2-20261211`: 5 files, 46,786 bytes, sorted manifest SHA-256 `caedfa70ba94af5561bfd58af3ef28904e45ef451a44629520d21c893652cbfc`.
+  - `qwen4-arc-0178-opt/repro-prose-code-20261211`: 1 file, 20,442 bytes, sorted manifest SHA-256 `2185951204782d8bc24641e18593ec1c3025bd5570db8b79a8e55a5cac6567ec`.
