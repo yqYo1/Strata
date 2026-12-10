@@ -1,0 +1,3184 @@
+diff --git a/engine/cmake/strata_geometry.cmake b/engine/cmake/strata_geometry.cmake
+index ac69110..e9b9372 100644
+--- a/engine/cmake/strata_geometry.cmake
++++ b/engine/cmake/strata_geometry.cmake
+@@ -70,8 +70,9 @@ if(_strata_geo_header)
+        "// written by cmake/strata_geometry.cmake: the shape this build is compiled for\n#pragma once\n#include \"${_strata_geo_header}\"\n")
+   configure_file("${_strata_geo_out}/strata/core/geometry_selected.hpp.tmp" "${_strata_geo_out}/strata/core/geometry_selected.hpp" COPYONLY)
+   include_directories(BEFORE "${_strata_geo_out}")
+-  # --kv fp8 (include/strata/kernels/kv_fp8.hpp) is compiled into the non-default geometries only: the Flash-Next kernels stay the text they were
+-  add_compile_definitions(STRATA_KV_FP8=1)
++  # --kv fp8 (include/strata/kernels/kv_fp8.hpp) and --kv nvfp4 (include/strata/kernels/kv_nvfp4.hpp) are compiled
++  # into the non-default geometries only: the Flash-Next kernels stay the text they were
++  add_compile_definitions(STRATA_KV_FP8=1 STRATA_KV_NVFP4=1)
+   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_strata_geo_header}")
+   message(STATUS "strata: compiled geometry ${_strata_geo_label} (${_strata_geo_header})")
+ else()
+diff --git a/engine/include/strata/core/layer.hpp b/engine/include/strata/core/layer.hpp
+index faee28a..1c6093d 100644
+--- a/engine/include/strata/core/layer.hpp
++++ b/engine/include/strata/core/layer.hpp
+@@ -220,6 +220,9 @@ struct QsaState {
+     bool kv_q4 = false;
+     uint8_t* k_q4 = nullptr;
+     uint8_t* v_q4 = nullptr;
++    /// Qwen4 QAT-native split-plane NVFP4 KV (`--kv nvfp4`, kv_nvfp4.hpp): 144 B per cell and head (128 B codes in
++    /// k_q/v_q, 16 B UE4M3 scales in k_scale/v_scale), no global scale and no Hadamard rotation (`kv_rot = false`).
++    bool kv_nvfp4 = false;
+     /// Hybrid K8V4: K in INT8 (unrotated - the scores stay exact), V in rotated Q4_0 (kv_q4.hpp): 816 B per cell.
+     /// Uses k_q/k_scale + v_q4. Mode 0 only (no KV streaming, no ring); under this setting the MTP drafter's
+     /// ring state stays plain INT8, so the block movers never see the hybrid layout.
+@@ -326,9 +329,13 @@ bool qsa_kv_q4();
+ /// Hybrid K8V4 (`--kv k8v4`): K in INT8, V in rotated Q4_0 - 816 B per cell; streams with --kv-resident too.
+ void qsa_set_kv_hybrid(bool enabled);
+ bool qsa_kv_hybrid();
+-/// The state's KV format for the block-moving functions of kv_stream.hpp (kKvF16 / kKvInt8 / kKvQ4 / kKvHybrid).
++/// Split-plane NVFP4 (`--kv nvfp4`, kv_nvfp4.hpp): 576 B per cell, no Hadamard rotation.
++void qsa_set_kv_nvfp4(bool enabled);
++bool qsa_kv_nvfp4();
++/// The state's KV format for the block-moving functions of kv_stream.hpp (kKvF16 / kKvInt8 / kKvQ4 / kKvHybrid / kKvNvfp4).
+ inline int qsa_kv_format(const QsaState& st) {
+     if (st.kv_hybrid) return strata::kernels::kKvHybrid;   // K8V4: its own three runs (kv_stream.cu)
++    if (st.kv_nvfp4) return strata::kernels::kKvNvfp4;
+     return st.kv_q4 ? strata::kernels::kKvQ4 : st.kv_int8 ? strata::kernels::kKvInt8 : strata::kernels::kKvF16;
+ }
+ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, QsaState& st,
+diff --git a/engine/include/strata/kernels/kv_nvfp4.hpp b/engine/include/strata/kernels/kv_nvfp4.hpp
+new file mode 100644
+index 0000000..5be12b2
+--- /dev/null
++++ b/engine/include/strata/kernels/kv_nvfp4.hpp
+@@ -0,0 +1,189 @@
++// include/strata/kernels/kv_nvfp4.hpp - Split-plane Qwen4 QAT-native NVFP4 KV storage (`--kv nvfp4`).
++//
++// Each 256-dim KV head of one cell is stored in two split planes:
++//   - Codes plane:  128 B/head/cell (head_dim / 2), consecutive-nibble pairs:
++//                   byte j holds element 2*j in low nibble [3:0], element 2*j+1 in high nibble [7:4].
++//                   4 cells x 2 heads x 128 B = 1,024 B per page (128 B row stride for Xe2 lsc_load_2d).
++//   - Scales plane: 16 B/head/cell (head_dim / 16), one UE4M3 byte per 16-element group.
++//                   4 cells x 2 heads x 16 B = 128 B per page (16 B-aligned for kv_stream).
++// Total: 144 B/head/cell = 576 B/cell/layer (45.5% smaller than INT8's 1,056 B/cell), with NO global scale
++// and NO Hadamard rotation (`kv_rot = false`).
++#pragma once
++
++#include "strata/kernels/kv_stream.hpp"
++#include "strata/kernels/qsa.hpp"
++
++#include <cstdint>
++#include <cstring>
++
++#if defined(__CUDACC__) || defined(__HIPCC__)
++#define STRATA_KVFP4_HD __host__ __device__ __forceinline__
++#else
++#define STRATA_KVFP4_HD inline
++#endif
++
++namespace strata::kernels {
++
++#if defined(STRATA_KV_NVFP4)
++inline constexpr bool kKvNvfp4Built = true;
++#else
++inline constexpr bool kKvNvfp4Built = false;
++#endif
++
++inline constexpr int KV_NVFP4_GROUP = 16;
++inline constexpr float kKvNvfp4Ue4m3Max = 448.0f;
++
++/// Bytes of the codes plane per cell and KV head (head_dim / 2 = 128 for head_dim 256).
++inline uint64_t kv_nvfp4_codes_bytes_per_head(int head_dim) { return (uint64_t) (head_dim / 2); }
++
++/// Bytes of the scales plane per cell and KV head (head_dim / 16 = 16 for head_dim 256).
++inline uint64_t kv_nvfp4_scales_bytes_per_head(int head_dim) { return (uint64_t) (head_dim / KV_NVFP4_GROUP); }
++
++/// Total bytes per cell and KV head (144 B for head_dim 256).
++inline uint64_t kv_nvfp4_bytes_per_head(int head_dim) {
++    return kv_nvfp4_codes_bytes_per_head(head_dim) + kv_nvfp4_scales_bytes_per_head(head_dim);
++}
++
++/// Bytes per cell (one token, one layer): K and V of every KV head (576 B for 2 KV heads, head_dim 256).
++inline uint64_t kv_nvfp4_bytes_per_cell(const QsaShapes& s) {
++    return (uint64_t) s.n_head_kv * kv_nvfp4_bytes_per_head((int) s.head_dim) * 2;
++}
++
++/// E2M1 4-bit code -> doubled signed int8: {0, 1, 2, 3, 4, 6, 8, 12, 0, -1, -2, -3, -4, -6, -8, -12}.
++STRATA_KVFP4_HD int8_t nvfp4_e2m1_doubled(uint32_t nibble) {
++    const uint32_t n = nibble & 0x0Fu;
++    const uint32_t e = (n >> 1) & 3u;
++    const uint32_t m = n & 1u;
++    const int mag = e == 0u ? (int) m : (int) ((2u + m) << (e - 1u));
++    return (int8_t) ((n & 8u) ? -mag : mag);
++}
++
++/// UE4M3 (4 exponent bits bias 7, 3 mantissa bits, unsigned, 0x7F/0xFF = NaN -> 0) halved,
++/// matching nvfp4_e2m1_doubled so `nvfp4_e2m1_doubled(q) * ue4m3_to_f32_half(s)` equals the exact value.
++STRATA_KVFP4_HD float ue4m3_to_f32_half(uint8_t x) {
++    if (x == 0 || x >= 0x7Fu) return 0.0f;
++    const uint32_t exp = (x >> 3) & 0xFu;
++    const uint32_t man = x & 0x7u;
++    if (exp == 0u) return (float) man * 0.0009765625f;   // man * 2^-10
++    const uint32_t bits = ((exp + 119u) << 23) | (man << 20);
++    float f;
++    std::memcpy(&f, &bits, 4);
++    return f;
++}
++
++/// UE4M3 scale byte -> true float32 scale (`2 * ue4m3_to_f32_half`).
++STRATA_KVFP4_HD float ue4m3_to_f32(uint8_t x) {
++    if (x == 0 || x >= 0x7Fu) return 0.0f;
++    const uint32_t exp = (x >> 3) & 0xFu;
++    const uint32_t man = x & 0x7u;
++    if (exp == 0u) return (float) man * (1.0f / 512.0f);  // man * 2^-9
++    const uint32_t bits = ((exp + 120u) << 23) | (man << 20);
++    float f;
++    std::memcpy(&f, &bits, 4);
++    return f;
++}
++
++/// Non-negative float32 -> UE4M3 byte, round-to-nearest-even, saturating at 448.0f (NaN / <=0 -> 0).
++STRATA_KVFP4_HD uint8_t ue4m3_from_f32(float x) {
++    if (!(x > 0.0f)) return 0u;
++    const float a = x > kKvNvfp4Ue4m3Max ? kKvNvfp4Ue4m3Max : x;
++    uint32_t code;
++    if (a < 0.015625f) {   // below 2^-6: subnormal, steps of 2^-9
++        const float t = a * 512.0f;
++        uint32_t r = (uint32_t) t;
++        const float rem = t - (float) r;
++        if (rem > 0.5f || (rem == 0.5f && (r & 1u))) ++r;
++        code = r;
++    } else {
++        uint32_t bits;
++        std::memcpy(&bits, &a, 4);
++        const uint32_t r = bits + 0x7FFFFu + ((bits >> 20) & 1u);
++        code = (r >> 20) - (120u << 3);
++        if (code > 0x7Eu) code = 0x7Eu;
++    }
++    return (uint8_t) code;
++}
++
++/// Normalized float32 (`x / scale`) -> E2M1 4-bit code, round-to-nearest-even, saturating at +-6.0f.
++/// Negative zero and values rounding to zero produce +0 (0x0).
++STRATA_KVFP4_HD uint8_t nvfp4_e2m1_from_f32(float v) {
++    const float a = v < 0.0f ? -v : v;
++    if (!(a > 0.25f)) return 0u;
++    uint32_t mag;
++    if (a < 0.75f) mag = 1u;
++    else if (a <= 1.25f) mag = 2u;
++    else if (a < 1.75f) mag = 3u;
++    else if (a <= 2.5f) mag = 4u;
++    else if (a < 3.5f) mag = 5u;
++    else if (a <= 5.0f) mag = 6u;
++    else mag = 7u;
++    return (uint8_t) (v < 0.0f ? (mag | 8u) : mag);
++}
++
++/// Host reference quantizer for one head row of `head_dim` floats (multiple of 16).
++inline void kv_nvfp4_quantize_row_cpu(const float* src, int head_dim, uint8_t* codes_out, uint8_t* scales_out) {
++    const int groups = head_dim / KV_NVFP4_GROUP;
++    for (int g = 0; g < groups; ++g) {
++        const float* x = src + g * KV_NVFP4_GROUP;
++        float amax = 0.0f;
++        for (int i = 0; i < KV_NVFP4_GROUP; ++i) {
++            const float ax = x[i] < 0.0f ? -x[i] : x[i];
++            if (ax > amax) amax = ax;
++        }
++        const uint8_t sc = ue4m3_from_f32(amax / 6.0f);
++        scales_out[g] = sc;
++        const float sf = ue4m3_to_f32(sc);
++        const float inv = sf > 0.0f ? (1.0f / sf) : 0.0f;
++        uint8_t* c = codes_out + g * (KV_NVFP4_GROUP / 2);
++        for (int j = 0; j < KV_NVFP4_GROUP / 2; ++j) {
++            const uint8_t q0 = nvfp4_e2m1_from_f32(x[2 * j] * inv);
++            const uint8_t q1 = nvfp4_e2m1_from_f32(x[2 * j + 1] * inv);
++            c[j] = (uint8_t) ((q0 & 0x0Fu) | ((q1 & 0x0Fu) << 4));
++        }
++    }
++}
++
++/// Host reference dequantizer for one head row of `head_dim` floats (multiple of 16).
++inline void kv_nvfp4_dequantize_row_cpu(const uint8_t* codes, const uint8_t* scales, int head_dim, float* dst) {
++    const int groups = head_dim / KV_NVFP4_GROUP;
++    for (int g = 0; g < groups; ++g) {
++        const float sf_half = ue4m3_to_f32_half(scales[g]);
++        const uint8_t* c = codes + g * (KV_NVFP4_GROUP / 2);
++        float* y = dst + g * KV_NVFP4_GROUP;
++        for (int j = 0; j < KV_NVFP4_GROUP / 2; ++j) {
++            const uint8_t b = c[j];
++            y[2 * j] = (float) nvfp4_e2m1_doubled(b & 0x0Fu) * sf_half;
++            y[2 * j + 1] = (float) nvfp4_e2m1_doubled(b >> 4) * sf_half;
++        }
++    }
++}
++
++/// Append `n_tok` steps at `step[j * step_stride + kStepPos]` into split-plane NVFP4 pools (capturable).
++void kv_append_nvfp4_steps(int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale,
++                           const int32_t* page_table, const int32_t* step, int step_stride, const float* kcur,
++                           const float* vcur, int cur_stride, int n_tok, const QsaShapes& s, void* stream,
++                           const KvHostPools* host = nullptr);
++
++void kv_append_nvfp4_step(int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale,
++                          const int32_t* page_table, const int32_t* step, const float* kcur, const float* vcur,
++                          const QsaShapes& s, void* stream, const KvHostPools* host = nullptr);
++
++/// Prompt path: quantize and append `T` consecutive cells from `pos0`, K/V `[T, n_head_kv, head_dim]`,
++/// also writing `host` and `stage` (identity layout) when non-null.
++void kv_append_nvfp4(int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale, const int32_t* page_table,
++                     int64_t pos0, int64_t T, const float* K, const float* V, const QsaShapes& s, void* stream,
++                     const KvHostPools* host = nullptr, const KvHostPools* stage = nullptr);
++
++inline void kv_nvfp4_quantize_append(int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale,
++                                     const int32_t* page_table, int64_t pos0, int64_t T, const float* K,
++                                     const float* V, const QsaShapes& s, void* stream,
++                                     const KvHostPools* host = nullptr, const KvHostPools* stage = nullptr) {
++    kv_append_nvfp4(k_q, v_q, k_scale, v_scale, page_table, pos0, T, K, V, s, stream, host, stage);
++}
++
++/// Gather `step[kStepWidth]` cells named by `ids` into FP16 scratch `[id][kv_head][head_dim]`.
++void kv_gather_nvfp4_step(const int8_t* k_q, const int8_t* v_q, const uint16_t* k_scale, const uint16_t* v_scale,
++                          const int32_t* page_table, const int32_t* ids, const int32_t* step, int64_t max_ids,
++                          const QsaShapes& s, uint16_t* k_scratch, uint16_t* v_scratch, void* stream);
++
++}  // namespace strata::kernels
+diff --git a/engine/include/strata/kernels/kv_stream.hpp b/engine/include/strata/kernels/kv_stream.hpp
+index 77e4454..95500fa 100644
+--- a/engine/include/strata/kernels/kv_stream.hpp
++++ b/engine/include/strata/kernels/kv_stream.hpp
+@@ -41,11 +41,12 @@ struct KvHostPools {
+     bool present() const { return k_pool != nullptr || k_q != nullptr || k_q4 != nullptr; }
+ };
+ 
+-/// The KV storage format, for the functions below that move whole blocks (`fmt`): fp16, int8 (+ scales), q4_0, and
+-/// K8V4 (`--kv k8v4`: K as int8 codes + scales, V as rotated q4_0 - three runs, `k_q`, `k_scale`, `v_q4`).
++/// The KV storage format, for the functions below that move whole blocks (`fmt`): fp16, int8 (+ scales), q4_0,
++/// K8V4 (`--kv k8v4`: K as int8 codes + scales, V as rotated q4_0 - three runs, `k_q`, `k_scale`, `v_q4`), and
++/// NVFP4 (`--kv nvfp4`: split-plane E2M1 codes in `k_q`/`v_q` and UE4M3 scales in `k_scale`/`v_scale`).
+ /// (A bool `int8` argument still reads as kKvF16 / kKvInt8.)  kKvHybrid is 3, the number conversation snapshots
+-/// already give K8V4.
+-enum KvFormat : int { kKvF16 = 0, kKvInt8 = 1, kKvQ4 = 2, kKvHybrid = 3 };
++/// already give K8V4; kKvNvfp4 is 4.
++enum KvFormat : int { kKvF16 = 0, kKvInt8 = 1, kKvQ4 = 2, kKvHybrid = 3, kKvNvfp4 = 4 };
+ 
+ /// K8V4's halves as the single-format append kernels see them, so a hybrid layer's host copy (and the prompt path's
+ /// staging pool) is written by the same calls that write its VRAM pools: K is "int8 whose V is K", V is "q4_0 whose
+diff --git a/engine/include/strata/kernels/qsa_decode_attn.hpp b/engine/include/strata/kernels/qsa_decode_attn.hpp
+index 0fe1aa4..56b768b 100644
+--- a/engine/include/strata/kernels/qsa_decode_attn.hpp
++++ b/engine/include/strata/kernels/qsa_decode_attn.hpp
+@@ -37,6 +37,9 @@ struct QsaAttnPools {
+ #if defined(STRATA_KV_FP8)
+     bool fp8 = kv_fp8_enabled();
+ #endif
++#if defined(STRATA_KV_NVFP4)
++    bool nvfp4 = false;
++#endif
+ };
+ /// True when the pools hold E4M3 bytes (--kv fp8); constant false in a build without STRATA_KV_FP8.
+ STRATA_KVF8_HD bool qsa_pools_fp8(const QsaAttnPools& p) {
+@@ -47,6 +50,15 @@ STRATA_KVF8_HD bool qsa_pools_fp8(const QsaAttnPools& p) {
+     return false;
+ #endif
+ }
++/// True when the pools hold split-plane NVFP4 codes + UE4M3 scales (--kv nvfp4); constant false without STRATA_KV_NVFP4.
++STRATA_KVF8_HD bool qsa_pools_nvfp4(const QsaAttnPools& p) {
++#if defined(STRATA_KV_NVFP4)
++    return p.nvfp4;
++#else
++    (void) p;
++    return false;
++#endif
++}
+ 
+ /// Batch windows: every query's own K/V pools - query z reads p[z] (z < n).  n = 0: the call's one `pools`.
+ inline constexpr int kAttnRowsMax = kWindowMaxT < 16 ? kWindowMaxT : 16;
+diff --git a/engine/sycl/CMakeLists.txt b/engine/sycl/CMakeLists.txt
+index c77e576..c0a6a0d 100644
+--- a/engine/sycl/CMakeLists.txt
++++ b/engine/sycl/CMakeLists.txt
+@@ -311,6 +311,7 @@ list(APPEND _kernels ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/cuda/qsa_prompt_att
+ list(APPEND _kernels ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp) # port-only: the int8 DPAS (ESIMD) prompt attention
+ list(APPEND _kernels ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/cuda/weight_permute.dp.cpp)
+ list(APPEND _kernels ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/cuda/ep_kernels.dp.cpp)            # port-only: expert parallelism over two cards (#3273)
++list(APPEND _kernels ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/cuda/kv_nvfp4.dp.cpp)              # port-only: split-plane NVFP4 KV cache (--kv nvfp4)
+ add_library(strata_kernels STATIC ${_kernels})
+ target_include_directories(strata_kernels PRIVATE ${STRATA_ROOT}/third_party/ggml)
+ target_link_libraries(strata_kernels PUBLIC strata_core)
+diff --git a/engine/sycl/include/strata/kernels/qsa_decode_attn.hpp b/engine/sycl/include/strata/kernels/qsa_decode_attn.hpp
+index f191e1d..ed00aa5 100644
+--- a/engine/sycl/include/strata/kernels/qsa_decode_attn.hpp
++++ b/engine/sycl/include/strata/kernels/qsa_decode_attn.hpp
+@@ -30,9 +30,22 @@ struct QsaAttnPools {
+     const uint16_t* v_scale = nullptr;
+     const uint8_t* k_q4 = nullptr;      ///< q4_0 block_q4_0 [page][kv_head][page_size][head_dim / 32 * 18]
+     const uint8_t* v_q4 = nullptr;
++#if defined(STRATA_KV_NVFP4)
++    bool nvfp4 = false;                 ///< split-plane NVFP4 in k_q/v_q (128 B/head/cell) + k_scale/v_scale (16 B/head/cell)
++#endif
+     const int32_t* page_table = nullptr;
+ };
+ 
++/// True when the pools hold split-plane NVFP4 (--kv nvfp4); constant false when STRATA_KV_NVFP4 is unset.
++inline bool qsa_pools_nvfp4(const QsaAttnPools& p) {
++#if defined(STRATA_KV_NVFP4)
++    return p.nvfp4;
++#else
++    (void) p;
++    return false;
++#endif
++}
++
+ /// Batch windows: every query's own K/V pools - query z reads p[z] (z < n).  n = 0: the call's one `pools`.
+ inline constexpr int kAttnRowsMax = 8;
+ struct QsaAttnPoolsRows {
+diff --git a/engine/sycl/src/core/conversation_snapshot.cpp b/engine/sycl/src/core/conversation_snapshot.cpp
+index 28c666d..a6a51c7 100644
+--- a/engine/sycl/src/core/conversation_snapshot.cpp
++++ b/engine/sycl/src/core/conversation_snapshot.cpp
+@@ -3,6 +3,7 @@
+ #include <dpct/dpct.hpp>
+ #include "strata/core/conversation_snapshot.hpp"
+ #include "strata/kernels/kv_q4.hpp"
++#include "strata/kernels/kv_nvfp4.hpp"
+ #include "conversation_checked.hpp"
+ 
+ #include <array>
+@@ -29,20 +30,22 @@ bool valid_extent(const QsaState& st, int64_t upto, std::string& error) {
+ 
+ bool layout(const QsaState& st, const ModelGeometry& g, int64_t upto, bool index, Layout& l, std::string& error) {
+     if (!valid_extent(st, upto, error)) return false;
+-    if (st.kv_hybrid && (st.kv_mode == 2 || st.kv_q4 || st.kv_int8)) {   // a streamed one reads its host copy
++    if (st.kv_hybrid && (st.kv_mode == 2 || st.kv_q4 || st.kv_int8 || st.kv_nvfp4)) {   // a streamed one reads its host copy
+         error = "conversation snapshot: hybrid K8V4 cannot be a ring and needs distinct format flags";
+         return false;
+     }
+     const auto s = strata::kernels::qsa_real_shapes();
+     const bool int8_keys = st.kv_int8 || st.kv_hybrid;
+     if (g.n_head_kv <= 0 || g.head_dim <= 0 || g.head_dim > INT32_MAX || g.idx_key_dim <= 0 ||
+-        (st.kv_q4 && g.head_dim % 32) || (int8_keys && !st.kv_q4 && g.head_dim % 64)) {
++        (st.kv_q4 && g.head_dim % 32) || (st.kv_nvfp4 && g.head_dim % 32) ||
++        (int8_keys && !st.kv_q4 && !st.kv_nvfp4 && g.head_dim % 64)) {
+         error = "conversation snapshot: invalid K/V geometry";
+         return false;
+     }
+     const int64_t cells = ((upto + s.page_size - 1) / s.page_size) * s.page_size;
+     const size_t per = st.kv_q4 ? (size_t) strata::kernels::kv_q4_bytes_per_head((int) g.head_dim)
+-                              : (size_t) g.head_dim * (int8_keys ? 1 : 2);
++                              : st.kv_nvfp4 ? (size_t) strata::kernels::kv_nvfp4_codes_bytes_per_head((int) g.head_dim)
++                                            : (size_t) g.head_dim * (int8_keys ? 1 : 2);
+     // Include the moving spare row, not only completed blocks. The checkpoint
+     // restore reconstructs that row when rewinding to an earlier prefix.
+     const int64_t pooled = index && upto > 0 ? upto / s.idx_block + 1 : 0;
+@@ -50,12 +53,13 @@ bool layout(const QsaState& st, const ModelGeometry& g, int64_t upto, bool index
+     // STRATA_KV_ROT=1) is another format too (+16): its bytes mean nothing to a state that does not rotate, so a
+     // snapshot or prompt checkpoint taken with the rotation never restores into one without it, nor the reverse.
+     // (Q4_0 is always rotated: nothing to tell apart; without the rotation the format is the one it always was.)
+-    const int rotated = st.kv_rot && !st.kv_q4 && !st.kv_hybrid ? 16 : 0;
++    const int rotated = st.kv_rot && !st.kv_q4 && !st.kv_hybrid && !st.kv_nvfp4 ? 16 : 0;
+     l = {(st.kv_hybrid ? 3 : qsa_kv_format(st)) + rotated, cells, pooled, s.page_size, 0, 0, 0, 0, 0};
+     using conversation_detail::product;
++    const uint64_t scale_per_head = st.kv_nvfp4 ? strata::kernels::kv_nvfp4_scales_bytes_per_head((int) g.head_dim)
++                                                : (int8_keys && !st.kv_q4 ? (uint64_t) (g.head_dim / 64) * 2 : 0);
+     if (!product(l.data, {(uint64_t) cells, (uint64_t) g.n_head_kv, per}) ||
+-        !product(l.scales, {(uint64_t) cells, (uint64_t) g.n_head_kv,
+-                           int8_keys && !st.kv_q4 ? (uint64_t) (g.head_dim / 64) * 2 : 0}) ||
++        !product(l.scales, {(uint64_t) cells, (uint64_t) g.n_head_kv, scale_per_head}) ||
+         !product(l.pooled, {(uint64_t) pooled, (uint64_t) g.idx_key_dim, sizeof(float)})) {
+         error = "conversation snapshot: K/V byte count overflow";
+         return false;
+@@ -80,7 +84,7 @@ std::array<void*, 5> pools(const QsaState& st, bool resident = false) {
+                 nullptr, st.idx_pooled};
+     if (st.kv_q4)
+         return {host ? st.host.k_q4 : st.k_q4, host ? st.host.v_q4 : st.v_q4, nullptr, nullptr, st.idx_pooled};
+-    if (st.kv_int8)
++    if (st.kv_int8 || st.kv_nvfp4)
+         return {host ? st.host.k_q : st.k_q, host ? st.host.v_q : st.v_q,
+                 host ? st.host.k_scale : st.k_scale, host ? st.host.v_scale : st.v_scale, st.idx_pooled};
+     return {host ? st.host.k_pool : st.k_pool, host ? st.host.v_pool : st.v_pool, nullptr, nullptr, st.idx_pooled};
+@@ -103,8 +107,8 @@ bool valid(const QsaState& st, const Layout& l, int64_t upto, std::string& error
+         }
+     }
+     if (st.kv_mode == 2 && (!st.page_table ||
+-        (st.kv_q4 ? !st.k_q4 || !st.v_q4 : st.kv_int8 ? !st.k_q || !st.v_q || !st.k_scale || !st.v_scale
+-                                                    : !st.k_pool || !st.v_pool))) {
++        (st.kv_q4 ? !st.k_q4 || !st.v_q4 : (st.kv_int8 || st.kv_nvfp4) ? !st.k_q || !st.v_q || !st.k_scale || !st.v_scale
++                                                                        : !st.k_pool || !st.v_pool))) {
+         error = "conversation snapshot: invalid draft ring";
+         return false;
+     }
+diff --git a/engine/sycl/src/core/layer.cpp b/engine/sycl/src/core/layer.cpp
+index 44328c0..3aca5e6 100644
+--- a/engine/sycl/src/core/layer.cpp
++++ b/engine/sycl/src/core/layer.cpp
+@@ -12,6 +12,7 @@
+ #include "strata/kernels/gdn.hpp"
+ #include "strata/kernels/qsa.hpp"
+ #include "strata/kernels/kv_q4.hpp"
++#include "strata/kernels/kv_nvfp4.hpp"
+ #include "strata/kernels/kv_q8.hpp"
+ #include "strata/kernels/quantize_act.hpp"
+ #include "strata/kernels/rope.hpp"
+@@ -178,12 +179,14 @@ if (!w.wants_q8k()) {        s_gemv_q8_0_split(x80, p.codes, p.scales, p.offset,
+ // namespace
+ void layer_set_native_bf16(bool enabled) { native_bf16_projections = enabled; }
+ void layer_set_native_flash_attn_short(bool enabled) { native_flash_attn_short = enabled; }
+-namespace { bool g_kv_int8 = false, g_kv_q4 = false, g_kv_hybrid = false, g_kv_int8_rot = false; }
++namespace { bool g_kv_int8 = false, g_kv_q4 = false, g_kv_hybrid = false, g_kv_int8_rot = false, g_kv_nvfp4 = false; }
+ void qsa_set_kv_int8(bool enabled) { g_kv_int8 = enabled; }
+ void qsa_set_kv_int8_rotate(bool enabled) { g_kv_int8_rot = enabled; }
+ bool qsa_kv_int8() { return g_kv_int8; }
+ void qsa_set_kv_q4(bool enabled) { g_kv_q4 = enabled; }
+ bool qsa_kv_q4() { return g_kv_q4; }
++void qsa_set_kv_nvfp4(bool enabled) { g_kv_nvfp4 = enabled; }
++bool qsa_kv_nvfp4() { return g_kv_nvfp4; }
+ void qsa_set_kv_hybrid(bool enabled) { g_kv_hybrid = enabled; }
+ bool qsa_kv_hybrid() { return g_kv_hybrid; }
+ uint64_t gdn_buffers_bytes(const ModelGeometry& g) {    const int64_t C = g.ssm_conv_channels;    const int64_t V = g.ssm_value_dim;    const uint64_t parts[] = {        q8k_bytes(g.n_embd),
+@@ -726,18 +729,19 @@ KvPlan kv_plan(const QsaShapes& s, int64_t max_cells, int64_t ring_cells) {
+     p.pages = (max_cells + s.page_size - 1) / s.page_size;
+     p.slots = p.pages;
+     p.pooled_rows = max_cells / s.idx_block + 2;
+-    if (g_kv_resident <= 0 || ring_cells < 0) return p;   // ring_cells < 0: always fully resident
++    if (ring_cells < 0) return p;   // ring_cells < 0: always fully resident
+     // A/B only: STRATA_KV_RING_OFF keeps the drafter fully resident, STRATA_KV_MAIN_OFF the main layers
+     static const bool ring_off = std::getenv("STRATA_KV_RING_OFF") != nullptr;
+     static const bool main_off = std::getenv("STRATA_KV_MAIN_OFF") != nullptr;
+-    if (ring_cells > 0 ? ring_off : main_off) return p;
+     if (ring_cells > 0) {
++        if (ring_off) return p;
+         const int64_t r = (ring_cells + s.page_size - 1) / s.page_size;
+         if (r < p.pages) { p.mode = 2; p.slots = r; p.pooled_rows = 2; }   // the drafter has no indexer
+-    } else {
+-        const int64_t r = (std::max(g_kv_resident, qsa_kv_resident_min()) + s.page_size - 1) / s.page_size;
+-        if (r < p.pages) { p.mode = 1; p.slots = r; }
++        return p;
+     }
++    if (g_kv_resident <= 0 || main_off) return p;
++    const int64_t r = (std::max(g_kv_resident, qsa_kv_resident_min()) + s.page_size - 1) / s.page_size;
++    if (r < p.pages) { p.mode = 1; p.slots = r; }
+     return p;
+ }
+ uint64_t kv_pool_bytes(const QsaShapes& s, int64_t pages, bool hybrid, bool int8) {
+@@ -746,6 +750,7 @@ uint64_t kv_pool_bytes(const QsaShapes& s, int64_t pages, bool hybrid, bool int8
+         return rows * (uint64_t) s.head_dim + rows * (uint64_t) (s.head_dim / strata::kernels::KV_Q8_GROUP) * 2 +
+                rows * strata::kernels::kv_q4_bytes_per_head((int) s.head_dim) + 64;
+     }
++    if (g_kv_nvfp4) return (uint64_t) pages * s.page_size * strata::kernels::kv_nvfp4_bytes_per_cell(s) + 64;
+     if (g_kv_q4) return (uint64_t) pages * s.page_size * strata::kernels::kv_q4_bytes_per_cell(s) + 64;
+     return int8 ? (uint64_t) pages * s.page_size * strata::kernels::kv_q8_bytes_per_cell(s) + 64
+                 : (uint64_t) pages * s.n_head_kv * s.page_size * s.head_dim * 2 * 2;
+@@ -754,7 +759,14 @@ uint64_t kv_pool_bytes(const QsaShapes& s, int64_t pages, bool hybrid, bool int8
+ 
+ void qsa_set_kv_resident(int64_t cells) { g_kv_resident = cells > 0 ? cells : 0; }
+ int64_t qsa_kv_resident() { return g_kv_resident; }
+-int64_t qsa_kv_resident_min() { return 20480; }
++int64_t qsa_kv_resident_min() {
++    static const int64_t v = [] {
++        const char* e = std::getenv("STRATA_KV_RESIDENT_MIN");
++        const long long n = e != nullptr ? std::atoll(e) : 0;
++        return n >= 1024 ? (int64_t) n : (int64_t) 4096;
++    }();
++    return v;
++}
+ uint64_t qsa_kv_host_bytes() { return g_kv_host_bytes; }
+ 
+ uint64_t qsa_state_bytes(const ModelGeometry& g, int64_t max_cells, bool with_rope, int64_t ring_cells) {
+@@ -782,20 +794,24 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
+     const KvPlan p = kv_plan(s, max_cells, ring_cells);
+     const int64_t pages = p.pages;
+     Cursor c{(uint8_t*) base};
+-    st.kv_int8 = g_kv_int8 && !g_kv_q4;
+-    st.kv_q4 = g_kv_q4;
++    st.kv_int8 = g_kv_int8 && !g_kv_q4 && !g_kv_nvfp4;
++    st.kv_q4 = g_kv_q4 && !g_kv_nvfp4;
++    st.kv_nvfp4 = g_kv_nvfp4;
+     // Hybrid K8V4, main layers only (the drafter's state is created with the globals toggled to INT8 -
+     // mtp.cpp). A streamed one keeps its host copy in the same three runs (kv_stream.cu, kKvHybrid).
+     if (g_kv_hybrid && ring_cells <= 0) {
+         st.kv_hybrid = true;
+         st.kv_int8 = false;
+         st.kv_q4 = false;
++        st.kv_nvfp4 = false;
+     }
+-    st.kv_rot = st.kv_q4 || (st.kv_int8 && g_kv_int8_rot);   // K8V4 rotates only V (below)
++    st.kv_rot = st.kv_q4 || (st.kv_int8 && g_kv_int8_rot);   // K8V4 rotates only V (below); NVFP4 never rotates
+     st.kv_mode = p.mode;
+     st.n_slots = p.slots;
+     const uint64_t rows = (uint64_t) p.slots * s.n_head_kv * s.page_size;   // VRAM rows: the slots
+     const uint64_t q4_row = strata::kernels::kv_q4_bytes_per_head((int) s.head_dim);
++    const uint64_t nvfp4_codes_row = strata::kernels::kv_nvfp4_codes_bytes_per_head((int) s.head_dim);
++    const uint64_t nvfp4_scales_row = strata::kernels::kv_nvfp4_scales_bytes_per_head((int) s.head_dim);
+     st.kv_elastic = -1;
+     if (g_kv_elastic && p.mode == 0) {
+         // the elastic K/V: each array at a chunk boundary of the state's own range, the first cells mapped
+@@ -803,6 +819,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
+         const uint64_t scale_row = (uint64_t) (s.head_dim / strata::kernels::KV_Q8_GROUP) * 2;
+         std::vector<uint64_t> per;   // bytes per page slot of each array, in the order they are assigned below
+         if (st.kv_hybrid) per = {slot_rows * s.head_dim, slot_rows * scale_row, slot_rows * q4_row};
++        else if (st.kv_nvfp4) per = {slot_rows * nvfp4_codes_row, slot_rows * nvfp4_codes_row, slot_rows * nvfp4_scales_row, slot_rows * nvfp4_scales_row};
+         else if (st.kv_q4) per = {slot_rows * q4_row, slot_rows * q4_row};
+         else if (st.kv_int8) per = {slot_rows * s.head_dim, slot_rows * s.head_dim, slot_rows * scale_row, slot_rows * scale_row};
+         else per = {slot_rows * s.head_dim * 2, slot_rows * s.head_dim * 2};
+@@ -824,7 +841,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
+         const uint64_t* o = pool->off.data();
+         if (st.kv_hybrid) { st.k_q = (int8_t*) (b + o[0]); st.k_scale = (uint16_t*) (b + o[1]); st.v_q4 = b + o[2]; }
+         else if (st.kv_q4) { st.k_q4 = b + o[0]; st.v_q4 = b + o[1]; }
+-        else if (st.kv_int8) {
++        else if (st.kv_int8 || st.kv_nvfp4) {
+             st.k_q = (int8_t*) (b + o[0]);
+             st.v_q = (int8_t*) (b + o[1]);
+             st.k_scale = (uint16_t*) (b + o[2]);
+@@ -836,6 +853,11 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
+         st.k_q = c.take<int8_t>(rows * s.head_dim);
+         st.k_scale = c.take<uint16_t>(rows * (s.head_dim / strata::kernels::KV_Q8_GROUP));
+         st.v_q4 = c.take<uint8_t>(rows * q4_row);
++    } else if (st.kv_nvfp4) {
++        st.k_q = c.take<int8_t>(rows * nvfp4_codes_row);
++        st.v_q = c.take<int8_t>(rows * nvfp4_codes_row);
++        st.k_scale = c.take<uint16_t>(rows * (nvfp4_scales_row / 2));
++        st.v_scale = c.take<uint16_t>(rows * (nvfp4_scales_row / 2));
+     } else if (st.kv_q4) {
+         st.k_q4 = c.take<uint8_t>(rows * q4_row);
+         st.v_q4 = c.take<uint8_t>(rows * q4_row);
+@@ -901,25 +923,16 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
+     st.host_step[strata::kernels::kStepCount] = 0;
+     // KV streaming: the authoritative K/V of every cell, pinned and device-mapped, in the identity layout
+     st.host = strata::kernels::KvHostPools{};
++    st.host_cpu_base = nullptr;
++    st.host_device_base = nullptr;
++    st.host_allocation_bytes = 0;
+     if (p.mode != 0) {
+         const uint64_t hrows = (uint64_t) pages * s.n_head_kv * s.page_size;
+         const uint64_t bytes = (uint64_t) pages * strata::kernels::kv_block_bytes(s, qsa_kv_format(st)) + 4 * 256;
+-        uint8_t* h = nullptr;
+-        uint8_t* d = nullptr;
+-        /*
+-        DPCT1048: The original value cudaHostAllocMapped is not meaningful in
+-        the migrated code and was removed or replaced with 0. You may need to
+-        check the migrated code.
+-        */
+-        /*
+-        DPCT1048: The original value cudaHostAllocPortable is not meaningful
+-        in the migrated code and was removed or replaced with 0. You may need to
+-        check the migrated code.
+-        */
+-        if (DPCT_CHECK_ERROR(h = (uint8_t *)sycl::malloc_host(
+-                                 bytes, dpct::get_in_order_queue())) != 0 ||
+-            DPCT_CHECK_ERROR(*(void **)&d = (uint8_t *)h) != 0) {
+-            // under WSL the NVIDIA driver pins only ~1 GiB in all, which is less than 128K of 8-bit KV needs
++        uint8_t* h = (uint8_t*) strata::host_malloc_polled(bytes, dpct::get_in_order_queue());
++        uint8_t* d = h;
++        if (h == nullptr) {
++            // under WSL/limited-RAM hosts pinning GBs can fail
+             if (p.mode == 1) std::fprintf(stderr, "strata: KV streaming: cannot pin %.2f GiB of RAM for a layer's KV copy "
+                                  "(%.2f GiB pinned so far) - lower the context, or run without --kv-resident (under "
+                                  "WSL the driver pins only about 1 GiB in all)\n", (double) bytes / 1073741824.0,
+@@ -927,11 +940,19 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
+             return 0;
+         }
+         g_kv_host_bytes += bytes;
++        st.host_cpu_base = h;
++        st.host_device_base = d;
++        st.host_allocation_bytes = (size_t) bytes;
+         Cursor hc{d};
+         if (st.kv_hybrid) {
+             st.host.k_q = hc.take<int8_t>(hrows * s.head_dim);
+             st.host.k_scale = hc.take<uint16_t>(hrows * (s.head_dim / strata::kernels::KV_Q8_GROUP));
+             st.host.v_q4 = hc.take<uint8_t>(hrows * q4_row);
++        } else if (st.kv_nvfp4) {
++            st.host.k_q = hc.take<int8_t>(hrows * nvfp4_codes_row);
++            st.host.v_q = hc.take<int8_t>(hrows * nvfp4_codes_row);
++            st.host.k_scale = hc.take<uint16_t>(hrows * (nvfp4_scales_row / 2));
++            st.host.v_scale = hc.take<uint16_t>(hrows * (nvfp4_scales_row / 2));
+         } else if (st.kv_q4) {
+             st.host.k_q4 = hc.take<uint8_t>(hrows * q4_row);
+             st.host.v_q4 = hc.take<uint8_t>(hrows * q4_row);
+@@ -1000,6 +1021,11 @@ void qsa_state_zero(const QsaState& st, const ModelGeometry& g, void* stream) {
+         strata::big_fill_zero(*cs, st.v_q4,
+                    rows *
+                        strata::kernels::kv_q4_bytes_per_head((int)s.head_dim));
++    } else if (st.kv_nvfp4) {
++        strata::big_fill_zero(*cs, st.k_q, rows * strata::kernels::kv_nvfp4_codes_bytes_per_head((int) s.head_dim));
++        strata::big_fill_zero(*cs, st.v_q, rows * strata::kernels::kv_nvfp4_codes_bytes_per_head((int) s.head_dim));
++        strata::big_fill_zero(*cs, st.k_scale, rows * strata::kernels::kv_nvfp4_scales_bytes_per_head((int) s.head_dim));
++        strata::big_fill_zero(*cs, st.v_scale, rows * strata::kernels::kv_nvfp4_scales_bytes_per_head((int) s.head_dim));
+     } else if (st.kv_int8) {
+         strata::big_fill_zero(*cs, st.k_q, rows * s.head_dim);
+         strata::big_fill_zero(*cs, st.v_q, rows * s.head_dim);
+@@ -1024,6 +1050,12 @@ strata::kernels::QsaAttnPools qsa_attn_pools(const QsaState& st) {
+     strata::kernels::QsaAttnPools pools;
+     pools.page_table = st.page_table;
+     if (st.kv_hybrid) { pools.k_q = st.k_q; pools.k_scale = st.k_scale; pools.v_q4 = st.v_q4; }
++    else if (st.kv_nvfp4) {
++        pools.k_q = st.k_q; pools.v_q = st.v_q; pools.k_scale = st.k_scale; pools.v_scale = st.v_scale;
++#if defined(STRATA_KV_NVFP4)
++        pools.nvfp4 = true;
++#endif
++    }
+     else if (st.kv_q4) { pools.k_q4 = st.k_q4; pools.v_q4 = st.v_q4; }
+     else if (st.kv_int8) { pools.k_q = st.k_q; pools.v_q = st.v_q; pools.k_scale = st.k_scale; pools.v_scale = st.v_scale; }
+     else { pools.k_pool = st.k_pool; pools.v_pool = st.v_pool; }
+@@ -1261,7 +1293,9 @@ if (st.kv_rot) {   // rotated K and V (kv_q4.hpp): Q4_0, and INT8 with STRATA_KV
+ }
+ if (st.kv_q4) {
+     strata::kernels::kv_append_q4_step(st.k_q4, st.v_q4, st.page_table, st.step, b.kcur, b.vcur, s, stream, &st.host);
+-} else if (st.kv_int8) kv_append_q8_step(st.k_q, st.v_q, st.k_scale, st.v_scale, st.page_table, st.step, b.kcur, b.vcur, s, stream, &st.host);    else kv_append_step(st.k_pool, st.v_pool, st.page_table, st.step, b.kcur, b.vcur, s, stream, &st.host); } /* not K8V4 */    {        const uint64_t nvk = (uint64_t) g.n_head_kv * g.head_dim;        const uint64_t base = (uint64_t) 2 * g.n_embd + 2 * g.hc + (uint64_t) g.n_head * g.head_dim + 2 * nvk + 8;        if (!st.kv_int8 && !st.kv_hybrid) dump_slot(dump, g, layer, (const float*) st.k_pool, base, nvk / 2, stream);        if (!st.kv_int8 && !st.kv_hybrid) dump_slot(dump, g, layer, (const float*) st.v_pool, base + nvk / 2, nvk / 2, stream);        dump_slot(dump, g, layer, b.vcur, base + nvk, nvk, stream);        dump_slot(dump, g, layer, b.kcur, base + 2 * nvk, nvk, stream);    }    {        const QsaIndexerBuffers ib{st.idx_tail, st.idx_dead, st.idx_pooled, st.idx_block_pos};        if (native_qsa_indexer_enabled()) {
++} else if (st.kv_nvfp4) {
++    strata::kernels::kv_append_nvfp4_step(st.k_q, st.v_q, st.k_scale, st.v_scale, st.page_table, st.step, b.kcur, b.vcur, s, stream, &st.host);
++} else if (st.kv_int8) kv_append_q8_step(st.k_q, st.v_q, st.k_scale, st.v_scale, st.page_table, st.step, b.kcur, b.vcur, s, stream, &st.host);    else kv_append_step(st.k_pool, st.v_pool, st.page_table, st.step, b.kcur, b.vcur, s, stream, &st.host); } /* not K8V4 */    {        const uint64_t nvk = (uint64_t) g.n_head_kv * g.head_dim;        const uint64_t base = (uint64_t) 2 * g.n_embd + 2 * g.hc + (uint64_t) g.n_head * g.head_dim + 2 * nvk + 8;        if (!st.kv_int8 && !st.kv_hybrid && !st.kv_nvfp4) dump_slot(dump, g, layer, (const float*) st.k_pool, base, nvk / 2, stream);        if (!st.kv_int8 && !st.kv_hybrid && !st.kv_nvfp4) dump_slot(dump, g, layer, (const float*) st.v_pool, base + nvk / 2, nvk / 2, stream);        dump_slot(dump, g, layer, b.vcur, base + nvk, nvk, stream);        dump_slot(dump, g, layer, b.kcur, base + 2 * nvk, nvk, stream);    }    {        const QsaIndexerBuffers ib{st.idx_tail, st.idx_dead, st.idx_pooled, st.idx_block_pos};        if (native_qsa_indexer_enabled()) {
+     try {
+         native_qsa_indexer_append(b.idx_raw, st.step + kStepPos, pos_base,
+             (const float*) w_ikn->data, RMS_EPS, ib, s, st.max_cells, rope_scaling(), stream);
+@@ -1319,6 +1353,7 @@ int64_t max_blocks = (st.max_cells / s.idx_block) + 2;
+                                            b.v_scratch, b.v_scratch, stream);
+     }
+     else if (st.kv_q4) strata::kernels::kv_gather_q4_step(st.k_q4, st.v_q4, st.page_table, b.ids, st.step, cap, s, b.k_scratch, b.v_scratch, stream);
++    else if (st.kv_nvfp4) strata::kernels::kv_gather_nvfp4_step(st.k_q, st.v_q, st.k_scale, st.v_scale, st.page_table, b.ids, st.step, cap, s, b.k_scratch, b.v_scratch, stream);
+     else if (st.kv_int8) kv_gather_q8_step(st.k_q, st.v_q, st.k_scale, st.v_scale, st.page_table, b.ids, st.step, cap, s,                                 b.k_scratch, b.v_scratch, stream);    else kv_gather_step(st.k_pool, st.v_pool, st.page_table, b.ids, st.step, cap, s, b.k_scratch, b.v_scratch,                   stream);    if (native_flash_attn_short) {
+     if (st.max_cells < 1 || st.max_cells > 256 || !st.attention_status || !st.host_step) {
+         err = v.name("native_flash_attn") + ": short adapter requires context <=256 and persistent status storage";
+diff --git a/engine/sycl/src/core/mtp.cpp b/engine/sycl/src/core/mtp.cpp
+index 1ae5429..202273a 100644
+--- a/engine/sycl/src/core/mtp.cpp
++++ b/engine/sycl/src/core/mtp.cpp
+@@ -23,6 +23,7 @@
+ #include "strata/kernels/fused_gr.hpp"
+ #include "strata/kernels/gr.hpp"
+ #include "strata/kernels/kv_q4.hpp"
++#include "strata/kernels/kv_nvfp4.hpp"
+ #include "strata/kernels/kv_q8.hpp"
+ #include "strata/kernels/native_moe.hpp"
+ #include "strata/kernels/native_mmvq.hpp"
+@@ -1124,6 +1125,9 @@ bool MtpDrafter::record_front(int T, int row0, dpct::queue_ptr cs,
+         // stored in the state's own format (#293 appended rotated INT8 K/V as Q4_0, into pools INT8 never has)
+         if (!no_batch_kv && st_.kv_q4)
+             kv_append_q4_steps(st_.k_q4, st_.v_q4, st_.page_table, step, 4, T, kcur_, vcur_, s, cs, &st_.host);
++        else if (!no_batch_kv && st_.kv_nvfp4)
++            kv_append_nvfp4_steps(st_.k_q, st_.v_q, st_.k_scale, st_.v_scale, st_.page_table, step, 4, kcur_, vcur_,
++                                  (int) (NKV * HD), T, s, cs, &st_.host);
+         else if (!no_batch_kv && st_.kv_int8)
+             kv_append_q8_steps(st_.k_q, st_.v_q, st_.k_scale, st_.v_scale, st_.page_table, step, 4, kcur_, vcur_,
+                                (int) (NKV * HD), T, s, cs, &st_.host);
+@@ -1132,6 +1136,9 @@ bool MtpDrafter::record_front(int T, int row0, dpct::queue_ptr cs,
+                 if (st_.kv_q4)
+                     kv_append_q4_step(st_.k_q4, st_.v_q4, st_.page_table, step + t * 4, kcur_ + t * NKV * HD,
+                                       vcur_ + t * NKV * HD, s, cs, &st_.host);
++                else if (st_.kv_nvfp4)
++                    kv_append_nvfp4_step(st_.k_q, st_.v_q, st_.k_scale, st_.v_scale, st_.page_table, step + t * 4,
++                                         kcur_ + t * NKV * HD, vcur_ + t * NKV * HD, s, cs, &st_.host);
+                 else if (st_.kv_int8)
+                     kv_append_q8_step(st_.k_q, st_.v_q, st_.k_scale, st_.v_scale, st_.page_table, step + t * 4,
+                                       kcur_ + t * NKV * HD, vcur_ + t * NKV * HD, s, cs, &st_.host);
+diff --git a/engine/sycl/src/core/session.cpp b/engine/sycl/src/core/session.cpp
+index ff6f224..b8adcc9 100644
+--- a/engine/sycl/src/core/session.cpp
++++ b/engine/sycl/src/core/session.cpp
+@@ -133,11 +133,19 @@ uint64_t session_init(const ModelGeometry& g, int64_t max_cells, int64_t k, void
+ }
+ 
+ void session_release(SessionState& s) {
+-    for (int64_t j = 0; s.qsa_states != nullptr && j < s.qsa_alloc; ++j)
+-        if (s.qsa_states[j].owns_rope) {
+-            strata::kernels::rope_table_release(s.qsa_states[j].cos_tab);
+-            s.qsa_states[j].owns_rope = false;
++    for (int64_t j = 0; s.qsa_states != nullptr && j < s.qsa_alloc; ++j) {
++        QsaState& q = s.qsa_states[s.qsa_ord0 + j];
++        if (q.owns_rope) {
++            strata::kernels::rope_table_release(q.cos_tab);
++            q.owns_rope = false;
++        }
++        if (q.host_cpu_base != nullptr) {
++            strata::host_free_polled(q.host_cpu_base, dpct::get_in_order_queue());
++            q.host_cpu_base = nullptr;
++            q.host_device_base = nullptr;
++            q.host_allocation_bytes = 0;
+         }
++    }
+ }
+ 
+ void session_zero(SessionState& s, const ModelGeometry& g, const float* R_init, void* stream) {
+diff --git a/engine/sycl/src/core/verify.cpp b/engine/sycl/src/core/verify.cpp
+index 95328dc..7691a3a 100644
+--- a/engine/sycl/src/core/verify.cpp
++++ b/engine/sycl/src/core/verify.cpp
+@@ -37,6 +37,7 @@
+ #include "strata/kernels/cvec.hpp"
+ #include "strata/kernels/gr.hpp"
+ #include "strata/kernels/kv_q4.hpp"
++#include "strata/kernels/kv_nvfp4.hpp"
+ #include "strata/kernels/kv_q8.hpp"
+ #include "strata/kernels/native_mmvq.hpp"
+ #include "strata/kernels/native_qsa.hpp"
+@@ -1410,10 +1411,17 @@ bool Verifier::record_window(int T, dpct::queue_ptr cs, std::string &err) {
+                     const float* kc_b = kcur_ + tb * NKV * HD;
+                     const float* vc_b = vcur_ + tb * NKV * HD;
+                     if (st.kv_hybrid) {   // K8V4: the unused half's lanes folded onto the used pool (layer.cpp)
++                        const KvHostPools hk = kv_hybrid_k_half(st.host), hv = kv_hybrid_v_half(st.host);
++                        const bool mirror = st.host.present();
+                         kv_append_q8_steps(st.k_q, st.k_q, st.k_scale, st.k_scale, st.page_table, step_b, kStepCount,
+-                                           kc_b, kc_b, (int) (NKV * HD), n, s, cs, nullptr);
++                                           kc_b, kc_b, (int) (NKV * HD), n, s, cs, mirror ? &hk : nullptr);
+                         kv_append_q4_steps(st.v_q4, st.v_q4, st.page_table, step_b, kStepCount, n, vc_b, vc_b, s, cs,
+-                                           nullptr);
++                                           mirror ? &hv : nullptr);
++#if defined(STRATA_KV_NVFP4)
++                    } else if (st.kv_nvfp4) {
++                        kv_append_nvfp4_steps(st.k_q, st.v_q, st.k_scale, st.v_scale, st.page_table, step_b, kStepCount,
++                                              kc_b, vc_b, (int) (NKV * HD), n, s, cs, &st.host);
++#endif
+                     } else if (st.kv_q4)
+                         kv_append_q4_steps(st.k_q4, st.v_q4, st.page_table, step_b, kStepCount, n, kc_b, vc_b, s, cs,
+                                            &st.host);
+@@ -1435,6 +1443,11 @@ bool Verifier::record_window(int T, dpct::queue_ptr cs, std::string &err) {
+                                           kcur_ + t * NKV * HD, kcur_ + t * NKV * HD, s, cs, mirror ? &hk : nullptr);
+                         kv_append_q4_step(st.v_q4, st.v_q4, st.page_table, step_t, vcur_ + t * NKV * HD,
+                                           vcur_ + t * NKV * HD, s, cs, mirror ? &hv : nullptr);
++#if defined(STRATA_KV_NVFP4)
++                    } else if (st.kv_nvfp4) {
++                        kv_append_nvfp4_step(st.k_q, st.v_q, st.k_scale, st.v_scale, st.page_table, step_t,
++                                             kcur_ + t * NKV * HD, vcur_ + t * NKV * HD, s, cs, &st.host);
++#endif
+                     } else if (st.kv_q4)
+                         kv_append_q4_step(st.k_q4, st.v_q4, st.page_table, step_t, kcur_ + t * NKV * HD,
+                                           vcur_ + t * NKV * HD, s, cs, &st.host);
+@@ -1528,8 +1541,40 @@ bool Verifier::record_window(int T, dpct::queue_ptr cs, std::string &err) {
+                     const char* e = std::getenv("STRATA_BATCH_ATTN_ROWS");
+                     return e != nullptr && std::atoi(e) != 0;
+                 }();
+-                bool rows_ok = batch_rec_ && attn_rows && te - tb <= kAttnRowsMax;
+-                for (int t = tb; rows_ok && t < te; ++t) rows_ok = slot_ss(t).qsa_states[qi].kv_mode != 1;
++                KvResolveGroups rg{};
++                bool stream_groups_ok = batch_rec_ && te > tb;
++                if (stream_groups_ok) {
++                    const int64_t max_pages_per_q = (cap_ + s.page_size - 1) / s.page_size + 1;
++                    for (int t = tb; t < te && stream_groups_ok;) {
++                        const int first = t;
++                        while (t < te && brow_[t] == brow_[first]) ++t;
++                        const int ntok = t - first;
++                        const QsaState& sx = slot_ss(first).qsa_states[qi];
++                        if (sx.kv_mode == 1) {
++                            const int64_t min_slots = std::max<int64_t>((int64_t) ntok * max_pages_per_q, 1024);
++                            if (rg.ng >= kKvResolveMaxGroups ||
++                                sx.n_slots < min_slots || !sx.map.page_table || !sx.map.ctl) {
++                                stream_groups_ok = false;
++                                break;
++                            }
++                            for (int prev = 0; prev < rg.ng; ++prev) {
++                                if (rg.map[prev].page_table == sx.map.page_table || rg.map[prev].ctl == sx.map.ctl) {
++                                    stream_groups_ok = false;
++                                    break;
++                                }
++                            }
++                            if (!stream_groups_ok) break;
++                            rg.map[rg.ng] = sx.map;
++                            rg.slots[rg.ng] = qsa_attn_pools(sx);
++                            rg.host[rg.ng] = sx.host;
++                            rg.fmt[rg.ng] = qsa_kv_format(sx);
++                            rg.first[rg.ng] = first - tb;
++                            rg.ntok[rg.ng] = ntok;
++                            ++rg.ng;
++                        }
++                    }
++                }
++                const bool rows_ok = batch_rec_ && attn_rows && te - tb <= kAttnRowsMax && stream_groups_ok;
+                 if (rows_ok) {
+                     const int n_rows = te - tb;
+                     QsaScoreRows sr;
+@@ -1545,14 +1590,12 @@ bool Verifier::record_window(int T, dpct::queue_ptr cs, std::string &err) {
+                                           scores_ + (size_t) tb * max_blocks_, cs);
+                     qsa_block_topk(scores_ + (size_t) tb * max_blocks_, step_ + tb * kStepCount, n_rows, max_blocks_, cap_,
+                                    s, sel_ + (size_t) tb * cap_, cs);
++                    if (rg.ng > 0)
++                        kv_stream_resolve_groups(rg, sel_ + (size_t) tb * cap_, step_ + tb * kStepCount, cap_, s, cs);
+                     qsa_decode_attn_batch_rows(qcur_ + tb * NH * HD, pr, sel_ + (size_t) tb * cap_, step_ + tb * kStepCount,
+                                                cap_, s, attn_scratch_ + (size_t) tb * attn_scratch_floats_,
+                                                attn_ + tb * NH * HD, n_rows, cs);
+-                } else if (g_batch_qsa_attn && batch_rec_ && [&] {
+-                               for (int t = tb; t < te; ++t)
+-                                   if (slot_ss(t).qsa_states[qi].kv_mode == 1) return false;
+-                               return true;
+-                           }()) {
++                } else if (g_batch_qsa_attn && batch_rec_ && stream_groups_ok) {
+                     QsaAttnPools px[kVerifyMaxT];
+                     int rows[kVerifyMaxT], ng = 0;
+                     for (int t = tb; t < te;) {   // a slot's rows are contiguous
+@@ -1567,6 +1610,8 @@ bool Verifier::record_window(int T, dpct::queue_ptr cs, std::string &err) {
+                     }
+                     qsa_block_topk(scores_ + (size_t) tb * max_blocks_, step_ + tb * kStepCount, n, max_blocks_,
+                                    cap_, s, sel_ + (size_t) tb * cap_, cs);
++                    if (rg.ng > 0)
++                        kv_stream_resolve_groups(rg, sel_ + (size_t) tb * cap_, step_ + tb * kStepCount, cap_, s, cs);
+                     qsa_decode_attn_multi(qcur_ + tb * NH * HD, px, rows, ng, sel_ + (size_t) tb * cap_,
+                                           step_ + tb * kStepCount, cap_, s,
+                                           attn_scratch_ + (size_t) tb * attn_scratch_floats_, attn_ + tb * NH * HD, cs);
+@@ -2664,15 +2709,22 @@ bool Verifier::run(int T, const int32_t *tokens, int64_t pos0, PoolMultiFn pool,
+         const int64_t pages = (pos0 + 3) / 4;
+         for (int64_t i = 0; i < ss.qsa_alloc; ++i) {
+             const QsaState& q = ss.qsa_states[i];
+-            if (!q.kv_int8 || q.k_q == nullptr) continue;
+-            const size_t kb = (size_t) pages * g.n_head_kv * 4 * g.head_dim;
++            if ((!q.kv_int8 && !q.kv_nvfp4) || q.k_q == nullptr) continue;
++            const bool host_backed = q.kv_mode == 1 && q.host.present();
++            const size_t hd = (size_t) g.head_dim;
++            const size_t kb = (size_t) pages * g.n_head_kv * 4 * (q.kv_nvfp4 ? hd / 2 : hd);
++            const size_t sb = (size_t) pages * g.n_head_kv * 4 * (q.kv_nvfp4 ? hd / 16 : (hd / 64) * 2);
+             uint64_t h = 1469598103934665603ull;
+             auto mix = [&](const void* dev, size_t bytes) {
+                 if (bytes > hb.size()) hb.resize(bytes);
+                 cs_->memcpy(hb.data(), dev, bytes).wait();
+                 h ^= layer_hash_fnv(hb.data(), bytes); h *= 1099511628211ull;
+             };
+-            mix(q.k_q, kb); mix(q.v_q, kb); mix(q.k_scale, kb / 64 * 2); mix(q.v_scale, kb / 64 * 2);
++            if (host_backed) {
++                mix(q.host.k_q, kb); mix(q.host.v_q, kb); mix(q.host.k_scale, sb); mix(q.host.v_scale, sb);
++            } else {
++                mix(q.k_q, kb); mix(q.v_q, kb); mix(q.k_scale, sb); mix(q.v_scale, sb);
++            }
+             std::fprintf(sf, "%lld qsa %lld %016llx\n", (long long) windows, (long long) (ss.qsa_ord0 + i), (unsigned long long) h);
+         }
+         std::fflush(sf);
+diff --git a/engine/sycl/src/kernels/cuda/kv_nvfp4.dp.cpp b/engine/sycl/src/kernels/cuda/kv_nvfp4.dp.cpp
+new file mode 100644
+index 0000000..fd2ba64
+--- /dev/null
++++ b/engine/sycl/src/kernels/cuda/kv_nvfp4.dp.cpp
+@@ -0,0 +1,305 @@
++// src/kernels/cuda/kv_nvfp4.dp.cpp - Split-plane Qwen4 QAT-native NVFP4 KV kernels (`--kv nvfp4`).
++#define DPCT_PROFILING_ENABLED
++#include <sycl/sycl.hpp>
++#include "strata/kprof.hpp"
++#include <dpct/dpct.hpp>
++#include "strata/sycl_queue.hpp"
++#include "strata/kernels/kv_nvfp4.hpp"
++#include "strata/kernels/f16_bits.hpp"
++
++#include <cstdio>
++#include <cstdlib>
++
++namespace strata::kernels {
++namespace {
++
++void validate(const QsaShapes& s, const char* what) {
++    if (s.head_dim <= 0 || (s.head_dim % 32) != 0 || s.n_head_kv <= 0 || s.page_size <= 0) {
++        std::fprintf(stderr, "kv_nvfp4: %s: invalid head_dim %lld (must be a positive multiple of 32)\n",
++                     what, (long long) s.head_dim);
++        std::exit(1);
++    }
++}
++
++// Quantize one 256-dim (or smaller multiple-of-32) tile of one KV head using 128 threads (4 SG32 warps).
++// Thread t handles elements [2*t, 2*t + 1] (one consecutive-nibble byte) when 2*t < tile_dim.
++// Eight consecutive threads (t & 7) form one 16-element UE4M3 scale group inside one SG32 sub-group.
++__dpct_inline__ void quantize_store_tile(
++    const float* __restrict__ src_row, int tile_dim, int d_off,
++    int8_t* __restrict__ vram_codes, uint8_t* __restrict__ vram_scales, long long vram_row,
++    int8_t* __restrict__ host_codes, uint8_t* __restrict__ host_scales, long long host_row,
++    int8_t* __restrict__ stage_codes, uint8_t* __restrict__ stage_scales,
++    int head_dim, sycl::nd_item<3> item_ct1,
++    sycl::uint4* s_codes_u4, sycl::uint4* s_scales_u4) {
++    const int t = (int) item_ct1.get_local_id(2);   // 0..127
++    const int active_pairs = tile_dim / 2;          // <= 128
++    const int active_groups = tile_dim / KV_NVFP4_GROUP;  // <= 16
++    uint8_t pb = 0;
++    uint8_t sc = 0;
++    if (t < active_pairs) {
++        const sycl::float2 v = reinterpret_cast<const sycl::float2*>(src_row + d_off)[t];
++        float amax = sycl::fmax(sycl::fabs(v.x()), sycl::fabs(v.y()));
++        auto sg = item_ct1.get_sub_group();
++#pragma unroll
++        for (int o = 4; o > 0; o >>= 1) {
++            amax = sycl::fmax(amax, dpct::experimental::permute_sub_group_by_xor(0xffffffffu, sg, amax, o));
++        }
++        sc = ue4m3_from_f32(amax * (1.0f / 6.0f));
++        const float sf = ue4m3_to_f32(sc);
++        const float inv = sf > 0.0f ? (1.0f / sf) : 0.0f;
++        const uint8_t q0 = nvfp4_e2m1_from_f32(v.x() * inv);
++        const uint8_t q1 = nvfp4_e2m1_from_f32(v.y() * inv);
++        pb = (uint8_t) ((q0 & 0x0Fu) | ((q1 & 0x0Fu) << 4));
++    }
++    uint8_t* s_codes = reinterpret_cast<uint8_t*>(s_codes_u4);
++    uint8_t* s_scales = reinterpret_cast<uint8_t*>(s_scales_u4);
++    if (t < active_pairs) s_codes[t] = pb;
++    if (t < active_pairs && (t & 7) == 0) s_scales[t >> 3] = sc;
++    item_ct1.barrier(sycl::access::fence_space::local_space);
++
++    const int n_u4 = active_pairs / 16;          // 8 for tile_dim == 256
++    const int n_sc_u4 = active_groups / 16;      // 1 for tile_dim == 256
++    const int n_u32 = active_pairs / 4;
++    const int n_sc_u16 = active_groups / 2;
++
++    if (vram_row >= 0) {
++        uint8_t* dst_c = reinterpret_cast<uint8_t*>(vram_codes) + vram_row * (head_dim / 2) + (d_off / 2);
++        uint8_t* dst_s = vram_scales + vram_row * (head_dim / KV_NVFP4_GROUP) + (d_off / KV_NVFP4_GROUP);
++        if (n_u4 > 0 && (active_pairs & 15) == 0 && (active_groups & 15) == 0) {
++            if (t < n_u4) reinterpret_cast<sycl::uint4*>(dst_c)[t] = s_codes_u4[t];
++            if (t < n_sc_u4) reinterpret_cast<sycl::uint4*>(dst_s)[t] = s_scales_u4[t];
++        } else {
++            if (t < n_u32) reinterpret_cast<uint32_t*>(dst_c)[t] = reinterpret_cast<const uint32_t*>(s_codes)[t];
++            if (t < n_sc_u16) reinterpret_cast<uint16_t*>(dst_s)[t] = reinterpret_cast<const uint16_t*>(s_scales)[t];
++        }
++    }
++    if (host_codes != nullptr) {
++        uint8_t* dst_c = reinterpret_cast<uint8_t*>(host_codes) + host_row * (head_dim / 2) + (d_off / 2);
++        uint8_t* dst_s = host_scales + host_row * (head_dim / KV_NVFP4_GROUP) + (d_off / KV_NVFP4_GROUP);
++        if (n_u4 > 0 && (active_pairs & 15) == 0 && (active_groups & 15) == 0) {
++            if (t < n_u4) reinterpret_cast<sycl::uint4*>(dst_c)[t] = s_codes_u4[t];
++            if (t < n_sc_u4) reinterpret_cast<sycl::uint4*>(dst_s)[t] = s_scales_u4[t];
++        } else {
++            if (t < n_u32) reinterpret_cast<uint32_t*>(dst_c)[t] = reinterpret_cast<const uint32_t*>(s_codes)[t];
++            if (t < n_sc_u16) reinterpret_cast<uint16_t*>(dst_s)[t] = reinterpret_cast<const uint16_t*>(s_scales)[t];
++        }
++    }
++    if (stage_codes != nullptr) {
++        uint8_t* dst_c = reinterpret_cast<uint8_t*>(stage_codes) + host_row * (head_dim / 2) + (d_off / 2);
++        uint8_t* dst_s = stage_scales + host_row * (head_dim / KV_NVFP4_GROUP) + (d_off / KV_NVFP4_GROUP);
++        if (n_u4 > 0 && (active_pairs & 15) == 0 && (active_groups & 15) == 0) {
++            if (t < n_u4) reinterpret_cast<sycl::uint4*>(dst_c)[t] = s_codes_u4[t];
++            if (t < n_sc_u4) reinterpret_cast<sycl::uint4*>(dst_s)[t] = s_scales_u4[t];
++        } else {
++            if (t < n_u32) reinterpret_cast<uint32_t*>(dst_c)[t] = reinterpret_cast<const uint32_t*>(s_codes)[t];
++            if (t < n_sc_u16) reinterpret_cast<uint16_t*>(dst_s)[t] = reinterpret_cast<const uint16_t*>(s_scales)[t];
++        }
++    }
++    item_ct1.barrier(sycl::access::fence_space::local_space);
++}
++
++template <bool MULTI>
++__dpct_inline__ void kv_append_nvfp4_steps_kernel(
++    int8_t* __restrict__ k_q, int8_t* __restrict__ v_q,
++    uint8_t* __restrict__ k_scale, uint8_t* __restrict__ v_scale,
++    const int32_t* __restrict__ table, const int32_t* __restrict__ step, int step_stride,
++    const float* __restrict__ kcur, const float* __restrict__ vcur, int cur_stride,
++    int kv_heads, int head_dim, int page_size, KvHostPools host) {
++    auto item_ct1 = sycl::ext::oneapi::this_work_item::get_nd_item<3>();
++    auto& s_codes_u4 = *sycl::ext::oneapi::group_local_memory_for_overwrite<sycl::uint4[8]>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    auto& s_scales_u4 = *sycl::ext::oneapi::group_local_memory_for_overwrite<sycl::uint4[1]>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    const int g0 = (int) item_ct1.get_group(0);
++    if constexpr (MULTI) {
++        const int j = g0 >> 1;
++        step += (size_t) j * step_stride;
++        kcur += (size_t) j * cur_stride;
++        vcur += (size_t) j * cur_stride;
++    }
++    const bool is_v = MULTI ? ((g0 & 1) == 1) : (g0 == 1);
++    const int h = (int) item_ct1.get_group(1);
++    const long long pos = (long long) *(step + kStepPos);
++    const long long page = (long long) table[pos / page_size];
++    const long long vram_row = page >= 0 ? (page * kv_heads + h) * page_size + (pos % page_size) : -1;
++    const long long host_row = ((pos / page_size) * kv_heads + h) * page_size + (pos % page_size);
++    const float* src_row = (is_v ? vcur : kcur) + (size_t) h * head_dim;
++    int8_t* vc = is_v ? v_q : k_q;
++    uint8_t* vs = is_v ? v_scale : k_scale;
++    int8_t* hc = is_v ? host.v_q : host.k_q;
++    uint8_t* hs = reinterpret_cast<uint8_t*>(is_v ? host.v_scale : host.k_scale);
++    for (int d0 = 0; d0 < head_dim; d0 += 256) {
++        const int tile_dim = (head_dim - d0 < 256) ? (head_dim - d0) : 256;
++        quantize_store_tile(src_row, tile_dim, d0, vc, vs, vram_row, hc, hs, host_row,
++                            nullptr, nullptr, head_dim, item_ct1, s_codes_u4, s_scales_u4);
++    }
++}
++
++__dpct_inline__ void kv_append_nvfp4_batch_kernel(
++    int8_t* __restrict__ k_q, int8_t* __restrict__ v_q,
++    uint8_t* __restrict__ k_scale, uint8_t* __restrict__ v_scale,
++    const int32_t* __restrict__ table, int64_t pos0,
++    const float* __restrict__ K, const float* __restrict__ V,
++    int kv_heads, int head_dim, int page_size, KvHostPools host, KvHostPools stage) {
++    auto item_ct1 = sycl::ext::oneapi::this_work_item::get_nd_item<3>();
++    auto& s_codes_u4 = *sycl::ext::oneapi::group_local_memory_for_overwrite<sycl::uint4[8]>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    auto& s_scales_u4 = *sycl::ext::oneapi::group_local_memory_for_overwrite<sycl::uint4[1]>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    const long long t = (long long) item_ct1.get_group(2);
++    const int h = (int) item_ct1.get_group(1);
++    const bool is_v = item_ct1.get_group(0) == 1;
++    const long long pos = pos0 + t;
++    const long long page = (long long) table[pos / page_size];
++    const long long vram_row = page >= 0 ? (page * kv_heads + h) * page_size + (pos % page_size) : -1;
++    const long long host_row = ((pos / page_size) * kv_heads + h) * page_size + (pos % page_size);
++    const float* src_row = (is_v ? V : K) + t * (kv_heads * head_dim) + (size_t) h * head_dim;
++    int8_t* vc = is_v ? v_q : k_q;
++    uint8_t* vs = is_v ? v_scale : k_scale;
++    int8_t* hc = is_v ? host.v_q : host.k_q;
++    uint8_t* hs = reinterpret_cast<uint8_t*>(is_v ? host.v_scale : host.k_scale);
++    int8_t* sc = is_v ? stage.v_q : stage.k_q;
++    uint8_t* ss = reinterpret_cast<uint8_t*>(is_v ? stage.v_scale : stage.k_scale);
++    for (int d0 = 0; d0 < head_dim; d0 += 256) {
++        const int tile_dim = (head_dim - d0 < 256) ? (head_dim - d0) : 256;
++        quantize_store_tile(src_row, tile_dim, d0, vc, vs, vram_row, hc, hs, host_row,
++                            sc, ss, head_dim, item_ct1, s_codes_u4, s_scales_u4);
++    }
++}
++
++// One work-item = 8 consecutive dimensions (one uint32_t of packed codes, inside one 16-elem UE4M3 group).
++__dpct_inline__ void kv_gather_nvfp4_kernel(
++    const int8_t* __restrict__ k_q, const int8_t* __restrict__ v_q,
++    const uint8_t* __restrict__ k_scale, const uint8_t* __restrict__ v_scale,
++    const int32_t* __restrict__ table, const int32_t* __restrict__ ids, const int32_t* __restrict__ step,
++    int kv_heads, int head_dim, int page_size,
++    uint16_t* __restrict__ k_scratch, uint16_t* __restrict__ v_scratch) {
++    auto item_ct1 = sycl::ext::oneapi::this_work_item::get_nd_item<3>();
++    const long long n_ids = (long long) *(step + kStepWidth);
++    const int per = head_dim / 8;
++    const long long total = n_ids * kv_heads * per;
++    const long long i = (long long) item_ct1.get_group(2) * item_ct1.get_local_range(2) + item_ct1.get_local_id(2);
++    if (i >= total) return;
++    const long long id = i / (kv_heads * (long long) per);
++    const int rem = (int) (i % (kv_heads * (long long) per));
++    const int h = rem / per, q8 = rem - h * per;
++    const int cell = ids[id];
++    const long long page = (long long) table[cell / page_size];
++    const long long dst = (id * kv_heads + h) * (long long) per + q8;
++    if (page < 0) {
++        reinterpret_cast<sycl::uint4*>(k_scratch)[dst] = sycl::uint4(0, 0, 0, 0);
++        reinterpret_cast<sycl::uint4*>(v_scratch)[dst] = sycl::uint4(0, 0, 0, 0);
++        return;
++    }
++    const long long row = (page * kv_heads + h) * page_size + (cell % page_size);
++    const int d0 = q8 * 8;
++    const int sb = d0 / KV_NVFP4_GROUP;
++    const int groups = head_dim / KV_NVFP4_GROUP;
++    const float ks = ue4m3_to_f32_half(k_scale[row * groups + sb]);
++    const float vs = ue4m3_to_f32_half(v_scale[row * groups + sb]);
++    const uint32_t kc = *reinterpret_cast<const uint32_t*>(reinterpret_cast<const uint8_t*>(k_q) + row * (head_dim / 2) + (d0 >> 1));
++    const uint32_t vc = *reinterpret_cast<const uint32_t*>(reinterpret_cast<const uint8_t*>(v_q) + row * (head_dim / 2) + (d0 >> 1));
++    uint16_t ko[8], vo[8];
++#pragma unroll
++    for (int j = 0; j < 4; ++j) {
++        const uint32_t kb = (kc >> (8 * j)) & 0xFFu;
++        const uint32_t vb = (vc >> (8 * j)) & 0xFFu;
++        ko[2 * j]     = f16_from_f32((float) nvfp4_e2m1_doubled(kb & 0x0Fu) * ks);
++        ko[2 * j + 1] = f16_from_f32((float) nvfp4_e2m1_doubled(kb >> 4) * ks);
++        vo[2 * j]     = f16_from_f32((float) nvfp4_e2m1_doubled(vb & 0x0Fu) * vs);
++        vo[2 * j + 1] = f16_from_f32((float) nvfp4_e2m1_doubled(vb >> 4) * vs);
++    }
++    reinterpret_cast<sycl::uint4*>(k_scratch)[dst] = *reinterpret_cast<const sycl::uint4*>(ko);
++    reinterpret_cast<sycl::uint4*>(v_scratch)[dst] = *reinterpret_cast<const sycl::uint4*>(vo);
++}
++
++class KvAppendNvfp4Single;
++class KvAppendNvfp4Multi;
++class KvAppendNvfp4Batch;
++class KvGatherNvfp4;
++
++}  // namespace
++
++void kv_append_nvfp4_steps(int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale,
++                           const int32_t* page_table, const int32_t* step, int step_stride, const float* kcur,
++                           const float* vcur, int cur_stride, int n_tok, const QsaShapes& s, void* stream,
++                           const KvHostPools* host) {
++    validate(s, "kv_append_nvfp4_steps");
++    if (n_tok < 1) return;
++    const KvHostPools h = host ? *host : KvHostPools{};
++    uint8_t* ks = reinterpret_cast<uint8_t*>(k_scale);
++    uint8_t* vs = reinterpret_cast<uint8_t*>(v_scale);
++    auto exp_props = sycl::ext::oneapi::experimental::properties{sycl::ext::oneapi::experimental::use_root_sync};
++    const sycl::range<3> local(1, 1, 128);
++    if (n_tok == 1 && step_stride == 0) {
++        const sycl::range<3> global(2, (size_t) s.n_head_kv, 128);
++        strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
++            ->parallel_for<KvAppendNvfp4Single>(
++                sycl::nd_range<3>(global, local), exp_props,
++                [=](sycl::nd_item<3>) [[sycl::reqd_sub_group_size(32)]] {
++                    kv_append_nvfp4_steps_kernel<false>(
++                        k_q, v_q, ks, vs, page_table, step, 0, kcur, vcur, 0,
++                        (int) s.n_head_kv, (int) s.head_dim, (int) s.page_size, h);
++                });
++    } else {
++        const sycl::range<3> global((size_t) (2 * n_tok), (size_t) s.n_head_kv, 128);
++        strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
++            ->parallel_for<KvAppendNvfp4Multi>(
++                sycl::nd_range<3>(global, local), exp_props,
++                [=](sycl::nd_item<3>) [[sycl::reqd_sub_group_size(32)]] {
++                    kv_append_nvfp4_steps_kernel<true>(
++                        k_q, v_q, ks, vs, page_table, step, step_stride, kcur, vcur, cur_stride,
++                        (int) s.n_head_kv, (int) s.head_dim, (int) s.page_size, h);
++                });
++    }
++}
++
++void kv_append_nvfp4_step(int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale,
++                          const int32_t* page_table, const int32_t* step, const float* kcur, const float* vcur,
++                          const QsaShapes& s, void* stream, const KvHostPools* host) {
++    kv_append_nvfp4_steps(k_q, v_q, k_scale, v_scale, page_table, step, 0, kcur, vcur, 0, 1, s, stream, host);
++}
++
++void kv_append_nvfp4(int8_t* k_q, int8_t* v_q, uint16_t* k_scale, uint16_t* v_scale, const int32_t* page_table,
++                     int64_t pos0, int64_t T, const float* K, const float* V, const QsaShapes& s, void* stream,
++                     const KvHostPools* host, const KvHostPools* stage) {
++    validate(s, "kv_append_nvfp4");
++    if (T <= 0) return;
++    const KvHostPools h = host ? *host : KvHostPools{};
++    const KvHostPools st = stage ? *stage : KvHostPools{};
++    uint8_t* ks = reinterpret_cast<uint8_t*>(k_scale);
++    uint8_t* vs = reinterpret_cast<uint8_t*>(v_scale);
++    auto exp_props = sycl::ext::oneapi::experimental::properties{sycl::ext::oneapi::experimental::use_root_sync};
++    const sycl::range<3> local(1, 1, 128);
++    const sycl::range<3> global(2, (size_t) s.n_head_kv, (size_t) T * 128);
++    strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
++        ->parallel_for<KvAppendNvfp4Batch>(
++            sycl::nd_range<3>(global, local), exp_props,
++            [=](sycl::nd_item<3>) [[sycl::reqd_sub_group_size(32)]] {
++                kv_append_nvfp4_batch_kernel(
++                    k_q, v_q, ks, vs, page_table, pos0, K, V,
++                    (int) s.n_head_kv, (int) s.head_dim, (int) s.page_size, h, st);
++            });
++}
++
++void kv_gather_nvfp4_step(const int8_t* k_q, const int8_t* v_q, const uint16_t* k_scale, const uint16_t* v_scale,
++                          const int32_t* page_table, const int32_t* ids, const int32_t* step, int64_t max_ids,
++                          const QsaShapes& s, uint16_t* k_scratch, uint16_t* v_scratch, void* stream) {
++    validate(s, "kv_gather_nvfp4_step");
++    if (max_ids <= 0) return;
++    const long long total = max_ids * s.n_head_kv * (s.head_dim / 8);
++    const size_t blocks = (size_t) ((total + 255) / 256);
++    const uint8_t* ks = reinterpret_cast<const uint8_t*>(k_scale);
++    const uint8_t* vs = reinterpret_cast<const uint8_t*>(v_scale);
++    auto exp_props = sycl::ext::oneapi::experimental::properties{sycl::ext::oneapi::experimental::use_root_sync};
++    strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
++        ->parallel_for<KvGatherNvfp4>(
++            sycl::nd_range<3>(sycl::range<3>(1, 1, blocks) * sycl::range<3>(1, 1, 256), sycl::range<3>(1, 1, 256)),
++            exp_props, [=](sycl::nd_item<3>) {
++                kv_gather_nvfp4_kernel(k_q, v_q, ks, vs, page_table, ids, step,
++                                       (int) s.n_head_kv, (int) s.head_dim, (int) s.page_size,
++                                       k_scratch, v_scratch);
++            });
++}
++
++}  // namespace strata::kernels
+diff --git a/engine/sycl/src/kernels/cuda/kv_q4.dp.cpp b/engine/sycl/src/kernels/cuda/kv_q4.dp.cpp
+index 162c639..fac669d 100644
+--- a/engine/sycl/src/kernels/cuda/kv_q4.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/kv_q4.dp.cpp
+@@ -131,6 +131,30 @@ __dpct_inline__ void q4_store(uint8_t *pool, long long row, int b, int lane,
+     if (lane < 16) blk->qs[lane] = byte;
+ }
+ 
++__dpct_inline__ void q4_store_packed(uint8_t *pool, long long row, int b, int lane,
++                                     uint16_t d, uint8_t byte, sycl::nd_item<3> item_ct1) {
++    auto &s16 = *sycl::ext::oneapi::group_local_memory_for_overwrite<uint16_t[9]>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    uint8_t *sb = reinterpret_cast<uint8_t *>(s16);
++    if (lane == 0) s16[0] = d;
++    if (lane < 16) sb[2 + lane] = byte;
++    item_ct1.barrier(sycl::access::fence_space::local_space);
++    uint8_t *blk_b = pool + row * (long long) sizeof(block_q4_0) * 8 + (long long) b * sizeof(block_q4_0);
++    if (((uintptr_t) blk_b & 3u) == 0u) {
++        if (lane < 4) {
++            const uint32_t w = (uint32_t) s16[2 * lane] | ((uint32_t) s16[2 * lane + 1] << 16);
++            reinterpret_cast<uint32_t *>(blk_b)[lane] = w;
++        }
++        if (lane == 4) reinterpret_cast<uint16_t *>(blk_b)[8] = s16[8];
++    } else {
++        if (lane == 0) *reinterpret_cast<uint16_t *>(blk_b) = s16[0];
++        if (lane >= 1 && lane <= 4) {
++            const uint32_t w = (uint32_t) s16[2 * lane - 1] | ((uint32_t) s16[2 * lane] << 16);
++            reinterpret_cast<uint32_t *>(blk_b + 2)[lane - 1] = w;
++        }
++    }
++}
++
+ // One block = one 32-value group of one KV head of K (plane 0) or V (plane 1) for token step_idx; 32 threads.
+ __dpct_inline__ void
+ kv_append_q4_kernel(uint8_t *__restrict__ k_q4, uint8_t *__restrict__ v_q4,
+@@ -158,8 +182,8 @@ kv_append_q4_kernel(uint8_t *__restrict__ k_q4, uint8_t *__restrict__ v_q4,
+     const long long page = (long long) table[pos / page_size];
+     if (page >= 0) q4_store(is_v ? v_q4 : k_q4, (page * kv_heads + h) * page_size + (pos % page_size), b, t, d, byte);
+     if (host.k_q4 != nullptr)
+-        q4_store(is_v ? host.v_q4 : host.k_q4, ((pos / page_size) * kv_heads + h) * page_size + (pos % page_size), b, t,
+-                 d, byte);
++        q4_store_packed(is_v ? host.v_q4 : host.k_q4, ((pos / page_size) * kv_heads + h) * page_size + (pos % page_size), b, t,
++                        d, byte, item_ct1);
+ }
+ 
+ // The prompt path: grid (T, kv_heads, groups), K then V; also into the staging pool (identity layout) when given.
+@@ -181,8 +205,8 @@ __dpct_inline__ void kv_append_q4_batch_kernel(
+     const long long page = (long long) table[pos / page_size];
+     const long long row_id = ((pos / page_size) * kv_heads + h) * page_size + (pos % page_size);
+     if (page >= 0) q4_store(is_v ? v_q4 : k_q4, (page * kv_heads + h) * page_size + (pos % page_size), b, th, d, byte);
+-    if (host.k_q4 != nullptr) q4_store(is_v ? host.v_q4 : host.k_q4, row_id, b, th, d, byte);
+-    if (stage.k_q4 != nullptr) q4_store(is_v ? stage.v_q4 : stage.k_q4, row_id, b, th, d, byte);
++    if (host.k_q4 != nullptr) q4_store_packed(is_v ? host.v_q4 : host.k_q4, row_id, b, th, d, byte, item_ct1);
++    if (stage.k_q4 != nullptr) q4_store_packed(is_v ? stage.v_q4 : stage.k_q4, row_id, b, th, d, byte, item_ct1);
+ }
+ 
+ // Gather step[kStepWidth] cells into FP16 scratch (the non-fused attention paths)
+@@ -215,6 +239,12 @@ __dpct_inline__ void kv_gather_q4_kernel(
+ 
+     const int cell = ids[id];
+     const long long page = (long long) table[cell / page_size];
++    const long long dst_offset = ((id * kv_heads + h) * head_dim) + (b * QK4_0 + t);
++    if (page < 0) {
++        k_scratch[dst_offset] = 0;
++        v_scratch[dst_offset] = 0;
++        return;
++    }
+     const long long row = (page * kv_heads + h) * page_size + (cell % page_size);
+ 
+     const block_q4_0* k_blk = reinterpret_cast<const block_q4_0*>(k_q4 + row * bytes_per_head) + b;
+@@ -226,7 +256,6 @@ __dpct_inline__ void kv_gather_q4_kernel(
+     const uint8_t v_byte = v_blk->qs[j];
+     const int kq = (t < 16) ? ((k_byte & 0x0F) - 8) : ((k_byte >> 4) - 8);
+     const int vq = (t < 16) ? ((v_byte & 0x0F) - 8) : ((v_byte >> 4) - 8);
+-    const long long dst_offset = ((id * kv_heads + h) * head_dim) + (b * QK4_0 + t);
+     k_scratch[dst_offset] = f16_from_f32((float) kq * kd);
+     v_scratch[dst_offset] = f16_from_f32((float) vq * vd);
+ }
+diff --git a/engine/sycl/src/kernels/cuda/kv_q8.dp.cpp b/engine/sycl/src/kernels/cuda/kv_q8.dp.cpp
+index 75b1613..80f49b9 100644
+--- a/engine/sycl/src/kernels/cuda/kv_q8.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/kv_q8.dp.cpp
+@@ -97,8 +97,18 @@ runtimes. You may need to adjust the code.
+         if (t == 0) (is_v ? v_scale : k_scale)[row * groups + g] = sbits;
+     }
+     if (host.k_q != nullptr) {
++        auto &s8 = *sycl::ext::oneapi::group_local_memory_for_overwrite<int8_t[64]>(
++            sycl::ext::oneapi::this_work_item::get_work_group<3>());
++        s8[t] = (int8_t) q;
++        item_ct1.barrier(sycl::access::fence_space::local_space);
+         const long long row = ((pos / page_size) * kv_heads + h) * page_size + (pos % page_size);
+-        (is_v ? host.v_q : host.k_q)[row * head_dim + g * KV_Q8_GROUP + t] = (int8_t) q;
++        if (t < 16) {
++            const uint32_t w = (uint32_t) (uint8_t) s8[4 * t] |
++                               ((uint32_t) (uint8_t) s8[4 * t + 1] << 8) |
++                               ((uint32_t) (uint8_t) s8[4 * t + 2] << 16) |
++                               ((uint32_t) (uint8_t) s8[4 * t + 3] << 24);
++            ((uint32_t *) ((is_v ? host.v_q : host.k_q) + row * head_dim + g * KV_Q8_GROUP))[t] = w;
++        }
+         if (t == 0) (is_v ? host.v_scale : host.k_scale)[row * groups + g] = sbits;
+     }
+ }
+@@ -128,6 +138,12 @@ __dpct_inline__ void kv_gather_q8_kernel(
+     const int h = rem / per, q4 = rem - h * per;
+     const int cell = ids[id];
+     const long long page = (long long) table[cell / page_size];
++    const long long dst = (id * kv_heads + h) * (long long) per + q4;
++    if (page < 0) {
++        reinterpret_cast<sycl::ushort4 *>(k_scratch)[dst] = sycl::ushort4(0, 0, 0, 0);
++        reinterpret_cast<sycl::ushort4 *>(v_scratch)[dst] = sycl::ushort4(0, 0, 0, 0);
++        return;
++    }
+     const long long row = (page * kv_heads + h) * page_size + (cell % page_size);
+     const int d = q4 * 4;
+     const int groups = head_dim / KV_Q8_GROUP;
+@@ -146,7 +162,6 @@ __dpct_inline__ void kv_gather_q8_kernel(
+         vo.y() = f16_from_f32((float)vc.y() * vs);
+     vo.z() = f16_from_f32((float)vc.z() * vs);
+         vo.w() = f16_from_f32((float)vc.w() * vs);
+-    const long long dst = (id * kv_heads + h) * (long long) per + q4;
+     reinterpret_cast<sycl::ushort4 *>(k_scratch)[dst] = ko;
+     reinterpret_cast<sycl::ushort4 *>(v_scratch)[dst] = vo;
+ }
+diff --git a/engine/sycl/src/kernels/cuda/kv_stream.dp.cpp b/engine/sycl/src/kernels/cuda/kv_stream.dp.cpp
+index 89a25fb..7e86147 100644
+--- a/engine/sycl/src/kernels/cuda/kv_stream.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/kv_stream.dp.cpp
+@@ -7,6 +7,7 @@
+ #include "strata/kernels/kv_stream.hpp"
+ #include "strata/kernels/kv_q4.hpp"
+ #include "strata/kernels/kv_q8.hpp"
++#include "strata/kernels/kv_nvfp4.hpp"
+ 
+ #include <algorithm>
+ #include <cstdio>
+@@ -50,6 +51,14 @@ Runs runs_of(const QsaAttnPools& slots, const KvHostPools& host, int fmt, const
+         r.src[0] = (const uint8_t*) host.k_q4; r.dst[0] = (uint8_t*) slots.k_q4; r.len[0] = bytes;
+         r.src[1] = (const uint8_t*) host.v_q4; r.dst[1] = (uint8_t*) slots.v_q4; r.len[1] = bytes;
+         r.n = 2;
++    } else if (fmt == kKvNvfp4) {
++        const int codes = rows * (int) kv_nvfp4_codes_bytes_per_head((int) s.head_dim);
++        const int scales = rows * (int) kv_nvfp4_scales_bytes_per_head((int) s.head_dim);
++        r.src[0] = (const uint8_t*) host.k_q;     r.dst[0] = (uint8_t*) slots.k_q;     r.len[0] = codes;
++        r.src[1] = (const uint8_t*) host.v_q;     r.dst[1] = (uint8_t*) slots.v_q;     r.len[1] = codes;
++        r.src[2] = (const uint8_t*) host.k_scale; r.dst[2] = (uint8_t*) slots.k_scale; r.len[2] = scales;
++        r.src[3] = (const uint8_t*) host.v_scale; r.dst[3] = (uint8_t*) slots.v_scale; r.len[3] = scales;
++        r.n = 4;
+     } else if (fmt == kKvInt8) {
+         const int codes = rows * (int) s.head_dim, scales = rows * (int) (s.head_dim / KV_Q8_GROUP) * 2;
+         r.src[0] = (const uint8_t*) host.k_q;     r.dst[0] = (uint8_t*) slots.k_q;     r.len[0] = codes;
+@@ -122,20 +131,13 @@ inline int block_scan(int v, int *warp_sums, int &total) {
+     return excl;
+ }
+ 
+-__dpct_inline__ void resolve_kernel(KvStreamMap m,
+-                                    const int32_t *__restrict__ ids,
+-                                    const int32_t *__restrict__ steps, int n_q,
+-                                    int cap, int page_size) {
+-    auto item_ct1 = sycl::ext::oneapi::this_work_item::get_nd_item<3>();
+-auto &s_nmiss = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
+-    sycl::ext::oneapi::this_work_item::get_work_group<3>());
+-    auto &s_lookups = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
+-        sycl::ext::oneapi::this_work_item::get_work_group<3>());
+-    auto &s_cut = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
+-        sycl::ext::oneapi::this_work_item::get_work_group<3>());
+-    auto &warp_sums =
+-        *sycl::ext::oneapi::group_local_memory_for_overwrite<int[32]>(
+-            sycl::ext::oneapi::this_work_item::get_work_group<3>());
++__dpct_inline__ void resolve_body(KvStreamMap m,
++                                  const int32_t *__restrict__ ids,
++                                  const int32_t *__restrict__ steps, int n_q,
++                                  int cap, int page_size,
++                                  sycl::nd_item<3> item_ct1,
++                                  int &s_nmiss, int &s_lookups, int &s_cut,
++                                  int *warp_sums) {
+     const int epoch = m.ctl[0] + 1;
+     if (item_ct1.get_local_id(2) == 0) { s_nmiss = 0; s_lookups = 0; }
+     /*
+@@ -180,6 +182,16 @@ auto &s_nmiss = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
+     // 2. one victim per miss: a clock sweep from the hand. A slot this call uses (stamp == epoch) is never taken;
+     //    a referenced one loses its bit as the hand passes it and is taken on the next pass.
+     const int need = s_nmiss, n = (int) m.n_slots;
++    if (need == 0) {
++        if (item_ct1.get_local_id(2) == 0) {
++            m.ctl[0] = epoch;
++            m.ctl[2] = 0;
++            unsigned long long* c = reinterpret_cast<unsigned long long*>(m.ctl + 4);
++            c[1] += (unsigned long long) s_lookups;
++            c[2] += 1ull;
++        }
++        return;
++    }
+     int hand = m.ctl[1], got = 0;
+     for (int scanned = 0; got < need && scanned < 3 * n; scanned += RT) {
+         const int j = (int)(((long long)hand + item_ct1.get_local_id(2)) % n);
+@@ -249,7 +261,7 @@ auto &s_nmiss = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
+         m.ctl[0] = epoch;
+         m.ctl[1] = hand;
+         m.ctl[2] = placed;
+-        if (placed < need) m.ctl[3] = 1;
++        if (placed < need) m.ctl[3] += 1;
+         unsigned long long* c = reinterpret_cast<unsigned long long*>(m.ctl + 4);
+         c[0] += (unsigned long long) placed;
+         c[1] += (unsigned long long) s_lookups;
+@@ -257,6 +269,82 @@ auto &s_nmiss = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
+     }
+ }
+ 
++__dpct_inline__ void resolve_kernel(KvStreamMap m,
++                                    const int32_t *__restrict__ ids,
++                                    const int32_t *__restrict__ steps, int n_q,
++                                    int cap, int page_size) {
++    auto item_ct1 = sycl::ext::oneapi::this_work_item::get_nd_item<3>();
++    auto &s_nmiss = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    auto &s_lookups = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    auto &s_cut = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    auto &warp_sums =
++        *sycl::ext::oneapi::group_local_memory_for_overwrite<int[32]>(
++            sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    resolve_body(m, ids, steps, n_q, cap, page_size, item_ct1, s_nmiss, s_lookups, s_cut, warp_sums);
++}
++
++struct KvResolveMapGroups {
++    KvStreamMap map[kKvResolveMaxGroups];
++    int first[kKvResolveMaxGroups];
++    int ntok[kKvResolveMaxGroups];
++    int ng;
++};
++static_assert(sizeof(KvResolveMapGroups) <= 2048, "sm_86 4KB kernel param limit");
++
++struct KvCopyGroups {
++    int32_t* ctl[kKvResolveMaxGroups];
++    int32_t* miss_block[kKvResolveMaxGroups];
++    int32_t* miss_slot[kKvResolveMaxGroups];
++    Runs runs[kKvResolveMaxGroups];
++    int ng;
++};
++static_assert(sizeof(KvCopyGroups) <= 2048, "sm_86 4KB kernel param limit");
++
++__dpct_inline__ void resolve_groups_kernel(KvResolveMapGroups mg, const int32_t* __restrict__ ids,
++                                           const int32_t* __restrict__ steps, int cap, int page_size) {
++    auto item_ct1 = sycl::ext::oneapi::this_work_item::get_nd_item<3>();
++    auto &s_nmiss = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    auto &s_lookups = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    auto &s_cut = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    auto &warp_sums =
++        *sycl::ext::oneapi::group_local_memory_for_overwrite<int[32]>(
++            sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    const int g = (int) item_ct1.get_group(2);
++    if (g >= mg.ng) return;
++    resolve_body(mg.map[g], ids + (long long) mg.first[g] * cap, steps + (long long) mg.first[g] * kStepCount,
++                 mg.ntok[g], cap, page_size, item_ct1, s_nmiss, s_lookups, s_cut, warp_sums);
++}
++
++__dpct_inline__ void copy_groups_kernel(KvCopyGroups cg) {
++    auto item_ct1 = sycl::ext::oneapi::this_work_item::get_nd_item<3>();
++    const int g = (int) item_ct1.get_group(1);
++    if (g >= cg.ng) return;
++    const int need = cg.ctl[g][2];
++    if (need <= 0) return;
++    const int32_t* miss_block = cg.miss_block[g];
++    const int32_t* miss_slot = cg.miss_slot[g];
++    const Runs r = cg.runs[g];
++    for (int k = (int) item_ct1.get_group(2); k < need; k += (int) item_ct1.get_group_range(2)) {
++        const long long b = miss_block[k], sl = miss_slot[k];
++        for (int a = 0; a < r.n; ++a) {
++            const sycl::uint4 *src = reinterpret_cast<const sycl::uint4 *>(r.src[a] + b * r.len[a]);
++            sycl::uint4 *dst = reinterpret_cast<sycl::uint4 *>(r.dst[a] + sl * r.len[a]);
++#pragma unroll
++            for (int i = (int) item_ct1.get_local_id(2); i < r.len[a] / 16;
++                 i += (int) item_ct1.get_local_range(2)) dst[i] = src[i];
++        }
++    }
++}
++
++class KvResolveGroupsKernel;
++class KvCopyGroupsKernel;
++
+ // One block per missed block (grid-stride): copy its runs from the host copy into its slot, 16 B per thread.
+ __dpct_inline__ void copy_kernel(KvStreamMap m, Runs r) {
+     auto item_ct1 = sycl::ext::oneapi::this_work_item::get_nd_item<3>();
+@@ -314,6 +402,7 @@ uint64_t kv_block_bytes(const QsaShapes& s, int fmt) {
+         return rows * (uint64_t) s.head_dim + rows * (uint64_t) (s.head_dim / KV_Q8_GROUP) * 2 +
+                rows * kv_q4_bytes_per_head((int) s.head_dim);
+     if (fmt == kKvQ4) return rows * kv_q4_bytes_per_head((int) s.head_dim) * 2;
++    if (fmt == kKvNvfp4) return rows * kv_nvfp4_bytes_per_head((int) s.head_dim) * 2;
+     return fmt == kKvInt8 ? rows * (uint64_t) s.head_dim * 2 + rows * (uint64_t) (s.head_dim / KV_Q8_GROUP) * 2 * 2
+                 : rows * (uint64_t) s.head_dim * 2 * 2;
+ }
+@@ -338,20 +427,24 @@ void kv_stream_resolve(const KvStreamMap& m, const QsaAttnPools& slots, const Kv
+                        const int32_t* ids, const int32_t* steps, int64_t n_q, int64_t cap, const QsaShapes& s,
+                        void* stream) {
+     if (n_q <= 0) return;
+-    if (s.n_head_kv * s.page_size * (s.head_dim / KV_Q8_GROUP) * 2 % 16 != 0) {
++    const int64_t scale_bytes = fmt == kKvNvfp4
++        ? (s.n_head_kv * s.page_size * (int64_t) kv_nvfp4_scales_bytes_per_head((int) s.head_dim))
++        : (s.n_head_kv * s.page_size * (s.head_dim / KV_Q8_GROUP) * 2);
++    if ((fmt == kKvInt8 || fmt == kKvHybrid || fmt == kKvNvfp4) && scale_bytes % 16 != 0) {
+         std::fprintf(stderr, "kv_stream: a block's scale run must be a multiple of 16 bytes\n");
+         std::exit(1);
+     }
+     // one sweep step looks at RT consecutive slots `(hand + thread) % n_slots`; with fewer slots than RT two
+     // threads see the same slot and may both take it for two different misses.  The engine never streams with fewer
+-    // than qsa_kv_resident_min() / page_size = 5,120 slots, so this is a guard, not a limit.
++    // than qsa_kv_resident_min() / page_size = 1,024 slots, so this is a guard, not a limit.
+     if (m.n_slots < RT) {
+         std::fprintf(stderr, "kv_stream: %lld slots is fewer than the resolve block (%d): the clock sweep would take a "
+                              "slot twice\n", (long long) m.n_slots, RT);
+         std::exit(1);
+     }
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{};
++        auto exp_props = sycl::ext::oneapi::experimental::properties{
++            sycl::ext::oneapi::experimental::use_root_sync};
+ 
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class resolve_kernel_148a81>>(
+@@ -365,7 +458,8 @@ void kv_stream_resolve(const KvStreamMap& m, const QsaAttnPools& slots, const Kv
+     }
+     check("resolve");
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{};
++        auto exp_props = sycl::ext::oneapi::experimental::properties{
++            sycl::ext::oneapi::experimental::use_root_sync};
+ 
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->submit([&](sycl::handler &cgh) {
+@@ -384,6 +478,65 @@ void kv_stream_resolve(const KvStreamMap& m, const QsaAttnPools& slots, const Kv
+     check("copy");
+ }
+ 
++void kv_stream_resolve_groups(const KvResolveGroups& g, const int32_t* ids, const int32_t* steps, int64_t cap,
++                              const QsaShapes& s, void* stream) {
++    if (g.ng <= 0) return;
++    if (g.ng > kKvResolveMaxGroups) {
++        std::fprintf(stderr, "kv_stream_resolve_groups: ng %d exceeds %d\n", g.ng, kKvResolveMaxGroups);
++        std::exit(1);
++    }
++    KvResolveMapGroups mg{};
++    KvCopyGroups cg{};
++    mg.ng = cg.ng = g.ng;
++    for (int i = 0; i < g.ng; ++i) {
++        const int64_t scale_bytes = g.fmt[i] == kKvNvfp4
++            ? (s.n_head_kv * s.page_size * (int64_t) kv_nvfp4_scales_bytes_per_head((int) s.head_dim))
++            : (s.n_head_kv * s.page_size * (s.head_dim / KV_Q8_GROUP) * 2);
++        if ((g.fmt[i] == kKvInt8 || g.fmt[i] == kKvHybrid || g.fmt[i] == kKvNvfp4) && scale_bytes % 16 != 0) {
++            std::fprintf(stderr, "kv_stream_resolve_groups: a block's scale run must be a multiple of 16 bytes\n");
++            std::exit(1);
++        }
++        if (g.ntok[i] < 1 || g.map[i].n_slots < RT || !g.map[i].page_table || !g.map[i].ctl) {
++            std::fprintf(stderr, "kv_stream_resolve_groups: invalid group %d (ntok=%d, n_slots=%lld)\n", i, g.ntok[i],
++                         (long long) g.map[i].n_slots);
++            std::exit(1);
++        }
++        for (int j = 0; j < i; ++j) {
++            if (g.map[i].page_table == g.map[j].page_table || g.map[i].ctl == g.map[j].ctl) {
++                std::fprintf(stderr, "kv_stream_resolve_groups: duplicate KvStreamMap between groups %d and %d\n", j, i);
++                std::exit(1);
++            }
++        }
++        mg.map[i] = g.map[i];
++        mg.first[i] = g.first[i];
++        mg.ntok[i] = g.ntok[i];
++        cg.ctl[i] = g.map[i].ctl;
++        cg.miss_block[i] = g.map[i].miss_block;
++        cg.miss_slot[i] = g.map[i].miss_slot;
++        cg.runs[i] = runs_of(g.slots[i], g.host[i], g.fmt[i], s);
++    }
++    dpct::queue_ptr cs = strata::q_of(stream);
++    auto exp_props = sycl::ext::oneapi::experimental::properties{
++        sycl::ext::oneapi::experimental::use_root_sync};
++    strata::kprof::kp(cs, __FILE__, __func__, __LINE__)
++        ->template parallel_for<KvResolveGroupsKernel>(
++            sycl::nd_range<3>(sycl::range(1, 1, (size_t) g.ng) * sycl::range(1, 1, RT), sycl::range(1, 1, RT)),
++            exp_props,
++            [=](sycl::nd_item<3>) [[sycl::reqd_sub_group_size(32)]] {
++                resolve_groups_kernel(mg, ids, steps, (int) cap, (int) s.page_size);
++            });
++    check("resolve groups");
++    const size_t copy_x = g.ng <= 1 ? 96u : (g.ng == 2 ? 48u : 32u);
++    strata::kprof::kp(cs, __FILE__, __func__, __LINE__)
++        ->template parallel_for<KvCopyGroupsKernel>(
++            sycl::nd_range<3>(sycl::range(1, (size_t) g.ng, copy_x) * sycl::range(1, 1, 128), sycl::range(1, 1, 128)),
++            exp_props,
++            [=](sycl::nd_item<3>) {
++                copy_groups_kernel(cg);
++            });
++    check("copy groups");
++}
++
+ void kv_ring_table(int32_t* page_table, int64_t n_blocks, int64_t n_slots, void* stream) {
+     {
+         auto exp_props = sycl::ext::oneapi::experimental::properties{};
+@@ -483,6 +636,7 @@ KvStreamCounters kv_stream_counters(const KvStreamMap &m) try {
+     r.lookups = u[1];
+     r.calls = u[2];
+     r.overflow = c[3] != 0;
++    r.overflow_count = (uint32_t) c[3];
+     return r;
+ }
+ catch (sycl::exception const &exc) {
+diff --git a/engine/sycl/src/kernels/cuda/native_rope.dp.cpp b/engine/sycl/src/kernels/cuda/native_rope.dp.cpp
+index 60bcaab..476f544 100644
+--- a/engine/sycl/src/kernels/cuda/native_rope.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/native_rope.dp.cpp
+@@ -203,13 +203,14 @@ bool same_scaling(const RopeScaling& a, const RopeScaling& b) {
+            a.orig_ctx == b.orig_ctx && a.ext_factor == b.ext_factor && a.attn_factor == b.attn_factor &&
+            a.beta_fast == b.beta_fast && a.beta_slow == b.beta_slow;
+ }
+-// opt-in: STRATA_ROPE_TABLE=1 (the table's angles differ from the fast-math ones in the last bits, so outputs move)
+-bool rope_table_enabled() {
+-    static const bool on = [] {
++// opt-in: STRATA_ROPE_TABLE=1 (or automatic for >262K context when STRATA_ROPE_TABLE is unset)
++int rope_table_override() {
++    static const int mode = [] {
+         const char* e = std::getenv("STRATA_ROPE_TABLE");
+-        return e != nullptr && e[0] == '1';
++        if (e == nullptr || e[0] == '\0') return -1;
++        return e[0] == '1' ? 1 : 0;
+     }();
+-    return on;
++    return mode;
+ }
+ }  // namespace
+ void rope_table_set(const float* cos_tab, const float* sin_tab, int max_pos, const RopeScaling& scaling) {
+@@ -221,8 +222,10 @@ void rope_table_release(const float* cos_tab) {
+         if (cos_tab != nullptr && r.tab.cos == cos_tab) r = RopeReg{};
+ }
+ RopeTab rope_table_for(const RopeScaling& scaling) {
+-    if (!rope_table_enabled()) return {};
++    const int ov = rope_table_override();
+     const RopeReg& r = rope_tab[mrope_dev()];
++    const bool on = ov >= 0 ? (ov == 1) : (r.tab.max_pos > 262144);
++    if (!on) return {};
+     return r.tab.cos != nullptr && same_scaling(r.scaling, scaling) ? r.tab : RopeTab{};
+ }
+ void native_rope_set_enabled(bool value) { enabled.store(value, std::memory_order_relaxed); }
+diff --git a/engine/sycl/src/kernels/cuda/qsa.dp.cpp b/engine/sycl/src/kernels/cuda/qsa.dp.cpp
+index e30427f..fd3ac82 100644
+--- a/engine/sycl/src/kernels/cuda/qsa.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa.dp.cpp
+@@ -585,8 +585,13 @@ __dpct_inline__ void kv_gather_kernel(
+     const int h = rem / per, q = rem - h * per;
+     const int cell = ids[id];
+     const long long page = (long long) table[cell / page_size];
+-    const long long src = ((page * kv_heads + h) * page_size + (cell % page_size)) * (long long) per + q;
+     const long long dst = (id * kv_heads + h) * (long long) per + q;
++    if (page < 0) {
++        reinterpret_cast<sycl::uint2 *>(k_scratch)[dst] = sycl::uint2(0, 0);
++        reinterpret_cast<sycl::uint2 *>(v_scratch)[dst] = sycl::uint2(0, 0);
++        return;
++    }
++    const long long src = ((page * kv_heads + h) * page_size + (cell % page_size)) * (long long) per + q;
+     reinterpret_cast<sycl::uint2 *>(k_scratch)[dst] =
+         reinterpret_cast<const sycl::uint2 *>(k_pool)[src];
+     reinterpret_cast<sycl::uint2 *>(v_scratch)[dst] =
+diff --git a/engine/sycl/src/kernels/cuda/qsa_decode_attn.dp.cpp b/engine/sycl/src/kernels/cuda/qsa_decode_attn.dp.cpp
+index 530a141..7f317af 100644
+--- a/engine/sycl/src/kernels/cuda/qsa_decode_attn.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_decode_attn.dp.cpp
+@@ -12,6 +12,7 @@
+ #include "strata/qsa_decode_attn_multi.hpp"
+ #include "strata/kernels/kv_q8.hpp"
+ #include "strata/kernels/kv_q4.hpp"
++#include "strata/kernels/kv_nvfp4.hpp"
+ 
+ #include <cfloat>
+ #include <cstdio>
+@@ -109,11 +110,57 @@ __dpct_inline__ void load8_q4(const QsaAttnPools &p, bool value, long long row,
+         for (int k = 0; k < 8; ++k) out[k] = (float) ((int)(bytes[k] >> 4) - 8) * d;
+     }
+ }
++__dpct_inline__ void load8_nvfp4(const QsaAttnPools &p, bool value, long long row,
++                                 int d0, float *out) {
++    const uint8_t sbyte = reinterpret_cast<const uint8_t*>(value ? p.v_scale : p.k_scale)[row * (HD / KV_NVFP4_GROUP) + d0 / KV_NVFP4_GROUP];
++    const float sc = ue4m3_to_f32_half(sbyte);
++    const uint32_t raw = *reinterpret_cast<const uint32_t*>(
++        reinterpret_cast<const uint8_t*>(value ? p.v_q : p.k_q) + row * (HD / 2) + (d0 >> 1));
++#pragma unroll
++    for (int j = 0; j < 4; ++j) {
++        const uint32_t b = (raw >> (8 * j)) & 0xFFu;
++        out[2 * j]     = (float) nvfp4_e2m1_doubled(b & 0x0Fu) * sc;
++        out[2 * j + 1] = (float) nvfp4_e2m1_doubled(b >> 4) * sc;
++    }
++}
++template <int KV_MODE>
++__dpct_inline__ float load1_v_common(const QsaAttnPools &p, long long row, int t) {
++    if constexpr (KV_MODE == 0) {
++        return sycl::vec<sycl::half, 1>(
++                   sycl::bit_cast<sycl::half, unsigned short>(p.v_pool[row * HD + t]))
++            .convert<float, sycl::rounding_mode::automatic>()[0];
++    } else if constexpr (KV_MODE == 1) {
++        const float sc = sycl::vec<sycl::half, 1>(
++                             sycl::bit_cast<sycl::half, unsigned short>(
++                                 p.v_scale[row * (HD / KV_Q8_GROUP) + t / KV_Q8_GROUP]))
++                             .convert<float, sycl::rounding_mode::automatic>()[0];
++        return (float) p.v_q[row * HD + t] * sc;
++    } else if constexpr (KV_MODE == 4) {
++        const uint8_t sbyte = reinterpret_cast<const uint8_t*>(p.v_scale)[row * (HD / KV_NVFP4_GROUP) + (t >> 4)];
++        const float sc = ue4m3_to_f32_half(sbyte);
++        const uint8_t byte = reinterpret_cast<const uint8_t*>(p.v_q)[row * (HD / 2) + (t >> 1)];
++        const uint32_t nib = (t & 1) ? (byte >> 4) : (byte & 0x0Fu);
++        return (float) nvfp4_e2m1_doubled(nib) * sc;
++    } else {
++        constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
++        const int b = t / QK4_0;
++        const int rem = t % QK4_0;
++        const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + row * bytes_per_head) + b;
++        const float d = sycl::vec<sycl::half, 1>(
++                            sycl::bit_cast<sycl::half, unsigned short>(blk->d))
++                            .convert<float, sycl::rounding_mode::automatic>()[0];
++        const int j = rem < 16 ? rem : (rem - 16);
++        const uint8_t byte = blk->qs[j];
++        const int nibble = (rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8);
++        return (float) nibble * d;
++    }
++}
+ template <int KV_MODE>
+ __dpct_inline__ void load8(const QsaAttnPools &p, bool value, long long row,
+                            int d0, float *out) {
+     if constexpr (KV_MODE == 0) load8_f16(p, value, row, d0, out);
+     else if constexpr (KV_MODE == 1) load8_q8(p, value, row, d0, out);
++    else if constexpr (KV_MODE == 4) load8_nvfp4(p, value, row, d0, out);
+     else if constexpr (KV_MODE == 3) {
+         // hybrid K8V4: both sides are defined - K unrotated INT8, V rotated Q4_0 - so a value=true call
+         // reads the Q4_0 pool instead of dereferencing the null v_q (no call site does today; PR review)
+@@ -341,34 +388,7 @@ attn_chunk_kernel(const float *__restrict__ q, QsaAttnPools p,
+     for (int h = 0; h < G; ++h) acc[h] = 0.0f;
+     for (int c = 0; c < n_here; ++c) {
+         if (srow[c] < 0) continue;   // masked above, weight 0
+-        float v;
+-        if constexpr (KV_MODE == 0) {
+-            v = sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_pool[srow[c] * HD + t]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-        } else if constexpr (KV_MODE == 1) {
+-            const float sc =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_scale[srow[c] * (HD / KV_Q8_GROUP) +
+-                                  t / KV_Q8_GROUP]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            v = (float) p.v_q[srow[c] * HD + t] * sc;
+-        } else {   // modes 2 and 3: V is rotated Q4_0 (kv_q4.hpp); the caller rotates the output back
+-            constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
+-            const int b = t / QK4_0;
+-            const int rem = t % QK4_0;
+-            const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + srow[c] * bytes_per_head) + b;
+-            const float d =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(blk->d))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            const int j = rem < 16 ? rem : (rem - 16);
+-            const uint8_t byte = blk->qs[j];
+-            const int nibble = (rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8);
+-            v = (float) nibble * d;
+-        }
++        const float v = load1_v_common<KV_MODE>(p, srow[c], t);
+         if constexpr (RS != 0) {
+             // the cell's 12 probabilities as three vector loads (the layout is [cell][head]); the same fma per head in the same order
+ #pragma unroll
+@@ -821,6 +841,9 @@ __dpct_inline__ void load16_k(const QsaAttnPools &p, long long row, int d0, floa
+         const int8_t* c = reinterpret_cast<const int8_t*>(&raw);
+ #pragma unroll
+         for (int j = 0; j < 16; ++j) out[j] = (float) c[j] * sc;
++    } else if constexpr (KV_MODE == 4) {
++        load8_nvfp4(p, false, row, d0, out);
++        load8_nvfp4(p, false, row, d0 + 8, out + 8);
+     } else {   // q4_0 (rotated): element j of a 32-block in qs[j]'s low nibble, j + 16 in its high one
+         load8_q4(p, false, row, d0, out);
+         load8_q4(p, false, row, d0 + 8, out + 8);
+@@ -829,23 +852,7 @@ __dpct_inline__ void load16_k(const QsaAttnPools &p, long long row, int d0, floa
+ 
+ template <int KV_MODE>
+ __dpct_inline__ float load1_v(const QsaAttnPools &p, long long row, int t) {
+-    if constexpr (KV_MODE == 0) {
+-        return sycl::vec<sycl::half, 1>(sycl::bit_cast<sycl::half, unsigned short>(p.v_pool[row * HD + t]))
+-            .convert<float, sycl::rounding_mode::automatic>()[0];
+-    } else if constexpr (KV_MODE == 1) {
+-        const float sc = sycl::vec<sycl::half, 1>(sycl::bit_cast<sycl::half, unsigned short>(
+-                             p.v_scale[row * (HD / KV_Q8_GROUP) + t / KV_Q8_GROUP]))
+-                             .convert<float, sycl::rounding_mode::automatic>()[0];
+-        return (float) p.v_q[row * HD + t] * sc;
+-    } else {
+-        constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
+-        const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + row * bytes_per_head) + t / QK4_0;
+-        const float d = sycl::vec<sycl::half, 1>(sycl::bit_cast<sycl::half, unsigned short>(blk->d))
+-                            .convert<float, sycl::rounding_mode::automatic>()[0];
+-        const int rem = t % QK4_0;
+-        const uint8_t byte = blk->qs[rem < 16 ? rem : rem - 16];
+-        return (float) ((rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8)) * d;
+-    }
++    return load1_v_common<KV_MODE>(p, row, t);
+ }
+ 
+ template <int KV_MODE>
+@@ -959,6 +966,11 @@ void launch_percell(dpct::queue_ptr st, const float* q, const QsaAttnPools& pool
+                      });
+ }
+ 
++inline int kv_mode_of(const QsaAttnPools& p) {
++    if (qsa_pools_nvfp4(p)) return 4;
++    return p.k_q4 != nullptr ? 2 : (p.k_q != nullptr && p.v_q4 != nullptr ? 3 : (p.k_q != nullptr ? 1 : 0));
++}
++
+ }  // namespace
+ 
+ 
+@@ -971,7 +983,7 @@ bool qsa_chunk_down_supported(int64_t cap, int64_t n_q, const QsaShapes& s, void
+     }();
+     const bool batch = n_q >= 1 && n_q <= 6;
+     const bool shape = (cap == 2051 && (batch || n_q == 32)) || (cap == 32768 && batch);
+-    return enabled && shape && s.n_head == 24 && s.n_head_kv == 2 && s.page_size == 4 &&
++    return enabled && shape && (s.n_head == 24 || s.n_head == 16) && s.n_head_kv == 2 && s.page_size == 4 &&
+         strata::intel_gpu_gen(strata::q_of(stream)->get_device()) == strata::IntelGpuGen::Battlemage;
+ }
+ // BEGIN PRIVATE QSA TWO STAGE ENTRY
+@@ -1012,12 +1024,12 @@ void qsa_decode_attn_batch(const float* q, const QsaAttnPools& pools, const int3
+         std::fprintf(stderr, "qsa_decode_attn_batch: unsupported geometry or missing buffers\n");
+         std::exit(1);
+     }
+-    const int kv_mode = pools.k_q4 != nullptr ? 2 : (pools.k_q != nullptr && pools.v_q4 != nullptr ? 3
+-                        : (pools.k_q != nullptr ? 1 : 0));
++    const int kv_mode = kv_mode_of(pools);
+     strata::workload_trace::Scope trace("decode.qsa_attention", stream, n_q, s.n_head, s.head_dim,
+                                         cap, s.n_head_kv, kv_mode);
+-    if (qsa_chunk_down_supported(cap, n_q, s, stream) && kv_mode == 1 && pools.v_q) {
+-        launch_qsa_chunk_down(1, q, pools, ids, steps, cap, s, scratch, attn, n_q, stream);
++    if (qsa_chunk_down_supported(cap, n_q, s, stream) &&
++        ((kv_mode == 1 && pools.v_q) || (kv_mode == 4 && pools.v_q && pools.v_scale))) {
++        launch_qsa_chunk_down(kv_mode, q, pools, ids, steps, cap, s, scratch, attn, n_q, stream);
+         return;
+     }
+     const int n_chunks = (int) ((cap + CHUNK - 1) / CHUNK);
+@@ -1125,24 +1137,43 @@ void qsa_decode_attn_batch(const float* q, const QsaAttnPools& pools, const int3
+     // (bit-exact too, but -1.5% here: the score phase is not shuffle bound); =0 the layout before
+     static const int rs_on = [] { const char* v = std::getenv("STRATA_ATTN_RS"); return v ? std::atoi(v) : 2; }();
+     if (lane_cell) {
+-        if (kv_mode == 3) { STRATA_ATTN_LC(3); }
++        if (kv_mode == 4) { STRATA_ATTN_LC(4); }
++        else if (kv_mode == 3) { STRATA_ATTN_LC(3); }
+         else if (kv_mode == 2) { STRATA_ATTN_LC(2); }
+         else if (kv_mode == 1) { STRATA_ATTN_LC(1); }
+         else { STRATA_ATTN_LC(0); }
+     } else if (rs_on == 1) {
+-        if (kv_mode == 3) { STRATA_ATTN_RSK(3, 1); }
++        if (kv_mode == 4) { STRATA_ATTN_RSK(4, 1); }
++        else if (kv_mode == 3) { STRATA_ATTN_RSK(3, 1); }
+         else if (kv_mode == 2) { STRATA_ATTN_RSK(2, 1); }
+         else if (kv_mode == 1) { STRATA_ATTN_RSK(1, 1); }
+         else { STRATA_ATTN_RSK(0, 1); }
+     } else if (rs_on == 2) {
+-        if (kv_mode == 3) { STRATA_ATTN_RSK(3, 2); }
++        if (kv_mode == 4) { STRATA_ATTN_RSK(4, 2); }
++        else if (kv_mode == 3) { STRATA_ATTN_RSK(3, 2); }
+         else if (kv_mode == 2) { STRATA_ATTN_RSK(2, 2); }
+         else if (kv_mode == 1) { STRATA_ATTN_RSK(1, 2); }
+         else { STRATA_ATTN_RSK(0, 2); }
+     } else
+ #undef STRATA_ATTN_LC
+ #undef STRATA_ATTN_RSK
+-    if (kv_mode == 3)
++    if (kv_mode == 4)
++    {
++        auto exp_props = sycl::ext::oneapi::experimental::properties{
++            sycl::ext::oneapi::experimental::use_root_sync};
++        dpct::has_capability_or_fail(st->get_device(), {sycl::aspect::fp16});
++
++        strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class attn_chunk_kernel_nvfp4,
++                                          dpct_kernel_scalar<4>>>(
++            sycl::nd_range<3>(grid * sycl::range(1, 1, THREADS),
++                              sycl::range(1, 1, THREADS)),
++            exp_props,
++            [=](sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(32)]] {
++                attn_chunk_kernel<4>(q, pools, ids, steps, (int)s.n_head_kv,
++                                     (int)s.page_size, scale, part_acc, part_m,
++                                     part_l, n_chunks, (int)cap, stride);
++            });
++    } else if (kv_mode == 3)
+     {
+         auto exp_props = sycl::ext::oneapi::experimental::properties{
+             sycl::ext::oneapi::experimental::use_root_sync};
+@@ -1281,8 +1312,7 @@ void qsa_decode_attn_batch_rows(const float* q, const QsaAttnPoolsRows& rows, co
+                                   attn + (size_t) z * s.n_head * HD, 1, stream);
+         return;
+     }
+-    const int kv_mode = pools.k_q4 != nullptr ? 2 : (pools.k_q != nullptr && pools.v_q4 != nullptr ? 3
+-                        : (pools.k_q != nullptr ? 1 : 0));
++    const int kv_mode = kv_mode_of(pools);
+     const int n_chunks = (int) ((cap + CHUNK - 1) / CHUNK);
+     float* part_acc = scratch;
+     float* part_m = scratch + (size_t) n_chunks * s.n_head * HD;
+@@ -1290,7 +1320,8 @@ void qsa_decode_attn_batch_rows(const float* q, const QsaAttnPoolsRows& rows, co
+     const float scale = 1.0f / sqrtf((float) HD);
+     const dpct::dim3 grid((unsigned)n_chunks, (unsigned)s.n_head_kv, (unsigned)n_q);
+     dpct::queue_ptr st = strata::q_of(stream);
+-    if (kv_mode == 3) attn_rows_chunks<3>(st, grid, q, pools, ids, steps, (int)s.n_head_kv, (int)s.page_size, scale, part_acc, part_m, part_l, n_chunks, (int)cap, stride, rows);
++    if (kv_mode == 4) attn_rows_chunks<4>(st, grid, q, pools, ids, steps, (int)s.n_head_kv, (int)s.page_size, scale, part_acc, part_m, part_l, n_chunks, (int)cap, stride, rows);
++    else if (kv_mode == 3) attn_rows_chunks<3>(st, grid, q, pools, ids, steps, (int)s.n_head_kv, (int)s.page_size, scale, part_acc, part_m, part_l, n_chunks, (int)cap, stride, rows);
+     else if (kv_mode == 2) attn_rows_chunks<2>(st, grid, q, pools, ids, steps, (int)s.n_head_kv, (int)s.page_size, scale, part_acc, part_m, part_l, n_chunks, (int)cap, stride, rows);
+     else if (kv_mode == 1) attn_rows_chunks<1>(st, grid, q, pools, ids, steps, (int)s.n_head_kv, (int)s.page_size, scale, part_acc, part_m, part_l, n_chunks, (int)cap, stride, rows);
+     else attn_rows_chunks<0>(st, grid, q, pools, ids, steps, (int)s.n_head_kv, (int)s.page_size, scale, part_acc, part_m, part_l, n_chunks, (int)cap, stride, rows);
+@@ -1314,9 +1345,6 @@ struct AttnMultiPools {
+     int zbeg[kMultiPools];   // the first row of each set in the launch (INT_MAX: unused)
+     int n;
+ };
+-int kv_mode_of(const QsaAttnPools& p) {
+-    return p.k_q4 != nullptr ? 2 : (p.k_q != nullptr && p.v_q4 != nullptr ? 3 : (p.k_q != nullptr ? 1 : 0));
+-}
+ template <int KV_MODE>
+ void launch_chunk_multi(dpct::queue_ptr st, const sycl::range<3>& groups, const float* q, const AttnMultiPools& mp,
+                         const int32_t* ids, const int32_t* steps, int n_kv_heads, int page_size, float scale,
+@@ -1397,7 +1425,10 @@ void qsa_decode_attn_multi(const float* q, const QsaAttnPools* pools, const int*
+             float* atk = attn + (size_t) r0 * s.n_head * HD;
+             const sycl::range<3> groups((size_t) nr, (size_t) s.n_head_kv, (size_t) n_chunks);
+             const int nkv = (int) s.n_head_kv, ps = (int) s.page_size, capi = (int) cap;
+-            if (kv_mode == 3)
++            if (kv_mode == 4)
++                launch_chunk_multi<4>(st, groups, qk, mp, idk, stk, nkv, ps, scale, part_acc, part_m, part_l, n_chunks,
++                                      capi, stride);
++            else if (kv_mode == 3)
+                 launch_chunk_multi<3>(st, groups, qk, mp, idk, stk, nkv, ps, scale, part_acc, part_m, part_l, n_chunks,
+                                       capi, stride);
+             else if (kv_mode == 2)
+@@ -1442,16 +1473,16 @@ void qsa_decode_attn_step(const float* q, const QsaAttnPools& pools, const int32
+         std::fprintf(stderr, "qsa_decode_attn: unsupported geometry or missing buffers\n");
+         std::exit(1);
+     }
+-    const int kv_mode = pools.k_q4 != nullptr ? 2 : (pools.k_q != nullptr && pools.v_q4 != nullptr ? 3
+-                        : (pools.k_q != nullptr ? 1 : 0));
+-    if (kv_mode == 3 ? (!pools.k_scale || !pools.v_q4)
+-                     : (kv_mode == 2 ? (!pools.v_q4) : (kv_mode == 1 ? (!pools.v_q || !pools.k_scale || !pools.v_scale)
+-                                                                     : (!pools.k_pool || !pools.v_pool)))) {
++    const int kv_mode = kv_mode_of(pools);
++    if (kv_mode == 4 ? (!pools.k_q || !pools.v_q || !pools.k_scale || !pools.v_scale)
++                     : (kv_mode == 3 ? (!pools.k_scale || !pools.v_q4)
++                                     : (kv_mode == 2 ? (!pools.v_q4) : (kv_mode == 1 ? (!pools.v_q || !pools.k_scale || !pools.v_scale)
++                                                                                     : (!pools.k_pool || !pools.v_pool))))) {
+         std::fprintf(stderr, "qsa_decode_attn: incomplete KV pools\n");
+         std::exit(1);
+     }
+-    if(qsa_chunk_down_supported(cap, 1, s, stream)&&kv_mode==1){
+-        launch_qsa_chunk_down(1,q,pools,ids,step,cap,s,scratch,attn,1,stream);return;
++    if(qsa_chunk_down_supported(cap, 1, s, stream) && (kv_mode == 1 || kv_mode == 4)){
++        launch_qsa_chunk_down(kv_mode,q,pools,ids,step,cap,s,scratch,attn,1,stream);return;
+     }
+     const int n_chunks = (int) ((cap + CHUNK - 1) / CHUNK);
+     float* part_acc = scratch;
+@@ -1460,7 +1491,23 @@ void qsa_decode_attn_step(const float* q, const QsaAttnPools& pools, const int32
+     const float scale = 1.0f / sqrtf((float) HD);
+     const dpct::dim3 grid((unsigned)n_chunks, (unsigned)s.n_head_kv);
+     dpct::queue_ptr st = strata::q_of(stream);
+-    if (kv_mode == 3)
++    if (kv_mode == 4)
++    {
++        auto exp_props = sycl::ext::oneapi::experimental::properties{
++            sycl::ext::oneapi::experimental::use_root_sync};
++        dpct::has_capability_or_fail(st->get_device(), {sycl::aspect::fp16});
++
++        strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class attn_chunk_step_nvfp4,
++                                          dpct_kernel_scalar<4>>>(
++            sycl::nd_range<3>(grid * sycl::range(1, 1, THREADS),
++                              sycl::range(1, 1, THREADS)),
++            exp_props,
++            [=](sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(32)]] {
++                attn_chunk_kernel<4>(q, pools, ids, step, (int)s.n_head_kv,
++                                     (int)s.page_size, scale, part_acc, part_m,
++                                     part_l, n_chunks, 0, 0);
++            });
++    } else if (kv_mode == 3)
+     {
+         auto exp_props = sycl::ext::oneapi::experimental::properties{
+             sycl::ext::oneapi::experimental::use_root_sync};
+@@ -1550,8 +1597,7 @@ void qsa_decode_attn_step(const float* q, const QsaAttnPools& pools, const int32
+ void qsa_prompt_attn_percell(const float* q, const QsaAttnPools& pools, const int32_t* ids, const int32_t* steps,
+                              int64_t cap, const QsaShapes& s, float* scratch, float* attn, int64_t n_q, void* stream) {
+     if (n_q <= 0) return;
+-    const int kv_mode = pools.k_q4 != nullptr ? 2 : (pools.k_q != nullptr && pools.v_q4 != nullptr ? 3
+-                        : (pools.k_q != nullptr ? 1 : 0));
++    const int kv_mode = kv_mode_of(pools);
+     const long long stride = (long long) qsa_decode_attn_scratch_floats(cap, s);
+     const float scale = 1.0f / sqrtf((float) HD);
+     dpct::queue_ptr st = strata::q_of(stream);
+@@ -1559,7 +1605,8 @@ void qsa_prompt_attn_percell(const float* q, const QsaAttnPools& pools, const in
+     float* pa = scratch;
+     float* pm = scratch + (size_t) nc * s.n_head * HD;
+     float* pl = pm + (size_t) nc * s.n_head;
+-    if (kv_mode == 3) launch_percell<3>(st, q, pools, ids, steps, cap, s, pa, pm, pl, nc, stride, n_q, scale);
++    if (kv_mode == 4) launch_percell<4>(st, q, pools, ids, steps, cap, s, pa, pm, pl, nc, stride, n_q, scale);
++    else if (kv_mode == 3) launch_percell<3>(st, q, pools, ids, steps, cap, s, pa, pm, pl, nc, stride, n_q, scale);
+     else if (kv_mode == 2) launch_percell<2>(st, q, pools, ids, steps, cap, s, pa, pm, pl, nc, stride, n_q, scale);
+     else if (kv_mode == 1) launch_percell<1>(st, q, pools, ids, steps, cap, s, pa, pm, pl, nc, stride, n_q, scale);
+     else launch_percell<0>(st, q, pools, ids, steps, cap, s, pa, pm, pl, nc, stride, n_q, scale);
+@@ -1703,34 +1750,7 @@ chunk_down_kernel(const float *__restrict__ q, QsaAttnPools p,
+     for (int h = 0; h < G; ++h) acc[h] = 0.0f;
+     for (int c = 0; c < n_here; ++c) {
+         if (srow[c] < 0) continue;   // masked above, weight 0
+-        float v;
+-        if constexpr (KV_MODE == 0) {
+-            v = sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_pool[srow[c] * HD + t]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-        } else if constexpr (KV_MODE == 1) {
+-            const float sc =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_scale[srow[c] * (HD / KV_Q8_GROUP) +
+-                                  t / KV_Q8_GROUP]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            v = (float) p.v_q[srow[c] * HD + t] * sc;
+-        } else {   // modes 2 and 3: V is rotated Q4_0 (kv_q4.hpp); the caller rotates the output back
+-            constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
+-            const int b = t / QK4_0;
+-            const int rem = t % QK4_0;
+-            const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + srow[c] * bytes_per_head) + b;
+-            const float d =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(blk->d))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            const int j = rem < 16 ? rem : (rem - 16);
+-            const uint8_t byte = blk->qs[j];
+-            const int nibble = (rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8);
+-            v = (float) nibble * d;
+-        }
++        const float v = load1_v_common<KV_MODE>(p, srow[c], t);
+ #pragma unroll
+         for (int h = 0; h < G; ++h) acc[h] = sycl::fma(sp[h][c], v, acc[h]);
+     }
+@@ -1739,10 +1759,15 @@ chunk_down_kernel(const float *__restrict__ q, QsaAttnPools p,
+ }
+ 
+ 
+-class QsaChunkDown;
++template <int KV_MODE> class QsaChunkDown;
+ }
+ namespace {
++template <int KV_MODE>
+ __dpct_inline__ void private_load8_vector_codes(const QsaAttnPools& p,bool value,long long row,int d0,float* out){
++    if constexpr (KV_MODE == 4) {
++        load8_nvfp4(p, value, row, d0, out);
++        return;
++    }
+     const int8_t* codes=(value?p.v_q:p.k_q)+row*HD+d0;
+     const uint16_t sbits=(value?p.v_scale:p.k_scale)[row*(HD/KV_Q8_GROUP)+d0/KV_Q8_GROUP];
+     const float sc=sycl::vec<sycl::half,1>(sycl::bit_cast<sycl::half,unsigned short>(sbits)).convert<float,sycl::rounding_mode::automatic>()[0];
+@@ -1827,7 +1852,7 @@ chunk_vector_codes_kernel(const float *__restrict__ q, QsaAttnPools p,
+             continue;
+         }
+         float k8[8];
+-        private_load8_vector_codes(p, false, srow[c], lane * 8, k8);
++        private_load8_vector_codes<KV_MODE>(p, false, srow[c], lane * 8, k8);
+ #pragma unroll
+         for (int h = 0; h < G; ++h) {
+             const sycl::float4 qa =
+@@ -1884,34 +1909,7 @@ chunk_vector_codes_kernel(const float *__restrict__ q, QsaAttnPools p,
+ #pragma unroll
+             for (int j = 0; j < 8; ++j) {
+                 const long long row = rows[j];
+-        float v;
+-        if constexpr (KV_MODE == 0) {
+-            v = sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_pool[row * HD + t]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-        } else if constexpr (KV_MODE == 1) {
+-            const float sc =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_scale[row * (HD / KV_Q8_GROUP) +
+-                                  t / KV_Q8_GROUP]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            v = (float) p.v_q[row * HD + t] * sc;
+-        } else {   // modes 2 and 3: V is rotated Q4_0 (kv_q4.hpp); the caller rotates the output back
+-            constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
+-            const int b = t / QK4_0;
+-            const int rem = t % QK4_0;
+-            const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + row * bytes_per_head) + b;
+-            const float d =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(blk->d))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            const int j = rem < 16 ? rem : (rem - 16);
+-            const uint8_t byte = blk->qs[j];
+-            const int nibble = (rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8);
+-            v = (float) nibble * d;
+-        }
++                const float v = load1_v_common<KV_MODE>(p, row, t);
+                 values[j] = v;
+             }
+ #pragma unroll
+@@ -1933,34 +1931,7 @@ chunk_vector_codes_kernel(const float *__restrict__ q, QsaAttnPools p,
+             for (int j = 0; j < 8; ++j) {
+                 const long long row = rows[j];
+                 if (row < 0) continue;
+-        float v;
+-        if constexpr (KV_MODE == 0) {
+-            v = sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_pool[row * HD + t]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-        } else if constexpr (KV_MODE == 1) {
+-            const float sc =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_scale[row * (HD / KV_Q8_GROUP) +
+-                                  t / KV_Q8_GROUP]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            v = (float) p.v_q[row * HD + t] * sc;
+-        } else {   // modes 2 and 3: V is rotated Q4_0 (kv_q4.hpp); the caller rotates the output back
+-            constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
+-            const int b = t / QK4_0;
+-            const int rem = t % QK4_0;
+-            const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + row * bytes_per_head) + b;
+-            const float d =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(blk->d))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            const int j = rem < 16 ? rem : (rem - 16);
+-            const uint8_t byte = blk->qs[j];
+-            const int nibble = (rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8);
+-            v = (float) nibble * d;
+-        }
++                const float v = load1_v_common<KV_MODE>(p, row, t);
+ #pragma unroll
+                 for (int h = 0; h < G; ++h) acc[h] = sycl::fma(sp[h][c0 + j], v, acc[h]);
+             }
+@@ -2048,7 +2019,7 @@ b60_qsa_float4_kernel(const float *__restrict__ q, QsaAttnPools p,
+             continue;
+         }
+         float k8[8];
+-        private_load8_vector_codes(p, false, srow[c], lane * 8, k8);
++        private_load8_vector_codes<KV_MODE>(p, false, srow[c], lane * 8, k8);
+ #pragma unroll
+         for (int h = 0; h < G; ++h) {
+             const sycl::float4 qa =
+@@ -2105,34 +2076,7 @@ b60_qsa_float4_kernel(const float *__restrict__ q, QsaAttnPools p,
+ #pragma unroll
+             for (int j = 0; j < 8; ++j) {
+                 const long long row = rows[j];
+-        float v;
+-        if constexpr (KV_MODE == 0) {
+-            v = sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_pool[row * HD + t]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-        } else if constexpr (KV_MODE == 1) {
+-            const float sc =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_scale[row * (HD / KV_Q8_GROUP) +
+-                                  t / KV_Q8_GROUP]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            v = (float) p.v_q[row * HD + t] * sc;
+-        } else {   // modes 2 and 3: V is rotated Q4_0 (kv_q4.hpp); the caller rotates the output back
+-            constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
+-            const int b = t / QK4_0;
+-            const int rem = t % QK4_0;
+-            const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + row * bytes_per_head) + b;
+-            const float d =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(blk->d))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            const int j = rem < 16 ? rem : (rem - 16);
+-            const uint8_t byte = blk->qs[j];
+-            const int nibble = (rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8);
+-            v = (float) nibble * d;
+-        }
++                const float v = load1_v_common<KV_MODE>(p, row, t);
+                 values[j] = v;
+             }
+ #pragma unroll
+@@ -2154,34 +2098,7 @@ b60_qsa_float4_kernel(const float *__restrict__ q, QsaAttnPools p,
+             for (int j = 0; j < 8; ++j) {
+                 const long long row = rows[j];
+                 if (row < 0) continue;
+-        float v;
+-        if constexpr (KV_MODE == 0) {
+-            v = sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_pool[row * HD + t]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-        } else if constexpr (KV_MODE == 1) {
+-            const float sc =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_scale[row * (HD / KV_Q8_GROUP) +
+-                                  t / KV_Q8_GROUP]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            v = (float) p.v_q[row * HD + t] * sc;
+-        } else {   // modes 2 and 3: V is rotated Q4_0 (kv_q4.hpp); the caller rotates the output back
+-            constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
+-            const int b = t / QK4_0;
+-            const int rem = t % QK4_0;
+-            const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + row * bytes_per_head) + b;
+-            const float d =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(blk->d))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            const int j = rem < 16 ? rem : (rem - 16);
+-            const uint8_t byte = blk->qs[j];
+-            const int nibble = (rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8);
+-            v = (float) nibble * d;
+-        }
++                const float v = load1_v_common<KV_MODE>(p, row, t);
+ #pragma unroll
+                 for (int h = 0; h < G; ++h) acc[h] = sycl::fma(sp[h][c0 + j], v, acc[h]);
+             }
+@@ -2270,7 +2187,7 @@ b60_qsa_head6_kernel(const float *__restrict__ q, QsaAttnPools p,
+             continue;
+         }
+         float k8[8];
+-        private_load8_vector_codes(p, false, srow[c], lane * 8, k8);
++        private_load8_vector_codes<KV_MODE>(p, false, srow[c], lane * 8, k8);
+ #pragma unroll
+         for (int h = 0; h < H; ++h) {
+             const sycl::float4 qa =
+@@ -2327,34 +2244,7 @@ b60_qsa_head6_kernel(const float *__restrict__ q, QsaAttnPools p,
+ #pragma unroll
+             for (int j = 0; j < 8; ++j) {
+                 const long long row = rows[j];
+-        float v;
+-        if constexpr (KV_MODE == 0) {
+-            v = sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_pool[row * HD + t]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-        } else if constexpr (KV_MODE == 1) {
+-            const float sc =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_scale[row * (HD / KV_Q8_GROUP) +
+-                                  t / KV_Q8_GROUP]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            v = (float) p.v_q[row * HD + t] * sc;
+-        } else {   // modes 2 and 3: V is rotated Q4_0 (kv_q4.hpp); the caller rotates the output back
+-            constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
+-            const int b = t / QK4_0;
+-            const int rem = t % QK4_0;
+-            const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + row * bytes_per_head) + b;
+-            const float d =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(blk->d))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            const int j = rem < 16 ? rem : (rem - 16);
+-            const uint8_t byte = blk->qs[j];
+-            const int nibble = (rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8);
+-            v = (float) nibble * d;
+-        }
++                const float v = load1_v_common<KV_MODE>(p, row, t);
+                 values[j] = v;
+             }
+ #pragma unroll
+@@ -2376,34 +2266,7 @@ b60_qsa_head6_kernel(const float *__restrict__ q, QsaAttnPools p,
+             for (int j = 0; j < 8; ++j) {
+                 const long long row = rows[j];
+                 if (row < 0) continue;
+-        float v;
+-        if constexpr (KV_MODE == 0) {
+-            v = sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_pool[row * HD + t]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-        } else if constexpr (KV_MODE == 1) {
+-            const float sc =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_scale[row * (HD / KV_Q8_GROUP) +
+-                                  t / KV_Q8_GROUP]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            v = (float) p.v_q[row * HD + t] * sc;
+-        } else {   // modes 2 and 3: V is rotated Q4_0 (kv_q4.hpp); the caller rotates the output back
+-            constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
+-            const int b = t / QK4_0;
+-            const int rem = t % QK4_0;
+-            const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + row * bytes_per_head) + b;
+-            const float d =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(blk->d))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            const int j = rem < 16 ? rem : (rem - 16);
+-            const uint8_t byte = blk->qs[j];
+-            const int nibble = (rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8);
+-            v = (float) nibble * d;
+-        }
++                const float v = load1_v_common<KV_MODE>(p, row, t);
+ #pragma unroll
+                 for (int h = 0; h < H; ++h) acc[h] = sycl::fma(sp[h][c0 + j], v, acc[h]);
+             }
+@@ -2414,7 +2277,7 @@ b60_qsa_head6_kernel(const float *__restrict__ q, QsaAttnPools p,
+     for (int h = 0; h < H; ++h) part_acc[((size_t) slot * G + headbase + h) * HD + t] = acc[h];
+ }
+ 
+-class B60QsaHead6;
++template <int KV_MODE> class B60QsaHead6;
+ template <int KV_MODE>
+ /*
+ DPCT1110: The total declared local variable size in device function
+@@ -2492,7 +2355,7 @@ b60_qsa_local_fence_kernel(const float *__restrict__ q, QsaAttnPools p,
+             continue;
+         }
+         float k8[8];
+-        private_load8_vector_codes(p, false, srow[c], lane * 8, k8);
++        private_load8_vector_codes<KV_MODE>(p, false, srow[c], lane * 8, k8);
+ #pragma unroll
+         for (int h = 0; h < G; ++h) {
+             const sycl::float4 qa =
+@@ -2549,34 +2412,7 @@ b60_qsa_local_fence_kernel(const float *__restrict__ q, QsaAttnPools p,
+ #pragma unroll
+             for (int j = 0; j < 8; ++j) {
+                 const long long row = rows[j];
+-        float v;
+-        if constexpr (KV_MODE == 0) {
+-            v = sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_pool[row * HD + t]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-        } else if constexpr (KV_MODE == 1) {
+-            const float sc =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_scale[row * (HD / KV_Q8_GROUP) +
+-                                  t / KV_Q8_GROUP]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            v = (float) p.v_q[row * HD + t] * sc;
+-        } else {   // modes 2 and 3: V is rotated Q4_0 (kv_q4.hpp); the caller rotates the output back
+-            constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
+-            const int b = t / QK4_0;
+-            const int rem = t % QK4_0;
+-            const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + row * bytes_per_head) + b;
+-            const float d =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(blk->d))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            const int j = rem < 16 ? rem : (rem - 16);
+-            const uint8_t byte = blk->qs[j];
+-            const int nibble = (rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8);
+-            v = (float) nibble * d;
+-        }
++                const float v = load1_v_common<KV_MODE>(p, row, t);
+                 values[j] = v;
+             }
+ #pragma unroll
+@@ -2598,34 +2434,7 @@ b60_qsa_local_fence_kernel(const float *__restrict__ q, QsaAttnPools p,
+             for (int j = 0; j < 8; ++j) {
+                 const long long row = rows[j];
+                 if (row < 0) continue;
+-        float v;
+-        if constexpr (KV_MODE == 0) {
+-            v = sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_pool[row * HD + t]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-        } else if constexpr (KV_MODE == 1) {
+-            const float sc =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(
+-                        p.v_scale[row * (HD / KV_Q8_GROUP) +
+-                                  t / KV_Q8_GROUP]))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            v = (float) p.v_q[row * HD + t] * sc;
+-        } else {   // modes 2 and 3: V is rotated Q4_0 (kv_q4.hpp); the caller rotates the output back
+-            constexpr int bytes_per_head = (HD / QK4_0) * sizeof(block_q4_0);
+-            const int b = t / QK4_0;
+-            const int rem = t % QK4_0;
+-            const block_q4_0* blk = reinterpret_cast<const block_q4_0*>(p.v_q4 + row * bytes_per_head) + b;
+-            const float d =
+-                sycl::vec<sycl::half, 1>(
+-                    sycl::bit_cast<sycl::half, unsigned short>(blk->d))
+-                    .convert<float, sycl::rounding_mode::automatic>()[0];
+-            const int j = rem < 16 ? rem : (rem - 16);
+-            const uint8_t byte = blk->qs[j];
+-            const int nibble = (rem < 16) ? ((byte & 0x0F) - 8) : ((byte >> 4) - 8);
+-            v = (float) nibble * d;
+-        }
++                const float v = load1_v_common<KV_MODE>(p, row, t);
+ #pragma unroll
+                 for (int h = 0; h < G; ++h) acc[h] = sycl::fma(sp[h][c0 + j], v, acc[h]);
+             }
+@@ -2636,16 +2445,18 @@ b60_qsa_local_fence_kernel(const float *__restrict__ q, QsaAttnPools p,
+     for (int h = 0; h < G; ++h) part_acc[((size_t) slot * G + h) * HD + t] = acc[h];
+ }
+ 
+-class B60QsaLocalFence;
++template <int KV_MODE> class B60QsaLocalFence;
+ inline bool b60_next_qsa_pool(){static const bool on=[] {const char*p=std::getenv("STRATA_PRIVATE_B60_NEXT_POOL");return p&&p[0]=='1';}();return on;}
+-class B60QsaFloat4;
++template <int KV_MODE> class B60QsaFloat4;
+ thread_local bool b60_qsa_float4_probe_mode=false;
+ 
+-class QsaVectorCodes;
++template <int KV_MODE> class QsaVectorCodes;
++template <int KV_MODE> class QsaVectorCodesMerge;
+ }
+-static void launch_normal_qsa_vector(int mode,const float* q,const QsaAttnPools& pools,
++template <int KV_MODE>
++static void launch_normal_qsa_vector_t(const float* q,const QsaAttnPools& pools,
+     const int32_t* ids,const int32_t* steps,int64_t cap,const QsaShapes& sh,
+-    float* scratch,float* attn,int64_t nq,void* stream,float* secondary = nullptr){
++    float* scratch,float* attn,int64_t nq,void* stream,float* secondary){
+     if(nq<=0)return;
+     const int chunks=int((cap+CHUNK-1)/CHUNK);
+     const long long stride=qsa_decode_attn_scratch_floats(cap,sh);
+@@ -2653,46 +2464,52 @@ static void launch_normal_qsa_vector(int mode,const float* q,const QsaAttnPools&
+     auto* pl=pm+size_t(chunks)*sh.n_head;
+     auto* queue=strata::q_of(stream);const float scale=1.f/sqrtf(float(HD));
+     auto props=sycl::ext::oneapi::experimental::properties{};
+-    if(b60_layout_requested()&&b60_next_qsa_pool()&&((cap==2051&&nq==1&&(!b60_single_actor_requested()&&queue->get_device()==static_cast<const sycl::device&>(dpct::get_device(0)))) || (cap==2051&&nq==1&&(b60_single_actor_requested()||queue->get_device()==static_cast<const sycl::device&>(dpct::get_device(1)))))) {
+-    queue->parallel_for<B60QsaHead6>(
++    if(sh.n_head==24&&b60_layout_requested()&&b60_next_qsa_pool()&&((cap==2051&&nq==1&&(!b60_single_actor_requested()&&queue->get_device()==static_cast<const sycl::device&>(dpct::get_device(0)))) || (cap==2051&&nq==1&&(b60_single_actor_requested()||queue->get_device()==static_cast<const sycl::device&>(dpct::get_device(1)))))) {
++    queue->parallel_for<B60QsaHead6<KV_MODE>>(
+         sycl::nd_range<3>(sycl::range<3>(nq,sh.n_head_kv,size_t(chunks)*2*THREADS),sycl::range<3>(1,1,THREADS)),props,
+         [=](sycl::nd_item<3>)[[sycl::reqd_sub_group_size(32)]]{
+-            b60_qsa_head6_kernel<1>(q,pools,ids,steps,sh.n_head_kv,sh.page_size,scale,scratch,pm,pl,chunks,cap,stride);
++            b60_qsa_head6_kernel<KV_MODE>(q,pools,ids,steps,sh.n_head_kv,sh.page_size,scale,scratch,pm,pl,chunks,cap,stride);
+         });
+     } else
+     if(b60_layout_requested()&&b60_next_qsa_pool()&&((cap==2051&&nq==4&&(!b60_single_actor_requested()&&queue->get_device()==static_cast<const sycl::device&>(dpct::get_device(0)))) || (cap==32768&&nq==1&&(b60_single_actor_requested()||queue->get_device()==static_cast<const sycl::device&>(dpct::get_device(1)))))) {
+-    queue->parallel_for<B60QsaLocalFence>(
++    queue->parallel_for<B60QsaLocalFence<KV_MODE>>(
+         sycl::nd_range<3>(sycl::range<3>(nq,sh.n_head_kv,size_t(chunks)*THREADS),sycl::range<3>(1,1,THREADS)),props,
+         [=](sycl::nd_item<3>)[[sycl::reqd_sub_group_size(32)]]{
+-            b60_qsa_local_fence_kernel<1>(q,pools,ids,steps,sh.n_head_kv,sh.page_size,scale,scratch,pm,pl,chunks,cap,stride);
++            b60_qsa_local_fence_kernel<KV_MODE>(q,pools,ids,steps,sh.n_head_kv,sh.page_size,scale,scratch,pm,pl,chunks,cap,stride);
+         });
+     } else
+     if(b60_qsa_float4_probe_mode || (b60_layout_requested() && ((cap==2051&&nq>=1&&nq<=4)||(cap==32768&&nq==1)))) {
+-    queue->parallel_for<B60QsaFloat4>(
++    queue->parallel_for<B60QsaFloat4<KV_MODE>>(
+         sycl::nd_range<3>(sycl::range<3>(nq,sh.n_head_kv,size_t(chunks)*THREADS),sycl::range<3>(1,1,THREADS)),props,
+         [=](sycl::nd_item<3>)[[sycl::reqd_sub_group_size(32)]]{
+-            b60_qsa_float4_kernel<1>(q,pools,ids,steps,sh.n_head_kv,sh.page_size,scale,scratch,pm,pl,chunks,cap,stride);
++            b60_qsa_float4_kernel<KV_MODE>(q,pools,ids,steps,sh.n_head_kv,sh.page_size,scale,scratch,pm,pl,chunks,cap,stride);
+         });
+     } else {
+-    queue->parallel_for<QsaVectorCodes>(
++    queue->parallel_for<QsaVectorCodes<KV_MODE>>(
+         sycl::nd_range<3>(sycl::range<3>(nq,sh.n_head_kv,size_t(chunks)*THREADS),sycl::range<3>(1,1,THREADS)),props,
+         [=](sycl::nd_item<3>)[[sycl::reqd_sub_group_size(32)]]{
+-            chunk_vector_codes_kernel<1>(q,pools,ids,steps,sh.n_head_kv,sh.page_size,scale,scratch,pm,pl,chunks,cap,stride);
++            chunk_vector_codes_kernel<KV_MODE>(q,pools,ids,steps,sh.n_head_kv,sh.page_size,scale,scratch,pm,pl,chunks,cap,stride);
+         });
+     }
+     if (secondary) {
+         qsa_merge_two_stage_probe(1, scratch, chunks, secondary, attn, stream);
+         return;
+     }
+-    queue->parallel_for<dpct_kernel_name<class qsa_vector_codes_merge>>(
++    queue->parallel_for<QsaVectorCodesMerge<KV_MODE>>(
+         sycl::nd_range<3>(sycl::range<3>(1,nq,size_t(sh.n_head)*THREADS),sycl::range<3>(1,1,THREADS)),props,
+         [=](sycl::nd_item<3>){attn_merge_kernel(scratch,pm,pl,chunks,attn,stride);});
+ }
++static void launch_normal_qsa_vector(int mode,const float* q,const QsaAttnPools& pools,
++    const int32_t* ids,const int32_t* steps,int64_t cap,const QsaShapes& sh,
++    float* scratch,float* attn,int64_t nq,void* stream,float* secondary = nullptr){
++    if (mode == 4) launch_normal_qsa_vector_t<4>(q,pools,ids,steps,cap,sh,scratch,attn,nq,stream,secondary);
++    else launch_normal_qsa_vector_t<1>(q,pools,ids,steps,cap,sh,scratch,attn,nq,stream,secondary);
++}
+ static void launch_qsa_chunk_down(int mode,const float* q,const QsaAttnPools& pools,
+     const int32_t* ids,const int32_t* steps,int64_t cap,const QsaShapes& s,
+     float* scratch,float* attn,int64_t nq,void* stream){
+-    if(mode<0||mode>1)throw std::invalid_argument("QSA chunk down mode");
+-    if(mode==0||!pools.k_q||!pools.v_q||pools.k_q4||pools.v_q4){
++    if(mode!=0&&mode!=1&&mode!=4)throw std::invalid_argument("QSA chunk down mode");
++    if(mode==0||!pools.k_q||!pools.v_q||pools.k_q4||pools.v_q4||(mode==4&&(!pools.k_scale||!pools.v_scale))){
+         qsa_decode_attn_batch(q,pools,ids,steps,cap,s,scratch,attn,nq,stream);return;
+     }
+     if(nq<=0)return;
+@@ -2701,7 +2518,7 @@ static void launch_qsa_chunk_down(int mode,const float* q,const QsaAttnPools& po
+         return !v || v[0] == '1';
+     }();
+     const bool vector_shape=(cap==2051&&(nq==1||nq==2||nq==3||nq==4||nq==32))||(cap==32768&&nq==1);
+-    if(vector_enabled&&vector_shape){launch_normal_qsa_vector(1,q,pools,ids,steps,cap,s,scratch,attn,nq,stream);return;}
++    if(vector_enabled&&vector_shape){launch_normal_qsa_vector(mode,q,pools,ids,steps,cap,s,scratch,attn,nq,stream);return;}
+     const int chunks=int((cap+CHUNK-1)/CHUNK);
+     const long long stride=qsa_decode_attn_scratch_floats(cap,s);
+     auto* part_m=scratch+size_t(chunks)*s.n_head*HD;
+@@ -2709,12 +2526,21 @@ static void launch_qsa_chunk_down(int mode,const float* q,const QsaAttnPools& po
+     auto* queue=strata::q_of(stream);
+     const float scale=1.f/sqrtf(float(HD));
+     auto props=sycl::ext::oneapi::experimental::properties{};
+-    queue->parallel_for<QsaChunkDown>(
+-        sycl::nd_range<3>(sycl::range<3>(nq,s.n_head_kv,size_t(chunks)*THREADS),sycl::range<3>(1,1,THREADS)),props,
+-        [=](sycl::nd_item<3>)[[sycl::reqd_sub_group_size(32)]]{
+-            chunk_down_kernel<1>(q,pools,ids,steps,s.n_head_kv,s.page_size,scale,
+-                scratch,part_m,part_l,chunks,cap,stride);
+-        });
++    if (mode == 4) {
++        queue->parallel_for<QsaChunkDown<4>>(
++            sycl::nd_range<3>(sycl::range<3>(nq,s.n_head_kv,size_t(chunks)*THREADS),sycl::range<3>(1,1,THREADS)),props,
++            [=](sycl::nd_item<3>)[[sycl::reqd_sub_group_size(32)]]{
++                chunk_down_kernel<4>(q,pools,ids,steps,s.n_head_kv,s.page_size,scale,
++                    scratch,part_m,part_l,chunks,cap,stride);
++            });
++    } else {
++        queue->parallel_for<QsaChunkDown<1>>(
++            sycl::nd_range<3>(sycl::range<3>(nq,s.n_head_kv,size_t(chunks)*THREADS),sycl::range<3>(1,1,THREADS)),props,
++            [=](sycl::nd_item<3>)[[sycl::reqd_sub_group_size(32)]]{
++                chunk_down_kernel<1>(q,pools,ids,steps,s.n_head_kv,s.page_size,scale,
++                    scratch,part_m,part_l,chunks,cap,stride);
++            });
++    }
+     queue->parallel_for<dpct_kernel_name<class qsa_chunk_down_merge>>(
+         sycl::nd_range<3>(sycl::range<3>(1,nq,size_t(s.n_head)*THREADS),sycl::range<3>(1,1,THREADS)),props,
+         [=](sycl::nd_item<3>){attn_merge_kernel(scratch,part_m,part_l,chunks,attn,stride);});
+@@ -2730,7 +2556,7 @@ bool qsa_decode_attn_batch_try_two_stage(const float* q, const QsaAttnPools& poo
+         s.head_dim != 256 || s.page_size != 4 || !q || !ids || !steps ||
+         !scratch || !attn || !secondary || !pools.page_table ||
+         !pools.k_q || !pools.v_q || !pools.k_scale || !pools.v_scale ||
+-        pools.k_q4 || pools.v_q4 || !qsa_chunk_down_supported(cap, n_q, s, stream))
++        pools.k_q4 || pools.v_q4 || qsa_pools_nvfp4(pools) || !qsa_chunk_down_supported(cap, n_q, s, stream))
+         return false;
+     static const bool vector_enabled = [] {
+         const char* v = std::getenv("STRATA_SYCL_QSA_VALUE8_K8_VEC");
+diff --git a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
+index aacb20e..84289f7 100644
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
+@@ -20,6 +20,7 @@
+ //    the softmax are FP32.  qsa_prompt_attn_parity bounds the difference against FP64.
+ // int8 KV only (the default); anything else keeps the caller's fallback.
+ #include "strata/kernels/qsa_prompt_attn_esimd.hpp"
++#include "strata/kernels/kv_nvfp4.hpp"
+ #include "strata/kprof.hpp"
+ #include "strata/core/geometry.hpp"
+ #include "strata/sycl_queue.hpp"
+@@ -41,6 +42,7 @@ using namespace sycl::ext::intel::esimd;
+ namespace xmx = sycl::ext::intel::esimd::xmx;
+ 
+ constexpr int HD = 256, G = strata::core::kCompiledGeometry.n_head / strata::core::kCompiledGeometry.n_head_kv, NTH = 4, SS = 128;
++constexpr int RT_TILES = G > 8 ? 2 : 1;
+ static_assert(G >= 1 && G <= 16, "qsa_prompt_attn_esimd: query heads per KV head must be 1..16 (16 score columns, two 8-row tiles)");
+ static_assert(HD == strata::core::kCompiledGeometry.head_dim && G == strata::core::kCompiledGeometry.n_head / strata::core::kCompiledGeometry.n_head_kv,
+               "qsa_prompt_attn_esimd is compiled for core/geometry.hpp");
+@@ -103,12 +105,149 @@ struct Args {
+     int dbg;
+ };
+ 
++template <int N>
++SYCL_ESIMD_FUNCTION inline simd<float, N> ue4m3_to_f32_half_simd(simd<uint8_t, N> x) {
++    const simd<uint32_t, N> xu = x;
++    const simd<uint32_t, N> exp = (xu >> 3) & 0xFu;
++    const simd<uint32_t, N> man = xu & 0x7u;
++    simd<uint32_t, N> norm_bits = ((exp + 119u) << 23) | (man << 20);
++    simd<float, N> res = norm_bits.template bit_cast_view<float>();
++    const simd<float, N> sub = simd<float, N>(man) * 0.0009765625f;
++    res.merge(sub, exp == 0u);
++    res.merge(simd<float, N>(0.0f), (xu == 0u) | (xu >= 0x7Fu));
++    return res;
++}
++
++template <int N>
++SYCL_ESIMD_FUNCTION inline simd<int8_t, N> decode_e2m1_nibbles(simd<uint8_t, N> nib) {
++    const simd<uint8_t, N> e = (nib >> 1) & uint8_t(3);
++    const simd<uint8_t, N> m = nib & uint8_t(1);
++    simd<uint8_t, N> e_nz = e;
++    e_nz.merge(simd<uint8_t, N>(1), e == uint8_t(0));
++    simd<uint8_t, N> mag = (m + uint8_t(2)) << (e_nz - uint8_t(1));
++    mag.merge(m, e == uint8_t(0));
++    simd<int8_t, N> val = mag;
++    val.merge(-val, nib >= uint8_t(8));
++    return val;
++}
++
++template <int N>
++SYCL_ESIMD_FUNCTION inline simd<int8_t, 2 * N> unpack_nvfp4_pairs(simd<uint8_t, N> bytes) {
++    simd<int8_t, N> lo = decode_e2m1_nibbles<N>(bytes & uint8_t(0x0F));
++    simd<int8_t, N> hi = decode_e2m1_nibbles<N>(bytes >> 4);
++    simd<uint16_t, N> lo_u = lo.template bit_cast_view<uint8_t>();
++    simd<uint16_t, N> hi_u = hi.template bit_cast_view<uint8_t>();
++    simd<uint16_t, N> pairs = lo_u | (hi_u << 8);
++    return pairs.template bit_cast_view<int8_t>();
++}
++
+ // ---- Q.K for one tile of 8 cells: S[cell][head] -> local memory (rows = cells, lanes = heads)
+ //      FAST: the 8 cells are two runs of four consecutive pool rows (the indexer selects blocks of four cells): 2D block loads
+-template <bool FAST, int QL>
++template <bool FAST, int QL, bool NVFP4>
+ SYCL_ESIMD_FUNCTION inline void qk_tile(const Args& a, const simd<int, 8>& rows, int pos0, int n, const simd<float, 16>& cscale,
+                                         uint32_t s_dst) {
+     simd<float, 128> sacc = 0.0f;
++    if constexpr (NVFP4) {
++        simd<int, 256> kall;
++        simd<uint8_t, 256> dA[2], dB[2];
++        if constexpr (FAST) {
++            const int rA = rows[0], rB = rows[4];
++#pragma unroll
++            for (int pp = 0; pp < 2; ++pp) {
++                dA[pp] = sycl::ext::intel::experimental::esimd::lsc_load_2d<uint8_t, 32, 4, 2, false, false>(
++                    reinterpret_cast<const uint8_t*>(a.kq), 127u, SURF_H, 127u, 64 * pp, rA);
++                dB[pp] = sycl::ext::intel::experimental::esimd::lsc_load_2d<uint8_t, 32, 4, 2, false, false>(
++                    reinterpret_cast<const uint8_t*>(a.kq), 127u, SURF_H, 127u, 64 * pp, rB);
++            }
++        } else {
++#pragma unroll
++            for (int j = 0; j < 8; ++j) {
++                const size_t r = (size_t) rows[j];
++                kall.template select<32, 1>(32 * j) = block_load<int, 32>(reinterpret_cast<const int*>(a.kq) + r * 32);
++            }
++        }
++        // K scales: 8 rows x 16 UE4M3 bytes = 128 bytes
++        simd<uint8_t, 128> ks_bytes;
++        auto ks_u32 = ks_bytes.template bit_cast_view<uint32_t>();
++        if constexpr (FAST) {
++            ks_u32.template select<16, 1>(0)  = block_load<uint32_t, 16>(reinterpret_cast<const uint32_t*>(a.ks) + (size_t) rows[0] * 4);
++            ks_u32.template select<16, 1>(16) = block_load<uint32_t, 16>(reinterpret_cast<const uint32_t*>(a.ks) + (size_t) rows[4] * 4);
++        } else {
++#pragma unroll
++            for (int j = 0; j < 8; ++j) {
++                ks_u32.template select<4, 1>(4 * j) = block_load<uint32_t, 4>(reinterpret_cast<const uint32_t*>(a.ks) + (size_t) rows[j] * 4);
++            }
++        }
++        const simd<float, 128> ksf = ue4m3_to_f32_half_simd<128>(ks_bytes);
++#pragma unroll
++        for (int s = 0; s < 8; ++s) {
++            simd<uint8_t, 128> pk;
++            auto pk_u32 = pk.template bit_cast_view<uint32_t>();
++            if constexpr (FAST) {
++                const int blk = (s >> 1) & 1;
++                const int half = s & 1;
++                auto da = dA[s >> 2].template bit_cast_view<uint32_t>();
++                auto db = dB[s >> 2].template bit_cast_view<uint32_t>();
++#pragma unroll
++                for (int r = 0; r < 4; ++r) {
++                    pk_u32.template select<4, 1>(4 * r)      = da.template select<4, 1>(32 * blk + 8 * r + 4 * half);
++                    pk_u32.template select<4, 1>(16 + 4 * r) = db.template select<4, 1>(32 * blk + 8 * r + 4 * half);
++                }
++            } else {
++#pragma unroll
++                for (int j = 0; j < 8; ++j) pk_u32.template select<4, 1>(4 * j) = kall.template select<4, 1>(32 * j + 4 * s);
++            }
++            // Split 16 bytes/row into first 8 bytes (dims 0..15, scale 2*s) and second 8 bytes (dims 16..31, scale 2*s+1)
++            simd<uint8_t, 64> pk0, pk1;
++            auto pk_u64 = pk.template bit_cast_view<uint64_t>();
++            auto pk0_u64 = pk0.template bit_cast_view<uint64_t>();
++            auto pk1_u64 = pk1.template bit_cast_view<uint64_t>();
++#pragma unroll
++            for (int r = 0; r < 8; ++r) {
++                pk0_u64[r] = pk_u64[2 * r];
++                pk1_u64[r] = pk_u64[2 * r + 1];
++            }
++            simd<int8_t, 128> dec0 = unpack_nvfp4_pairs<64>(pk0);
++            simd<int8_t, 128> dec1 = unpack_nvfp4_pairs<64>(pk1);
++            auto dec0_u32 = dec0.template bit_cast_view<int>();
++            auto dec1_u32 = dec1.template bit_cast_view<int>();
++            simd<int, 64> A0 = 0, A1 = 0;
++#pragma unroll
++            for (int r = 0; r < 8; ++r) {
++                A0.template select<4, 1>(8 * r)     = dec0_u32.template select<4, 1>(4 * r);
++                A1.template select<4, 1>(8 * r + 4) = dec1_u32.template select<4, 1>(4 * r);
++            }
++            simd<int, 128> acc0[QL], acc1[QL];
++            const simd<int, 128> z = 0;
++#pragma unroll
++            for (int l = 0; l < QL; ++l) {
++                const simd<int, 128> bq = slm_block_load<int, 128>(QT_OFF + (uint32_t) (s * QL + l) * 512u);
++                acc0[l] = dpas8(z, bq, A0);
++                acc1[l] = dpas8(z, bq, A1);
++            }
++            simd<float, 128> tf0, tf1;
++            if constexpr (QL == 2) {
++                tf0 = simd<int, 128>(acc0[0] * 254 + acc0[1]);
++                tf1 = simd<int, 128>(acc1[0] * 254 + acc1[1]);
++            } else {
++                tf0 = 0.0f;
++                tf1 = 0.0f;
++#pragma unroll
++                for (int l = 0; l < QL; ++l) {
++                    const float c = level_coef<QL>(l);
++                    tf0 += simd<float, 128>(acc0[l]) * c;
++                    tf1 += simd<float, 128>(acc1[l]) * c;
++                }
++            }
++#pragma unroll
++            for (int j = 0; j < 8; ++j) {
++                const float ksc0 = ksf[16 * j + 2 * s];
++                const float ksc1 = ksf[16 * j + 2 * s + 1];
++                sacc.template select<16, 1>(16 * j) += tf0.template select<16, 1>(16 * j) * ksc0
++                                                    +  tf1.template select<16, 1>(16 * j) * ksc1;
++            }
++        }
++    } else {
+     simd<int, 512> kall;
+     simd<uint8_t, 256> dA[4], dB[4];
+     if constexpr (FAST) {
+@@ -175,6 +314,7 @@ SYCL_ESIMD_FUNCTION inline void qk_tile(const Args& a, const simd<int, 8>& rows,
+             sacc.template select<16, 1>(16 * j) += tf.template select<16, 1>(16 * j) * ksc;
+         }
+     }
++    }
+ #pragma unroll
+     for (int j = 0; j < 8; ++j) {
+         simd<float, 16> row = sacc.template select<16, 1>(16 * j) * cscale;
+@@ -186,11 +326,102 @@ SYCL_ESIMD_FUNCTION inline void qk_tile(const Args& a, const simd<int, 8>& rows,
+ }
+ 
+ // ---- P.V for one step of 32 cells: O += P' V (this thread's 64 dims); lsum += sum p
+-template <bool FAST, int PL>
+-SYCL_ESIMD_FUNCTION inline void pv_step(const Args& a, simd<float, 1024>& O, simd<float, 16>& lsum, const simd<float, 16>& m_new,
+-                                        uint32_t s_row0, const simd<float, 32>& vsf, const simd<int, 32>& rowsV, int t) {
++template <bool FAST, int PL, bool NVFP4>
++SYCL_ESIMD_FUNCTION inline void pv_step(const Args& a, simd<float, RT_TILES * 512>& O, simd<float, 16>& lsum,
++                                        const simd<float, 16>& m_new, uint32_t s_row0,
++                                        simd<float, NVFP4 ? 128 : 32> vsf_in, const simd<int, 32>& rowsV, int t) {
+     constexpr float COEF0P = PL == 2 ? 254.0f : 64516.0f;
+-    simd<int8_t, 256> ap[PL][2];   // [level][heads 0-7, 8-15]: 8 rows x 32 cells
++    if constexpr (NVFP4) {
++        simd<float, 16> p_cells[32];
++#pragma unroll
++        for (int c = 0; c < 32; ++c) {
++            const simd<float, 16> srow = slm_block_load<float, 16>(s_row0 + (uint32_t) c * 64u);
++            p_cells[c] = exp2(srow - m_new);
++            lsum += p_cells[c];
++        }
++        // Load V's 32 cells x 32 bytes (this thread's 64 dims) once for all 4 scale groups nt = 0..3.
++        simd<uint8_t, 128> v_raw[8];
++#pragma unroll
++        for (int k4 = 0; k4 < 8; ++k4) {
++            if constexpr (FAST) {
++                v_raw[k4] = sycl::ext::intel::experimental::esimd::lsc_load_2d<uint8_t, 32, 4, 1, false, false>(
++                    reinterpret_cast<const uint8_t*>(a.vq), 127u, SURF_H, 127u, 32 * t, (int) rowsV[4 * k4]);
++            } else {
++#pragma unroll
++                for (int j = 0; j < 4; ++j) {
++                    const size_t r = (size_t) rowsV[4 * k4 + j];
++                    v_raw[k4].template select<32, 1>(32 * j) = block_load<uint8_t, 32>(
++                        reinterpret_cast<const uint8_t*>(a.vq) + r * 128 + 32 * t);
++                }
++            }
++        }
++#pragma unroll
++        for (int nt = 0; nt < 4; ++nt) {
++            simd<float, 32> vsf = vsf_in.template select<32, 1>(32 * nt);
++            simd<float, 16> prow[32];
++            simd<float, 16> pm = 0.0f;
++#pragma unroll
++            for (int c = 0; c < 32; ++c) {
++                const float vsc = vsf[c];
++                prow[c] = p_cells[c] * vsc;
++                pm = max(pm, prow[c]);
++            }
++            simd<float, 16> pinv = 127.0f / pm;
++            pinv.merge(simd<float, 16>(0.0f), pm <= 0.0f);
++            const simd<float, 16> osv = pm * (1.0f / (127.0f * COEF0P));
++            simd<int8_t, 256> ap[PL][RT_TILES];
++#pragma unroll
++            for (int c = 0; c < 32; ++c) {
++                const simd<float, 16> r = prow[c] * pinv;
++                simd<int8_t, 16> pb[PL];
++                split_lv<16, PL>(r, pb);
++#pragma unroll
++                for (int l = 0; l < PL; ++l) {
++                    ap[l][0].template select<8, 32>(c) = pb[l].template select<8, 1>(0);
++                    if constexpr (G > 8) ap[l][1].template select<8, 32>(c) = pb[l].template select<8, 1>(8);
++                }
++            }
++            simd<int, 128> B;
++#pragma unroll
++            for (int k4 = 0; k4 < 8; ++k4) {
++                simd<uint8_t, 32> grp_bytes;
++#pragma unroll
++                for (int j = 0; j < 4; ++j)
++                    grp_bytes.template select<8, 1>(8 * j) = v_raw[k4].template select<8, 1>(32 * j + 8 * nt);
++                simd<int8_t, 64> dec = unpack_nvfp4_pairs<32>(grp_bytes);
++                simd<int8_t, 64> b_vnni;
++#pragma unroll
++                for (int j = 0; j < 4; ++j)
++                    b_vnni.template select<16, 4>(j) = dec.template select<16, 1>(16 * j);
++                B.template select<16, 1>(16 * k4) = b_vnni.template bit_cast_view<int>();
++            }
++            simd<int, 128> z = 0;
++            simd<float, 128> f0 = 0.0f;
++            simd<float, 128> f1 = 0.0f;
++#pragma unroll
++            for (int l = 0; l < PL; ++l) {
++                const simd<int, 64> aq0 = ap[l][0].template bit_cast_view<int>();
++                const simd<int, 128> d0 = dpas8(z, B, aq0);
++                f0 += simd<float, 128>(d0) * level_coef<PL>(l);
++                if constexpr (G > 8) {
++                    const simd<int, 64> aq1 = ap[l][1].template bit_cast_view<int>();
++                    const simd<int, 128> d1 = dpas8(z, B, aq1);
++                    f1 += simd<float, 128>(d1) * level_coef<PL>(l);
++                }
++            }
++#pragma unroll
++            for (int i = 0; i < 8; ++i) {
++                const float s0 = osv[i];
++                O.template select<16, 1>(nt * 128 + 16 * i) += f0.template select<16, 1>(16 * i) * s0;
++                if constexpr (G > 8) {
++                    const float s1 = osv[8 + i];
++                    O.template select<16, 1>((4 + nt) * 128 + 16 * i) += f1.template select<16, 1>(16 * i) * s1;
++                }
++            }
++        }
++        return;
++    }
++    simd<int8_t, 256> ap[PL][RT_TILES];   // [level][heads 0-7, (8-15 if G > 8)]: 8 rows x 32 cells
+     simd<float, 16> prow[32];
+     simd<float, 16> pm = 0.0f;     // per head: the largest p * v_scale of these 32 cells
+ #pragma unroll
+@@ -198,7 +429,7 @@ SYCL_ESIMD_FUNCTION inline void pv_step(const Args& a, simd<float, 1024>& O, sim
+         simd<float, 16> srow = slm_block_load<float, 16>(s_row0 + (uint32_t) c * 64u);
+         simd<float, 16> p = exp2(srow - m_new);
+         lsum += p;
+-        const float vsc = vsf[c];
++        const float vsc = vsf_in[c];
+         prow[c] = p * vsc;
+         pm = max(pm, prow[c]);
+     }
+@@ -213,7 +444,7 @@ SYCL_ESIMD_FUNCTION inline void pv_step(const Args& a, simd<float, 1024>& O, sim
+ #pragma unroll
+         for (int l = 0; l < PL; ++l) {
+             ap[l][0].template select<8, 32>(c) = pb[l].template select<8, 1>(0);
+-            ap[l][1].template select<8, 32>(c) = pb[l].template select<8, 1>(8);
++            if constexpr (G > 8) ap[l][1].template select<8, 32>(c) = pb[l].template select<8, 1>(8);
+         }
+     }
+     // V: 32 rows x this thread's 64 dims, four cells to a dword
+@@ -235,11 +466,11 @@ SYCL_ESIMD_FUNCTION inline void pv_step(const Args& a, simd<float, 1024>& O, sim
+         }
+         vt.template select<64, 1>(64 * k4) = w;
+     }
+-    simd<int, 64> aq[PL][2];
++    simd<int, 64> aq[PL][RT_TILES];
+ #pragma unroll
+     for (int l = 0; l < PL; ++l) {
+         aq[l][0] = ap[l][0].template bit_cast_view<int>();
+-        aq[l][1] = ap[l][1].template bit_cast_view<int>();
++        if constexpr (G > 8) aq[l][1] = ap[l][1].template bit_cast_view<int>();
+     }
+ #pragma unroll
+     for (int nt = 0; nt < 4; ++nt) {
+@@ -250,30 +481,37 @@ SYCL_ESIMD_FUNCTION inline void pv_step(const Args& a, simd<float, 1024>& O, sim
+         simd<float, 128> f0 = 0.0f, f1 = 0.0f;
+ #pragma unroll
+         for (int l = 0; l < PL; ++l) {
+-            simd<int, 128> d0 = dpas8(z, B, aq[l][0]), d1 = dpas8(z, B, aq[l][1]);
+-            simd<float, 128> e0 = d0, e1 = d1;
++            simd<int, 128> d0 = dpas8(z, B, aq[l][0]);
++            simd<float, 128> e0 = d0;
+             f0 += e0 * level_coef<PL>(l);
+-            f1 += e1 * level_coef<PL>(l);
++            if constexpr (G > 8) {
++                simd<int, 128> d1 = dpas8(z, B, aq[l][1]);
++                simd<float, 128> e1 = d1;
++                f1 += e1 * level_coef<PL>(l);
++            }
+         }
+ #pragma unroll
+         for (int i = 0; i < 8; ++i) {
+-            const float s0 = osv[i], s1 = osv[8 + i];
++            const float s0 = osv[i];
+             O.template select<16, 1>((0 * 4 + nt) * 128 + 16 * i) += f0.template select<16, 1>(16 * i) * s0;
+-            O.template select<16, 1>((1 * 4 + nt) * 128 + 16 * i) += f1.template select<16, 1>(16 * i) * s1;
++            if constexpr (G > 8) {
++                const float s1 = osv[8 + i];
++                O.template select<16, 1>((1 * 4 + nt) * 128 + 16 * i) += f1.template select<16, 1>(16 * i) * s1;
++            }
+         }
+     }
+ }
+ 
+-template <int QL, int PL> struct TagEsimdAttn;
++template <int QL, int PL, bool NVFP4> struct TagEsimdAttn;
+ 
+-template <int QL, int PL>
++template <int QL, int PL, bool NVFP4>
+ void launch(sycl::queue& q, const Args a, int64_t n_q) {
+     constexpr uint32_t S_OFF = 8u * QL * 512u;        // the scores of one super-step: [128 cells][16 heads] floats
+     constexpr uint32_t SLM_BYTES = S_OFF + 8192u;
+     constexpr float COEF0Q = QL == 2 ? 254.0f : 64516.0f;
+     auto props = sycl::ext::oneapi::experimental::properties{sycl::ext::intel::experimental::grf_size<256>};
+     strata::kprof::kp(&q, __FILE__, __func__, __LINE__)->submit([&](sycl::handler& h) {
+-        h.parallel_for<TagEsimdAttn<QL, PL>>(sycl::nd_range<3>(sycl::range<3>((size_t) n_q, (size_t) a.nkv, (size_t) NTH), sycl::range<3>(1, 1, NTH)), props,
++        h.parallel_for<TagEsimdAttn<QL, PL, NVFP4>>(sycl::nd_range<3>(sycl::range<3>((size_t) n_q, (size_t) a.nkv, (size_t) NTH), sycl::range<3>(1, 1, NTH)), props,
+                                      [=](sycl::nd_item<3> ndi) SYCL_ESIMD_KERNEL {
+             slm_init<SLM_BYTES>();
+             const int qi = (int) ndi.get_group(0), kvh = (int) ndi.get_group(1), t = (int) ndi.get_local_id(2);
+@@ -327,7 +565,7 @@ void launch(sycl::queue& q, const Args a, int64_t n_q) {
+                 fallback = ((a.pt[c >> a.pshift] * a.nkv + kvh) << a.pshift) + (c & a.pmask);
+             }
+ 
+-            simd<float, 1024> O = 0.0f;   // [rt][nt] tiles of (8 heads x 16 dims)
++            simd<float, RT_TILES * 512> O = 0.0f;   // [rt][nt] tiles of (8 heads x 16 dims)
+             simd<float, 16> m = -INFINITY, l = 0.0f;
+ 
+             for (int c0 = 0; c0 < n; c0 += SS) {
+@@ -339,8 +577,8 @@ void launch(sycl::queue& q, const Args a, int64_t n_q) {
+                     const bool fast = !(a.dbg & 16) && contig4(rowsK, 8 * tl) && contig4(rowsK, 8 * tl + 4);
+                     const uint32_t dst = S_OFF + (uint32_t) (32 * t + 8 * tl) * 64u;
+                     if (a.dbg & 2) continue;
+-                    if (fast) qk_tile<true, QL>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
+-                    else qk_tile<false, QL>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
++                    if (fast) qk_tile<true, QL, NVFP4>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
++                    else qk_tile<false, QL, NVFP4>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
+                 }
+                 barrier();
+                 // ---- softmax over the 128 cells
+@@ -354,7 +592,7 @@ void launch(sycl::queue& q, const Args a, int64_t n_q) {
+                 const simd<float, 16> m_new = max(m, mx);
+                 const simd<float, 16> alpha = exp2(m - m_new);
+ #pragma unroll
+-                for (int hh = 0; hh < 16; ++hh) {
++                for (int hh = 0; hh < G; ++hh) {
+                     const float av = alpha[hh];
+ #pragma unroll
+                     for (int nt = 0; nt < 4; ++nt) {
+@@ -366,22 +604,37 @@ void launch(sycl::queue& q, const Args a, int64_t n_q) {
+                 simd<float, 16> lsum = 0.0f;
+ #pragma unroll
+                 for (int st = 0; st < 4; ++st) {
+-                    // V rows of the step's 32 cells, and their scales for this thread's group
++                    // V rows of the step's 32 cells, and their scales for this thread's group(s)
+                     const simd<int, 32> rowsV = cell_rows(idsb + c0 + 32 * st, a.pt, c0 + 32 * st, n, kvh, a.nkv, a.pshift, a.pmask, fallback);
+-                    simd<uint32_t, 32> vo = simd<uint32_t, 32>(rowsV) * 8u + (uint32_t) ((t >> 1) * 4);
+-                    simd<uint32_t, 32> vd = gather<uint32_t, 32>(reinterpret_cast<const uint32_t*>(a.vs), vo);
+-                    simd<uint32_t, 32> shv = (uint32_t) ((t & 1) * 16);
+-                    simd<uint16_t, 32> v16 = ((vd >> shv) & 0xffffu);
+-                    simd<sycl::half, 32> vh = v16.template bit_cast_view<sycl::half>();
+-                    simd<float, 32> vf = vh;
+-                    simd<uint32_t, 32> lane(0, 1);
+-                    simd_mask<32> ok = (simd<int, 32>(c0 + 32 * st) + simd<int, 32>(lane)) < n;
+-                    vf.merge(simd<float, 32>(0.0f), !ok);
++                    const simd<uint32_t, 32> lane(0, 1);
++                    const simd_mask<32> ok = (simd<int, 32>(c0 + 32 * st) + simd<int, 32>(lane)) < n;
+                     bool fastv = !(a.dbg & 16);
+ #pragma unroll
+                     for (int g4 = 0; g4 < 8; ++g4) fastv = fastv && contig4(rowsV, 4 * g4);
+-                    if (fastv) pv_step<true, PL>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vf, rowsV, t);
+-                    else pv_step<false, PL>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vf, rowsV, t);
++                    if constexpr (NVFP4) {
++                        const simd<uint32_t, 32> vo = simd<uint32_t, 32>(rowsV) * 16u + (uint32_t) (4 * t);
++                        const simd<uint32_t, 32> vd = gather<uint32_t, 32>(reinterpret_cast<const uint32_t*>(a.vs), vo);
++                        simd<float, 128> vf4;
++#pragma unroll
++                        for (int nt = 0; nt < 4; ++nt) {
++                            const simd<uint8_t, 32> sb = (vd >> (uint32_t) (8 * nt)) & 0xFFu;
++                            simd<float, 32> vf = ue4m3_to_f32_half_simd<32>(sb);
++                            vf.merge(simd<float, 32>(0.0f), !ok);
++                            vf4.template select<32, 1>(32 * nt) = vf;
++                        }
++                        if (fastv) pv_step<true, PL, true>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vf4, rowsV, t);
++                        else pv_step<false, PL, true>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vf4, rowsV, t);
++                    } else {
++                        simd<uint32_t, 32> vo = simd<uint32_t, 32>(rowsV) * 8u + (uint32_t) ((t >> 1) * 4);
++                        simd<uint32_t, 32> vd = gather<uint32_t, 32>(reinterpret_cast<const uint32_t*>(a.vs), vo);
++                        simd<uint32_t, 32> shv = (uint32_t) ((t & 1) * 16);
++                        simd<uint16_t, 32> v16 = ((vd >> shv) & 0xffffu);
++                        simd<sycl::half, 32> vh = v16.template bit_cast_view<sycl::half>();
++                        simd<float, 32> vf = vh;
++                        vf.merge(simd<float, 32>(0.0f), !ok);
++                        if (fastv) pv_step<true, PL, false>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vf, rowsV, t);
++                        else pv_step<false, PL, false>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vf, rowsV, t);
++                    }
+                 }
+                 l += lsum;
+                 m = m_new;
+@@ -401,12 +654,20 @@ void launch(sycl::queue& q, const Args a, int64_t n_q) {
+         });
+     });
+ }
++template <bool NVFP4>
++void launch_lv(int lv, sycl::queue& q, const Args& b, int64_t nb) {
++    if (lv == 3) launch<3, 3, NVFP4>(q, b, nb);
++    else if (lv == 32) launch<3, 2, NVFP4>(q, b, nb);
++    else if (lv == 23) launch<2, 3, NVFP4>(q, b, nb);
++    else launch<2, 2, NVFP4>(q, b, nb);
++}
+ }  // namespace
+ 
+ bool qsa_prompt_attn_esimd(const float* q, const QsaAttnPools& pools, const int32_t* ids, const int32_t* steps, int64_t cap,
+                            const QsaShapes& s, float* attn, int64_t n_q, void* stream) {
+     static const int mode = [] { const char* v = std::getenv("STRATA_PROMPT_ATTN_ESIMD"); return v ? std::atoi(v) : 1; }();   // default on (Battlemage); =0 off
+     if (mode == 0 || n_q <= 0) return false;
++    const bool nvfp4 = qsa_pools_nvfp4(pools);
+     if (pools.k_q == nullptr || pools.v_q == nullptr || pools.k_scale == nullptr || pools.v_scale == nullptr || pools.k_q4 != nullptr ||
+         pools.v_q4 != nullptr || s.head_dim != HD || s.n_head != (int64_t) G * s.n_head_kv || cap <= 0 || !ids || !steps ||
+         !pools.page_table)
+@@ -416,7 +677,7 @@ bool qsa_prompt_attn_esimd(const float* q, const QsaAttnPools& pools, const int3
+     dpct::queue_ptr st = strata::q_of(stream);
+     if (strata::intel_gpu_gen(st->get_device()) != strata::IntelGpuGen::Battlemage) return false;
+     static bool told = false;
+-    if (!told) { told = true; std::fprintf(stderr, "strata: prompt attention on the int8 DPAS (ESIMD)\n"); }
++    if (!told) { told = true; std::fprintf(stderr, "strata: prompt attention on the %s DPAS (ESIMD)\n", nvfp4 ? "nvfp4" : "int8"); }
+     static const int lv = [] { const char* v = std::getenv("STRATA_ESIMD_LV"); return v ? std::atoi(v) : 2; }();
+     int sh = 0;
+     while ((1 << sh) < ps) ++sh;
+@@ -430,10 +691,8 @@ bool qsa_prompt_attn_esimd(const float* q, const QsaAttnPools& pools, const int3
+         b.ids = ids + q0 * cap;
+         b.steps = steps + q0 * kStepCount;
+         b.attn = attn + q0 * s.n_head * HD;
+-        if (lv == 3) launch<3, 3>(*st, b, nb);
+-        else if (lv == 32) launch<3, 2>(*st, b, nb);
+-        else if (lv == 23) launch<2, 3>(*st, b, nb);
+-        else launch<2, 2>(*st, b, nb);
++        if (nvfp4) launch_lv<true>(lv, *st, b, nb);
++        else launch_lv<false>(lv, *st, b, nb);
+     }
+     return true;
+ }
+diff --git a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_tla.dp.cpp b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_tla.dp.cpp
+index ab556c7..ce14720 100644
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_tla.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_tla.dp.cpp
+@@ -198,7 +198,7 @@ bool qsa_tla_sparse_prefill(const float* q, const QsaAttnPools& p, const int32_t
+                             int64_t scratch_queries, void* stream, QsaTlaKeyWorkspace workspace,
+                             const QsaTlaGate* gate) {
+     if (!q || !ids || !steps || !scratch || !out || !p.k_q || !p.v_q || !p.k_scale || !p.v_scale || !p.page_table ||
+-        p.k_q4 || p.v_q4 || nq <= 0 || scratch_queries <= 0 || cap <= 0 || cap > 32768 || sh.head_dim != 256 ||
++        p.k_q4 || p.v_q4 || qsa_pools_nvfp4(p) || nq <= 0 || scratch_queries <= 0 || cap <= 0 || cap > 32768 || sh.head_dim != 256 ||
+         sh.n_head_kv != 2 || sh.n_head != 24 || sh.page_size <= 0)
+         return false;
+     if ((reinterpret_cast<uintptr_t>(p.v_q) & 3) || (reinterpret_cast<uintptr_t>(q) & 63) ||
+diff --git a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_union.dp.cpp b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_union.dp.cpp
+index 48171b5..eb9c869 100644
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_union.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_union.dp.cpp
+@@ -446,7 +446,7 @@ bool qsa_prompt_attn_union(const float* q, const QsaAttnPools& pools, const int3
+     if (n_q <= 0) return true;
+     if (s.head_dim != HD || s.n_head != (int64_t) G * s.n_head_kv || s.n_head_kv <= 0 || s.page_size <= 0 || cap <= 0 ||
+         cap > (1 << 20) || !ids || !steps || !pools.page_table || !pools.k_q || !pools.v_q || !pools.k_scale ||
+-        !pools.v_scale || pools.k_q4 || pools.v_q4)
++        !pools.v_scale || pools.k_q4 || pools.v_q4 || qsa_pools_nvfp4(pools))
+         return false;
+     sycl::queue* st = strata::q_of(stream);
+     const int nkv = (int) s.n_head_kv, ps = (int) s.page_size;
+diff --git a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_xmx.dp.cpp b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_xmx.dp.cpp
+index ac85233..1a83b00 100644
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_xmx.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_xmx.dp.cpp
+@@ -371,7 +371,7 @@ bool qsa_prompt_attn_xmx(const float* q, const QsaAttnPools& pools, const int32_
+     // STRATA_PROMPT_ATTN_XMX=1 (64-cell chunks) or =32 (32-cell chunks); unset or 0: the caller's fallback
+     static const int mode = [] { const char* v = std::getenv("STRATA_PROMPT_ATTN_XMX"); return v ? std::atoi(v) : 0; }();
+     if (mode == 0 || n_q <= 0) return false;
+-    if (pools.k_q4 != nullptr || pools.v_q4 != nullptr || s.head_dim != HD || s.n_head != (int64_t) G * s.n_head_kv || cap <= 0 || !ids || !steps ||
++    if (pools.k_q4 != nullptr || pools.v_q4 != nullptr || qsa_pools_nvfp4(pools) || s.head_dim != HD || s.n_head != (int64_t) G * s.n_head_kv || cap <= 0 || !ids || !steps ||
+         !pools.page_table)
+         return false;
+     dpct::queue_ptr st = strata::q_of(stream);
+diff --git a/engine/sycl/src/prefill/prefill.cpp b/engine/sycl/src/prefill/prefill.cpp
+index ce814c8..2e57eca 100644
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -39,6 +39,7 @@
+ #include "strata/kernels/kv_stream.hpp"
+ #include "strata/kernels/cvec.hpp"
+ #include "strata/kernels/kv_q4.hpp"
++#include "strata/kernels/kv_nvfp4.hpp"
+ #include "strata/core/layer.hpp"
+ #include "strata/core/native_head.hpp"
+ #include "strata/kernels/verify_kernels.hpp"
+@@ -1002,6 +1003,13 @@ void take_stage(Alloc& o_borrowed, const core::SessionState& ss, const strata::k
+         st.k_q = o.take<int8_t>(rows * s.head_dim, ok);
+         st.k_scale = o.take<uint16_t>(rows * (s.head_dim / 64), ok);
+         st.v_q4 = o.take<uint8_t>(rows * strata::kernels::kv_q4_bytes_per_head((int) s.head_dim), ok);
++#if defined(STRATA_KV_NVFP4)
++    } else if (q0.kv_nvfp4) {
++        st.k_q = o.take<int8_t>(rows * (s.head_dim / 2), ok);
++        st.v_q = o.take<int8_t>(rows * (s.head_dim / 2), ok);
++        st.k_scale = o.take<uint16_t>(rows * (s.head_dim / 32), ok);
++        st.v_scale = o.take<uint16_t>(rows * (s.head_dim / 32), ok);
++#endif
+     } else if (q0.kv_q4) {
+         st.k_q4 = o.take<uint8_t>(rows * strata::kernels::kv_q4_bytes_per_head((int) s.head_dim), ok);
+         st.v_q4 = o.take<uint8_t>(rows * strata::kernels::kv_q4_bytes_per_head((int) s.head_dim), ok);
+@@ -1015,10 +1023,16 @@ void take_stage(Alloc& o_borrowed, const core::SessionState& ss, const strata::k
+         st.v_pool = o.take<uint16_t>(rows * s.head_dim, ok);
+     }
+ }
+-strata::kernels::QsaAttnPools pools_of(const strata::kernels::KvHostPools& h, const int32_t* table) {
++strata::kernels::QsaAttnPools pools_of(const strata::kernels::KvHostPools& h, const int32_t* table,
++                                       bool nvfp4 = false) {
+     strata::kernels::QsaAttnPools p;
+     p.k_pool = h.k_pool; p.v_pool = h.v_pool; p.k_q = h.k_q; p.v_q = h.v_q; p.k_scale = h.k_scale; p.v_scale = h.v_scale;
+     p.k_q4 = h.k_q4; p.v_q4 = h.v_q4;
++#if defined(STRATA_KV_NVFP4)
++    p.nvfp4 = nvfp4;
++#else
++    (void) nvfp4;
++#endif
+     p.page_table = table;
+     return p;
+ }
+@@ -2142,6 +2156,12 @@ bool Prefill::draft_kv(core::MtpDrafter& mtp, const float* R_rows, const int32_t
+             strata::kernels::fwht256_inplace_cuda(Kc, nb * g.n_head_kv, m.cs);
+             strata::kernels::fwht256_inplace_cuda(Vc, nb * g.n_head_kv, m.cs);
+         }
++#if defined(STRATA_KV_NVFP4)
++        if (st.kv_nvfp4) {
++            strata::kernels::kv_append_nvfp4(st.k_q, st.v_q, st.k_scale, st.v_scale, st.page_table, c0, nb, Kc, Vc, s,
++                                             m.cs, &st.host);
++        } else
++#endif
+         if (st.kv_q4) {
+             strata::kernels::kv_append_q4(st.k_q4, st.v_q4, st.page_table, c0, nb, Kc, Vc, s, m.cs, &st.host);
+         } else {
+@@ -3799,6 +3819,12 @@ bool Prefill::run_impl(const int64_t *tokens, int64_t n, int64_t pos0,
+                             strata::kernels::fwht256_inplace_cuda(m.Kc, T * kNKv, m.cs);
+                             strata::kernels::fwht256_inplace_cuda(m.Vc, T * kNKv, m.cs);
+                         }
++#if defined(STRATA_KV_NVFP4)
++                        if (st.kv_nvfp4)
++                            strata::kernels::kv_append_nvfp4(st.k_q, st.v_q, st.k_scale, st.v_scale, st.page_table, p0, T,
++                                                             m.Kc, m.Vc, s, m.cs, host_w, staged ? &m.stage : nullptr);
++                        else
++#endif
+                         if (st.kv_q4)
+                             strata::kernels::kv_append_q4(st.k_q4, st.v_q4, st.page_table, p0, T, m.Kc, m.Vc, s, m.cs,
+                                                           host_w, staged ? &m.stage : nullptr);
+@@ -4035,7 +4061,7 @@ bool Prefill::run_impl(const int64_t *tokens, int64_t n, int64_t pos0,
+                             }
+                         }
+                     }
+-                    const strata::kernels::QsaAttnPools pools = staged ? pools_of(m.stage, m.ident_table)
++                    const strata::kernels::QsaAttnPools pools = staged ? pools_of(m.stage, m.ident_table, st.kv_nvfp4)
+                                                                        : core::qsa_attn_pools(st);
+                     pt.mark(kPfQsaAttn, cs);
+                     // perf-review D-1: the whole chunk on tensor cores, one block per (query, KV head), FP32-level
+diff --git a/engine/sycl/src/program/generate.cpp b/engine/sycl/src/program/generate.cpp
+index 036a8c0..96348f9 100644
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -78,6 +78,7 @@ namespace strata::prefill { void set_nonresident_share(double share); }   // SYC
+ #include "strata/kernels/native_rope.hpp"
+ #include "strata/kernels/mrope.hpp"
+ #include "strata/kernels/kv_q4.hpp"
++#include "strata/kernels/kv_nvfp4.hpp"
+ #include "../bmg_window_session.hpp"
+ #include "strata/program/adapt_decay.hpp"
+ #include "strata/program/split_rules.hpp"
+@@ -850,7 +851,10 @@ void usage() {
+                  "                       slightly lower precision (see bench/results/2026-09-27-kv-q4)\n"
+                  "  --kv k8v4            hybrid: INT8 K (exact attention scores) + rotated Q4_0 V, 816 B/cell\n"
+                  "                       (vs int8's 1,056); streams with --kv-resident too\n"
+-                 "  --kv-resident N      KV streaming: keep N cells of each QSA layer in VRAM (min 20480) and the\n"
++#if defined(STRATA_KV_NVFP4)
++                 "  --kv nvfp4           split-plane QAT-native E2M1 + UE4M3/16 KV (576 B/cell, unrotated)\n"
++#endif
++                 "  --kv-resident N      KV streaming: keep N cells of each QSA layer in VRAM (min 4096) and the\n"
+                  "                       whole K/V in pinned RAM; the freed VRAM goes to expert slots. 0 (default):\n"
+                  "                       all of it in VRAM. A context of N cells or fewer is not streamed\n"
+                  "  --kv-grow            the K/V takes VRAM only for the cells the requests reach and the expert\n"
+@@ -2636,10 +2640,17 @@ int main(int argc, char **argv) try {
+         return 2;
+     }
+     if (o.kv == "q4") o.kv = "q4_0";
++#if defined(STRATA_KV_NVFP4)
++    if (o.kv != "fp16" && o.kv != "int8" && o.kv != "q4_0" && o.kv != "k8v4" && o.kv != "nvfp4") {
++        std::fprintf(stderr, "strata generate: --kv must be fp16, int8, q4_0, k8v4 or nvfp4\n");
++        return 2;
++    }
++#else
+     if (o.kv != "fp16" && o.kv != "int8" && o.kv != "q4_0" && o.kv != "k8v4") {
+         std::fprintf(stderr, "strata generate: --kv must be fp16, int8, q4_0 or k8v4\n");
+         return 2;
+     }
++#endif
+     strata::core::qsa_set_kv_int8(o.kv == "int8");
+     strata::core::qsa_set_kv_q4(o.kv == "q4_0");   // PR #21: 4-bit codes after a Hadamard rotation (kv_q4.hpp)
+     // STRATA_KV_ROT=1: INT8 K/V through the Hadamard rotation --kv q4_0 already uses. Opt-in: first-token KL to
+@@ -2649,6 +2660,9 @@ int main(int argc, char **argv) try {
+     if (kv_rot != nullptr && kv_rot[0] == '1' && o.kv == "int8")
+         std::fprintf(stderr, "strata generate: STRATA_KV_ROT=1: INT8 K/V through the Hadamard rotation (opt-in)\n");
+     strata::core::qsa_set_kv_hybrid(o.kv == "k8v4");   // K8V4: INT8 K + rotated Q4_0 V, 816 B/cell
++#if defined(STRATA_KV_NVFP4)
++    strata::core::qsa_set_kv_nvfp4(o.kv == "nvfp4");
++#endif
+     if (o.kv_resident < 0) {
+         std::fprintf(stderr, "strata generate: --kv-resident must be >= 0\n");
+         return 2;
+@@ -4374,8 +4388,21 @@ int main(int argc, char **argv) try {
+                                    : (o.draft == "dflash2" ? 1500 : 700);   // Arc A750: MTP 835 + head 417 + verify 70 + the rest; DFlash2 alone is about the same
+         const int64_t blob_b = (int64_t) strata::kernels::cpu::expert_layout().max_blob;
+         const int64_t n_sess = 1 + std::max(o.batch, 0);
++        const int64_t kv_cell_b = [&]() -> int64_t {
++            const int64_t hd = g.head_dim;
++            const int64_t nkv = g.n_head_kv;
++            if (o.kv == "nvfp4") return 2 * nkv * (hd / 2 + hd / 16);
++            if (o.kv == "q4_0") return 2 * nkv * (int64_t) strata::kernels::kv_q4_bytes_per_head((int) hd);
++            if (o.kv == "k8v4") return nkv * (hd + 2 * (hd / 64) + (int64_t) strata::kernels::kv_q4_bytes_per_head((int) hd));
++            if (o.kv == "int8") return 2 * nkv * (hd + 2 * (hd / 64));
++            return 4 * nkv * hd;
++        }();
++        // Prefill::take_stage holds one layer's full context KV in VRAM, plus sel_scores [256, max_blocks].
++        const int64_t stage_cells = ((o.max_context + 3) / 4) * 4;
++        const int64_t sel_scores_b = 256 * ((o.max_context + 63) / 64) * 4;
++        const int64_t stage_b = stage_cells * kv_cell_b + sel_scores_b;
+         const int64_t reserve_b = (int64_t) (o.vram_reserve_given ? o.vram_reserve_mib : std::min(o.vram_reserve_mib, 300)) << 20;
+-        const int64_t fixed_b = (kLateLoadMib << 20) + reserve_b + ((160 + (256 * 680) / 1024) << 20) + 128 * blob_b;
++        const int64_t fixed_b = (kLateLoadMib << 20) + reserve_b + ((160 + (256 * 680) / 1024) << 20) + 128 * blob_b + stage_b;
+         size_t free_k = 0, total_k = 0;
+         free_k = strata::core::device_free_bytes(); (void) total_k;
+         auto need_at = [&](int64_t res) -> int64_t {
+@@ -4383,11 +4410,20 @@ int main(int argc, char **argv) try {
+             return n_sess * (int64_t) strata::core::session_bytes(g, o.max_context, K, 0, g.n_layers) + fixed_b;
+         };
+         int64_t pick = strata::core::pick_kv_resident(o.max_context, (int64_t) free_k, need_at);
++        if (pick > 0 && need_at(pick) > (int64_t) free_k) {
++            for (const int64_t cand : {int64_t(8192), strata::core::qsa_kv_resident_min()}) {
++                if (cand < o.max_context && cand < pick) {
++                    pick = cand;
++                    if (need_at(pick) <= (int64_t) free_k) break;
++                }
++            }
++        }
+         if (pick > 0) {
+-            // the pinned RAM the streamed K/V takes (it is a copy of the whole context per session): 1.8 GB a session at 128K int8
++            // the pinned RAM the streamed K/V takes (it is a copy of the whole context per session)
+             int64_t host_avail = -1;
+             if (const uint64_t ha = host_avail_bytes(); ha > 0) host_avail = (int64_t) ha;
+-            const int64_t host_need = n_sess * (int64_t) o.max_context * 13 * 1056 + (6ll << 30);
++            const int64_t n_qsa_host = g.n_qsa_layers() + (!o.mtp.empty() ? 1 : 0);
++            const int64_t host_need = n_sess * (int64_t) o.max_context * n_qsa_host * kv_cell_b + (6ll << 30);
+             if (host_avail >= 0 && host_avail < host_need) {
+                 std::fprintf(stderr, "strata generate: the context does not fit in VRAM and %.1f GiB of free RAM is less than the %.1f GiB KV streaming would take: not turned on\n",
+                              (double) host_avail / 1073741824.0, (double) host_need / 1073741824.0);
+@@ -13495,6 +13531,13 @@ int main(int argc, char **argv) try {
+                         const int64_t q4b = (int64_t) strata::kernels::kv_q4_bytes_per_head((int) qs.head_dim);
+                         a = {{h ? st.host.k_q : st.k_q, kvb}, {h ? st.host.v_q4 : st.v_q4, q4b},
+                              {h ? st.host.k_scale : st.k_scale, scb}};
++#if defined(STRATA_KV_NVFP4)
++                    } else if (st.kv_nvfp4) {
++                        const int64_t n4b = (int64_t) (qs.head_dim / 2);
++                        const int64_t n4s = (int64_t) (qs.head_dim / 16);
++                        a = {{h ? st.host.k_q : st.k_q, n4b}, {h ? st.host.v_q : st.v_q, n4b},
++                             {h ? st.host.k_scale : st.k_scale, n4s}, {h ? st.host.v_scale : st.v_scale, n4s}};
++#endif
+                     } else if (st.kv_int8) {
+                         a = {{h ? st.host.k_q : st.k_q, kvb}, {h ? st.host.v_q : st.v_q, kvb},
+                              {h ? st.host.k_scale : st.k_scale, scb}, {h ? st.host.v_scale : st.v_scale, scb}};
