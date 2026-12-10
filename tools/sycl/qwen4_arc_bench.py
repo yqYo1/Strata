@@ -56,6 +56,7 @@ def main():
     parser.add_argument("--suffix-draft", type=int, choices=(0, 1), default=0)
     parser.add_argument("--mtp-q4", choices=("off", "proj", "head", "all"), default="off")
     parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default="pooled")
+    parser.add_argument("--mtp-draft-vocab", choices=("none", "multilingual", "en"), default="none")
     parser.add_argument("--runs", type=int, default=None)
     prefill = parser.add_mutually_exclusive_group()
     prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512)
@@ -76,7 +77,8 @@ def main():
     args += (["--fast-prefill"] if opt.fast_prefill else
              ["--context", "65536", "--prefill-chunk", str(opt.prefill_chunk)])
     if opt.mtp:
-        args += ["--mtp", "--mtp-q4", opt.mtp_q4, "--mtp-hnorm", opt.mtp_hnorm]
+        args += ["--mtp", "--mtp-q4", opt.mtp_q4, "--mtp-hnorm", opt.mtp_hnorm,
+                 "--mtp-draft-vocab", opt.mtp_draft_vocab]
     if opt.spec is not None:
         args += ["--spec", str(opt.spec)]
     if opt.spec_min_p is not None:

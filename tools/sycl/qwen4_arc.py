@@ -197,6 +197,11 @@ def main(opt) -> None:
         args += ["--mtp-q4", opt.mtp_q4]
     if opt.mtp and opt.mtp_hnorm != "pooled":
         args += ["--mtp-hnorm", opt.mtp_hnorm]
+    if opt.mtp and opt.mtp_draft_vocab != "none":
+        dv = terminal / "data" / {"multilingual": "draft_vocab.bin", "en": "draft_vocab_en.bin"}[opt.mtp_draft_vocab]
+        if not dv.is_file():
+            raise ValueError(f"draft vocab not found: {dv}")
+        args += ["--mtp-draft-vocab", str(dv)]
     if os.getenv("STRATA_QWEN4_BENCH_FRESH") == "1":
         args += ["--prompt-cache", "0", "--conversation-cache-mib", "0"]
     args[args.index("--prefill") + 1] = str(opt.prefill_chunk)
@@ -269,6 +274,7 @@ if __name__ == "__main__":
     parser.add_argument("--suffix-draft", type=int, choices=(0, 1), default=0)
     parser.add_argument("--mtp-q4", choices=("off", "proj", "head", "all"), default="off")
     parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default="pooled")
+    parser.add_argument("--mtp-draft-vocab", choices=("none", "multilingual", "en"), default="none")
     parser.add_argument("--vram-reserve-mib", type=int, default=1024)
     prefill = parser.add_mutually_exclusive_group()
     prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512,
