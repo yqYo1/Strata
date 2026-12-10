@@ -77,7 +77,7 @@ expected_combined_diff_hash() {
     git -C "$tmp" -c user.name=strata -c user.email=strata@local commit -qm base
     local p
     for p in "${patches[@]}"; do
-        git -C "$tmp" apply "$repo/$p" || fail "patch does not apply cleanly: $p"
+        git -C "$tmp" apply --index "$repo/$p" || fail "patch does not apply cleanly: $p"
     done
     git -C "$tmp" diff --no-ext-diff --binary HEAD | sha256sum | awk '{print $1}'
 }
@@ -154,9 +154,9 @@ case $action in
         git -C "$upstream" cat-file -e "$rev:engine/sycl/CMakeLists.txt" || fail "fetch upstream $rev first"
         if [[ ! -d $src ]]; then git -C "$upstream" worktree add --detach "$src" "$rev"; fi
         if [[ $engine == 0178-opt ]]; then
-            if git -C "$src" diff --quiet HEAD; then
+            if git -C "$src" diff --quiet HEAD && [[ -z $(git -C "$src" ls-files --others) ]]; then
                 for p in "${patches[@]}"; do
-                    git -C "$src" apply "$repo/$p" || fail "patch failed to apply: $p"
+                    git -C "$src" apply --index "$repo/$p" || fail "patch failed to apply: $p"
                 done
             fi
             patch_manifest > "$state/patches.sha256"
