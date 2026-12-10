@@ -32,7 +32,12 @@ Qwen4-35B-A3B is in scope on Intel SYCL with Unsloth `UD-Q4_K_XL` and
 nokeepai Unbound `Q4_K_M`. Use model-matched MTP and offer SSD or RAM Engram.
 Support Qwen4-35B-A3B up to its native **1,048,576-token (1M)** context,
 including context-length-adaptive KV/placement/runtime policies where measured
-beneficial. Keep its engine and model configuration separate from Flash-Next.
+beneficial. Preserve all Flash-Next and Qwen4 optimizations while unifying
+delivery into a single runtime-dispatched binary (`strata`) that selects the
+matching engine from the model file supplied at startup rather than a
+compile-time geometry switch (`-DSTRATA_GEOMETRY`). Keep model configurations
+and optimized engine paths isolated internally so neither model regresses the
+other.
 Delegate simple or mechanical implementation and read-only research to
 subagents: prefer Claude **Sonnet** whenever explicit model selection is
 available (such as in a `/swarm` session), and fall back to a cheaper Gemini

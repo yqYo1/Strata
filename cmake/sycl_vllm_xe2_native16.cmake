@@ -55,8 +55,12 @@ execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -dumpmachine
   COMMAND_ERROR_IS_FATAL ANY)
 set(_strata_native_image "${CMAKE_CURRENT_BINARY_DIR}/strata_vllm_xe2_image.o")
 set(_strata_native_host "${CMAKE_CURRENT_BINARY_DIR}/strata_vllm_xe2_host.o")
+set(_strata_native_link_pic "")
+if(STRATA_BUILD_ENGINE_MODULE)
+  set(_strata_native_link_pic "-fPIC")
+endif()
 add_custom_command(OUTPUT "${_strata_native_image}" "${_strata_native_host}"
-  COMMAND "${CMAKE_CXX_COMPILER}" -O3 -fsycl -fsycl-targets=spir64_gen
+  COMMAND "${CMAKE_CXX_COMPILER}" -O3 ${_strata_native_link_pic} -fsycl -fsycl-targets=spir64_gen
     -fsycl-link -fno-sycl-instrument-device-code
     -Xspirv-translator -spirv-ext=+SPV_INTEL_split_barrier,+SPV_INTEL_2d_block_io,+SPV_INTEL_subgroup_matrix_multiply_accumulate
     -Xsycl-target-backend=spir64_gen "-device bmg-g21-a0 -internal_options -cl-intel-256-GRF-per-thread"
