@@ -35,10 +35,23 @@ MODEL_IDS = {"unsloth": "qwen4-35b-a3b-ud-q4_k_xl", "unbound": "qwen4-35b-a3b-un
 STOCK_PREPARE_RECIPE = "04689b1a83b1e1a7aa8bc2efc82089abe54bd3664195ef6d8b26518353e79d79"
 PORT = 18084
 CONTEXT = 2048
-MAX_CONTEXT = 262144
+MAX_CONTEXT = 1048576
 PREFILL_CHUNKS = (512, 1024, 2048, 4096, 8192)
+KV_CHOICES = ("int8", "k8v4", "q4_0", "fp16", "nvfp4")
+ENGINES = ("v0229", "0178", "0178-opt")
 PREPARED = ("trunk40.gguf", "expert-profile.bin", "pack/dense.bin", "pack/index.txt",
             "pack/native_experts.txt", "pack/tokenizer/vocab.json")
+
+
+def infer_engine(state: Path, explicit: str | None) -> str:
+    if explicit is not None:
+        return explicit
+    name = state.name
+    if name.endswith("-0178-opt"):
+        return "0178-opt"
+    if name.endswith("-0178"):
+        return "0178"
+    return "v0229"
 
 
 def fast_prefill_chunk(mtp: bool, engram: str) -> int:
@@ -146,8 +159,16 @@ def check_ram(shard: Path) -> None:
         raise ValueError("Engram RAM needs room for the table plus 32 GiB for model and system; use --engram ssd")
 
 
+def set_or_append_flag(args: list[str], flag: str, value: str) -> None:
+    if flag in args:
+        args[args.index(flag) + 1] = value
+    else:
+        args += [flag, value]
+
+
 def main(opt) -> None:
     action, src, state = opt.action, opt.src, opt.state
+    engine = infer_engine(state, opt.engine)
     assets = opt.assets / DIRECTORY[opt.model]
     terminal = src / "terminal"
     sys.path.insert(0, str(terminal))
@@ -163,6 +184,20 @@ def main(opt) -> None:
         if opt.mtp:
             prepare_mtp(mtp, opt.model, terminal, shard1)
         return
+
+    if opt.kv == "nvfp4" and engine != "0178-opt":
+        raise ValueError(f"--kv nvfp4 is only supported on --engine 0178-opt (not {engine})")
+    if opt.kv_resident is not None and opt.kv_resident < 0:
+        raise ValueError("--kv-resident must be >= 0")
+
+    effective_kv = opt.kv
+    if effective_kv is None:
+        effective_kv = "nvfp4" if (engine == "0178-opt" and opt.context > 262144) else "int8"
+
+    effective_kv_resident = opt.kv_resident
+    if effective_kv_resident is None and engine == "0178-opt" and opt.context > 262144:
+        # 20,480 resident cells in NVFP4 occupy ~112.5 MiB across 10 QSA layers.
+        effective_kv_resident = 20480
 
     check_prepared(root, recipe)
     if opt.mtp:
@@ -181,18 +216,19 @@ def main(opt) -> None:
     else:
         profile = root / "expert-profile.bin"
     spec_k = opt.spec if opt.spec is not None else 3
+    qwen4_kv = "int8" if effective_kv == "nvfp4" else effective_kv
     args = qwen4.gguf_engine_args(root / "trunk40.gguf", shard2, pack=root / "pack",
-                                 profile=profile, ctx=opt.context, kv=opt.kv, backend="sycl",
+                                 profile=profile, ctx=opt.context, kv=qwen4_kv, backend="sycl",
                                  mtp_rt=mtp if opt.mtp else None, spec_k=spec_k)
+    set_or_append_flag(args, "--kv", effective_kv)
+    if effective_kv_resident is not None:
+        set_or_append_flag(args, "--kv-resident", str(effective_kv_resident))
     if not opt.mtp and opt.spec is not None:
         args[args.index("--spec") + 1] = str(opt.spec)
     # The native GGUF worker requires a verify window >=2. Keep suffix drafting explicit.
     args += ["--suffix-draft", str(opt.suffix_draft), "--ple-io", {"ram": "ram", "ssd": "direct"}[opt.engram]]
     if opt.spec_min_p is not None:
-        if "--spec-min-p" in args:
-            args[args.index("--spec-min-p") + 1] = str(opt.spec_min_p)
-        else:
-            args += ["--spec-min-p", str(opt.spec_min_p)]
+        set_or_append_flag(args, "--spec-min-p", str(opt.spec_min_p))
     if opt.mtp and opt.mtp_q4 != "off":
         args += ["--mtp-q4", opt.mtp_q4]
     if opt.mtp and opt.mtp_hnorm != "pooled":
@@ -227,6 +263,12 @@ def main(opt) -> None:
     if opt.prefill_chunk > 512 and "STRATA_COPY_ENGINE" not in os.environ:
         # Larger prompt loans were qualified with the portable copy queue.
         os.environ["STRATA_COPY_ENGINE"] = "0"
+    if opt.layer_major is True:
+        os.environ["STRATA_QWEN4_LAYER_MAJOR"] = "1"
+    elif opt.layer_major is False:
+        os.environ["STRATA_QWEN4_LAYER_MAJOR"] = "0"
+    if engine == "0178-opt" and opt.context > 262144:
+        os.environ.setdefault("STRATA_ROPE_TABLE", "1")
     os.chdir(terminal)
     server_argv = [str(src / "engine/sycl/serve/server_intel.py"),
                    "--engine", "strata", "--config", str(config), "--host", "127.0.0.1",
@@ -262,13 +304,20 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("prepare", "serve"))
     for name in ("src", "state", "assets"):
         parser.add_argument(name, type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--engine", choices=ENGINES, default=None)
     parser.add_argument("--model", choices=SHARDS, default="unsloth")
     parser.add_argument("--mtp", action="store_true")
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
     parser.add_argument("--context", type=int)
     parser.add_argument("--profile", choices=("uniform", "calibrated"), default="uniform")
     parser.add_argument("--profile-path", type=Path, default=None)
-    parser.add_argument("--kv", choices=("int8", "k8v4", "q4_0", "fp16"), default="int8")
+    parser.add_argument("--kv", choices=KV_CHOICES, default=None)
+    parser.add_argument("--kv-resident", type=int, default=None)
+    lm_group = parser.add_mutually_exclusive_group()
+    lm_group.add_argument("--layer-major", dest="layer_major", action="store_true", default=None,
+                          help="enable Qwen4 Layer-Major prefill (STRATA_QWEN4_LAYER_MAJOR=1)")
+    lm_group.add_argument("--no-layer-major", dest="layer_major", action="store_false",
+                          help="disable Qwen4 Layer-Major prefill (STRATA_QWEN4_LAYER_MAJOR=0)")
     parser.add_argument("--spec", type=int, default=None)
     parser.add_argument("--spec-min-p", type=float, default=None)
     parser.add_argument("--suffix-draft", type=int, choices=(0, 1), default=0)
@@ -292,8 +341,9 @@ if __name__ == "__main__":
     if not CONTEXT <= opt.context <= MAX_CONTEXT:
         parser.error(f"--context must be between {CONTEXT} and {MAX_CONTEXT}")
     if opt.action == "prepare" and (opt.context != CONTEXT or opt.engram != "ssd" or opt.prefill_chunk != 512
-                                    or opt.fast_prefill):
-        parser.error("--engram, --context and the prefill options are serve options")
+                                    or opt.fast_prefill or opt.kv is not None or opt.kv_resident is not None
+                                    or opt.layer_major is not None):
+        parser.error("--engram, --context, --kv, --kv-resident, --layer-major and the prefill options are serve options")
     try:
         main(opt)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
