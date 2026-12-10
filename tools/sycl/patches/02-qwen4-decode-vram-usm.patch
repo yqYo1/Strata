@@ -28,7 +28,7 @@ index 9afef07ba..45dc3ddaa 100644
  /// Rows of the S2/S4/S8 embedding for T token ids read from DEVICE memory; out (T, n).  Bitwise `embedding_gather`.
  void embedding_gather_dev(const uint8_t* codes, const float* scales, const float* offsets, const int32_t* tokens,
 diff --git a/engine/sycl/include/b60_mtp_q8_cache.hpp b/engine/sycl/include/b60_mtp_q8_cache.hpp
-index 5c29815ac..284050e7b 100644
+index 5c29815ac..557177497 100644
 --- a/engine/sycl/include/b60_mtp_q8_cache.hpp
 +++ b/engine/sycl/include/b60_mtp_q8_cache.hpp
 @@ -1,6 +1,7 @@
@@ -39,16 +39,17 @@ index 5c29815ac..284050e7b 100644
  #include "strata/core/geometry.hpp"
  namespace strata::kernels {
  inline bool b60_mtp_q8_cache_requested(){
-@@ -17,4 +18,11 @@ void b60_release_mtp_q8_cache(const void*,int device,void* stream);
+@@ -17,4 +18,12 @@ void b60_release_mtp_q8_cache(const void*,int device,void* stream);
  void b60_register_dense_q8_candidate(const void* raw,int rows,int cols,int device);
  void b60_build_dense_q8_caches();
  void b60_release_dense_q8_caches();
 +void b60_unregister_dense_q8_cache(const void* raw);
-+// Opt-in (default 0) LM-head Q8_0 SoA repack on q4_lite Battlemage; set STRATA_B60_HEAD_Q8_SOA=1 for A/B testing.
++// Default ON (1) for LM-head Q8_0 SoA repack on q4_lite (n_embd == 2048) Battlemage when b60_mtp_q8_cache_requested();
++// set STRATA_B60_HEAD_Q8_SOA=0/false/off to opt out for A/B testing.
 +inline bool b60_head_q8_soa_requested(){
-+ if(strata::core::kCompiledGeometry.n_embd==2560||!b60_mtp_q8_cache_requested())return false;
++ if(strata::core::kCompiledGeometry.n_embd!=2048||!b60_mtp_q8_cache_requested())return false;
 + const char* v=std::getenv("STRATA_B60_HEAD_Q8_SOA");
-+ return v&&*v&&std::strcmp(v,"0")!=0&&std::strcmp(v,"false")!=0&&std::strcmp(v,"off")!=0;
++ return !v||!*v||(std::strcmp(v,"0")!=0&&std::strcmp(v,"false")!=0&&std::strcmp(v,"off")!=0);
 +}
  }
 diff --git a/engine/sycl/include/strata/copy_queue.hpp b/engine/sycl/include/strata/copy_queue.hpp
