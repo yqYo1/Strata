@@ -1,5 +1,5 @@
 diff --git a/engine/include/strata/prefill/kernels.hpp b/engine/include/strata/prefill/kernels.hpp
-index e46e8341c..1aa0a0c1e 100644
+index e46e834..1aa0a0c 100644
 --- a/engine/include/strata/prefill/kernels.hpp
 +++ b/engine/include/strata/prefill/kernels.hpp
 @@ -148,6 +148,10 @@ void moe_shared_init(const float* shared, const float* sg, float* acc, int64_t T
@@ -24,7 +24,7 @@ index e46e8341c..1aa0a0c1e 100644
  void round_f16(const float* x, float* y, int64_t n, void* stream);
  /// Expert blob -> FP16 (Q2_0 values are exact in FP16).
 diff --git a/engine/include/strata/prefill/prefill.hpp b/engine/include/strata/prefill/prefill.hpp
-index fe365a60b..6c71ac284 100644
+index fe365a6..6c71ac2 100644
 --- a/engine/include/strata/prefill/prefill.hpp
 +++ b/engine/include/strata/prefill/prefill.hpp
 @@ -230,6 +230,21 @@ public:
@@ -58,7 +58,7 @@ index fe365a60b..6c71ac284 100644
      struct Impl;
      std::unique_ptr<Impl> impl_;
 diff --git a/engine/sycl/src/prefill/kernels.dp.cpp b/engine/sycl/src/prefill/kernels.dp.cpp
-index 64ae457a6..15bc775c1 100644
+index 64ae457..15bc775 100644
 --- a/engine/sycl/src/prefill/kernels.dp.cpp
 +++ b/engine/sycl/src/prefill/kernels.dp.cpp
 @@ -1981,6 +1981,63 @@ __dpct_inline__ void moe_combine4_kernel(
@@ -294,7 +294,7 @@ index 64ae457a6..15bc775c1 100644
 +
  }  // namespace strata::prefill
 diff --git a/engine/sycl/src/prefill/prefill.cpp b/engine/sycl/src/prefill/prefill.cpp
-index ce814c8ae..30653900a 100644
+index ce814c8..3065390 100644
 --- a/engine/sycl/src/prefill/prefill.cpp
 +++ b/engine/sycl/src/prefill/prefill.cpp
 @@ -981,6 +981,34 @@ struct Prefill::Impl {
@@ -1953,7 +1953,7 @@ index ce814c8ae..30653900a 100644
 +
  }  // namespace strata::prefill
 diff --git a/engine/sycl/src/program/generate.cpp b/engine/sycl/src/program/generate.cpp
-index 036a8c054..a5fe2fe99 100644
+index 036a8c0..47c0d99 100644
 --- a/engine/sycl/src/program/generate.cpp
 +++ b/engine/sycl/src/program/generate.cpp
 @@ -7621,6 +7621,24 @@ int main(int argc, char **argv) try {
@@ -1999,13 +1999,21 @@ index 036a8c054..a5fe2fe99 100644
              if (periodic_checkpoint || tail_checkpoint) {
                  bool saved = false;
                  if (multi_gpu) {   // the stages' parts, saved when each of them read this chunk
-@@ -11836,6 +11857,51 @@ int main(int argc, char **argv) try {
+@@ -11836,6 +11857,59 @@ int main(int argc, char **argv) try {
              auto lend = [&](int64_t tokens, std::string& e) -> bool {
                  if (pf_parts.empty()) return true;                     // its own buffers: nothing to lend
                  const auto t_ln = Clock::now();
 +                if (!multi_gpu && !piped && o.batch <= 0 && o.ep_device < 0 && req_imgs.empty() &&
 +                    pf_parts.size() == 1 && pf_parts[0].first >= 0) {
 +                    PfPart& p = pf_parts[0];
++                    // Drain any cross-request async adaptive swaps before inspecting host_res or lending slots
++                    // (under --serve without --kv-grow, the previous request's trailing adapt_stream DMAs can
++                    // otherwise still be writing into tail cache slots while Layer-Major reuses them).
++                    if (!adapt_tick(true)) {
++                        e = "prefill: adaptive cache swap failed before lend";
++                        return false;
++                    }
++                    apply_pending(true);
 +                    int64_t lm_tc = 0, lm_w = 0;
 +                    int32_t lm_first = -1;
 +                    uint64_t lm_bytes = 0;
@@ -2051,7 +2059,7 @@ index 036a8c054..a5fe2fe99 100644
                  // what this segment needs, capped by the configured chunk: a request lends only what its own
                  // prompt needs, so a large chunk costs a short prompt nothing
                  const int64_t want_full = equal_chunk(tokens, o.prefill_chunk);
-@@ -11858,7 +11924,7 @@ int main(int argc, char **argv) try {
+@@ -11858,7 +11932,7 @@ int main(int argc, char **argv) try {
                      }
                      const strata::core::OnDevice on(p.dev);
                      const int32_t first = std::max<int32_t>(p.first, (int32_t) (p.cache->slots() - part_slots(p, want)));
@@ -2060,7 +2068,7 @@ index 036a8c054..a5fe2fe99 100644
                          if (!p.sp->relayout(want, p.cache->device_slot(first), part_bytes(p, first), e)) return false;
                          p.first_now = first;
                      }
-@@ -11905,8 +11971,16 @@ int main(int argc, char **argv) try {
+@@ -11905,8 +11979,16 @@ int main(int argc, char **argv) try {
                  // (a layer split reads its stages as a pipeline over one run's chunks: in pieces only beside slots)
                  if (o.batch <= 0 || piped || (!stages.empty() && !batch_on())) {
                      b60_layouts.packed(false);
