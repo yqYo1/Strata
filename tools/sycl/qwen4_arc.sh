@@ -20,8 +20,8 @@ check_repo_file() {
     local p=$1
     [[ $(git -C "$repo" hash-object "$repo/$p") == "$(git -C "$repo" rev-parse "HEAD:$p")" ]] || fail "commit $p first"
 }
-usage() { echo "Usage: $0 [--engine {v0229,0178,0178-opt}] build | {prepare|serve} [--model {unsloth,unbound}] [--mtp] [--engram {ssd,ram}] [--context N] [--fast-prefill | --prefill-chunk N] [--profile {uniform,calibrated}] [--kv {int8,k8v4,q4_0,fp16,nvfp4}] [--kv-resident N] [--layer-major | --no-layer-major] [--spec N] [--spec-min-p P] [--suffix-draft {0,1}] [--mtp-q4 {off,proj,head,all}] [--mtp-hnorm {pooled,stream}] [--vram-reserve-mib N]" >&2; exit 2; }
-engine=v0229
+usage() { echo "Usage: $0 [--engine {0178-opt,v0229,0178}] build | {prepare|serve} [--model {unsloth,unbound}] [--mtp] [--engram {ssd,ram}] [--context N] [--fast-prefill | --prefill-chunk N] [--profile {uniform,calibrated}] [--kv {int8,k8v4,q4_0,fp16,nvfp4}] [--kv-resident N] [--layer-major | --no-layer-major] [--spec N] [--spec-min-p P] [--suffix-draft {0,1}] [--mtp-q4 {off,proj,head,all}] [--mtp-hnorm {pooled,stream}] [--vram-reserve-mib N]" >&2; exit 2; }
+engine=0178-opt
 if [[ $# -ge 2 && $1 == --engine ]]; then
     engine=$2
     shift 2
@@ -131,14 +131,14 @@ check_build() {
     local recorded current
     recorded=$(cat "$state/build-recipe")
     current=$(git -C "$repo" hash-object "$entry")
-    # For v0229 and 0178, these exact prior launcher hashes use the same native build arm,
-    # source revision/patch, and tool/runtime inputs. Only launcher flags/0178-opt support changed.
+    # For v0229, 0178, and 0178-opt, these exact prior launcher hashes use the same native
+    # build arm, source revision/patches, and tool/runtime inputs; only default CLI flags changed.
     if [[ $engine == v0229 ]]; then
         [[ $recorded == "$current" || $recorded == 40307c7b23fc197c7b6141fba28f756d3756a2f4 ]] || fail 'build recipe has changed'
     elif [[ $engine == 0178 ]]; then
         [[ $recorded == "$current" || $recorded == 5485684538cb392780409229e46ebbded6a21929 ]] || fail 'build recipe has changed'
     else
-        [[ $recorded == "$current" ]] || fail 'build recipe has changed'
+        [[ $recorded == "$current" || $recorded == 0f089c7bfaaf6af5fb5d8a59c68cf9b0efb8bfe7 ]] || fail 'build recipe has changed'
     fi
 }
 [[ $# -ge 1 ]] || usage
@@ -195,6 +195,9 @@ case $action in
             [[ -r $render && -w $render ]] || fail 'Arc render device is not accessible'
             export UR_ENABLE_LAYERS=UR_LAYER_PARAMETER_VALIDATION
             export UR_LOG_VALIDATION='level:warning;flush:warning;output:stderr'
+            if [[ $engine == 0178-opt ]]; then
+                export STRATA_PREFILL_MMQ="${STRATA_PREFILL_MMQ:-0}"
+            fi
         fi
         exec "$py" -B "$repo/tools/sycl/qwen4_arc.py" "$action" "$src" "$state" "$assets" --engine "$engine" "$@"
         ;;

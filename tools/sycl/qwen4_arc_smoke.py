@@ -27,20 +27,20 @@ def request(path, body=None, timeout=2):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", choices=ENGINES, default="v0229")
+    parser.add_argument("--engine", choices=ENGINES, default="0178-opt")
     parser.add_argument("--model", choices=MODEL_IDS, default="unsloth")
     parser.add_argument("--mtp", action="store_true")
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
     parser.add_argument("--context", type=int, default=CONTEXT)
-    parser.add_argument("--profile", choices=("uniform", "calibrated"), default="uniform")
+    parser.add_argument("--profile", choices=("uniform", "calibrated"), default=None)
     parser.add_argument("--kv", choices=KV_CHOICES, default=None)
     parser.add_argument("--kv-resident", type=int, default=None)
     lm_group = parser.add_mutually_exclusive_group()
     lm_group.add_argument("--layer-major", dest="layer_major", action="store_true", default=None)
     lm_group.add_argument("--no-layer-major", dest="layer_major", action="store_false")
     parser.add_argument("--spec", type=int, default=None)
-    parser.add_argument("--mtp-q4", choices=("off", "proj", "head", "all"), default="off")
-    parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default="pooled")
+    parser.add_argument("--mtp-q4", choices=("off", "proj", "head", "all"), default=None)
+    parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default=None)
     opt = parser.parse_args()
     if not CONTEXT <= opt.context <= MAX_CONTEXT:
         parser.error(f"--context must be between {CONTEXT} and {MAX_CONTEXT}")
@@ -50,7 +50,9 @@ def main():
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         probe.bind(("127.0.0.1", PORT))  # never send the test to an existing server
     args = ["bash", str(launch), "--engine", opt.engine, "serve", "--model", opt.model,
-            "--engram", opt.engram, "--context", str(opt.context), "--profile", opt.profile]
+            "--engram", opt.engram, "--context", str(opt.context)]
+    if opt.profile is not None:
+        args += ["--profile", opt.profile]
     if opt.kv is not None:
         args += ["--kv", opt.kv]
     if opt.kv_resident is not None:
@@ -60,7 +62,11 @@ def main():
     elif opt.layer_major is False:
         args += ["--no-layer-major"]
     if opt.mtp:
-        args += ["--mtp", "--mtp-q4", opt.mtp_q4, "--mtp-hnorm", opt.mtp_hnorm]
+        args += ["--mtp"]
+        if opt.mtp_q4 is not None:
+            args += ["--mtp-q4", opt.mtp_q4]
+        if opt.mtp_hnorm is not None:
+            args += ["--mtp-hnorm", opt.mtp_hnorm]
     if opt.spec is not None:
         args += ["--spec", str(opt.spec)]
     with subprocess.Popen(args) as proc:
