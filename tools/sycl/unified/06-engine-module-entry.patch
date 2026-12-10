@@ -1,0 +1,48 @@
+diff --git a/engine/sycl/CMakeLists.txt b/engine/sycl/CMakeLists.txt
+index d16e2e9..877549d 100644
+--- a/engine/sycl/CMakeLists.txt
++++ b/engine/sycl/CMakeLists.txt
+@@ -33,6 +33,13 @@ endif()
+ # Off, a link depends only on the libraries named here: a library the linker finds on its own (a oneAPI runtime upgrade) needs a clean build.
+ set(CMAKE_LINK_DEPENDS_USE_LINKER OFF)
+ add_compile_definitions(STRATA_VERSION="${PROJECT_VERSION}")
++option(STRATA_BUILD_ENGINE_MODULE "Build the SYCL engine as a loadable shared module (strata_engine_<geometry>)" OFF)
++if(STRATA_BUILD_ENGINE_MODULE)
++  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
++  set(CMAKE_CXX_VISIBILITY_PRESET hidden)
++  set(CMAKE_C_VISIBILITY_PRESET hidden)
++  set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
++endif()
+ option(STRATA_SYCL_WORKLOAD_TRACE "Build diagnostic CPU annotations and optional routing audit" OFF)
+ if(STRATA_SYCL_WORKLOAD_TRACE)
+   set_property(SOURCE
+@@ -463,6 +470,13 @@ target_link_libraries(strata PRIVATE strata_engine strata_prefill strata_spec)
+ if(MSVC)
+   target_link_options(strata PRIVATE "LINKER:/STACK:8388608")
+ endif()
++if(STRATA_BUILD_ENGINE_MODULE)
++  set(_mod_target "strata_engine_${STRATA_GEOMETRY}")
++  add_library(${_mod_target} SHARED ${_main})
++  target_compile_definitions(${_mod_target} PRIVATE STRATA_ENGINE_MODULE_ENTRY=strata_engine_main)
++  target_link_libraries(${_mod_target} PRIVATE strata_engine strata_prefill strata_spec)
++  target_link_options(${_mod_target} PRIVATE "-Wl,-Bsymbolic")
++endif()
+ 
+ # --- the kernel parity self-tests (each runs on the card and compares against a CPU reference) ---------------------
+ if(STRATA_SYCL_PARITY)   # (the option is declared above, next to STRATA_OWN_CPU_QUANT: it decides whether ggml is configured)
+diff --git a/engine/sycl/src/program/generate.cpp b/engine/sycl/src/program/generate.cpp
+index 4e4233b..4bb1f12 100644
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -1885,7 +1885,11 @@ static double ple_direct_rows_per_s(strata::kernels::PleTable& t) {
+     std::_Exit(code);
+ }
+ 
++#ifdef STRATA_ENGINE_MODULE_ENTRY
++extern "C" __attribute__((visibility("default"))) int STRATA_ENGINE_MODULE_ENTRY(int argc, char **argv) try {
++#else
+ int main(int argc, char **argv) try {
++#endif
+     // **UNBUFFERED, BECAUSE THE INTERESTING OUTPUT IS THE OUTPUT BEFORE A CRASH.**  `stdout` redirected to a
+     // pipe or a file is block-buffered, so a program that dies loses every line it had already printed - which
+     // turns "it crashed at step 7" into "it crashed somewhere", and the difference is a debugging session.

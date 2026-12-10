@@ -1664,7 +1664,11 @@ double pcie_frac_for_gbps(double gbps, double base) {
 
 }  // namespace
 
+#ifdef STRATA_ENGINE_MODULE_ENTRY
+extern "C" __attribute__((visibility("default"))) int STRATA_ENGINE_MODULE_ENTRY(int argc, char** argv) {
+#else
 int main(int argc, char** argv) {
+#endif
     // **UNBUFFERED, BECAUSE THE INTERESTING OUTPUT IS THE OUTPUT BEFORE A CRASH.**  `stdout` redirected to a
     // pipe or a file is block-buffered, so a program that dies loses every line it had already printed - which
     // turns "it crashed at step 7" into "it crashed somewhere", and the difference is a debugging session.

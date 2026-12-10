@@ -276,6 +276,16 @@ endif()
 set_source_files_properties(src/program/dense_prefill_nll.cpp PROPERTIES COMPILE_OPTIONS "-fno-fast-math;-ffp-contract=off")
 target_link_libraries(strata PRIVATE strata_prefill strata_spec)
 
+if(STRATA_BUILD_ENGINE_MODULE)
+  add_library(strata_engine_flash_next SHARED src/program/generate.cpp src/program/dense_prefill_nll.cpp)
+  target_compile_definitions(strata_engine_flash_next PRIVATE STRATA_ENGINE_MODULE_ENTRY=strata_engine_main)
+  if(STRATA_SYCL_QSA_PREFILL_STARTUP_JIT)
+    target_compile_definitions(strata_engine_flash_next PRIVATE STRATA_QSA_PREFILL_STARTUP_JIT=1 STRATA_QSA_PREFILL_JIT_PREPARE_TEST=1)
+  endif()
+  target_link_libraries(strata_engine_flash_next PRIVATE strata_prefill strata_spec)
+  target_link_options(strata_engine_flash_next PRIVATE "-Wl,-Bsymbolic")
+endif()
+
 option(STRATA_SYCL_TESTS "Build GPU parity and runtime tests for SYCL" ON)
 if(STRATA_SYCL_TESTS)
   # Explicit component target: exercises private expert-bank upload and its
