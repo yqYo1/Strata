@@ -429,7 +429,7 @@ UnifiedCliPlan plan_unified_cli(int argc, char** argv) {
             plan.forward_args.emplace_back(argv[++i]);
             continue;
         }
-        if (!a.empty() && a[0] != '-' && positional_model.empty()) {
+        if (i == 1 && !a.empty() && a[0] != '-' && explicit_model.empty()) {
             std::error_code ec;
             if (fs::exists(a, ec)) {
                 positional_model = a;

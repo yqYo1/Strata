@@ -141,6 +141,21 @@ int main() {
         assert(!saw_model && saw_pack && saw_native && saw_ple && saw_kv);
     }
 
+    // 5b. Regression: existing file passed as value to another flag (--expert-profile) must NOT be consumed as positional model
+    {
+        const fs::path prof = tmp / "profile.bin";
+        std::ofstream(prof) << "stub";
+        std::string a0 = "strata", a1 = "--model", a2 = fn_gguf.string(), a3 = "--expert-profile", a4 = prof.string();
+        char* argv[] = {a0.data(), a1.data(), a2.data(), a3.data(), a4.data()};
+        const auto plan = strata::unified::plan_unified_cli(5, argv);
+        assert(plan.error.empty() && plan.detection.family == strata::unified::ModelFamily::FlashNext);
+        bool saw_prof = false;
+        for (size_t i = 1; i + 1 < plan.forward_args.size(); ++i) {
+            if (plan.forward_args[i] == "--expert-profile" && plan.forward_args[i + 1] == prof.string()) saw_prof = true;
+        }
+        assert(saw_prof);
+    }
+
     // 6. Real downloaded models on this workstation (if present)
     if (const char* home = std::getenv("HOME")) {
         const fs::path base = fs::path(home) / ".local/share/strata-sycl";
