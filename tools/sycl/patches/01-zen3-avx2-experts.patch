@@ -1,0 +1,999 @@
+diff --git a/engine/cmake/backends/cpu.cmake b/engine/cmake/backends/cpu.cmake
+index b49ac45..605fa7c 100644
+--- a/engine/cmake/backends/cpu.cmake
++++ b/engine/cmake/backends/cpu.cmake
+@@ -279,10 +279,16 @@ if(MSVC)
+   set_source_files_properties(src/kernels/cpu/expert.cpp PROPERTIES COMPILE_OPTIONS "/arch:AVX512")
+   set_source_files_properties(src/kernels/cpu/q2_avx2.cpp PROPERTIES COMPILE_OPTIONS "/arch:AVX2")
+ else()
++  set(STRATA_CPU_ARCH "" CACHE STRING "opt-in target arch for AVX2-tier TUs (e.g. znver3)")
++  set(STRATA_CPU_AVX2_EXTRA "" CACHE STRING "extra compile options for the AVX2 CPU expert tier files, semicolon separated")
++  set(_strata_cpu_avx2_extra ${STRATA_CPU_AVX2_EXTRA})
++  if(STRATA_CPU_ARCH AND NOT STRATA_PORTABLE)
++    list(APPEND _strata_cpu_avx2_extra "-march=${STRATA_CPU_ARCH}" "-mtune=${STRATA_CPU_ARCH}")
++  endif()
+   # GCC/Clang spell it differently, and `-mavx512vnni` alone is not enough: VBMI is a separate feature bit.
+   set_source_files_properties(src/kernels/cpu/expert.cpp
+                               PROPERTIES COMPILE_OPTIONS "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx512vbmi;-mf16c;-mfma")
+-  set_source_files_properties(src/kernels/cpu/q2_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c")
++  set_source_files_properties(src/kernels/cpu/q2_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;${_strata_cpu_avx2_extra}")
+ endif()
+ # AVX-VNNI (Alder Lake, Sapphire Rapids and later): the AVX-2 expert kernels' vpdpwssd / vpdpbusd copies (q2_avx2.cpp,
+ # iq_avx2.cpp; *_rows.inl), taken at run time where cpu_avxvnni_ok().  GCC and Clang compile only those functions with
+@@ -349,15 +355,21 @@ macro(strata_cpu_native_experts)
+     # the older CPUs' i-quant expert rows (iq_avx1.hpp): 128-bit SSSE3/SSE2 integer, SSE2 float, no FMA/F16C
+     set_source_files_properties(src/kernels/cpu/iq_avx1.cpp PROPERTIES COMPILE_OPTIONS "/arch:AVX")
+   else()
++    set(STRATA_CPU_ARCH "" CACHE STRING "opt-in target arch for AVX2-tier TUs (e.g. znver3)")
++    set(STRATA_CPU_AVX2_EXTRA "" CACHE STRING "extra compile options for the AVX2 CPU expert tier files, semicolon separated")
++    set(_strata_cpu_avx2_extra ${STRATA_CPU_AVX2_EXTRA})
++    if(STRATA_CPU_ARCH AND NOT STRATA_PORTABLE)
++      list(APPEND _strata_cpu_avx2_extra "-march=${STRATA_CPU_ARCH}" "-mtune=${STRATA_CPU_ARCH}")
++    endif()
+     set_source_files_properties(src/kernels/cpu/iq_avx512.cpp src/kernels/cpu/nvfp4_avx512.cpp PROPERTIES COMPILE_OPTIONS
+                                 "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx512vbmi;-mavx512vpopcntdq;-mbmi2;-mf16c;-mfma")
+-    set_source_files_properties(src/kernels/cpu/iq_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c")
+-    set_source_files_properties(src/kernels/cpu/kq_avx2.cpp src/kernels/cpu/kq_dots_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c")
+-    set_source_files_properties(src/kernels/cpu/nvfp4_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c")
++    set_source_files_properties(src/kernels/cpu/iq_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;${_strata_cpu_avx2_extra}")
++    set_source_files_properties(src/kernels/cpu/kq_avx2.cpp src/kernels/cpu/kq_dots_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;${_strata_cpu_avx2_extra}")
++    set_source_files_properties(src/kernels/cpu/nvfp4_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;${_strata_cpu_avx2_extra}")
+     set_source_files_properties(src/kernels/cpu/kq_avx512.cpp PROPERTIES COMPILE_OPTIONS
+                                 "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx512vbmi;-mavx2;-mfma;-mf16c")
+     # the trellis kernels: AVX2 + FMA, and AVX-512 F/BW/VL/VBMI/VNNI (exactly what cpu_avx512_ok() checks)
+-    set_source_files_properties(src/kernels/cpu/tq_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c")
++    set_source_files_properties(src/kernels/cpu/tq_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;${_strata_cpu_avx2_extra}")
+     set_source_files_properties(src/kernels/cpu/tq_avx512.cpp PROPERTIES COMPILE_OPTIONS
+                                 "-mavx512f;-mavx512bw;-mavx512vl;-mavx512vnni;-mavx512vbmi;-mavx2;-mfma;-mf16c")
+     set_source_files_properties(src/kernels/cpu/kq_avx1.cpp PROPERTIES COMPILE_OPTIONS "-mavx")
+diff --git a/engine/cmake/backends/quant.cmake b/engine/cmake/backends/quant.cmake
+index 8a60600..907a41f 100644
+--- a/engine/cmake/backends/quant.cmake
++++ b/engine/cmake/backends/quant.cmake
+@@ -32,6 +32,12 @@ macro(strata_quant_layer)
+     target_sources(strata_quant PRIVATE ${_sq}/src/quant/sk_dispatch.cpp ${_sq}/src/quant/sk_codecs_base.cpp
+                                        ${_sq}/src/quant/x86/sk_codecs_avx2.cpp ${_sq}/src/quant/x86/sk_codecs_avx512.cpp)
+     target_compile_definitions(strata_quant PRIVATE STRATA_SK_X86_TIERS=1)
++    set(STRATA_CPU_ARCH "" CACHE STRING "opt-in target arch for AVX2-tier TUs (e.g. znver3)")
++    set(STRATA_QUANT_AVX2_EXTRA "" CACHE STRING "extra compile options for the AVX2 tier files (experiments), semicolon separated")
++    set(_sq_avx2_extra ${STRATA_QUANT_AVX2_EXTRA})
++    if(STRATA_CPU_ARCH AND NOT STRATA_PORTABLE)
++      list(APPEND _sq_avx2_extra "-march=${STRATA_CPU_ARCH}" "-mtune=${STRATA_CPU_ARCH}")
++    endif()
+     if(MSVC)
+       set_source_files_properties(${_sq}/src/quant/x86/sk_codecs_avx2.cpp PROPERTIES COMPILE_OPTIONS "/arch:AVX2")
+       if(CMAKE_CXX_COMPILER_ID MATCHES "^(Clang|IntelLLVM)$")
+@@ -41,7 +47,7 @@ macro(strata_quant_layer)
+       endif()
+     else()
+       set_source_files_properties(${_sq}/src/quant/sk_codecs_base.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-mno-avx;-mno-avx2;-mno-fma;-mno-f16c")
+-      set_source_files_properties(${_sq}/src/quant/x86/sk_codecs_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;-ffp-contract=off")
++      set_source_files_properties(${_sq}/src/quant/x86/sk_codecs_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;-ffp-contract=off;${_sq_avx2_extra}")
+       set_source_files_properties(${_sq}/src/quant/x86/sk_codecs_avx512.cpp PROPERTIES
+                                   COMPILE_OPTIONS "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx2;-mfma;-mf16c;-ffp-contract=off")
+     endif()
+@@ -66,8 +72,7 @@ macro(strata_quant_layer)
+       # (tests/quant/quant_parity.cpp, leg 1) compares with the GCC 13.3 reference stored in tests/quant/golden_x86.txt, under any compiler; the ggml
+       # built here is compared for information.  MSVC (branch above, no pin): ours equals MSVC's ggml, which does not contract the intrinsics, so
+       # Q5_K and IQ1_S dots differ from GCC's by 1-512 ulp (the golden file's msvc lines).
+-      set(STRATA_QUANT_AVX2_EXTRA "" CACHE STRING "extra compile options for the AVX2 tier files (experiments), semicolon separated")
+-      set_source_files_properties(${_sq}/src/quant/x86/dot_avx2.cpp ${_sq}/src/quant/x86/act_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;-ffp-contract=fast;${STRATA_QUANT_AVX2_EXTRA}")
++      set_source_files_properties(${_sq}/src/quant/x86/dot_avx2.cpp ${_sq}/src/quant/x86/act_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;-ffp-contract=fast;${_sq_avx2_extra}")
+       # AVX2, FMA and F16C explicitly off: a -march=native build host must not leak wider code into the AVX-only tier
+       set_source_files_properties(${_sq}/src/quant/x86/dot_avx.cpp ${_sq}/src/quant/x86/act_avx.cpp PROPERTIES COMPILE_OPTIONS "-mavx;-mno-avx2;-mno-fma;-mno-f16c;-ffp-contract=fast")
+       # the 512-bit kernels of the Avx2 contract: F/DQ/BW/VL + VNNI (what Isa::Avx512 means), called only behind caps()
+diff --git a/engine/src/kernels/cpu/kq_avx2.cpp b/engine/src/kernels/cpu/kq_avx2.cpp
+index 42c723b..d03fdc4 100644
+--- a/engine/src/kernels/cpu/kq_avx2.cpp
++++ b/engine/src/kernels/cpu/kq_avx2.cpp
+@@ -7,7 +7,7 @@
+ //
+ // The gain over one-token dots is the weight-side work and the weight bytes, read once per verify window instead of once per token.
+ #include "strata/kernels/cpu/kq_avx2.hpp"
+-#include "kq_dots_avx2.hpp"   // kqd::q4k_dot, q5_1_dot_nt, q8_0_dot_nt (and the block types)
++#include "kq_dots_avx2.hpp"   // kqd::q4k_dot, q5k_dot, q6k_dot, q5_1_dot_nt, q8_0_dot_nt (and the block types)
+ 
+ #include <immintrin.h>
+ 
+@@ -30,6 +30,8 @@ inline float bf16_hsum8(const __m256 x) {
+ void dot_rows(int type, const uint8_t* row, int n, const void* const* act, int nt, float* res) {
+     switch (type) {
+         case 12: kqd::q4k_dot((const block_q4_K*) row, n / QK_K, act, nt, res); break;
++        case 13: kqd::q5k_dot((const block_q5_K*) row, n / QK_K, act, nt, res); break;
++        case 14: kqd::q6k_dot((const block_q6_K*) row, n / QK_K, act, nt, res); break;
+         case 7: kqd::q5_1_dot_nt((const block_q5_1*) row, n / QK5_1, act, nt, res); break;
+         case 8: kqd::q8_0_dot_nt((const block_q8_0*) row, n / QK8_0, act, nt, res); break;
+         default: break;
+diff --git a/engine/src/kernels/cpu/kq_dots_avx2.cpp b/engine/src/kernels/cpu/kq_dots_avx2.cpp
+index 99b5925..fe7f810 100644
+--- a/engine/src/kernels/cpu/kq_dots_avx2.cpp
++++ b/engine/src/kernels/cpu/kq_dots_avx2.cpp
+@@ -1,9 +1,11 @@
+-// kq_dots_avx2.cpp - see kq_dots_avx2.hpp.  Written from FORMAT-SPEC (Q4_K, Q5_1, Q8_0, Q8_K, Q8_1 layouts) and the float composition measured on the
+-// single-token Avx2 dots of the quant layer (tests/clean_p2/probe_*.cpp, model_*.cpp):
++// kq_dots_avx2.cpp - see kq_dots_avx2.hpp.  Written from FORMAT-SPEC (Q4_K, Q5_K, Q6_K, Q5_1, Q8_0, Q8_K, Q8_1 layouts) and the float composition
++// measured on the single-token Avx2 dots of the quant layer (tests/clean_p2/probe_*.cpp, model_*.cpp):
+ //   * the integer part of a block is exact, in 8 int32 lanes (lane l = elements 4l .. 4l+3 of each 32-element group, scales applied inside the lane);
+ //   * acc[l] += fma(D, float(lane l)) per block with D = float(d_w) * d_a, blocks in order; the 8 lanes are added as ((l0+l4)+(l2+l6)) + ((l1+l5)+(l3+l7));
+ //   * Q4_K: min lanes (sub-block pairs) accumulated the same way with dm = float(dmin) * d_a, and the result is the sum minus their tree (k0+k2)+(k1+k3);
+-//   * Q5_1: the min part sum_b m_w * s_a (sequential float), added to the lane sum; Q8_0: the sign of a weight moves onto the activation (-128 wraps).
++//   * Q5_K: min sum sum_b dm * mtot (sequential scalar FMA via _mm_fmadd_ss), subtracted from the lane sum;
++//   * Q6_K: bias -32 * sum_t scale_t * bsums_t folded into the block's integer lanes before the float step;
++//   * Q5_1: the min part sum_b m_w * s_a (sequential scalar FMA), added to the lane sum; Q8_0: the sign of a weight moves onto the activation (-128 wraps).
+ #include "kq_dots_avx2.hpp"
+ 
+ #include <immintrin.h>
+@@ -11,9 +13,18 @@
+ #include <cstdint>
+ #include <cstring>
+ 
++#if defined(__clang__)
++#define KQD_NOUNROLL _Pragma("clang loop unroll(disable)")
++#elif defined(__GNUC__)
++#define KQD_NOUNROLL _Pragma("GCC unroll 1")
++#else
++#define KQD_NOUNROLL
++#endif
++
+ namespace strata::kernels::cpu::kqd {
+ 
+-static_assert(sizeof(block_q4_K) == 144 && sizeof(block_q5_1) == 24 && sizeof(block_q8_0) == 34 && sizeof(block_q8_K) == 292 && sizeof(block_q8_1) == 36,
++static_assert(sizeof(block_q4_K) == 144 && sizeof(block_q5_K) == 176 && sizeof(block_q6_K) == 210 &&
++                  sizeof(block_q5_1) == 24 && sizeof(block_q8_0) == 34 && sizeof(block_q8_K) == 292 && sizeof(block_q8_1) == 36,
+               "block layouts of the format spec");
+ 
+ namespace {
+@@ -41,113 +52,287 @@ inline float tree4_even(__m256 v) {
+ }
+ inline __m256i madd_group(__m256i u8, __m256i s8, __m256i scale16) { return _mm256_madd_epi16(_mm256_maddubs_epi16(u8, s8), scale16); }
+ inline __m256 acc_step(__m256 acc, float D, __m256i lanes) { return _mm256_fmadd_ps(_mm256_set1_ps(D), _mm256_cvtepi32_ps(lanes), acc); }
+-
+-}  // namespace
++inline __m256i bcast_i16(int16_t v) { return _mm256_broadcastw_epi16(_mm_cvtsi32_si128((int)(uint16_t)v)); }
++inline __m256i q6_scale_pair(const int8_t* sc, int k) {
++    return _mm256_set_m128i(_mm_broadcastw_epi16(_mm_cvtsi32_si128((int)(uint16_t)(short)sc[k + 1])),
++                            _mm_broadcastw_epi16(_mm_cvtsi32_si128((int)(uint16_t)(short)sc[k])));
++}
+ 
+ // ============================================================================================================================================
+-// Q4_K x Q8_K
++// Q4_K x Q8_K : compile-time NT in {1..4}; schedule for 1..8: 1..4, 5->{3,2}, 6->{3,3}, 7->{4,3}, 8->{4,4}
+ // ============================================================================================================================================
+-void q4k_dot(const block_q4_K* x, int nb, const void* const* act, int nt, float* res) {
+-    const uint8_t* xr = (const uint8_t*)x;
++template <int NT>
++void q4k_dot_chunk(const uint8_t* xr, int nb, const void* const* act, int t0, float* res) {
+     const __m256i lowmask = _mm256_set1_epi8(0x0f);
+-    __m256 acc[8], accm[8];
+-    for (int t = 0; t < nt; ++t) acc[t] = accm[t] = _mm256_setzero_ps();
++    __m256 acc[NT], accm[NT];
++    for (int t = 0; t < NT; ++t) acc[t] = accm[t] = _mm256_setzero_ps();
+     for (int i = 0; i < nb; ++i) {
+         const uint8_t* xb = xr + (size_t)i * 144;
+-        // 6-bit scales and mins (12 bytes): sc32[j] = scale j in both halves of a 32-bit word, mm = the mins as 32-bit words
+         const uint32_t u0 = ld32(xb + 4), u1 = ld32(xb + 8), u2 = ld32(xb + 12);
+-        const uint32_t sc_lo = u0 & 0x3f3f3f3fu, m_lo = u1 & 0x3f3f3f3fu;
++        const uint32_t sc_lo = u0 & 0x3f3f3f3fu;
++        const uint32_t m_lo = u1 & 0x3f3f3f3fu;
+         const uint32_t sc_hi = (u2 & 0x0f0f0f0fu) | (((u0 >> 6) & 0x03030303u) << 4);
+         const uint32_t m_hi = ((u2 >> 4) & 0x0f0f0f0fu) | (((u1 >> 6) & 0x03030303u) << 4);
+-        const __m256i scd = _mm256_cvtepu8_epi32(_mm_cvtsi64_si128((long long)((uint64_t)sc_lo | ((uint64_t)sc_hi << 32))));
+-        alignas(32) uint32_t sc32[8];
+-        _mm256_store_si256((__m256i*)sc32, _mm256_or_si256(scd, _mm256_slli_epi32(scd, 16)));
++        __m256i sumi[NT];
++        for (int t = 0; t < NT; ++t) sumi[t] = _mm256_setzero_si256();
++        // Unpack 1 sub-block at a time so weight nibbles never occupy 8 YMMs simultaneously.
++        KQD_NOUNROLL
++        for (int j = 0; j < 8; ++j) {
++            const uint32_t scw = j < 4 ? sc_lo : sc_hi;
++            const int16_t sc_j = (int16_t)((scw >> (8 * (j & 3))) & 0xffu);
++            const __m256i q = ld256(xb + 16 + 32 * (j >> 1));
++            const __m256i w = _mm256_and_si256((j & 1) ? _mm256_srli_epi16(q, 4) : q, lowmask);
++            const __m256i scv = bcast_i16(sc_j);
++            for (int t = 0; t < NT; ++t) {
++                const uint8_t* yb = (const uint8_t*)act[t0 + t] + (size_t)i * 292;
++                sumi[t] = _mm256_add_epi32(sumi[t], madd_group(w, ld256(yb + 4 + 32 * j), scv));
++            }
++        }
++        const float dw = h2f(ld16(xb));
++        for (int t = 0; t < NT; ++t) {
++            const uint8_t* yb = (const uint8_t*)act[t0 + t] + (size_t)i * 292;
++            acc[t] = acc_step(acc[t], dw * ldf(yb), sumi[t]);
++        }
++        const float dmin = h2f(ld16(xb + 2));
+         const __m256i mm = _mm256_cvtepu8_epi32(_mm_cvtsi64_si128((long long)((uint64_t)m_lo | ((uint64_t)m_hi << 32))));
+-        // the weights' nibbles, unpacked once for all tokens: sub-block 2g from the low and 2g + 1 from the high nibbles of qs[32g .. 32g+31]
+-        __m256i w[8];
+-        for (int g = 0; g < 4; ++g) {
+-            const __m256i q = ld256(xb + 16 + 32 * g);
+-            w[2 * g] = _mm256_and_si256(q, lowmask);
+-            w[2 * g + 1] = _mm256_and_si256(_mm256_srli_epi16(q, 4), lowmask);
++        for (int t = 0; t < NT; ++t) {
++            const uint8_t* yb = (const uint8_t*)act[t0 + t] + (size_t)i * 292;
++            const __m256i bs = ld256(yb + 260);
++            const __m256i p = _mm256_madd_epi16(_mm256_add_epi16(bs, _mm256_srli_epi32(bs, 16)), mm);
++            const __m256i v = _mm256_add_epi32(p, _mm256_srli_epi64(p, 32));
++            accm[t] = _mm256_fmadd_ps(_mm256_set1_ps(dmin * ldf(yb)), _mm256_cvtepi32_ps(v), accm[t]);
++        }
++    }
++    for (int t = 0; t < NT; ++t) res[t0 + t] = tree8(acc[t]) - tree4_even(accm[t]);
++}
++
++// ============================================================================================================================================
++// Q5_K x Q8_K : compile-time NT in {1..3}; schedule for 1..8: 1..3, 4->{2,2}, 5->{3,2}, 6->{3,3}, 7->{3,2,2}, 8->{3,3,2}
++// ============================================================================================================================================
++template <int NT>
++void q5k_dot_chunk(const uint8_t* xr, int nb, const void* const* act, int t0, float* res) {
++    const __m256i lowmask = _mm256_set1_epi8(0x0f);
++    const __m256i hbitmask = _mm256_set1_epi8(0x10);
++    __m256 acc[NT];
++    __m128 accm[NT];
++    for (int t = 0; t < NT; ++t) {
++        acc[t] = _mm256_setzero_ps();
++        accm[t] = _mm_setzero_ps();
++    }
++    for (int i = 0; i < nb; ++i) {
++        const uint8_t* xb = xr + (size_t)i * 176;
++        const uint32_t u0 = ld32(xb + 4), u1 = ld32(xb + 8), u2 = ld32(xb + 12);
++        const uint32_t sc_lo = u0 & 0x3f3f3f3fu;
++        const uint32_t m_lo = u1 & 0x3f3f3f3fu;
++        const uint32_t sc_hi = (u2 & 0x0f0f0f0fu) | (((u0 >> 6) & 0x03030303u) << 4);
++        const uint32_t m_hi = ((u2 >> 4) & 0x0f0f0f0fu) | (((u1 >> 6) & 0x03030303u) << 4);
++        __m256i sumi[NT];
++        for (int t = 0; t < NT; ++t) sumi[t] = _mm256_setzero_si256();
++        KQD_NOUNROLL
++        for (int j = 0; j < 8; ++j) {
++            const uint32_t scw = j < 4 ? sc_lo : sc_hi;
++            const int16_t sc_j = (int16_t)((scw >> (8 * (j & 3))) & 0xffu);
++            const __m256i q = ld256(xb + 48 + 32 * (j >> 1));
++            const __m256i q4 = _mm256_and_si256((j & 1) ? _mm256_srli_epi16(q, 4) : q, lowmask);
++            const __m256i bitj = _mm256_set1_epi8((char)(1 << j));
++            const __m256i h5 = _mm256_and_si256(_mm256_cmpeq_epi8(_mm256_and_si256(ld256(xb + 16), bitj), bitj), hbitmask);
++            const __m256i w5 = _mm256_or_si256(q4, h5);
++            const __m256i scv = bcast_i16(sc_j);
++            for (int t = 0; t < NT; ++t) {
++                const uint8_t* yb = (const uint8_t*)act[t0 + t] + (size_t)i * 292;
++                sumi[t] = _mm256_add_epi32(sumi[t], madd_group(w5, ld256(yb + 4 + 32 * j), scv));
++            }
+         }
+         const float dw = h2f(ld16(xb)), dmin = h2f(ld16(xb + 2));
+-        for (int t = 0; t < nt; ++t) {
+-            const uint8_t* yb = (const uint8_t*)act[t] + (size_t)i * 292;
++        const __m256i mm = _mm256_cvtepu8_epi32(_mm_cvtsi64_si128((long long)((uint64_t)m_lo | ((uint64_t)m_hi << 32))));
++        for (int t = 0; t < NT; ++t) {
++            const uint8_t* yb = (const uint8_t*)act[t0 + t] + (size_t)i * 292;
+             const float da = ldf(yb);
+-            __m256i s0 = _mm256_setzero_si256(), s1 = _mm256_setzero_si256();
+-            for (int g = 0; g < 4; ++g) {
+-                s0 = _mm256_add_epi32(s0, madd_group(w[2 * g], ld256(yb + 4 + 64 * g), _mm256_set1_epi32((int)sc32[2 * g])));
+-                s1 = _mm256_add_epi32(s1, madd_group(w[2 * g + 1], ld256(yb + 4 + 64 * g + 32), _mm256_set1_epi32((int)sc32[2 * g + 1])));
+-            }
+-            acc[t] = acc_step(acc[t], dw * da, _mm256_add_epi32(s0, s1));
+-            // min lanes: m_j * (bsums[2j] + bsums[2j+1]) with the pair added as 16-bit integers; lane k = j = 2k and 2k + 1 added
++            acc[t] = acc_step(acc[t], dw * da, sumi[t]);
+             const __m256i bs = ld256(yb + 260);
+             const __m256i p = _mm256_madd_epi16(_mm256_add_epi16(bs, _mm256_srli_epi32(bs, 16)), mm);
+-            const __m256i v = _mm256_add_epi32(p, _mm256_srli_epi64(p, 32));
+-            accm[t] = _mm256_fmadd_ps(_mm256_set1_ps(dmin * da), _mm256_cvtepi32_ps(v), accm[t]);
++            const __m128i v4 = _mm_add_epi32(_mm256_castsi256_si128(p), _mm256_extracti128_si256(p, 1));
++            const __m128i v2 = _mm_add_epi32(v4, _mm_shuffle_epi32(v4, 0x4e));
++            const int mtot = _mm_cvtsi128_si32(_mm_add_epi32(v2, _mm_shuffle_epi32(v2, 0xb1)));
++            // Explicit scalar FMA so bit-exactness against dot_avx2.cpp holds regardless of -ffp-contract.
++            accm[t] = _mm_fmadd_ss(_mm_set_ss(dmin * da), _mm_set_ss((float)mtot), accm[t]);
+         }
+     }
+-    for (int t = 0; t < nt; ++t) res[t] = tree8(acc[t]) - tree4_even(accm[t]);
++    for (int t = 0; t < NT; ++t) res[t0 + t] = tree8(acc[t]) - _mm_cvtss_f32(accm[t]);
+ }
+ 
+ // ============================================================================================================================================
+-// Q5_1 x Q8_1 : 24-byte weight blocks (d, m, qh[4], qs[16]) against 36-byte activation blocks (d, s, qs[32])
++// Q6_K x Q8_K : compile-time NT in {1..4}; schedule for 1..8: 1..4, 5->{3,2}, 6->{3,3}, 7->{4,3}, 8->{4,4}
+ // ============================================================================================================================================
+-void q5_1_dot_nt(const block_q5_1* x, int nb, const void* const* act, int nt, float* res) {
+-    const uint8_t* xr = (const uint8_t*)x;
++template <int NT>
++void q6k_dot_chunk(const uint8_t* xr, int nb, const void* const* act, int t0, float* res) {
+     const __m256i lowmask = _mm256_set1_epi8(0x0f);
+-    const __m256i bitsel = _mm256_set1_epi64x((long long)0x8040201008040201ull);   // bit (k mod 8) in byte k
+-    const __m256i pick = _mm256_set_epi64x(0x0303030303030303ll, 0x0202020202020202ll, 0x0101010101010101ll, 0x0000000000000000ll);   // byte k of the 32-bit mask -> element k
++    const __m256i hmask = _mm256_set1_epi8(0x30);
++    __m256 acc[NT];
++    for (int t = 0; t < NT; ++t) acc[t] = _mm256_setzero_ps();
++    for (int i = 0; i < nb; ++i) {
++        const uint8_t* xb = xr + (size_t)i * 210;
++        const int8_t* sc = (const int8_t*)(xb + 192);
++        __m256i sumi[NT];
++        for (int t = 0; t < NT; ++t) sumi[t] = _mm256_setzero_si256();
++        KQD_NOUNROLL
++        for (int g = 0; g < 8; ++g) {
++            const int h = g >> 2;
++            const int sub = g & 3;   // 0: ql+0 lo, hb<<4; 1: ql+32 lo, hb<<2; 2: ql+0 hi, hb; 3: ql+32 hi, hb>>2
++            const size_t ql_off = (size_t)64 * h + ((sub & 1) ? 32 : 0);
++            const size_t qh_off = (size_t)128 + (size_t)32 * h;
++            const int sc_idx = 8 * h + ((sub & 1) ? 2 : 0) + ((sub & 2) ? 4 : 0);
++            const __m256i qlv = ld256(xb + ql_off);
++            const __m256i hb = ld256(xb + qh_off);
++            const __m256i ql4 = _mm256_and_si256((sub & 2) ? _mm256_srli_epi16(qlv, 4) : qlv, lowmask);
++            __m256i qh2;
++            if (sub == 0) qh2 = _mm256_slli_epi16(hb, 4);
++            else if (sub == 1) qh2 = _mm256_slli_epi16(hb, 2);
++            else if (sub == 2) qh2 = hb;
++            else qh2 = _mm256_srli_epi16(hb, 2);
++            const __m256i q6 = _mm256_or_si256(ql4, _mm256_and_si256(qh2, hmask));
++            const __m256i sc_pair = q6_scale_pair(sc, sc_idx);
++            for (int t = 0; t < NT; ++t) {
++                const uint8_t* yb = (const uint8_t*)act[t0 + t] + (size_t)i * 292;
++                sumi[t] = _mm256_add_epi32(sumi[t], madd_group(q6, ld256(yb + 4 + 32 * g), sc_pair));
++            }
++        }
++        const float dw = h2f(ld16(xb + 208));
++        const __m256i sc16v = _mm256_cvtepi8_epi16(_mm_loadu_si128((const __m128i*)sc));
++        for (int t = 0; t < NT; ++t) {
++            const uint8_t* yb = (const uint8_t*)act[t0 + t] + (size_t)i * 292;
++            const __m256i bias = _mm256_madd_epi16(ld256(yb + 260), sc16v);
++            const __m256i lanes = _mm256_sub_epi32(sumi[t], _mm256_slli_epi32(bias, 5));
++            acc[t] = acc_step(acc[t], dw * ldf(yb), lanes);
++        }
++    }
++    for (int t = 0; t < NT; ++t) res[t0 + t] = tree8(acc[t]);
++}
++
++// ============================================================================================================================================
++// Q5_1 x Q8_1 : compile-time NT in {1..4}; schedule for 1..8: 1..4, 5->{3,2}, 6->{3,3}, 7->{4,3}, 8->{4,4}
++// ============================================================================================================================================
++template <int NT>
++void q5_1_dot_chunk(const uint8_t* xr, int nb, const void* const* act, int t0, float* res) {
++    const __m256i lowmask = _mm256_set1_epi8(0x0f);
++    const __m256i bitsel = _mm256_set1_epi64x((long long)0x8040201008040201ull);
+     const __m256i ones = _mm256_set1_epi16(1);
+-    // the mask expansion needs, per element e, byte e / 8 of qh: lane 0 (elements 0..15) uses qh bytes 0, 1 and lane 1 (elements 16..31) bytes 2, 3
+     const __m256i sel = _mm256_set_epi8(3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0);
+-    (void)pick;
+-    for (int t0 = 0; t0 < nt; t0 += 4) {
+-        const int n = (nt - t0) < 4 ? (nt - t0) : 4;
+-        __m256 acc[4] = {_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps()};
+-        float summs[4] = {0.f, 0.f, 0.f, 0.f};
+-        for (int i = 0; i < nb; ++i) {
+-            const uint8_t* xb = xr + (size_t)i * 24;
+-            // element e (0..31): nibble of qs[e % 16] (low for e < 16, high otherwise) plus 16 * bit e of qh
+-            const __m128i raw = _mm_loadu_si128((const __m128i*)(xb + 8));
+-            const __m256i nib = _mm256_and_si256(_mm256_set_m128i(_mm_srli_epi16(raw, 4), raw), lowmask);
+-            const __m256i bits = _mm256_shuffle_epi8(_mm256_set1_epi32((int)ld32(xb + 4)), sel);
+-            const __m256i fifth = _mm256_and_si256(_mm256_cmpeq_epi8(_mm256_and_si256(bits, bitsel), bitsel), _mm256_set1_epi8(0x10));
+-            const __m256i q5 = _mm256_or_si256(nib, fifth);
+-            const float dw = h2f(ld16(xb)), mw = h2f(ld16(xb + 2));
+-            for (int t = 0; t < n; ++t) {
+-                const uint8_t* yb = (const uint8_t*)act[t0 + t] + (size_t)i * 36;
+-                const __m256i lanes = _mm256_madd_epi16(_mm256_maddubs_epi16(q5, ld256(yb + 4)), ones);
+-                acc[t] = acc_step(acc[t], dw * h2f(ld16(yb)), lanes);
+-                summs[t] += mw * h2f(ld16(yb + 2));
+-            }
++    __m256 acc[NT];
++    __m128 summs[NT];
++    for (int t = 0; t < NT; ++t) {
++        acc[t] = _mm256_setzero_ps();
++        summs[t] = _mm_setzero_ps();
++    }
++    for (int i = 0; i < nb; ++i) {
++        const uint8_t* xb = xr + (size_t)i * 24;
++        const __m128i raw = _mm_loadu_si128((const __m128i*)(xb + 8));
++        const __m256i nib = _mm256_and_si256(_mm256_set_m128i(_mm_srli_epi16(raw, 4), raw), lowmask);
++        const __m256i bits = _mm256_shuffle_epi8(_mm256_set1_epi32((int)ld32(xb + 4)), sel);
++        const __m256i fifth = _mm256_and_si256(_mm256_cmpeq_epi8(_mm256_and_si256(bits, bitsel), bitsel), _mm256_set1_epi8(0x10));
++        const __m256i q5 = _mm256_or_si256(nib, fifth);
++        const float dw = h2f(ld16(xb)), mw = h2f(ld16(xb + 2));
++        for (int t = 0; t < NT; ++t) {
++            const uint8_t* yb = (const uint8_t*)act[t0 + t] + (size_t)i * 36;
++            const __m256i lanes = _mm256_madd_epi16(_mm256_maddubs_epi16(q5, ld256(yb + 4)), ones);
++            acc[t] = acc_step(acc[t], dw * h2f(ld16(yb)), lanes);
++            summs[t] = _mm_fmadd_ss(_mm_set_ss(mw), _mm_set_ss(h2f(ld16(yb + 2))), summs[t]);
+         }
+-        for (int t = 0; t < n; ++t) res[t0 + t] = tree8(acc[t]) + summs[t];
+     }
++    for (int t = 0; t < NT; ++t) res[t0 + t] = tree8(acc[t]) + _mm_cvtss_f32(summs[t]);
+ }
+ 
+ // ============================================================================================================================================
+-// Q8_0 x Q8_0
++// Q8_0 x Q8_0 : compile-time NT in {1..4}; schedule for 1..8: 1..4, 5->{3,2}, 6->{3,3}, 7->{4,3}, 8->{4,4}
+ // ============================================================================================================================================
+-void q8_0_dot_nt(const block_q8_0* x, int nb, const void* const* act, int nt, float* res) {
+-    const uint8_t* xr = (const uint8_t*)x;
++template <int NT>
++void q8_0_dot_chunk(const uint8_t* xr, int nb, const void* const* act, int t0, float* res) {
+     const __m256i ones = _mm256_set1_epi16(1);
+-    for (int t0 = 0; t0 < nt; t0 += 4) {
+-        const int n = (nt - t0) < 4 ? (nt - t0) : 4;
+-        __m256 acc[4] = {_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps()};
+-        for (int i = 0; i < nb; ++i) {
+-            const uint8_t* xb = xr + (size_t)i * 34;
+-            const __m256i w = ld256(xb + 2);
+-            const __m256i aw = _mm256_sign_epi8(w, w);          // |w| (128 for -128, read as unsigned)
+-            const float dw = h2f(ld16(xb));
+-            for (int t = 0; t < n; ++t) {
+-                const uint8_t* yb = (const uint8_t*)act[t0 + t] + (size_t)i * 34;
+-                const __m256i sy = _mm256_sign_epi8(ld256(yb + 2), w);   // y with the sign of w (-128 under a negative w wraps)
+-                acc[t] = acc_step(acc[t], dw * h2f(ld16(yb)), _mm256_madd_epi16(_mm256_maddubs_epi16(aw, sy), ones));
+-            }
++    __m256 acc[NT];
++    for (int t = 0; t < NT; ++t) acc[t] = _mm256_setzero_ps();
++    for (int i = 0; i < nb; ++i) {
++        const uint8_t* xb = xr + (size_t)i * 34;
++        const __m256i w = ld256(xb + 2);
++        const __m256i aw = _mm256_sign_epi8(w, w);
++        const float dw = h2f(ld16(xb));
++        for (int t = 0; t < NT; ++t) {
++            const uint8_t* yb = (const uint8_t*)act[t0 + t] + (size_t)i * 34;
++            const __m256i sy = _mm256_sign_epi8(ld256(yb + 2), w);
++            acc[t] = acc_step(acc[t], dw * h2f(ld16(yb)), _mm256_madd_epi16(_mm256_maddubs_epi16(aw, sy), ones));
+         }
+-        for (int t = 0; t < n; ++t) res[t0 + t] = tree8(acc[t]);
+     }
++    for (int t = 0; t < NT; ++t) res[t0 + t] = tree8(acc[t]);
++}
++
++template <void (*Fn1)(const uint8_t*, int, const void* const*, int, float*),
++          void (*Fn2)(const uint8_t*, int, const void* const*, int, float*),
++          void (*Fn3)(const uint8_t*, int, const void* const*, int, float*),
++          void (*Fn4)(const uint8_t*, int, const void* const*, int, float*)>
++inline void schedule_nt4(const uint8_t* xr, int nb, const void* const* act, int nt, float* res) {
++    int t0 = 0;
++    int rem = nt;
++    while (rem > 8) {
++        Fn4(xr, nb, act, t0, res);
++        t0 += 4;
++        rem -= 4;
++    }
++    switch (rem) {
++        case 1: Fn1(xr, nb, act, t0, res); break;
++        case 2: Fn2(xr, nb, act, t0, res); break;
++        case 3: Fn3(xr, nb, act, t0, res); break;
++        case 4: Fn4(xr, nb, act, t0, res); break;
++        case 5: Fn3(xr, nb, act, t0, res); Fn2(xr, nb, act, t0 + 3, res); break;
++        case 6: Fn3(xr, nb, act, t0, res); Fn3(xr, nb, act, t0 + 3, res); break;
++        case 7: Fn4(xr, nb, act, t0, res); Fn3(xr, nb, act, t0 + 4, res); break;
++        case 8: Fn4(xr, nb, act, t0, res); Fn4(xr, nb, act, t0 + 4, res); break;
++        default: break;
++    }
++}
++
++template <void (*Fn1)(const uint8_t*, int, const void* const*, int, float*),
++          void (*Fn2)(const uint8_t*, int, const void* const*, int, float*),
++          void (*Fn3)(const uint8_t*, int, const void* const*, int, float*)>
++inline void schedule_nt3(const uint8_t* xr, int nb, const void* const* act, int nt, float* res) {
++    int t0 = 0;
++    int rem = nt;
++    while (rem > 8) {
++        Fn3(xr, nb, act, t0, res);
++        t0 += 3;
++        rem -= 3;
++    }
++    switch (rem) {
++        case 1: Fn1(xr, nb, act, t0, res); break;
++        case 2: Fn2(xr, nb, act, t0, res); break;
++        case 3: Fn3(xr, nb, act, t0, res); break;
++        case 4: Fn2(xr, nb, act, t0, res); Fn2(xr, nb, act, t0 + 2, res); break;
++        case 5: Fn3(xr, nb, act, t0, res); Fn2(xr, nb, act, t0 + 3, res); break;
++        case 6: Fn3(xr, nb, act, t0, res); Fn3(xr, nb, act, t0 + 3, res); break;
++        case 7: Fn3(xr, nb, act, t0, res); Fn2(xr, nb, act, t0 + 3, res); Fn2(xr, nb, act, t0 + 5, res); break;
++        case 8: Fn3(xr, nb, act, t0, res); Fn3(xr, nb, act, t0 + 3, res); Fn2(xr, nb, act, t0 + 6, res); break;
++        default: break;
++    }
++}
++
++}  // namespace
++
++void q4k_dot(const block_q4_K* x, int nb, const void* const* act, int nt, float* res) {
++    schedule_nt4<q4k_dot_chunk<1>, q4k_dot_chunk<2>, q4k_dot_chunk<3>, q4k_dot_chunk<4>>((const uint8_t*)x, nb, act, nt, res);
++}
++
++void q5k_dot(const block_q5_K* x, int nb, const void* const* act, int nt, float* res) {
++    schedule_nt3<q5k_dot_chunk<1>, q5k_dot_chunk<2>, q5k_dot_chunk<3>>((const uint8_t*)x, nb, act, nt, res);
++}
++
++void q6k_dot(const block_q6_K* x, int nb, const void* const* act, int nt, float* res) {
++    schedule_nt4<q6k_dot_chunk<1>, q6k_dot_chunk<2>, q6k_dot_chunk<3>, q6k_dot_chunk<4>>((const uint8_t*)x, nb, act, nt, res);
++}
++
++void q5_1_dot_nt(const block_q5_1* x, int nb, const void* const* act, int nt, float* res) {
++    schedule_nt4<q5_1_dot_chunk<1>, q5_1_dot_chunk<2>, q5_1_dot_chunk<3>, q5_1_dot_chunk<4>>((const uint8_t*)x, nb, act, nt, res);
++}
++
++void q8_0_dot_nt(const block_q8_0* x, int nb, const void* const* act, int nt, float* res) {
++    schedule_nt4<q8_0_dot_chunk<1>, q8_0_dot_chunk<2>, q8_0_dot_chunk<3>, q8_0_dot_chunk<4>>((const uint8_t*)x, nb, act, nt, res);
+ }
+ 
+ }  // namespace strata::kernels::cpu::kqd
+diff --git a/engine/src/kernels/cpu/kq_dots_avx2.hpp b/engine/src/kernels/cpu/kq_dots_avx2.hpp
+index e03891d..79098c1 100644
+--- a/engine/src/kernels/cpu/kq_dots_avx2.hpp
++++ b/engine/src/kernels/cpu/kq_dots_avx2.hpp
+@@ -1,22 +1,30 @@
+-// kq_dots_avx2.hpp - multi-token CPU expert dots for Unsloth UD-Q4_K_XL rows in 256-bit lanes (clean-room round P-7).
++// kq_dots_avx2.hpp - multi-token CPU expert dots in 256-bit lanes (clean-room).
+ //
+ // One weight row against several tokens' quantised activations: the weights of a block are unpacked once and every token's dot is formed from them.
+-// Each result is bit-identical, token by token, to the single-token Avx2 dot of the quant layer for the same row and activation
++// Each result is bit-identical, token by token, to the single-token Avx2 dot of the quant layer for the same row and activation:
+ //   Q4_K x Q8_K   dot_kernel(Type::Q4_K, Arith::Avx2, Isa::Avx2)->fn
++//   Q5_K x Q8_K   dot_kernel(Type::Q5_K, Arith::Avx2, Isa::Avx2)->fn
++//   Q6_K x Q8_K   dot_kernel(Type::Q6_K, Arith::Avx2, Isa::Avx2)->fn
+ //   Q5_1 x Q8_1   dot_kernel(Type::Q5_1, Arith::Avx2, Isa::Avx2)->fn
+ //   Q8_0 x Q8_0   dot_kernel(Type::Q8_0, Arith::Avx2, Isa::Avx2)->fn
+ // whatever nt and however the tokens are grouped inside.  Compiled with AVX2 + FMA + F16C (MSVC /arch:AVX2).
+ #pragma once
+ 
+ #define GGML_COMMON_DECL_CPP
+-#include "ggml-common.h"   // the forwarder to strata-quant-common.h: block_q4_K, block_q5_1, block_q8_0, block_q8_K, block_q8_1
++#include "ggml-common.h"   // the forwarder to strata-quant-common.h: block_q4_K, block_q5_K, block_q6_K, block_q5_1, block_q8_0, block_q8_K, block_q8_1
+ 
+ namespace strata::kernels::cpu::kqd {
+ 
+-/// x = one weight row of nb Q4_K blocks; act[t] (t < nt, 1 <= nt <= 8) = a row of nb Q8_K blocks; res[t] = dot of the row with token t.
++/// x = one weight row of nb Q4_K blocks; act[t] (t < nt) = a row of nb Q8_K blocks; res[t] = dot of the row with token t.
+ void q4k_dot(const block_q4_K* x, int nb, const void* const* act, int nt, float* res);
+ 
+-/// x = one row of nb Q5_1 blocks (32 elements each); act[t] = a row of nb Q8_1 blocks; nt >= 1 (processed in groups of up to 4); res[0..nt).
++/// x = one weight row of nb Q5_K blocks; act[t] (t < nt) = a row of nb Q8_K blocks; res[t] = dot of the row with token t.
++void q5k_dot(const block_q5_K* x, int nb, const void* const* act, int nt, float* res);
++
++/// x = one weight row of nb Q6_K blocks; act[t] (t < nt) = a row of nb Q8_K blocks; res[t] = dot of the row with token t.
++void q6k_dot(const block_q6_K* x, int nb, const void* const* act, int nt, float* res);
++
++/// x = one row of nb Q5_1 blocks (32 elements each); act[t] = a row of nb Q8_1 blocks; nt >= 1 (processed in zero-spill chunks); res[0..nt).
+ void q5_1_dot_nt(const block_q5_1* x, int nb, const void* const* act, int nt, float* res);
+ 
+ /// x = one row of nb Q8_0 blocks; act[t] = a row of nb Q8_0 blocks; nt >= 1; res[0..nt).
+diff --git a/engine/src/kernels/cpu/native_expert.cpp b/engine/src/kernels/cpu/native_expert.cpp
+index b62ae44..59234ce 100644
+--- a/engine/src/kernels/cpu/native_expert.cpp
++++ b/engine/src/kernels/cpu/native_expert.cpp
+@@ -286,7 +286,7 @@ bool iq256_supported(int type) noexcept {
+     return type == 16 || type == 17 || type == 18 || type == 21 || type == 22 || type == 23;
+ }
+ 
+-bool kq256_supported(int type) noexcept { return type == 12 || type == 7 || type == 8; }
++bool kq256_supported(int type) noexcept { return type == 12 || type == 13 || type == 14 || type == 7 || type == 8; }
+ bool kq512_supported(int type) noexcept { return type == 12 || type == 13 || type == 14 || type == 7 || type == 8; }
+ // STRATA_RDNA23's int8 CPU expert (kq_avx512.cpp i8_cpu_avx512_*): those kernels are compiled for AVX-512 F/BW/VL/DQ/VNNI/VBMI, so the CPU must
+ // have all of them (cpu_avx512_ok(); VNNI alone, as on a Cascade Lake with STRATA_VNNI_TIER=1, is not enough), and the answer comes from here,
+@@ -710,10 +710,14 @@ void native_gu_rows_impl(const NativeFmt& f, const uint8_t* blob, const void* co
+     }
+     const int mt_min = native_gu_mt_min(f.gu_type);   // #152
+     const bool singleton_iq = Arithmetic == NativeArithmetic::WindowInvariant && mt_min > 1;
+-    // Unsloth UD-Q4_K_XL's Q4_K gate/up: the multi-token kernel is bit-exact against ggml's per-token dot (any group
+-    // size, no #152 rule).  Opt-in, STRATA_KQ256=1: measured no faster in the engine (a window's expert groups hold
+-    // ~1.4 tokens and the weights stay in L1 across ggml's per-token calls; 1.01-1.13x in native_expert_parity).
+-    static const bool kq = [] { const char* v = std::getenv("STRATA_KQ256"); return cpu_avx2_ok() && v != nullptr && std::atoi(v) != 0; }();
++    // KQ256 multi-token AVX2 rows (Q4_K, Q5_K, Q6_K, Q5_1, Q8_0): bit-exact against the AVX2 single-token dot.
++    // Default-on on AVX2 hosts when nt >= 2; STRATA_NO_KQ256=1 or STRATA_KQ256=0 disables, STRATA_KQ256=1 forces on.
++    static const bool kq = [] {
++        if (!cpu_avx2_ok()) return false;
++        if (const char* no = std::getenv("STRATA_NO_KQ256"); no != nullptr && no[0] != '\0' && std::atoi(no) != 0) return false;
++        if (const char* v = std::getenv("STRATA_KQ256"); v != nullptr && v[0] != '\0') return std::atoi(v) != 0;
++        return true;
++    }();
+     // BW-4 (0.2.17): on an AVX-512 VNNI CPU the same rows in 512-bit lanes (kq_avx512.cpp): the integer part of a Q4_K block on vpdpbusd / vpdpwssd, the weights decoded once per row
+     // for every token of the group.  Bit-exact against the per-token dot (kq512_ok checks that on first use, per build); STRATA_NO_KQ512=1 never takes them, STRATA_KQ512_MIN=N: from N tokens on (default 8 = the prompt share's jobs; 1 under STRATA_RDNA23=1 on Zen 5 full-width AVX-512 VNNI).
+     const bool rdna23_cpu = strata::core::rdna23_cpu_active();
+@@ -730,7 +734,7 @@ void native_gu_rows_impl(const NativeFmt& f, const uint8_t* blob, const void* co
+         return;
+     }
+     // KQ matches the ggml AVX2/FMA dot; other builds keep their own singleton arithmetic.
+-    if (kq && f.gu_type == 12 && nt >= 2 &&
++    if (kq && f.tail_off == 0 && kq256_supported(f.gu_type) && nt >= 2 &&
+         (Arithmetic == NativeArithmetic::Default || (flavour_avx2()))) {   // one token: ggml's own dot below (the same bits, less overhead)
+         kq256_gu_rows(f.gu_type, blob, f.gu_row, f.up_off, (int) f.n_embd, act, nt, ff, r0, r1);
+         return;
+@@ -859,7 +863,12 @@ void native_down_rows_impl(const NativeFmt& f, const uint8_t* blob, const void*
+     // block instead of once per token; ggml-cpu's dot is single-token.  STRATA_NO_IQ4NL falls back to it.
+     static const bool iq4nl_mt = std::getenv("STRATA_NO_IQ4NL") == nullptr;
+     static const int mt_min = [] { const char* e = std::getenv("STRATA_IQ_MT_MIN"); return e ? std::atoi(e) : 2; }();
+-    static const bool kq = [] { const char* v = std::getenv("STRATA_KQ256"); return v != nullptr && std::atoi(v) != 0; }();
++    static const bool kq = [] {
++        if (!cpu_avx2_ok()) return false;
++        if (const char* no = std::getenv("STRATA_NO_KQ256"); no != nullptr && no[0] != '\0' && std::atoi(no) != 0) return false;
++        if (const char* v = std::getenv("STRATA_KQ256"); v != nullptr && v[0] != '\0') return std::atoi(v) != 0;
++        return true;
++    }();
+     // Both multi-token kernels below are /arch:AVX2 translation units (kq_avx2.cpp and iq_avx2.cpp),
+     // so a CPU without AVX2 has to reach ggml-cpu's vec_dot instead - same reasoning as the gate/up
+     // rows above, where `avx512` tested cpu_avx512_ok() and `avx2` did not.
+@@ -882,8 +891,8 @@ void native_down_rows_impl(const NativeFmt& f, const uint8_t* blob, const void*
+         kq512_rows(f.d_type, blob + f.down_off, f.d_row, (int) f.n_ff, hq, nt, out, r0, r1, rdna23_cpu);
+         return;
+     }
+-    if (cpu_avx2_ok() && kq && nt >= 2 && (f.d_type == 7 || f.d_type == 8) &&
+-        (Arithmetic == NativeArithmetic::Default || (flavour_avx2()))) {   // Q5_1 / Q8_0 down: bit-exact, any group size
++    if (kq && f.tail_off == 0 && nt >= 2 && kq256_supported(f.d_type) &&
++        (Arithmetic == NativeArithmetic::Default || (flavour_avx2()))) {   // Q4_K / Q5_K / Q6_K / Q5_1 / Q8_0 down: bit-exact, any group size
+         kq256_rows(f.d_type, blob + f.down_off, f.d_row, (int) f.n_ff, hq, nt, out, r0, r1);
+         return;
+     }
+diff --git a/engine/src/quant/x86/dot_avx2.cpp b/engine/src/quant/x86/dot_avx2.cpp
+index f6bc47a..0dc50e5 100644
+--- a/engine/src/quant/x86/dot_avx2.cpp
++++ b/engine/src/quant/x86/dot_avx2.cpp
+@@ -4,7 +4,7 @@
+ // and is also each optimised kernel's bit oracle) and Strata's optimised kernels
+ //
+ //     dot_{q8_0_q8_0, q4_K_q8_K, q5_K_q8_K, q6_K_q8_K, iq3_xxs_q8_K, iq4_xs_q8_K}_opt     one weight row x one activation row
+-//     dot_{q8_0_q8_0, q4_K_q8_K, iq4_xs_q8_K}_x4_avx2                                      four weight rows x one activation row
++//     dot_{q8_0_q8_0, q4_K_q8_K, q5_K_q8_K, q6_K_q8_K, iq4_xs_q8_K}_x4_avx2                  four weight rows x one activation row
+ //
+ // All of them compute the same bits as the plain kernel of the same name.  What was measured on the plain kernels (probe_*.cpp / model_*.cpp in
+ // tests/clean_p2) and is reproduced here:
+@@ -26,12 +26,18 @@
+ #include "../registry.hpp"
+ #include "strata/quant/dot.hpp"
+ 
+-#if defined(__GNUC__) || defined(__clang__)
++#if defined(__clang__)
+ #define D2_UNROLL4 _Pragma("GCC unroll 4")
+ #define D2_UNROLL8 _Pragma("GCC unroll 8")
++#define D2_NOUNROLL _Pragma("clang loop unroll(disable)")
++#elif defined(__GNUC__)
++#define D2_UNROLL4 _Pragma("GCC unroll 4")
++#define D2_UNROLL8 _Pragma("GCC unroll 8")
++#define D2_NOUNROLL _Pragma("GCC unroll 1")
+ #else
+ #define D2_UNROLL4
+ #define D2_UNROLL8
++#define D2_NOUNROLL
+ #endif
+ 
+ namespace strata::quant {
+@@ -163,43 +169,64 @@ inline __m256i q5_K_lanes(const uint8_t* qh_p, const uint8_t* wq, const uint32_t
+     return _mm256_add_epi32(s0, s1);
+ }
+ 
++inline __m256i q5_K_lanes_nosc(const uint8_t* qh_p, const uint8_t* wq, uint32_t sc_lo, uint32_t sc_hi, const uint8_t* aq) {
++    const __m256i qh = ld256(qh_p);
++    const __m256i lowmask = _mm256_set1_epi8(0x0f);
++    __m256i sumi = _mm256_setzero_si256();
++    auto step = [&](int g, __m256i h_even, __m256i h_odd) {
++        const uint32_t scw = g < 2 ? sc_lo : sc_hi;
++        const short s0 = (short)((scw >> (16 * (g & 1))) & 0xffu);
++        const short s1 = (short)((scw >> (16 * (g & 1) + 8)) & 0xffu);
++        const __m256i q = ld256(wq + 32 * g);
++        const __m256i lo = _mm256_or_si256(_mm256_and_si256(q, lowmask), h_even);
++        sumi = _mm256_add_epi32(sumi, madd_group(lo, ld256(aq + 64 * g), _mm256_set1_epi16(s0)));
++        const __m256i hi = _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(q, 4), lowmask), h_odd);
++        sumi = _mm256_add_epi32(sumi, madd_group(hi, ld256(aq + 64 * g + 32), _mm256_set1_epi16(s1)));
++    };
++    step(0, q5_bit<0>(qh), q5_bit<1>(qh));
++    step(1, q5_bit<2>(qh), q5_bit<3>(qh));
++    step(2, q5_bit<4>(qh), q5_bit<5>(qh));
++    step(3, q5_bit<6>(qh), q5_bit<7>(qh));
++    return sumi;
++}
++
+ // ============================================================================================================================================
+ // Q6_K x Q8_K : 210-byte blocks: ql[128], qh[64], scales[16] int8, d half
+ // ============================================================================================================================================
++inline __m256i q6_scale_pair(const int8_t* sc, int k) {
++    return _mm256_set_m128i(_mm_broadcastw_epi16(_mm_cvtsi32_si128((int)(uint16_t)(short)sc[k + 1])),
++                            _mm_broadcastw_epi16(_mm_cvtsi32_si128((int)(uint16_t)(short)sc[k])));
++}
++
+ inline __m256i q6_K_lanes(const uint8_t* xb, const uint8_t* yb) {
+     const uint8_t* ql = xb;
+     const uint8_t* qh = xb + 128;
+-    alignas(32) int16_t sc16[16];
+-    const __m256i sc16v = _mm256_cvtepi8_epi16(_mm_loadu_si128((const __m128i*)(xb + 192)));
+-    _mm256_store_si256((__m256i*)sc16, sc16v);
++    const int8_t* sc = (const int8_t*)(xb + 192);
+     const __m256i lowmask = _mm256_set1_epi8(0x0f);
+     const __m256i hmask = _mm256_set1_epi8(0x30);
+-    // scale pair (sc[s0], sc[s0+1]) broadcast as 32 bits, then word 0 to the low lane and word 1 to the high lane
+-    const __m256i pick = _mm256_set_epi8(3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0);
+-    __m256i s0 = _mm256_setzero_si256(), s1 = _mm256_setzero_si256();
+-    D2_UNROLL4
++    __m256i sumi = _mm256_setzero_si256();
+     for (int h = 0; h < 2; ++h) {
+-        const __m256i a = ld256(ql + 64 * h);          // low nibbles: group 0, high nibbles: group 2
+-        const __m256i b = ld256(ql + 64 * h + 32);     // low nibbles: group 1, high nibbles: group 3
+         const __m256i hb = ld256(qh + 32 * h);         // two high bits for each of the four groups
+-        const __m256i q0 = _mm256_or_si256(_mm256_and_si256(a, lowmask), _mm256_and_si256(_mm256_slli_epi16(hb, 4), hmask));
+-        const __m256i q1 = _mm256_or_si256(_mm256_and_si256(b, lowmask), _mm256_and_si256(_mm256_slli_epi16(hb, 2), hmask));
+-        const __m256i q2 = _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(a, 4), lowmask), _mm256_and_si256(hb, hmask));
+-        const __m256i q3 = _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(b, 4), lowmask), _mm256_and_si256(_mm256_srli_epi16(hb, 2), hmask));
+         const uint8_t* aq = yb + 4 + 128 * h;
+-        int32_t pr[4];
+-        std::memcpy(&pr[0], &sc16[8 * h + 0], 4);
+-        std::memcpy(&pr[1], &sc16[8 * h + 2], 4);
+-        std::memcpy(&pr[2], &sc16[8 * h + 4], 4);
+-        std::memcpy(&pr[3], &sc16[8 * h + 6], 4);
+-        s0 = _mm256_add_epi32(s0, madd_group(q0, ld256(aq), _mm256_shuffle_epi8(_mm256_set1_epi32(pr[0]), pick)));
+-        s1 = _mm256_add_epi32(s1, madd_group(q1, ld256(aq + 32), _mm256_shuffle_epi8(_mm256_set1_epi32(pr[1]), pick)));
+-        s0 = _mm256_add_epi32(s0, madd_group(q2, ld256(aq + 64), _mm256_shuffle_epi8(_mm256_set1_epi32(pr[2]), pick)));
+-        s1 = _mm256_add_epi32(s1, madd_group(q3, ld256(aq + 96), _mm256_shuffle_epi8(_mm256_set1_epi32(pr[3]), pick)));
++        {
++            const __m256i a = ld256(ql + 64 * h);      // low nibbles: group 0, high nibbles: group 2
++            const __m256i q0 = _mm256_or_si256(_mm256_and_si256(a, lowmask), _mm256_and_si256(_mm256_slli_epi16(hb, 4), hmask));
++            sumi = _mm256_add_epi32(sumi, madd_group(q0, ld256(aq), q6_scale_pair(sc, 8 * h + 0)));
++            const __m256i q2 = _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(a, 4), lowmask), _mm256_and_si256(hb, hmask));
++            sumi = _mm256_add_epi32(sumi, madd_group(q2, ld256(aq + 64), q6_scale_pair(sc, 8 * h + 4)));
++        }
++        {
++            const __m256i b = ld256(ql + 64 * h + 32); // low nibbles: group 1, high nibbles: group 3
++            const __m256i q1 = _mm256_or_si256(_mm256_and_si256(b, lowmask), _mm256_and_si256(_mm256_slli_epi16(hb, 2), hmask));
++            sumi = _mm256_add_epi32(sumi, madd_group(q1, ld256(aq + 32), q6_scale_pair(sc, 8 * h + 2)));
++            const __m256i q3 = _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(b, 4), lowmask), _mm256_and_si256(_mm256_srli_epi16(hb, 2), hmask));
++            sumi = _mm256_add_epi32(sumi, madd_group(q3, ld256(aq + 96), q6_scale_pair(sc, 8 * h + 6)));
++        }
+     }
+     // bias: -32 * sum over sub-block pairs of scale_t * bsums_t, lane t / 2
++    const __m256i sc16v = _mm256_cvtepi8_epi16(_mm_loadu_si128((const __m128i*)sc));
+     const __m256i bias = _mm256_madd_epi16(ld256(yb + 260), sc16v);
+-    return _mm256_sub_epi32(_mm256_add_epi32(s0, s1), _mm256_slli_epi32(bias, 5));
++    return _mm256_sub_epi32(sumi, _mm256_slli_epi32(bias, 5));
+ }
+ 
+ // ============================================================================================================================================
+@@ -346,6 +373,59 @@ void dot_q5_K_q8_K_opt(int n, float* STRATA_RESTRICT s, const void* STRATA_RESTR
+     *s = d2_::tree8(acc) - accm;
+ }
+ 
++void dot_q5_K_q8_K_x4_avx2(int n, float out[4], const void* STRATA_RESTRICT w_base, size_t row_bytes, const void* STRATA_RESTRICT a) {
++    const uint8_t* y = (const uint8_t*)a;
++    const uint8_t* w0 = (const uint8_t*)w_base;
++    const int nb = n / 256;
++    const __m256i lowmask = _mm256_set1_epi8(0x0f);
++    const __m256i hbitmask = _mm256_set1_epi8(0x10);
++    __m256 acc0 = _mm256_setzero_ps(), acc1 = _mm256_setzero_ps(), acc2 = _mm256_setzero_ps(), acc3 = _mm256_setzero_ps();
++    float accm_arr[4] = {0.f, 0.f, 0.f, 0.f};
++    for (int i = 0; i < nb; ++i) {
++        const uint8_t* yb = y + (size_t)i * 292;
++        auto do_row = [&](int r, const uint8_t* xb, __m256& acc) {
++            d2_::prefetch2(xb + 2 * 176);
++            const uint8_t* s12 = xb + 4;
++            __m256i sumi = _mm256_setzero_si256();
++            D2_NOUNROLL
++            for (int j = 0; j < 8; ++j) {
++                const uint16_t sc_j = j < 4 ? (uint16_t)(s12[j] & 63) : (uint16_t)((s12[j + 4] & 0x0f) | (((s12[j - 4] >> 6) & 0x03) << 4));
++                const __m256i q = d2_::ld256(xb + 48 + 32 * (j >> 1));
++                const __m256i q4 = _mm256_and_si256((j & 1) ? _mm256_srli_epi16(q, 4) : q, lowmask);
++                const __m256i qh = d2_::ld256(xb + 16);
++                const __m256i bitj = _mm256_set1_epi8((char)(1 << j));
++                const __m256i h5 = _mm256_and_si256(_mm256_cmpeq_epi8(_mm256_and_si256(qh, bitj), bitj), hbitmask);
++                const __m256i w5 = _mm256_or_si256(q4, h5);
++                const __m256i scv = _mm256_broadcastw_epi16(_mm_cvtsi32_si128((int)sc_j));
++                sumi = _mm256_add_epi32(sumi, d2_::madd_group(w5, d2_::ld256(yb + 4 + 32 * j), scv));
++            }
++            const float da = d2_::ldf(yb);
++            acc = d2_::acc_step(acc, h2f(d2_::ld16(xb)) * da, sumi);
++            const uint32_t u1 = d2_::ld32(xb + 8), u2 = d2_::ld32(xb + 12);
++            const uint32_t m_lo = u1 & 0x3f3f3f3fu;
++            const uint32_t m_hi = ((u2 >> 4) & 0x0f0f0f0fu) | (((u1 >> 6) & 0x03030303u) << 4);
++            const __m256i m = _mm256_cvtepu8_epi32(_mm_cvtsi64_si128((long long)((uint64_t)m_lo | ((uint64_t)m_hi << 32))));
++            const __m256i bs = d2_::ld256(yb + 260);
++            const __m256i bpair = _mm256_add_epi16(bs, _mm256_srli_epi32(bs, 16));
++            const __m256i p = _mm256_madd_epi16(bpair, m);
++            const __m128i v4 = _mm_add_epi32(_mm256_castsi256_si128(p), _mm256_extracti128_si256(p, 1));
++            const __m128i v2 = _mm_add_epi32(v4, _mm_shuffle_epi32(v4, 0x4e));
++            const int mtot = _mm_cvtsi128_si32(_mm_add_epi32(v2, _mm_shuffle_epi32(v2, 0xb1)));
++            const float dm = h2f(d2_::ld16(xb + 2)) * da;
++            accm_arr[r] = accm_arr[r] + dm * (float)mtot;
++        };
++        const uint8_t* x0 = w0 + (size_t)i * 176;
++        do_row(0, x0, acc0);
++        do_row(1, x0 + row_bytes, acc1);
++        do_row(2, x0 + 2 * row_bytes, acc2);
++        do_row(3, x0 + 3 * row_bytes, acc3);
++    }
++    out[0] = d2_::tree8(acc0) - accm_arr[0];
++    out[1] = d2_::tree8(acc1) - accm_arr[1];
++    out[2] = d2_::tree8(acc2) - accm_arr[2];
++    out[3] = d2_::tree8(acc3) - accm_arr[3];
++}
++
+ void dot_q6_K_q8_K_opt(int n, float* STRATA_RESTRICT s, const void* STRATA_RESTRICT vx, const void* STRATA_RESTRICT vy) {
+     const uint8_t* x = (const uint8_t*)vx;
+     const uint8_t* y = (const uint8_t*)vy;
+@@ -360,6 +440,67 @@ void dot_q6_K_q8_K_opt(int n, float* STRATA_RESTRICT s, const void* STRATA_RESTR
+     *s = d2_::tree8(acc);
+ }
+ 
++void dot_q6_K_q8_K_x4_avx2(int n, float out[4], const void* STRATA_RESTRICT w_base, size_t row_bytes, const void* STRATA_RESTRICT a) {
++    const uint8_t* y = (const uint8_t*)a;
++    const uint8_t* w0 = (const uint8_t*)w_base;
++    const int nb = n / 256;
++    const __m256i lowmask = _mm256_set1_epi8(0x0f);
++    const __m256i hmask = _mm256_set1_epi8(0x30);
++    __m256 acc0 = _mm256_setzero_ps(), acc1 = _mm256_setzero_ps(), acc2 = _mm256_setzero_ps(), acc3 = _mm256_setzero_ps();
++    for (int i = 0; i < nb; ++i) {
++        const uint8_t* yb = y + (size_t)i * 292;
++        const float da = d2_::ldf(yb);
++        const uint8_t* x0 = w0 + (size_t)i * 210;
++        const uint8_t* x1 = x0 + row_bytes;
++        const uint8_t* x2 = x1 + row_bytes;
++        const uint8_t* x3 = x2 + row_bytes;
++        d2_::prefetch2(x0 + 2 * 210);
++        d2_::prefetch2(x1 + 2 * 210);
++        d2_::prefetch2(x2 + 2 * 210);
++        d2_::prefetch2(x3 + 2 * 210);
++        __m256i sumi0 = _mm256_setzero_si256(), sumi1 = _mm256_setzero_si256(), sumi2 = _mm256_setzero_si256(), sumi3 = _mm256_setzero_si256();
++        D2_NOUNROLL
++        for (int g = 0; g < 8; ++g) {
++            const __m256i aq = d2_::ld256(yb + 4 + 32 * g);
++            const int h = g >> 2;
++            const int sub = g & 3;   // 0: ql+0 lo, hb<<4; 1: ql+32 lo, hb<<2; 2: ql+0 hi, hb; 3: ql+32 hi, hb>>2
++            const size_t ql_off = (size_t)64 * h + ((sub & 1) ? 32 : 0);
++            const size_t qh_off = (size_t)128 + (size_t)32 * h;
++            const int sc_idx = 8 * h + ((sub & 1) ? 2 : 0) + ((sub & 2) ? 4 : 0);
++            auto one = [&](const uint8_t* xb, __m256i& sumi) {
++                const __m256i qlv = d2_::ld256(xb + ql_off);
++                const __m256i hb = d2_::ld256(xb + qh_off);
++                const __m256i ql4 = _mm256_and_si256((sub & 2) ? _mm256_srli_epi16(qlv, 4) : qlv, lowmask);
++                __m256i qh2;
++                if (sub == 0) qh2 = _mm256_slli_epi16(hb, 4);
++                else if (sub == 1) qh2 = _mm256_slli_epi16(hb, 2);
++                else if (sub == 2) qh2 = hb;
++                else qh2 = _mm256_srli_epi16(hb, 2);
++                const __m256i q6 = _mm256_or_si256(ql4, _mm256_and_si256(qh2, hmask));
++                sumi = _mm256_add_epi32(sumi, d2_::madd_group(q6, aq, d2_::q6_scale_pair((const int8_t*)(xb + 192), sc_idx)));
++            };
++            one(x0, sumi0);
++            one(x1, sumi1);
++            one(x2, sumi2);
++            one(x3, sumi3);
++        }
++        const __m256i bs = d2_::ld256(yb + 260);
++        auto fin = [&](const uint8_t* xb, __m256i sumi, __m256& acc) {
++            const __m256i sc16v = _mm256_cvtepi8_epi16(_mm_loadu_si128((const __m128i*)(xb + 192)));
++            const __m256i bias = _mm256_madd_epi16(bs, sc16v);
++            acc = d2_::acc_step(acc, h2f(d2_::ld16(xb + 208)) * da, _mm256_sub_epi32(sumi, _mm256_slli_epi32(bias, 5)));
++        };
++        fin(x0, sumi0, acc0);
++        fin(x1, sumi1, acc1);
++        fin(x2, sumi2, acc2);
++        fin(x3, sumi3, acc3);
++    }
++    out[0] = d2_::tree8(acc0);
++    out[1] = d2_::tree8(acc1);
++    out[2] = d2_::tree8(acc2);
++    out[3] = d2_::tree8(acc3);
++}
++
+ void dot_iq4_xs_q8_K_opt(int n, float* STRATA_RESTRICT s, const void* STRATA_RESTRICT vx, const void* STRATA_RESTRICT vy) {
+     const uint8_t* x = (const uint8_t*)vx;
+     const uint8_t* y = (const uint8_t*)vy;
+@@ -460,6 +601,8 @@ const DotKernel kTable[] = {
+ const DotX4Kernel kX4Table[] = {
+     ENTRY_X4(Q8_0, Q8_0, q8_0_q8_0),
+     ENTRY_X4(Q4_K, Q8_K, q4_K_q8_K),
++    ENTRY_X4(Q5_K, Q8_K, q5_K_q8_K),
++    ENTRY_X4(Q6_K, Q8_K, q6_K_q8_K),
+     ENTRY_X4(IQ4_XS, Q8_K, iq4_xs_q8_K),
+ };
+ 
+diff --git a/engine/sycl/CMakeLists.txt b/engine/sycl/CMakeLists.txt
+index c77e576..db0cf52 100644
+--- a/engine/sycl/CMakeLists.txt
++++ b/engine/sycl/CMakeLists.txt
+@@ -197,9 +197,15 @@ target_link_libraries(strata_spec PUBLIC strata_includes)
+ strata_resolve(_cpu src/kernels/cpu/expert.cpp src/kernels/cpu/pool.cpp src/kernels/cpu/expert_layout.cpp
+                     src/kernels/cpu/q2_avx2.cpp src/kernels/cpu/hadamard.cpp)   # hadamard.cpp: expert_layout.cpp reads hadamard.txt
+ add_library(strata_kernels_cpu STATIC ${_cpu})
++set(STRATA_CPU_ARCH "" CACHE STRING "opt-in target arch for AVX2-tier TUs (e.g. znver3)")
++set(STRATA_CPU_AVX2_EXTRA "" CACHE STRING "extra compile options for the AVX2 CPU expert tier files, semicolon separated")
++set(_strata_cpu_avx2_extra ${STRATA_CPU_AVX2_EXTRA})
++if(STRATA_CPU_ARCH AND NOT STRATA_PORTABLE)
++  list(APPEND _strata_cpu_avx2_extra "-march=${STRATA_CPU_ARCH}" "-mtune=${STRATA_CPU_ARCH}")
++endif()
+ set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/expert.cpp PROPERTIES COMPILE_OPTIONS
+   "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx512vbmi;-mf16c;-mfma")
+-set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/q2_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c")
++set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/q2_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;${_strata_cpu_avx2_extra}")
+ # AVX-VNNI copies of the AVX-2 expert kernels (q2_avx2.cpp, iq_avx2.cpp), taken at run time where the CPU has them
+ include(CheckCXXSourceCompiles)
+ set(CMAKE_REQUIRED_FLAGS "-mavx2 -mfma -mf16c")
+@@ -257,12 +263,12 @@ if(STRATA_NATIVE_EXPERTS)
+   target_include_directories(strata_kernels_cpu PRIVATE ${STRATA_ROOT}/third_party/ggml)
+   set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/iq_avx512.cpp ${STRATA_ROOT}/src/kernels/cpu/nvfp4_avx512.cpp
+     PROPERTIES COMPILE_OPTIONS "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx512vbmi;-mavx512vpopcntdq;-mbmi2;-mf16c;-mfma")   # (as the root CMakeLists.txt: iq_avx512.cpp uses pdep / pext / vpopcnt)
+-  set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/nvfp4_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c")
+-  set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/tq_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c")
++  set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/nvfp4_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;${_strata_cpu_avx2_extra}")
++  set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/tq_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;${_strata_cpu_avx2_extra}")
+   set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/tq_avx512.cpp PROPERTIES COMPILE_OPTIONS
+     "-mavx512f;-mavx512bw;-mavx512vl;-mavx512vnni;-mavx512vbmi;-mavx2;-mfma;-mf16c")
+-  set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/iq_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c")
+-  set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/kq_avx2.cpp ${STRATA_ROOT}/src/kernels/cpu/kq_dots_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c")
++  set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/iq_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;${_strata_cpu_avx2_extra}")
++  set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/kq_avx2.cpp ${STRATA_ROOT}/src/kernels/cpu/kq_dots_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;${_strata_cpu_avx2_extra}")
+   set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/kq_avx512.cpp PROPERTIES COMPILE_OPTIONS
+     "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx512vbmi;-mavx2;-mfma;-mf16c")
+   set_source_files_properties(${STRATA_ROOT}/src/kernels/cpu/kq_avx1.cpp PROPERTIES COMPILE_OPTIONS "-mavx")
+diff --git a/engine/tests/clean_p2/dot_avx2_verify.cpp b/engine/tests/clean_p2/dot_avx2_verify.cpp
+index eda09ea..5c696d2 100644
+--- a/engine/tests/clean_p2/dot_avx2_verify.cpp
++++ b/engine/tests/clean_p2/dot_avx2_verify.cpp
+@@ -29,6 +29,8 @@ namespace strata::quant::avx2 {
+ DECL(q8_0_q8_0) DECL(q4_K_q8_K) DECL(q5_K_q8_K) DECL(q6_K_q8_K) DECL(iq3_xxs_q8_K) DECL(iq4_xs_q8_K)
+ void dot_q8_0_q8_0_x4_avx2(int n, float out[4], const void* STRATA_RESTRICT w, size_t rb, const void* STRATA_RESTRICT a);
+ void dot_q4_K_q8_K_x4_avx2(int n, float out[4], const void* STRATA_RESTRICT w, size_t rb, const void* STRATA_RESTRICT a);
++void dot_q5_K_q8_K_x4_avx2(int n, float out[4], const void* STRATA_RESTRICT w, size_t rb, const void* STRATA_RESTRICT a);
++void dot_q6_K_q8_K_x4_avx2(int n, float out[4], const void* STRATA_RESTRICT w, size_t rb, const void* STRATA_RESTRICT a);
+ void dot_iq4_xs_q8_K_x4_avx2(int n, float out[4], const void* STRATA_RESTRICT w, size_t rb, const void* STRATA_RESTRICT a);
+ }  // namespace strata::quant::avx2
+ 
+@@ -55,8 +57,8 @@ int main(int argc, char** argv) {
+     const T types[] = {
+         {"q8_0", PQ8_0, 34, 34, 32, dot_q8_0_q8_0, dot_q8_0_q8_0_opt, dot_q8_0_q8_0_x4_avx2},
+         {"q4_K", PQ4_K, 144, 292, 256, dot_q4_K_q8_K, dot_q4_K_q8_K_opt, dot_q4_K_q8_K_x4_avx2},
+-        {"q5_K", PQ5_K, 176, 292, 256, dot_q5_K_q8_K, dot_q5_K_q8_K_opt, nullptr},
+-        {"q6_K", PQ6_K, 210, 292, 256, dot_q6_K_q8_K, dot_q6_K_q8_K_opt, nullptr},
++        {"q5_K", PQ5_K, 176, 292, 256, dot_q5_K_q8_K, dot_q5_K_q8_K_opt, dot_q5_K_q8_K_x4_avx2},
++        {"q6_K", PQ6_K, 210, 292, 256, dot_q6_K_q8_K, dot_q6_K_q8_K_opt, dot_q6_K_q8_K_x4_avx2},
+         {"iq3_xxs", PIQ3_XXS, 98, 292, 256, dot_iq3_xxs_q8_K, dot_iq3_xxs_q8_K_opt, nullptr},
+         {"iq4_xs", PIQ4_XS, 136, 292, 256, dot_iq4_xs_q8_K, dot_iq4_xs_q8_K_opt, dot_iq4_xs_q8_K_x4_avx2},
+     };
+diff --git a/engine/tests/clean_p2/kq_dots_avx2_test.cpp b/engine/tests/clean_p2/kq_dots_avx2_test.cpp
+index 944d521..f92bc7d 100644
+--- a/engine/tests/clean_p2/kq_dots_avx2_test.cpp
++++ b/engine/tests/clean_p2/kq_dots_avx2_test.cpp
+@@ -1,5 +1,5 @@
+ // kq_dots_avx2_test: every token of the multi-token kernels (src/kernels/cpu/kq_dots_avx2.cpp) against the single-token Avx2 dot of the quant layer, bit for bit,
+-// for n = 1, 2, 5, 8 tokens (and 3, 4, 6, 7, 9, 13 for the two groupable kernels) and nb = 1, 2, 7, 12 blocks, random rows and activations
++// for n = 1..8 tokens (and 9, 13 for the groupable kernels) and nb = 1, 2, 7, 12 blocks, random rows and activations
+ // (real quantiser output and raw random bytes, -128 included).
+ #include <cstdio>
+ #include <cstdlib>
+@@ -21,6 +21,8 @@ int main(int argc, char** argv) {
+     int fail = 0;
+     struct K { const char* name; Type w; int wb, ab, elems; int maxnt; } ks[] = {
+         {"q4_K x q8_K", Type::Q4_K, 144, 292, 256, 8},
++        {"q5_K x q8_K", Type::Q5_K, 176, 292, 256, 8},
++        {"q6_K x q8_K", Type::Q6_K, 210, 292, 256, 8},
+         {"q5_1 x q8_1", Type::Q5_1, 24, 36, 32, 13},
+         {"q8_0 x q8_0", Type::Q8_0, 34, 34, 32, 13},
+     };
+@@ -28,6 +30,7 @@ int main(int argc, char** argv) {
+     const int nbs[] = {1, 2, 7, 12};
+     for (const K& k : ks) {
+         const DotKernel* single = dot_kernel(k.w, Arith::Avx2, Isa::Avx2);
++        const bool is_k = k.w == Type::Q4_K || k.w == Type::Q5_K || k.w == Type::Q6_K;
+         long bad = 0, total = 0;
+         for (long it = 0; it < iters; ++it) {
+             const int nt = nts[rng() % 10];
+@@ -37,9 +40,10 @@ int main(int argc, char** argv) {
+             std::vector<uint8_t> w((size_t)nb * k.wb);
+             for (auto& b : w) b = (uint8_t)rng();
+             for (int b = 0; b < nb; ++b) {
+-                put_half(&w[(size_t)b * k.wb], rand_half(rng, -10, 4));
+-                if (k.w == Type::Q4_K) put_half(&w[(size_t)b * k.wb + 2], rand_half(rng, -10, 4));
+-                if (k.w == Type::Q5_1) put_half(&w[(size_t)b * k.wb + 2], rand_half(rng, -10, 4));
++                put_half(&w[(size_t)b * k.wb + (k.w == Type::Q6_K ? 208 : 0)], rand_half(rng, -10, 4));
++                if (k.w == Type::Q4_K || k.w == Type::Q5_K || k.w == Type::Q5_1) {
++                    put_half(&w[(size_t)b * k.wb + 2], rand_half(rng, -10, 4));
++                }
+             }
+             std::vector<std::vector<uint8_t>> acts(nt, std::vector<uint8_t>((size_t)nb * k.ab));
+             std::vector<const void*> ap(nt);
+@@ -48,12 +52,12 @@ int main(int argc, char** argv) {
+                     std::vector<float> x(n);
+                     std::normal_distribution<float> nd(0.f, 1.f);
+                     for (auto& v : x) v = nd(rng);
+-                    act_kernel(k.w == Type::Q4_K ? Type::Q8_K : (k.w == Type::Q5_1 ? Type::Q8_1 : Type::Q8_0), Arith::Avx2)->fn(x.data(), acts[t].data(), n);
++                    act_kernel(is_k ? Type::Q8_K : (k.w == Type::Q5_1 ? Type::Q8_1 : Type::Q8_0), Arith::Avx2)->fn(x.data(), acts[t].data(), n);
+                 } else {
+                     for (auto& b : acts[t]) b = (uint8_t)rng();
+                     for (int b = 0; b < nb; ++b) {
+                         uint8_t* p = &acts[t][(size_t)b * k.ab];
+-                        if (k.w == Type::Q4_K) {
++                        if (is_k) {
+                             const float d = std::ldexp(0.5f + (float)(rng() % 1000) / 1000.f, (int)(rng() % 12) - 12);
+                             std::memcpy(p, &d, 4);
+                             for (int g = 0; g < 16; ++g) { int16_t s = 0; for (int i = 0; i < 16; ++i) s = (int16_t)(s + (int8_t)p[4 + 16 * g + i]); std::memcpy(p + 260 + 2 * g, &s, 2); }
+@@ -67,6 +71,8 @@ int main(int argc, char** argv) {
+             }
+             std::vector<float> res(nt, 0.f);
+             if (k.w == Type::Q4_K) kq::q4k_dot((const block_q4_K*)w.data(), nb, ap.data(), nt, res.data());
++            else if (k.w == Type::Q5_K) kq::q5k_dot((const block_q5_K*)w.data(), nb, ap.data(), nt, res.data());
++            else if (k.w == Type::Q6_K) kq::q6k_dot((const block_q6_K*)w.data(), nb, ap.data(), nt, res.data());
+             else if (k.w == Type::Q5_1) kq::q5_1_dot_nt((const block_q5_1*)w.data(), nb, ap.data(), nt, res.data());
+             else kq::q8_0_dot_nt((const block_q8_0*)w.data(), nb, ap.data(), nt, res.data());
+             for (int t = 0; t < nt; ++t) {
