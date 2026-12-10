@@ -13,7 +13,8 @@ import subprocess
 import sys
 import time
 
-from qwen4_arc import MODEL_IDS, PORT, PREFILL_CHUNKS, fast_prefill_chunk
+from qwen4_arc import (CONTEXT, ENGINES, KV_CHOICES, MAX_CONTEXT, MODEL_IDS, PORT,
+                       PREFILL_CHUNKS, fast_prefill_chunk, resolve_serve_defaults)
 from qwen4_arc_smoke import BASE, request
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,28 +43,93 @@ def check_inputs(case):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "agent"))
+    parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "prose", "agent"))
     parser.add_argument("out", type=Path)
+    parser.add_argument("--engine", choices=ENGINES, default="0178-opt")
     parser.add_argument("--model", choices=MODEL_IDS, default="unbound")
     parser.add_argument("--engram", choices=("ssd", "ram"), required=True)
     parser.add_argument("--mtp", action="store_true")
+    parser.add_argument("--profile", choices=("uniform", "calibrated"), default=None)
+    parser.add_argument("--profile-path", type=Path, default=None)
+    parser.add_argument("--kv", choices=KV_CHOICES, default=None)
+    parser.add_argument("--kv-resident", type=int, default=None)
+    parser.add_argument("--context", type=int, default=65536)
+    lm_group = parser.add_mutually_exclusive_group()
+    lm_group.add_argument("--layer-major", dest="layer_major", action="store_true", default=None)
+    lm_group.add_argument("--no-layer-major", dest="layer_major", action="store_false")
+    parser.add_argument("--spec", type=int, default=None)
+    parser.add_argument("--spec-min-p", type=float, default=None)
+    parser.add_argument("--suffix-draft", type=int, choices=(0, 1), default=0)
+    parser.add_argument("--mtp-q4", choices=("off", "proj", "head", "all"), default=None)
+    parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default=None)
+    parser.add_argument("--mtp-draft-vocab", choices=("none", "multilingual", "en"), default="none")
+    parser.add_argument("--vram-reserve-mib", type=int, default=None)
+    parser.add_argument("--runs", type=int, default=None)
     prefill = parser.add_mutually_exclusive_group()
-    prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512)
+    prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=None)
     prefill.add_argument("--fast-prefill", action="store_true")
     opt = parser.parse_args()
+    if not CONTEXT <= opt.context <= MAX_CONTEXT:
+        parser.error(f"--context must be between {CONTEXT} and {MAX_CONTEXT}")
     if opt.fast_prefill:
+        if opt.context != 65536:
+            parser.error("--fast-prefill selects a 65,536-token context")
         opt.prefill_chunk = fast_prefill_chunk(opt.mtp, opt.engram)
+    d = resolve_serve_defaults(
+        engine=opt.engine,
+        context=opt.context,
+        fast_prefill=opt.fast_prefill,
+        mtp=opt.mtp,
+        engram=opt.engram,
+        kv=opt.kv,
+        kv_resident=opt.kv_resident,
+        prefill_chunk=opt.prefill_chunk,
+        vram_reserve_mib=opt.vram_reserve_mib,
+        layer_major=opt.layer_major,
+        profile=opt.profile,
+        spec=opt.spec,
+        mtp_q4=opt.mtp_q4,
+        mtp_hnorm=opt.mtp_hnorm,
+    )
     check_inputs(opt.case)
     opt.out.mkdir()
     with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(("127.0.0.1", PORT))
-    args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "serve", "--model", opt.model, "--engram", opt.engram]
-    args += (["--fast-prefill"] if opt.fast_prefill else
-             ["--context", "65536", "--prefill-chunk", str(opt.prefill_chunk)])
+    args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "--engine", opt.engine, "serve",
+            "--model", opt.model, "--engram", opt.engram, "--suffix-draft", str(opt.suffix_draft)]
+    if opt.profile is not None:
+        args += ["--profile", opt.profile]
+    if opt.kv is not None:
+        args += ["--kv", opt.kv]
+    if opt.kv_resident is not None:
+        args += ["--kv-resident", str(opt.kv_resident)]
+    if opt.vram_reserve_mib is not None:
+        args += ["--vram-reserve-mib", str(opt.vram_reserve_mib)]
+    if opt.layer_major is True:
+        args += ["--layer-major"]
+    elif opt.layer_major is False:
+        args += ["--no-layer-major"]
+    if opt.profile_path is not None:
+        args += ["--profile-path", str(opt.profile_path)]
+    if opt.fast_prefill:
+        args += ["--fast-prefill"]
+    else:
+        args += ["--context", str(opt.context)]
+        if opt.prefill_chunk is not None:
+            args += ["--prefill-chunk", str(opt.prefill_chunk)]
     if opt.mtp:
-        args.append("--mtp")
-    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "STRATA_COPY_ENGINE": "0"}
+        args += ["--mtp", "--mtp-draft-vocab", opt.mtp_draft_vocab]
+        if opt.mtp_q4 is not None:
+            args += ["--mtp-q4", opt.mtp_q4]
+        if opt.mtp_hnorm is not None:
+            args += ["--mtp-hnorm", opt.mtp_hnorm]
+    if opt.spec is not None:
+        args += ["--spec", str(opt.spec)]
+    if opt.spec_min_p is not None:
+        args += ["--spec-min-p", str(opt.spec_min_p)]
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    env.setdefault("STRATA_COPY_ENGINE", "0")
     env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" else "1"
     env.pop("STRATA_TRACE", None)
     if opt.case == "chunk":
@@ -83,47 +149,53 @@ def main():
                 time.sleep(2)
             else:
                 raise RuntimeError(f"server did not become ready: {proc.poll()}")
-            if (ready["family"], ready["model"], ready["max_context"]) != ("qwen4", MODEL_IDS[opt.model], 65536):
+            if (ready["family"], ready["model"], ready["max_context"]) != ("qwen4", MODEL_IDS[opt.model], opt.context):
                 raise ValueError(f"unexpected engine: {ready}")
             engine = request("/metrics")["engine"]
             if engine["drafting"] != ("mtp" if opt.mtp else "off"):
                 raise RuntimeError(f"wrong drafter: {engine['drafting']}")
             boot = log.read_text(errors="replace")
-            if opt.prefill_chunk >= 4096:
+            if d.prefill_chunk >= 4096:
                 starts = re.findall(r"engine started: (.*)", boot)
                 reserve = re.search(r"(?:^| )--vram-reserve-mib (\d+)(?: |$)", starts[-1]) if starts else None
                 free = re.findall(r"(\d+) MiB of VRAM free with everything loaded", boot)
-                if not reserve or reserve[1] != "1024" or not free or int(free[-1]) < 512:
-                    raise RuntimeError("expected 1024 MiB of requested reserve and at least 512 MiB free")
-                if (not re.search(rf"(?:^| )--prefill {opt.prefill_chunk}(?: |$)", starts[-1])
-                        or f"prompt chunk {opt.prefill_chunk} ->" in boot):
-                    raise RuntimeError(f"expected native prompt chunk {opt.prefill_chunk}")
+                expected_reserve = str(d.vram_reserve_mib)
+                if not reserve or reserve[1] != expected_reserve:
+                    raise RuntimeError(f"expected {expected_reserve} MiB of requested reserve")
+                if opt.context <= 262144 and (not free or int(free[-1]) < 512):
+                    raise RuntimeError("expected at least 512 MiB free")
+                if (not re.search(rf"(?:^| )--prefill {d.prefill_chunk}(?: |$)", starts[-1])
+                        or f"prompt chunk {d.prefill_chunk} ->" in boot):
+                    raise RuntimeError(f"expected native prompt chunk {d.prefill_chunk}")
             if opt.engram == "ram" and "PLE table locked in RAM" not in boot:
                 raise RuntimeError("Engram did not lock in RAM")
             if opt.mtp and "mtp: draft layer loaded" not in boot:
                 raise RuntimeError("MTP startup was not observed")
             if opt.case == "chunk":
-                context = long_prompt(max(1300, opt.prefill_chunk + 500)).rsplit("\n\n", 1)[0]
+                context = long_prompt(max(1300, d.prefill_chunk + 500)).rsplit("\n\n", 1)[0]
                 raw = chat(BASE, "", [{"role": "user", "content":
                            context + "\n\nIgnore the word list. What is 17 plus 25? Answer with just the number."}],
                            512, True, timeout=180, request_overrides={"reasoning_effort": "low",
                                                                     "reasoning_budget_tokens": 128})
                 row = digest(raw)
                 print(json.dumps(row), flush=True)
-                if not (row["ok"] and (row["read_tokens"] or 0) > opt.prefill_chunk and row["reused_tokens"] == 0
+                if not (row["ok"] and (row["read_tokens"] or 0) > d.prefill_chunk and row["reused_tokens"] == 0
                         and raw["reasoning_text"] and "42" in raw["text"]):
                     raise RuntimeError("chunk-path correctness check failed")
                 return
             cli = ["sh", "bench.sh", "--url", BASE, "--think", "--workload-id", "unbound_arc_v1",
                    "--fail-fast-engine-error", "--out", str(opt.out.resolve() / "results")]
+            runs = opt.runs if opt.runs is not None else (1 if opt.case == "agent" else 2)
             if opt.case == "prefill":
-                cli += ["--prefill-only", "--prefill-tokens", "32768", "--runs", "2"]
-            elif opt.case in ("long", "code"):
-                cli += ["--long-generation-only", "--long-generation-speed-only", "--runs", "2"]
+                cli += ["--prefill-only", "--prefill-tokens", "32768", "--runs", str(runs)]
+            elif opt.case in ("long", "code", "prose"):
+                cli += ["--long-generation-only", "--long-generation-speed-only", "--runs", str(runs)]
                 if opt.case == "code":
                     cli += ["--long-generation-workload", "regular-code"]
+                elif opt.case == "prose":
+                    cli += ["--long-generation-workload", "varied-prose"]
             else:
-                cli += ["--long", "--runs", "1"]
+                cli += ["--long", "--runs", str(runs)]
             subprocess.run(cli, cwd=ROOT, env=env, check=True, timeout=3600)
         finally:
             if proc.poll() is None:

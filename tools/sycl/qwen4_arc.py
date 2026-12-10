@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -35,14 +36,114 @@ MODEL_IDS = {"unsloth": "qwen4-35b-a3b-ud-q4_k_xl", "unbound": "qwen4-35b-a3b-un
 STOCK_PREPARE_RECIPE = "04689b1a83b1e1a7aa8bc2efc82089abe54bd3664195ef6d8b26518353e79d79"
 PORT = 18084
 CONTEXT = 2048
-MAX_CONTEXT = 262144
+MAX_CONTEXT = 1048576
 PREFILL_CHUNKS = (512, 1024, 2048, 4096, 8192)
+KV_CHOICES = ("int8", "k8v4", "q4_0", "fp16", "nvfp4")
+ENGINES = ("v0229", "0178", "0178-opt")
 PREPARED = ("trunk40.gguf", "expert-profile.bin", "pack/dense.bin", "pack/index.txt",
             "pack/native_experts.txt", "pack/tokenizer/vocab.json")
 
 
+@dataclass(frozen=True)
+class ServeDefaults:
+    kv: str
+    kv_resident: int | None
+    prefill_chunk: int
+    vram_reserve_mib: int
+    layer_major: bool | None
+    profile: str
+    spec: int | None
+    mtp_q4: str
+    mtp_hnorm: str
+    rope_table: bool
+
+
+def infer_engine(state: Path, explicit: str | None) -> str:
+    if explicit is not None:
+        return explicit
+    name = state.name
+    if name.endswith("-0178-opt"):
+        return "0178-opt"
+    if name.endswith("-0178"):
+        return "0178"
+    return "v0229"
+
+
 def fast_prefill_chunk(mtp: bool, engram: str) -> int:
     return 8192 if not mtp and engram == "ssd" else 4096
+
+
+def resolve_serve_defaults(
+    *,
+    engine: str,
+    context: int,
+    fast_prefill: bool,
+    mtp: bool,
+    engram: str,
+    kv: str | None,
+    kv_resident: int | None,
+    prefill_chunk: int | None,
+    vram_reserve_mib: int | None,
+    layer_major: bool | None,
+    profile: str | None,
+    spec: int | None,
+    mtp_q4: str | None,
+    mtp_hnorm: str | None,
+) -> ServeDefaults:
+    if engine != "0178-opt":
+        return ServeDefaults(
+            kv=kv if kv is not None else "int8",
+            kv_resident=kv_resident,
+            prefill_chunk=fast_prefill_chunk(mtp, engram) if fast_prefill else (prefill_chunk if prefill_chunk is not None else 512),
+            vram_reserve_mib=vram_reserve_mib if vram_reserve_mib is not None else 1024,
+            layer_major=layer_major,
+            profile=profile if profile is not None else "uniform",
+            spec=spec,
+            mtp_q4=mtp_q4 if mtp_q4 is not None else "off",
+            mtp_hnorm=mtp_hnorm if mtp_hnorm is not None else "pooled",
+            rope_table=False,
+        )
+
+    eff_profile = profile if profile is not None else "calibrated"
+    eff_spec = spec if spec is not None else (8 if mtp else None)
+    eff_mtp_q4 = mtp_q4 if mtp_q4 is not None else ("proj" if mtp else "off")
+    eff_mtp_hnorm = mtp_hnorm if mtp_hnorm is not None else ("stream" if mtp else "pooled")
+
+    if context <= 65536:
+        eff_kv = kv if kv is not None else "int8"
+        eff_kv_resident = kv_resident
+        eff_chunk = fast_prefill_chunk(mtp, engram) if fast_prefill else (prefill_chunk if prefill_chunk is not None else 512)
+        eff_reserve = vram_reserve_mib if vram_reserve_mib is not None else 1024
+        eff_lm = layer_major if layer_major is not None else (True if (fast_prefill or context >= 8192) else None)
+        rope_table = False
+    elif context <= 262144:
+        eff_kv = kv if kv is not None else "nvfp4"
+        eff_kv_resident = kv_resident
+        eff_chunk = prefill_chunk if prefill_chunk is not None else 4096
+        eff_reserve = vram_reserve_mib if vram_reserve_mib is not None else 1024
+        eff_lm = layer_major if layer_major is not None else True
+        rope_table = False
+    else:
+        eff_kv = kv if kv is not None else "nvfp4"
+        # 20,480 resident cells in NVFP4 occupy ~112.5 MiB across 10 QSA layers.
+        eff_kv_resident = kv_resident if kv_resident is not None else 20480
+        eff_chunk = prefill_chunk if prefill_chunk is not None else 2048
+        eff_reserve = vram_reserve_mib if vram_reserve_mib is not None else 512
+        eff_lm = layer_major if layer_major is not None else True
+        rope_table = True
+
+    return ServeDefaults(
+        kv=eff_kv,
+        kv_resident=eff_kv_resident,
+        prefill_chunk=eff_chunk,
+        vram_reserve_mib=eff_reserve,
+        layer_major=eff_lm,
+        profile=eff_profile,
+        spec=eff_spec,
+        mtp_q4=eff_mtp_q4,
+        mtp_hnorm=eff_mtp_hnorm,
+        rope_table=rope_table,
+    )
 
 
 def sha(path: Path) -> str:
@@ -146,8 +247,16 @@ def check_ram(shard: Path) -> None:
         raise ValueError("Engram RAM needs room for the table plus 32 GiB for model and system; use --engram ssd")
 
 
+def set_or_append_flag(args: list[str], flag: str, value: str) -> None:
+    if flag in args:
+        args[args.index(flag) + 1] = value
+    else:
+        args += [flag, value]
+
+
 def main(opt) -> None:
     action, src, state = opt.action, opt.src, opt.state
+    engine = infer_engine(state, opt.engine)
     assets = opt.assets / DIRECTORY[opt.model]
     terminal = src / "terminal"
     sys.path.insert(0, str(terminal))
@@ -164,42 +273,130 @@ def main(opt) -> None:
             prepare_mtp(mtp, opt.model, terminal, shard1)
         return
 
+    if opt.kv == "nvfp4" and engine != "0178-opt":
+        raise ValueError(f"--kv nvfp4 is only supported on --engine 0178-opt (not {engine})")
+    if opt.kv_resident is not None and opt.kv_resident < 0:
+        raise ValueError("--kv-resident must be >= 0")
+
+    d = resolve_serve_defaults(
+        engine=engine,
+        context=opt.context,
+        fast_prefill=opt.fast_prefill,
+        mtp=opt.mtp,
+        engram=opt.engram,
+        kv=opt.kv,
+        kv_resident=opt.kv_resident,
+        prefill_chunk=opt.prefill_chunk,
+        vram_reserve_mib=opt.vram_reserve_mib,
+        layer_major=opt.layer_major,
+        profile=opt.profile,
+        spec=opt.spec,
+        mtp_q4=opt.mtp_q4,
+        mtp_hnorm=opt.mtp_hnorm,
+    )
+
     check_prepared(root, recipe)
     if opt.mtp:
         check_mtp(mtp, opt.model, terminal)
     if opt.engram == "ram":
         check_ram(shard2)
     exe = state / "build/strata"
+    if opt.profile == "calibrated":
+        profile = terminal / "data/qwen4_strp_ranks.bin"
+        if not profile.is_file():
+            raise ValueError(f"calibrated profile not found: {profile}")
+    elif opt.profile_path is not None:
+        profile = opt.profile_path
+        if not profile.is_file():
+            raise ValueError(f"expert profile not found: {profile}")
+    elif d.profile == "calibrated":
+        profile = terminal / "data/qwen4_strp_ranks.bin"
+        if not profile.is_file():
+            raise ValueError(f"calibrated profile not found: {profile}")
+    else:
+        profile = root / "expert-profile.bin"
+    spec_k = d.spec if d.spec is not None else 3
+    qwen4_kv = "int8" if d.kv == "nvfp4" else d.kv
     args = qwen4.gguf_engine_args(root / "trunk40.gguf", shard2, pack=root / "pack",
-                                 profile=root / "expert-profile.bin", ctx=opt.context, kv="int8", backend="sycl",
-                                 mtp_rt=mtp if opt.mtp else None, spec_k=3)
-    # The native GGUF worker requires a verify window >=2. Disable the
-    # suffix proposal source as well as leaving out both learned drafters.
-    args += ["--suffix-draft", "0", "--ple-io", {"ram": "ram", "ssd": "direct"}[opt.engram]]
+                                 profile=profile, ctx=opt.context, kv=qwen4_kv, backend="sycl",
+                                 mtp_rt=mtp if opt.mtp else None, spec_k=spec_k)
+    set_or_append_flag(args, "--kv", d.kv)
+    if d.kv_resident is not None:
+        set_or_append_flag(args, "--kv-resident", str(d.kv_resident))
+    if not opt.mtp and d.spec is not None:
+        args[args.index("--spec") + 1] = str(d.spec)
+    # The native GGUF worker requires a verify window >=2. Keep suffix drafting explicit.
+    args += ["--suffix-draft", str(opt.suffix_draft), "--ple-io", {"ram": "ram", "ssd": "direct"}[opt.engram]]
+    if opt.spec_min_p is not None:
+        set_or_append_flag(args, "--spec-min-p", str(opt.spec_min_p))
+    if opt.mtp and d.mtp_q4 != "off":
+        args += ["--mtp-q4", d.mtp_q4]
+    if opt.mtp and d.mtp_hnorm != "pooled":
+        args += ["--mtp-hnorm", d.mtp_hnorm]
+    if opt.mtp and opt.mtp_draft_vocab != "none":
+        dv = terminal / "data" / {"multilingual": "draft_vocab.bin", "en": "draft_vocab_en.bin"}[opt.mtp_draft_vocab]
+        if not dv.is_file():
+            raise ValueError(f"draft vocab not found: {dv}")
+        args += ["--mtp-draft-vocab", str(dv)]
     if os.getenv("STRATA_QWEN4_BENCH_FRESH") == "1":
         args += ["--prompt-cache", "0", "--conversation-cache-mib", "0"]
-    args[args.index("--prefill") + 1] = str(opt.prefill_chunk)
-    args[args.index("--vram-reserve-mib") + 1] = "1024"
+    args[args.index("--prefill") + 1] = str(d.prefill_chunk)
+    args[args.index("--vram-reserve-mib") + 1] = str(d.vram_reserve_mib)
     cfg = {"exe": str(exe), "args": args, "cwd": str(terminal),
            "tokenizer": str(root / "pack/tokenizer"), "model_name": MODEL_IDS[opt.model],
            "arch": qwen4.ARCH, "backend": "sycl", "drafting": "manual" if opt.mtp else "off", "port": PORT,
            "log": "/dev/stderr",
            **qwen4.effort_keys("low")}
-    if opt.prefill_chunk >= 4096:
+    user_args = []
+    if d.prefill_chunk >= 4096 or d.vram_reserve_mib != 1024:
         # Keep the safety margin when the upstream server fits a large chunk.
-        cfg["user_args"] = ["--vram-reserve-mib", "1024"]
+        user_args += ["--vram-reserve-mib", str(d.vram_reserve_mib)]
+    if d.spec is not None:
+        user_args += ["--spec", str(d.spec)]
+    if user_args:
+        cfg["user_args"] = user_args
     config = state / "serve.json"
     config.write_text(json.dumps(cfg, indent=2) + "\n")
     # The fork lock governs our processes. Never ask the upstream server
     # to terminate processes found in shared Strata state.
     os.environ["STRATA_KEEP_LEFTOVERS"] = "1"
-    if opt.prefill_chunk > 512:
+    if d.prefill_chunk > 512 and "STRATA_COPY_ENGINE" not in os.environ:
         # Larger prompt loans were qualified with the portable copy queue.
         os.environ["STRATA_COPY_ENGINE"] = "0"
+    if d.layer_major is True:
+        os.environ["STRATA_QWEN4_LAYER_MAJOR"] = "1"
+    elif d.layer_major is False:
+        os.environ["STRATA_QWEN4_LAYER_MAJOR"] = "0"
+    if d.rope_table:
+        os.environ.setdefault("STRATA_ROPE_TABLE", "1")
     os.chdir(terminal)
-    os.execv(sys.executable, [sys.executable, "-B", str(src / "engine/sycl/serve/server_intel.py"),
-                             "--engine", "strata", "--config", str(config), "--host", "127.0.0.1",
-                             "--port", str(PORT), "--offline"])
+    server_argv = [str(src / "engine/sycl/serve/server_intel.py"),
+                   "--engine", "strata", "--config", str(config), "--host", "127.0.0.1",
+                   "--port", str(PORT), "--offline"]
+    if opt.mtp:
+        # Upstream 0.1.78 strips explicit --mtp on partial-VRAM Arc cards for named
+        # Qwen4 builds (sycl_drafter_cfg). Keep explicit --mtp active on Linux Arc
+        # without modifying the upstream checkout.
+        import importlib.util
+        sys.argv = server_argv
+        sys.path.insert(0, str(src / "engine/sycl/serve"))
+        spec = importlib.util.spec_from_file_location("server_intel", server_argv[0])
+        si = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(si)
+        try:
+            from serve import qwen4_kind as qk
+            if hasattr(qk, "sycl_drafter_cfg"):
+                qk.sycl_drafter_cfg = lambda c, *a, **kw: c
+        except ImportError:
+            pass
+        si.install_two_card_spec()
+        si.install_xe_reader()
+        si.install_shared_embeddings()
+        si.install_narrator()
+        si.install_switcher(server_argv[1:])
+        si.install_logprobs()
+        sys.exit(si.S.main())
+    os.execv(sys.executable, [sys.executable, "-B", *server_argv])
 
 
 if __name__ == "__main__":
@@ -207,12 +404,29 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("prepare", "serve"))
     for name in ("src", "state", "assets"):
         parser.add_argument(name, type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--engine", choices=ENGINES, default=None)
     parser.add_argument("--model", choices=SHARDS, default="unsloth")
     parser.add_argument("--mtp", action="store_true")
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
     parser.add_argument("--context", type=int)
+    parser.add_argument("--profile", choices=("uniform", "calibrated"), default=None)
+    parser.add_argument("--profile-path", type=Path, default=None)
+    parser.add_argument("--kv", choices=KV_CHOICES, default=None)
+    parser.add_argument("--kv-resident", type=int, default=None)
+    lm_group = parser.add_mutually_exclusive_group()
+    lm_group.add_argument("--layer-major", dest="layer_major", action="store_true", default=None,
+                          help="enable Qwen4 Layer-Major prefill (STRATA_QWEN4_LAYER_MAJOR=1)")
+    lm_group.add_argument("--no-layer-major", dest="layer_major", action="store_false",
+                          help="disable Qwen4 Layer-Major prefill (STRATA_QWEN4_LAYER_MAJOR=0)")
+    parser.add_argument("--spec", type=int, default=None)
+    parser.add_argument("--spec-min-p", type=float, default=None)
+    parser.add_argument("--suffix-draft", type=int, choices=(0, 1), default=0)
+    parser.add_argument("--mtp-q4", choices=("off", "proj", "head", "all"), default=None)
+    parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default=None)
+    parser.add_argument("--mtp-draft-vocab", choices=("none", "multilingual", "en"), default="none")
+    parser.add_argument("--vram-reserve-mib", type=int, default=None)
     prefill = parser.add_mutually_exclusive_group()
-    prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512,
+    prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=None,
                          help="maximum prompt chunk in tokens")
     prefill.add_argument("--fast-prefill", action="store_true",
                          help="use the 65,536-context long-input profile")
@@ -226,9 +440,11 @@ if __name__ == "__main__":
         opt.context = CONTEXT
     if not CONTEXT <= opt.context <= MAX_CONTEXT:
         parser.error(f"--context must be between {CONTEXT} and {MAX_CONTEXT}")
-    if opt.action == "prepare" and (opt.context != CONTEXT or opt.engram != "ssd" or opt.prefill_chunk != 512
-                                    or opt.fast_prefill):
-        parser.error("--engram, --context and the prefill options are serve options")
+    if opt.action == "prepare" and (opt.context != CONTEXT or opt.engram != "ssd" or opt.prefill_chunk is not None
+                                    or opt.fast_prefill or opt.kv is not None or opt.kv_resident is not None
+                                    or opt.layer_major is not None or opt.vram_reserve_mib is not None
+                                    or opt.profile is not None or opt.mtp_q4 is not None or opt.mtp_hnorm is not None):
+        parser.error("--engram, --context, --kv, --kv-resident, --layer-major, --profile, --mtp-q4, --mtp-hnorm, --vram-reserve-mib and the prefill options are serve options")
     try:
         main(opt)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:

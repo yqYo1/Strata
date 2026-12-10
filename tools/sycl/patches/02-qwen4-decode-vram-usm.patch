@@ -1,0 +1,1229 @@
+diff --git a/engine/include/strata/core/native_head.hpp b/engine/include/strata/core/native_head.hpp
+index ea4588d38..f43cd53c4 100644
+--- a/engine/include/strata/core/native_head.hpp
++++ b/engine/include/strata/core/native_head.hpp
+@@ -32,6 +32,8 @@ public:
+     bool run(const float* mixed, float* logits, void* stream, std::string& err) const;
+     uint64_t weight_bytes() const { return bytes_; }
+     bool loaded() const { return weights_ != nullptr; }
++    /// Opt-in Battlemage in-place Q8_0 SoA repack for LM-head decode; call only AFTER drafter bind() calls.
++    bool build_q8_soa_cache(int device = -1);
+     /// Plan v0.3 P6: the GGUF blocks, for the verify window's multi-column head.
+     const void* weights() const { return weights_; }
+     const void* scratch() const { return scratch_; }   ///< the activation scratch the head's GEMV reads (captured with the weights)
+diff --git a/engine/include/strata/kernels/verify_kernels.hpp b/engine/include/strata/kernels/verify_kernels.hpp
+index 9afef07ba..45dc3ddaa 100644
+--- a/engine/include/strata/kernels/verify_kernels.hpp
++++ b/engine/include/strata/kernels/verify_kernels.hpp
+@@ -216,6 +216,11 @@ void copy_i32_from_mapped_unless(int32_t* dst, const int32_t* src, long long n,
+ /// copy_from_mapped, or zeros when *skip == value (n a multiple of 4, 16-byte aligned).
+ void copy_or_zero_from_mapped(float* dst, const float* src, long long n, const uint32_t* skip, uint32_t value,
+                               void* stream);
++/// copy_rows_from_mapped unless *skip == value (in which case all rows [0..rows) are zeroed on GPU without
++/// reading src, hit_rows, or count).
++void copy_rows_from_mapped_unless(float* dst, const float* src, int64_t rows, int64_t width,
++                                  const int32_t* hit_rows, const int32_t* count,
++                                  const uint32_t* skip, uint32_t value, void* stream);
+ 
+ /// Rows of the S2/S4/S8 embedding for T token ids read from DEVICE memory; out (T, n).  Bitwise `embedding_gather`.
+ void embedding_gather_dev(const uint8_t* codes, const float* scales, const float* offsets, const int32_t* tokens,
+diff --git a/engine/sycl/include/b60_mtp_q8_cache.hpp b/engine/sycl/include/b60_mtp_q8_cache.hpp
+index 5c29815ac..557177497 100644
+--- a/engine/sycl/include/b60_mtp_q8_cache.hpp
++++ b/engine/sycl/include/b60_mtp_q8_cache.hpp
+@@ -1,6 +1,7 @@
+ #pragma once
+ #include <cstdint>
+ #include <cstdlib>
++#include <cstring>
+ #include "strata/core/geometry.hpp"
+ namespace strata::kernels {
+ inline bool b60_mtp_q8_cache_requested(){
+@@ -17,4 +18,12 @@ void b60_release_mtp_q8_cache(const void*,int device,void* stream);
+ void b60_register_dense_q8_candidate(const void* raw,int rows,int cols,int device);
+ void b60_build_dense_q8_caches();
+ void b60_release_dense_q8_caches();
++void b60_unregister_dense_q8_cache(const void* raw);
++// Default ON (1) for LM-head Q8_0 SoA repack on q4_lite (n_embd == 2048) Battlemage when b60_mtp_q8_cache_requested();
++// set STRATA_B60_HEAD_Q8_SOA=0/false/off to opt out for A/B testing.
++inline bool b60_head_q8_soa_requested(){
++ if(strata::core::kCompiledGeometry.n_embd!=2048||!b60_mtp_q8_cache_requested())return false;
++ const char* v=std::getenv("STRATA_B60_HEAD_Q8_SOA");
++ return !v||!*v||(std::strcmp(v,"0")!=0&&std::strcmp(v,"false")!=0&&std::strcmp(v,"off")!=0);
++}
+ }
+diff --git a/engine/sycl/include/strata/copy_queue.hpp b/engine/sycl/include/strata/copy_queue.hpp
+index 22688ea24..437840818 100644
+--- a/engine/sycl/include/strata/copy_queue.hpp
++++ b/engine/sycl/include/strata/copy_queue.hpp
+@@ -15,6 +15,7 @@
+ // device, =0 off).  Same bytes, same kernels: the tokens do not change.
+ #pragma once
+ #include <cstddef>
++#include <string>
+ #include <sycl/sycl.hpp>
+ 
+ namespace strata {
+@@ -35,5 +36,8 @@ bool direct_l0_memcpy(void* dst, const void* src, size_t bytes);
+ bool direct_l0_sync();
+ 
+ /// #3607: True when `ptr` lies inside a PinnedArena range imported via `prepare_for_device_copy` (`STRATA_ARENA_COPY_REGISTER=1`).
+-bool sycl_arena_copy_registered(const void* ptr);
++bool sycl_arena_copy_registered(const void* ptr, size_t bytes = 1);
++void sycl_arena_register_usm_range(const void* base, size_t bytes);
++void sycl_arena_unregister_range(const void* base);
++bool sycl_arena_prepare_for_device_copy(void* base, size_t bytes, std::string& note);
+ }  // namespace strata
+diff --git a/engine/sycl/include/strata/core/expert_source.hpp b/engine/sycl/include/strata/core/expert_source.hpp
+index 3e6587cb4..3a65c2d67 100644
+--- a/engine/sycl/include/strata/core/expert_source.hpp
++++ b/engine/sycl/include/strata/core/expert_source.hpp
+@@ -726,7 +726,7 @@ public:
+     void set_gguf(const std::string& native) { gguf_ = native; }
+     void close();
+ 
+-    bool mapped() const { return base_ != nullptr; }
++    bool mapped() const { return base_ != nullptr || !usm_slabs_.empty(); }
+     int64_t blobs() const { return blobs_; }
+     const uint8_t* blob(int64_t layer, int64_t expert) override;
+     int64_t reads() const { return reads_; }
+@@ -750,6 +750,8 @@ public:
+ 
+ private:
+     void* arena_ = nullptr;          ///< the PinnedArena, owned
++    std::vector<uint8_t*> usm_slabs_;       ///< STRATA_ARENA_USM_HOST=1: coherent sycl::malloc_host slab(s), freed via sycl::free
++    std::vector<size_t> usm_slab_bytes_;
+     void* map_ = nullptr;            ///< STRATA_ARENA_MMAP: the arena file, mapped read-only (not the PinnedArena)
+     uint64_t map_bytes_ = 0;
+     std::vector<const uint8_t*> dev_slice_;   ///< device alias of each registered slice (or of the whole range)
+@@ -776,6 +778,11 @@ bool check_experts_gguf(const std::string& native, const strata::kernels::cpu::E
+ /// `unbuffered`: each chunk read past the file cache (Windows); `ready`: layer l is written only once
+ /// *ready > l + 1 (an arena that is still being registered).
+ LoadStats load_experts_gguf(const std::string& native, uint8_t* dst, const strata::kernels::cpu::ExpertLayout& lay,
+-                            int threads, bool unbuffered = false, const std::atomic<int>* ready = nullptr);
++                            int threads, bool unbuffered = false, const std::atomic<int>* ready = nullptr,
++                            uint8_t* const* layer_dsts = nullptr);
++/// SYCL helper: load per-layer expert ranges into independent layer slabs (STRATA_ARENA_USM_HOST=1).
++LoadStats load_experts_ranges_layers(const std::string& path, uint8_t* const* layer_dsts,
++                                     const std::vector<uint64_t>& layer_off,
++                                     const std::vector<uint64_t>& layer_bytes, int threads, uint64_t chunk);
+ 
+ }  // namespace strata::core
+diff --git a/engine/sycl/src/core/expert_source.cpp b/engine/sycl/src/core/expert_source.cpp
+index da40c0ac9..2a6d762b0 100644
+--- a/engine/sycl/src/core/expert_source.cpp
++++ b/engine/sycl/src/core/expert_source.cpp
+@@ -11,6 +11,7 @@
+ #include "strata/artifact/gguf_reader.hpp"
+ 
+ #include "strata/core/pinned.hpp"
++#include "strata/copy_queue.hpp"
+ #include "strata/platform/memory.hpp"
+ #include "strata/kernels/elementwise.hpp"
+ #include "strata/kernels/quantize_act.hpp"
+@@ -2725,10 +2726,14 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
+         }
+     }
+     static const bool dec_batch = [] { const char* v = std::getenv("STRATA_DEC_BATCH"); return v == nullptr || std::atoi(v) != 0; }();
+-    // the GPU's copy_rows_from_mapped zeroes the rows it computed itself (dec_batch); STRATA_VERIFY_DEVICE_PLAN's
+-    // copy_or_zero_from_mapped copies every row, so there the host still zeroes them
++    // the GPU's copy_rows_from_mapped / copy_rows_from_mapped_unless zeroes the rows it computed itself (dec_batch)
+     static const bool device_plan = [] { const char* v = std::getenv("STRATA_VERIFY_DEVICE_PLAN"); return v != nullptr && std::atoi(v) != 0; }();
+-    const bool gpu_zeroes_hits = (d.plan != nullptr && n <= kMaxWindowEntries && n <= d.plan->cap && dec_batch && !device_plan);
++    static const bool skip_hit_copy = [] {
++        const char* v = std::getenv("STRATA_DEVICE_PLAN_SKIP_HIT_COPY");
++        return v == nullptr || std::atoi(v) != 0;
++    }();
++    const bool gpu_zeroes_hits = (d.plan != nullptr && n <= kMaxWindowEntries && n <= d.plan->cap && dec_batch &&
++                                  (!device_plan || skip_hit_copy));
+     bool any_cpu = false;
+     for (int64_t i = 0; i < n; ++i)
+         if (kind[i] < 0) { any_cpu = true; break; }
+@@ -3155,7 +3160,8 @@ bool check_experts_gguf(const std::string& gguf, const strata::kernels::cpu::Exp
+ // `unbuffered` (Windows, experts_unbuffered): each chunk's 4 KiB-aligned window is read with FILE_FLAG_NO_BUFFERING into
+ // an aligned buffer and scattered into the blobs - no copy through the file cache when the drive is read anyway.
+ LoadStats load_experts_gguf(const std::string& gguf, uint8_t* dst, const strata::kernels::cpu::ExpertLayout& lay,
+-                            int threads, bool unbuffered, const std::atomic<int>* ready) {
++                            int threads, bool unbuffered, const std::atomic<int>* ready,
++                            uint8_t* const* layer_dsts) {
+     // `ready`: layer l is written only once *ready > l + 1 (a PinnedArena registering its slices meanwhile; the next
+     // slice too, since its registration starts on the page that may hold this layer's tail)
+     auto wait_ready = [ready](int64_t l) {
+@@ -3232,7 +3238,9 @@ LoadStats load_experts_gguf(const std::string& gguf, uint8_t* dst, const strata:
+                         const uint8_t* q = buf + (src + done - a0);
+                         for (uint64_t k = 0; k < n / per[r]; ++k) {
+                             const uint64_t e = done / per[r] + k;
+-                            std::memcpy(dst + lay.blob_offset(l, (int64_t) e) + at[r], q + k * per[r], (size_t) per[r]);
++                            uint8_t* row_base = layer_dsts ? (layer_dsts[(size_t) l] + (uint64_t) e * blob)
++                                                           : (dst + lay.blob_offset(l, (int64_t) e));
++                            std::memcpy(row_base + at[r], q + k * per[r], (size_t) per[r]);
+                         }
+                     }
+                 }
+@@ -3296,7 +3304,9 @@ LoadStats load_experts_gguf(const std::string& gguf, uint8_t* dst, const strata:
+                     if (std::fread(buf.data(), 1, (size_t) n, f) != (size_t) n) { bad = true; return; }
+                     for (uint64_t k = 0; k < n / per[r]; ++k) {
+                         const uint64_t e = done / per[r] + k;
+-                        std::memcpy(dst + lay.blob_offset(l, (int64_t) e) + at[r], buf.data() + k * per[r], (size_t) per[r]);
++                        uint8_t* row_base = layer_dsts ? (layer_dsts[(size_t) l] + (uint64_t) e * blob)
++                                                       : (dst + lay.blob_offset(l, (int64_t) e));
++                        std::memcpy(row_base + at[r], buf.data() + k * per[r], (size_t) per[r]);
+                     }
+                 }
+             }
+@@ -3448,6 +3458,129 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
+     // Linux keeps the whole-arena pin (#253). OPT-IN (STRATA_DEFERRED_REGISTER=1): on the RTX 5070 / Windows the
+     // arena registered per layer before it is filled decoded ~10% slower than the old order (whole-arena try, sliced
+     // fallback after the load) with identical output; the start-time gain does not pay for that.
++    // #285: unbuffered when the drive is read anyway and the file cache could not keep the experts for the next
++    // start either (a 64 GB PC); otherwise the buffered readers, which a warm restart serves from the cache
++    std::vector<std::string> files;
++    if (from_gguf) {
++        for (int64_t l = 0; l < n_layers; ++l)
++            for (int r = 0; r < 3; ++r) {
++                const std::string f = expert_gguf_file(gguf_, lay, l, r);
++                if (std::find(files.begin(), files.end(), f) == files.end()) files.push_back(f);
++            }
++    } else {
++        files.push_back(path);
++    }
++    std::string why;
++    const bool unbuffered = experts_unbuffered(files, want + (uint64_t) blob, why);
++    const int readers = unbuffered ? std::max(threads, 16) : threads;   // 16 keep a PCIe 5 drive's queue full
++
++    // STRATA_ARENA_USM_HOST: on Linux SYCL q4_lite (n_embd == 2048), default ON when host free RAM >= arena_bytes + 16 GiB
++    // (16 GiB headroom keeps OS/KV/Engram safe while avoiding PinnedArena+Stager overhead); explicit =0 opts out, =1 forces.
++    const char* usm_env = std::getenv("STRATA_ARENA_USM_HOST");
++    bool want_usm_host = false;
++    if (shared_arena_file.empty()) {
++        if (usm_env != nullptr && *usm_env != '\0') {
++            want_usm_host = std::strcmp(usm_env, "0") != 0 && std::strcmp(usm_env, "false") != 0 &&
++                            std::strcmp(usm_env, "off") != 0;
++        }
++#if defined(__linux__)
++        else if (strata::core::kCompiledGeometry.n_embd == 2048) {
++            detail::HostMemory hm;
++            const uint64_t need = want + (uint64_t) blob;
++            constexpr uint64_t kHeadroom = 16ULL << 30;
++            if (detail::host_available_memory(hm) && hm.cgroup_limit >= need &&
++                hm.available >= need && (hm.available - need) >= kHeadroom) {
++                want_usm_host = true;
++            }
++        }
++#endif
++    }
++    if (want_usm_host) {
++        sycl::queue& q = dpct::get_in_order_queue();
++        const uint64_t max_alloc = strata::device_max_alloc(q);
++        const uint64_t total_need = want + (uint64_t) blob;
++        bool alloc_ok = false;
++        if (max_alloc == 0 || total_need <= max_alloc) {
++            try {
++                uint8_t* single = sycl::malloc_host<uint8_t>((size_t) total_need, q);
++                if (single != nullptr) {
++                    std::memset(single + want, 0, (size_t) blob);
++                    usm_slabs_.push_back(single);
++                    usm_slab_bytes_.push_back((size_t) total_need);
++                    alloc_ok = true;
++                }
++            } catch (...) {}
++        }
++        if (!alloc_ok) {
++            bool layers_ok = true;
++            for (int64_t l = 0; l < n_layers; ++l) {
++                const uint64_t sb64 = lbytes[(size_t) l] + (uint64_t) blob;
++                if (max_alloc > 0 && sb64 > max_alloc) { layers_ok = false; break; }
++                uint8_t* sp = nullptr;
++                try { sp = sycl::malloc_host<uint8_t>((size_t) sb64, q); } catch (...) { sp = nullptr; }
++                if (sp == nullptr) { layers_ok = false; break; }
++                std::memset(sp + lbytes[(size_t) l], 0, (size_t) blob);
++                usm_slabs_.push_back(sp);
++                usm_slab_bytes_.push_back((size_t) sb64);
++            }
++            if (!layers_ok) {
++                for (uint8_t* p : usm_slabs_) if (p != nullptr) sycl::free(p, q);
++                usm_slabs_.clear();
++                usm_slab_bytes_.clear();
++            } else {
++                alloc_ok = true;
++            }
++        }
++        if (alloc_ok) {
++            LoadStats st;
++            if (usm_slabs_.size() == 1) {
++                if (from_gguf) {
++                    st = load_experts_gguf(gguf_, usm_slabs_[0], lay, readers, unbuffered, nullptr);
++                } else {
++                    if (unbuffered) st = load_experts_direct(path, usm_slabs_[0], loff, lbytes, readers, 8u << 20, nullptr);
++                    if (!unbuffered || (!st.ok && st.error.empty()))
++                        st = load_experts_ranges(path, usm_slabs_[0], loff, lbytes, threads, 8u << 20, nullptr);
++                }
++            } else {
++                if (from_gguf) {
++                    st = load_experts_gguf(gguf_, nullptr, lay, readers, unbuffered, nullptr, usm_slabs_.data());
++                } else {
++                    st = load_experts_ranges_layers(path, usm_slabs_.data(), loff, lbytes, threads, 8u << 20);
++                }
++            }
++            std::fprintf(stderr, "strata generate: expert arena read %s (%s)\n",
++                         unbuffered ? "unbuffered" : "through the file cache", why.c_str());
++            if (!st.ok || st.bytes != want) {
++                close();
++                err = !st.ok
++                    ? "ArenaExpertSource: the expert load was refused: " + (st.error.empty() ? std::string("unknown") : st.error)
++                    : "ArenaExpertSource: the load read " + std::to_string(st.bytes) + " B of " + std::to_string(want);
++                return false;
++            }
++            for (size_t i = 0; i < usm_slabs_.size(); ++i)
++                strata::sycl_arena_register_usm_range(usm_slabs_[i], usm_slab_bytes_[i]);
++            base_ = usm_slabs_.size() == 1 ? usm_slabs_[0] : nullptr;
++            pinned_bytes_ = want;
++            dev_slice_.assign(usm_slabs_.begin(), usm_slabs_.end());
++            slice_bytes_ = usm_slabs_.size() > 1 ? 1 : 0;
++            blobs_ = n_layers * n_expert;
++            n_expert_ = n_expert;
++            reads_ = 0;
++            note_ = "coherent host USM sycl::malloc_host (" + std::to_string(usm_slabs_.size()) +
++                    (usm_slabs_.size() == 1 ? " slab, " : " per-layer slabs, ") +
++                    std::to_string(want >> 20) + " MiB; STRATA_ARENA_USM_HOST=1)";
++            gib_per_s_ = st.gib_per_second();
++            load_seconds_ = st.seconds;
++            load_read_s_ = st.read_seconds;
++            load_copy_s_ = st.copy_seconds;
++            record_inputs(path, gguf_, lay, from_gguf);
++            return true;
++        }
++        std::fprintf(stderr, "strata generate: WARNING: STRATA_ARENA_USM_HOST=1 sycl::malloc_host failed "
++                             "(max_alloc=%.2f GiB); falling back to PinnedArena\n",
++                     (double) max_alloc / 1073741824.0);
++    }
++
+ #ifdef _WIN32
+     const char* defer_env = std::getenv("STRATA_DEFERRED_REGISTER");
+     const bool deferred = max_pinned_bytes == 0 && arena_pin_cap_gib() == -1 && shared_arena_file.empty() &&
+@@ -3466,21 +3599,6 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
+               (why.empty() ? std::string{} : ": " + why);
+         return false;
+     }
+-    // #285: unbuffered when the drive is read anyway and the file cache could not keep the experts for the next
+-    // start either (a 64 GB PC); otherwise the buffered readers, which a warm restart serves from the cache
+-    std::vector<std::string> files;
+-    if (from_gguf) {
+-        for (int64_t l = 0; l < n_layers; ++l)
+-            for (int r = 0; r < 3; ++r) {
+-                const std::string f = expert_gguf_file(gguf_, lay, l, r);
+-                if (std::find(files.begin(), files.end(), f) == files.end()) files.push_back(f);
+-            }
+-    } else {
+-        files.push_back(path);
+-    }
+-    std::string why;
+-    const bool unbuffered = experts_unbuffered(files, want + (uint64_t) blob, why);
+-    const int readers = unbuffered ? std::max(threads, 16) : threads;   // 16 keep a PCIe 5 drive's queue full
+     LoadStats st;
+     std::atomic<int> ready{0};
+     std::thread reg;
+@@ -3517,6 +3635,11 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
+         err = "ArenaExpertSource: the load read " + std::to_string(st.bytes) + " B of " + std::to_string(want);
+         return false;
+     }
++    // Fault the trailing padding blob and only then import into device copy if STRATA_ARENA_COPY_REGISTER=1.
++    if (const char* reg_env = std::getenv("STRATA_ARENA_COPY_REGISTER"); reg_env != nullptr && reg_env[0] == '1') {
++        std::memset(a->data() + want, 0, (size_t) blob);
++        strata::sycl_arena_prepare_for_device_copy(a->data(), want + (uint64_t) blob, a->note);
++    }
+     if (std::getenv("STRATA_VERIFY_ARENA") != nullptr) {   // tests: the loaded arena's checksum, any loader
+         std::fprintf(stderr, "strata generate: expert arena checksum %016llx (%.2f GiB)\n",
+                      (unsigned long long) fnv1a64(a->data(), want), (double) want / (1ull << 30));
+@@ -3587,6 +3710,15 @@ void ArenaExpertSource::close() {
+     map_ = nullptr;
+     map_bytes_ = 0;
+     inputs_.clear();
++    if (!usm_slabs_.empty()) {
++        auto& q = dpct::get_in_order_queue();
++        for (uint8_t* p : usm_slabs_) {
++            strata::sycl_arena_unregister_range(p);
++            if (p != nullptr) sycl::free(p, q);
++        }
++        usm_slabs_.clear();
++        usm_slab_bytes_.clear();
++    }
+     if (arena_ != nullptr) {
+         delete (PinnedArena*) arena_;
+         arena_ = nullptr;
+@@ -3630,7 +3762,9 @@ uint64_t ArenaExpertSource::release(int64_t layer, int64_t expert) {
+ }
+ 
+ bool ArenaExpertSource::pinned(int64_t layer, int64_t expert) const {
+-    if (base_ == nullptr || layer < 0 || expert < 0 || expert >= n_expert_ || layer * n_expert_ + expert >= blobs_) return false;
++    if (layer < 0 || expert < 0 || expert >= n_expert_ || layer * n_expert_ + expert >= blobs_) return false;
++    if (!usm_slabs_.empty()) return usm_slabs_.size() == 1 || (size_t) layer < usm_slabs_.size();
++    if (base_ == nullptr) return false;
+     const auto& lay = strata::kernels::cpu::expert_layout();
+     return lay.blob_offset(layer, expert) + lay.blob_bytes(layer) <= pinned_bytes_;
+ }
+@@ -3645,10 +3779,16 @@ const uint8_t* ArenaExpertSource::device_alias(int64_t layer, int64_t expert) co
+ }
+ 
+ const uint8_t* ArenaExpertSource::blob(int64_t layer, int64_t expert) {
+-    if (base_ == nullptr) return nullptr;
+     if (layer < 0 || expert < 0 || expert >= n_expert_) return nullptr;
+     const int64_t idx = layer * n_expert_ + expert;
+     if (idx < 0 || idx >= blobs_) return nullptr;
++    if (usm_slabs_.size() > 1) {
++        if ((size_t) layer >= usm_slabs_.size()) return nullptr;
++        ++reads_;
++        return usm_slabs_[(size_t) layer] +
++               (uint64_t) expert * strata::kernels::cpu::expert_layout().blob_bytes(layer);
++    }
++    if (base_ == nullptr) return nullptr;
+     ++reads_;
+     // Pointer arithmetic into resident memory.  No fault, no copy, no mapping - which is the entire point of
+     // this class over `FileExpertSource`.
+diff --git a/engine/sycl/src/core/native_head.cpp b/engine/sycl/src/core/native_head.cpp
+index 3ee1b26b4..34f71be7e 100644
+--- a/engine/sycl/src/core/native_head.cpp
++++ b/engine/sycl/src/core/native_head.cpp
+@@ -8,18 +8,30 @@
+ #include "strata/kernels/native_mmvq.hpp"
+ #include "strata/platform/memory.hpp"
+ #include "strata/core/geometry.hpp"
++#include "strata/core/on_device.hpp"
++#include "b60_mtp_q8_cache.hpp"
+ 
+ #include <climits>
+ #include <cstdio>
++#include <cstdlib>
+ #include <cstring>
+ #include <exception>
+ 
+ namespace strata::core {
+ 
+ NativeHead::~NativeHead() {
+-    if (weights_) strata::kernels::native_q6_k_unpack(weights_);
+-    if (scratch_) sycl::free(scratch_, dpct::get_in_order_queue());
+-    if (weights_) sycl::free(weights_, dpct::get_in_order_queue());
++    if (weights_) {
++        strata::kernels::b60_unregister_dense_q8_cache(weights_);
++        strata::kernels::native_q6_k_unpack(weights_);
++    }
++    if (scratch_) {
++        strata::device_alloc_unregister(scratch_);
++        sycl::free(scratch_, dpct::get_in_order_queue());
++    }
++    if (weights_) {
++        strata::device_alloc_unregister(weights_);
++        sycl::free(weights_, dpct::get_in_order_queue());
++    }
+ }
+ 
+ bool NativeHead::load(const std::vector<std::string> &shards, int64_t n_in,
+@@ -71,8 +83,14 @@ bool NativeHead::load(const std::vector<std::string> &shards, int64_t n_in,
+         rewritten.
+         */
+         if (status != 0) {
+-            if (scratch) sycl::free(scratch, dpct::get_in_order_queue());
+-            if (weights) sycl::free(weights, dpct::get_in_order_queue());
++            if (scratch) {
++                strata::device_alloc_unregister(scratch);
++                sycl::free(scratch, dpct::get_in_order_queue());
++            }
++            if (weights) {
++                strata::device_alloc_unregister(weights);
++                sycl::free(weights, dpct::get_in_order_queue());
++            }
+             /*
+             DPCT1009: SYCL reports errors using exceptions and does not use
+             error codes. Please replace the "get_error_string_dummy(...)" with a
+@@ -91,6 +109,7 @@ bool NativeHead::load(const std::vector<std::string> &shards, int64_t n_in,
+         n_in_ = (int) n_in;
+         n_out_ = (int) n_out;
+         type_ = (int) tensor->type;
++        device_ = dpct::get_current_device_id();
+         if (type_ == 14 && strata::kernels::native_q6_k_packed_enabled())   // STRATA_Q6_PACKED=1
+             strata::kernels::native_q6_k_pack(weights_, n_in_, n_out_, "output head");
+         if (type_ == 14 && !strata::kernels::native_q6_k_packed_enabled() && strata::kernels::native_q6_k_planar_enabled())   // STRATA_Q6_PLANAR: stored as planes (same bytes)
+@@ -107,6 +126,17 @@ catch (sycl::exception const &exc) {
+   std::exit(1);
+ }
+ 
++bool NativeHead::build_q8_soa_cache(int device) {
++    if (!loaded() || type_ != 8 || on_host() || is_split()) return false;
++    if (!strata::kernels::b60_head_q8_soa_requested()) return false;
++    const int dev = device >= 0 ? device : (device_ >= 0 ? device_ : dpct::get_current_device_id());
++    if (strata::kernels::b60_has_mtp_q8_cache(weights_)) return true;
++    const OnDevice on_dev(dev);
++    strata::kernels::b60_register_dense_q8_candidate(weights_, n_out_, n_in_, dev);
++    strata::kernels::b60_build_dense_q8_caches();
++    return strata::kernels::b60_has_mtp_q8_cache(weights_);
++}
++
+ bool NativeHead::run(const float *mixed, float *logits, void *stream,
+                      std::string &err) const try {
+     if (!loaded() || !mixed || !logits || !stream) {
+@@ -159,6 +189,12 @@ catch (sycl::exception const &exc) {
+ 
+ namespace {
+ const NativeEmbed* g_embed = nullptr;
++// "1"/"true"/"on" (anything but unset, empty, "0", "false", "off") turns an override on.
++bool embed_env_flag(const char* name) {
++    const char* v = std::getenv(name);
++    return v != nullptr && *v != '\0' && std::strcmp(v, "0") != 0 && std::strcmp(v, "false") != 0 &&
++           std::strcmp(v, "off") != 0;
++}
+ }
+ void set_native_embed(const NativeEmbed* e) { g_embed = e; }
+ const NativeEmbed* native_embed() { return g_embed; }
+@@ -208,9 +244,24 @@ bool NativeEmbed::load(const std::vector<std::string> &shards, int64_t n_embd,
+         in the migrated code and was removed or replaced with 0. You may need to
+         check the migrated code.
+         */
++        // Placement: STRATA_EMBED_HOST=1 forces the host USM table, STRATA_EMBED_VRAM=1 forces VRAM (both set:
++        // host wins, with a warning).  Default: Flash-Next (n_embd == 2560) is untouched; every other geometry
++        // keeps the table in VRAM only on a card larger than 12 GiB with 4 GiB of headroom left.  On a 10-12 GiB
++        // card the table's bytes are worth more as expert-cache slots than as a faster row gather.
+         size_t free_b = 0, total_b = 0;
+-        const bool want_vram = strata::core::kCompiledGeometry.n_embd != 2560 &&
+-            (dpct::get_current_device().get_memory_info(free_b, total_b), free_b > bytes_ + (4ULL << 30));
++        const bool force_host = embed_env_flag("STRATA_EMBED_HOST");
++        const bool force_vram = embed_env_flag("STRATA_EMBED_VRAM");
++        if (force_host && force_vram)
++            std::fprintf(stderr, "strata: native embedding: STRATA_EMBED_HOST and STRATA_EMBED_VRAM are both set; using host\n");
++        bool want_vram = false;
++        if (force_host) {
++            want_vram = false;
++        } else if (force_vram) {
++            want_vram = true;
++        } else if (strata::core::kCompiledGeometry.n_embd != 2560) {
++            dpct::get_current_device().get_memory_info(free_b, total_b);
++            want_vram = total_b > (12ULL << 30) && free_b > bytes_ + (4ULL << 30);
++        }
+         if (want_vram || DPCT_CHECK_ERROR(host_ = (void *)sycl::malloc_host(
+                                  bytes_, dpct::get_in_order_queue())) != 0) {
+             // Under WSL2 the driver's pinned/mapped host budget (~1 GiB) can be spent by the GPU contexts
+@@ -233,7 +284,10 @@ bool NativeEmbed::load(const std::vector<std::string> &shards, int64_t n_embd,
+                 */
+                 DPCT_CHECK_ERROR(dpct::get_in_order_queue().memcpy(
+                     d, gguf.tensor_data(*t), bytes_).wait()) != 0) {
+-                if (d) sycl::free(d, dpct::get_in_order_queue());
++                if (d) {
++                    strata::device_alloc_unregister(d);
++                    sycl::free(d, dpct::get_in_order_queue());
++                }
+                 /*
+                 DPCT1026: The call to cudaGetLastError was removed because
+                 this functionality is redundant in SYCL.
+@@ -249,6 +303,9 @@ bool NativeEmbed::load(const std::vector<std::string> &shards, int64_t n_embd,
+             dev_ = d;
+         } else {
+             std::memcpy(host_, gguf.tensor_data(*t), bytes_);
++            if (force_host || force_vram)
++                std::fprintf(stderr, "strata: native embedding: host USM (%llu MiB, no VRAM used)\n",
++                             (unsigned long long) (bytes_ >> 20));
+             void* d = nullptr;
+ #if defined(STRATA_USE_HIP)
+             // #325: the Windows HIP stack can refuse the device alias of a mapped allocation (and, when it gives
+diff --git a/engine/sycl/src/core/pinned.dp.cpp b/engine/sycl/src/core/pinned.dp.cpp
+index 115932bf1..8080ec709 100644
+--- a/engine/sycl/src/core/pinned.dp.cpp
++++ b/engine/sycl/src/core/pinned.dp.cpp
+@@ -3,6 +3,7 @@
+ #include <sycl/sycl.hpp>
+ #include <dpct/dpct.hpp>
+ #include "strata/core/pinned.hpp"
++#include "strata/core/expert_source.hpp"
+ #include "strata/copy_queue.hpp"
+ #include "strata/platform/memory.hpp"
+ 
+@@ -49,15 +50,56 @@ std::vector<std::pair<uintptr_t, uintptr_t>>& copy_reg_ranges() {
+ }
+ }  // namespace
+ 
+-bool sycl_arena_copy_registered(const void* ptr) {
+-    if (ptr == nullptr) return false;
++bool sycl_arena_copy_registered(const void* ptr, size_t bytes) {
++    if (ptr == nullptr || bytes == 0) return false;
+     const uintptr_t a = reinterpret_cast<uintptr_t>(ptr);
++    if (bytes > UINTPTR_MAX - a) return false;
++    const uintptr_t b = a + (uintptr_t) bytes;
+     std::lock_guard<std::mutex> lk(copy_reg_mu());
+     for (const auto& r : copy_reg_ranges()) {
+-        if (a >= r.first && a < r.second) return true;
++        if (a >= r.first && b <= r.second) return true;
+     }
+     return false;
+ }
++
++void sycl_arena_register_usm_range(const void* base, size_t bytes) {
++    if (base == nullptr || bytes == 0) return;
++    const uintptr_t p0 = reinterpret_cast<uintptr_t>(base);
++    std::lock_guard<std::mutex> lk(copy_reg_mu());
++    for (const auto& r : copy_reg_ranges()) {
++        if (r.first == p0 && r.second == p0 + (uintptr_t) bytes) return;
++    }
++    copy_reg_ranges().emplace_back(p0, p0 + (uintptr_t) bytes);
++}
++
++void sycl_arena_unregister_range(const void* base) {
++    if (base == nullptr) return;
++    const uintptr_t p0 = reinterpret_cast<uintptr_t>(base);
++    std::lock_guard<std::mutex> lk(copy_reg_mu());
++    auto& v = copy_reg_ranges();
++    for (auto it = v.begin(); it != v.end(); ++it) {
++        if (it->first == p0) { v.erase(it); break; }
++    }
++}
++
++bool sycl_arena_prepare_for_device_copy(void* base, size_t bytes, std::string& note) {
++    if (base == nullptr || bytes == 0) return false;
++#if defined(SYCL_EXT_ONEAPI_COPY_OPTIMIZE)
++    try {
++        sycl::ext::oneapi::experimental::prepare_for_device_copy(base, bytes, dpct::get_in_order_queue());
++        sycl_arena_register_usm_range(base, bytes);
++        note = "imported for device copies after load (STRATA_ARENA_COPY_REGISTER=1); " + note;
++        return true;
++    } catch (const sycl::exception& ex) {
++        note = std::string("import for device copies refused (") + ex.what() + "); " + note;
++        return false;
++    }
++#else
++    (void) base; (void) bytes;
++    note = "import for device copies unavailable (no SYCL_EXT_ONEAPI_COPY_OPTIMIZE); " + note;
++    return false;
++#endif
++}
+ }  // namespace strata
+ 
+ namespace strata::core {
+@@ -385,22 +427,14 @@ PinnedArena::PinnedArena(uint64_t bytes, const std::vector<uint64_t> &bounds,
+         mapping_bytes = bytes;
+     }
+ 
+-#if defined(SYCL_EXT_ONEAPI_COPY_OPTIMIZE)
++    // Safety: never call prepare_for_device_copy on unfaulted anonymous mmap pages before load_experts_*
++    // populates them; ArenaExpertSource::open imports the arena only after all pages are faulted and loaded.
+     if (base != nullptr) {
+         const char* reg = std::getenv("STRATA_ARENA_COPY_REGISTER");
+         if (reg != nullptr && reg[0] == '1') {
+-            try {
+-                sycl::ext::oneapi::experimental::prepare_for_device_copy(base, bytes, dpct::get_in_order_queue());
+-                std::lock_guard<std::mutex> lk(strata::copy_reg_mu());
+-                const uintptr_t p0 = reinterpret_cast<uintptr_t>(base);
+-                strata::copy_reg_ranges().emplace_back(p0, p0 + (uintptr_t) bytes);
+-                note = "imported for device copies (STRATA_ARENA_COPY_REGISTER=1); " + note;
+-            } catch (const sycl::exception& ex) {
+-                note = std::string("import for device copies refused (") + ex.what() + "); " + note;
+-            }
++            note = "copy-register deferred until populated (STRATA_ARENA_COPY_REGISTER=1); " + note;
+         }
+     }
+-#endif
+ 
+     // Register with CUDA BEFORE any page is touched: cudaHostRegister pins what is resident now, and a region
+     // that has already been faulted in page by page is far more expensive to register and may fail outright.
+@@ -552,22 +586,14 @@ PinnedArena::PinnedArena(uint64_t bytes, const std::vector<uint64_t>& bounds, De
+         mapping_bytes = bytes;
+     }
+ 
+-#if defined(SYCL_EXT_ONEAPI_COPY_OPTIMIZE)
++    // Safety: never call prepare_for_device_copy on unfaulted anonymous mmap pages before load_experts_*
++    // populates them; ArenaExpertSource::open imports the arena only after all pages are faulted and loaded.
+     if (base != nullptr) {
+         const char* reg = std::getenv("STRATA_ARENA_COPY_REGISTER");
+         if (reg != nullptr && reg[0] == '1') {
+-            try {
+-                sycl::ext::oneapi::experimental::prepare_for_device_copy(base, bytes, dpct::get_in_order_queue());
+-                std::lock_guard<std::mutex> lk(strata::copy_reg_mu());
+-                const uintptr_t p0 = reinterpret_cast<uintptr_t>(base);
+-                strata::copy_reg_ranges().emplace_back(p0, p0 + (uintptr_t) bytes);
+-                note = "imported for device copies (STRATA_ARENA_COPY_REGISTER=1); " + note;
+-            } catch (const sycl::exception& ex) {
+-                note = std::string("import for device copies refused (") + ex.what() + "); " + note;
+-            }
++            note = "copy-register deferred until populated (STRATA_ARENA_COPY_REGISTER=1); " + note;
+         }
+     }
+-#endif
+     slice_bytes = 1;   // sliced: one registration per layer
+ }
+ 
+@@ -619,21 +645,11 @@ catch (sycl::exception const &exc) {
+ PinnedArena::~PinnedArena() {
+     if (base) {
+ #if defined(SYCL_EXT_ONEAPI_COPY_OPTIMIZE)
+-        {
+-            const uintptr_t p0 = reinterpret_cast<uintptr_t>(base);
+-            bool had_reg = false;
+-            {
+-                std::lock_guard<std::mutex> lk(strata::copy_reg_mu());
+-                auto& v = strata::copy_reg_ranges();
+-                for (auto it = v.begin(); it != v.end(); ++it) {
+-                    if (it->first == p0) { v.erase(it); had_reg = true; break; }
+-                }
+-            }
+-            if (had_reg) {
+-                try {
+-                    sycl::ext::oneapi::experimental::release_from_device_copy(base, dpct::get_in_order_queue());
+-                } catch (...) {}
+-            }
++        if (strata::sycl_arena_copy_registered(base, 1)) {
++            strata::sycl_arena_unregister_range(base);
++            try {
++                sycl::ext::oneapi::experimental::release_from_device_copy(base, dpct::get_in_order_queue());
++            } catch (...) {}
+         }
+ #endif
+         if (locked_bytes) strata::platform::unlock_resident((uint8_t*) base + (slice_bytes ? registered_bytes : 0), locked_bytes);
+@@ -811,9 +827,11 @@ bool experts_unbuffered(const std::vector<std::string>& files, uint64_t arena_by
+ #endif
+ }
+ 
+-LoadStats load_experts_ranges(const std::string& path, uint8_t* dst, const std::vector<uint64_t>& layer_off,
+-                              const std::vector<uint64_t>& layer_bytes, int threads, uint64_t chunk,
+-                              const std::atomic<int>* ready) {
++namespace {
++LoadStats load_experts_ranges_impl(const std::string& path, uint8_t* dst, uint8_t* const* layer_dsts,
++                                   const std::vector<uint64_t>& layer_off,
++                                   const std::vector<uint64_t>& layer_bytes, int threads, uint64_t chunk,
++                                   const std::atomic<int>* ready) {
+     LoadStats st;
+     const uint64_t layers = (uint64_t) layer_off.size();
+     st.layers = layers;
+@@ -882,7 +900,8 @@ LoadStats load_experts_ranges(const std::string& path, uint8_t* dst, const std::
+                     return;
+                 }
+                 const auto t_copy = std::chrono::steady_clock::now();
+-                std::memcpy(dst + off + pos, buf.data(), (size_t) n);
++                uint8_t* out_base = layer_dsts ? layer_dsts[(size_t) L] : (dst + off);
++                std::memcpy(out_base + pos, buf.data(), (size_t) n);
+                 h = fnv1a64(buf.data(), n, h);
+                 copy_ns += (uint64_t) std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                std::chrono::steady_clock::now() - t_copy).count();
+@@ -913,6 +932,19 @@ LoadStats load_experts_ranges(const std::string& path, uint8_t* dst, const std::
+     st.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+     return st;
+ }
++}  // namespace
++
++LoadStats load_experts_ranges(const std::string& path, uint8_t* dst, const std::vector<uint64_t>& layer_off,
++                              const std::vector<uint64_t>& layer_bytes, int threads, uint64_t chunk,
++                              const std::atomic<int>* ready) {
++    return load_experts_ranges_impl(path, dst, nullptr, layer_off, layer_bytes, threads, chunk, ready);
++}
++
++LoadStats load_experts_ranges_layers(const std::string& path, uint8_t* const* layer_dsts,
++                                     const std::vector<uint64_t>& layer_off,
++                                     const std::vector<uint64_t>& layer_bytes, int threads, uint64_t chunk) {
++    return load_experts_ranges_impl(path, nullptr, layer_dsts, layer_off, layer_bytes, threads, chunk, nullptr);
++}
+ 
+ StreamStats stream_bandwidth(const uint8_t *src, uint64_t bytes, uint64_t chunk,
+                              int iters) try {
+diff --git a/engine/sycl/src/core/verify.cpp b/engine/sycl/src/core/verify.cpp
+index 95328dc26..fd4206cb5 100644
+--- a/engine/sycl/src/core/verify.cpp
++++ b/engine/sycl/src/core/verify.cpp
+@@ -1887,10 +1887,18 @@ bool Verifier::record_window(int T, dpct::queue_ptr cs, std::string &err) {
+             // pcie_frac 0), so its launch is kPcieGroupRows block rows striding over the groups, not cap of them
+             if (!lean) grouped(p_ptr2, p_start2, p_counts + 2, kPcieGroupRows, hit_out);   // (lean: the device plan leaves it empty)
+             stamp(l, 22, grp);
++            static const bool skip_hit_copy = [] {
++                const char* v = std::getenv("STRATA_DEVICE_PLAN_SKIP_HIT_COPY");
++                return v == nullptr || std::atoi(v) != 0;
++            }();
+             if (device_plan_) {   // no CPU share when the device planned the group: its rows are zeros
+                 if (!lean) wait_flag_ge_or(m_flag_, ring, skip_ + grp, cs, m_wrec_, kWaitDevicePlan);
+-                copy_or_zero_from_mapped(parts_out, m_ymiss_ + (size_t) tb * K * N, (long long) n * K * N,
+-                                         skip_ + grp, ring, cs);
++                if (dec_batch && skip_hit_copy)
++                    copy_rows_from_mapped_unless(parts_out, m_ymiss_ + (size_t) tb * K * N, (int64_t) n * K, N,
++                                                 p_dst, p_counts + 1, skip_ + grp, ring, cs);
++                else
++                    copy_or_zero_from_mapped(parts_out, m_ymiss_ + (size_t) tb * K * N, (long long) n * K * N,
++                                             skip_ + grp, ring, cs);
+             } else {
+                 wait_flag_ge(m_flag_, ring, cs, m_wrec_, kWaitRows);   // the CPU's share is in the mapped rows
+                 stamp(l, 23, grp);
+diff --git a/engine/sycl/src/kernels/cuda/elementwise.dp.cpp b/engine/sycl/src/kernels/cuda/elementwise.dp.cpp
+index 38a30e56f..d5374698b 100644
+--- a/engine/sycl/src/kernels/cuda/elementwise.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/elementwise.dp.cpp
+@@ -6,6 +6,7 @@
+ #include "strata/sycl_queue.hpp"
+ #include "strata/sycl_doorbell.hpp"
+ #include "strata/kernels/elementwise.hpp"
++#include "strata/kernels/verify_kernels.hpp"
+ #include "strata/core/window_wait.hpp"
+ #include "strata/kernels/dp4a.hpp"
+ 
+@@ -522,6 +523,66 @@ void scatter_rows_f32(const float* src, float* dst, const int32_t* rows, int64_t
+             });
+     }
+ }
++namespace {
++__dpct_inline__ void copy_rows_from_mapped_unless_kernel(
++    sycl::float4 *__restrict__ dst, const sycl::float4 *src, int64_t row4,
++    const int32_t *__restrict__ hit_rows, const int32_t *__restrict__ count,
++    const uint32_t *__restrict__ skip, uint32_t value) {
++    auto item_ct1 = sycl::ext::oneapi::this_work_item::get_nd_item<3>();
++    const int row = item_ct1.get_group(2);
++    auto &hit = *sycl::ext::oneapi::group_local_memory_for_overwrite<int>(
++        sycl::ext::oneapi::this_work_item::get_work_group<3>());
++    if (item_ct1.get_local_id(2) == 0) {
++        if (skip != nullptr && *skip == value) {
++            hit = 1;
++        } else {
++            int h = 0;
++            const int c = *count;
++            for (int i = 0; i < c; ++i) h |= hit_rows[i] == row;
++            hit = h;
++        }
++    }
++    item_ct1.barrier(sycl::access::fence_space::local_space);
++    sycl::float4 *d = dst + (int64_t)row * row4;
++    if (hit) {
++#pragma unroll
++        for (int64_t i = item_ct1.get_local_id(2); i < row4;
++             i += item_ct1.get_local_range(2))
++            d[i] = sycl::float4(0.0f, 0.0f, 0.0f, 0.0f);
++    } else {
++        const sycl::float4 *sr = src + (int64_t)row * row4;
++#pragma unroll
++        for (int64_t i = item_ct1.get_local_id(2); i < row4;
++             i += item_ct1.get_local_range(2))
++            d[i] = strata::load_mapped_float4(sr + i);
++    }
++}
++}  // namespace
++
++void copy_rows_from_mapped_unless(float* dst, const float* src, int64_t rows, int64_t width,
++                                  const int32_t* hit_rows, const int32_t* count,
++                                  const uint32_t* skip, uint32_t value, void* stream) {
++    if (rows <= 0) return;
++    if ((width & 3) != 0 || ((uintptr_t) dst & 15) != 0 || (src != nullptr && ((uintptr_t) src & 15) != 0)) {
++        std::fprintf(stderr, "copy_rows_from_mapped_unless: width must be a multiple of 4 and both pointers 16-byte aligned\n");
++        std::exit(1);
++    }
++    auto exp_props = sycl::ext::oneapi::experimental::properties{
++        sycl::ext::oneapi::experimental::use_root_sync};
++    strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
++        ->submit([&](sycl::handler &cgh) {
++            auto width_ct2 = width / 4;
++            cgh.parallel_for<dpct_kernel_name<class copy_rows_from_mapped_unless_kernel_9530d5>>(
++                sycl::nd_range<3>(sycl::range(1, 1, (unsigned)rows) * sycl::range(1, 1, 128),
++                                  sycl::range(1, 1, 128)),
++                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                    copy_rows_from_mapped_unless_kernel(
++                        (sycl::float4 *)dst, (const sycl::float4 *)src, width_ct2,
++                        hit_rows, count, skip, value);
++                });
++        });
++}
++
+ void copy_rows_from_mapped(float* dst, const float* src, int64_t rows, int64_t width, const int32_t* hit_rows,
+                            const int32_t* count, void* stream) {
+     if (rows <= 0) return;
+diff --git a/engine/sycl/src/kernels/cuda/native_mmvq.dp.cpp b/engine/sycl/src/kernels/cuda/native_mmvq.dp.cpp
+index ea3aade15..d98c266cc 100644
+--- a/engine/sycl/src/kernels/cuda/native_mmvq.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/native_mmvq.dp.cpp
+@@ -6283,58 +6283,39 @@ void mtp_q8_soa_launch(const uint8_t* weights,const Q81Block* acts,float* y,int
+     constexpr int WG=8,RB=KB*34;
+     q->parallel_for<MtpQ8SoAInt8<KB>>(sycl::nd_range<1>(size_t((N+15)/16)*WG,WG),
+         [=](sycl::nd_item<1> it)[[intel::sycl_explicit_simd]]{
+-            i4e::slm_init<16*16*4>();
++            i4e::slm_init<WG*16*4>();
+             const int sid=it.get_local_linear_id(),base=it.get_group_linear_id()*16;
+             i4e::simd<uint32_t,16> row(base,1);auto valid=row<uint32_t(N);
+-            i4e::simd<float,16> acc[2][2];
+-#pragma unroll
+-            for(int branch=0;branch<2;++branch){
+-#pragma unroll
+-                for(int half=0;half<2;++half)acc[branch][half]=0.f;
+-            }
+-#pragma unroll
+-            for(int branch=0;branch<2;++branch){
+-                const int sub=sid+branch*8;
+-                for(int kb=sub;kb<KB;kb+=16){
+-                    const uint8_t* block=weights+size_t(base)*RB+kb*544;
+-                    auto dh=i4e::block_load<uint16_t,16>(reinterpret_cast<const uint16_t*>(block));
+-                    i4e::simd<float,16> d=dh.template bit_cast_view<sycl::half>().read();
+-                    auto bytes=i4e::block_load<uint64_t,64>(reinterpret_cast<const uint64_t*>(block+32));
+-                    i4e::simd<int8_t,512> B=bytes.template bit_cast_view<int8_t>();
+-                    const uint8_t* raw=reinterpret_cast<const uint8_t*>(acts+kb);
+-                    i4e::simd<uint32_t,8> q_offsets(4,4);
+-                    auto u=i4e::gather<int32_t,8>(reinterpret_cast<const int32_t*>(raw),q_offsets);
+-                    i4e::simd<int32_t,16> aw=0;
+-                    aw.template select<4,1>(0)=u.template select<4,1>(0);
+-                    aw.template select<4,1>(12)=u.template select<4,1>(4);
+-                    i4e::simd<int8_t,64> A=aw.template bit_cast_view<int8_t>();
+-                    i4e::simd<int32_t,32> zero=0;
+-                    auto dots=i4e::xmx::dpas<8,2,int32_t>(zero,B,A);
+-                    i4e::simd<uint16_t,1> dsbits=reinterpret_cast<const uint16_t*>(raw)[0];
+-                    i4e::simd<float,1> dsvalue=dsbits.template bit_cast_view<sycl::half>().read();
+-                    const float ds=dsvalue[0];
+-                    const i4e::simd<float,16> factor=d*ds;
+-#pragma unroll
+-                    for(int half=0;half<2;++half){
+-                        i4e::simd<int32_t,16> ci=dots.template select<16,1>(half*16);
+-                        i4e::simd<float,16> dot=ci;
+-                        i4e::simd<float,16> term=factor*dot;
+-                        term.merge(0.f,!valid);
+-                        const i4e::simd<float,16> next=acc[branch][half]+term;
+-                        acc[branch][half].merge(next,valid);
+-                    }
+-                }
++            i4e::simd<float,16> acc=0.f;
++            for(int kb=sid;kb<KB;kb+=WG){
++                const uint8_t* block=weights+size_t(base)*RB+kb*544;
++                auto dh=i4e::block_load<uint16_t,16>(reinterpret_cast<const uint16_t*>(block));
++                i4e::simd<float,16> d=dh.template bit_cast_view<sycl::half>().read();
++                auto bytes=i4e::block_load<uint64_t,64>(reinterpret_cast<const uint64_t*>(block+32));
++                i4e::simd<int8_t,512> B=bytes.template bit_cast_view<int8_t>();
++                const uint8_t* raw=reinterpret_cast<const uint8_t*>(acts+kb);
++                auto u=i4e::block_load<uint32_t,8>(reinterpret_cast<const uint32_t*>(raw+4));
++                i4e::simd<int8_t,32> A=u.template bit_cast_view<int8_t>();
++                i4e::simd<int32_t,16> zero=0;
++                auto dots=i4e::xmx::dpas<8,1,int32_t>(zero,B,A);
++                i4e::simd<uint16_t,1> dsbits=reinterpret_cast<const uint16_t*>(raw)[0];
++                i4e::simd<float,1> dsvalue=dsbits.template bit_cast_view<sycl::half>().read();
++                const float ds=dsvalue[0];
++                const i4e::simd<float,16> factor=d*ds;
++                i4e::simd<float,16> dot=dots;
++                i4e::simd<float,16> term=factor*dot;
++                term.merge(0.f,!valid);
++                const i4e::simd<float,16> next=acc+term;
++                acc.merge(next,valid);
+             }
+-#pragma unroll
+-            for(int half=0;half<2;++half)
+-                i4e::slm_block_store<float,16>((sid*2+half)*64,acc[0][half]+acc[1][half]);
++            i4e::slm_block_store<float,16>(sid*64,acc);
+             i4e::barrier();
+             if(sid==0){
+-                i4e::simd<float,16> partial[16];
++                i4e::simd<float,16> partial[8];
+ #pragma unroll
+-                for(int v=0;v<16;++v)partial[v]=i4e::slm_block_load<float,16>(v*64);
++                for(int v=0;v<8;++v)partial[v]=i4e::slm_block_load<float,16>(v*64);
+ #pragma unroll
+-                for(int off=8;off;off/=2){
++                for(int off=4;off;off/=2){
+ #pragma unroll
+                     for(int v=0;v<off;++v)partial[v]+=partial[v+off];
+                 }
+@@ -6363,72 +6344,57 @@ void mtp_q8_multi_soa_launch(const uint8_t* weights,const Q81Block* acts,float*
+     static_assert(NT==4||NT==8);constexpr int WG=8,RB=KB*34;
+     q->parallel_for<MtpQ8MultiSoAInt8<NT,KB>>(sycl::nd_range<1>(size_t((N+15)/16)*WG,WG),
+         [=](sycl::nd_item<1> it)[[intel::sycl_explicit_simd]]{
+-            i4e::slm_init<16*NT*16*4>();
++            i4e::slm_init<WG*NT*16*4>();
+             const int sid=it.get_local_linear_id(),base=it.get_group_linear_id()*16;
+             i4e::simd<uint32_t,16> row(base,1);auto valid=row<uint32_t(N);
+-            i4e::simd<float,16> acc[2][2][NT];
+-#pragma unroll
+-            for(int branch=0;branch<2;++branch){
+-#pragma unroll
+-                for(int half=0;half<2;++half){
++            i4e::simd<float,16> acc[NT];
+ #pragma unroll
+-                    for(int e=0;e<NT;++e)acc[branch][half][e]=0.f;
++            for(int e=0;e<NT;++e)acc[e]=0.f;
++            for(int kb=sid;kb<KB;kb+=WG){
++                const uint8_t* block=weights+size_t(base)*RB+kb*544;
++                auto dh=i4e::block_load<uint16_t,16>(reinterpret_cast<const uint16_t*>(block));
++                i4e::simd<float,16> d=dh.template bit_cast_view<sycl::half>().read();
++                auto bytes=i4e::block_load<uint64_t,64>(reinterpret_cast<const uint64_t*>(block+32));
++                i4e::simd<int8_t,512> B=bytes.template bit_cast_view<int8_t>();
++                i4e::simd<uint32_t,NT*8> aw=0;
++                i4e::simd<float,NT> act_ds=0.f;
++#pragma unroll
++                for(int e=0;e<NT;++e){
++                    if(e<T_actual){
++                        const uint8_t* raw=reinterpret_cast<const uint8_t*>(acts+e*KB+kb);
++                        aw.template select<8,1>(e*8)=i4e::block_load<uint32_t,8>(reinterpret_cast<const uint32_t*>(raw+4));
++                        i4e::simd<uint16_t,1> dsbits=reinterpret_cast<const uint16_t*>(raw)[0];
++                        i4e::simd<float,1> dsvalue=dsbits.template bit_cast_view<sycl::half>().read();
++                        act_ds[e]=dsvalue[0];
++                    }
+                 }
+-            }
++                i4e::simd<int8_t,NT*32> A=aw.template bit_cast_view<int8_t>();
++                i4e::simd<int32_t,NT*16> zero=0;
++                auto dots=i4e::xmx::dpas<8,NT,int32_t>(zero,B,A);
+ #pragma unroll
+-            for(int branch=0;branch<2;++branch){
+-                const int sub=sid+branch*8;
+-                for(int kb=sub;kb<KB;kb+=16){
+-                    const uint8_t* block=weights+size_t(base)*RB+kb*544;
+-                    auto dh=i4e::block_load<uint16_t,16>(reinterpret_cast<const uint16_t*>(block));
+-                    i4e::simd<float,16> d=dh.template bit_cast_view<sycl::half>().read();
+-                    auto bytes=i4e::block_load<uint64_t,64>(reinterpret_cast<const uint64_t*>(block+32));
+-                    i4e::simd<int8_t,512> B=bytes.template bit_cast_view<int8_t>();
+-#pragma unroll
+-                    for(int e0=0;e0<NT;e0+=4){
+-                        i4e::simd<int32_t,64> aw=0;i4e::simd<float,4> activation_scale=0.f;
+-#pragma unroll
+-                        for(int e=0;e<4;++e){
+-                            if(e0+e<T_actual){
+-                                const uint8_t* raw=reinterpret_cast<const uint8_t*>(acts+(e0+e)*KB+kb);
+-                                i4e::simd<uint32_t,8> offsets(4,4);
+-                                auto u=i4e::gather<int32_t,8>(reinterpret_cast<const int32_t*>(raw),offsets);
+-                                aw.template select<4,1>(e*16)=u.template select<4,1>(0);
+-                                aw.template select<4,1>(e*16+12)=u.template select<4,1>(4);
+-                                i4e::simd<uint16_t,1> dsbits=reinterpret_cast<const uint16_t*>(raw)[0];
+-                                i4e::simd<float,1> dsvalue=dsbits.template bit_cast_view<sycl::half>().read();activation_scale[e]=dsvalue[0];
+-                            }
+-                        }
+-                        i4e::simd<int8_t,256> A=aw.template bit_cast_view<int8_t>();
+-                        i4e::simd<int32_t,128> zero=0;
+-                        auto dots=i4e::xmx::dpas<8,8,int32_t>(zero,B,A);
+-#pragma unroll
+-                        for(int e=0;e<4;++e){
+-                            const float ds=activation_scale[e];const i4e::simd<float,16> factor=d*ds;
+-#pragma unroll
+-                            for(int half=0;half<2;++half){
+-                                i4e::simd<int32_t,16> ci=dots.template select<16,1>(e*32+half*16);
+-                                i4e::simd<float,16> dot=ci;i4e::simd<float,16> term=factor*dot;
+-                                term.merge(0.f,!valid);
+-                                const i4e::simd<float,16> next=acc[branch][half][e0+e]+term;
+-                                acc[branch][half][e0+e].merge(next,valid);
+-                            }
+-                        }
++                for(int e=0;e<NT;++e){
++                    if(e<T_actual){
++                        const float ds=act_ds[e];
++                        const i4e::simd<float,16> factor=d*ds;
++                        i4e::simd<int32_t,16> ci=dots.template select<16,1>(e*16);
++                        i4e::simd<float,16> dot=ci;
++                        i4e::simd<float,16> term=factor*dot;
++                        term.merge(0.f,!valid);
++                        const i4e::simd<float,16> next=acc[e]+term;
++                        acc[e].merge(next,valid);
+                     }
+                 }
+             }
+ #pragma unroll
+-            for(int half=0;half<2;++half){
+-#pragma unroll
+-                for(int e=0;e<NT;++e)i4e::slm_block_store<float,16>(((sid*2+half)*NT+e)*64,acc[0][half][e]+acc[1][half][e]);
+-            }
++            for(int e=0;e<NT;++e)
++                if(e<T_actual)i4e::slm_block_store<float,16>((sid*NT+e)*64,acc[e]);
+             i4e::barrier();
+             if(sid<T_actual){
+-                i4e::simd<float,16> partial[16];
++                i4e::simd<float,16> partial[8];
+ #pragma unroll
+-                for(int v=0;v<16;++v)partial[v]=i4e::slm_block_load<float,16>((v*NT+sid)*64);
++                for(int v=0;v<8;++v)partial[v]=i4e::slm_block_load<float,16>((v*NT+sid)*64);
+ #pragma unroll
+-                for(int off=8;off;off/=2){
++                for(int off=4;off;off/=2){
+ #pragma unroll
+                     for(int v=0;v<off;++v)partial[v]+=partial[v+off];
+                 }
+@@ -6450,5 +6416,4 @@ void b60_mtp_q8_multi_soa_probe(const void*w,const void*x,float*y,int K,int N,in
+  else if(K==512){if(T<=4)mtp_q8_multi_soa_launch<4,16>(weights,acts,y,N,q,T);else mtp_q8_multi_soa_launch<8,16>(weights,acts,y,N,q,T);}
+  else throw std::invalid_argument("MTP multi Q8 SoA columns");
+ }
+-
+ } // namespace strata::kernels
+diff --git a/engine/sycl/src/kernels/cuda/weight_permute.dp.cpp b/engine/sycl/src/kernels/cuda/weight_permute.dp.cpp
+index aff24115c..00dc69f0b 100644
+--- a/engine/sycl/src/kernels/cuda/weight_permute.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/weight_permute.dp.cpp
+@@ -260,52 +260,73 @@ void b60_register_dense_q8_candidate(const void* raw,int rows,int cols,int devic
+  const bool shape=(cols==2048&&rows>=512&&(rows%16)==0)||(rows==2048&&(cols==512||cols==4096));
+  if(!raw||!shape)return;
+  std::lock_guard<std::mutex> lock(b60_mtp_q8_mutex);
++ const uintptr_t key=reinterpret_cast<uintptr_t>(raw);
++ if(b60_mtp_q8_caches.count(key))return;
++ for(const auto& c:b60_dense_q8_cands)if(reinterpret_cast<uintptr_t>(c.raw)==key)return;
+  b60_dense_q8_cands.push_back(B60DenseQ8Cand{raw,rows,cols,device});
+ }
+ void b60_build_dense_q8_caches(){
+  if(!b60_mtp_q8_cache_requested()||strata::core::kCompiledGeometry.n_embd==2560)return;
+  auto& q=dpct::get_in_order_queue();
+  if(strata::intel_gpu_gen(q.get_device())!=strata::IntelGpuGen::Battlemage)return;
++ const int cur_dev=int(dpct::get_device_id(q.get_device()));
+  std::vector<B60DenseQ8Cand> cands;
+  {
+   std::lock_guard<std::mutex> lock(b60_mtp_q8_mutex);
+-  if(!b60_dense_q8_keys.empty()||b60_dense_q8_cands.empty())return;
+-  cands=b60_dense_q8_cands;
++  if(b60_dense_q8_cands.empty())return;
++  for(const auto& c:b60_dense_q8_cands){
++   const uintptr_t key=reinterpret_cast<uintptr_t>(c.raw);
++   if(c.device==cur_dev&&!b60_mtp_q8_caches.count(key))cands.push_back(c);
++  }
+  }
+- size_t max_bytes=0,total_bytes=0;
++ if(cands.empty())return;
++ constexpr int kBandRows=7680;   // 480 x 16-row tiles (~15.94 MiB peak temp scratch at K=2048)
++ size_t max_band_bytes=0,total_bytes=0;
++ std::vector<B60DenseQ8Cand> dev_cands;
++ dev_cands.reserve(cands.size());
+  for(const auto& c:cands){
+-  const size_t b=size_t(c.rows)*(c.cols/32)*34;
+-  if(b>max_bytes)max_bytes=b;
+-  total_bytes+=b;
++  if(sycl::get_pointer_type(c.raw,q.get_context())!=sycl::usm::alloc::device||
++     sycl::get_pointer_device(c.raw,q.get_context())!=q.get_device())continue;
++  const size_t row_bytes=size_t(c.cols/32)*34;
++  const int band_rows=std::min(c.rows,kBandRows);
++  const size_t band_b=size_t(band_rows)*row_bytes;
++  if(band_b>max_band_bytes)max_band_bytes=band_b;
++  total_bytes+=size_t(c.rows)*row_bytes;
++  dev_cands.push_back(c);
+  }
+- if(max_bytes==0)return;
+- // Repack each trunk Q8_0 matrix IN-PLACE via a single reusable scratch buffer (<= 17 MiB for 8192 x 2048),
+- // saving 2.11 GiB of duplicate VRAM on 32 GB Battlemage B70 (UD-Q8_K_XL).
++ if(max_band_bytes==0||dev_cands.empty())return;
++ // Repack each Q8_0 matrix IN-PLACE in <= 7680-row bands via one reusable ~16 MiB scratch buffer,
++ // avoiding the 515 MiB transient allocation trap for large LM heads (248320 x 2048).
+  uint8_t* tmp=nullptr;
+- try{tmp=static_cast<uint8_t*>(sycl::malloc_device(max_bytes,q));}catch(...){tmp=nullptr;}
++ try{tmp=static_cast<uint8_t*>(sycl::malloc_device(max_band_bytes,q));}catch(...){tmp=nullptr;}
+  if(!tmp){
+-  std::fprintf(stderr,"strata: skipping trunk Q8_0 in-place SoA repack (need %.1f MiB temp scratch)\n",
+-               max_bytes/1048576.0);
++  std::fprintf(stderr,"strata: skipping Q8_0 in-place SoA repack (need %.1f MiB temp scratch)\n",
++               max_band_bytes/1048576.0);
+   return;
+  }
+  std::vector<std::pair<uintptr_t,B60MtpQ8Cache>> built;
+- built.reserve(cands.size());
++ built.reserve(dev_cands.size());
+  try{
+-  for(const auto& c:cands){
+-   const size_t bytes=size_t(c.rows)*(c.cols/32)*34;
++  for(const auto& c:dev_cands){
+    auto* dst=static_cast<uint8_t*>(const_cast<void*>(c.raw));
+    const int blocks=c.cols/32;
+-   q.memcpy(tmp,dst,bytes);
+-   const uint8_t* src=tmp;
+-   q.parallel_for<B60DenseQ8SlabByteCache>(sycl::nd_range<1>(((bytes+255)/256)*256,256),[=](sycl::nd_item<1> it){
+-    const size_t i=it.get_global_id(0);
+-    if(i<bytes){
+-     const size_t row=i/(size_t(blocks)*34),kb=(i/34)%blocks,x=i%34,r=row%16;
+-     const size_t base=(row/16)*size_t(blocks)*544+kb*544;
+-     const size_t out_idx=x<2?base+r*2+x:base+32+((x-2)/4)*64+r*4+(x-2)%4;
+-     dst[out_idx]=src[i];
+-    }
+-   });
++   const size_t row_bytes=size_t(blocks)*34;
++   for(int r0=0;r0<c.rows;r0+=kBandRows){
++    const int band_rows=std::min(kBandRows,c.rows-r0);
++    const size_t band_bytes=size_t(band_rows)*row_bytes;
++    auto* dst_band=dst+size_t(r0)*row_bytes;
++    q.memcpy(tmp,dst_band,band_bytes);
++    const uint8_t* src=tmp;
++    q.parallel_for<B60DenseQ8SlabByteCache>(sycl::nd_range<1>(((band_bytes+255)/256)*256,256),[=](sycl::nd_item<1> it){
++     const size_t i=it.get_global_id(0);
++     if(i<band_bytes){
++      const size_t row_local=i/row_bytes,kb=(i/34)%blocks,x=i%34,r=row_local%16;
++      const size_t base=(row_local/16)*size_t(blocks)*544+kb*544;
++      const size_t out_idx=x<2?base+r*2+x:base+32+((x-2)/4)*64+r*4+(x-2)%4;
++      dst_band[out_idx]=src[i];
++     }
++    });
++   }
+    built.emplace_back(reinterpret_cast<uintptr_t>(c.raw),B60MtpQ8Cache{nullptr,dst,c.rows,c.cols,c.device,0x1FEu});
+   }
+   q.wait_and_throw();
+@@ -320,9 +341,29 @@ void b60_build_dense_q8_caches(){
+   for(const auto& kv:built){
+    if(b60_mtp_q8_caches.emplace(kv.first,kv.second).second)
+     b60_dense_q8_keys.push_back(kv.first);
++   for(auto it=b60_dense_q8_cands.begin();it!=b60_dense_q8_cands.end();){
++    if(reinterpret_cast<uintptr_t>(it->raw)==kv.first)it=b60_dense_q8_cands.erase(it);
++    else ++it;
++   }
+   }
+  }
+- std::fprintf(stderr,"B60_DENSE_Q8_CACHE matrices=%zu repacked_bytes=%zu extra_vram=0\n",built.size(),total_bytes);
++ std::fprintf(stderr,"B60_DENSE_Q8_CACHE matrices=%zu repacked_bytes=%zu scratch_bytes=%zu extra_vram=0\n",
++              built.size(),total_bytes,max_band_bytes);
++}
++void b60_unregister_dense_q8_cache(const void* raw){
++ if(!raw)return;
++ const uintptr_t key=reinterpret_cast<uintptr_t>(raw);
++ std::lock_guard<std::mutex> lock(b60_mtp_q8_mutex);
++ for(auto it=b60_dense_q8_cands.begin();it!=b60_dense_q8_cands.end();){
++  if(reinterpret_cast<uintptr_t>(it->raw)==key)it=b60_dense_q8_cands.erase(it);
++  else ++it;
++ }
++ auto it=b60_mtp_q8_caches.find(key);
++ if(it!=b60_mtp_q8_caches.end()&&it->second.allocation==nullptr)b60_mtp_q8_caches.erase(it);
++ for(auto kit=b60_dense_q8_keys.begin();kit!=b60_dense_q8_keys.end();){
++  if(*kit==key)kit=b60_dense_q8_keys.erase(kit);
++  else ++kit;
++ }
+ }
+ void b60_release_dense_q8_caches(){
+  void* slab=nullptr;
+diff --git a/engine/sycl/src/prefill/prefill.cpp b/engine/sycl/src/prefill/prefill.cpp
+index ce814c8ae..359a8b4b1 100644
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -166,23 +166,17 @@ using Clock = std::chrono::steady_clock;
+ // stager's pinned buffers by its threads first, the path unpinned experts already take.  STRATA_PF_DMA_PAGEABLE=1 restores the
+ // direct copy from pageable memory.
+ inline bool dma_direct(const core::ExpertSource* src, int64_t layer, int64_t expert, const void* blob) {
+-    if (strata::sycl_arena_copy_registered(blob)) return true;
+-    if (!src->pinned(layer, expert)) return false;
++    if (blob == nullptr || !src->pinned(layer, expert)) return false;
++    const size_t blob_bytes = (size_t) strata::kernels::cpu::expert_layout().blob_bytes(layer);
++    if (strata::sycl_arena_copy_registered(blob, blob_bytes)) return true;
+     static const bool pageable_ok = [] { const char* v = std::getenv("STRATA_PF_DMA_PAGEABLE"); return v && v[0] == '1'; }();
+     if (pageable_ok) return true;
+-    if (blob == nullptr) return false;
+-    // the answer per 2 MiB bucket (a query costs ~2 us, 10k+ experts a chunk): "host USM" only when both ends of the bucket are, so a bucket
+-    // that straddles two allocations is never taken for USM
+-    static thread_local std::unordered_map<uintptr_t, bool> usm_bucket;
+-    const uintptr_t key = (uintptr_t) blob >> 21;
+-    const auto it = usm_bucket.find(key);
+-    if (it != usm_bucket.end()) return it->second;
++    // Check actual [blob, blob + blob_bytes - 1] endpoints rather than 2 MiB bucket boundaries, avoiding false
++    // negatives when a USM host allocation (e.g. per-layer sycl::malloc_host slab or mirror) is not 2 MiB-aligned.
+     const auto ctx = dpct::get_in_order_queue().get_context();
+-    const bool usm = sycl::get_pointer_type((const void*) (key << 21), ctx) == sycl::usm::alloc::host &&
+-                     sycl::get_pointer_type((const void*) (((key + 1) << 21) - 1), ctx) == sycl::usm::alloc::host &&
+-                     sycl::get_pointer_type(blob, ctx) == sycl::usm::alloc::host;
+-    usm_bucket.emplace(key, usm);
+-    return usm;
++    return sycl::get_pointer_type(blob, ctx) == sycl::usm::alloc::host &&
++           (blob_bytes <= 1 ||
++            sycl::get_pointer_type(static_cast<const uint8_t*>(blob) + blob_bytes - 1, ctx) == sycl::usm::alloc::host);
+ }
+ constexpr float EPS = 1e-6f;
+ // the shape the engine is compiled for (include/strata/core/geometry.hpp; -DSTRATA_GEOMETRY picks it)
+diff --git a/engine/sycl/src/program/generate.cpp b/engine/sycl/src/program/generate.cpp
+index 036a8c054..00910fce4 100644
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -8364,6 +8364,13 @@ int main(int argc, char **argv) try {
+                 }
+             }
+         }
++        // Post-bind LM-head Q8_0 SoA repack (after mtp.bind/df2.bind/slot_mtp.bind read raw GGUF head rows).
++        if (last_st && last_st->head.loaded()) {
++            const strata::core::OnDevice on_last(last_st->dev);
++            last_st->head.build_q8_soa_cache(last_st->dev);
++        } else if (native_head.loaded()) {
++            native_head.build_q8_soa_cache();
++        }
+         // each stage's verifier gets its stage's slot sessions
+         if (o.batch > 0) {
+             for (size_t k = 0; k < bslot_ss.size(); ++k) {
+@@ -14227,6 +14234,8 @@ int main(int argc, char **argv) try {
+             }
+             std::fprintf(stderr, "strata generate: DFlash2 drafter on (%s, graphs captured in %.0f ms), no MTP layer is loaded\n", o.draft_model.c_str(), df2.ms_capture);
+         }
++        // Post-bind LM-head Q8_0 SoA repack (after mtp.bind/df2.bind read raw GGUF head rows, also on no-drafter paths).
++        if (native_head.loaded()) native_head.build_q8_soa_cache();
+         const bool draft_on = use_mtp || use_df2;   // some drafter proposes
+         mem_mark("the verifier and the drafter's binding");
+         ver.set_sampling(sp);   // the CLI's own sampling (until 0.1.19 this loop was always greedy); no penalties here
