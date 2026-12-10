@@ -13,7 +13,7 @@ import time
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from qwen4_arc import CONTEXT, MODEL_IDS, PORT
+from qwen4_arc import CONTEXT, ENGINES, KV_CHOICES, MAX_CONTEXT, MODEL_IDS, PORT
 
 BASE = f"http://127.0.0.1:{PORT}"
 
@@ -27,23 +27,38 @@ def request(path, body=None, timeout=2):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", choices=("v0229", "0178"), default="v0229")
+    parser.add_argument("--engine", choices=ENGINES, default="v0229")
     parser.add_argument("--model", choices=MODEL_IDS, default="unsloth")
     parser.add_argument("--mtp", action="store_true")
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
+    parser.add_argument("--context", type=int, default=CONTEXT)
     parser.add_argument("--profile", choices=("uniform", "calibrated"), default="uniform")
-    parser.add_argument("--kv", choices=("int8", "k8v4", "q4_0", "fp16"), default="int8")
+    parser.add_argument("--kv", choices=KV_CHOICES, default=None)
+    parser.add_argument("--kv-resident", type=int, default=None)
+    lm_group = parser.add_mutually_exclusive_group()
+    lm_group.add_argument("--layer-major", dest="layer_major", action="store_true", default=None)
+    lm_group.add_argument("--no-layer-major", dest="layer_major", action="store_false")
     parser.add_argument("--spec", type=int, default=None)
     parser.add_argument("--mtp-q4", choices=("off", "proj", "head", "all"), default="off")
     parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default="pooled")
     opt = parser.parse_args()
+    if not CONTEXT <= opt.context <= MAX_CONTEXT:
+        parser.error(f"--context must be between {CONTEXT} and {MAX_CONTEXT}")
     model_id = MODEL_IDS[opt.model]
     launch = Path(__file__).with_name("qwen4_arc.sh")
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         probe.bind(("127.0.0.1", PORT))  # never send the test to an existing server
     args = ["bash", str(launch), "--engine", opt.engine, "serve", "--model", opt.model,
-            "--engram", opt.engram, "--profile", opt.profile, "--kv", opt.kv]
+            "--engram", opt.engram, "--context", str(opt.context), "--profile", opt.profile]
+    if opt.kv is not None:
+        args += ["--kv", opt.kv]
+    if opt.kv_resident is not None:
+        args += ["--kv-resident", str(opt.kv_resident)]
+    if opt.layer_major is True:
+        args += ["--layer-major"]
+    elif opt.layer_major is False:
+        args += ["--no-layer-major"]
     if opt.mtp:
         args += ["--mtp", "--mtp-q4", opt.mtp_q4, "--mtp-hnorm", opt.mtp_hnorm]
     if opt.spec is not None:
@@ -66,7 +81,7 @@ def main():
                 if ready.get("loaded"):
                     break
                 time.sleep(2)
-            if ready.get("max_context") != CONTEXT:
+            if ready.get("max_context") != opt.context:
                 raise RuntimeError(f"unexpected context: {ready}")
             response = request("/v1/chat/completions", {
                 "model": model_id, "messages": [{"role": "user", "content":
@@ -86,7 +101,7 @@ def main():
                 effective = metrics["engine"].get("drafting")
                 if effective != "mtp":
                     raise RuntimeError(f"MTP did not remain active: {effective!r}")
-            print(json.dumps({"model": model_id, "context": CONTEXT, "finish": choice["finish_reason"],
+            print(json.dumps({"model": model_id, "context": opt.context, "finish": choice["finish_reason"],
                               "usage": usage, "final": final, "reasoning_present": bool(reasoning),
                               "engram": opt.engram, "mtp": opt.mtp}), flush=True)
         finally:

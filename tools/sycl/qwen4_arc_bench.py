@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-from qwen4_arc import MODEL_IDS, PORT, PREFILL_CHUNKS, fast_prefill_chunk
+from qwen4_arc import CONTEXT, ENGINES, KV_CHOICES, MAX_CONTEXT, MODEL_IDS, PORT, PREFILL_CHUNKS, fast_prefill_chunk
 from qwen4_arc_smoke import BASE, request
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,25 +44,35 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "prose", "agent"))
     parser.add_argument("out", type=Path)
-    parser.add_argument("--engine", choices=("v0229", "0178"), default="v0229")
+    parser.add_argument("--engine", choices=ENGINES, default="v0229")
     parser.add_argument("--model", choices=MODEL_IDS, default="unbound")
     parser.add_argument("--engram", choices=("ssd", "ram"), required=True)
     parser.add_argument("--mtp", action="store_true")
     parser.add_argument("--profile", choices=("uniform", "calibrated"), default="uniform")
     parser.add_argument("--profile-path", type=Path, default=None)
-    parser.add_argument("--kv", choices=("int8", "k8v4", "q4_0", "fp16"), default="int8")
+    parser.add_argument("--kv", choices=KV_CHOICES, default=None)
+    parser.add_argument("--kv-resident", type=int, default=None)
+    parser.add_argument("--context", type=int, default=65536)
+    lm_group = parser.add_mutually_exclusive_group()
+    lm_group.add_argument("--layer-major", dest="layer_major", action="store_true", default=None)
+    lm_group.add_argument("--no-layer-major", dest="layer_major", action="store_false")
     parser.add_argument("--spec", type=int, default=None)
     parser.add_argument("--spec-min-p", type=float, default=None)
     parser.add_argument("--suffix-draft", type=int, choices=(0, 1), default=0)
     parser.add_argument("--mtp-q4", choices=("off", "proj", "head", "all"), default="off")
     parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default="pooled")
     parser.add_argument("--mtp-draft-vocab", choices=("none", "multilingual", "en"), default="none")
+    parser.add_argument("--vram-reserve-mib", type=int, default=1024)
     parser.add_argument("--runs", type=int, default=None)
     prefill = parser.add_mutually_exclusive_group()
     prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=512)
     prefill.add_argument("--fast-prefill", action="store_true")
     opt = parser.parse_args()
+    if not CONTEXT <= opt.context <= MAX_CONTEXT:
+        parser.error(f"--context must be between {CONTEXT} and {MAX_CONTEXT}")
     if opt.fast_prefill:
+        if opt.context != 65536:
+            parser.error("--fast-prefill selects a 65,536-token context")
         opt.prefill_chunk = fast_prefill_chunk(opt.mtp, opt.engram)
     check_inputs(opt.case)
     opt.out.mkdir()
@@ -71,11 +81,19 @@ def main():
         sock.bind(("127.0.0.1", PORT))
     args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "--engine", opt.engine, "serve",
             "--model", opt.model, "--engram", opt.engram, "--profile", opt.profile,
-            "--kv", opt.kv, "--suffix-draft", str(opt.suffix_draft)]
+            "--suffix-draft", str(opt.suffix_draft), "--vram-reserve-mib", str(opt.vram_reserve_mib)]
+    if opt.kv is not None:
+        args += ["--kv", opt.kv]
+    if opt.kv_resident is not None:
+        args += ["--kv-resident", str(opt.kv_resident)]
+    if opt.layer_major is True:
+        args += ["--layer-major"]
+    elif opt.layer_major is False:
+        args += ["--no-layer-major"]
     if opt.profile_path is not None:
         args += ["--profile-path", str(opt.profile_path)]
     args += (["--fast-prefill"] if opt.fast_prefill else
-             ["--context", "65536", "--prefill-chunk", str(opt.prefill_chunk)])
+             ["--context", str(opt.context), "--prefill-chunk", str(opt.prefill_chunk)])
     if opt.mtp:
         args += ["--mtp", "--mtp-q4", opt.mtp_q4, "--mtp-hnorm", opt.mtp_hnorm,
                  "--mtp-draft-vocab", opt.mtp_draft_vocab]
@@ -104,7 +122,7 @@ def main():
                 time.sleep(2)
             else:
                 raise RuntimeError(f"server did not become ready: {proc.poll()}")
-            if (ready["family"], ready["model"], ready["max_context"]) != ("qwen4", MODEL_IDS[opt.model], 65536):
+            if (ready["family"], ready["model"], ready["max_context"]) != ("qwen4", MODEL_IDS[opt.model], opt.context):
                 raise ValueError(f"unexpected engine: {ready}")
             engine = request("/metrics")["engine"]
             if engine["drafting"] != ("mtp" if opt.mtp else "off"):
@@ -114,8 +132,11 @@ def main():
                 starts = re.findall(r"engine started: (.*)", boot)
                 reserve = re.search(r"(?:^| )--vram-reserve-mib (\d+)(?: |$)", starts[-1]) if starts else None
                 free = re.findall(r"(\d+) MiB of VRAM free with everything loaded", boot)
-                if not reserve or reserve[1] != "1024" or not free or int(free[-1]) < 512:
-                    raise RuntimeError("expected 1024 MiB of requested reserve and at least 512 MiB free")
+                expected_reserve = str(opt.vram_reserve_mib)
+                if not reserve or reserve[1] != expected_reserve:
+                    raise RuntimeError(f"expected {expected_reserve} MiB of requested reserve")
+                if opt.context <= 262144 and (not free or int(free[-1]) < 512):
+                    raise RuntimeError("expected at least 512 MiB free")
                 if (not re.search(rf"(?:^| )--prefill {opt.prefill_chunk}(?: |$)", starts[-1])
                         or f"prompt chunk {opt.prefill_chunk} ->" in boot):
                     raise RuntimeError(f"expected native prompt chunk {opt.prefill_chunk}")
