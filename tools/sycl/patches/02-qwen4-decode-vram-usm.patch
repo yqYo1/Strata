@@ -109,7 +109,7 @@ index 3e6587cb4..3a65c2d67 100644
  
  }  // namespace strata::core
 diff --git a/engine/sycl/src/core/expert_source.cpp b/engine/sycl/src/core/expert_source.cpp
-index da40c0ac9..ed4e5d431 100644
+index da40c0ac9..2a6d762b0 100644
 --- a/engine/sycl/src/core/expert_source.cpp
 +++ b/engine/sycl/src/core/expert_source.cpp
 @@ -11,6 +11,7 @@
@@ -170,7 +170,7 @@ index da40c0ac9..ed4e5d431 100644
                      }
                  }
              }
-@@ -3448,6 +3458,114 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
+@@ -3448,6 +3458,129 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
      // Linux keeps the whole-arena pin (#253). OPT-IN (STRATA_DEFERRED_REGISTER=1): on the RTX 5070 / Windows the
      // arena registered per layer before it is filled decoded ~10% slower than the old order (whole-arena try, sliced
      // fallback after the load) with identical output; the start-time gain does not pay for that.
@@ -190,12 +190,27 @@ index da40c0ac9..ed4e5d431 100644
 +    const bool unbuffered = experts_unbuffered(files, want + (uint64_t) blob, why);
 +    const int readers = unbuffered ? std::max(threads, 16) : threads;   // 16 keep a PCIe 5 drive's queue full
 +
-+    // STRATA_ARENA_USM_HOST=1: allocate coherent host USM via sycl::malloc_host (one slab if within
-+    // max_mem_alloc_size, otherwise one slab per layer so each ~480 MiB layer stays well below 4 GiB).
++    // STRATA_ARENA_USM_HOST: on Linux SYCL q4_lite (n_embd == 2048), default ON when host free RAM >= arena_bytes + 16 GiB
++    // (16 GiB headroom keeps OS/KV/Engram safe while avoiding PinnedArena+Stager overhead); explicit =0 opts out, =1 forces.
 +    const char* usm_env = std::getenv("STRATA_ARENA_USM_HOST");
-+    const bool want_usm_host = shared_arena_file.empty() && usm_env != nullptr && *usm_env != '\0' &&
-+                               std::strcmp(usm_env, "0") != 0 && std::strcmp(usm_env, "false") != 0 &&
-+                               std::strcmp(usm_env, "off") != 0;
++    bool want_usm_host = false;
++    if (shared_arena_file.empty()) {
++        if (usm_env != nullptr && *usm_env != '\0') {
++            want_usm_host = std::strcmp(usm_env, "0") != 0 && std::strcmp(usm_env, "false") != 0 &&
++                            std::strcmp(usm_env, "off") != 0;
++        }
++#if defined(__linux__)
++        else if (strata::core::kCompiledGeometry.n_embd == 2048) {
++            detail::HostMemory hm;
++            const uint64_t need = want + (uint64_t) blob;
++            constexpr uint64_t kHeadroom = 16ULL << 30;
++            if (detail::host_available_memory(hm) && hm.cgroup_limit >= need &&
++                hm.available >= need && (hm.available - need) >= kHeadroom) {
++                want_usm_host = true;
++            }
++        }
++#endif
++    }
 +    if (want_usm_host) {
 +        sycl::queue& q = dpct::get_in_order_queue();
 +        const uint64_t max_alloc = strata::device_max_alloc(q);
@@ -285,7 +300,7 @@ index da40c0ac9..ed4e5d431 100644
  #ifdef _WIN32
      const char* defer_env = std::getenv("STRATA_DEFERRED_REGISTER");
      const bool deferred = max_pinned_bytes == 0 && arena_pin_cap_gib() == -1 && shared_arena_file.empty() &&
-@@ -3466,21 +3584,6 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
+@@ -3466,21 +3599,6 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
                (why.empty() ? std::string{} : ": " + why);
          return false;
      }
@@ -307,7 +322,7 @@ index da40c0ac9..ed4e5d431 100644
      LoadStats st;
      std::atomic<int> ready{0};
      std::thread reg;
-@@ -3517,6 +3620,11 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
+@@ -3517,6 +3635,11 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
          err = "ArenaExpertSource: the load read " + std::to_string(st.bytes) + " B of " + std::to_string(want);
          return false;
      }
@@ -319,7 +334,7 @@ index da40c0ac9..ed4e5d431 100644
      if (std::getenv("STRATA_VERIFY_ARENA") != nullptr) {   // tests: the loaded arena's checksum, any loader
          std::fprintf(stderr, "strata generate: expert arena checksum %016llx (%.2f GiB)\n",
                       (unsigned long long) fnv1a64(a->data(), want), (double) want / (1ull << 30));
-@@ -3587,6 +3695,15 @@ void ArenaExpertSource::close() {
+@@ -3587,6 +3710,15 @@ void ArenaExpertSource::close() {
      map_ = nullptr;
      map_bytes_ = 0;
      inputs_.clear();
@@ -335,7 +350,7 @@ index da40c0ac9..ed4e5d431 100644
      if (arena_ != nullptr) {
          delete (PinnedArena*) arena_;
          arena_ = nullptr;
-@@ -3630,7 +3747,9 @@ uint64_t ArenaExpertSource::release(int64_t layer, int64_t expert) {
+@@ -3630,7 +3762,9 @@ uint64_t ArenaExpertSource::release(int64_t layer, int64_t expert) {
  }
  
  bool ArenaExpertSource::pinned(int64_t layer, int64_t expert) const {
@@ -346,7 +361,7 @@ index da40c0ac9..ed4e5d431 100644
      const auto& lay = strata::kernels::cpu::expert_layout();
      return lay.blob_offset(layer, expert) + lay.blob_bytes(layer) <= pinned_bytes_;
  }
-@@ -3645,10 +3764,16 @@ const uint8_t* ArenaExpertSource::device_alias(int64_t layer, int64_t expert) co
+@@ -3645,10 +3779,16 @@ const uint8_t* ArenaExpertSource::device_alias(int64_t layer, int64_t expert) co
  }
  
  const uint8_t* ArenaExpertSource::blob(int64_t layer, int64_t expert) {
