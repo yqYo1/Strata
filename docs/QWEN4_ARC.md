@@ -897,3 +897,28 @@ Stop on input mismatch, driver fault, ownership conflict or incorrect answer.
 Require lower prompt time and TTFT in both pairs before repeating on
 Unbound. Check sustained generation and unified delivery before adoption.
 Allow 420 s and 64 MiB per run. Retire the trial after closure.
+
+Build `4cf81eda26` (SHA-256
+`10b1b9675ec5db8cb95fcaed6b57f42426cd04a27c15bbc1499969447b75428a`)
+passed the 4,889-token arithmetic check. All long requests matched the
+first body hash above, zero reuse, NVFP4 ESIMD and the same slot counts
+and free VRAM as the LV screen. No fresh Xe faults.
+
+| Model | Arm | Prompt ms | tok/s | Client TTFT s |
+| --- | --- | ---: | ---: | ---: |
+| UD | reference | 29463.4 | 1331.3 | 29.521 |
+| UD | lookup | 29254.2 | 1340.8 | 29.355 |
+| UD | lookup | 28485.2 | 1377.0 | 28.548 |
+| UD | reference | 29378.1 | 1335.1 | 29.489 |
+| Unbound | reference | 29604.1 | 1325.0 | 29.662 |
+| Unbound | lookup | 29220.7 | 1342.3 | 29.286 |
+| Unbound | lookup | 28932.3 | 1355.7 | 28.998 |
+| Unbound | reference | 28896.9 | 1357.4 | 28.993 |
+
+UD passed. Unbound failed the second pair by 35.4 ms prompt and 5 ms TTFT.
+Hold adoption. Repeat Unbound separately in BA then AB order with two long
+requests per process, matching the two 39K body hashes above. Require both
+new pairs to improve prompt time and TTFT separately for each request
+position to advance. Keep the original gate failed. Same settings, budgets
+and stops as above. Retain the trial through this check and retire it on
+failure.
