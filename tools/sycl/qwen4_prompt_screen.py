@@ -26,25 +26,33 @@ def render():
     original = original[:start] + "    launch<2, 2, NVFP4>(q, b, nb);" + original[end:]
     original = original.replace("else launch_lv<false>(lv, *st, b, nb);", "else return false;")
     variants = []
-    for name in ("reference", "scale", "load", "combined"):
+    for name in ("reference", "parallel_max", "integer_pv", "combined"):
         code = original.replace("namespace strata::kernels {", "namespace strata::kernels::" + name + " {")
-        if name in ("scale", "combined"):
-            start = code.index("    const simd<uint32_t, N> exp =")
-            end = code.index("    return res;", start)
-            code = code[:start] + """    // The three mantissa bits already follow the exponent in the input byte.
-    simd<uint32_t, N> bits = (xu + (119u << 3)) << 20;
-    simd<float, N> res = bits.template bit_cast_view<float>();
-    res.merge(simd<float, N>(xu) * 0.0009765625f, xu < 8u);
-    res.merge(simd<float, N>(0.0f), xu >= 127u);
+        if name in ("parallel_max", "combined"):
+            start = code.index("                simd<float, 16> mx = -INFINITY;")
+            end = code.index("                const simd<float, 16> m_new", start)
+            code = code[:start] + """                simd<float, 128> partial = -INFINITY;
+#pragma unroll 1
+                for (int b = 0; b < 16; ++b)
+                    partial = max(partial, slm_block_load<float, 128>(S_OFF + b * 512u));
+                simd<float, 16> mx = partial.template select<16, 1>(0);
+#pragma unroll
+                for (int r = 1; r < 8; ++r)
+                    mx = max(mx, simd<float, 16>(partial.template select<16, 1>(16 * r)));
 """ + code[end:]
-        if name in ("load", "combined"):
-            start = code.index("            auto ks_u32 =")
-            end = code.index("            simd<float, 64> ksf", start)
-            code = code[:start] + """            const simd<uint32_t, 8> offsets = simd<uint32_t, 8>(rows) * 16u + 8u * pp;
-            simd<uint64_t, 8> scales = gather<uint64_t, 8>(
-                reinterpret_cast<const uint64_t*>(a.ks), offsets);
-            ks_half = scales.template bit_cast_view<uint8_t>();
+        if name in ("integer_pv", "combined"):
+            start = code.index("            simd<float, 128> f0 = 0.0f;")
+            end = code.index("            for (int i = 0; i < 8; ++i)", start)
+            code = code[:start] + """            static_assert(G == 8 && PL == 2);
+            const simd<int, 64> high = ap[0][0].template bit_cast_view<int>();
+            const simd<int, 64> low = ap[1][0].template bit_cast_view<int>();
+            const simd<int, 128> weighted = dpas8(z, B, high) * 254;
+            const simd<float, 128> f0 = dpas8(weighted, B, low);
+#pragma unroll
 """ + code[end:]
+            start = code.index("                if constexpr (G > 8) {", code.index("const simd<float, 128> f0 = dpas8"))
+            end = code.index("            }\n        }\n        return;", start)
+            code = code[:start] + code[end:]
         variants.append(code)
     return "\n".join(variants) + "\n" + FIXTURE.read_text()
 

@@ -1000,3 +1000,13 @@ Completion ms in round order, arms reference, rebias, gather, both. Both widths 
 ```
 
 Retire `/tmp/q4-scale-v1` and adjacent `q4-scale-v1-*.log` after verification. 7 files, 2328611 bytes, SHA-256 of sorted sha256sum lines relative to /tmp `6f0a7730dce9a4c6a70cfa575f5b80fc1e4e2ef79cabd9e0d6e6f66640644f76`. Generated source SHA-256 `56f04180e8beff2878bdf61457708cec441de5bafeec9a04341e255b197cdd9c`.
+
+##### Parallel maximum and integer value accumulation
+
+Repeat the component protocol against the original baseline, without
+rebias. Reduce the 128-deep softmax maximum chain as eight parallel
+maxima followed by a final reduction. Independently seed the low-level
+DPAS with the weighted high-level integer product for G=8 and PL=2.
+The bound 32 × 127 × 12 × 255 = 12,435,840 is below 2^24. Both terms
+and their sum are exactly representable. Compare each unit and both as
+before. A winning unit must also be tested with rebias before joint use.
