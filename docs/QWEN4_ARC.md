@@ -823,3 +823,42 @@ advance a candidate with lower prompt time in both pairs on both models.
 Before changing the shipped default, repeat on the unified binary, check
 numerical parity, sustained decode and agent-session behavior. Stop the
 screen on an engine fault, ownership conflict or failed input check.
+
+Build B above, plan `67ba165dcc`, one short warmup per independent process,
+`qwen4_arc_bench.py prefill --kv nvfp4 --engram ram --mtp --fast-prefill --runs 1`.
+All eight requests used the first 39K body hash above, read 39,224 fresh
+tokens, showed NVFP4 ESIMD dispatch and generated reasoning with a 24-token
+cap. The interrupted fourth UD process supplied no result and was restarted.
+UD had 2,306 slots and 951 MiB free, Unbound 2,278 slots and 935 MiB free.
+
+| Model | STRATA_ESIMD_LV | Prompt ms | tok/s | Client TTFT s |
+| --- | ---: | ---: | ---: | ---: |
+| UD | 2 | 29691.5 | 1321.1 | 29.749 |
+| UD | 23 | 30977.6 | 1266.2 | 31.033 |
+| UD | 23 | 30354.0 | 1292.2 | 30.411 |
+| UD | 2 | 29047.6 | 1350.3 | 29.104 |
+| Unbound | 2 | 29649.9 | 1322.9 | 29.705 |
+| Unbound | 23 | 30121.7 | 1302.2 | 30.175 |
+| Unbound | 23 | 30464.5 | 1287.5 | 30.524 |
+| Unbound | 2 | 28638.1 | 1369.6 | 28.698 |
+
+Keep LV=2. LV=23 increased prompt time in all four pairs. No fresh Xe
+fault appeared in the kernel journal. Sustained generation remains untested
+in this screen.
+
+#### Layer-major workspace diagnostic
+
+With MTP enabled the UD run admits 2,306 expert slots and leaves 951 MiB
+free. A 39,224-token FP32 bank needs 1,770,414,464 bytes before subchunk
+scratch and staging. The planner lends a bounded fraction of cache slots.
+Check whether scratch pressure forces another sweep over the experts.
+Use the same UD request and build B with LV=2, first at the default
+`STRATA_QWEN4_LM_SUBCHUNK=2048`, then at 1024 only if the first trace
+shows multiple sweeps. Keep the outer chunk at 4096. Record the actual
+window, subchunk, sweep count, residual type and loan from one
+`--trace-layer-major` run per setting. Stop on mismatched counts, missing
+NVFP4 or layer-major dispatch, engine error, lock conflict or driver fault.
+Allow 420 seconds and 64 MiB per process. Use these runs for attribution
+only. If the smaller scratch allocation eliminates a sweep, compare clean
+2048/1024 then 1024/2048 independent processes on UD and then Unbound,
+requiring lower prompt time and TTFT in both pairs before qualification.

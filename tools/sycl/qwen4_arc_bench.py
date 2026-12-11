@@ -65,6 +65,8 @@ def main():
     parser.add_argument("--mtp-draft-vocab", choices=("none", "multilingual", "en"), default="none")
     parser.add_argument("--vram-reserve-mib", type=int, default=None)
     parser.add_argument("--runs", type=int, default=None)
+    parser.add_argument("--trace-layer-major", action="store_true",
+                        help="Check the actual NVFP4 prefill window and sweep count (diagnostic only)")
     prefill = parser.add_mutually_exclusive_group()
     prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=None)
     prefill.add_argument("--fast-prefill", action="store_true")
@@ -92,6 +94,8 @@ def main():
         mtp_hnorm=opt.mtp_hnorm,
     )
     check_inputs(opt.case)
+    if opt.trace_layer_major and (opt.case != "prefill" or not d.layer_major or d.kv != "nvfp4"):
+        parser.error("--trace-layer-major requires NVFP4 layer-major prefill")
     opt.out.mkdir()
     with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -132,7 +136,7 @@ def main():
     env.setdefault("STRATA_COPY_ENGINE", "0")
     env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" else "1"
     env.pop("STRATA_TRACE", None)
-    if opt.case == "chunk":
+    if opt.case == "chunk" or opt.trace_layer_major:
         env["STRATA_TRACE"] = "1"
     log = opt.out / "server.log"
     with log.open("wb") as output, subprocess.Popen(args, env=env, stdout=output, stderr=output) as proc:
@@ -197,6 +201,17 @@ def main():
             else:
                 cli += ["--long", "--runs", str(runs)]
             subprocess.run(cli, cwd=ROOT, env=env, check=True, timeout=3600)
+            if opt.trace_layer_major:
+                trace = log.read_text(errors="replace")
+                plans = re.findall(r"qwen4 layer-major: n=(\d+) W=(\d+) sweeps=(\d+) T_c=(\d+) "
+                                   r"r=(\w+) borrowed=(\d+) MiB", trace)
+                if "prompt attention on the nvfp4 DPAS" not in trace or len(plans) != runs:
+                    raise RuntimeError("missing NVFP4 dispatch or unexpected layer-major plan count")
+                for tokens, window, sweeps, chunk, residual, loan in plans:
+                    if int(tokens) < 32768 or int(window) <= 0 or int(sweeps) != (int(tokens) + int(window) - 1) // int(window):
+                        raise RuntimeError("inconsistent layer-major window")
+                    print(f"Diagnostic: {tokens} tokens, window {window}, {sweeps} sweeps, "
+                          f"subchunk {chunk}, {residual}, {loan} MiB borrowed")
         finally:
             if proc.poll() is None:
                 proc.send_signal(signal.SIGINT)
