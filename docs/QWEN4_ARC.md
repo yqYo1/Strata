@@ -876,3 +876,77 @@ Retire the completed and interrupted raw captures in
 The 48 files total 265,884 bytes. SHA-256 of sorted relative-path
 sha256sum lines is
 `6d5ce3d9b126c197c8dbccc803e16193a2e6d09b45d499a355f499dd51ac48c7`.
+
+#### Packed E2M1 magnitude screen
+
+The prior LV sweep showed sensitivity to value-side work. The NVFP4
+route expands 128 packed bytes per K or V head per selected cell before
+INT8 DPAS. Test a single replacement for the two shared nibble expansions
+in prompt K and V. The packed constant derives from the fork's eight
+doubled magnitudes. Check all 256 byte pairs before building. The sign,
+scales, lane order and accumulation stay fixed. GPU saturation is unknown.
+
+Use a temporary third build at qwen4-arc-0178-opt-lut for this comparison.
+Keep the verified unified delivery and build B references until closure.
+Use the same 0178-opt recipe and fresh source with patch 06. First run
+the chunk arithmetic check with RAM, NVFP4, MTP and fast prefill on UD.
+Then compare the parent and child controllers on the same 39,224-token
+workload as the LV screen at LV=2. Run A/B then B/A, one independent
+process per arm. Stop after the first pair if B is over 5% slower.
+Stop on input mismatch, driver fault, ownership conflict or incorrect answer.
+Require lower prompt time and TTFT in both pairs before repeating on
+Unbound. Check sustained generation and unified delivery before adoption.
+Allow 420 s and 64 MiB per run. Retire the trial after closure.
+
+Build `4cf81eda26` (SHA-256
+`10b1b9675ec5db8cb95fcaed6b57f42426cd04a27c15bbc1499969447b75428a`)
+passed the 4,889-token arithmetic check. All long requests matched the
+first body hash above, zero reuse, NVFP4 ESIMD and the same slot counts
+and free VRAM as the LV screen. No fresh Xe faults.
+
+| Model | Arm | Prompt ms | tok/s | Client TTFT s |
+| --- | --- | ---: | ---: | ---: |
+| UD | reference | 29463.4 | 1331.3 | 29.521 |
+| UD | lookup | 29254.2 | 1340.8 | 29.355 |
+| UD | lookup | 28485.2 | 1377.0 | 28.548 |
+| UD | reference | 29378.1 | 1335.1 | 29.489 |
+| Unbound | reference | 29604.1 | 1325.0 | 29.662 |
+| Unbound | lookup | 29220.7 | 1342.3 | 29.286 |
+| Unbound | lookup | 28932.3 | 1355.7 | 28.998 |
+| Unbound | reference | 28896.9 | 1357.4 | 28.993 |
+
+UD passed. Unbound failed the second pair by 35.4 ms prompt and 5 ms TTFT.
+Hold adoption. Repeat Unbound separately in BA then AB order with two long
+requests per process, matching the two 39K body hashes above. Require both
+new pairs to improve prompt time and TTFT separately for each request
+position to advance. Keep the original gate failed. Same settings, budgets
+and stops as above. Retain the trial through this check and retire it on
+failure.
+
+Unbound repeat at `1e3cdb51c6`, same binaries. Each row lists the first
+and second long request separately. Both read 39,224 new tokens.
+
+| Arm | Prompt ms | tok/s | Client TTFT s |
+| --- | --- | --- | --- |
+| lookup | 28426.1 / 28466.2 | 1379.9 / 1377.9 | 28.484 / 28.516 |
+| reference | 29417.6 / 29554.4 | 1333.4 / 1327.2 | 29.473 / 29.606 |
+| reference | 29614.7 / 28943.8 | 1324.5 / 1355.2 | 29.670 / 28.995 |
+| lookup | 29703.7 / 28207.5 | 1320.5 / 1390.6 | 29.757 / 28.257 |
+
+The lookup won three of four comparisons. The second pair's first request
+lost 89 ms of prompt time and 87 ms of TTFT. The repeat failed. Keep
+build B and unified delivery. No fresh driver fault. No sustained decode
+or unified qualification for this candidate. The next experiment can
+isolate the scale conversion while keeping the original E2M1 expansion.
+
+Retire patch 06 and the temporary launcher paths to `4cf81eda26`.
+Recover the upstream worktree from `3c18849d1` and those six patches
+(combined diff SHA-256 `2915b83aa5abd9fa495c3229509dbd5daa50cf9c2ba290efc5aa5c6df12a79ed`).
+Retire the following after source and executable checks. Digests use
+sorted relative-path sha256sum lines.
+
+| Root | Files | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| /tmp/strata-qwen4-lut-ma92k7ei | 41 | 232475 | af8e4fbc22d6ba91ef0fc6690e561e965298c2ce2a7f2bd4d67206755bed4aac |
+| /tmp/strata-qwen4-lut-azfzis1u | 20 | 143586 | 0168d9dd63515064030ba2915065273bfdc1fa5cf415a882376e5551f1ec9619 |
+| ~/.local/state/strata-sycl/qwen4-arc-0178-opt-lut | 165 | 276313238 | 8b23d7f158ef7551d72af12936bae345a2914adf2a55748fc336338304a49cea |
