@@ -16,16 +16,22 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-12-04 00:00:33 UTC / December 4 09:00:33 JST. Fetched main, matched the advertised SHA and confirmed the published release. |
-| Observed upstream | `781d7d55abe30e99eb9394a8601f68536cf99f6c`, the peeled v0.2.25 commit |
-| Published release at that check | v0.2.25 |
-| Next check at the approximate 48-hour cadence | 2026-12-06 00:00 UTC / December 6 09:00 JST |
+| Last actual check | 2026-12-11 22:03:49 UTC / December 12 07:03:49 JST. Fetched main and matched the advertised SHA. |
+| Observed upstream | `7db50583baa0cb355bcb156cd51651260c771546` |
+| Published release at that check | v0.2.29 at `3f72fa282604d2405e00a73c928c5076bc0c0df0` |
+| Next check at the approximate 48-hour cadence | 2026-12-13 22:03 UTC / December 14 07:03 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
 
-The new interval since December 2 contains 1,052 commits and 2,260 changed
+The 156 commits since v0.2.29 touch 482 paths with rename detection off.
+Review terminal setup, CLI and monitor behavior, web attachments, translations,
+settings and MTP packaging. Compare Q4S expert loading, grouped prefill and
+verification separately on compatible assets. The 16 SYCL paths changed since
+the pinned 0178 source include no changes to the ESIMD prompt attention file.
+
+The December 2–4 interval contains 1,052 commits and 2,260 changed
 paths with rename detection off. The engine, app and terminal account for
 1,630, 279 and 233 paths. The initial Qwen Arc review identifies the default
 Battlemage ESIMD dense GEMM tile change at `1109ad7b3`, the no-drafter

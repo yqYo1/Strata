@@ -1,26 +1,26 @@
 {
   "schema": "strata-upstream-status-v3",
-  "queried_utc": "2026-12-08T09:19:36+00:00",
+  "queried_utc": "2026-12-11T22:03:49+00:00",
   "sole_upstream": "Niko1221/Strata",
   "skill": ".claude/skills/strata-upstream-sync/SKILL.md",
   "previous_observation": {
-    "queried_utc": "2026-12-05T23:31:48+00:00",
-    "observed_sha": "209be8e612f987e3f1ccb76f74e2dd16368106eb",
-    "status_commit": "79a6adf48a3263831a989a635b490f092d234d30"
+    "queried_utc": "2026-12-08T09:19:36+00:00",
+    "observed_sha": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
+    "status_commit": "15fca839b6a3209918efb72fc94839991be00cfc"
   },
-  "observed_sha": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
+  "observed_sha": "7db50583baa0cb355bcb156cd51651260c771546",
   "changed_since_previous_observation": true,
   "source_fetched": true,
-  "fetch_command": "git fetch origin refs/heads/main:refs/remotes/origin/main refs/tags/v0.2.29:refs/tags/v0.2.29",
+  "fetch_command": "git fetch origin main",
   "remote_check": {
     "command": "git ls-remote origin refs/heads/main refs/tags/v0.2.29 'refs/tags/v0.2.29^{}'",
-    "observed_sha": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
+    "observed_sha": "7db50583baa0cb355bcb156cd51651260c771546",
     "matches_fetched_origin_main": true,
-    "checked_utc": "2026-12-08T09:19:36+00:00",
+    "checked_utc": "2026-12-11T22:03:49+00:00",
     "tag": "v0.2.29",
     "tag_object": "c9eea9679fa71b2bb73b4e46128d8b91748c93d1",
     "peeled_tag_commit": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
-    "commits_after_release_tag": 0,
+    "commits_after_release_tag": 156,
     "latest_published_release_confirmed_by": "gh api repos/Niko1221/Strata/releases/latest",
     "published_utc": "2026-12-08T06:29:11Z",
     "previous_release": {
@@ -209,8 +209,8 @@
   "current_engine_source_commit": "59411e1de2edcf76739205b54ca2cfd7a6681339",
   "current_engine_sha256": "1b56f94c7434cc332ada4092bf6bb69b677bde1df10c049867e7c0884462c5d2",
   "current_engine_changed_by_check": false,
-  "next_check_utc": "2026-12-10T09:19:36+00:00",
-  "pending": "Reconcile pending non-inference and per-component review through v0.2.29, preserving earlier incomplete results. The separate Qwen4 bring-up does not change or qualify the Flash-Next engine.",
+  "next_check_utc": "2026-12-13T22:03:49+00:00",
+  "pending": "Review 156 commits and 482 paths since v0.2.29, including terminal setup, CLI, web, settings and Qwen4 packaging. Benchmark unmodified SYCL and assess Q4S prefill and decode independently. Reconcile pending non-inference and per-component review through v0.2.29, preserving earlier incomplete results. The separate Qwen4 bring-up does not change or qualify the Flash-Next engine.",
   "legacy_upstream_clone_root": "Preserved the existing main checkout at 99f3dbd0b. Only remote-tracking refs were advanced.",
   "function_review": {
     "fork_revision": "21ad950a4cde54f57ab5f78d9318cca57631df91",
