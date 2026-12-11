@@ -810,3 +810,16 @@ tools/sycl/unified_arc.sh run --model <qwen4-dir-or-gguf> [engine args...]
 - **Retained build generations**: `unified-arc` (`108aa4c4...`, unified single
   binary) and `qwen4-arc-0178-opt` (`84278e32...`, active consumer
   `tools/sycl/qwen4_arc.sh`), staying within the two-generation retention limit.
+
+### NVFP4 prompt attention tuning on Arc B570
+
+Compare the existing ESIMD attention specializations with both K and V held
+in NVFP4. First screen the retained 0178-opt Qwen4 engine at 65,536 context
+using the counted long prefill benchmark, RAM Engram, calibrated MTP and
+layer-major prefill. Alternate LV=2 and LV=23 (only the value-side parameter
+changes) in A/B and B/A order on UD and Unbound. Use separate processes and
+check actual input length, the NVFP4 dispatch message, PP and TTFT. Only
+advance a candidate with lower prompt time in both pairs on both models.
+Before changing the shipped default, repeat on the unified binary, check
+numerical parity, sustained decode and agent-session behavior. Stop the
+screen on an engine fault, ownership conflict or failed input check.
