@@ -41,8 +41,8 @@ case $engine in
         ;;
     0178-opt)
         rev=3c18849d1ec6a9d737c05a691b0f339f502da6e5
-        src=$upstream/.worktree/qwen4-arc-0178-opt
-        state=$HOME/.local/state/strata-sycl/qwen4-arc-0178-opt
+        src=$upstream/.worktree/qwen4-arc-0178-opt-scale
+        state=$HOME/.local/state/strata-sycl/qwen4-arc-0178-opt-scale
         patch=""
         ;;
     *) usage ;;

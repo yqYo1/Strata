@@ -1,0 +1,121 @@
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
+@@ -107,5 +107,12 @@
+
+-template <int N>
++template <int N, bool Direct>
+ SYCL_ESIMD_FUNCTION inline simd<float, N> ue4m3_to_f32_half_simd(simd<uint8_t, N> x) {
+     const simd<uint32_t, N> xu = x;
++    if constexpr (Direct) {
++        simd<uint32_t, N> bits = (xu + (119u << 3)) << 20;
++        simd<float, N> res = bits.template bit_cast_view<float>();
++        res.merge(simd<float, N>(xu) * 0.0009765625f, xu < 8u);
++        res.merge(simd<float, N>(0.0f), xu >= 127u);
++        return res;
++    }
+     const simd<uint32_t, N> exp = (xu >> 3) & 0xFu;
+@@ -143,3 +150,3 @@
+ //      FAST: the 8 cells are two runs of four consecutive pool rows (the indexer selects blocks of four cells): 2D block loads
+-template <bool FAST, int QL, bool NVFP4>
++template <bool FAST, int QL, bool NVFP4, int Mode>
+ SYCL_ESIMD_FUNCTION inline void qk_tile(const Args& a, const simd<int, 8>& rows, int pos0, int n, const simd<float, 16>& cscale,
+@@ -167,3 +174,3 @@
+             }
+-            simd<float, 64> ksf = ue4m3_to_f32_half_simd<64>(ks_half);
++            simd<float, 64> ksf = ue4m3_to_f32_half_simd<64, (Mode & 1) != 0>(ks_half);
+             simd<int, 128> khalf;
+@@ -322,3 +329,3 @@
+ // ---- P.V for one step of 32 cells: O += P' V (this thread's 64 dims); lsum += sum p
+-template <bool FAST, int PL, bool NVFP4>
++template <bool FAST, int PL, bool NVFP4, int Mode>
+ SYCL_ESIMD_FUNCTION inline void pv_step(const Args& a, simd<float, RT_TILES * 512>& O, simd<float, 16>& lsum,
+@@ -343,3 +350,3 @@
+             simd<uint8_t, 32> sb = (v_scales_u32 >> (uint32_t) (8 * nt)) & 0xFFu;
+-            simd<float, 32> vsf = ue4m3_to_f32_half_simd<32>(sb);
++            simd<float, 32> vsf = ue4m3_to_f32_half_simd<32, (Mode & 1) != 0>(sb);
+             vsf.merge(simd<float, 32>(0.0f), !v_ok);
+@@ -394,11 +401,19 @@
+             simd<float, 128> f1 = 0.0f;
+-#pragma unroll
+-            for (int l = 0; l < PL; ++l) {
+-                const simd<int, 64> aq0 = ap[l][0].template bit_cast_view<int>();
+-                const simd<int, 128> d0 = dpas8(z, B, aq0);
+-                f0 += simd<float, 128>(d0) * level_coef<PL>(l);
+-                if constexpr (G > 8) {
+-                    const simd<int, 64> aq1 = ap[l][1].template bit_cast_view<int>();
+-                    const simd<int, 128> d1 = dpas8(z, B, aq1);
+-                    f1 += simd<float, 128>(d1) * level_coef<PL>(l);
++            if constexpr (G == 8 && PL == 2 && (Mode & 2)) {
++                // Each weighted dot is bounded by 32 * 127 * 12 * 255 < 2^24.
++                const simd<int, 64> high = ap[0][0].template bit_cast_view<int>();
++                const simd<int, 64> low = ap[1][0].template bit_cast_view<int>();
++                const simd<int, 128> weighted = dpas8(z, B, high) * 254;
++                f0 = dpas8(weighted, B, low);
++            } else {
++#pragma unroll
++                for (int l = 0; l < PL; ++l) {
++                    const simd<int, 64> aq0 = ap[l][0].template bit_cast_view<int>();
++                    const simd<int, 128> d0 = dpas8(z, B, aq0);
++                    f0 += simd<float, 128>(d0) * level_coef<PL>(l);
++                    if constexpr (G > 8) {
++                        const simd<int, 64> aq1 = ap[l][1].template bit_cast_view<int>();
++                        const simd<int, 128> d1 = dpas8(z, B, aq1);
++                        f1 += simd<float, 128>(d1) * level_coef<PL>(l);
++                    }
+                 }
+@@ -498,5 +513,5 @@
+
+-template <int QL, int PL, bool NVFP4> struct TagEsimdAttn;
+-
+-template <int QL, int PL, bool NVFP4>
++template <int QL, int PL, bool NVFP4, int Mode> struct TagEsimdAttn;
++
++template <int QL, int PL, bool NVFP4, int Mode = 0>
+ void launch(sycl::queue& q, const Args a, int64_t n_q) {
+@@ -507,3 +522,3 @@
+     strata::kprof::kp(&q, __FILE__, __func__, __LINE__)->submit([&](sycl::handler& h) {
+-        h.parallel_for<TagEsimdAttn<QL, PL, NVFP4>>(sycl::nd_range<3>(sycl::range<3>((size_t) n_q, (size_t) a.nkv, (size_t) NTH), sycl::range<3>(1, 1, NTH)), props,
++        h.parallel_for<TagEsimdAttn<QL, PL, NVFP4, Mode>>(sycl::nd_range<3>(sycl::range<3>((size_t) n_q, (size_t) a.nkv, (size_t) NTH), sycl::range<3>(1, 1, NTH)), props,
+                                      [=](sycl::nd_item<3> ndi) SYCL_ESIMD_KERNEL {
+@@ -574,4 +589,4 @@
+                     if (a.dbg & 2) continue;
+-                    if (fast) qk_tile<true, QL, NVFP4>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
+-                    else qk_tile<false, QL, NVFP4>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
++                    if (fast) qk_tile<true, QL, NVFP4, Mode>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
++                    else qk_tile<false, QL, NVFP4, Mode>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
+                 }
+@@ -611,4 +626,4 @@
+                         const simd<float, 32> dummy = 0.0f;
+-                        if (fastv) pv_step<true, PL, true>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vd, ok, dummy, rowsV, t);
+-                        else pv_step<false, PL, true>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vd, ok, dummy, rowsV, t);
++                        if (fastv) pv_step<true, PL, true, Mode>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vd, ok, dummy, rowsV, t);
++                        else pv_step<false, PL, true, Mode>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vd, ok, dummy, rowsV, t);
+                     } else {
+@@ -622,4 +637,4 @@
+                         const simd<uint32_t, 32> dummy_vd = 0;
+-                        if (fastv) pv_step<true, PL, false>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, dummy_vd, ok, vf, rowsV, t);
+-                        else pv_step<false, PL, false>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, dummy_vd, ok, vf, rowsV, t);
++                        if (fastv) pv_step<true, PL, false, Mode>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, dummy_vd, ok, vf, rowsV, t);
++                        else pv_step<false, PL, false, Mode>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, dummy_vd, ok, vf, rowsV, t);
+                     }
+@@ -669,2 +684,12 @@
+     static const int lv = [] { const char* v = std::getenv("STRATA_ESIMD_LV"); return v ? std::atoi(v) : 2; }();
++    static const int mode_nv = [] {
++        const char* v = std::getenv("STRATA_QWEN4_NVFP4_PROMPT");
++        return v ? std::atoi(v) : 0;
++    }();
++    const int variant = nvfp4 && G == 8 && lv == 2 ? mode_nv : 0;
++    static bool reported = false;
++    if (nvfp4 && !reported) {
++        std::fprintf(stderr, "strata: NVFP4 prompt variant %d\n", variant);
++        reported = true;
++    }
+     int sh = 0;
+@@ -681,3 +706,6 @@
+         b.attn = attn + q0 * s.n_head * HD;
+-        if (nvfp4) launch_lv<true>(lv, *st, b, nb);
++        if (variant == 1) launch<2, 2, true, 1>(*st, b, nb);
++        else if (variant == 2) launch<2, 2, true, 2>(*st, b, nb);
++        else if (variant == 3) launch<2, 2, true, 3>(*st, b, nb);
++        else if (nvfp4) launch_lv<true>(lv, *st, b, nb);
+         else launch_lv<false>(lv, *st, b, nb);

@@ -1079,3 +1079,21 @@ Completion ms in round order, arms reference, rebias, integer PV, both. Both wid
 ```
 
 Retire `/tmp/q4-scale-v3` and adjacent `q4-scale-v3-*.log` after verification. 7 files, 2333110 bytes, SHA-256 of sorted sha256sum lines relative to /tmp `b9e61bf7b71ef681310843f4e0f85b90187ad602d0f70d807d03f8c6b3e96acb`. Generated source SHA-256 `483eddcae91000c75c554b552b766c340b5098f8823adbb77f7234bccbdab883`.
+
+#### NVFP4 model arithmetic trial
+
+Keep the 0178-opt B reference and unified delivery while the temporary
+0178-opt-scale generation compares all four arms. Retire this extra
+generation after this model and handoff decision. Use the existing
+build recipe with isolated paths and patch 06. STRATA_QWEN4_NVFP4_PROMPT
+selects baseline 0, rebias 1, integer PV 2 or combined 3 at LV=2.
+Require matching dispatch, an arithmetic pass on UD with 3, then the
+same two 39,224-token bodies and zero reuse on UD in 0/1/2/3 then
+3/2/1/0 process order. Keep first and second long requests separate.
+Repeat on Unbound for eligible arms. Require lower mean prompt and TTFT
+per request position and at least three paired prompt wins in four
+against mode 0 per model. Require both units to pass for combined use.
+Stop on driver fault, bad output, admission failure or lock conflict.
+Use 480 s and 64 MiB per process. Match the earlier RAM, MTP, fast
+prefill, NVFP4 settings. Require sustained decode, agent and unified
+validation before changing delivery.
