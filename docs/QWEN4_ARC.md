@@ -950,3 +950,26 @@ sorted relative-path sha256sum lines.
 | /tmp/strata-qwen4-lut-ma92k7ei | 41 | 232475 | af8e4fbc22d6ba91ef0fc6690e561e965298c2ce2a7f2bd4d67206755bed4aac |
 | /tmp/strata-qwen4-lut-azfzis1u | 20 | 143586 | 0168d9dd63515064030ba2915065273bfdc1fa5cf415a882376e5551f1ec9619 |
 | ~/.local/state/strata-sycl/qwen4-arc-0178-opt-lut | 165 | 276313238 | 8b23d7f158ef7551d72af12936bae345a2914adf2a55748fc336338304a49cea |
+
+#### NVFP4 prompt component screen
+
+At 39K the earlier NVFP4 and INT8 difference and LV sensitivity motivate
+isolating work inside prompt attention. Exact bottleneck and device ceilings
+remain unknown. Use the fork's patched 0178-opt source with B570 AOT,
+specializing the production dispatcher to NVFP4 LV=2. The fixture uses
+synthetic grouped selections with permuted pages, 16 heads and two KV
+heads. Screen direct exponent rebiasing, one gather of eight K scale
+pairs instead of eight small loads, and both together against the original.
+All variants are local work from the fork's patch 04 and Niko source.
+Keep unified and 0178-opt for delivery and model comparisons. Retire the
+temporary component executable after candidate selection.
+
+Run tools/sycl/qwen4_prompt_screen.sh build, check and time with the same
+private directory. Require bitwise equality and finite outputs for both
+2048 and 2051 selected cells on traced 16-query and clean 2048-query
+fixtures. Use two independent clean processes, 12 interleaved rounds per
+width per process after parity warmup. Record completion wall ms. Require
+a lower median and at least 8 paired wins per width in each process for
+a model trial. Require both units to pass before advancing the combination.
+Stop on fault, mismatch or incomplete collection. Limit each output to
+64 MiB. Use separate long model, decode and handoff gates for adoption.
