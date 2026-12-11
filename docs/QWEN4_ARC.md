@@ -862,3 +862,17 @@ Allow 420 seconds and 64 MiB per process. Use these runs for attribution
 only. If the smaller scratch allocation eliminates a sweep, compare clean
 2048/1024 then 1024/2048 independent processes on UD and then Unbound,
 requiring lower prompt time and TTFT in both pairs before qualification.
+
+The UD diagnostic at `dbab939399` read 39,224 tokens with zero reuse.
+The layer-major call processed 39,223 rows in one FP32 sweep with
+`W=39223`, `T_c=2048`, 1,117 slots lent and 2,210 MiB borrowed. NVFP4
+ESIMD dispatch was observed. The traced request took 29.804 s (1,316.0
+tok/s, client TTFT 29.86 s). No new Xe fault appeared. The 1024 arm was
+ineligible because the default already fits. The cost of unpacking codes
+and applying per-group scales within attention remains unisolated.
+
+Retire the completed and interrupted raw captures in
+`/tmp/strata-nvfp4-lv.OAFduyIv` after retaining the samples above.
+The 48 files total 265,884 bytes. SHA-256 of sorted relative-path
+sha256sum lines is
+`6d5ce3d9b126c197c8dbccc803e16193a2e6d09b45d499a355f499dd51ac48c7`.
