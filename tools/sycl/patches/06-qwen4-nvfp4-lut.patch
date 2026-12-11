@@ -1,0 +1,16 @@
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
+@@ -121,9 +121,8 @@
+ template <int N>
+ SYCL_ESIMD_FUNCTION inline simd<int8_t, N> decode_e2m1_nibbles(simd<uint8_t, N> nib) {
+-    simd<uint8_t, N> c = nib & uint8_t(7);
+-    simd<uint8_t, N> mag = c;
+-    mag.merge(c + (c & uint8_t(3)), c >= uint8_t(5));
+-    mag.merge(simd<uint8_t, N>(12), c == uint8_t(7));
+-    simd<int8_t, N> val = mag;
++    // Doubled E2M1 magnitudes in code order, from the least significant nibble.
++    const simd<uint32_t, N> shifts = simd<uint32_t, N>(nib & uint8_t(7)) << 2;
++    const simd<uint32_t, N> magnitudes = simd<uint32_t, N>(0xC8643210u) >> shifts;
++    simd<int8_t, N> val = magnitudes & 15u;
+     val.merge(-val, nib >= uint8_t(8));
+     return val;

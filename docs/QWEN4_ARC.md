@@ -876,3 +876,24 @@ Retire the completed and interrupted raw captures in
 The 48 files total 265,884 bytes. SHA-256 of sorted relative-path
 sha256sum lines is
 `6d5ce3d9b126c197c8dbccc803e16193a2e6d09b45d499a355f499dd51ac48c7`.
+
+#### Packed E2M1 magnitude screen
+
+The prior LV sweep showed sensitivity to value-side work. The NVFP4
+route expands 128 packed bytes per K or V head per selected cell before
+INT8 DPAS. Test a single replacement for the two shared nibble expansions
+in prompt K and V. The packed constant derives from the fork's eight
+doubled magnitudes. Check all 256 byte pairs before building. The sign,
+scales, lane order and accumulation stay fixed. GPU saturation is unknown.
+
+Use a temporary third build at qwen4-arc-0178-opt-lut for this comparison.
+Keep the verified unified delivery and build B references until closure.
+Use the same 0178-opt recipe and fresh source with patch 06. First run
+the chunk arithmetic check with RAM, NVFP4, MTP and fast prefill on UD.
+Then compare the parent and child controllers on the same 39,224-token
+workload as the LV screen at LV=2. Run A/B then B/A, one independent
+process per arm. Stop after the first pair if B is over 5% slower.
+Stop on input mismatch, driver fault, ownership conflict or incorrect answer.
+Require lower prompt time and TTFT in both pairs before repeating on
+Unbound. Check sustained generation and unified delivery before adoption.
+Allow 420 s and 64 MiB per run. Retire the trial after closure.
