@@ -922,3 +922,31 @@ new pairs to improve prompt time and TTFT separately for each request
 position to advance. Keep the original gate failed. Same settings, budgets
 and stops as above. Retain the trial through this check and retire it on
 failure.
+
+Unbound repeat at `1e3cdb51c6`, same binaries. Each row lists the first
+and second long request separately. Both read 39,224 new tokens.
+
+| Arm | Prompt ms | tok/s | Client TTFT s |
+| --- | --- | --- | --- |
+| lookup | 28426.1 / 28466.2 | 1379.9 / 1377.9 | 28.484 / 28.516 |
+| reference | 29417.6 / 29554.4 | 1333.4 / 1327.2 | 29.473 / 29.606 |
+| reference | 29614.7 / 28943.8 | 1324.5 / 1355.2 | 29.670 / 28.995 |
+| lookup | 29703.7 / 28207.5 | 1320.5 / 1390.6 | 29.757 / 28.257 |
+
+The lookup won three of four comparisons. The second pair's first request
+lost 89 ms of prompt time and 87 ms of TTFT. The repeat failed. Keep
+build B and unified delivery. No fresh driver fault. No sustained decode
+or unified qualification for this candidate. The next experiment can
+isolate the scale conversion while keeping the original E2M1 expansion.
+
+Retire patch 06 and the temporary launcher paths to `4cf81eda26`.
+Recover the upstream worktree from `3c18849d1` and those six patches
+(combined diff SHA-256 `2915b83aa5abd9fa495c3229509dbd5daa50cf9c2ba290efc5aa5c6df12a79ed`).
+Retire the following after source and executable checks. Digests use
+sorted relative-path sha256sum lines.
+
+| Root | Files | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| /tmp/strata-qwen4-lut-ma92k7ei | 41 | 232475 | af8e4fbc22d6ba91ef0fc6690e561e965298c2ce2a7f2bd4d67206755bed4aac |
+| /tmp/strata-qwen4-lut-azfzis1u | 20 | 143586 | 0168d9dd63515064030ba2915065273bfdc1fa5cf415a882376e5551f1ec9619 |
+| ~/.local/state/strata-sycl/qwen4-arc-0178-opt-lut | 165 | 276313238 | 8b23d7f158ef7551d72af12936bae345a2914adf2a55748fc336338304a49cea |
