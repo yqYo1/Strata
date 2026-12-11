@@ -26,19 +26,16 @@ def render():
     original = original[:start] + "    launch<2, 2, NVFP4>(q, b, nb);" + original[end:]
     original = original.replace("else launch_lv<false>(lv, *st, b, nb);", "else return false;")
     variants = []
-    for name in ("reference", "parallel_max", "integer_pv", "combined"):
+    for name in ("reference", "scale", "integer_pv", "combined"):
         code = original.replace("namespace strata::kernels {", "namespace strata::kernels::" + name + " {")
-        if name in ("parallel_max", "combined"):
-            start = code.index("                simd<float, 16> mx = -INFINITY;")
-            end = code.index("                const simd<float, 16> m_new", start)
-            code = code[:start] + """                simd<float, 128> partial = -INFINITY;
-#pragma unroll 1
-                for (int b = 0; b < 16; ++b)
-                    partial = max(partial, slm_block_load<float, 128>(S_OFF + b * 512u));
-                simd<float, 16> mx = partial.template select<16, 1>(0);
-#pragma unroll
-                for (int r = 1; r < 8; ++r)
-                    mx = max(mx, simd<float, 16>(partial.template select<16, 1>(16 * r)));
+        if name in ("scale", "combined"):
+            start = code.index("    const simd<uint32_t, N> exp =")
+            end = code.index("    return res;", start)
+            code = code[:start] + """    // The three mantissa bits already follow the exponent in the input byte.
+    simd<uint32_t, N> bits = (xu + (119u << 3)) << 20;
+    simd<float, N> res = bits.template bit_cast_view<float>();
+    res.merge(simd<float, N>(xu) * 0.0009765625f, xu < 8u);
+    res.merge(simd<float, N>(0.0f), xu >= 127u);
 """ + code[end:]
         if name in ("integer_pv", "combined"):
             start = code.index("            simd<float, 128> f0 = 0.0f;")

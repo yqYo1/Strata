@@ -47,7 +47,7 @@ int main(int argc, char** argv) {
     pools.v_q = codes();
     pools.k_scale = scales();
     pools.v_scale = scales();
-    const auto kernels = {k::reference::qsa_prompt_attn_esimd, k::parallel_max::qsa_prompt_attn_esimd,
+    const auto kernels = {k::reference::qsa_prompt_attn_esimd, k::scale::qsa_prompt_attn_esimd,
                           k::integer_pv::qsa_prompt_attn_esimd, k::combined::qsa_prompt_attn_esimd};
     std::vector<int> ids(queries * cap), steps(queries * k::kStepCount);
     for (int width : {2048, 2051}) {

@@ -1042,3 +1042,13 @@ Completion ms in round order, arms reference, parallel maximum, integer PV, both
 ```
 
 Retire `/tmp/q4-scale-v2b` and adjacent `q4-scale-v2b-*.log` after verification. 7 files, 2346213 bytes, SHA-256 of sorted sha256sum lines relative to /tmp `821f098c233c894f6fe576f91c6ccddca52c51f42d3d4aeceeb6e2af5c891433`. Generated source SHA-256 `ece6e9ffcb09522eec2eac98d8ca24363e2f6e49ef7f34dd6b217b4ce19a6e43`.
+
+##### Joint screen
+
+Repeat the same original, rebias, integer PV and combined comparison
+with the same component gates. Keep the previous individual decisions.
+Require the combined arm to clear the reference gate and have a lower
+median than each single arm at both widths in both processes. If it
+fails, advance the individual winner with the larger geometric mean
+speedup from its original passing screen first. Preserve the other
+geometries, formats and level counts when moving to model trials.
