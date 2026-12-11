@@ -47,10 +47,10 @@ def render():
             const simd<int, 64> high = ap[0][0].template bit_cast_view<int>();
             const simd<int, 64> low = ap[1][0].template bit_cast_view<int>();
             const simd<int, 128> weighted = dpas8(z, B, high) * 254;
-            const simd<float, 128> f0 = dpas8(weighted, B, low);
+            simd<float, 128> f0 = dpas8(weighted, B, low);
 #pragma unroll
 """ + code[end:]
-            start = code.index("                if constexpr (G > 8) {", code.index("const simd<float, 128> f0 = dpas8"))
+            start = code.index("                if constexpr (G > 8) {", code.index("simd<float, 128> f0 = dpas8"))
             end = code.index("            }\n        }\n        return;", start)
             code = code[:start] + code[end:]
         variants.append(code)

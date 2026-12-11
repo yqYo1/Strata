@@ -1010,3 +1010,8 @@ DPAS with the weighted high-level integer product for G=8 and PL=2.
 The bound 32 × 127 × 12 × 255 = 12,435,840 is below 2^24. Both terms
 and their sum are exactly representable. Compare each unit and both as
 before. A winning unit must also be tested with rebias before joint use.
+
+The first build at ca2b8a78eb failed because ESIMD select requires a
+mutable value. Retry the same plan with mutable f0. Retire the failed
+/tmp/q4-scale-v2/prompt.cpp (e75e6b78612f87043e74b84906f3041e397e878b2f3d95b0ad53d91d7b72b8e6)
+and /tmp/q4-scale-v2-build.log (d29fd60a3239b423968c07a298c504638881302352c930d7e1281ae97f4065cc).
