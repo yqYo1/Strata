@@ -1483,3 +1483,182 @@ after verification (25 files, 428354 bytes, relative digest
 `9ac38d4bf8cd9bf172b74714cc83b57a99b9909233edf99c7cdb3509e56decde`).
 Keep the fixed diagnostic for the next full-vocabulary MTP projection
 and sampling trial to protect non-English coverage.
+
+##### Full-vocabulary MTP projection component
+
+The English diagnostic saved 8–10 ms/window in draft at the cost of
+coverage. Keep all 248,320 rows and the same Q8_0 SoA weights. The
+single-column 2048-wide head requests 540,344,320 weight bytes per
+call. Physical bandwidth and arithmetic utilization remain unknown.
+Use the original 0178-opt B native_mmvq.dp.cpp ESIMD body from Niko
+with the retained patches. The local fixture controller derives from
+our 75dd3bd230 prompt screen. Retain B and unified. Retire the temporary
+head fixture build after this screen. Compare WG8 against 4, 2 and 1,
+moving the corresponding top reduction levels before SLM. This is
+one partition parameter with eight unchanged partial sums and tree.
+
+Run tools/sycl/qwen4_head_screen.sh build/check/time with one private
+output path. Budget 660 s build, 150 s per run and 64 MiB logs each.
+Stop on fault, mismatch, incomplete batch or validation error. Require
+finite bitwise parity on three synthetic inputs at production size,
+traced then clean. Two clean independent processes, 12 rounds rotating
+the first arm, 16 calls per in-order batch with one final wait, at
+least 10 ms per batch, steady clock with resolution below 1 us.
+Require lower median and 9 of 12 wins against WG8 in each process
+before a bounded native trial. This isolates the leaf and excludes
+dispatch, sampling and graph replay. No model throughput claim.
+
+At `b6da46e3c1`, generated source SHA-256
+`6d1c7ec95b6b422490149b00c15a73cbedb6293e9fa31e06d2cfd12731510298`,
+184008-byte fixture SHA-256
+`d36fcf92e7e23dd08174b40267cf1a4c8f1130b5bfcdf29b69718bf9dd149a94`.
+All three runs matched bitwise on all outputs. No new GPU fault.
+WG4 won 6/12 then 3/12, WG2 4/12 then 1/12 and WG1 2/12 twice.
+All candidate medians were slower. Keep WG8. Its 23.483 and 23.265 ms
+batch medians imply 368–372 GB/s of requested weight data, excluding
+activations and cache effects. This is not a bus counter. Retire the
+three trial files (9489 bytes in the source commit) and the private
+directory /tmp/strata-q4-head-eprRIXv5 (7 files, 257448 bytes,
+relative digest `9f484bed4a68b25a6c41d670c2b97c1f17285dda14239817bd8b6c418342dbca`)
+after verification. Samples are process, WG and 12 batch times in ms.
+
+```
+1 8 23.408665 23.228585 23.421408 23.489146 23.480300 23.485478 23.583273 23.819057 23.721413 23.477053 23.237733 23.548077
+1 4 23.299790 23.288347 23.288768 23.675126 23.662131 23.551193 23.525795 23.530583 23.636864 23.532457 23.372506 23.524262
+1 2 23.449781 23.418854 23.410167 23.992833 23.675056 23.766698 23.828484 23.808717 23.447066 23.428651 23.788569 23.795312
+1 1 23.449351 23.451505 23.450684 23.497582 23.822242 24.057856 23.653315 23.804609 23.812133 23.768992 23.674284 23.450283
+2 8 23.234196 23.229858 23.277678 23.641873 23.471864 23.305130 23.239857 23.260446 23.227494 23.269282 23.248804 23.444031
+2 4 23.560810 23.703148 23.524373 23.323605 23.343181 23.572774 23.304759 23.514633 23.307283 23.339255 23.544200 23.306422
+2 2 23.701917 23.421960 23.866506 23.475250 23.871005 23.832912 23.433451 23.431648 23.474518 23.457687 23.653215 23.477725
+2 1 23.694583 23.454461 23.483596 23.504245 23.458038 23.467936 23.688922 23.445254 23.660779 23.645971 23.666750 23.490038
+```
+
+##### Full-vocabulary greedy pick
+
+On B570 the 0178-opt sampler cluster returns false and argmax_rows_wanted
+requires device major 8. Thus the greedy MTP pick scans 248,320 floats
+in one group. Compare Niko's existing argmax_rows against sample_tokens
+for T=1 with identical row_top_prob_split and in-order queue. Test the
+actual sampler and verify sources, excluding graph replay and the
+projection. The draft arena is zeroed before use. Preserve that counter
+initialization and test repeated launches. Do not change verifier picks.
+
+Use qwen4_pick_screen.sh with the preceding component budgets, retained
+generations and controller from b6da46e3c1. Retire fixture build after
+selection. Require exact index including ties, identical probability
+bits, finite positive probability on finite rows and no fault or validation
+error. One traced check then two clean processes with 12 alternating
+pairs of 1,024 launches per arm (pick plus confidence), at least 5 ms
+per batch. Require lower median and at least 9 wins per process to test
+in MTP. Keep full vocabulary and existing numerical formats.
+
+At `bb6b2bab09`, fixture 2,140,752 bytes, SHA-256
+`935763073ef8e6318a9aedefaf2fa1db049913b1147488ab41d66878f2821876`.
+Traced and both clean runs passed all 12 index and probability checks
+including ties and a non-winning NaN, with no fresh fault. Split won
+11/12 and 10/12. Median ms per 1,024 calls fell 93.189 to 66.372
+and 78.107 to 65.303. This saves an estimated 13–26 microseconds
+per draft before graph effects. Retire /tmp/strata-q4-pick-FCOhB57a
+after verification, 7 files, 3775423 bytes, relative digest
+`cf17a7d5db1d847e87847a407c4bf0a2d6546db582737544be23b71a2995bef0`.
+Samples in ms by process and arm (0 one group, 1 split).
+
+```
+1 0 96.159182 87.942480 89.604246 68.428235 85.494964 68.413107 90.218423 154.397662 163.294496 100.891278 100.505432 101.827891
+1 1 49.713847 57.457760 54.351965 70.599070 54.317420 41.968320 70.731991 96.306249 104.622931 77.016919 66.393297 66.351378
+2 0 120.718923 68.432354 68.467169 68.430400 79.532113 78.095269 73.696722 101.165826 101.080446 78.118313 73.721618 106.604261
+2 1 112.098862 61.746262 96.069755 78.334800 69.561078 64.468495 57.642128 66.136854 63.118374 63.793314 69.510824 58.535319
+```
+
+##### Unbound MTP split pick model screen
+
+Local patch 06 selects the Niko multi-group implementation only during
+Qwen4 full-head MTP greedy decode capture. The verifier, coupled sampler,
+prefill and subset drafts stay unchanged. Use the existing B recipe with
+isolated 0178-opt-pick build and source. Keep B for fallback and unified
+for delivery. Retire this third generation at the decision. Budget 3000 s
+and 64 MiB for build. Set STRATA_QWEN4_MTP_SPLIT_PICK before exec.
+Compare 0/1 then 1/0 on the fixed continuation with the same limits and
+gates as the vocabulary screen. Require mode report and original 2278
+slots. Check no new faults, exact targets and stage sums. Require lower
+mean drafting and total decode time and at least one paired win for
+each to proceed to the same clean code gate. Differences on this scale
+may need further replication before adoption.
+
+At `b4275cfc4a`, the first archive step hit a shell file-size limit.
+Resume with a separate log monitor after verifying unchanged sources and
+toolchain. Recipe blob 10be21ccbef29b84f1491eb54809e98e7cba6a7f,
+Niko 3c18849d1 plus diff SHA-256
+`ac6301abd48bc413253fff2ed7ef5be51feff7e9df72e71f9a1aa14a443315a2`,
+163011696-byte executable
+`a641e0da34d70e7a2fb0800a880f670b8bb6d86d277d776d9adaa798e034d1f8`.
+All processes reported the selected mode, 2,278 slots and 935 MiB free.
+No fresh GPU fault. Fixed 0d49e9d769, 34,805 fresh and 1,026 forced
+tokens exact, per-window sums within 1%.
+
+| Split | pp | TTFT s | Accepted/offered | Windows | Verify ms | Commit ms | Draft ms | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1353.2 | 25.881 | 889/912 | 137 | 64.84 | 1.07 | 35.36 | 101.42 | 13894.5 |
+| 1 | 1353.7 | 25.807 | 889/920 | 137 | 59.65 | 0.99 | 33.28 | 94.04 | 12883.3 |
+| 1 | 1345.0 | 25.971 | 889/912 | 137 | 61.93 | 1.08 | 34.15 | 97.30 | 13330.4 |
+| 0 | 1355.8 | 25.757 | 888/925 | 138 | 59.14 | 1.00 | 33.74 | 94.36 | 13021.4 |
+
+Lower mean draft and decode, one win each. Verification also varied.
+Clean regular-code 89d5b557bd, 33,184 fresh tokens, complete reasoning
+and common answer 99ceca676f. Strong acceptance in all four processes.
+
+| Split | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s |
+|---|---|---|---|---|---|---|---|
+| 0 | 26041.8 | 1274.3 | 26.098 | 1971 | 1719/1753 | 69.2 | 54.528 |
+| 1 | 25544.3 | 1299.1 | 25.594 | 1952 | 1702/1727 | 70.5 | 53.256 |
+| 1 | 25623.8 | 1295.0 | 25.672 | 1952 | 1702/1727 | 69.6 | 53.690 |
+| 0 | 25991.4 | 1276.7 | 26.104 | 1968 | 1712/1765 | 69.0 | 54.595 |
+
+Mean TG 69.10 to 70.05, two wins and lower mean TTFT. No causal
+prefill claim for a draft-only change. Retire completed captures
+after verification (same relative SHA-256 convention).
+
+- /tmp/strata-q4-fixed-6ltmljmh 8 36294 3f6b80381ab4ef6eb4bff92b9924834e725123d3efec94469eb275f3997d6978
+- /tmp/strata-q4-pick-code-o2c_v9p7 20 161986 b7d64cf5367598eac8322d5ae5b57bdd9bd22ac01cc3ff1ad6960d773978b1f7
+- /tmp/strata-q4-pick-build-pTyU8u1n 2 4883826 50e3a558a9f610ae8a428d01352e6ddb76cbdff029748e8a1d19678443285058
+- Failed archive ~/.local/state/strata-sycl/qwen4-arc-0178-opt-pick/build/sto3oZvK 33554432 bytes SHA-256 ec93c93c10939bc106b59f5dbf6fd3046c2d06afa45a928e5e1bc9b12f493af4
+
+Run clean agent then prose at full vocabulary in independent 0/1
+then 1/0 processes per suite. Use the English-head session plan's
+limits, settings and checks with 2,278 slots in both arms. Require
+no higher mean agent wall and no lower mean TG per workload. Stop
+on truncation, mismatch, ownership conflict or driver fault. Keep
+defaults until repeat, shared-model and unified checks.
+
+Session plan `03e69f9329`, same executable, modes, slots and memory.
+All six turns in each process stopped with reasoning and an answer.
+Session TG and elapsed use the same aggregation as the earlier runs.
+
+| Split | Last prompt/reused | Generated | Accepted/offered | TG | Wall s |
+|---|---|---|---|---|---|
+| 0 | 14450/11767 | 1006 | 737/1338 | 40.323 | 66.555 |
+| 1 | 14326/11646 | 810 | 581/1133 | 37.415 | 62.322 |
+| 1 | 14668/11888 | 1246 | 897/1722 | 39.882 | 72.583 |
+| 0 | 14450/11767 | 1006 | 737/1338 | 38.071 | 70.014 |
+
+Prose matched 8bb90f4d8673 with 33,254 fresh tokens. All four
+stopped normally with reasoning and answers. No new driver fault.
+
+| Split | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s |
+|---|---|---|---|---|---|---|---|
+| 0 | 26483.3 | 1255.7 | 26.564 | 14970 | 7697/17633 | 35.0 | 453.813 |
+| 1 | 26198.7 | 1269.3 | 26.257 | 11089 | 5279/13612 | 33.4 | 358.100 |
+| 1 | 25879.3 | 1285.0 | 25.939 | 15680 | 8194/20053 | 34.5 | 481.029 |
+| 0 | 26016.9 | 1278.2 | 26.119 | 18091 | 8950/21569 | 34.7 | 546.935 |
+
+Mean agent wall fell from 68.285 to 67.453 s, but agent TG fell
+from 39.197 to 38.649 and prose TG from 34.85 to 33.95. Reject
+split pick for delivery. Different generated sequences limit causal
+attribution. Only one prose sample was below 40% acceptance. Retire
+the inactive patch and pick fixture (four files, 8768 bytes at
+`33c63e7b8a`) and the following completed paths after verification.
+Keep B and unified. The next target is verification work, especially
+the CPU expert contribution and exposed GPU waits measured above.
+
+- /tmp/strata-q4-pick-session-4a1km57w 40 640862 9bc5bea923b2d173cceab0a593e8907cfee9ae865c3100738e7e629a8e9fa065
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-pick 165 276316002 5cea2d2c8da591eded98b5c0e7f41df0591fdf7417d70568be9696270231ea62
