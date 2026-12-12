@@ -2849,3 +2849,24 @@ fixture files (6655 bytes) and /tmp/strata-q4-plan-D1trhaeh
 (6 files, 106506 bytes, inventory SHA-256
 `ee8868f689c71865e5e04144b046615b44eef28d5fc5ce9f5b12a6717b584cc8`)
 after checking generated source and recipe against the pushed commit.
+
+Build one full isolated 0178-opt-plan generation (B plus locally
+authored patch 06, same compiler and dependencies as the votes
+trial, 3000 s and 64 MiB). Preserve B and unified. Retire the
+third generation after comparison. The decode verifier selects
+STRATA_DECODE_PLAN_MODE 0–3 only for 256 experts, k=8, at most
+64 entries, one GPU and no PCIe fraction. Keep original miss
+counting and publication. Invalid IDs use the original search.
+
+Run fixed Unbound as for the votes trial, independent processes
+0132,1203,2310,3021. Require original 34805/1026 forced output,
+2278 slots, 136–139 windows, T >=7.6, no PCIe experts, residual
+<=5%, 40 selected layers/window for nonzero modes and zero off.
+Stop on mismatch, fault, conflict, >480 s each or 64 MiB total.
+The plan interval includes begin_layer and usage. Require lower
+mean plan time with >=3/4 wins per individual vs 0 and combined
+vs 0 and both parents. For clean follow-up also require lower
+mean verify, window and total decode with >=3/4 verify wins
+vs 0. Compare dispatch overhead against original B separately
+before adoption. Preserve prefill and review CPU bytes per window
+against the read calibration. No target or default change.

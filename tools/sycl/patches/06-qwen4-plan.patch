@@ -1,0 +1,93 @@
+--- a/engine/sycl/include/strata/core/expert_source.hpp
++++ b/engine/sycl/include/strata/core/expert_source.hpp
+@@ -259,4 +259,6 @@
+ /// The adapter's own state.  One per session, reused every layer so the token path allocates nothing (P2.T10).
+ struct ExpertDispatch {
++    int decode_plan_mode = 0;
++    int64_t decode_plan_layers = 0;
+     strata::kernels::cpu::ExpertPool* pool = nullptr;
+     ExpertSource* src = nullptr;
+--- a/engine/sycl/src/core/expert_source.cpp
++++ b/engine/sycl/src/core/expert_source.cpp
+@@ -2608,4 +2608,10 @@
+         int64_t distinct[kMaxWindowEntries], first_of[kMaxWindowEntries];
+         int nd = 0, nmiss = 0;
++        // Keep DMA, peers and all other shapes on the original path.
++        const int mode = d.n_expert == 256 && k == 8 && n <= 64 && d.pcie_num == 0 &&
++            !d.peer && !d.remote_count ? d.decode_plan_mode : 0;
++        int16_t first[256], tail[64], next[64];
++        if (mode) ++d.decode_plan_layers;
++        if (mode & 1) std::fill_n(first, 256, int16_t(-1));
+         // a helper GPU (RemoteExperts) holding the expert computes it in its own VRAM once begin() claims the row: like
+         // the peer tier's, such an expert is no miss of this plan and never part of the PCIe share, which would read it
+@@ -2619,6 +2625,19 @@
+         for (int64_t i = 0; i < n; ++i) {
+             first_of[i] = i;
+-            for (int64_t j = 0; j < i; ++j)
+-                if (ids[j] == ids[i]) { first_of[i] = first_of[j]; break; }
++            if ((mode & 1) && unsigned(ids[i]) < 256) {
++                auto& head = first[ids[i]];
++                if (head < 0) head = int16_t(i);
++                first_of[i] = head;
++            } else {
++                for (int64_t j = 0; j < i; ++j)
++                    if (ids[j] == ids[i]) { first_of[i] = first_of[j]; break; }
++            }
++            if (mode & 2) {
++                // Append each destination in token order to its first occurrence.
++                const int64_t head = first_of[i];
++                if (head != i) next[tail[head]] = int16_t(i);
++                tail[head] = int16_t(i);
++                next[i] = -1;
++            }
+             if (first_of[i] == i) {
+                 distinct[nd++] = i;
+@@ -2661,4 +2680,18 @@
+                     ++miss_rank;
+                 }
++            }
++            if (mode & 2) {
++                if (kd == 0) {
++                    P.ptr[groups] = ptr;
++                    P.start[groups++] = entries;
++                }
++                for (int i = int(i0); i >= 0; i = next[i]) {
++                    kind[i] = kd;
++                    if (kd == 0) {
++                        P.dst[entries] = i;
++                        P.tok[entries++] = int(i / k);
++                    }
++                }
++                continue;
+             }
+             for (int64_t i = i0; i < n; ++i)
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -12273,4 +12273,10 @@
+             }
+             bool first_window = true;
++            const char* plan_arg = std::getenv("STRATA_DECODE_PLAN_MODE");
++            const int plan_mode = plan_arg && plan_arg[0] >= '1' && plan_arg[0] <= '3' && !plan_arg[1] &&
++                n_stages == 1 && !multi_gpu && o.expert_profile_save.empty() && !sycl_mirror_adapt() &&
++                g.n_layers == 40 && g.n_expert == 256 && g.n_embd == 2048 && use_mtp ? plan_arg[0] - '0' : 0;
++            drive.d.decode_plan_layers = 0;
++            const int64_t decode_initial_bytes = pool.multi_bytes;
+             int64_t produced_n = 0, sfx_windows = 0, sfx_drafts = 0, sfx_ok = 0;
+             int64_t chain_windows = 0, chain_drafts = 0, chain_ok = 0;   // --lookup-chain's own counts
+@@ -13330,5 +13336,8 @@
+                 strata::workload_trace::Scope verify_trace("decode.verify", nullptr, T);
+                 const Clock::time_point tw0 = Clock::now();
+-                if (!ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err) || drive.d.failed) {
++                drive.d.decode_plan_mode = plan_mode;
++                const bool verified = ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err);
++                drive.d.decode_plan_mode = 0;
++                if (!verified || drive.d.failed) {
+                     const char* msg = drive.d.failed && drive.d.fail ? drive.d.fail : err.c_str();
+                     std::printf("ERR %s\n", msg);
+@@ -13514,4 +13523,6 @@
+             }
+             if (dec_timing && dec_windows > 0) {
++                std::fprintf(stderr, "decode plan layers=%lld bytes=%lld\n",
++                    (long long)drive.d.decode_plan_layers, (long long)(pool.multi_bytes - decode_initial_bytes));
+                 const DecSnap d1 = dec_snap();
+                 const double w = (double) dec_windows, L = (double) g.n_layers;
