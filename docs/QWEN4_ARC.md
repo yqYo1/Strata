@@ -3741,3 +3741,83 @@ and these inventories after source verification.
   `8dd137df0593ad8e15051d2481554f3f931de318a1566a062dcec4e52f631c2a`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-small-usm 165 276367727
   `fd686444fa3ed3d8dc74ed175c399a13374f44745bc21623a6cad03eba77581e`
+
+### Ordinary prefill Q4_K expert specialization
+
+Local SYCL patch on MIT Niko 3c18849d1 and B 01–05. Keep B
+and unified. The four short batches above activate thousands of
+experts. For each Q4_K 512×2048 expert the ordinary fused
+dequantizer processes 12288 blocks, reads 1769472 packed bytes
+and writes 6291456 FP16 bytes before GEMM. 27 of 40 Unbound
+layers have this format throughout. Specialize one launch using
+constant types, geometry and null tail, keeping the 32-lane
+mapping, queue, sync properties and arithmetic. Test potential
+dispatch cost, with occupancy, compiler folding, bus and DRAM
+saturation unknown. No decode or layer-major selection changes.
+
+Third isolated 0178-opt-dq4k full AOT build for this comparison,
+3000 s and 64 MiB build log. Same b3865fc90a short fixed inputs,
+MTP, placement, checks, budgets and gates as the small USM screen.
+Set STRATA_PREFILL_DQ4K once per process. Trace 2 checks all
+three planes of the first eligible expert per layer after scratch
+poisoning against generic, then trace 1 specialized alone. Require
+all 27 expected layers in order per batch and exact outputs.
+Stop on any validation failure. Clean generic 0 vs specialized 1
+AB BA BA AB with same two-pair >10% later slowdown and three-loss
+stops. Require original win and mean gates including decode.
+Retire on failure. Separate B, long, agent, quality, default,
+unified and Unsloth checks remain required before adoption.
+
+b758cedc65 Niko 3c18849d1 with 01–06, recipe
+b3ac4ee9030f2773230b672cbb56c6420502bc21, diff
+a4ae22fc69b995911758b01af198a7de0b7e9ed0e02ef6bae0f0e036ef675365,
+163035456 bytes, SHA256
+cf027ee6b010c6a8301d4a0f0c6dba0e99f6585cc5a4da0bc30ed33035cf6e36.
+Both traces covered layers 10–30, 32–34 and 36–38 in order
+for each batch. All 108 comparisons in mode 2 matched bitwise.
+Both restored 178/310/510/178 slots. Ten processes, 40 matching
+fixed requests and forced continuations with zero reuse, no
+backend errors or fresh faults. Same column units and order
+as the USM screen. First two rows diagnostic only.
+
+|Mode|Prompt ms|TTFT s|Decode ms|Client s|Accepted|Offered|
+|---|---|---|---|---|---|---|
+|Trace 2|3932.5/3370.7/4613.6/3203.9|4.052/3.401/4.651/3.231|12810.4/11048.0/11399.6/14177.0|16.747/14.422/16.017/17.383|888/886/888/888|911/907/907/907|
+|Trace 1|3415.5/4213.8/4524.6/2929.8|3.536/4.25/4.623/2.959|13356.0/12858.1/13765.7/12605.0|16.775/17.077/18.312/15.537|888/886/888/888|911/907/907/907|
+|0|3381.5/3644.4/4499.6/3190.0|3.459/3.684/4.534/3.234|15166.9/13908.2/12840.6/12519.5|18.554/17.557/17.344/15.712|888/886/888/888|911/907/907/907|
+|1|3396.0/4213.4/4950.2/2874.5|3.475/4.256/4.997/2.924|14252.9/13762.4/12553.7/12780.6|17.652/17.979/17.508/15.66|888/886/888/888|911/907/907/907|
+|1|3486.3/3969.7/4924.8/3278.4|3.602/4.009/4.968/3.327|14456.1/13148.0/14152.2/11305.7|17.946/17.122/19.082/14.587|888/886/888/888|911/907/907/907|
+|0|3772.9/4206.8/5954.4/3256.6|3.844/4.246/5.994/3.294|12744.4/11795.7/11624.4/11200.9|16.522/16.008/17.583/14.461|888/886/888/888|911/907/907/907|
+|1|3515.6/4089.5/4964.2/2948.4|3.588/4.13/5.004/2.983|12439.5/11322.8/12263.2/16370.7|15.958/15.416/17.234/19.321|888/886/888/888|911/907/907/907|
+|0|3415.5/3705.9/4950.5/3150.6|3.521/3.743/4.985/3.188|14357.3/12321.2/11816.2/11126.6|17.776/16.032/16.771/14.281|888/886/888/888|911/907/907/907|
+|0|3623.1/4114.4/5324.5/3088.0|3.733/4.156/5.387/3.122|14155.7/13281.1/11748.5/11170.8|17.782/17.399/17.077/14.261|888/886/888/888|911/907/907/907|
+|1|3677.6/3728.5/4718.2/3143.2|3.762/3.767/4.761/3.176|15595.1/13526.1/11710.3/11507.2|19.277/17.258/16.433/14.653|888/886/888/888|911/907/907/907|
+
+Clean generic to specialized means for the later prompt sum
+12271.425 to 11950.75 ms (2.61% lower, only 2/4 wins).
+First prompt 3548.25 to 3518.875 ms and first TTFT 3.63925
+to 3.60675 s. Summed decode 50444.5 to 52786.625 ms and
+client 66.28 to 68.2715 s. Reject on wins, decode and client.
+No causal attribution of decode change or claim about hardware
+saturation. No long or agent advancement.
+
+Next isolate UR parameter validation overhead on unchanged B
+in both phases. Confirmed enabled in the native trace process.
+Keep validation for diagnostics. A separate short prefill CPU
+proposal needs comparison of activation rounding, gather,
+return and synchronization costs. The CPU KQ path uses
+quantized activations and the existing GPU path uses FP16.
+Do not infer service time from requested bytes per whole batch.
+Unbound conversion affects 21 projections in 11 layers. Keep
+the existing pack. Keep B and unified, retire experimental
+06 (5575 bytes), temporary controllers, Niko trial tree and
+these inventories after verification.
+
+- /tmp/strata-q4-dq4k-build-f6wkx4jd 1 4879754
+  `13d4eb4587e1c119274cc6adc54b2c5222883ea84800a594922954fba2e9d615`
+- /tmp/strata-q4-dq4k-fixed-ww7zsuey 4 72384
+  `2599daec9edca25f47998f226f25efea853a62f7afffec234f069c87f881fd95`
+- /tmp/strata-q4-dq4k-fixed-9sraazth 16 116343
+  `8e3f4e5ce4f8407b23bdd2133535dd565781e3289776a21e546379478b9714c0`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-dq4k 165 276386863
+  `e825db3db6a35bcb36da1d868ebe0f79d4b48de5cc1b1a7fe0636f04a9fd40b7`
