@@ -2138,3 +2138,108 @@ Same row format with 24 rounds of 1024 calls.
 At T=7 medians were 213.138 to 192.383 ms and 212.668 to
 195.411 ms. At T=8 they were 220.744 to 201.158 and 222.757 to
 201.794 ms. These are component timings only.
+
+### Wide verification window model screen
+
+Use isolated 0178-opt-qsa78 full build, own adapter to the pinned
+Niko plus patch 04 dispatch above. Third generation only through
+decision, preserve B and unified. Same compiler, runtime, build
+budget 3000 s and 64 MiB. Change the single-pool verifier for
+NVFP4 16:2 cap 2051, preserve dedicated prefill, MTP, other widths
+and storage. Short prompts using verifier graphs can also be affected
+and need separate handoff checks before adoption.
+
+STRATA_VERIFY_QSA78 bit 0 controls seven rows, bit 1 eight.
+Use fixed 0/1/2/3 then 3/2/1/0 independent processes, B matched
+settings as above, 480 s each and 64 MiB total. Compare each mask
+to zero in its half and check interaction against single switches.
+Require exact 1026 after 34805 fresh, native dispatch markers for
+observed widths, 136–139 windows, average T>=7.60, residual <=5%,
+no errors or faults. Stop on failure. Count actual T=7 and T=8.
+A width absent from either half cannot qualify. Advance single masks
+only on lower mean GPU wait, verify and decode ms with PP/TTFT
+within 5% or better. Require both singles to pass before combining.
+Select lowest eligible mean decode for clean code ABBA, two paired TG
+wins, no worse mean total and same PP/TTFT gates before agent/prose.
+No global adoption or component attribution from fixed outputs.
+
+At a43d26cb45 combined diff
+`18e8ed854b295d7f04c3b48c5fc722db4e7526dc6ba616f2ba0d032f3359ad0f`,
+163007768-byte binary SHA-256
+`6f1ab048ca18031d9289761d911ac0feb889997bbb55fb71695e819d3a828e0d`.
+All dispatch markers matched, normal exits, no faults. Fixed
+0d49e9d769 exact after 34805 fresh. Timing residuals below 1%.
+GPU wait means by mask 0/1/2/3 were 34.155/34.345/34.085/33.720 ms.
+Mask 1 failed. Its one T=7 window cannot explain a large change.
+Mask 3 had faster mean decode than either single but is ineligible.
+Mask 2 passed both verify and decode means (62.085 ms
+for baseline verify, 59.21 candidate, decode 13417.95 to 13059.75 ms).
+CPU pool means also fell 22.57 to 19.87 ms. No causal attribution.
+Retire /tmp/strata-q4-fixed-gr2wwahb (16 files, 73229 bytes,
+digest `e4057d38a7ab6fdbad98247623e4a218eb56549398317c14e80bcd4772cef227`).
+
+| Mode | Prompt ms | pp | TTFT s | Accepted | Windows (7/8) | Avg T | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|26129.4|1332.0|26.273|889/912|137 (1/128)|7.66|33.75|23.08|62.50|1.06|34.86|98.74|13527.2|
+|1|26381.3|1319.3|26.472|889/912|137 (1/128)|7.66|34.26|20.97|60.63|1.13|33.55|95.56|13091.9|
+|2|26653.9|1305.8|26.758|888/925|138 (0/130)|7.70|34.04|19.93|59.27|1.00|33.91|94.70|13068.6|
+|3|25845.9|1346.6|25.953|889/912|137 (1/128)|7.66|33.67|20.41|59.15|1.03|33.35|94.00|12878.3|
+|3|26199.2|1328.5|26.314|889/912|137 (1/128)|7.66|33.77|21.09|60.00|1.13|33.69|94.95|13008.7|
+|2|25906.7|1343.5|26.028|888/925|138 (0/130)|7.70|34.13|19.81|59.15|1.04|33.94|94.57|13050.9|
+|1|25582.3|1360.5|25.683|889/912|137 (1/128)|7.66|34.43|20.41|59.96|0.96|34.61|95.66|13105.8|
+|0|26459.7|1315.4|26.553|889/912|137 (1/128)|7.66|34.56|22.06|61.67|1.05|34.23|97.14|13308.7|
+
+Clean regular-code 89d5b557bd at 33184 fresh, strong acceptance,
+normal thinking and identical answer 99ceca676f. All PP, TTFT and
+TG gates passed. Mean elapsed fell from 54.8415 to 53.688 s.
+Retire /tmp/strata-q4-qsa78-code-dxrbjnkw (20 files, 162327 bytes,
+digest `2ae15e15f94779bbb926490844d16c7251d8a271c7294d94a94c528e1245bffe`).
+
+| Mask | Prompt ms | pp | TTFT s | Generated | Accepted | TG | Total s |
+|---|---|---|---|---|---|---|---|
+|0|25610.2|1295.7|25.665|1997|1736/1791|68.0|54.993|
+|2|25474.9|1302.6|25.560|1952|1702/1727|70.5|53.208|
+|2|25524.3|1300.1|25.572|1971|1719/1753|68.9|54.168|
+|0|25172.8|1318.2|25.223|1997|1736/1791|67.7|54.690|
+
+Next use the same engine with mask 0/2/2/0 on agent then prose.
+Follow 03e69f9329 checks and aggregation. Require six complete
+thinking turns and answers, clean normal stop, no lower mean TG
+per suite and no higher mean agent wall. Prose requires 33254 fresh
+and 24576 token budget. Stop on fault, error or truncation, 1200 s
+each, 64 MiB overall. Confirm T=8 dispatch per process.
+
+Session screen at cadca50b9c with the same executable. All eight
+processes selected the intended T=8 route, no faults. Six turns per
+agent session, all normal stops with reasoning and answers.
+
+| Mask | Last prompt/reused | Generated | Accepted | TG | Wall s |
+|---|---|---|---|---|---|
+|0|14450/11767|1006|737/1338|40.595|66.443|
+|2|14668/11888|1246|897/1722|40.756|71.918|
+|2|14668/11888|1246|897/1722|39.084|72.990|
+|0|14668/11888|1246|897/1722|39.976|72.074|
+
+Prose 8bb90f4d8673 with 33254 fresh, all stopped normally with
+reasoning and answers. Only the first candidate was under 40%
+draft acceptance. Coverage of weak acceptance remains limited.
+
+| Mask | Prompt ms | pp | TTFT s | Generated | Accepted | TG | Total s |
+|---|---|---|---|---|---|---|---|
+|0|25418.1|1308.3|25.482|15680|8194/20053|34.5|479.510|
+|2|25692.4|1294.3|25.748|11989|5814/14835|33.9|379.258|
+|2|25287.4|1315.0|25.353|12231|5966/14799|34.2|383.228|
+|0|25870.9|1285.4|25.925|12689|6041/14793|35.5|383.160|
+
+Reject for delivery. Agent TG fell 40.286 to 39.920 and mean
+elapsed rose 69.259 to 72.454 s. Prose TG fell 35.00 to 34.05.
+Different output lengths and acceptance limit attribution. Keep B
+and unified. Retire patch 06 (5093 bytes at a43d26cb45), its
+detached source matching the combined diff and the verified
+comparison outputs including the earlier rows.
+
+| Path | Files | Bytes | Relative digest |
+|---|---|---|---|
+| /tmp/strata-q4-qsa78-build-801318j3 |1|4894309|7674ff6b24d87a40ae6753b000bf93918b891c2c2347f90ba3ab936f8603d185|
+| /tmp/strata-q4-qsa78-session-5zhnyh18 |40|625922|8cb819a15e4ecffeda521d03ee52397800ecbac68621e3df1d308c8e4760ef96|
+| ~/.local/state/strata-sycl/qwen4-arc-0178-opt-qsa78 |165|276339124|49ba3d3a0842f4c3e86fd0ac20ec8335c3b567631851d9121040ad55f38e741e|
