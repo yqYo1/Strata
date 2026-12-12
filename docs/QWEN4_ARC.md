@@ -3182,3 +3182,21 @@ the combination without both individual and interaction passes.
 Check the unaffected phase separately against original B before
 adoption. Require clean sustained generation, handoff, agent,
 Unsloth and unified qualification separately. No default change.
+
+ab04b88e87, 163355800 bytes SHA-256
+`454c920aea4f915fd43c8c9b7d92e17c6eb76921a0a676b05e689fe639571e3a`,
+recipe 8737d5f94fec57e575f70e4642f8dff3e907d740, diff
+`1b4edbc14e4d45f67491558fc4f92b31f3b1e448a9d1b8e4fee3873f48b238ae`.
+First attempt stopped. Arm 0 admitted 2269 slots instead of 2278
+(auto 1436, 937 MiB free). No fault. Exact, 1313.8 pp, 26491.8 ms,
+26.654 s TTFT, 889/920, 137 windows T 7.72, 6.88/8.62 jobs/entries,
+wait 33.58 CPU 26.34 verify 65.90 commit 0.90 draft 36.11 window
+103.06 ms, decode 14118.7 ms. Exclude. Retire
+/tmp/strata-q4-qsa-fixed-3w1baj7n (2 files, 9087 bytes, digest
+`775dbdc0dede40e2620f89a1b025170445a54df8a400c29037e482432e725be4`).
+
+Restart with new data only, same build, order and gates. Keep
+auto placement and reserve. Freeze the first new baseline's actual
+slot count for the other 15 processes. Require 2250–2278 slots
+and >=900 MiB free throughout. Stop on any mismatch. Do not
+combine this run with other placement cohorts.
