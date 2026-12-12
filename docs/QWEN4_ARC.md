@@ -1569,3 +1569,18 @@ Samples in ms by process and arm (0 one group, 1 split).
 2 0 120.718923 68.432354 68.467169 68.430400 79.532113 78.095269 73.696722 101.165826 101.080446 78.118313 73.721618 106.604261
 2 1 112.098862 61.746262 96.069755 78.334800 69.561078 64.468495 57.642128 66.136854 63.118374 63.793314 69.510824 58.535319
 ```
+
+##### Unbound MTP split pick model screen
+
+Local patch 06 selects the Niko multi-group implementation only during
+Qwen4 full-head MTP greedy decode capture. The verifier, coupled sampler,
+prefill and subset drafts stay unchanged. Use the existing B recipe with
+isolated 0178-opt-pick build and source. Keep B for fallback and unified
+for delivery. Retire this third generation at the decision. Budget 3000 s
+and 64 MiB for build. Set STRATA_QWEN4_MTP_SPLIT_PICK before exec.
+Compare 0/1 then 1/0 on the fixed continuation with the same limits and
+gates as the vocabulary screen. Require mode report and original 2278
+slots. Check no new faults, exact targets and stage sums. Require lower
+mean drafting and total decode time and at least one paired win for
+each to proceed to the same clean code gate. Differences on this scale
+may need further replication before adoption.
