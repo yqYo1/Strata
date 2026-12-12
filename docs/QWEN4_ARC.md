@@ -3296,3 +3296,23 @@ inventories after source checks.
   `8db3d058f506f6fb756c31e9a02f435fd4d4aea01d96f86ff58a46f4d3ec0766`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-qsa 165 276778898
   `9e600c20f4f2cc6a0b27e6ee0b27cb7584422d5f4074efbcb7578ca3a70c67a5`
+
+### Prefill-only paired QK integration
+
+Restore the 2722b16b65 tile as a compile-time specialization of
+the existing NVFP4 G8 QL=PL=2 launch in qsa_prompt_attn_esimd.dp.cpp.
+Preserve B's original kernel tags, verifier implementation, class
+definitions, capture, placement and all decode paths. Verify the
+only upstream source delta against B is this one file. Keep B
+and unified. Temporary third 0178-opt-pair full build, same
+recipe and dependencies, 3000 s and 64 MiB. Retire at decision.
+
+Repeat clean B vs candidate on new data only. Same 1420 explicit
+budget and 2244 actual slots, regular-code and integrity checks
+from 94f3689577 including live executable, LV2, NVFP4 ESIMD,
+33184 fresh and identical final answer. AB BA BA AB. Stop on any
+fault, input mismatch, conflict, 900 s per process, 64 MiB total
+logs or three losses on either measure. Require lower mean prompt
+time and TTFT and >=3/4 prompt wins. Require nondecreasing mean
+TG and >=3/4 TG wins for the decode hold. No automatic promotion.
+Agent, long prose, Unsloth and unified gates still apply.
