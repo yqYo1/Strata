@@ -32,6 +32,9 @@ Qwen4-35B-A3B is in scope on Intel SYCL with Unsloth `UD-Q4_K_XL` and
 nokeepai Unbound `Q4_K_M`. Keep model-matched MTP available and offer SSD or RAM Engram.
 Prioritize Unbound for Qwen4 tuning. Screen candidates on Unbound first,
 with NVFP4 KV, then verify shared changes on Unsloth before adoption.
+Prioritize fundamental inference engine improvements over parameter sweeps.
+Trace measured costs to the implementation and preserve numerical correctness,
+state handoff, error handling and maintainability when improving throughput.
 Keep target-model and KV-cache quantization unchanged throughout tuning.
 Do not overclock. Drafter settings, algorithms and models may change,
 including replacement of MTP or DFlash. The inference core may be rewritten
@@ -350,6 +353,9 @@ integration and testing.
 - Identify the limiting hardware resource before choosing an optimization.
   Relate stage timings to actual PCIe bytes/bandwidth and overlap, VRAM traffic
   and bandwidth, GPU arithmetic/occupancy, CPU work and RAM bandwidth as relevant.
+  Compare throughput to the applicable theoretical hardware limits as well
+  as measured ceilings. Prioritize the bottleneck with the most recoverable
+  critical-path time. Separate nominal peaks from sustainable rates.
   Use measured hardware ceilings and compatible shapes/precision to estimate
   the possible gain; record an unmeasured ceiling as unknown. Kernel service
   time, GPU utilization and critical-path wall time are different quantities.

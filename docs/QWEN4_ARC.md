@@ -3,6 +3,11 @@
 Prioritize nokeepai Unbound `Q4_K_M` for tuning. Start NVFP4 prefill,
 sustained generation and agent-session trials on Unbound. Use its measured
 costs to choose candidates and check shared changes on Unsloth before adoption.
+Prioritize engine implementation quality. Use settings comparisons to
+isolate costs, then improve kernels, scheduling and state management with
+explicit correctness, failure handling and performance checks.
+Compare the limiting resource with theoretical and sustained rates for
+this PC. Estimate recoverable wall time before optimizing a stage.
 Keep Unbound weights at Q4_K_M and the current NVFP4 KV format fixed.
 Preserve each other route's existing weight and KV quantization and run at
 stock clocks. Historical format comparisons below do not authorize new
@@ -2367,3 +2372,237 @@ context and state preservation checks. No transfer or GPU ceiling
 inferred. Retire /tmp/strata-q4-check80-qm7bx78d (60 files, 787685
 bytes, digest
 `a41b7873fce60306aa0df28d1054616969ffdab981c874ddc2958a95cd035cbb`).
+
+### Unbound MTP confidence 0.90 on agent sessions
+
+At 67ef6accac the 0.80 agent runs still discarded 204, 204 and
+204 offered drafts over 1144, 1052 and 1052 generated tokens.
+Raising the threshold can save draft work but reduce tokens per
+verification. The serial MTP loop in Niko 3c18849d1 generates the
+first draft unconditionally. Count discarded offers per emitted
+token and accepted per emitted token as proxies. Neither measures
+device time or actual verification count.
+
+Use the same B, Unbound, 65536 NVFP4, RAM, calibrated 2278, fast
+prefill 4096, LV2, spec 8, suffix off and greedy thinking as above.
+Run qwen4_arc_bench.py agent --runs 1, independent processes in
+order .80/.90 then .90/.80 then .80/.90. Require first request
+68481bc3ca4f, six normal stops with reasoning and answers, positive
+timings and valid draft counts. Stop on mismatch, fault, conflict,
+error, 900 seconds each or 64 MiB total. Stop after two pairs if
+both lose session TG or mean discard per emitted token fails to fall.
+Advance to code and prose only on lower mean discard, at least two
+TG wins, higher mean TG and no higher mean session wall using the
+previous aggregation. Keep output and context differences visible.
+No default change or inference about other workloads from this test.
+
+At 0a97480201 through 9066408c99 (policy edits only), all four
+sessions passed execution with no faults. Same columns as above.
+
+| min-p | Prompt ms | pp | TTFT s | Generated | Accepted | Decode ms | TG | Wall s | Answers |
+|---|---|---|---|---|---|---|---|---|---|
+|0.80|4820.5|112.0|4.853|1188|764/1003|29061.1|40.879|72.939|d5554bad,cdb80615,e282bda6,cb5acf01,928ab176,1a9d13cd|
+|0.90|5271.4|102.4|5.305|1171|697/807|30380.3|38.545|74.392|d150ed08,1fac9d06,4fb41f21,81e37509,44ee4994,ee8e05a6|
+|0.90|5141.2|105.0|5.178|924|543/610|24003.4|38.495|67.511|fb08f09c,0b7f7143,e8473e5f,d4bc2110,85289bfc,b1e625d8|
+|0.80|4427.9|122.0|4.465|1188|764/1003|29402.4|40.405|72.569|d5554bad,cdb80615,e282bda6,cb5acf01,928ab176,1a9d13cd|
+
+After 540/0, new/reused tokens by final answer prefix
+
+- 1a9d13cd — 3043/536 1678/3575 3597/5249 3065/8842 2736/11903
+- ee8e05a6 — 2948/630 1660/3574 3584/5230 3023/8810 2759/11829
+- b1e625d8 — 3046/536 1605/3578 3545/5179 2981/8720 2687/11697
+
+Discard fell 0.201 to 0.083 but accepted per emitted token also
+fell 0.643 to 0.591. TG lost twice, 40.642 to 38.520 on average.
+Stop after two pairs. Mean wall 72.754 to 70.952 s includes a
+shorter answer sequence. Keep 0.80 opt-in. Retire
+/tmp/strata-q4-agent90-og_dqxpj (20 files, 363643 bytes, digest
+`a9a55e49ea1bd99d452db4bf2dbc5feade825131254a6a82aca6e38924622651`).
+
+### Unbound verification resource attribution
+
+The B570 rated 380 GB/s and b6da46e3c1 requested Q8_0 head traffic
+give 1.422 ms per draft head at peak versus 1.454–1.468 ms observed
+in isolation. Even closing that gap saves under 0.33 ms at seven
+calls per window assuming one weight read per call. Cache effects
+and actual bus traffic are unknown. The whole 0.50 fixed verification
+above takes about 61 ms. At 6.8 host experts per layer and 40 layers,
+even Q4_K gate/up and Q6_K down request 272 * (2*144+210)*4096
+bytes per window if each expert streams once. That is 24.2–27.1 GB/s
+over 23–20.5 ms, before larger Q8 rows. Compare the earlier six-core
+29.403 GB/s read reference in SYCL_NATIVE16_PREFILL.md cautiously.
+It is a different workload. No physical RAM saturation claim.
+
+On this PC the external PCIe path 02:02.0 to 03:00.0 still reports
+16 GT/s x4, encoding bound 7.877 GB/s per direction as calculated
+there. GPU endpoint 05:00.0 is internal. With a zero PCIe expert share
+verify.cpp still records the second grouped launch after waitB in
+the host plan. Identify exposed CPU waits, empty groups, resident
+expert work and other GPU stages before changing the engine.
+
+Use B 84278e32, Unbound NVFP4 fast 4096 RAM 65536 calibrated 2278,
+LV2, MTP 8 p=.50 suffix off, qwen4_arc_bench.py fixed. Four fresh
+processes with decode timing, STRATA_VERIFY_PROFILE absent/on/on/absent.
+Require 34805 fresh, exact 1026 forced after 0d49e9d769, 136–139
+windows, mean T >=7.6, PCIe expert count zero, matching profile window
+counts, stage sum within 10% of verify and window residual within 5%.
+Stop on error, mismatch, conflict or fault, 480 s each and 64 MiB total.
+Profile stamps sample a host clock from the GPU, add GPU launches
+and disable shared branch overlap. If mean verify overhead exceeds
+20% treat as exploratory only. Report the largest consistent intervals
+and distinguish waits from service. No throughput or adoption claim.
+
+1318c091da fixed, exact 1026 and zero PCIe experts every time.
+All counts and sums passed, no faults. Average verify 61.185 to
+117.535 ms (+92%). Exploratory only. Timings per window except
+last column. CPU is nested in verify.
+
+| Profile | pp | TTFT s | Accepted | Windows | T | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1298.0|26.955|889/920|137|7.72|33.91|21.39|60.20|0.96|33.71|94.96|13009.6|
+|1|1333.9|26.335|897/920|136|7.76|70.50|34.08|117.16|3.91|38.10|159.46|21686.3|
+|1|1320.9|26.542|889/918|137|7.70|71.69|33.48|117.91|3.83|38.76|160.77|22025.4|
+|0|1307.3|26.790|889/916|137|7.69|35.82|21.39|62.17|1.16|35.37|98.86|13544.0|
+
+GDN plus QSA stages total 109.74/110.42 ms. Plan wait and copy
+30.80/31.01, CPU wait 23.98/22.81, resident groups 10.01/9.94,
+copy and combine 9.90/11.21, empty PCIe groups 0.56/0.57.
+The observer perturbed host service substantially. Do not extrapolate
+wait dominance. Retire /tmp/strata-q4-vprof-jr1bzyci (8 files, 38203
+bytes, digest
+`4aa73b21447b70dc6a5a5e5ad10c54840b81658e8ade6ba0faee9b8aa8fb2eeb`).
+
+### Decode expert row merge
+
+For 53 resident rows of 64 per layer, B writes zero then reads
+it back before adding the resident result. Fuse those operations
+while retaining the positive-zero addition, mapped uncached reads
+and hit lookup. Save 40 launches and 34.73 MB of logical VRAM
+traffic per 40-layer window (0.091 ms at 380 GB/s without cache).
+Eleven host rows still need 3.60 MB, at least 0.458 ms on the
+external link without overhead. Launch latency and mapping costs
+are unknown. Isolate these kernels before a graph replay trial.
+
+Use qwen4_merge_screen.sh build/check/time/time in a private
+directory. Retain B and unified, retire this fixture at selection.
+Niko 3c18849d1 SYCL elementwise and s2_expert_grouped via B,
+locally authored fusion and fixture using b6da46e3c1 controller.
+Bitwise host oracle for both arms including signed zero and unused
+rows, 40 shuffled hit layouts across T=1..8, parameter validation
+then two independent clean processes. At 64 rows and 53 hits,
+12 alternating pairs of 1024 eager submissions with a single drain
+per batch. Require 5 ms minimum and sub-us clock resolution, lower
+median and at least 9/12 wins in each process. Excludes dispatcher,
+graph, combine and waits for CPU publication. Stop on error, mismatch
+or fault. 660 s build, 150 s per run, 64 MiB output each.
+
+At cd98051d32, source 11b878e990e2438f0afd79f2a79b8e681a2b240aa8550237d8a9ed79bd412f38,
+308304-byte binary 048cdaf50d2e83f599da8724d23f12e2f98f2290ef40293c92b5d9cf6d919105.
+All 40 shapes matched bitwise in all three runs, no validation errors
+or faults. Medians 35.756 to 31.543, 36.132 to 31.590 ms. Wins 12/12
+and 11/12. Advance only to fixed verification. The 40-layer projection
+of about 0.17 ms saved assumes eager timings carry over to graphs.
+Retire fixture sources (8902 bytes) and /tmp/strata-q4-rows-zngNjC2a
+(7 files, 1200385 bytes, digest
+`9b74e5cf644cc189cdd1f30f0a3011253eb05eb9b981218c19cef83a635eb8c0`)
+after kernel extraction. Process, fusion and batch ms
+
+```
+1 0 46.074438 35.567102 35.654415 35.953879 35.438339 36.094243 35.689501 35.785533 35.354291 48.129945 36.052786 35.726300
+1 1 31.538903 31.619185 31.561125 31.555014 31.524365 31.541197 25.599520 32.017173 19.720440 19.644857 31.544393 31.568829
+2 0 35.879429 36.015956 46.096531 35.604252 35.770804 36.418624 35.706854 36.248674 35.721221 47.541740 55.562308 65.971752
+2 1 31.578077 31.571855 31.602413 31.567207 31.628753 31.635895 31.572026 32.063661 19.634778 19.864941 62.050104 51.456524
+```
+
+Use isolated 0178-opt-rowmerge patch 06, the cd98051d32 fusion
+in Niko SYCL verify.cpp after the existing host publication wait.
+Preserve uncached reads and other schedules. Default off. Retain
+B for fallback and unified for delivery. Remove the extra engine
+and worktree when this immediate comparison closes. Build timeout
+3000 s, 64 MiB. Fixed case as at 1318c091da, profile off throughout.
+Set STRATA_DECODE_MERGE_ROWS=0/1/1/0/0/1 in independent processes.
+Require T=8 capture on the candidate only and mean T>=7.6 with
+136–139 windows, 34805 fresh, exact 1026 and zero PCIe experts.
+Stop on errors, conflicts, fault, incorrect settings, >5% timing
+residual, 480 s per process or 64 MiB total. Stop after two pairs
+if neither improves verify. Require two paired verify wins and lower
+mean verify, window and total decode ms before clean code, prose and
+agent comparisons. No inference from individual launch times alone.
+
+At e79715e691, 163036648 bytes, engine SHA-256
+`2b0b532bd944b816c5ea8f174c40d20aaea1da23a3dd1a023e017db2fbc9f603`,
+recipe 7115e5b647624ab5dd1dc05fdaa8d35b7c6cec78, Niko 3c18849d1
+plus patches 01–06, diff
+`b83e4f1502491d83046dafacef119de336cf1ec1b436dcf98253ef3a533378ad`.
+All six passed the fixed checks with exact outputs, no faults, T=8
+capture only for fusion, zero PCIe experts, window residuals below 1%.
+
+| Merge | pp | TTFT s | Accepted | Windows | T | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1349.2|25.96|889/918|137|7.70|35.20|21.08|62.00|0.88|37.12|100.18|13725.2|
+|1|1310.3|26.648|889/912|137|7.66|34.42|21.21|60.97|1.05|35.44|97.93|13416.4|
+|1|1303.6|26.795|888/927|138|7.72|34.52|21.72|61.58|1.04|34.69|97.88|13507.7|
+|0|1267.4|27.559|888/925|138|7.70|35.32|23.12|63.53|1.17|36.25|101.46|14001.1|
+|0|1291.4|27.047|889/918|137|7.70|35.12|20.84|61.17|1.10|35.24|97.70|13385.1|
+|1|1316.5|26.53|888/925|138|7.70|33.42|19.96|58.29|1.00|32.99|92.81|12808.3|
+
+Three verify wins, mean 62.233 to 60.280 ms, window 99.780 to
+96.207 and decode 13703.8 to 13244.1 ms. Changes in draft and host
+times exceed the estimated isolated saving. Advance to clean code
+without attributing the full difference to fusion. Retire
+/tmp/strata-q4-rowmerge-fixed-qubhc71p (12 files, 55176 bytes, digest
+`09662d9eacfac0e04c8791c4929dcefc4bf19b829668e7ac4729374539b1e964`).
+
+Clean regular-code, same child binary and settings, decode timing
+off, --runs 1, merge 0/1/1/0/0/1. Check native setting and actual
+MTP use with over six emitted tokens per window estimated from
+accepted drafts. Require 89d5b557bde3 and 33184 fresh, eligible
+greedy thinking with normal stop and answer 99ceca676f, strong
+acceptance, same placement. Stop after two pairs if neither wins TG.
+Require two TG wins and higher mean TG, no higher mean total,
+mean PP and TTFT within 5% or better before agent and prose.
+Stop on mismatch, fault, conflict or error, 900 s each and 64 MiB.
+
+At 3a9ce2470d the first code request completed (33184 fresh,
+89d5b557bde3, 1262.1 pp, 26.345 s TTFT, 1952 generated,
+1702/1727, 69.2 TG, 54.503 s, 99ceca67) but the outer watcher
+failed its launch status and native environment gate. It assumed
+a shared process group across server and engine. No fault. Exclude
+this unpaired observation. Retire /tmp/strata-q4-rowmerge-code-59ucuqei
+(5 files, 40498 bytes, digest
+`da33e3c9dd52fc78e2c4629d2afbea7e271c14810678b267276a5a2234f66d61`).
+Repeat the full preceding plan from scratch, identifying the native
+process by exact isolated executable path and parent chain to the
+owned benchmark. Require both clean exit and observed setting.
+
+At 9bf9253101 with the same 2b0b532b engine all six native
+settings and ancestry checks passed. No faults. Every request
+read 33184 fresh, 89d5b557bde3, normal stop with reasoning and
+identical answer. Strong acceptance throughout.
+
+| Merge | Prompt ms | pp | TTFT s | Generated | Accepted | Decode ms | TG | Total s | Answer |
+|---|---|---|---|---|---|---|---|---|---|
+|0|27345.2|1213.5|27.394|1997|1736/1791|30230.0|66.100|57.597|99ceca67|
+|1|26415.8|1256.2|26.467|1997|1736/1791|29722.5|67.200|56.160|99ceca67|
+|1|26612.8|1246.9|26.661|1955|1705/1729|28539.4|68.500|55.175|99ceca67|
+|0|26539.5|1250.4|26.631|1952|1702/1735|28575.8|68.300|55.178|99ceca67|
+|0|26446.0|1254.8|26.494|1952|1702/1736|28240.2|69.100|54.707|99ceca67|
+|1|25801.3|1286.1|25.850|1952|1699/1754|29588.1|66.000|55.410|99ceca67|
+
+Reject. Two paired TG wins but mean TG fell 67.833 to 67.233,
+despite total 55.827 to 55.582 s, PP 1239.6 to 1263.1 and
+TTFT 26.840 to 26.326 s. No agent or prose advancement. Keep
+B and unified unchanged. The next evidence gap is the exposed
+host plan and expert wait with low observer overhead. Avoid
+estimating either from the intrusive per-stage profile.
+
+Retire patch 06 (3986 bytes at e79715e691), its isolated Niko
+worktree and comparison artifacts after pushing this decision.
+Counts, bytes and relative digests
+
+- /tmp/strata-q4-rowmerge-code-cjm8xnl4 30 242592
+  `764669f6f1ed8a422693293db327e0889485c1807228c009050983cb0d5f78ff`
+- /tmp/strata-q4-rowmerge-build-ctzitlx1 1 4939933
+  `19ba3b2c64e7dec4884db677ccf0d37873bc1bf024e1cdee071982f614bd3944`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-rowmerge 165 276400525
+  `d6a0347da20a67639a66c168b007b47c090f96cc5ba744bcc1d70612b00f6472`
