@@ -180,7 +180,7 @@ def main():
         env["STRATA_TRACE"] = "1"
     if opt.case == "agent" and env.get("STRATA_AGENT_PREFILL_DIAGNOSTIC") == "1":
         env["STRATA_TRACE"] = "1"
-        env["STRATA_PREFILL_TIMING"] = "1"
+        env.pop("STRATA_PREFILL_TIMING", None)
     log = opt.out / "server.log"
     with log.open("wb") as output, subprocess.Popen(args, env=env, stdout=output, stderr=output) as proc:
         try:

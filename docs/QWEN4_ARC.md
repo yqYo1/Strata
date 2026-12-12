@@ -3407,3 +3407,23 @@ lengths and <=20% deviation of diagnostic summed prompt time from
 the clean mean for quantitative attribution. Otherwise use route
 and counts only, and keep mismatches. This is a diagnostic only.
 Retire temporary controller hooks after selecting the next test.
+
+6427ae56d8 stopped during diagnostic calibration. Initial clean
+reads 540/3042/1653/3567/3001/2684, prompt ms
+4832.9/7884.7/6221.2/8304.7/7791.6/7533.7, first TTFT 4.864 s,
+1013 generated with 719/1369 accepted, 26940.8 ms decode, 37.601
+tok/s, 69.561 s wall. Two Level Zero UR_RESULT_ERROR_UNKNOWN
+(2147483646) during the 906-token batch. Invalid 18446744041209 ms
+timeline vs 14100 ms wall. PfTimer::fold subtracts unsigned event
+timestamps without ordering checks and counts overlapping endpoints.
+No attribution. Terminated controller and benchmark client, verified
+server cancellation and exit, no fresh kernel fault. No third run.
+Retire /tmp/strata-q4-prompt-profile-e1v7lcwe 8 files 126198 bytes
+`bc14209576fbe203fb87329d5570570b1f8cddaf8200004f26268a9e9a01a51b`.
+
+Repeat the above bracket from scratch with TRACE alone in the
+middle process. No profiling events. Check logs for backend errors.
+Use generate.cpp:12212 read_part and read_windows wall intervals
+separately from lend/refill. Require all six segment token sums
+to equal fresh counts minus the final token and balanced slot counts.
+Leave staging, setup within read_part and bus utilization unknown.
