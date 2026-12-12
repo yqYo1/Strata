@@ -73,8 +73,23 @@ tools/sycl/qwen4_arc.sh serve --model unbound --mtp --engram ram
 Omit `--model unbound` to select Unsloth. Omit `--mtp` to run without
 speculative decoding. Preparing with `--mtp` uses the embedded layer of
 the selected GGUF and stores a separate, verified draft runtime. It uses
-the native routed expert types, the model's own head and a three-token
-verification window. Neither model needs a separate draft download.
+the native routed expert types, the model's own head and, on 0178-opt,
+a verification window of up to eight tokens by default. Neither model needs a separate draft download.
+
+For Unbound with NVFP4 KV on the B570, this optional MTP setting
+improved average generation speed in three paired trials each on
+[Japanese prose, code and agent turns](#unbound-confidence-080-on-long-japanese-prose).
+
+```sh
+STRATA_ESIMD_LV=2 tools/sycl/qwen4_arc.sh serve --model unbound \
+  --mtp --engram ram --kv nvfp4 --fast-prefill --context 65536 \
+  --spec 8 --spec-min-p 0.80 --suffix-draft 0
+```
+
+Higher confidence cuts off uncertain draft sequences earlier. It
+can change answers and reasoning length. Use `--spec-min-p 0.50`
+for the reference. Other contexts and SSD placement remain untested
+in this comparison.
 
 Use `--engram ram` to map, prefault and lock the table in RAM. The launcher
 checks available memory and the memlock limit before startup; check for
@@ -2243,3 +2258,112 @@ comparison outputs including the earlier rows.
 | /tmp/strata-q4-qsa78-build-801318j3 |1|4894309|7674ff6b24d87a40ae6753b000bf93918b891c2c2347f90ba3ab936f8603d185|
 | /tmp/strata-q4-qsa78-session-5zhnyh18 |40|625922|8cb819a15e4ecffeda521d03ee52397800ecbac68621e3df1d308c8e4760ef96|
 | ~/.local/state/strata-sycl/qwen4-arc-0178-opt-qsa78 |165|276339124|49ba3d3a0842f4c3e86fd0ac20ec8335c3b567631851d9121040ad55f38e741e|
+
+### Unbound confidence 0.80 on long Japanese prose
+
+At cc3c132a73 confidence 0.70 cut discarded drafts per emitted
+token to 0.333 but only won one speed pair. B spends roughly
+34 ms drafting on nearly full fixed windows. In sycl/src/core/mtp.cpp
+the first proposal is unconditional and later steps depend on the
+previous probability. Test 0.80 against 0.50 to trade fewer unused
+steps against more rounds. No inference about saturation. Leave
+model and KV quantization, clocks and all other settings unchanged.
+
+Run B 84278e32 via qwen4_arc_bench.py prose, independent processes,
+one measured request after calibration. Unbound Q4_K_M, NVFP4,
+65,536 context, fast prefill 4096, calibrated 2278, RAM, LV2,
+MTP full vocabulary spec 8, suffix off, thinking greedy, 24576
+output budget. Order .50/.80 then .80/.50, then .50/.80. Require
+8bb90f4d8673 and 33254 fresh, normal stop with reasoning and answer,
+eligible engine timing and draft counts, confirmed effective settings.
+Stop on error, truncation, mismatch, fault, 1200 s per process or
+64 MiB total. Stop after two pairs if neither wins TG or mean
+discarded drafts per emitted token fails to fall. Advance only on
+at least two TG wins in three, lower mean discarded per token,
+higher mean TG and PP/TTFT within 5% or better. Track accepted
+and offered, completion lengths and output hashes. Report actual
+acceptance without assuming the weak band. Compare code and agent
+before considering any adoption. No automatic strategy selection.
+
+At d2cf00b533 B 84278e32, 8bb90f4d8673, 33254 fresh each. All six
+closed normally with reasoning and answers, no faults. Last column
+gives answer SHA-256 prefixes. Discard is (offered minus accepted)
+per emitted token. Actual baseline acceptance was 40.86–41.61%,
+outside the <=40% weak band. The 0.80 runs reached 64.02–64.92%.
+
+| min-p | Prompt ms | pp | TTFT s | Generated | Accepted | Discard | TG | Total s | Answer |
+|---|---|---|---|---|---|---|---|---|---|
+|0.50|25830.8|1287.4|25.886|18091|8950/21569|0.698|34.6|548.029|92d4f530e539|
+|0.80|25431.6|1307.6|25.490|10215|4070/6321|0.220|37.9|295.237|25e6fdbcfa55|
+|0.80|26072.5|1275.4|26.127|11613|4566/7033|0.212|37.2|338.125|42d0f93501eb|
+|0.50|25862.8|1285.8|25.917|17468|9056/21764|0.728|34.8|528.096|0119b4b3afec|
+|0.50|26195.3|1269.5|26.255|15680|8194/20053|0.756|34.4|481.663|d24bb033b060|
+|0.80|25643.7|1296.8|25.718|11800|4637/7243|0.221|36.6|347.759|9934e16cdb3e|
+
+Three TG wins, mean 34.60 to 37.23 tok/s, discarded 0.727 to
+0.218. PP and TTFT passed. Different thinking and answer lengths
+limit attribution and elapsed time comparisons. No quality claim.
+Retire /tmp/strata-q4-confidence80-m6qcu512 (30 files, 400254 bytes,
+digest `24fd813ac3b52dc7f7b891a836eb72f6f26fcc59dbff7abda462739e6819f12d`).
+
+Check code and agent independently in the same order, three pairs
+per suite with same settings, 900 s each and 64 MiB overall. Code
+requires 33184 fresh, identical request, thinking, stop, >=60%
+acceptance and same final answer for task parity. Agent requires
+six completed turns with reasoning and answers, same first request,
+aggregate TG by total generation over summed decode time, wall from
+first request start to last response. Record differing answers.
+Require no lower mean TG in either suite, mean total and agent wall
+no higher, mean code PP and TTFT within 5% or better, for further
+default consideration. Stop on execution error, truncation, invalid
+timing, wrong settings, conflict or fault. Preserve negative results.
+
+#### Code and agent results at 056ee8655d
+
+All twelve processes used B 84278e32 with the same benchmark inputs
+through 0520d32a22 (CSV only). No faults, errors or truncations.
+Code request 89d5b557bde3 read 33184 fresh tokens each time.
+All answers matched SHA-256
+`99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf`.
+Acceptance exceeded 96% throughout.
+
+| min-p | Prompt ms | pp | TTFT s | Generated | Accepted | Decode ms | TG | Total s | Answer |
+|---|---|---|---|---|---|---|---|---|---|
+|0.50|26644.4|1245.4|26.694|1997|1736/1791|30583.2|65.300|57.252|99ceca67|
+|0.80|26517.3|1251.4|26.571|1952|1698/1710|28253.7|69.100|54.796|99ceca67|
+|0.80|26054.6|1273.6|26.129|1952|1698/1707|28619.0|68.200|54.720|99ceca67|
+|0.50|25630.4|1294.7|25.680|1997|1736/1791|29618.1|67.400|55.273|99ceca67|
+|0.50|26480.3|1253.2|26.532|1997|1736/1791|30830.7|64.800|57.333|99ceca67|
+|0.80|26735.0|1241.2|26.784|1971|1707/1720|28721.3|68.600|55.478|99ceca67|
+
+Mean code TG rose 65.83 to 68.63, total fell 56.619 to 54.998 s.
+PP 1264.4 to 1255.4 and TTFT 26.302 to 26.495 s passed the 5% gates.
+
+Agent first request 68481bc3ca4f, 540 fresh. Prompt metrics cover
+turn one. Generation, draft counts and decode ms sum six turns.
+TG uses those sums. Wall includes the entire session. Answer prefixes
+identify output sequences in turn order.
+
+| min-p | Prompt ms | pp | TTFT s | Generated | Accepted | Decode ms | TG | Wall s | Answers |
+|---|---|---|---|---|---|---|---|---|---|
+|0.50|4453.1|121.3|4.487|1246|897/1722|33000.0|37.758|74.957|fb08f09c,2a8630f5,2e705d9f,ee3e87a6,dbf9d9b4,70b887e8|
+|0.80|4555.3|118.5|4.587|1144|718/922|29014.1|39.429|71.605|d5554bad,6386362d,e5fe3600,5bbcbb55,9aea2fff,46cdd4be|
+|0.80|5367.4|100.6|5.403|1052|680/884|26529.2|39.654|71.884|fb08f09c,9578ba55,53f12522,5f0277f5,b69fcd24,e1942a77|
+|0.50|4938.7|109.3|4.969|1246|897/1722|32568.6|38.258|75.406|fb08f09c,2a8630f5,2e705d9f,ee3e87a6,dbf9d9b4,70b887e8|
+|0.50|4909.9|110.0|4.946|849|608/1170|22479.3|37.768|64.995|fb08f09c,20c23b9e,2a8aca19,cb2eceaf,cfa85933,d02e8a84|
+|0.80|5048.4|107.0|5.080|1052|680/884|25737.7|40.874|68.702|fb08f09c,9578ba55,53f12522,5f0277f5,b69fcd24,e1942a77|
+
+New/reused tokens for turns two through six by final answer prefix:
+
+- 70b887e8 — 3043/536 1466/3786 3594/5248 3054/8838 2780/11888
+- 46cdd4be — 2946/633 1642/3575 3567/5213 3046/8776 2551/12007
+- e1942a77 — 3043/536 1625/3575 3583/5196 3011/8775 2701/11782
+- d02e8a84 — 3043/536 1609/3575 3527/5180 2972/8703 2674/11671
+
+Mean session TG rose 37.928 to 39.986, wall fell 71.786 to
+70.730 s with two wall wins. All three suites passed the speed
+screen. Keep 0.80 opt-in pending weak-acceptance, task quality,
+context and state preservation checks. No transfer or GPU ceiling
+inferred. Retire /tmp/strata-q4-check80-qm7bx78d (60 files, 787685
+bytes, digest
+`a41b7873fce60306aa0df28d1054616969ffdab981c874ddc2958a95cd035cbb`).
