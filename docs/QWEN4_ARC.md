@@ -1391,3 +1391,27 @@ per process. Require 33,184 fresh tokens, matching requests and answer
 hashes, speed eligibility, reasoning, normal stop and strong acceptance.
 Stop on fault or mismatch. Require higher TG both pairs without worse
 mean TTFT before prose and agent tests. Keep the full target head.
+
+Clean code at `6e1708a8d1`. All four matched 89d5b557bd, 33,184
+fresh tokens, complete reasoning and answer 99ceca676f, placement
+above and strong acceptance. No new GPU fault.
+
+| Vocabulary | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s |
+|---|---|---|---|---|---|---|---|
+| full | 26323.7 | 1260.6 | 26.371 | 1962 | 1707/1757 | 67.4 | 55.435 |
+| multilingual | 26314.1 | 1261.1 | 26.365 | 1952 | 1691/1826 | 69.4 | 54.483 |
+| multilingual | 26130.1 | 1270.0 | 26.214 | 2020 | 1739/1916 | 64.1 | 57.656 |
+| full | 26446.8 | 1254.7 | 26.509 | 1952 | 1701/1744 | 69.9 | 54.405 |
+
+Mean TTFT improved but TG fell from 68.65 to 66.75, one win.
+Reject multilingual. Retire /tmp/strata-q4-cv-t2woahxe after verification,
+20 files, 161987 bytes, relative digest
+`b304deaa67387b69bd0f7eab56cc523bf2c20b4a575fc36573b08be628401ccb`.
+
+For English code only, screen Niko's smaller draft_vocab_en.bin
+(40,525 unique IDs in range, SHA-256
+`369151522226a5edaa5f12cfd1e2ae7db8f4fbdbd222f3dcf327dced9597fb25`).
+It needs about 84 MiB of Q8 rows, reducing the slot loss. Compare
+none/en then en/none under the same fixed plan, limits and gates.
+If both pairs pass, repeat the clean code plan above with en in
+place of multilingual. Do not infer suitability for other languages.
