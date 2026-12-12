@@ -2243,3 +2243,29 @@ comparison outputs including the earlier rows.
 | /tmp/strata-q4-qsa78-build-801318j3 |1|4894309|7674ff6b24d87a40ae6753b000bf93918b891c2c2347f90ba3ab936f8603d185|
 | /tmp/strata-q4-qsa78-session-5zhnyh18 |40|625922|8cb819a15e4ecffeda521d03ee52397800ecbac68621e3df1d308c8e4760ef96|
 | ~/.local/state/strata-sycl/qwen4-arc-0178-opt-qsa78 |165|276339124|49ba3d3a0842f4c3e86fd0ac20ec8335c3b567631851d9121040ad55f38e741e|
+
+### Unbound confidence 0.80 on long Japanese prose
+
+At cc3c132a73 confidence 0.70 cut discarded drafts per emitted
+token to 0.333 but only won one speed pair. B spends roughly
+34 ms drafting on nearly full fixed windows. In sycl/src/core/mtp.cpp
+the first proposal is unconditional and later steps depend on the
+previous probability. Test 0.80 against 0.50 to trade fewer unused
+steps against more rounds. No inference about saturation. Leave
+model and KV quantization, clocks and all other settings unchanged.
+
+Run B 84278e32 via qwen4_arc_bench.py prose, independent processes,
+one measured request after calibration. Unbound Q4_K_M, NVFP4,
+65,536 context, fast prefill 4096, calibrated 2278, RAM, LV2,
+MTP full vocabulary spec 8, suffix off, thinking greedy, 24576
+output budget. Order .50/.80 then .80/.50, then .50/.80. Require
+8bb90f4d8673 and 33254 fresh, normal stop with reasoning and answer,
+eligible engine timing and draft counts, confirmed effective settings.
+Stop on error, truncation, mismatch, fault, 1200 s per process or
+64 MiB total. Stop after two pairs if neither wins TG or mean
+discarded drafts per emitted token fails to fall. Advance only on
+at least two TG wins in three, lower mean discarded per token,
+higher mean TG and PP/TTFT within 5% or better. Track accepted
+and offered, completion lengths and output hashes. Report actual
+acceptance without assuming the weak band. Compare code and agent
+before considering any adoption. No automatic strategy selection.
