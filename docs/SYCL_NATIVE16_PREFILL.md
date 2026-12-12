@@ -12556,7 +12556,9 @@ record the engine entrypoint and actual processed extent for full fill.
 Ordinary provider/runtime teardown is not qualified by the retained pre-exec
 validation reference through process exit.
 
-Design and select prefill and decode independently. Owned inference functions
+Start with separate prefill and decode kernels and dispatch. Compare each
+against alternatives for its own shapes and workload. Share a kernel only
+when both phases independently select it as optimal. Owned inference functions
 and kernels must identify their phase in their name (`prefill_`, `decode_` or
 `common_`, or an explicitly phase-qualified namespace); wrappers around external
 APIs carry the same distinction. Names describe the actual callers and state

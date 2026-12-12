@@ -311,10 +311,11 @@ integration and testing.
   alone are insufficient. A prefill gain does not justify a decode regression.
   Conversely, assess a decode improvement independently of prefill. Design,
   tune and select independent prefill and decode execution paths by default,
-  including kernels, scheduling and placement. Identical current implementations
-  are coincidental selections, not a reason to couple the paths. Share inference
-  processing only when a matched measurement demonstrates that sharing is faster
-  than independent paths; record the benefiting shapes/phases and retain separate
+  including scheduling and placement. Start with separate kernels and dispatch
+  for each phase. Only share a kernel if independent comparisons select it
+  as optimal for both phases at the relevant shapes. Share inference processing
+  only when matched measurements show an advantage over independent paths.
+  Record the benefiting shapes and phases and retain separate
   selection outside that scope. Existing shared processing without this evidence
   is a legacy arrangement to audit, not a qualified design decision.
   Make each owned inference function/kernel's actual use clear in its name:
