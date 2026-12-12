@@ -3821,3 +3821,30 @@ these inventories after verification.
   `8e3f4e5ce4f8407b23bdd2133535dd565781e3289776a21e546379478b9714c0`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-dq4k 165 276386863
   `e825db3db6a35bcb36da1d868ebe0f79d4b48de5cc1b1a7fe0636f04a9fd40b7`
+
+### UR parameter validation overhead
+
+B b03f33e9fb, same engine 84278e32, 01–05, launcher and
+oneAPI 2026.2. No rebuild. Over 5000 routed groups per short
+batch with repeated SYCL calls and over 100 draft windows per
+forced answer. Recoverable time in the host API layer is unknown.
+Isolate only UR_LAYER_PARAMETER_VALIDATION, confirmed enabled in
+the B launcher. Remove the observer before native startup in arm
+1 only. Preserve queue, copy, driver and direct submission settings
+and check them in each native process. Keep validation for diagnosis.
+
+Run tools/sycl/qwen4_ur_screen.py with the retained venv, -B.
+Unbound Q4_K_M, NVFP4, RAM Engram, LV2, MTP8 min-p 0.50,
+no suffix, 65536 context, fixed cache 2244 slots. Repeat the
+b3865fc90a short fixture with no trace. Force 1026 tokens per
+fresh request and match read counts, hashes and draft acceptance.
+Stop on mismatch, conflicts, backend errors, new GPU faults,
+900 s per process or 64 MiB suite output. Independent processes
+01 10 10 01. Stop after three pairs if neither phase can reach
+three wins. Assess sums of later prompt ms and of all decode ms
+separately. To advance either require lower mean and at least
+three wins in that phase. For this process-wide option require
+no higher mean in the other phase, first prompt ms, first TTFT
+and client total. No adoption without long, agent, quality,
+default placement, unified and Unsloth checks. Retire trial
+controls after decision. Keep B and unified for expert trials.
