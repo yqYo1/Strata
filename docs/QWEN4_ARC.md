@@ -2419,6 +2419,32 @@ shorter answer sequence. Keep 0.80 opt-in. Retire
 /tmp/strata-q4-agent90-og_dqxpj (20 files, 363643 bytes, digest
 `a9a55e49ea1bd99d452db4bf2dbc5feade825131254a6a82aca6e38924622651`).
 
+### Paired NVFP4 key groups
+
+The user pointed out that doubling E2M1 gives exact small integers.
+B already uses ±{0,1,2,3,4,6,8,12} with half the separate scale
+(the two zeros have the same numerical value). This preserves KV
+values, without making the separate query and probability splits
+lossless. Keep the original split, scales and FP32 accumulation.
+For G=8 each existing 8×16×32 QK DPAS uses eight output columns
+and 16 nonzero input positions. Use the second eight columns for
+the next independently scaled 16 values. Put zeros in the opposite
+half of each query column. The paired K tile and the query packing
+must change together. Reduce QK DPAS count by half with unchanged
+logical KV bytes. The integer bound 16 × 12 × 127 × 255 fits
+exactly in FP32. The effect on register pressure and whole prompt
+attention time is unknown. Leave PV and decode untouched.
+
+Use the ca2b8a78eb controller and B patch 04 with local QK edits.
+Run qwen4_pair_screen.sh build, check and time twice. Require
+finite bitwise equality across both paths on 16 traced queries
+at widths 2048–2051 and on 2048 clean queries at 2048 and 2051.
+Stop on mismatch, validation error, fault, conflict, build >660 s,
+execution >150 s or 64 MiB logs total. Twelve alternating pairs
+per width after parity warmup. Require lower median and >=9/12
+paired wins at both widths in both processes before separately
+planned model trials. Keep B and unified. Retire fixture at decision.
+
 ### Ryzen 5000 read bandwidth
 
 On this 5600X, `udevadm info -q property -p /sys/devices/virtual/dmi/id`
