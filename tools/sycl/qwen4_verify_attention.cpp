@@ -50,9 +50,9 @@ int main(int argc, char** argv) {
     auto scratch=upload(tmp), out=upload(y);
     for (int n:{7,8}) {
         std::vector<float> ref;
-        auto run = [&](bool candidate,int batch) {
+        auto run = [&](int candidate,int batch) {
             wide=candidate;
-            if (qsa_chunk_down_supported(cap,n,s,&queue)!=candidate || !qsa_pools_nvfp4(pools))
+            if (qsa_chunk_down_supported(cap,n,s,&queue)!=(candidate!=0) || !qsa_pools_nvfp4(pools))
                 throw std::runtime_error("wrong route");
             queue.fill(scratch,marker,tmp.size());
             queue.fill(out,marker,y.size()).wait_and_throw();
@@ -76,11 +76,11 @@ int main(int argc, char** argv) {
                 if (ms<10.) throw std::runtime_error("short batch");
             }
         };
-        run(false,1);
-        run(true,1);
+        run(0,1);
+        run(1,1);
+        run(2,1);
         if (timing) for (int r=0;r<12;++r) {
-            run(r%2,256);
-            run(!(r%2),256);
+            for (int i=0;i<3;++i) run((r+i)%3,256);
         }
         std::printf("pass %d\n",n);
     }

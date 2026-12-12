@@ -25,7 +25,11 @@ def render():
     old = "const bool batch = n_q >= 1 && n_q <= 6;"
     if code.count(old) != 1:
         raise ValueError("unknown batch guard")
-    return ("static bool wide = false;\n" +
+    vector = "const bool vector_shape=(cap==2051&&(nq==1"
+    if code.count(vector) != 1:
+        raise ValueError("unknown vector guard")
+    code = code.replace(vector, vector + "||wide==2")
+    return ("static int wide = 0;\n" +
             code.replace(old, "const bool batch = n_q >= 1 && n_q <= (wide ? 8 : 6);") +
             "\n" + FIXTURE.read_text())
 
