@@ -34,7 +34,7 @@ def verify_worker(proc, size, streamed):
     args = (p / "cmdline").read_bytes().decode().strip("\0").split("\0")
     require("--serve" in args and "--mtp" not in args and "--kv-grow" not in args, "worker mode")
     for flag, value in (("--draft", "dflash2"), ("--draft-tap", "block-input"), ("--spec", "8"),
-                        ("--draft-cap", "8"), ("--draft-conf", "0.6"), ("--draft-fallback", "none"),
+                        ("--adapt-every", "0"), ("--draft-cap", "8"), ("--draft-conf", "0.6"), ("--draft-fallback", "none"),
                         ("--kv", "nvfp4"), ("--ple-io", "ram"), ("--max-context", str(size)),
                         ("--suffix-draft", "0"), ("--prompt-cache", "2"), ("--conversation-cache-mib", "0"),
                         ("--prefill", "2048" if streamed else "4096")):
@@ -46,7 +46,8 @@ def verify_worker(proc, size, streamed):
     for item in (b"UR_ENABLE_LAYERS=UR_LAYER_PARAMETER_VALIDATION", b"UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1",
                  b"EnableDirectSubmission=0", b"NEOReadDebugKeys=1", b"STRATA_SYCL_PREFILL_SAME_QUEUE=1",
                  b"STRATA_COPY_ENGINE=0", b"STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0", b"STRATA_ESIMD_LV=2",
-                 b"STRATA_QWEN4_LAYER_MAJOR=1", b"STRATA_STATE_HASH=1", b"STRATA_DF2_RING_LOG=1",
+                 b"STRATA_QWEN4_LAYER_MAJOR=1", b"STRATA_STATE_HASH=1", b"STRATA_STATE_HASH_GDN=1",
+                 b"STRATA_DF2_RING_LOG=1",
                  b"STRATA_PREFILL_MMQ=0", b"SYCL_CACHE_PERSISTENT=0", b"ZES_ENABLE_SYSMAN=0"):
         require(item in env, item)
     if size > 262144:
@@ -176,7 +177,7 @@ def exercise(proc, native, size, root, prior):
         sha = digest(path)
         print("saved sha256", sha, flush=True)
     else:
-        first, saved, sha, prefix, live = prior
+        first, saved, sha, prefix, live, warm_hits = prior
     ids[cut] = str(first[0])
 
     def restore():
@@ -216,6 +217,15 @@ def exercise(proc, native, size, root, prior):
     proc.stdin.close()
     require(proc.wait(timeout=90) == 0, "worker exit")
     log = native.read_text(errors="replace")
+    hits = re.findall(r"decode expert cache hit rate: .*?\((\d+) hits / (\d+) lookups\)", log)
+    require(len(hits) == (9 if cold else 20), ("decode windows", hits))
+    if cold:
+        require(hits == warm_hits, ("cold placement", hits, warm_hits))
+    else:
+        warm_hits = hits[1:10]
+        require(hits[10:19] == warm_hits, ("warm placement", hits))
+    require(all(total == "320" for _, total in warm_hits), "single-window expert lookups")
+    print("cache hits", warm_hits, flush=True)
     if not cold:
         require("prompt attention on the nvfp4 DPAS" in log, "KV dispatch")
     require(log.count("strata serve: STATE_HASH L=") == seen == (10 if cold else 22) and
@@ -224,7 +234,7 @@ def exercise(proc, native, size, root, prior):
                   "UR_RESULT_ERROR", "Q4 map failure"):
         require(error not in log, error)
     print("physical extent PASS", size, "cold" if cold else "warm", "VRAM MiB", free[-1], flush=True)
-    return first, saved, sha, prefix, live
+    return first, saved, sha, prefix, live, warm_hits
 
 
 def worker(size, root, prior):

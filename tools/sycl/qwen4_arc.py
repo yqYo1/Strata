@@ -402,11 +402,15 @@ def main(opt) -> None:
         # Same pinned assets and settings, private worker protocol with no HTTP listener.
         from qwen4_tail_probe import verify_probe
         exe = verify_probe()
+        # A snapshot restores session data, not the adaptive expert cache.
+        # Keep device residency fixed for bitwise replay across processes.
+        set_or_append_flag(args, "--adapt-every", "0")
         args += ["--prompt-cache", "2", "--conversation-cache-mib", "0"]
         os.environ["STRATA_QWEN4_LAYER_MAJOR"] = "1"
         os.environ["STRATA_DF2_RING_LOG"] = "1"
         os.environ["STRATA_DF2_RING_STATS"] = "1"
         os.environ["STRATA_STATE_HASH"] = "1"
+        os.environ["STRATA_STATE_HASH_GDN"] = "1"
         if d.rope_table:
             os.environ["STRATA_ROPE_TABLE"] = "1"
         os.chdir(terminal)

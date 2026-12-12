@@ -4355,3 +4355,43 @@ the native exit summary is inapplicable here. Require identical
 target hashes before replay as well as after every suffix length
 in both processes. Keep failure evidence on any discrepancy.
 No diagnostic interval is a clean speed measurement.
+
+#### Adaptive placement replay failed at 8192
+
+Revision 0d71136ccd, probe c3d092827b, 2048 NVFP4 pages per
+QSA layer, 1330 expert slots, 2186 MiB free. Corpus
+`398ca92153ff4d6dde6892c7ccc23093d65cda808c822395bfcdfd02af5f014c`.
+GEN at full capacity refused. SAVE at 8175 wrote 123772140 bytes,
+`03cefc1d6da73a0d5b06cfaffb0f833f55ecf3ebd53fb837c1cae836d6b5a307`.
+Both passes filled through 8192, with 2047 tagged draft rows,
+zero missing, identical IDs, zero stream counters. All target
+fields matched immediately after RESTORE. At 8184 GDN, tail,
+pooled rows, KV and draft suffix already differed. PLE differed
+from 8186. Final KV 128a7630c2b8e419 vs 620526ae6fa54bb6,
+suffix 75f5e5a3c7aa3b3a vs 3598bdd8b6271846. Twenty observations,
+then the controller stopped. No tail generation or cold run,
+no driver fault or live process. Retire the consumed snapshot
+and logs after preserving this failure.
+
+- ~/.local/state/strata-sycl/q4-context-8192-eye33nr3 3 123804642
+  `85e13e8c79d4839edf6abd3d40823a6937b9278850f3af6ed7319d456e505438`
+
+The initial final window had 53 GPU expert hits of 320. Windows
+8184 through 8192 had 39/44/53/142/120/144/148/192/212, then
+206/218/247/252/203/252/275/256/270 on replay. The Niko SYCL
+serve loop at generate.cpp:9222,13397 tracks usage and normally
+swaps up to 96 experts every four windows across requests.
+A session image does not rewind process placement. GPU hits
+and CPU misses have distinct rounding. This comparison cannot
+isolate restoration or establish an adaptive route.
+
+Repeat the original plan in the same order and with the same
+exact checks using `--adapt-every 0` only for the private
+physical probe. Require the actual argument exactly once and
+identical per-window cache hit counts out of 320 lookups on
+both nine-length passes and the cold worker. Include per-layer GDN
+hashes for diagnosis. Preserve the production defaults. Add
+the linked probe and parity process to the ownership check.
+Only this fixed-placement question can advance on a pass.
+Keep adaptive placement open for separate validation of the
+restored prefix and live state under matched placement history.

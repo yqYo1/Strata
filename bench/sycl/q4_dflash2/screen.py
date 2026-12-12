@@ -21,7 +21,7 @@ from qwen4_dflash2_check import PYTHON, admit, digest, git, require  # noqa: E40
 def processes():
     for f in Path("/proc").glob("[0-9]*/comm"):
         try:
-            if f.read_text().strip() in ("strata", "q4_context_gate"):
+            if f.read_text().strip() in ("strata", "q4_context_gate", "q4_tail_probe", "q4_dflash2_pari"):
                 yield f.parent
         except OSError:
             continue
