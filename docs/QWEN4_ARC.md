@@ -2513,3 +2513,18 @@ after kernel extraction. Process, fusion and batch ms
 2 0 35.879429 36.015956 46.096531 35.604252 35.770804 36.418624 35.706854 36.248674 35.721221 47.541740 55.562308 65.971752
 2 1 31.578077 31.571855 31.602413 31.567207 31.628753 31.635895 31.572026 32.063661 19.634778 19.864941 62.050104 51.456524
 ```
+
+Use isolated 0178-opt-rowmerge patch 06, the cd98051d32 fusion
+in Niko SYCL verify.cpp after the existing host publication wait.
+Preserve uncached reads and other schedules. Default off. Retain
+B for fallback and unified for delivery. Remove the extra engine
+and worktree when this immediate comparison closes. Build timeout
+3000 s, 64 MiB. Fixed case as at 1318c091da, profile off throughout.
+Set STRATA_DECODE_MERGE_ROWS=0/1/1/0/0/1 in independent processes.
+Require T=8 capture on the candidate only and mean T>=7.6 with
+136–139 windows, 34805 fresh, exact 1026 and zero PCIe experts.
+Stop on errors, conflicts, fault, incorrect settings, >5% timing
+residual, 480 s per process or 64 MiB total. Stop after two pairs
+if neither improves verify. Require two paired verify wins and lower
+mean verify, window and total decode ms before clean code, prose and
+agent comparisons. No inference from individual launch times alone.
