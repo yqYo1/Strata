@@ -1415,3 +1415,46 @@ It needs about 84 MiB of Q8 rows, reducing the slot loss. Compare
 none/en then en/none under the same fixed plan, limits and gates.
 If both pairs pass, repeat the clean code plan above with en in
 place of multilingual. Do not infer suitability for other languages.
+
+##### Unbound English draft head at c9ca0fcbb6
+
+The en head used 84.1 MiB with 2,233 slots and 937 MiB free.
+Full used 2,278 slots and 935 MiB free. All fixed samples matched
+0d49e9d769 and the exact 1,026 targets after 34,805 fresh tokens.
+137 windows each, sums within 1%, no fault. Both pairs passed.
+
+| Vocabulary | pp | TTFT s | Accepted/offered | Verify ms | Commit ms | Draft ms | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|
+| full | 1335.1 | 26.165 | 889/912 | 58.83 | 1.07 | 34.24 | 94.91 | 13003.2 |
+| en | 1349.5 | 25.890 | 889/916 | 58.43 | 1.05 | 24.39 | 84.23 | 11540.2 |
+| en | 1337.2 | 26.126 | 889/916 | 59.98 | 1.03 | 25.49 | 86.63 | 11867.7 |
+| full | 1303.8 | 26.808 | 889/912 | 59.77 | 1.02 | 33.44 | 94.39 | 12931.4 |
+
+Clean code, first long request per process. All matched 89d5b557bd,
+33,184 fresh tokens, complete reasoning and answer 99ceca676f, strong
+acceptance, same placements as fixed and no fault.
+
+| Vocabulary | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s |
+|---|---|---|---|---|---|---|---|
+| full | 26860.9 | 1235.4 | 26.910 | 1997 | 1736/1791 | 66.6 | 56.866 |
+| en | 26665.8 | 1244.4 | 26.720 | 1952 | 1688/1832 | 70.9 | 54.203 |
+| en | 25939.1 | 1279.3 | 25.989 | 1952 | 1690/1821 | 69.7 | 53.947 |
+| full | 26334.4 | 1260.1 | 26.386 | 1945 | 1694/1730 | 69.6 | 54.292 |
+
+Mean TG rose from 68.1 to 70.3, mean TTFT fell from 26.648 to
+26.355 s. Both pairs passed but the second TG win was only 0.1.
+Keep this an English code candidate. Retire verified captures using
+the same relative digest convention.
+
+- /tmp/strata-q4-vocab-ksq7qqtb 8 36052 53bed70ca04901f6bcdbb6d9f7aca19bb125ee22bb5355e4e4674888dff635fe
+- /tmp/strata-q4-cv-u2r1redr 20 161998 e921a1b240faf6108c5a3cc2fd875267e5d85a83b6729b071f88bffa8f14497e
+
+Run agent then prose independently in none/en then en/none order
+per suite with --runs 1 and the same clean controls. Use 24,576
+output for prose, 1200 s and 64 MiB each. Require correct placement,
+all six agent turns with reasoning and answers, 33,254 fresh prose
+tokens with matching request hashes, speed eligibility and normal
+completion. Stop on mismatches, fault or ownership conflict. Compare
+agent elapsed and aggregate decode TG as above and prose TG separately.
+Require no lower mean TG per suite and no higher mean agent wall
+for broader consideration. Never select by language from these alone.
