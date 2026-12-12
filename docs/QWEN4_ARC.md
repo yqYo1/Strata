@@ -2798,3 +2798,27 @@ artifacts after pushing the measured revisions.
   `44daa91ba96e6cf2e71473cde6642b0f08abbec882307f182ac4c20b8676086b`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-coverage 165 276341883
   `354eb641bcfca4ef9eab929704567350c1b67f85a06c7f03d6e0c3099fce5f69`
+
+### Unbound decode routing order
+
+At 21103e40d5 the host spends 0.20–0.22 ms per 40 layers on plan
+publication. Eliminating it entirely saves at most 0.23% of a
+97 ms window directly. Bound CPU control work before considering
+a different CPU/GPU split. The two quadratic loops precede device
+consumption and leave weight traffic and arithmetic unchanged.
+CPU-only isolation using B's Niko MIT first-match and emission
+loops, locally authored alternatives and ce6ee1e0dd controller.
+Exclude allocation, miss counting, DMA, publication and waits.
+Keep unified and B. Retire this fixture at decision.
+
+Run qwen4_plan_screen.sh build then time twice on CPU 0, icpx
+2026.2, 120 s each, 64 MiB logs total. Compare every output byte
+on 24576 synthetic 1–8 token plans per process, including invalid
+and repeated experts. Time only eight tokens with eight distinct
+IDs per token from 40 and 53/64 slot probability. One correctness
+sweep per arm warms the final case. Each of 12 rounds rotates
+0,1,3,2 by addition mod 4, 64 sweeps of 512 plans per arm.
+Stop on mismatch, fault, clock resolution >=1 us or batch <2 ms.
+For direct lookup (1) and linked emission (2) require lower
+median and >=9/12 paired wins vs 0 in each process. Require both
+tests against 0 and both parents for 3. No model speed inference.
