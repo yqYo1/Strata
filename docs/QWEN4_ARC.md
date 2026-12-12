@@ -2735,3 +2735,66 @@ Process, mode and 12 sweep ms
 2 2 22.514224 22.512120 43.331161 25.253104 24.910479 27.388197 23.813702 25.840691 39.271092 24.874280 23.695610 29.260673
 2 3 24.664666 32.030802 31.942966 18.311416 24.967847 22.932533 22.763794 27.664657 24.209117 25.580922 25.450255 24.015402
 ```
+
+### Adaptive expert cache by verification window
+
+Single-stage serve decode on B groups repeated routes to one expert
+into a CPU job, but counts each route in adaptive usage. At 21103e40d5
+6.74–6.85 host jobs for 8.44–8.58 entries per layer-window required
+about 21 ms of host pool time. At the earlier 29.403 GB/s read
+reference, one fewer Q4_K/Q6_K job per layer saves 81.59 MB of
+logical weight reads per window, equivalent to 2.78 ms of isolated
+streaming. Actual CPU savings and overlap unknown. Test one reuse
+policy. Score each expert once per layer-window from the existing
+distinct list. Preserve eviction rules, transfer limits, safety
+settings, quantization, prefill counting and saved profile behavior.
+Changed placement can affect rounding and subsequent requests.
+
+Local patch 06 on Niko 3c18849d1 plus B patches. Full fresh build
+0178-opt-coverage after ExpertDispatch definition change. Retain B
+and unified. Retire experimental build after this comparison. Limit
+3000 s build, 64 MiB. Use 1318c091da fixed settings with stage
+profile off, STRATA_DECODE_WINDOW_VOTES=0/1/1/0/0/1 independent
+processes. Require 40 vote layers per window when on, zero when
+off, positive CPU weight byte counts, exact 1026 after 34805 fresh,
+136–139 windows, mean T >=7.6, PCIe expert count zero, residual
+<=5%. Stop on error, mismatch, conflict or fault, 480 s each,
+64 MiB total. Stop after two pairs if neither reduces requested
+bytes per window or neither improves verify. Require two paired
+wins each on verify and requested bytes/window plus lower mean
+bytes/window, pool, verify, window and total decode time before
+clean code, agent and prose. No change to defaults.
+
+At 17a1d30659, 163006984 bytes, SHA-256
+`ba1d8283e871616ed211914326e5f96ca5adc36cfdce60fdcee9c3e010c29a8b`,
+recipe 980e4d57b717c60e8a54b41927624f69f9b0e7ce, Niko 3c18849d1
+plus patches 01–06, diff
+`c42659937074c01e2ed230000b7732beed4ebc5eda758952cc89c3a03e8b49e0`.
+All six processes completed with exact output, zero PCIe experts,
+residuals below 1%, no faults. Active layers 5480 on and zero off.
+CPU jobs/entries per layer-window, logical bytes per sequence.
+
+| Votes | pp | TTFT s | Accepted | Windows | T | Jobs/entries | Bytes | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1288.6|27.205|889/918|137|7.70|6.85/8.58|80825933824|35.06|20.81|61.89|1.00|35.22|98.29|13465.2|
+|1|1333.7|26.186|889/913|137|7.66|6.74/8.88|78365024256|34.94|21.18|61.55|0.99|34.95|97.63|13375.5|
+|1|1316.5|26.536|889/917|137|7.69|6.82/8.99|79282405376|34.82|20.84|60.80|0.92|34.83|96.72|13250.4|
+|0|1313.5|26.583|889/918|137|7.70|6.85/8.58|80825933824|34.52|20.96|60.39|0.95|35.50|96.98|13286.1|
+|0|1320.4|26.493|889/912|137|7.66|6.74/8.44|79319949312|34.71|20.38|59.99|1.09|35.55|96.81|13262.4|
+|1|1313.3|26.6|889/924|137|7.74|6.87/9.09|80089825280|35.19|20.51|60.65|0.97|35.06|96.81|13263.4|
+
+Reject. Mean MB/window fell 586.306 to 578.436 with two wins,
+but mean CPU rose 20.717 to 20.843 ms and verify rose 60.757
+to 61.000 with just one win. More entries used CPU kernels.
+Window 97.360 to 97.053 ms and decode 13337.9 to 13296.4 ms
+include faster draft. No clean trial. Prioritize keeping shared
+expert work on device when it saves CPU service. Retain B and
+unified. Retire patch 06 (3734 bytes), its Niko worktree and
+artifacts after pushing the measured revisions.
+
+- /tmp/strata-q4-coverage-build-3ubmbscn 1 4939870
+  `af51eec88e92a127d3da01029c738836a2428b117b443bd95f117d3449d319d2`
+- /tmp/strata-q4-coverage-fixed-8qw8007k 12 54636
+  `44daa91ba96e6cf2e71473cde6642b0f08abbec882307f182ac4c20b8676086b`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-coverage 165 276341883
+  `354eb641bcfca4ef9eab929704567350c1b67f85a06c7f03d6e0c3099fce5f69`
