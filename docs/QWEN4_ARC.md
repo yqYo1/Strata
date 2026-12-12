@@ -3960,3 +3960,63 @@ Keep its CPU implementation unchanged for the overlap comparison.
 
 - /tmp/strata-q4-tiny-cpu-Kpx5rvun 5 275189
   `f10acff1136e9a1ad8bf7f963447a24ca4db1ed9605d25e41606874e9195f5c1`
+
+### Ordinary prefill hybrid expert trial
+
+The speed screen at e9028da274 admits 1–8 row groups. The
+PCIe floor saved by moving a 1769472–3342336 byte miss is
+0.225–0.424 ms at 7.877 GB/s. Exchanging input and output for
+8 rows requests 98304 bytes, plus two synchronization points
+per active layer. Test whether CPU arithmetic can overlap
+the remaining staged experts. Earlier direct GPU reads of
+host memory at fc9d048bb9 were slower. Retain B and unified.
+Temporary third coherent generation 0178-opt-tiny-cpu until
+comparison, Niko MIT B plus local patch 06. Full rebuild
+including all Prefill class consumers, same qwen4_arc.sh
+oneAPI 2026.2 bmg-g21 AOT recipe and a CPU-only znver3 object.
+The host product and team code are unchanged from e9028da274.
+No decode kernels, worker pool, weight, KV or placement changes.
+
+STRATA_Q4_PREFILL_CPU 0 uses the GPU original. 1 moves selected
+rows to an expert-ordered suffix before building slot and source
+tables and keeps all products on the GPU. 2 also runs the new
+host products on the same gathered input, checks every suffix
+row against the device, then consumes the GPU result. 3 removes
+the selected entries from both staging and GPU compute, sends
+one FP16 input region to host and restores one FP32 region to
+the device before combine. This exchange, job omission and
+the CPU product must change together to produce every row
+exactly once. No CPU jobs for the layer-major schedule,
+mixed-device, multi-chunk, rotated or grouped product paths.
+Use only stable resident host blobs and a single in-order
+queue. Join before releasing any storage, including on
+interrupted requests. Fail the trial on unexpected dispatch.
+
+Build via tools/sycl/qwen4_arc.sh build (3000 s, 64 MiB).
+Commit an admission record with actual executable and source
+identity before running tools/sycl/qwen4_cpu_screen.py with
+the retained venv and -B. Same fixed short fixture as the UR
+screen, parameter validation enabled throughout. Traced 2 then
+3. For 2 require finite, relative L2 <=0.002 and normalized
+max <=0.006 per row. Require all four 40-layer dispatch
+summaries, row and weight bounds, original ordered layer IDs
+for nonempty groups, correct transfer sizes and refill counts.
+The exact 1026-token continuations and no reuse are mandatory.
+GPU modes require original draft counts. For mode 3 allow
+rounding to affect routing, record all acceptance and require
+at least 93% for each request. Stop on conflict, error, fault,
+mismatch, 1200 s per process or 64 MiB suite output.
+
+Clean fresh-process triples 013, 310, 103, 301. Evaluate each
+of 1 vs 0 (layout), 3 vs 1 (CPU with the layout fixed) and
+3 vs 0 (combination). For each require shorter mean subsequent
+prompt sum and >=3/4 wins plus no higher mean first prompt,
+first TTFT, decode sum or client total to advance that choice.
+CPU needs both CPU comparisons. The layout alone is optional.
+Stop if CPU loses subsequent prompt sum to the faster GPU
+by over 10% in each of the first two triples, or if it cannot
+reach both win gates after three. On early closure no adoption
+of any component. A pass requires independent subsequent long
+prefill, free generation, agent, API, default placement, full
+context, Unsloth and unified checks. Retire the comparison
+after its decision.

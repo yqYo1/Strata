@@ -1,0 +1,621 @@
+--- a/engine/sycl/CMakeLists.txt
++++ b/engine/sycl/CMakeLists.txt
+@@ -360,4 +360,13 @@
+ endif()
+ target_link_libraries(strata_prefill PUBLIC strata_engine)
++if(STRATA_GEOMETRY STREQUAL "q4_lite" AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
++   CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$" AND NOT STRATA_PORTABLE)
++  add_compile_definitions(STRATA_Q4_SHORT_CPU=1)
++  add_library(strata_short_prefill_cpu OBJECT src/prefill/short_cpu.cpp)
++  # One host-only object, without the directory's SYCL AOT device flags.
++  set_property(TARGET strata_short_prefill_cpu PROPERTY COMPILE_OPTIONS
++    -O3 -ffp-model=precise -ffp-contract=off -mavx2 -mfma -mf16c -pthread ${_strata_cpu_avx2_extra})
++  target_sources(strata_prefill PRIVATE $<TARGET_OBJECTS:strata_short_prefill_cpu>)
++endif()
+
+ # AUTO checks the build target and the local headers on every configure.
+--- a/engine/include/strata/prefill/prefill.hpp
++++ b/engine/include/strata/prefill/prefill.hpp
+@@ -103,4 +103,12 @@
+     /// ring (a big one only pays when the copy engine, not the host copies, is the limit); set before bytes_needed.
+     static void set_pinned_share(double share);
++
++#ifdef STRATA_Q4_SHORT_CPU
++    void set_short_prefill_workers(const std::vector<int>& cores, int count) {
++        short_prefill_workers_.clear();
++        if (count > 0 && count <= 5 && (size_t)count <= cores.size())
++            short_prefill_workers_.assign(cores.begin(), cores.begin() + count);
++    }
++#endif
+     static double pinned_share();
+     /// The chunk size from which a chunk streams every expert the GPU does not hold, routed or not; a smaller one
+@@ -414,4 +422,7 @@
+
+     int64_t stage_lb_ = 0, stage_le_ = -1;
++#ifdef STRATA_Q4_SHORT_CPU
++    std::vector<int> short_prefill_workers_;
++#endif
+     bool tap_block_ = false;
+     std::vector<int> tap_layers_;
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -7613,4 +7613,8 @@
+         const bool use_mtp = !o.mtp.empty();
+         strata::prefill::Prefill sp;
++#ifdef STRATA_Q4_SHORT_CPU
++        if (!multi_gpu && o.pipeline_windows <= 0 && o.batch <= 0 && o.ep_device < 0 && !aux_start)
++            sp.set_short_prefill_workers(pool.worker_cores(), pool.workers());
++#endif
+         void* borrow = nullptr;
+         uint64_t borrow_bytes = 0;
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -14,4 +14,7 @@
+ #include "strata/platform/aux_cpus.hpp"
+ #include "strata/prefill/prefill.hpp"
++#ifdef STRATA_Q4_SHORT_CPU
++#include "short_cpu_batch.hpp"
++#endif
+ #include "strata/core/tap_plan.hpp"
+ #include "strata/kernels/dflash2.hpp"
+@@ -3430,4 +3433,14 @@
+     // Single in-order queue (STRATA_SYCL_PREFILL_SAME_QUEUE=1) already orders transfers and reads strictly in FIFO order.
+     const bool copy_events = (m.copy != m.cs);
++#ifdef STRATA_Q4_SHORT_CPU
++    std::unique_ptr<short_cpu::Batch> short_batch;
++    const bool try_short_cpu = short_cpu::requested_mode() && single_chunk && n >= 256 && n < 4096 &&
++            !short_prefill_workers_.empty() && !copy_events && m.cs->is_in_order() &&
++            !m.pp && !helped && !hand_in_ && !next_ && LB == 0 && LE == 40 &&
++            m.host_res && m.cache && !m.f16_io && m.Xs && m.Dm && m.Xs != reinterpret_cast<uint16_t*>(m.Dm) &&
++            N == 2048 && kFF == 512 && K == 8 && g.n_expert == 256 &&
++            !std::getenv("STRATA_DBG_NAN") && !std::getenv("STRATA_SYCL_F16_EXPERT_PAIR") &&
++            strata::prefill::xmx::mode() == 0 && i8_mode(m.cs) == 0 && short_cpu::host_capable();
++#endif
+     // the MMQ row table lives in the borrowed cache slots, which the refill after a prompt overwrites with experts:
+     // write it again for every prompt (a layout is reused as long as the chunk and the slots are the same)
+@@ -4785,4 +4798,20 @@
+                             m.off[(size_t) m.g->n_expert] = r;
+                         }
++#ifdef STRATA_Q4_SHORT_CPU
++                        short_cpu::Batch* short_layer = nullptr;
++                        if (try_short_cpu && !stream_all && !use_mmq && !had_gu && !had_d && T == n
++#ifdef STRATA_HAS_TLA_EXPERT_GU
++                            && !m.pair_live
++#endif
++                        ) {
++                            if (auto* arena = dynamic_cast<core::ArenaExpertSource*>(m.src);
++                                arena && arena->mapped() && arena->blobs() == 256 * 40) {
++                                if (!short_batch)
++                                    short_batch = std::make_unique<short_cpu::Batch>(*m.cs, *arena, short_prefill_workers_, (int)T);
++                                short_layer = short_batch.get();
++                                short_layer->plan((int)l, lay, m.host_res + l * 256, m.cnt.data(), m.off.data(), (int)(T * K));
++                            }
++                        }
++#endif
+                         std::vector<int32_t> fill(m.off.begin(), m.off.end() - 1);
+                         for (int64_t i = 0; i < T * K; ++i) {
+@@ -4797,4 +4826,9 @@
+                             if (m.cnt[(size_t) e] > 0 && (on_peer.empty() || on_peer[(size_t) e] != 2))
+                                 (!on_peer.empty() && on_peer[(size_t) e] ? order_peer : order).push_back(e);
++#ifdef STRATA_Q4_SHORT_CPU
++                        if (short_layer)
++                            order.erase(std::remove_if(order.begin(), order.end(), [&](int e) { return short_layer->offload(e); }),
++                                        order.end());
++#endif
+                         for (int32_t e = 0; e < m.g->n_expert && !on_peer.empty(); ++e)   // the peer-streamed ones last:
+                             if (on_peer[(size_t) e] == 2) order_peer.push_back(e);        // their copies get the most time
+@@ -4933,4 +4967,7 @@
+                             if (had_gu) strata::kernels::hadamard_rows_f16(m.Xs, rows_local, N, had_block, had_sx, m.cs);
+                         }
++#ifdef STRATA_Q4_SHORT_CPU
++                        if (short_layer) short_layer->start(m.Xs);
++#endif
+                         // multi-GPU: the peer's share, enqueued before the primary's own experts so both cards work at once
+                         peer_now = (use_mmq || (m.pp && m.pp->ipc())) && !order_peer.empty();
+@@ -6053,4 +6090,7 @@
+                         flush_f16();
+                         if (stream_all && f16_pairs) give_back(consumed);
++#ifdef STRATA_Q4_SHORT_CPU
++                        if (short_layer) short_layer->finish(m.Dm);
++#endif
+                     }
+                     pt.mark(kPfCombine, cs);
+@@ -6519,4 +6559,7 @@
+         }
+     }
++#ifdef STRATA_Q4_SHORT_CPU
++    if (short_batch) short_batch->report();
++#endif
+     if (std::getenv("STRATA_STATE_HASH_GDN") != nullptr) {   // debug: the GDN states as the prompt path leaves them
+         m.cs->wait();
+@@ -6543,4 +6586,10 @@
+   std::exit(1);
+ }
++#ifdef STRATA_Q4_SHORT_CPU
++catch (const std::exception& e) {
++    err = std::string("prefill: ") + e.what();
++    return false;
++}
++#endif
+
+ bool Prefill::drain_pipeline(std::string& err) {
+--- /dev/null
++++ b/engine/sycl/src/prefill/short_cpu.hpp
+@@ -0,0 +1,40 @@
++// Qwen4 ordinary prefill only. Jobs own disjoint contiguous rows until wait().
++#pragma once
++
++#include <cstdint>
++#include <memory>
++
++namespace strata::prefill::short_cpu {
++struct Job {
++    const uint8_t* blob;
++    const uint16_t* input;
++    float* output;
++    int rows;
++    int gate_type;
++    int down_type;
++};
++
++constexpr int width = 2048, hidden = 512, limit = 16;
++
++constexpr int block_bytes(int type) {
++    return type == 12 ? 144 : type == 14 ? 210 : type == 8 ? 8 * 34 : 0;
++}
++
++constexpr bool supported(int gate, int down) {
++    return (gate == 12 || gate == 8) && (down == 12 || down == 14 || down == 8);
++}
++
++// Fixed geometry, no tail scales or input rotation. Do not borrow decode workers.
++class Team {
++public:
++    Team(int workers, const int* cores);
++    ~Team();
++    Team(const Team&) = delete;
++    Team& operator=(const Team&) = delete;
++    void start(const Job* jobs, int count);
++    void wait();
++private:
++    struct State;
++    std::unique_ptr<State> state_;
++};
++} // namespace strata::prefill::short_cpu
+--- /dev/null
++++ b/engine/sycl/src/prefill/short_cpu.cpp
+@@ -0,0 +1,254 @@
++// AVX2, F16C and FMA. CPU counterpart of the Qwen4 ordinary prefill FP16 products.
++#include "short_cpu.hpp"
++
++#include <algorithm>
++#include <atomic>
++#include <cmath>
++#include <condition_variable>
++#include <cstring>
++#include <immintrin.h>
++#include <mutex>
++#include <stdexcept>
++#include <thread>
++#include <pthread.h>
++#include <sched.h>
++#include <system_error>
++#include <vector>
++
++namespace strata::prefill::short_cpu {
++namespace {
++constexpr int rn = _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC;
++
++inline float half_scale(const uint8_t* p) {
++    uint16_t h;
++    std::memcpy(&h, p, sizeof(h));
++    return _cvtsh_ss(h);
++}
++inline __m128i bytes8(const uint8_t* p) {
++    return _mm_loadl_epi64(reinterpret_cast<const __m128i*>(p));
++}
++inline float sum8(__m256 x) {
++    auto y = _mm_add_ps(_mm256_castps256_ps128(x), _mm256_extractf128_ps(x, 1));
++    auto z = _mm_add_ps(y, _mm_movehl_ps(y, y));
++    return _mm_cvtss_f32(_mm_add_ss(z, _mm_shuffle_ps(z, z, 0x55)));
++}
++
++// Stream one packed weight row across up to eight tokens. Round the weight
++// before multiplication, as in the FP16 dequant + FP32 GEMM device path.
++template<int Rows, int K>
++struct Dot {
++    const float* x;
++    static constexpr int chains = Rows <= 3 ? 2 : 1;
++    __m256 acc[chains][Rows]{};
++
++    inline void add(int i, __m256 w) {
++        const auto h = _mm256_cvtph_ps(_mm256_cvtps_ph(w, rn));
++        const int part = (i / 8) % chains;
++        for (int t = 0; t < Rows; ++t)
++            acc[part][t] = _mm256_fmadd_ps(h, _mm256_load_ps(x + K * t + i), acc[part][t]);
++    }
++
++    inline void q4(int offset, const uint8_t* p) {
++        const float d = half_scale(p), m = half_scale(p + 2);
++        const auto* s = p + 4;
++        for (int group = 0; group < 8; ++group) {
++            const int scale = group < 4 ? s[group] & 63 :
++                (s[group + 4] & 15) | ((s[group - 4] >> 6) << 4);
++            const int minimum = group < 4 ? s[group + 4] & 63 :
++                (s[group + 4] >> 4) | ((s[group] >> 6) << 4);
++            const __m256 a = _mm256_set1_ps(d * scale), b = _mm256_set1_ps(m * minimum);
++            const uint8_t* codes = p + 16 + 32 * (group / 2);
++            for (int lane = 0; lane < 32; lane += 8) {
++                auto u = bytes8(codes + lane);
++                if (group & 1) u = _mm_srli_epi16(u, 4);
++                auto q8 = _mm256_cvtepu8_epi32(_mm_and_si128(u, _mm_set1_epi8(15)));
++                add(offset + group * 32 + lane, _mm256_fmsub_ps(a, _mm256_cvtepi32_ps(q8), b));
++            }
++        }
++    }
++
++    inline void q6(int offset, const uint8_t* p) {
++        const float d = half_scale(p + 208);
++        const auto* scales = reinterpret_cast<const int8_t*>(p + 192);
++        for (int group = 0; group < 8; ++group) {
++            const auto* low = p + 64 * (group / 4) + 32 * (group % 2);
++            const auto* high = p + 128 + 32 * (group / 4);
++            for (int lane = 0; lane < 32; lane += 8) {
++                auto lo = bytes8(low + lane);
++                if (group & 2) lo = _mm_srli_epi16(lo, 4);
++                auto hi = _mm_srl_epi16(bytes8(high + lane), _mm_cvtsi32_si128(2 * (group % 4)));
++                hi = _mm_slli_epi16(hi, 4);
++                auto code = _mm_or_si128(_mm_and_si128(lo, _mm_set1_epi8(15)),
++                                         _mm_and_si128(hi, _mm_set1_epi8(48)));
++                auto q = _mm256_cvtepi8_epi32(_mm_sub_epi8(code, _mm_set1_epi8(32)));
++                auto scale = _mm256_set1_ps(d * scales[group * 2 + lane / 16]);
++                add(offset + group * 32 + lane, _mm256_mul_ps(scale, _mm256_cvtepi32_ps(q)));
++            }
++        }
++    }
++
++    inline void q8(int offset, const uint8_t* p) {
++        const auto d = _mm256_set1_ps(half_scale(p));
++        for (int i = 0; i < 32; i += 8) {
++            auto q = _mm256_cvtepi8_epi32(bytes8(p + 2 + i));
++            add(offset + i, _mm256_mul_ps(_mm256_cvtepi32_ps(q), d));
++        }
++    }
++
++    template<int Type>
++    void run(const uint8_t* row, float* y, int stride) {
++        if constexpr (Type == 8) {
++            for (int i = 0; i < K / 32; ++i) q8(i * 32, row + i * 34);
++        } else {
++            for (int i = 0; i < K / 256; ++i) {
++                if constexpr (Type == 12) q4(i * 256, row + i * 144);
++                else q6(i * 256, row + i * 210);
++            }
++        }
++        for (int t = 0; t < Rows; ++t) {
++            if constexpr (chains == 2) acc[0][t] = _mm256_add_ps(acc[0][t], acc[1][t]);
++            y[t * stride] = sum8(acc[0][t]);
++        }
++    }
++};
++
++template<int Rows, int Type>
++void project(const uint8_t* w, const float* x, float* h) {
++    constexpr int row = width / 256 * block_bytes(Type);
++    const auto* up = w + row * hidden;
++    for (int k = 0; k < hidden; ++k) {
++        float g[Rows], u[Rows];
++        Dot<Rows, width>{x}.template run<Type>(w + k * row, g, 1);
++        Dot<Rows, width>{x}.template run<Type>(up + k * row, u, 1);
++        for (int t = 0; t < Rows; ++t) {
++            const float v = g[t] / (1.0f + std::exp(-g[t])) * u[t];
++            h[t * hidden + k] = _cvtsh_ss(_cvtss_sh(std::clamp(v, -65504.f, 65504.f), rn));
++        }
++    }
++}
++
++template<int Rows, int Type>
++void down(const uint8_t* w, const float* h, float* y) {
++    constexpr int row = hidden / 256 * block_bytes(Type);
++    for (int k = 0; k < width; ++k)
++        Dot<Rows, hidden>{h}.template run<Type>(w + k * row, y + k, width);
++}
++
++template<int Rows>
++void product(const Job& job, int first) {
++    alignas(64) float x[Rows * width], h[Rows * hidden];
++    for (int i = 0; i < Rows * width; i += 8) {
++        auto in = _mm_loadu_si128(reinterpret_cast<const __m128i*>(job.input + first * width + i));
++        _mm256_store_ps(x + i, _mm256_cvtph_ps(in));
++    }
++    if (job.gate_type == 12) project<Rows, 12>(job.blob, x, h);
++    else project<Rows, 8>(job.blob, x, h);
++    auto* y = job.output + first * width;
++    auto* w = job.blob + 2 * hidden * (width / 256) * block_bytes(job.gate_type);
++    switch (job.down_type) {
++        case 12: down<Rows, 12>(w, h, y); break;
++        case 14: down<Rows, 14>(w, h, y); break;
++        case 8: down<Rows, 8>(w, h, y); break;
++    }
++}
++
++void expert(const Job& job) {
++    for (int first = 0; first < job.rows; first += 8) {
++        switch (std::min(8, job.rows - first)) {
++            case 1: product<1>(job, first); break;
++            case 2: product<2>(job, first); break;
++            case 3: product<3>(job, first); break;
++            case 4: product<4>(job, first); break;
++            case 5: product<5>(job, first); break;
++            case 6: product<6>(job, first); break;
++            case 7: product<7>(job, first); break;
++            case 8: product<8>(job, first); break;
++        }
++    }
++}
++} // namespace
++
++struct Team::State {
++    std::mutex mutex;
++    std::condition_variable ready, finished;
++    std::vector<std::thread> workers;
++    const Job* jobs = nullptr;
++    int count = 0, active = 0;
++    unsigned epoch = 0;
++    bool stop = false;
++    std::atomic<int> next{0};
++
++    void drain() {
++        for (int i; (i = next.fetch_add(1, std::memory_order_relaxed)) < count;) expert(jobs[i]);
++    }
++
++    void work() {
++        unsigned seen = 0;
++        std::unique_lock lock(mutex);
++        for (;;) {
++            ready.wait(lock, [&] { return stop || seen != epoch; });
++            if (stop) return;
++            seen = epoch;
++            lock.unlock();
++            drain();
++            lock.lock();
++            if (--active == 0) finished.notify_one();
++        }
++    }
++
++    ~State() {
++        {
++            std::lock_guard lock(mutex);
++            stop = true;
++        }
++        ready.notify_all();
++        for (auto& worker : workers) worker.join();
++    }
++};
++
++Team::Team(int workers, const int* cores) : state_(std::make_unique<State>()) {
++    if (!cores || workers <= 0 || workers > 5) throw std::invalid_argument("short prefill worker count");
++    auto& s = *state_;
++    s.workers.reserve(workers);
++    for (int i = 0; i < workers; ++i) {
++        if (cores[i] < 0 || cores[i] >= CPU_SETSIZE) throw std::invalid_argument("short prefill core");
++        s.workers.emplace_back([&s] { s.work(); });
++        cpu_set_t mask;
++        CPU_ZERO(&mask);
++        CPU_SET(cores[i], &mask);
++        int rc = pthread_setaffinity_np(s.workers.back().native_handle(), sizeof(mask), &mask);
++        if (rc) throw std::system_error(rc, std::generic_category(), "short prefill affinity");
++    }
++}
++Team::~Team() { wait(); }
++
++void Team::start(const Job* jobs, int count) {
++    auto& s = *state_;
++    if (!jobs || count < 1 || count > 256) throw std::invalid_argument("short prefill job count");
++    for (int i = 0; i < count; ++i) {
++        const Job& j = jobs[i];
++        if (!j.blob || !j.input || !j.output || j.rows < 1 || j.rows > limit || !supported(j.gate_type, j.down_type))
++            throw std::invalid_argument("short prefill layout");
++    }
++    {
++        std::lock_guard lock(s.mutex);
++        if (s.active) throw std::logic_error("short prefill jobs still active");
++        s.jobs = jobs;
++        s.count = count;
++        s.next.store(0, std::memory_order_relaxed);
++        s.active = int(s.workers.size());
++        ++s.epoch;
++    }
++    s.ready.notify_all();
++}
++
++void Team::wait() {
++    std::unique_lock lock(state_->mutex);
++    if (!state_->active) return;
++    // Once device work is submitted, the host may help finish this layer.
++    lock.unlock();
++    state_->drain();
++    lock.lock();
++    state_->finished.wait(lock, [&] { return !state_->active; });
++}
++} // namespace strata::prefill::short_cpu
+--- /dev/null
++++ b/engine/sycl/src/prefill/short_cpu_batch.hpp
+@@ -0,0 +1,177 @@
++// Single-device, one-queue Qwen4 prompt jobs. Never used to evaluate decode rows.
++#pragma once
++
++#include "short_cpu.hpp"
++#include "strata/core/expert_source.hpp"
++#include "strata/kernels/cpu/expert_layout.hpp"
++
++#include <array>
++#include <cmath>
++#include <algorithm>
++#include <cstdio>
++#include <cstdlib>
++#if !defined(__SYCL_DEVICE_ONLY__)
++#include <cpuid.h>
++#endif
++#include <cstring>
++#include <memory>
++#include <stdexcept>
++#include <sycl/sycl.hpp>
++#include <vector>
++
++namespace strata::prefill::short_cpu {
++
++inline int requested_mode() {
++    static const int mode = [] {
++        const char* v = std::getenv("STRATA_Q4_PREFILL_CPU");
++        return v && v[0] >= '1' && v[0] <= '3' && v[1] == '\0' ? v[0] - '0' : 0;
++    }();
++    return mode;  // 0 original, 1 reordered GPU, 2 compare both, 3 CPU suffix
++}
++
++inline bool host_capable() {
++#if defined(__SYCL_DEVICE_ONLY__)
++    return false;
++#else
++    unsigned a, b, c, d;
++    return __get_cpuid(1, &a, &b, &c, &d) && (c & bit_F16C) &&
++           __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma");
++#endif
++}
++
++inline bool native_layout(const kernels::cpu::ExpertLayout& layout, int l) {
++    if (!layout.native) return false;
++    const auto& f = layout.fmt[l];
++    const auto gu = size_t(block_bytes(f.gu_type)), down = size_t(block_bytes(f.d_type));
++    return supported(f.gu_type, f.d_type) && f.n_embd == width && f.n_ff == hidden &&
++           !f.had_gu && !f.had_d && !f.tail_off && f.gu_row == 8 * gu && f.d_row == 2 * down &&
++           f.up_off == 4096 * gu && f.down_off == 2 * f.up_off &&
++           f.bytes == f.down_off + 4096 * down && layout.blob_bytes(l) == f.bytes;
++}
++
++class Batch {
++    static constexpr int experts = 256;
++    static constexpr int cap = 8;
++    template<class T> using Host = sycl::usm_allocator<T, sycl::usm::alloc::host>;
++    template<class T> using Buffer = std::vector<T, Host<T>>;
++
++    sycl::queue& queue_;
++    core::ArenaExpertSource& source_;
++    const int mode_;
++    const bool trace_;
++    int rows_ = 0, base_ = 0, count_ = 0;
++    int layers_ = 0, groups_ = 0, total_rows_ = 0;
++    uint64_t weight_bytes_ = 0;
++    std::array<Job, experts> jobs_{};
++    std::array<bool, experts> selected_{};
++    Buffer<uint16_t> input_;
++    Buffer<float> output_, check_;
++    // The workers join before job data or host storage is destroyed, also on early return.
++    std::unique_ptr<Team> team_;
++
++public:
++    Batch(sycl::queue& queue, core::ArenaExpertSource& source, const std::vector<int>& cores, int tokens)
++        : queue_(queue), source_(source), mode_(requested_mode()), trace_(std::getenv("STRATA_TRACE") != nullptr),
++          input_(Host<uint16_t>(queue)), output_(Host<float>(queue)), check_(Host<float>(queue)) {
++        if (mode_ >= 2) {
++            const size_t elements = size_t(std::min(experts * cap, tokens * 8)) * width;
++            input_.resize(elements);
++            output_.resize(elements);
++            if (mode_ == 2) check_.resize(elements);
++            team_ = std::make_unique<Team>(int(cores.size()), cores.data());
++        }
++    }
++
++    void report() const {
++        std::fprintf(stderr,
++            "strata short prefill totals: mode=%d layers=%d experts=%d rows=%d weights=%llu d2h=%llu h2d=%llu\n",
++            mode_, layers_, groups_, total_rows_, (unsigned long long)weight_bytes_,
++            (unsigned long long)total_rows_ * width * (mode_ == 2 ? 6 : mode_ == 3 ? 2 : 0),
++            (unsigned long long)total_rows_ * width * (mode_ == 3 ? 4 : 0));
++    }
++
++    // Reorder destinations before slot_h/src_h are filled. Each original (token, k)
++    // keeps its expert and its weight. Only the gathered row number changes.
++    void plan(int l, const kernels::cpu::ExpertLayout& layout, const int32_t* resident,
++              const int32_t* counts, int32_t* offsets, int total) {
++        rows_ = count_ = 0;
++        base_ = total;
++        selected_.fill(false);
++        if (!native_layout(layout, l)) return;
++        ++layers_;
++        for (int e = 0; e < experts; ++e) {
++            if (counts[e] > 0 && counts[e] <= cap && resident[e] < 0) {
++                selected_[e] = true;
++                rows_ += counts[e];
++            }
++        }
++        if (!rows_) return;
++        int row = 0;
++        for (int e = 0; e < experts; ++e) {
++            if (selected_[e]) continue;
++            offsets[e] = row;
++            row += counts[e];
++        }
++        base_ = row;
++        const auto& f = layout.fmt[l];
++        for (int e = 0; e < experts; ++e) {
++            if (!selected_[e]) continue;
++            offsets[e] = row;
++            if (team_) {
++                const uint8_t* weights = source_.blob(l, e);
++                if (!weights) throw std::runtime_error("short prefill expert unavailable");
++                const size_t start = size_t(row - base_) * width;
++                jobs_[count_] = {weights, input_.data() + start, output_.data() + start, counts[e], f.gu_type, f.d_type};
++            }
++            ++count_;
++            row += counts[e];
++        }
++        if (row != total || row != offsets[experts] || base_ + rows_ != total)
++            throw std::logic_error("short prefill lost rows");
++        groups_ += count_;
++        total_rows_ += rows_;
++        weight_bytes_ += count_ * f.bytes;
++        if (trace_)
++            std::fprintf(stderr, "strata short prefill: mode=%d layer=%d experts=%d rows=%d total=%d bytes=%llu\n",
++                         mode_, l, count_, rows_, total, (unsigned long long)(count_ * f.bytes));
++    }
++
++    bool offload(int e) const { return mode_ == 3 && selected_[e]; }
++
++    void start(const uint16_t* gathered) {
++        if (!rows_ || !team_) return;
++        queue_.memcpy(input_.data(), gathered + base_ * width, size_t(rows_) * width * sizeof(uint16_t)).wait_and_throw();
++        team_->start(jobs_.data(), count_);
++    }
++
++    void finish(float* down) {
++        if (!rows_ || !team_) return;
++        team_->wait();
++        const size_t bytes = size_t(rows_) * width * sizeof(float);
++        if (mode_ == 3) {
++            queue_.memcpy(down + base_ * width, output_.data(), bytes).wait_and_throw();
++            return;
++        }
++        queue_.memcpy(check_.data(), down + base_ * width, bytes).wait_and_throw();
++        double worst = 0, peak = 0;
++        for (int r = 0; r < rows_; ++r) {
++            double ref = 0, err = 0, max_ref = 0, max_err = 0;
++            for (int k = r * width; k < (r + 1) * width; ++k) {
++                const double y = check_[k], delta = output_[k] - y;
++                if (!std::isfinite(delta)) throw std::runtime_error("short prefill nonfinite output");
++                ref += y * y;
++                err += delta * delta;
++                max_ref = std::max(max_ref, std::abs(y));
++                max_err = std::max(max_err, std::abs(delta));
++            }
++            if (!ref && err) throw std::runtime_error("short prefill zero reference mismatch");
++            if (ref > 0) {
++                worst = std::max(worst, std::sqrt(err / ref));
++                peak = std::max(peak, max_err / max_ref);
++            }
++        }
++        std::fprintf(stderr, "strata short prefill check: rows=%d l2=%.8g peak=%.8g\n", rows_, worst, peak);
++        if (worst > 0.002 || peak > 0.006) throw std::runtime_error("short prefill parity");
++    }
++};
++} // namespace strata::prefill::short_cpu
