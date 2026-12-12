@@ -3200,3 +3200,24 @@ auto placement and reserve. Freeze the first new baseline's actual
 slot count for the other 15 processes. Require 2250–2278 slots
 and >=900 MiB free throughout. Stop on any mismatch. Do not
 combine this run with other placement cohorts.
+
+dba0a32cc8 stopped at 2273 then 2274 slots (1438 then 1439
+before sizing). Both exact with 935 MiB free and no faults.
+The outer idle probe overlapped the first owned controller
+lock. The process belonged to this run. No competing job.
+Exclude both. Retire /tmp/strata-q4-qsa-fixed-3pz_eijm
+(4 files, 18064 bytes, digest
+`a45f7ef5444d3870b24b51e10a2ab988dbcefd54aae7158f1495427eda00f86d`).
+
+| Mode | pp | TTFT s | Accepted | Windows | T | Jobs/entries | Prompt ms | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1293.6|27.049|889/920|137|7.72|6.84/8.58|26905.6|33.80|23.82|62.58|1.00|33.81|97.54|13362.8|
+|1|1305.1|26.774|889/919|137|7.71|6.73/8.45|26668.7|34.05|22.41|61.59|0.98|33.53|96.57|13230.3|
+
+Use the same ab04b88e87 engine with a controller-only explicit
+--expert-cache 1420 budget in every arm (STRATA_QSA_SCREEN_FIXED_CACHE=1).
+Below all three admitted budgets. Native profile sizing still
+caps against free space. Require the same effective slot count as
+the first new baseline (2200–2278) and >=900 MiB remaining after
+load. Check actual command line. Restart all 16, other gates and
+stopping rules unchanged. Do not pool earlier attempts.
