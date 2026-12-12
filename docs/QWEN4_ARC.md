@@ -2445,6 +2445,40 @@ per width after parity warmup. Require lower median and >=9/12
 paired wins at both widths in both processes before separately
 planned model trials. Keep B and unified. Retire fixture at decision.
 
+### Decode index selection
+
+Unbound geometry matches q4_lite plus geometry.hpp defaults.
+Ten QSA layers, 16:2 heads, 256 dimensions, four 128-wide index
+queries per row. The verify.cpp single-slot path uses FP32 pooled
+keys, one per four cells. At eight rows the original score kernel
+already shares each key across queries and selects separately.
+Keep original scores and IDs. No INT8 index storage, no shared
+selection across MTP rows and no prefill dispatch change.
+One pass through ten pooled key arrays costs 40/160/1280 MiB
+at 32K/128K/1M, or 0.110/0.442/3.532 ms at 380 GB/s before reuse.
+Main attention's 11.25 MiB at 2048 selected cells is for one row
+and counts each KV head once. It excludes repeated queries, scale
+processing, page resolution and cache effects. The external link
+is x4 here. These are traffic estimates, not measured stalls.
+
+Compare B's Niko qsa_select.dp.cpp through the production score
+and top-k wrappers in a decode-only fixture. Locally generated
+from 2f1ebd7802 with explicit test bits for transposed FP32
+reductions (1) and wide digit scan (2). The wide branch applies
+only above 1024 × 33 blocks in these shapes. Compare 0/1 at 32K
+and 128K, then 0/1/3/2 at 1M. Run qwen4_decode_index.sh build,
+check and time twice. Require finite nonnegative scores through
+the last block, untouched padding and guards, IDs in range and
+exact scores and IDs vs 0 on all eight tail positions per length.
+Stop on mismatch, validation failure, conflict, fault, build >660 s,
+execution >150 s or 64 MiB logs total. After one warm parity pass,
+12 rounds rotating mode order by addition mod arm count, 64 pairs
+of kernel calls per batch (8 at 1M), >=1 ms each batch. Require
+lower median and >=9/12 wins in each process per shape vs 0,
+also vs both parents for 3. Component time includes submission
+and wait, excludes replay. Retire fixture at decision. Retain B
+and unified. Model dispatch requires separate phase qualification.
+
 ### Ryzen 5000 read bandwidth
 
 On this 5600X, `udevadm info -q property -p /sys/devices/virtual/dmi/id`
