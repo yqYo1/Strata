@@ -46453,7 +46453,7 @@
     "report_sha256": "5cc885cee9ebbbd9220ea3ce72695c742918442c5e84eda12b3e729b8832a89b",
     "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-short-cpu-layout-20261213-review.md",
     "review_sha256": "7076dab4b020b3410e8bb30865c309a5788d29c37e1cb04996597464e69b3939",
-    "consumer": "B short CPU experiment. The 4096 chunk does not trigger layer-major for these reads. Check the actual run_impl dispatch. CPU reads require a stable arena, not device_alias.",
+    "consumer": "Unbound CPU rescue after a3935b2a78. Ordinary short dispatch and worker use observed with the stable host arena. Preserve the CPU address check and compare cap and handoff with matched state before any adoption.",
     "schedulable_now": false,
     "retire_after_review": {
       "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
@@ -46644,6 +46644,121 @@
       "files": 56,
       "bytes": 7713743,
       "manifest_sha256": "ffaaa2700dd32ef4c8577b13e4dcb003dcfff026f1d3e3e6173a1f184d90a126"
+    }
+  },
+  "q4-cpu-handoff-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected_ipc_repaired",
+    "source_revision": "cc4675e4a66dd0e5431167553d4c1ea5722aba59",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_83ee18467371",
+    "dispatch": "ctx_8ef82a050990",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-cpu-handoff-20261213/report.md",
+    "report_sha256": "07b5053cdddf02a0341f6d9e1ff8443a313644ce1d2c93b8b16712ceebe27dcc",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-cpu-handoff-20261213-review.md",
+    "review_sha256": "f604123e0f7fe394a7456284eea1a1765bfafc012f36ff037fbd49d8c5bfc524",
+    "consumer": "Short prompt CPU handoff. Only mode 2 checked numerical parity. Count draft tokens and verifier windows separately. Replay from one restored state and expert map with fixed draft and commit spans before attributing service changes to handoff.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 74,
+      "bytes": 7910483,
+      "manifest_sha256": "94589632cb9f99ada2e35cdd27fcb169f9486f6ce8a10dfc0090e62ed4aacd54"
+    }
+  },
+  "q4-cpu-overlap-cost-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected_terminal_mismatch",
+    "source_revision": "cc4675e4a66dd0e5431167553d4c1ea5722aba59",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_566e91c1ccfe",
+    "dispatch": "ctx_2a66ee47e49a",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-cpu-overlap-cost-20261213/report.md",
+    "report_sha256": "f9f900f4197267235eb9dd5c11df143b4217e19d691f71a83a64c261aa768f23",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-cpu-overlap-cost-20261213-review.md",
+    "review_sha256": "860d9775e4627b1004f6dee57a65049ef0703d9b6e0d31096efe5eec57a4f356",
+    "consumer": "Short CPU prefill. IPC named the coordinator. Main checked task, dispatch, terminal and closure separately. Four clean mode 3 workers among 14 total. Same queue can advance submission but cannot overlap copy and compute. Need per-layer timing and an explicit cap control before changing cap 8.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 74,
+      "bytes": 7911147,
+      "manifest_sha256": "c3def9bc6952861d6af5a6478684266ff8ba37a16aecbbe03d898fa85b3146a7"
+    }
+  },
+  "q4-fill-context-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "cc4675e4a66dd0e5431167553d4c1ea5722aba59",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_2468dc7c2fc9",
+    "dispatch": "ctx_d66402701919",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-fill-context-20261213/report.md",
+    "report_sha256": "9c7fbb98ee71249e787eee63582ac7a04a8b2708b1a434ac64bd021babb92ac7",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-fill-context-20261213-review.md",
+    "review_sha256": "8c86196a029d456b635613537f905ecdabfbd22bb38e96d614b2f4c705890960",
+    "consumer": "Physical NVFP4 FILL. Same-worker identical suffix may hide failed state application. Verify restored N−17 state before replay with a fresh worker or divergent target. Cover all nine lengths, draft lineage, offers at actual tail positions and per-step streaming counters.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 74,
+      "bytes": 7910535,
+      "manifest_sha256": "99b74cd4d9da5b9af210bf386ef985696efc65a1a1e30d22b00de77951453d20"
+    }
+  },
+  "q4-stream-tail-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected_dispatch_failed_ipc_placeholder",
+    "source_revision": "cc4675e4a66dd0e5431167553d4c1ea5722aba59",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_2d763f77681f",
+    "dispatch": "ctx_81cb6df30019",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-stream-tail-20261213/report.md",
+    "report_sha256": "5d94dd381fee5edc76ebcd0727f34e0e9708b3b1ec6f03ce1b420ac2c33ba48a",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-stream-tail-20261213-review.md",
+    "review_sha256": "d930cf5ea5f493b1d1cf93a02a5a200d7538f5ffa608e6e8ce2093ca09bd132a",
+    "consumer": "Failed and settled. IPC retained TASK/DISPATCH placeholders. Native audit for 1M streaming admission. Ten QSA layers need 5.625 GiB mirror and 112.5 MiB at 20480 resident. Count 2304 bytes per NVFP4 page. The logged 4224 is inaccurate. Check RAM before admission and verify real overflow counters with 5120 slots.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 74,
+      "bytes": 7910397,
+      "manifest_sha256": "be0660d213144ed9801d043ec6e29199575e3d095f57c609c71539f4846185ae"
+    }
+  },
+  "q4-df2-prompt-context-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected_ipc_repaired",
+    "source_revision": "cc4675e4a66dd0e5431167553d4c1ea5722aba59",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_5094fe6fbffe",
+    "dispatch": "ctx_3e74a95a8534",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-df2-prompt-context-20261213/report.md",
+    "report_sha256": "e41d738ee0ff7d76d6d6d5e3ad0af14e9be7d925bedefe2f678ce62226c267d2",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-df2-prompt-context-20261213-review.md",
+    "review_sha256": "9e61f908b47cbf9e944cf5e23f989c15d835a3316a4dd38a3f60f65e889dcf7e",
+    "consumer": "Qwen4 DFlash2 prompt context took 253.0 to 439.5 ms for 2046 rows at 49b76a6671. Existing draft graphs cover a bounded update. Separate prompt-only call sites and compare a wider FC kernel with fewer projection launches.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 74,
+      "bytes": 7911456,
+      "manifest_sha256": "3f5b02ad52c00bc018f6811ba2eb990e9b75c5331fa6753a3e52749ac1e9b748"
     }
   }
 }
