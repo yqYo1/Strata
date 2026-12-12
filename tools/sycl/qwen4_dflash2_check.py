@@ -1,0 +1,62 @@
+"""Fail closed before launching any Qwen4 DFlash2 qualification process."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from qwen4_dflash2 import digest, draft_model, prepare
+
+REPO = Path(__file__).resolve().parents[2]
+RECORD = "tools/sycl/qwen4_dflash2_build.json"
+PYTHON = "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
+NATIVE = "3c18849d1ec6a9d737c05a691b0f339f502da6e5"
+TRUNK = "2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd"
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=REPO, text=True).strip()
+
+
+def require(ok, what):
+    if not ok:
+        raise RuntimeError(what)
+
+
+def admit(state):
+    record = json.loads(git("show", "HEAD:" + RECORD))
+    paths = ["bench/sycl/q4_dflash2", "tools/sycl"]
+    git("diff", "--exit-code", "HEAD", "--", *paths)
+    git("diff", "--exit-code", record["build"], "HEAD", "--", *paths, ":(exclude)" + RECORD)
+    git("merge-base", "--is-ancestor", record["build"], "HEAD")
+    require(digest(Path(sys.executable)) == PYTHON, "Python")
+    require((state / "build-recipe").read_text().strip() == git("rev-parse", "HEAD:tools/sycl/qwen4_arc.sh"),
+            "recipe")
+    require((state / "build-source").read_text().strip() == NATIVE, "native source")
+    require((state / "src-diff.sha256").read_text().strip() == record["source_diff"], "native patch set")
+    for name in ("strata", "q4_dflash2_parity"):
+        exe = state / "build" / name
+        require(exe.stat().st_size == record[name]["size"] and digest(exe) == record[name]["sha256"], name)
+
+
+def main(state, assets, action, terminal):
+    admit(state)
+    exe = state / "build/q4_dflash2_parity"
+    if action == "mask":
+        os.execv(exe, [str(exe), action])
+    if action == "prepare":
+        import numpy
+        require(numpy.__version__ == "2.5.3", "packer numpy")
+        for selector in ("bf16", "q4"):
+            print(selector, prepare(assets, terminal, selector), flush=True)
+        return
+    require(action in ("bf16", "q4"), "unknown fixture")
+    trunk = assets / "Unbound-Q4_K_M/strata-v0229/trunk40.gguf"
+    require(trunk.stat().st_size == 24792358656 and digest(trunk) == TRUNK, "Unbound target head source")
+    pack = draft_model(assets, action)
+    os.execv(exe, [str(exe), action, str(pack), str(trunk)])
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4]))

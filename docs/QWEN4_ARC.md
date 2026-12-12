@@ -3960,3 +3960,117 @@ Keep its CPU implementation unchanged for the overlap comparison.
 
 - /tmp/strata-q4-tiny-cpu-Kpx5rvun 5 275189
   `f10acff1136e9a1ad8bf7f963447a24ca4db1ed9605d25e41606874e9195f5c1`
+
+### Unbound DFlash2 draft admission
+
+DFlash2 is supported for Flash-Next. The Qwen4 port is a separate
+candidate. Keep explicit MTP and no-drafter commands. This first
+qualification uses `--dflash2 --draft-selector bf16|q4` on 0178-opt
+only. Do not promote it or infer an acceptable speed from component
+parity. Use the original B and unified builds as fallbacks. The
+temporary `qwen4-arc-0178-opt-dflash2` generation is for these
+checks and the following matched drafter comparisons. Recheck its
+consumer at the admission decision. Do not overlap its lifetime
+with the short CPU trial generation.
+
+**Inputs and motivation**
+
+Use [RadixArk's Qwen4 DFlash2 configuration](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/blob/e2d573467f835d61d460885e34eb2b0fdd52f187/config.json)
+and weights (Apache-2.0). The license, source and output sizes and
+SHA-256 are pinned in `tools/sycl/qwen4_dflash2.py`. The source
+weights are temporary. Stage the two selectors, configuration and
+license in the dedicated local Qwen4 models directory. Reuse existing
+verified packs. Retire an unused pack after the selector decision.
+The draft network alone uses Q4_0 projections. Leave the Unbound
+target, NVFP4 KV and stock clocks unchanged.
+
+Local additions to Niko MIT SYCL 3c18849d plus B 01–05.
+Use Niko's terminal packer and metadata at that same revision.
+No CUDA/HIP, XeStrata or Flash-Next implementation import.
+Qwen4 has 5 draft layers with 16:2 heads, a 2048-row window,
+and block-input taps 19,23,27,31,35. Pass the causal flag
+required by this pack to the existing SYCL implementation.
+The old default argument is false. The draft head's full 248320
+Q8_0 rows occupy 540344320 bytes. Reading them once per block
+costs at least 1.42 ms at the nominal 380 GB/s, without claiming
+measured bus utilization. The Q4 selector can save another
+182763520 bytes of device storage compared with BF16. Check
+actual admission. Do not assume it accelerates a request.
+
+The previous full-vocabulary graph was recorded before in-place
+output-head repacking. Bind and gather subsets from the original
+layout, then select the final layout before graph capture. Never
+retry this repack under an existing draft graph. If the initial
+scratch allocation fails, the original representation is still
+intact. Propagate exceptions after band writes begin because the
+layout may then be partial. This last change is independent
+failure handling. No inference gain is attributed to it.
+Keep the verifier, target arithmetic, prefill schedule and MTP
+implementations unchanged.
+
+**Frozen order**
+
+Run `bench/sycl/q4_dflash2/screen.py build` from the retained
+venv with `-B`, core files disabled, limit 3900 s and 64 MiB
+logs. Full oneAPI 2026.2 bmg-g21 AOT rebuild for the native
+worker and a separate parity target. Keep per-kernel code
+splitting. Serialize executable links and allow up to five
+compiler child processes per link using the
+[Intel parallel link option](https://cdrdv2-public.intel.com/834245/dpcpp-cpp-compiler_developer-guide-reference_2025.0-767253-834245.pdf#page=184).
+Verify B source plus local 06, compiler and runtime records,
+native diff, sizes and hashes of both executables, then commit
+`tools/sycl/qwen4_dflash2_build.json`. Use the same Python and
+`screen.py qualify`. Require source, recipe and executable
+admission for each run. Stop on the first failed check, conflict,
+fresh GPU fault, error exit or budget violation.
+
+1. Run the small traced mask and tap fixture within 180 s. Check
+   both SYCL attention variants at 64 and 128 keys per group,
+   anchors 0,61,2047,2048,2064,4325,1048568, distinct grouped
+   heads, strict sliding bounds and stale epochs. Against double
+   softmax require relative L2 <=0.008, scale relative error
+   <=0.00025 and maximum error <=0.55 output steps. Perturbing
+   value 7 must leave rows 0–6 identical and affect row 7.
+   Check the noncausal control, guards and five exact tap slots
+   at 1,7,8,2047,2048 rows. This checks the copy, not the layer's
+   choice of input tensor.
+2. Prepare packs within 2700 s. In separate processes allow
+   450 s each for BF16 then Q4 selector checks. Use the actual
+   target head and real draft weights with deterministic test
+   embeddings and taps. Require a registered in-place Q8 head
+   for widths 1–7. Original vs repacked eager logits must have
+   relative L2 <=1e-5 and absolute maximum <=1e-4 with the same
+   draft IDs. Compare graph and eager hidden states, logits,
+   draft IDs and probabilities exactly for payloads 1–8 and
+   widths 1–7. Require finite values and inactive zeros. Match
+   the cross-selector hidden and logit fingerprints. Record
+   selector agreement and confidence differences as diagnostics.
+   Check all five layers' K/V and tags on rewind and swap.
+   Require 59 and 2035 rows rebuilt, then 2035 missing after reset.
+3. On Unbound 65536, NVFP4, RAM Engram, LV2, 4096 chunk, spec 8,
+   confidence 0.6, suffix off and no MTP, run ordinary then
+   layer-major on the same thinking-enabled chunk workload,
+   first BF16 then Q4. Require the live native arguments and
+   safety environment, verified drafts, no reuse, correct answer,
+   intended actual route, contiguous final tap coverage and
+   at least 512 MiB free. These are admission checks. Separate
+   clean measurements are needed before choosing either selector.
+4. Exercise the opt-in HTTP slot API using Q4 with caching.
+   Save a >4096-token session, replace it with an unrelated
+   request, restore it, then replay the original request. Repeat
+   restore and replay in a fresh worker with no draft history.
+   Require the session file fingerprint, byte and token counts,
+   real RESTORE markers, identical request hashes, correct key,
+   at least 2048 target tokens reused and the same reused count
+   across workers. Require warm draft swap and rebuild without
+   missing entries, cold missing entries without rebuild. Test
+   files stay below a private 1 GiB binary allowance and are
+   retired after verifying both restores. All service processes
+   are bounded to 1200 s each and total qualification logs to
+   64 MiB. Keep the shared runtime safety controls throughout.
+
+Even after these checks, leave physical 262144 and 1048576 fill,
+boundary and RESTORE, full model tap comparisons, MTP versus
+DFlash2 comparison, selector-only and combined adoption gates,
+free generation at both acceptance levels, long prefill, agent,
+API, Unsloth, Flash-Next and unified checks open.

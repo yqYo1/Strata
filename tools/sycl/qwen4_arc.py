@@ -62,7 +62,7 @@ def infer_engine(state: Path, explicit: str | None) -> str:
     if explicit is not None:
         return explicit
     name = state.name
-    if name.endswith("-0178-opt"):
+    if name.endswith(("-0178-opt", "-0178-opt-dflash2")):
         return "0178-opt"
     if name.endswith("-0178"):
         return "0178"
@@ -254,6 +254,37 @@ def set_or_append_flag(args: list[str], flag: str, value: str) -> None:
         args += [flag, value]
 
 
+def add_draft_options(parser):
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--mtp", action="store_true")
+    choice.add_argument("--dflash2", action="store_true", help="use the model-matched Qwen4 block drafter")
+    parser.add_argument("--draft-selector", choices=("q4", "bf16"), default=None)
+    parser.add_argument("--draft-conf", type=float, default=None)
+
+
+def check_draft_options(parser, opt):
+    if not opt.dflash2:
+        if opt.draft_selector is not None or opt.draft_conf is not None:
+            parser.error("--draft-selector and --draft-conf require --dflash2")
+        return
+    if opt.engine != "0178-opt":
+        parser.error("--dflash2 requires the optimized Qwen4 Arc engine")
+    if (opt.mtp_q4 is not None or opt.mtp_hnorm is not None or opt.mtp_draft_vocab != "none"
+            or opt.spec_min_p is not None):
+        parser.error("MTP options and --spec-min-p cannot configure the DFlash2 selector")
+    if getattr(opt, "action", None) == "prepare" and (opt.spec is not None or opt.draft_conf is not None):
+        parser.error("--spec and --draft-conf are serve options")
+    if opt.spec is not None and not 2 <= opt.spec <= 8:
+        parser.error("DFlash2 requires a verify window of 2 to 8 tokens")
+    if opt.draft_conf is not None and not 0 < opt.draft_conf <= 1:
+        parser.error("DFlash2 confidence must be greater than zero and at most one")
+    if opt.model == "unbound" and opt.kv is None and getattr(opt, "action", None) != "prepare":
+        opt.kv = "nvfp4"
+    opt.spec = opt.spec or 8
+    opt.draft_selector = opt.draft_selector or "q4"
+    opt.draft_conf = opt.draft_conf or 0.6
+
+
 def main(opt) -> None:
     action, src, state = opt.action, opt.src, opt.state
     engine = infer_engine(state, opt.engine)
@@ -271,6 +302,9 @@ def main(opt) -> None:
         prepare(terminal, assets, shard1, qwen4, recipe, converter)
         if opt.mtp:
             prepare_mtp(mtp, opt.model, terminal, shard1)
+        elif opt.dflash2:
+            from qwen4_dflash2 import prepare as prepare_draft
+            prepare_draft(opt.assets, terminal, opt.draft_selector)
         return
 
     if opt.kv == "nvfp4" and engine != "0178-opt":
@@ -327,6 +361,11 @@ def main(opt) -> None:
         args[args.index("--spec") + 1] = str(d.spec)
     # The native GGUF worker requires a verify window >=2. Keep suffix drafting explicit.
     args += ["--suffix-draft", str(opt.suffix_draft), "--ple-io", {"ram": "ram", "ssd": "direct"}[opt.engram]]
+    if opt.dflash2:
+        from qwen4_dflash2 import draft_model
+        pack = draft_model(opt.assets, opt.draft_selector)
+        args += ["--draft", "dflash2", "--draft-model", str(pack), "--draft-tap", "block-input",
+                 "--draft-fallback", "none", "--draft-conf", str(opt.draft_conf), "--draft-cap", str(opt.spec)]
     if opt.spec_min_p is not None:
         set_or_append_flag(args, "--spec-min-p", str(opt.spec_min_p))
     if opt.mtp and d.mtp_q4 != "off":
@@ -344,7 +383,7 @@ def main(opt) -> None:
     args[args.index("--vram-reserve-mib") + 1] = str(d.vram_reserve_mib)
     cfg = {"exe": str(exe), "args": args, "cwd": str(terminal),
            "tokenizer": str(root / "pack/tokenizer"), "model_name": MODEL_IDS[opt.model],
-           "arch": qwen4.ARCH, "backend": "sycl", "drafting": "manual" if opt.mtp else "off", "port": PORT,
+           "arch": qwen4.ARCH, "backend": "sycl", "drafting": "manual" if opt.mtp or opt.dflash2 else "off", "port": PORT,
            "log": "/dev/stderr",
            **qwen4.effort_keys("low")}
     user_args = []
@@ -355,6 +394,8 @@ def main(opt) -> None:
         user_args += ["--spec", str(d.spec)]
     if user_args:
         cfg["user_args"] = user_args
+    if opt.slot_save_path is not None:
+        cfg["slot_save_path"] = str(opt.slot_save_path)
     config = state / "serve.json"
     config.write_text(json.dumps(cfg, indent=2) + "\n")
     # The fork lock governs our processes. Never ask the upstream server
@@ -373,9 +414,9 @@ def main(opt) -> None:
     server_argv = [str(src / "engine/sycl/serve/server_intel.py"),
                    "--engine", "strata", "--config", str(config), "--host", "127.0.0.1",
                    "--port", str(PORT), "--offline"]
-    if opt.mtp:
-        # Upstream 0.1.78 strips explicit --mtp on partial-VRAM Arc cards for named
-        # Qwen4 builds (sycl_drafter_cfg). Keep explicit --mtp active on Linux Arc
+    if opt.mtp or opt.dflash2:
+        # Upstream 0.1.78 strips explicit draft settings on partial-VRAM Arc cards for named
+        # Qwen4 builds (sycl_drafter_cfg). Keep the selected drafter on Linux Arc
         # without modifying the upstream checkout.
         import importlib.util
         sys.argv = server_argv
@@ -406,9 +447,10 @@ if __name__ == "__main__":
         parser.add_argument(name, type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--engine", choices=ENGINES, default=None)
     parser.add_argument("--model", choices=SHARDS, default="unsloth")
-    parser.add_argument("--mtp", action="store_true")
+    add_draft_options(parser)
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
     parser.add_argument("--context", type=int)
+    parser.add_argument("--slot-save-path", type=Path, help="enable the local server's session file API")
     parser.add_argument("--profile", choices=("uniform", "calibrated"), default=None)
     parser.add_argument("--profile-path", type=Path, default=None)
     parser.add_argument("--kv", choices=KV_CHOICES, default=None)
@@ -431,6 +473,12 @@ if __name__ == "__main__":
     prefill.add_argument("--fast-prefill", action="store_true",
                          help="use the 65,536-context long-input profile")
     opt = parser.parse_args()
+    opt.engine = infer_engine(opt.state, opt.engine)
+    check_draft_options(parser, opt)
+    if opt.slot_save_path is not None:
+        if opt.action != "serve" or not opt.slot_save_path.is_dir():
+            parser.error("--slot-save-path needs an existing directory and the serve action")
+        opt.slot_save_path = opt.slot_save_path.resolve()
     if opt.fast_prefill:
         if opt.context not in (None, 65536):
             parser.error("--fast-prefill selects a 65,536-token context")

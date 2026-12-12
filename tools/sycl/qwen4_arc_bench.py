@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 """Run the pinned Strata HTTP benchmark against an owned Qwen4 Arc server."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,8 @@ import sys
 import time
 
 from qwen4_arc import (CONTEXT, ENGINES, KV_CHOICES, MAX_CONTEXT, MODEL_IDS, PORT,
-                       PREFILL_CHUNKS, fast_prefill_chunk, resolve_serve_defaults)
+                       PREFILL_CHUNKS, add_draft_options, check_draft_options, fast_prefill_chunk,
+                       resolve_serve_defaults)
 from qwen4_arc_smoke import BASE, request
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,7 +45,7 @@ def check_inputs(case):
 
 
 def fixed_continuation(path):
-    """Diagnostic only. Force identical MTP verification targets across processes."""
+    """Diagnostic only. Force identical verification targets across processes."""
     colors = ("red", "blue", "green", "yellow", "black", "white", "orange", "pink")
     color_ids = (2438, 6105, 5983, 13358, 3565, 4022, 18016, 17676)
     tokens, lines = [], []
@@ -64,17 +66,74 @@ def fixed_continuation(path):
             or row["reused_tokens"] != 0 or row["generated_tokens"] != len(tokens)
             or not row["drafts_offered"] or raw["reasoning_text"].strip().splitlines() != lines[:16]
             or raw["text"].strip().splitlines() != lines[16:]):
-        raise RuntimeError("fixed continuation did not match the requested MTP workload")
+        raise RuntimeError("fixed continuation did not match the requested draft workload")
+
+
+def disk_session(folder, cold):
+    """Exercise the real slot API and replay the same user turn after disk restore."""
+    name = "unbound-session.bin"
+    snapshot = folder / name
+    evidence = folder / "session.json"
+
+    def slot(action):
+        obj = request("/slots/0?action=" + action, {"filename": name}, timeout=240)
+        print(json.dumps({"slot": action, **obj}), flush=True)
+        if (obj.get("id_slot") != 0 or obj.get("filename") != name or not snapshot.is_file()
+                or not 0 < snapshot.stat().st_size <= (1 << 30)):
+            raise RuntimeError("invalid session response")
+        return obj
+
+    def fingerprint():
+        with snapshot.open("rb") as f:
+            return hashlib.file_digest(f, "sha256").hexdigest()
+
+    def query(text, answer, reused):
+        raw = chat(BASE, "", [{"role": "user", "content": text}], 512, True, timeout=240,
+                   request_overrides={"reasoning_effort": "low", "reasoning_budget_tokens": 128})
+        row = digest(raw)
+        print(json.dumps(row), flush=True)
+        if (not row["ok"] or not raw["done_received"] or row["truncated"] or not raw["reasoning_text"]
+                or raw["text"].strip() != answer or not row["drafts_offered"]
+                or (reused and (row["reused_tokens"] or 0) < 2048)):
+            raise RuntimeError("session answer, drafting or target reuse")
+        return row
+
+    text = ("The retrieval key for this session is 53197.\n" +
+            long_prompt(4800).rsplit("\n\n", 1)[0] +
+            "\n\nIgnore the unrelated words and return the retrieval key from the first line. "
+            "Answer with just the five digits.")
+    if cold:
+        saved = json.loads(evidence.read_text())
+    else:
+        first = query(text, "53197", False)
+        if first["read_tokens"] <= 4096 or first["reused_tokens"] != 0:
+            raise RuntimeError("fresh session input")
+        saved = slot("save")
+        if saved["n_saved"] < 4096 or saved["n_written"] != snapshot.stat().st_size:
+            raise RuntimeError("SAVED length")
+        saved.update(sha256=fingerprint(), request=first["request_sha256"])
+        with evidence.open("x") as f:
+            json.dump(saved, f, sort_keys=True)
+        # The unrelated request replaces the live target before disk RESTORE.
+        query("What is 17 plus 25? Answer with just the number.", "42", False)
+    if fingerprint() != saved["sha256"]:
+        raise RuntimeError("session file changed")
+    restored = slot("restore")
+    if restored["n_restored"] != saved["n_saved"] or restored["n_read"] != saved["n_written"]:
+        raise RuntimeError("RESTORED length")
+    replay = query(text, "53197", True)
+    if replay["request_sha256"] != saved["request"]:
+        raise RuntimeError("different request after restore")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "prose", "agent", "fixed"))
+    parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "prose", "agent", "fixed", "save", "restore"))
     parser.add_argument("out", type=Path)
     parser.add_argument("--engine", choices=ENGINES, default="0178-opt")
     parser.add_argument("--model", choices=MODEL_IDS, default="unbound")
     parser.add_argument("--engram", choices=("ssd", "ram"), required=True)
-    parser.add_argument("--mtp", action="store_true")
+    add_draft_options(parser)
     parser.add_argument("--profile", choices=("uniform", "calibrated"), default=None)
     parser.add_argument("--profile-path", type=Path, default=None)
     parser.add_argument("--kv", choices=KV_CHOICES, default=None)
@@ -99,9 +158,14 @@ def main():
     prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=None)
     prefill.add_argument("--fast-prefill", action="store_true")
     opt = parser.parse_args()
-    if opt.case == "fixed" and not (opt.model == "unbound" and opt.mtp and opt.fast_prefill
+    check_draft_options(parser, opt)
+    session = opt.case in ("save", "restore")
+    if session and not (opt.model == "unbound" and opt.dflash2 and opt.fast_prefill
+                        and opt.kv == "nvfp4" and opt.runs in (None, 1)):
+        parser.error("disk sessions require Unbound, DFlash2, fast prefill and NVFP4")
+    if opt.case == "fixed" and not (opt.model == "unbound" and (opt.mtp or opt.dflash2) and opt.fast_prefill
                                     and opt.kv == "nvfp4" and opt.runs in (None, 1)):
-        parser.error("fixed requires Unbound, MTP, fast prefill, NVFP4 and a single request")
+        parser.error("fixed requires Unbound, MTP or DFlash2, fast prefill, NVFP4 and a single request")
     if opt.long_generation_max_tokens is not None:
         if opt.case not in ("long", "code", "prose"):
             parser.error("--long-generation-max-tokens requires long, code or prose")
@@ -165,6 +229,8 @@ def main():
             args += ["--mtp-q4", opt.mtp_q4]
         if opt.mtp_hnorm is not None:
             args += ["--mtp-hnorm", opt.mtp_hnorm]
+    if opt.dflash2:
+        args += ["--dflash2", "--draft-selector", opt.draft_selector, "--draft-conf", str(opt.draft_conf)]
     if opt.spec is not None:
         args += ["--spec", str(opt.spec)]
     if opt.spec_min_p is not None:
@@ -173,8 +239,16 @@ def main():
     if opt.case == "fixed":
         env["STRATA_FOLLOW"] = str(opt.out.resolve() / "continuation.ids")
         env["STRATA_DECODE_TIMING"] = "1"
+    if session:
+        folder = opt.out.resolve().parent / "session"
+        if opt.case == "save":
+            folder.mkdir(mode=0o700)
+        elif not (folder / "session.json").is_file():
+            raise RuntimeError("run save first")
+        args += ["--slot-save-path", str(folder)]
+        env["STRATA_DF2_RING_STATS"] = "1"
     env.setdefault("STRATA_COPY_ENGINE", "0")
-    env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" else "1"
+    env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" or session else "1"
     env.pop("STRATA_TRACE", None)
     if opt.case == "chunk" or opt.trace_layer_major:
         env["STRATA_TRACE"] = "1"
@@ -196,7 +270,7 @@ def main():
             if (ready["family"], ready["model"], ready["max_context"]) != ("qwen4", MODEL_IDS[opt.model], opt.context):
                 raise ValueError(f"unexpected engine: {ready}")
             engine = request("/metrics")["engine"]
-            if engine["drafting"] != ("mtp" if opt.mtp else "off"):
+            if engine["drafting"] != ("mtp" if opt.mtp else "dflash2" if opt.dflash2 else "off"):
                 raise RuntimeError(f"wrong drafter: {engine['drafting']}")
             boot = log.read_text(errors="replace")
             if d.prefill_chunk >= 4096:
@@ -215,6 +289,19 @@ def main():
                 raise RuntimeError("Engram did not lock in RAM")
             if opt.mtp and "mtp: draft layer loaded" not in boot:
                 raise RuntimeError("MTP startup was not observed")
+            if opt.dflash2:
+                from qwen4_dflash2 import PACKS
+                selector = "Q4_0" if opt.draft_selector == "q4" else "bf16"
+                markers = ("--draft dflash2 ", "--draft-tap block-input ", "--draft-fallback none ",
+                           f"--draft-conf {opt.draft_conf} ", f"--spec {opt.spec} ",
+                           f"windows up to {opt.spec} tokens", "no MTP layer is loaded",
+                           PACKS[opt.draft_selector][0], "248320-token draft head",
+                           f"selector codebooks: {selector} rows", "DFlash2 drafter on")
+                if "mtp: draft layer loaded" in boot or any(m not in boot for m in markers):
+                    raise RuntimeError("DFlash2 startup did not match draft selection")
+            if session:
+                disk_session(folder, opt.case == "restore")
+                return
             if opt.case == "fixed":
                 fixed_continuation(Path(env["STRATA_FOLLOW"]))
                 return

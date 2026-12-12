@@ -20,7 +20,7 @@ check_repo_file() {
     local p=$1
     [[ $(git -C "$repo" hash-object "$repo/$p") == "$(git -C "$repo" rev-parse "HEAD:$p")" ]] || fail "commit $p first"
 }
-usage() { echo "Usage: $0 [--engine {0178-opt,v0229,0178}] build | {prepare|serve} [--model {unsloth,unbound}] [--mtp] [--engram {ssd,ram}] [--context N] [--fast-prefill | --prefill-chunk N] [--profile {uniform,calibrated}] [--kv {int8,k8v4,q4_0,fp16,nvfp4}] [--kv-resident N] [--layer-major | --no-layer-major] [--spec N] [--spec-min-p P] [--suffix-draft {0,1}] [--mtp-q4 {off,proj,head,all}] [--mtp-hnorm {pooled,stream}] [--vram-reserve-mib N]" >&2; exit 2; }
+usage() { echo "Usage: $0 [--engine {0178-opt,v0229,0178}] build | {prepare|serve} [--model {unsloth,unbound}] [--mtp | --dflash2 [--draft-selector {q4,bf16}] [--draft-conf P]] [--slot-save-path DIR] [--engram {ssd,ram}] [--context N] [--fast-prefill | --prefill-chunk N] [--profile {uniform,calibrated}] [--kv {int8,k8v4,q4_0,fp16,nvfp4}] [--kv-resident N] [--layer-major | --no-layer-major] [--spec N] [--spec-min-p P] [--suffix-draft {0,1}] [--mtp-q4 {off,proj,head,all}] [--mtp-hnorm {pooled,stream}] [--vram-reserve-mib N]" >&2; exit 2; }
 engine=0178-opt
 if [[ $# -ge 2 && $1 == --engine ]]; then
     engine=$2
@@ -41,8 +41,8 @@ case $engine in
         ;;
     0178-opt)
         rev=3c18849d1ec6a9d737c05a691b0f339f502da6e5
-        src=$upstream/.worktree/qwen4-arc-0178-opt
-        state=$HOME/.local/state/strata-sycl/qwen4-arc-0178-opt
+        src=$upstream/.worktree/qwen4-arc-0178-opt-dflash2
+        state=$HOME/.local/state/strata-sycl/qwen4-arc-0178-opt-dflash2
         patch=""
         ;;
     *) usage ;;
@@ -50,7 +50,9 @@ esac
 build=$state/build
 check_repo_file tools/sycl/qwen4_arc.sh
 patches=()
+fixture=bench/sycl/q4_dflash2/parity.cpp
 if [[ $engine == 0178-opt ]]; then
+    check_repo_file "$fixture"
     shopt -s nullglob
     _patch_paths=("$repo"/tools/sycl/patches/0[1-9]-*.patch)
     shopt -u nullglob
@@ -101,6 +103,7 @@ check_source() {
     fi
 }
 build_inputs() {
+    if [[ $engine == 0178-opt ]]; then sha256sum "$repo/$fixture"; fi
     sha256sum "$oneapi" "$compiler/bin/icx" "$compiler/bin/icpx" "$compiler/bin/compiler/clang-23" \
         "$cmake" "$ninja" /usr/bin/ocloc "$adapter" "$compiler/lib/libsycl.so" \
         "$compiler/lib/libur_loader.so" /opt/intel/oneapi/mkl/2026.2/lib/libmkl_sycl_blas.so
@@ -168,8 +171,12 @@ case $action in
         load_oneapi
         build_inputs > "$state/build-inputs.sha256"
         cmake_extra=()
+        targets=(strata)
         if [[ $engine == 0178-opt ]]; then
-            cmake_extra+=(-DSTRATA_CPU_ARCH=znver3)
+            cmake_extra+=(-DSTRATA_CPU_ARCH=znver3 "-DSTRATA_Q4_DF2_FIXTURE=$repo/$fixture"
+                          -DCMAKE_EXE_LINKER_FLAGS=-fsycl-max-parallel-link-jobs=5
+                          -DCMAKE_JOB_POOLS=sycl_link=1 -DCMAKE_JOB_POOL_LINK=sycl_link)
+            targets+=(q4_dflash2_parity)
         fi
         timeout -k 10s 180s "$cmake" -S "$src/engine/sycl" -B "$build" -G Ninja \
             -DCMAKE_MAKE_PROGRAM="$ninja" -DCMAKE_BUILD_TYPE=Release \
@@ -177,15 +184,36 @@ case $action in
             -DSTRATA_GEOMETRY=q4_lite -DSTRATA_SYCL_AOT=bmg-g21 \
             "${cmake_extra[@]}" \
             -DSTRATA_SYCL_PARITY=OFF -DSTRATA_SYCL_IQ_DECODE_FAST=ON
-        timeout -k 20s 2700s "$cmake" --build "$build" --target strata --parallel 6
+        timeout -k 20s 3600s "$cmake" --build "$build" --target "${targets[@]}" --parallel 6
         check_source
         sha256sum --check --status "$state/build-inputs.sha256" || fail 'build inputs changed'
         printf '%s\n' "$rev" > "$state/build-source"
         git -C "$repo" hash-object "$entry" > "$state/build-recipe"
+        if [[ $engine == 0178-opt ]]; then
+            sha256sum "$build/q4_dflash2_parity" > "$state/parity.sha256"
+        fi
         sha256sum "$build/strata" > "$state/strata.sha256"
+        ;;
+    check-draft)
+        [[ $engine == 0178-opt && $# == 1 ]] || usage
+        check_repo_file tools/sycl/qwen4_dflash2.py
+        check_repo_file tools/sycl/qwen4_dflash2_check.py
+        check_source
+        check_build
+        sha256sum --check --status "$state/parity.sha256" || fail 'DFlash2 parity executable changed'
+        load_oneapi
+        export STRATA_COPY_ENGINE=0 STRATA_ESIMD_LV=2 STRATA_DF2_RING_LOG=1 STRATA_PREFILL_MMQ=0
+        export UR_ENABLE_LAYERS=UR_LAYER_PARAMETER_VALIDATION
+        export UR_LOG_VALIDATION='level:warning;flush:warning;output:stderr'
+        if [[ $1 == mask ]]; then
+            export UR_ENABLE_LAYERS=UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION
+            export UR_LOG_TRACING='level:info;flush:info;output:stderr'
+        fi
+        exec "$py" -B "$repo/tools/sycl/qwen4_dflash2_check.py" "$state" "$assets" "$1" "$src/terminal"
         ;;
     prepare|serve)
         check_repo_file tools/sycl/qwen4_arc.py
+        check_repo_file tools/sycl/qwen4_dflash2.py
         check_repo_file tools/sycl/qwen4_unbound_trunk.py
         check_source
         check_build
