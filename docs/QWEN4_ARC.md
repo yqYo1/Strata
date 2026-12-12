@@ -3741,3 +3741,29 @@ and these inventories after source verification.
   `8dd137df0593ad8e15051d2481554f3f931de318a1566a062dcec4e52f631c2a`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-small-usm 165 276367727
   `fd686444fa3ed3d8dc74ed175c399a13374f44745bc21623a6cad03eba77581e`
+
+### Ordinary prefill Q4_K expert specialization
+
+Local SYCL patch on MIT Niko 3c18849d1 and B 01–05. Keep B
+and unified. The four short batches above activate thousands of
+experts. For each Q4_K 512×2048 expert the ordinary fused
+dequantizer processes 12288 blocks, reads 1769472 packed bytes
+and writes 6291456 FP16 bytes before GEMM. 27 of 40 Unbound
+layers have this format throughout. Specialize one launch using
+constant types, geometry and null tail, keeping the 32-lane
+mapping, queue, sync properties and arithmetic. Test potential
+dispatch cost, with occupancy, compiler folding, bus and DRAM
+saturation unknown. No decode or layer-major selection changes.
+
+Third isolated 0178-opt-dq4k full AOT build for this comparison,
+3000 s and 64 MiB build log. Same b3865fc90a short fixed inputs,
+MTP, placement, checks, budgets and gates as the small USM screen.
+Set STRATA_PREFILL_DQ4K once per process. Trace 2 checks all
+three planes of the first eligible expert per layer after scratch
+poisoning against generic, then trace 1 specialized alone. Require
+all 27 expected layers in order per batch and exact outputs.
+Stop on any validation failure. Clean generic 0 vs specialized 1
+AB BA BA AB with same two-pair >10% later slowdown and three-loss
+stops. Require original win and mean gates including decode.
+Retire on failure. Separate B, long, agent, quality, default,
+unified and Unsloth checks remain required before adoption.

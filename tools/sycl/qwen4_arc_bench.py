@@ -42,7 +42,7 @@ def check_inputs(case):
             raise ValueError(f"commit {name} before measuring")
 
 
-def fixed_continuation(path):
+def fixed_continuation(path, words=33000):
     """Diagnostic only. Force identical MTP verification targets across processes."""
     colors = ("red", "blue", "green", "yellow", "black", "white", "orange", "pink")
     color_ids = (2438, 6105, 5983, 13358, 3565, 4022, 18016, 17676)
@@ -56,11 +56,12 @@ def fixed_continuation(path):
         tokens.extend([1192, 220, *(15 + int(d) for d in digits), 25, color_ids[choice], 198])
     with path.open("x") as f:
         f.write(" ".join(map(str, tokens)))
-    prompt = long_prompt(33000).rsplit("\n\n", 1)[0] + "\n\nList items numbered 000 through 127 with a color each."
+    prompt = long_prompt(words).rsplit("\n\n", 1)[0] + "\n\nList items numbered 000 through 127 with a color each."
     raw = chat(BASE, "", [{"role": "user", "content": prompt}], len(tokens), True, timeout=300)
     row = digest(raw)
     print(json.dumps(row), flush=True)
-    if (path.exists() or not row["ok"] or not raw["done_received"] or row["read_tokens"] < 32768
+    length_ok = row["read_tokens"] >= 32768 if words == 33000 else 256 <= row["read_tokens"] <= 4096
+    if (path.exists() or not row["ok"] or not raw["done_received"] or not length_ok
             or row["reused_tokens"] != 0 or row["generated_tokens"] != len(tokens)
             or not row["drafts_offered"] or raw["reasoning_text"].strip().splitlines() != lines[:16]
             or raw["text"].strip().splitlines() != lines[16:]):
@@ -95,10 +96,14 @@ def main():
                         help="Output budget including thinking for long, code or prose")
     parser.add_argument("--trace-layer-major", action="store_true",
                         help="Check the actual NVFP4 prefill window and sweep count (diagnostic only)")
+    parser.add_argument("--fixed-short", choices=("trace", "clean"),
+                        help="Replay fixed continuations below the layer-major threshold")
     prefill = parser.add_mutually_exclusive_group()
     prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=None)
     prefill.add_argument("--fast-prefill", action="store_true")
     opt = parser.parse_args()
+    if opt.fixed_short and opt.case != "fixed":
+        parser.error("--fixed-short requires fixed")
     if opt.case == "fixed" and not (opt.model == "unbound" and opt.mtp and opt.fast_prefill
                                     and opt.kv == "nvfp4" and opt.runs in (None, 1)):
         parser.error("fixed requires Unbound, MTP, fast prefill, NVFP4 and a single request")
@@ -172,11 +177,12 @@ def main():
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
     if opt.case == "fixed":
         env["STRATA_FOLLOW"] = str(opt.out.resolve() / "continuation.ids")
-        env["STRATA_DECODE_TIMING"] = "1"
+        if not opt.fixed_short:
+            env["STRATA_DECODE_TIMING"] = "1"
     env.setdefault("STRATA_COPY_ENGINE", "0")
     env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" else "1"
     env.pop("STRATA_TRACE", None)
-    if opt.case == "chunk" or opt.trace_layer_major:
+    if opt.case == "chunk" or opt.trace_layer_major or opt.fixed_short == "trace":
         env["STRATA_TRACE"] = "1"
     log = opt.out / "server.log"
     with log.open("wb") as output, subprocess.Popen(args, env=env, stdout=output, stderr=output) as proc:
@@ -216,7 +222,13 @@ def main():
             if opt.mtp and "mtp: draft layer loaded" not in boot:
                 raise RuntimeError("MTP startup was not observed")
             if opt.case == "fixed":
-                fixed_continuation(Path(env["STRATA_FOLLOW"]))
+                if opt.fixed_short and (engine["expert_slots_primary"] != 2244 or engine["spec"] != 8
+                                        or float(engine["spec_min_p"]) != 0.5):
+                    raise RuntimeError("unexpected short prefill placement or drafter")
+                for words in ((500, 1600, 2900, 500) if opt.fixed_short else (33000,)):
+                    fixed_continuation(Path(env["STRATA_FOLLOW"]), words)
+                    if opt.fixed_short and "backend failed" in log.read_text(errors="replace"):
+                        raise RuntimeError("backend error during short prefill")
                 return
             if opt.case == "chunk":
                 context = long_prompt(max(1300, d.prefill_chunk + 500)).rsplit("\n\n", 1)[0]
