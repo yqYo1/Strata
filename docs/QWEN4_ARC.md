@@ -3821,3 +3821,42 @@ these inventories after verification.
   `8e3f4e5ce4f8407b23bdd2133535dd565781e3289776a21e546379478b9714c0`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-dq4k 165 276386863
   `e825db3db6a35bcb36da1d868ebe0f79d4b48de5cc1b1a7fe0636f04a9fd40b7`
+
+### Short prefill CPU service screen
+
+The B short diagnostic requested ~6.1 GB of staged uploads per
+batch for ~2860 misses of 1–16 rows. Test a new prefill-only
+AVX2 implementation with FP16-rounded weights, inputs and
+SwiGLU result, FP32 reductions and down outputs. Do not use
+the Q8 activation path of the decode workers. Local source
+from the Niko MIT B SYCL arithmetic/layout contract. No code
+from external engines or the discussion. Keep B and unified.
+One temporary standalone fixture until decision.
+
+Run bash bench/sycl/q4_short_cpu/screen.bash on Ryzen 5600X,
+oneAPI 2026.2, six physical CPUs 0–5. Six workers distribute
+whole experts. Check pinned Unbound pack and actual trunk.
+Take the first 72 experts of layers 0,4,10,31,39 representing
+the five type pairs. Deterministic synthetic inputs. Check the
+first expert per layer for every count 1–16 versus independent
+scalar indexing with the same FP16 boundaries and double
+accumulation. Per row require finite, relative L2 <=0.002,
+max error / max absolute reference <=0.006, untouched tails,
+invalid row count rejection. This is a CPU screen. The actual
+device comparison and model gates remain separate.
+
+Two fresh processes, forward then reversed layer and shape
+order. Warm up all shapes. Six timed rotations of 1,2,4,8,16.
+Steady clock overhead <1 us, each 72-expert batch >=3 ms.
+Record individual estimates in ms per 40 layers, weighting
+each layer batch by 5,5,27,2,1. No D2H/H2D, GPU or model
+time included. Use the encoding bound 7.877 GB/s on the x4
+link. To justify an overlap trial, take the largest tested
+row cap for which this and every smaller tested shape have
+both medians below twice the weight-upload floor. This allows
+one transfer interval of overlap with other GPU work, which
+is unproven. Stop on any failure or conflict. 180 s build,
+240 s each process, 900 s total, 64 MiB total text. No model
+trial if no cap qualifies. Retire the standalone fixture after
+the decision, preserving the exact kernel for the next check
+on success.
