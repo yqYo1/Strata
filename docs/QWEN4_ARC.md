@@ -4252,3 +4252,56 @@ All build inputs stay pinned to the original source. Before
 native physical tests strengthen the observation of actual
 restored state, draft lineage, placement and streaming counters.
 Revisit the fixture when the service screen closes.
+
+#### Qwen4 DFlash2 component and API admission
+
+Controller b3e30a09ca on the same native 6e812a9261 generation.
+Both startup tests and the rejected boot text passed the corrected
+argument check. Fresh process qualification repeated all mask and
+tap checks (145 successful launches). Both parity logs match the
+first run byte for byte. Same graph and lineage results, selector
+agreement 61/77. The four fresh service probes used request
+b08d3665cd26 with 4889 input, no reuse, thinking and six generated
+tokens each. Correct answer and 6/6 drafts accepted every time.
+All observed the requested route, ESIMD NVFP4 and live settings.
+Admission only, with tracing, ring diagnostics and automatic expert
+placement. The two prompt updates were 1254 and 792 rows from
+2842 and 4096. Layer-major used one 2046-row update from 2842.
+
+|Selector|Prefill|Slots|Free MiB|PP ms|TTFT s|Decode ms|Wall s|Tap update ms|
+|---|---|---|---|---|---|---|---|---|
+|BF16|ordinary|2318|892|8776.3|8.954|317.7|9.099|159.6+99.8|
+|BF16|layer|2318|892|6877.4|6.952|202.2|7.087|253.0|
+|Q4|ordinary|2387|891|10099.9|10.190|234.5|10.340|290.9+131.9|
+|Q4|layer|2387|891|7080.5|7.153|220.7|7.306|439.5|
+
+Temporary Q4 slot session 5136 tokens, one checkpoint,
+168563132 bytes, SHA-256
+`93234a8ef3d595ba09793c5df387b970f6fdf65f1aa5baa2d1e691d9189e356a`.
+The key request is 5a9e22480f91. Save 251.2 ms. A different
+38-token request replaced the live target. Restore 163.6 ms,
+draft log swapped back in and 2043 rows rebuilt in 115.48 ms,
+zero missing. All requests had thinking and normal stops.
+
+|Request|Read|Reused|Generated|Accepted/offered|PP ms|TTFT s|Decode ms|Client s|
+|---|---|---|---|---|---|---|---|---|
+|Initial|5117|0|18|14/16|7694.6|7.766|648.2|8.352|
+|Replacement|38|0|6|6/6|588.6|0.624|176.2|0.767|
+|Warm restore|4|5113|18|14/15|259.9|0.287|316.5|0.583|
+|Fresh worker|4|5113|18|13/14|243.1|0.313|634.5|0.884|
+
+Fresh restore 192.9 ms, same session bytes and key, 2043 missing
+and no rebuild as expected with an empty process-local log.
+No process left or new driver fault. Service gate passed. The
+snapshot and traces have no further consumer. Retire by digest.
+
+- /tmp/strata-q4-dflash2-qualify-oq471fj7 18 169351149
+  `dcb025b7b6e4d55fc7ce3664b7b23a9779b032ec4f28e447855672fad70a0a27`
+
+Keep this generation for physical and baseline gates. No speed
+adoption. The draft context update took 253.0–439.5 ms for
+2046 taps here. Investigate its 8-row dispatch, waits and host
+log transfer costs separately from the FC projection. On the
+host PCIe 4.0 x4 link the startup H2D probe had best trials
+of 2.3, 3.8, 4.1 and 2.7 GB/s respectively. This does not
+measure critical-path transfers or establish saturation.
