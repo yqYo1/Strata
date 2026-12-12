@@ -3446,3 +3446,31 @@ environment. Exclude calibration and the separate long request.
 Retire /tmp/strata-q4-prompt-wall-znb8dh63 15 files 293392 bytes
 `433e1cabc2cf15ecefb9fb4eaec5c68a8306023cd6fec2a2b20c57f0f165bbf3`.
 Keep both controller overrides for the immediate matched loan test.
+
+### Ordinary Qwen4 prefill GEMM workspace
+
+Local patch 06 against B (MIT Niko 3c18849d1, patches 01–05).
+SYCL gemm.dp.cpp init_external and rebind store the workspace
+pointer but only the HIP path consumes it. Remove the unused
+32 MiB plus 256 B pad from ordinary init, relayout and matching
+count as one unit. Keep 64 MiB dequant scratch, layer-major
+layout and decode unchanged. With the measured six loans this
+targets ~192 MiB less cache displacement before slot rounding.
+At 7.877 GB/s peak x4 that amount alone takes ~26 ms per direction,
+without establishing bus saturation or realized savings.
+
+Temporary third full 0178-opt-ws build (3000 s, 64 MiB) while
+keeping unified and B. Retire on rejection. Same 230367ca91
+agent settings, trace-only diagnostic B then candidate, followed
+on pass by independent clean AB BA. Require 2244 slots, same
+request 68481bc3ca4f with 540 fresh, six normal thinking/answer
+stops, complete refills with fewer slots at every matching
+ordinary chunk size including first turn, valid timing, no fresh
+faults or backend errors. Check read counts and separate the
+additional long request. Stop on mismatch, conflict, invalid
+result, 900 s per process or 64 MiB logs per suite. For clean
+advancement require lower mean summed prompt time, no higher
+mean TTFT on turn one or session wall, and no lower mean TG
+using total generation / summed decode seconds. Track work
+differences. No adoption without long code, prose, Unsloth,
+unified and default-placement checks.
