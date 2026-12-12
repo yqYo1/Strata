@@ -3007,3 +3007,66 @@ fixture files (6655 bytes) and /tmp/strata-q4-plan-D1trhaeh
 (6 files, 106506 bytes, inventory SHA-256
 `ee8868f689c71865e5e04144b046615b44eef28d5fc5ce9f5b12a6717b584cc8`)
 after checking generated source and recipe against the pushed commit.
+
+Build one full isolated 0178-opt-plan generation (B plus locally
+authored patch 06, same compiler and dependencies as the votes
+trial, 3000 s and 64 MiB). Preserve B and unified. Retire the
+third generation after comparison. The decode verifier selects
+STRATA_DECODE_PLAN_MODE 0–3 only for 256 experts, k=8, at most
+64 entries, one GPU and no PCIe fraction. Keep original miss
+counting and publication. Invalid IDs use the original search.
+
+Run fixed Unbound as for the votes trial, independent processes
+0132,1203,2310,3021. Require original 34805/1026 forced output,
+2278 slots, 136–139 windows, T >=7.6, no PCIe experts, residual
+<=5%, 40 selected layers/window for nonzero modes and zero off.
+Stop on mismatch, fault, conflict, >480 s each or 64 MiB total.
+The plan interval includes begin_layer and usage. Require lower
+mean plan time with >=3/4 wins per individual vs 0 and combined
+vs 0 and both parents. For clean follow-up also require lower
+mean verify, window and total decode with >=3/4 verify wins
+vs 0. Compare dispatch overhead against original B separately
+before adoption. Preserve prefill and review CPU bytes per window
+against the read calibration. No target or default change.
+
+5197f44271 on Niko 3c18849d1, 163011080 bytes, SHA-256
+`68a6a42e72fdb8c3c790c1d8abbfabaffd5b70ffc7986975f8e44ff359619cfa`,
+recipe ee1b00f763efe27d8f087496047602a97088bd34, diff
+`a06febf144bb95047c923212322688d5eaa06569de38eda187cdb28834d9b411`.
+All 16 exact, zero PCIe experts, 40 layers per window active for
+nonzero modes only. No fresh faults or residual failures. Interval
+ms per window and logical CPU weight bytes per sequence.
+
+| Mode | pp | TTFT s | Accepted | Windows | T | Jobs/entries | Bytes | Plan | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1294.5|27.092|888/925|138|7.70|6.70/8.31|79328624640|0.21|34.98|20.02|61.53|0.94|35.01|98.03|13528.4|
+|1|1324.7|26.396|889/920|137|7.72|6.80/8.52|80229670912|0.19|36.59|21.94|63.85|1.05|36.28|101.36|13885.7|
+|3|1309.1|26.733|889/918|137|7.70|6.85/8.58|80825933824|0.09|35.26|21.82|62.80|1.04|36.23|100.23|13731.9|
+|2|1323.2|26.392|889/912|137|7.66|6.74/8.44|79319949312|0.11|33.33|19.94|58.29|0.88|32.65|92.07|12614.2|
+|1|1296.9|26.966|889/912|137|7.66|6.74/8.44|79319949312|0.18|35.17|20.14|60.78|1.02|35.18|97.15|13310.1|
+|2|1290.8|27.054|889/918|137|7.70|6.85/8.58|80825933824|0.11|35.02|20.72|60.62|1.03|35.07|96.87|13271.1|
+|0|1317.8|26.506|889/920|137|7.72|6.80/8.52|80229670912|0.22|35.29|22.09|62.85|1.13|35.20|99.36|13612.0|
+|3|1284.0|27.2|889/918|137|7.70|6.85/8.58|80825933824|0.09|33.60|21.29|59.78|0.98|34.07|94.99|13013.7|
+|2|1330.7|26.245|889/918|137|7.70|6.85/8.58|80825933824|0.11|35.40|21.14|61.91|1.06|35.18|98.32|13470.5|
+|3|1303.5|26.805|889/912|137|7.66|6.74/8.44|79319949312|0.09|33.70|20.15|58.87|0.90|34.35|94.25|12912.3|
+|1|1249.9|27.976|889/920|137|7.72|6.80/8.52|80229670912|0.19|39.69|22.68|68.12|1.08|40.39|109.75|15036.1|
+|0|1307.7|26.744|888/925|138|7.70|6.70/8.31|79328624640|0.21|35.34|20.86|61.69|1.02|35.14|98.36|13573.8|
+|3|1327.3|26.311|888/922|138|7.68|6.87/8.59|81538662400|0.10|35.42|22.70|63.15|1.04|36.58|100.93|13927.8|
+|0|1320.8|26.438|889/912|137|7.66|6.74/8.44|79319949312|0.21|34.74|20.96|60.56|0.96|34.62|96.26|13187.2|
+|2|1329.9|26.291|889/920|137|7.72|6.80/8.52|80229670912|0.11|35.34|20.47|61.23|1.14|35.97|98.55|13500.9|
+|1|1290.2|27.071|889/918|137|7.70|6.85/8.58|80825933824|0.18|35.20|22.23|62.92|0.92|35.25|99.20|13590.9|
+
+Modes 0/1/2/3 mean plan 0.2125/0.185/0.110/0.0925 ms. All
+plan comparisons won 4/4. Verify means 61.658/63.918/60.513/61.150
+with only 1/2/2 wins vs 0. Mean requested MB per window
+578.57/585.05/586.13/587.44, divided by CPU time gives
+27.57/26.90/28.50/27.33 GB/s. Reject all for clean trials.
+Keep B and unified. Retire patch 06 (4846 bytes), isolated
+Niko checkout and these inventories after pushing original commits.
+
+- /tmp/strata-q4-plan-build-fdpv17kw 1 4879122
+  `e80308b6802edfbfa114dd065ee03780b948fb93718b1950292bfda2e0ff4620`
+- /tmp/strata-q4-plan-fixed-uxqxlsbx 32 145601
+  `b6d688b80fd54106826cd7dd8ea8f6896908fcfccb73f7a2fef985b2398843cd`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-plan 165 276339865
+  `cf0b55cf57b38f1c569aa226789e5226429cbaa7692c64390c096a7a94c25b50`
