@@ -1,0 +1,26 @@
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -1856,7 +1856,7 @@
+     {
+         uint16_t* gs = o.take<uint16_t>((size_t) GEMM_SCRATCH, ok);
+-        void* ws = o.take<uint8_t>(GEMM_WS, ok);
++        // SYCL external GEMM uses only the dequant scratch. No cuBLAS workspace.
+         if (!ok) { err = "prefill: GEMM scratch does not fit"; return false; }
+-        if (!m.gemm.init_external(stream, gs, GEMM_SCRATCH, ws, GEMM_WS, err)) return false;
++        if (!m.gemm.init_external(stream, gs, GEMM_SCRATCH, nullptr, 0, err)) return false;
+         // this stage's device decides, once, here (init runs on the stage's own device): its gr_* kernels write the
+         // image its GEMMs read, and set_act_f16 writes that device's symbol
+@@ -2208,6 +2208,5 @@
+     o.owned = &m.owned;
+     uint16_t* gs = o.take<uint16_t>((size_t) GEMM_SCRATCH, ok);
+-    void* ws = o.take<uint8_t>(GEMM_WS, ok);
+-    if (ok) m.gemm.rebind(gs, GEMM_SCRATCH, ws, GEMM_WS);
++    if (ok) m.gemm.rebind(gs, GEMM_SCRATCH, nullptr, 0);
+     if (!ok || !carve((size_t) chunk, &o)) {
+         size_t fb = 0, tb = 0;
+@@ -2915,5 +2914,4 @@
+     if (owned_pages) o.granule = 2ull << 20;
+     o.take<uint16_t>((size_t) GEMM_SCRATCH, ok);
+-    o.take<uint8_t>(GEMM_WS, ok);
+     auto f = [&](size_t n) { o.take<float>(n, ok); };
+     // `carve`'s order, buffer for buffer: emb, R, xn, grs, xn16, lo, lo16, gated, inj, mixed, mixed_bf, mixed_h,
