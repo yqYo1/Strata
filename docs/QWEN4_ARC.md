@@ -3666,3 +3666,78 @@ temporary controllers, Niko worktree and inventories below.
   `7e13be41a38010843aec3497f11f74c90d3e9bd50def377759c49b8ddfdaac55`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-traffic 165 276350557
   `c75a7115b654e19ad8ec8035dd8d79adf65337547253927193bcc9f545258430`
+
+### Ordinary prefill small host USM reads
+
+Based on the measured ~6.1 GB per batch of small misses at
+7c93988763. Local patch against B, MIT Niko 3c18849d1 and 01–05.
+Same ordinary GPU FP16 dequant and GEMM. Only bypass explicit
+stage copies on misses with 1–16 rows, a stable registered
+ArenaExpertSource blob, exact device alias, aligned address,
+both endpoints host USM in the compute context and single
+in-order queue. No transient staging jobs, stream-all, MMQ,
+paired or grouped products, layer-major or decode changes.
+Arena slabs live until source close after the session. No stage
+slot is acquired or released for direct reads. Each workgroup
+dequantizes one 256-element block. Repeated lane reads can cost
+more PCIe traffic. Avoided copy bytes are not saved bus bytes.
+
+Keep B and unified. Third full 0178-opt-small-usm build, 3000 s,
+64 MiB until decision. Use b3865fc90a fixed short fixture,
+identical settings, placement, hashes and safety checks. Set
+STRATA_PREFILL_SMALL_USM before native launch. First mode 2
+trace keeps staging, compares first eligible expert per layer
+on device via both paths with intervening scratch overwrite and
+host bit comparison of all FP16 gate, up and down outputs. Then
+trace mode 1 without staging those misses. Require 40 ordered
+layers per batch, positive direct count, exact mode 2 checks,
+exact forced targets, full refills, no fresh faults, errors or
+conflicts. Stop on failure, 900 s per process, 64 MiB per suite.
+On pass run independent clean 0/1 AB BA BA AB on the same
+binary with b3865fc90a mean and win gates and three-loss stop.
+Earlier stop if both initial pairs increase later prompt sum
+by over 10% each. No adoption without separate B, long, agent,
+quality, default, unified and Unsloth checks. Retire on failure.
+
+fc9d048bb9 Niko 3c18849d1 with 01–06, recipe
+19a246fee19eb865905e8d5809745284ceaf1c84, diff
+97cf69abc9465c3ddd08375aeb3139bae342a1b0bf6fe605b61ddd4e0adffa15,
+163016008 bytes, SHA256
+587a402b6163595d9fec84024c72b9c8c81414083d9cea160acfd44134368267.
+All six processes closed with matching fixed inputs and outputs,
+zero reuse, no backend errors or fresh faults. Mode 2 compared
+160 first eligible experts bit-exactly. Both traces used direct
+reads for 2868/2874/2869/2859 groups with the same byte counts
+as the Small B column above and restored 178/310/510/178 slots.
+Only mode 1 actually skipped staging. Trace durations include
+validation or diagnostics. Clean 0 uses original staging in
+the trial binary. Same request order as b3865fc90a.
+
+|Mode|Prompt ms|TTFT s|Decode ms|Client s|Accepted|Offered|
+|---|---|---|---|---|---|---|
+|Trace 2|14442.3/14453.1/15881.4/14000.9|14.557/14.493/15.918/14.041|12396.6/10921.2/11141.5/10839.4|26.843/25.377/27.027/24.843|888/886/888/888|911/907/907/907|
+|Trace 1|11763.8/12704.8/12024.4/11281.9|11.838/12.753/12.065/11.315|12658.9/11951.6/12073.4/11054.5|24.426/24.66/24.102/22.339|888/886/888/888|911/907/907/907|
+|0|2957.0/4040.7/4860.5/3153.5|3.019/4.081/4.897/3.19|13202.0/11127.5/11130.4/11489.7|16.163/15.172/15.995/14.646|888/886/888/888|911/907/907/907|
+|1|12501.6/12658.4/14321.4/13010.8|12.568/12.691/14.386/13.053|12875.1/14751.6/12531.1/13682.6|25.38/27.413/26.858/26.696|888/886/888/888|911/907/907/907|
+|1|11679.5/11779.3/13560.0/12266.8|11.745/11.818/13.604/12.302|17129.1/13039.3/14253.1/11561.8|28.812/24.823/27.817/23.831|888/886/888/888|911/907/907/907|
+|0|3166.3/3774.3/4947.9/3430.7|3.246/3.814/5.005/3.478|15347.6/12839.9/14129.5/12049.4|18.517/16.645/19.083/15.483|888/886/888/888|911/907/907/907|
+
+Clean later prompt ms 12054.7 to 39990.6 and 12152.9 to
+37606.1. Both >10% slower. Stop after two pairs and reject.
+First prompt mean 3061.65 to 12090.55 ms, first TTFT 3.1325
+to 12.1565 s, summed decode 50658 to 54911.85 ms and client
+total 65.852 to 105.815 s. No proof of physical traffic or
+the number of repeated reads. Keep VRAM staging. Next isolate
+the generic dequant dispatch on the 27 of 40 Unbound layers
+with Q4_K for both projections. Keep B and unified. Retire
+06 (6580 bytes), temporary controllers, Niko candidate tree
+and these inventories after source verification.
+
+- /tmp/strata-q4-small-usm-build-3jvmdndv 1 4955057
+  `866ff99b23ff9cfefd0450f07d8d4916240f32186c848786e31fcc6b2dae6897`
+- /tmp/strata-q4-small-usm-fixed-gpjr6uln 4 86557
+  `7e544723c869d7148dffe5314b1eeed2eae77400efd0cbc97490cab72f3a54ea`
+- /tmp/strata-q4-small-usm-fixed-w47y1w0u 8 58870
+  `8dd137df0593ad8e15051d2481554f3f931de318a1566a062dcec4e52f631c2a`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-small-usm 165 276367727
+  `fd686444fa3ed3d8dc74ed175c399a13374f44745bc21623a6cad03eba77581e`
