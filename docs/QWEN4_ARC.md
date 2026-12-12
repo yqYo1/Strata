@@ -1862,3 +1862,31 @@ Advance only on two adjacent TG wins with mean total time down and
 mean PP and TTFT within 5% or better. No default adoption without
 agent, prose, preservation and broader checks. Independent processes,
 480 s each, 64 MiB overall.
+
+At `5b3b2e9f3e` both processes completed with calibrated profile,
+2278 slots, reasoning, 33184 fresh, no faults, same request
+89d5b557bd and answer 99ceca676f. Enabled command confirmed.
+Neither reported a suffix window. The controller stopped at its
+use check as planned. No lookup speed inference. Retire
+/tmp/strata-q4-suffix-code-ppbrke7w (10 files, 80741 bytes, digest
+`7801796cb53a6b0e6d7adb6e629992a63da43c1cdd91d2113d660b7430809691`).
+
+| Suffix | Prompt ms | pp | TTFT s | Generated | Accepted | TG | Total s |
+|---|---|---|---|---|---|---|---|
+|0|25523.0|1300.2|25.573|2034|1765/1848|69.3|54.875|
+|1|26314.7|1261.0|26.373|1951|1699/1749|67.7|55.171|
+
+### MTP shared expert scheduling
+
+Draft takes about 35 ms per window above. In B's sycl/src/core/mtp.cpp
+record_rest always uses one row. Scheduling the shared expert on the
+draft queue avoids fork/join at the cost of potential overlap. K/V-only
+prompt capture skips record_rest. Keep safety and staging settings.
+Test existing STRATA_MTP_SHARED_BRANCH=1/0/0/1 with B, same fixed
+case and settings as the weight prefetch test. Check native variable,
+successful MTP graph execution (side allocation failure is fatal for
+1), exact output, 136–139 windows and timing sums within 5%. Require
+two paired draft wins and lower mean decode ms before clean code with
+the preceding TG, PP, TTFT, answer and total time gates. Stop on
+errors or faults. 480 s per process, 64 MiB per series. No claims
+about device concurrency without a trace.
