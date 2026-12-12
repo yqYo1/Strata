@@ -2451,3 +2451,47 @@ Profile stamps sample a host clock from the GPU, add GPU launches
 and disable shared branch overlap. If mean verify overhead exceeds
 20% treat as exploratory only. Report the largest consistent intervals
 and distinguish waits from service. No throughput or adoption claim.
+
+1318c091da fixed, exact 1026 and zero PCIe experts every time.
+All counts and sums passed, no faults. Average verify 61.185 to
+117.535 ms (+92%). Exploratory only. Timings per window except
+last column. CPU is nested in verify.
+
+| Profile | pp | TTFT s | Accepted | Windows | T | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1298.0|26.955|889/920|137|7.72|33.91|21.39|60.20|0.96|33.71|94.96|13009.6|
+|1|1333.9|26.335|897/920|136|7.76|70.50|34.08|117.16|3.91|38.10|159.46|21686.3|
+|1|1320.9|26.542|889/918|137|7.70|71.69|33.48|117.91|3.83|38.76|160.77|22025.4|
+|0|1307.3|26.790|889/916|137|7.69|35.82|21.39|62.17|1.16|35.37|98.86|13544.0|
+
+GDN plus QSA stages total 109.74/110.42 ms. Plan wait and copy
+30.80/31.01, CPU wait 23.98/22.81, resident groups 10.01/9.94,
+copy and combine 9.90/11.21, empty PCIe groups 0.56/0.57.
+The observer perturbed host service substantially. Do not extrapolate
+wait dominance. Retire /tmp/strata-q4-vprof-jr1bzyci (8 files, 38203
+bytes, digest
+`4aa73b21447b70dc6a5a5e5ad10c54840b81658e8ade6ba0faee9b8aa8fb2eeb`).
+
+### Decode expert row merge
+
+For 53 resident rows of 64 per layer, B writes zero then reads
+it back before adding the resident result. Fuse those operations
+while retaining the positive-zero addition, mapped uncached reads
+and hit lookup. Save 40 launches and 34.73 MB of logical VRAM
+traffic per 40-layer window (0.091 ms at 380 GB/s without cache).
+Eleven host rows still need 3.60 MB, at least 0.458 ms on the
+external link without overhead. Launch latency and mapping costs
+are unknown. Isolate these kernels before a graph replay trial.
+
+Use qwen4_merge_screen.sh build/check/time/time in a private
+directory. Retain B and unified, retire this fixture at selection.
+Niko 3c18849d1 SYCL elementwise and s2_expert_grouped via B,
+locally authored fusion and fixture using b6da46e3c1 controller.
+Bitwise host oracle for both arms including signed zero and unused
+rows, 40 shuffled hit layouts across T=1..8, parameter validation
+then two independent clean processes. At 64 rows and 53 hits,
+12 alternating pairs of 1024 eager submissions with a single drain
+per batch. Require 5 ms minimum and sub-us clock resolution, lower
+median and at least 9/12 wins in each process. Excludes dispatcher,
+graph, combine and waits for CPU publication. Stop on error, mismatch
+or fault. 660 s build, 150 s per run, 64 MiB output each.
