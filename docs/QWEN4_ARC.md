@@ -2735,3 +2735,32 @@ Process, mode and 12 sweep ms
 2 2 22.514224 22.512120 43.331161 25.253104 24.910479 27.388197 23.813702 25.840691 39.271092 24.874280 23.695610 29.260673
 2 3 24.664666 32.030802 31.942966 18.311416 24.967847 22.932533 22.763794 27.664657 24.209117 25.580922 25.450255 24.015402
 ```
+
+### Adaptive expert cache by verification window
+
+Single-stage serve decode on B groups repeated routes to one expert
+into a CPU job, but counts each route in adaptive usage. At 21103e40d5
+6.74–6.85 host jobs for 8.44–8.58 entries per layer-window required
+about 21 ms of host pool time. At the earlier 29.403 GB/s read
+reference, one fewer Q4_K/Q6_K job per layer saves 81.59 MB of
+logical weight reads per window, equivalent to 2.78 ms of isolated
+streaming. Actual CPU savings and overlap unknown. Test one reuse
+policy. Score each expert once per layer-window from the existing
+distinct list. Preserve eviction rules, transfer limits, safety
+settings, quantization, prefill counting and saved profile behavior.
+Changed placement can affect rounding and subsequent requests.
+
+Local patch 06 on Niko 3c18849d1 plus B patches. Full fresh build
+0178-opt-coverage after ExpertDispatch definition change. Retain B
+and unified. Retire experimental build after this comparison. Limit
+3000 s build, 64 MiB. Use 1318c091da fixed settings with stage
+profile off, STRATA_DECODE_WINDOW_VOTES=0/1/1/0/0/1 independent
+processes. Require 40 vote layers per window when on, zero when
+off, positive CPU weight byte counts, exact 1026 after 34805 fresh,
+136–139 windows, mean T >=7.6, PCIe expert count zero, residual
+<=5%. Stop on error, mismatch, conflict or fault, 480 s each,
+64 MiB total. Stop after two pairs if neither reduces requested
+bytes per window or neither improves verify. Require two paired
+wins each on verify and requested bytes/window plus lower mean
+bytes/window, pool, verify, window and total decode time before
+clean code, agent and prose. No change to defaults.

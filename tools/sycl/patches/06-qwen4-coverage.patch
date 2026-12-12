@@ -1,0 +1,66 @@
+--- a/engine/sycl/include/strata/core/expert_source.hpp
++++ b/engine/sycl/include/strata/core/expert_source.hpp
+@@ -259,4 +259,7 @@
+ /// The adapter's own state.  One per session, reused every layer so the token path allocates nothing (P2.T10).
+ struct ExpertDispatch {
++    // One vote per expert and verification window for decode cache placement.
++    bool decode_window_votes = false;
++    int64_t decode_vote_layers = 0;
+     strata::kernels::cpu::ExpertPool* pool = nullptr;
+     ExpertSource* src = nullptr;
+--- a/engine/sycl/src/core/expert_source.cpp
++++ b/engine/sycl/src/core/expert_source.cpp
+@@ -2598,5 +2598,7 @@
+     d.src->begin_layer(d.layers, ids, n_tok * k);
+     pt("begun");
+-    if (!d.usage.empty())
++    const bool window_votes = d.decode_window_votes && !d.usage.empty() &&
++        d.plan != nullptr && n_tok * k <= d.plan->cap;
++    if (!window_votes && !d.usage.empty())
+         for (int64_t i = 0; i < n_tok * k; ++i)
+             if (ids[i] >= 0 && ids[i] < d.n_expert) d.usage[(size_t) d.layers * (size_t) d.n_expert + (size_t) ids[i]] += 1.0f;
+@@ -2627,4 +2629,14 @@
+                     !(d.peer != nullptr && d.peer->has(d.layers, e)) && !helper_holds(e)) ++nmiss;
+             }
++        }
++        if (window_votes) {
++            // Reuse the plan's ordered distinct list. Duplicate routes share
++            // one set of weights in the CPU pool.
++            float* usage = d.usage.data() + (size_t)d.layers * d.n_expert;
++            for (int q = 0; q < nd; ++q) {
++                const int32_t e = ids[distinct[q]];
++                if (e >= 0 && e < d.n_expert) usage[e] += 1.0f;
++            }
++            ++d.decode_vote_layers;
+         }
+         const bool pcie_ok = d.pcie_num > 0 && d.src->pcie_layer(d.layers);
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -12273,4 +12273,10 @@
+             }
+             bool first_window = true;
++            const char* vote_mode = std::getenv("STRATA_DECODE_WINDOW_VOTES");
++            const bool window_votes = vote_mode && std::strcmp(vote_mode, "1") == 0 &&
++                n_stages == 1 && !multi_gpu && o.expert_profile_save.empty() && !sycl_mirror_adapt() &&
++                g.n_layers == 40 && g.n_expert == 256 && g.n_embd == 2048 && use_mtp;
++            drive.d.decode_vote_layers = 0;
++            const int64_t decode_initial_bytes = pool.multi_bytes;
+             int64_t produced_n = 0, sfx_windows = 0, sfx_drafts = 0, sfx_ok = 0;
+             int64_t chain_windows = 0, chain_drafts = 0, chain_ok = 0;   // --lookup-chain's own counts
+@@ -13330,5 +13336,8 @@
+                 strata::workload_trace::Scope verify_trace("decode.verify", nullptr, T);
+                 const Clock::time_point tw0 = Clock::now();
+-                if (!ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err) || drive.d.failed) {
++                drive.d.decode_window_votes = window_votes;
++                const bool verified = ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err);
++                drive.d.decode_window_votes = false;
++                if (!verified || drive.d.failed) {
+                     const char* msg = drive.d.failed && drive.d.fail ? drive.d.fail : err.c_str();
+                     std::printf("ERR %s\n", msg);
+@@ -13514,4 +13523,6 @@
+             }
+             if (dec_timing && dec_windows > 0) {
++                std::fprintf(stderr, "decode window votes layers=%lld bytes=%lld\n",
++                    (long long)drive.d.decode_vote_layers, (long long)(pool.multi_bytes - decode_initial_bytes));
+                 const DecSnap d1 = dec_snap();
+                 const double w = (double) dec_windows, L = (double) g.n_layers;
