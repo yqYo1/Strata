@@ -1083,3 +1083,100 @@ Completion ms in round order, arms reference, rebias, integer PV, both. Both wid
 ```
 
 Retire `/tmp/q4-scale-v3` and adjacent `q4-scale-v3-*.log` after verification. 7 files, 2333110 bytes, SHA-256 of sorted sha256sum lines relative to /tmp `b9e61bf7b71ef681310843f4e0f85b90187ad602d0f70d807d03f8c6b3e96acb`. Generated source SHA-256 `483eddcae91000c75c554b552b766c340b5098f8823adbb77f7234bccbdab883`.
+
+#### NVFP4 model arithmetic trial
+
+Keep the 0178-opt B reference and unified delivery while the temporary
+0178-opt-scale generation compares all four arms. Retire this extra
+generation after this model and handoff decision. Use the existing
+build recipe with isolated paths and patch 06. STRATA_QWEN4_NVFP4_PROMPT
+selects baseline 0, rebias 1, integer PV 2 or combined 3 at LV=2.
+Require matching dispatch, an arithmetic pass on UD with 3, then the
+same two 39,224-token bodies and zero reuse on UD in 0/1/2/3 then
+3/2/1/0 process order. Keep first and second long requests separate.
+Repeat on Unbound for eligible arms. Require lower mean prompt and TTFT
+per request position and at least three paired prompt wins in four
+against mode 0 per model. Require both units to pass for combined use.
+Stop on driver fault, bad output, admission failure or lock conflict.
+Use 480 s and 64 MiB per process. Match the earlier RAM, MTP, fast
+prefill, NVFP4 settings. Require sustained decode, agent and unified
+validation before changing delivery.
+
+##### Initial model screen
+
+| Model | Block | Mode | Prompt ms | tok/s | Client TTFT s |
+| --- | ---: | ---: | --- | --- | --- |
+| unbound | 0 | 0 | 28442.1 / 28574.9 | 1379.1 / 1372.7 | 28.502 / 28.629 |
+| unbound | 0 | 2 | 27965.7 / 28926.5 | 1402.6 / 1356.0 | 28.02 / 28.981 |
+| unbound | 1 | 0 | 29173.4 / 28089.6 | 1344.5 / 1396.4 | 29.273 / 28.141 |
+| unbound | 1 | 2 | 28459.1 / 29140.6 | 1378.3 / 1346.0 | 28.517 / 29.189 |
+| unsloth | 0 | 0 | 28988.5 / 28900.6 | 1353.1 / 1357.2 | 29.045 / 28.951 |
+| unsloth | 0 | 1 | 28278.7 / 29005.8 | 1387.1 / 1352.3 | 28.341 / 29.058 |
+| unsloth | 0 | 2 | 27624.7 / 28594.0 | 1419.9 / 1371.8 | 27.679 / 28.642 |
+| unsloth | 0 | 3 | 27523.7 / 27316.7 | 1425.1 / 1435.9 | 27.579 / 27.364 |
+| unsloth | 1 | 0 | 28340.8 / 28810.1 | 1384.0 / 1361.5 | 28.392 / 28.859 |
+| unsloth | 1 | 1 | 28681.3 / 28416.4 | 1367.6 / 1380.3 | 28.739 / 28.47 |
+| unsloth | 1 | 2 | 28738.8 / 28369.2 | 1364.8 / 1382.6 | 28.795 / 28.416 |
+| unsloth | 1 | 3 | 26876.3 / 26407.6 | 1459.4 / 1485.3 | 26.944 / 26.457 |
+
+Native source c6daaea8de, executable
+`1454b6eb4b7e926474bde02f5cdfc60937ddc9b268133308c745a24e6ac9a293`.
+UD arithmetic passed at 4,889 tokens. All 24 long samples matched input
+and dispatch. No fresh driver fault. UD modes 1/2/3 won 2/3/4 comparisons.
+Mode 1 failed the individual gate, blocking combined use. Unbound mode 2
+won both first requests and lost both subsequent requests. Mode 2 also
+failed. Preserve these results.
+
+##### Conditional contributions
+
+The UD combination beat both isolated changes in every matched position,
+suggesting an interaction. Measure the cost of removing each change from
+the combined kernel. Keep the same trial generation through that decision.
+Use new requests in 3/0/2/1 then 1/2/0/3 process order for UD and Unbound,
+same controls and stop rules. Compare 3 with 0, 1 and 2 independently.
+Require at least three of four prompt wins and lower mean prompt time
+and TTFT for each request position versus each comparator per model.
+Only the combination can advance under this gate. Keep the individual
+failures and require independent decode, agent and unified qualification.
+
+##### Conditional results
+
+| Model | Block | Mode | Prompt ms | tok/s | Client TTFT s |
+| --- | ---: | ---: | --- | --- | --- |
+| unbound | 0 | 0 | 28495.6 / 28171.7 | 1376.5 / 1392.3 | 28.554 / 28.223 |
+| unbound | 0 | 1 | 28327.0 / 27905.4 | 1384.7 / 1405.6 | 28.385 / 27.956 |
+| unbound | 0 | 2 | 28364.6 / 29140.4 | 1382.9 / 1346.0 | 28.42 / 29.193 |
+| unbound | 0 | 3 | 26976.9 / 27046.7 | 1454.0 / 1450.2 | 27.031 / 27.099 |
+| unbound | 1 | 0 | 28159.4 / 28607.8 | 1392.9 / 1371.1 | 28.217 / 28.658 |
+| unbound | 1 | 1 | 28756.7 / 28014.7 | 1364.0 / 1400.1 | 28.809 / 28.061 |
+| unbound | 1 | 2 | 28636.5 / 28574.2 | 1369.7 / 1372.7 | 28.695 / 28.629 |
+| unbound | 1 | 3 | 27578.1 / 26776.1 | 1422.3 / 1464.9 | 27.632 / 26.83 |
+| unsloth | 0 | 0 | 28754.5 / 28696.3 | 1364.1 / 1366.9 | 28.812 / 28.746 |
+| unsloth | 0 | 1 | 28778.4 / 29083.1 | 1363.0 / 1348.7 | 28.835 / 29.136 |
+| unsloth | 0 | 2 | 28347.4 / 28722.3 | 1383.7 / 1365.6 | 28.403 / 28.772 |
+| unsloth | 0 | 3 | 28138.8 / 25845.9 | 1393.9 / 1517.6 | 28.208 / 25.897 |
+| unsloth | 1 | 0 | 28420.8 / 28618.5 | 1380.1 / 1370.6 | 28.474 / 28.67 |
+| unsloth | 1 | 1 | 28527.6 / 28635.5 | 1374.9 / 1369.8 | 28.581 / 28.685 |
+| unsloth | 1 | 2 | 28793.7 / 28568.2 | 1362.2 / 1373.0 | 28.896 / 28.618 |
+| unsloth | 1 | 3 | 27881.8 / 26095.6 | 1406.8 / 1503.1 | 27.936 / 26.144 |
+
+All 32 new long requests matched the two body hashes and NVFP4
+dispatch, with zero reuse and the same slot counts and free MiB.
+Mode 3 won four of four prompt pairs against each comparator on both
+models, with lower mean time and TTFT at each request position.
+Unbound averaged 1,383.2 vs 1,447.85 tok/s across the four requests.
+No fresh driver fault. This advances the combination for handoff testing.
+
+##### Unbound generation and session plan
+
+Keep the same trial executable and controls. Use the maintained
+qwen4_arc_bench.py long then agent suites with --runs 1, one process
+per arm in 0/3 then 3/0 order per suite. Unbound first. Limit each
+process to 1,200 seconds and 64 MiB. Stop on fault, admission mismatch,
+ownership conflict, client failure or corrupt output. Check actual
+reasoning and answer, at least 1,024 generated tokens per long case,
+observed draft acceptance and completion of all six agent turns.
+Compare each long workload and overall agent generation separately.
+Require no lower mean TG per workload and no higher mean agent wall
+time. Treat lower results as unresolved and keep current defaults.
+Check unified delivery and Unsloth regression separately before adoption.
