@@ -2000,3 +2000,24 @@ state per lane. This tests the score method only against its required
 layout. Use the same B and fixed gates. Only if it passes, compare
 the combination to the production RS=2 and automatic lane policy
 before any clean test. Do not infer a layout win from the combination.
+
+At 1a6afbfbfb both pairs matched draft counts and windows,
+0d49e9d769 exact. All settings verified, no faults or errors and
+residuals below 1%. Reject lane scoring. Mean GPU wait 34.585 to
+36.33 ms, verify 60.455 to 64.235 ms, and decode 13265.5 to
+14004.4 ms. No production comparison or clean advancement.
+Retire /tmp/strata-q4-fixed-jta1mm2t (8 files, 35978 bytes,
+digest `1c682da7c1ff54aa5e7ede103753c0da02301561da098b7367a751fd4eacd34a`).
+
+| Mode | Prompt ms | pp | TTFT s | Accepted | Windows | Avg T | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|26414.3|1317.7|26.498|889/918|137|7.70|34.47|20.94|60.35|1.10|35.16|96.79|13259.8|
+|1|25613.3|1358.9|25.709|889/918|137|7.70|35.35|23.16|64.34|1.08|36.81|102.38|14026.0|
+|1|26324.1|1322.2|26.48|889/916|137|7.69|37.31|21.56|64.13|1.18|36.44|102.06|13982.8|
+|0|26343.6|1321.2|26.437|889/916|137|7.69|34.70|20.96|60.56|0.98|34.71|96.87|13271.2|
+
+Keep B's RS=2. For the next component comparison, use mode 4
+with 16:2 heads, cap 2051 and separate T=7 and T=8 checks of
+the existing chunk_down implementation against production RS=2.
+Preserve the T<=6 route and the separate prompt attention path.
+Check numerical parity and scratch bounds before speed.
