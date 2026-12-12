@@ -3,6 +3,12 @@
 Prioritize nokeepai Unbound `Q4_K_M` for tuning. Start NVFP4 prefill,
 sustained generation and agent-session trials on Unbound. Use its measured
 costs to choose candidates and check shared changes on Unsloth before adoption.
+Keep Unbound weights at Q4_K_M and the current NVFP4 KV format fixed.
+Preserve each other route's existing weight and KV quantization and run at
+stock clocks. Historical format comparisons below do not authorize new
+quantization changes. Tune or replace the drafter independently, recording
+its model and settings. Engine rewrites must preserve API, CLI and server
+behavior as well as inference correctness.
 
 The routes are text inference with Unsloth `UD-Q4_K_XL` (default) and nokeepai
 Unbound `Q4_K_M`. They use upstream
@@ -968,7 +974,7 @@ All variants are local work from the fork's patch 04 and Niko source.
 Keep unified and 0178-opt for delivery and model comparisons. Retire the
 temporary component executable after candidate selection.
 
-Run tools/sycl/qwen4_prompt_screen.sh build, check and time with the same
+At `75dd3bd230`, run tools/sycl/qwen4_prompt_screen.sh build, check and time with the same
 private directory. Require bitwise equality and finite outputs for both
 2048 and 2051 selected cells on traced 16-query and clean 2048-query
 fixtures. Use two independent clean processes, 12 interleaved rounds per
@@ -1180,3 +1186,90 @@ Compare each long workload and overall agent generation separately.
 Require no lower mean TG per workload and no higher mean agent wall
 time. Treat lower results as unresolved and keep current defaults.
 Check unified delivery and Unsloth regression separately before adoption.
+
+##### Unbound handoff screen and isolated code repeat
+
+Trial child `32a3abcef2`, same executable and placement as above,
+65,536 context, MTP spec 8, min-p 0.50. Each row is a separate long
+process and the corresponding independent agent process by order.
+Code/prose read 33,184/33,254 with zero reuse. Columns give pp, TTFT
+seconds, generated tokens, accepted/offered and TG. Agent TG uses all
+1,246 generated tokens divided by summed decode seconds, wall spans
+first client begin through sixth end.
+
+| Mode | Code | Prose | Agent TG / wall s |
+|---|---|---|---|
+| 0 | 1272.6 26.126 1962 1707/1757 68.1 | 1286.3 25.941 10695 4950/12577 34.0 | 37.539 / 77.041 |
+| 3 | 1322.2 25.144 1997 1736/1791 68.9 | 1361.2 24.488 15006 7872/18712 35.4 | 39.362 / 73.739 |
+| 3 | 1332.8 24.955 1952 1701/1744 68.8 | 1383.6 24.093 9111 4380/10797 34.0 | 39.992 / 72.506 |
+| 0 | 1267.7 26.224 1952 1702/1727 71.3 | 1318.9 25.278 12627 5966/14604 33.7 | 39.517 / 72.915 |
+
+All requests above stopped with reasoning and answers. All long
+samples speed eligible, code answer hashes identical, reasoning and
+prose varied. Prose acceptance crossed 40%, so weak acceptance remains
+unconfirmed. All agent turns matched answer hashes. No kernel fault.
+Mean agent wall fell from 74.978 to 73.123 s and prose TG rose from
+33.85 to 34.70. Code TG fell from 69.70 to 68.85. The gate failed.
+
+Isolate regular-code with the same child, settings and limits, case
+code --runs 1, independent 3/0, 0/3, 0/3, 3/0 pairs. Require the same
+read extent, complete speed-eligible reasoning and answer, matching
+code answer hashes and strong acceptance (>=60%). Compare mean TG
+and pair wins separately from TTFT. Require no lower mean TG and
+at least three non-losing pairs to advance to further validation.
+Retain the failed joint screen. Do not change defaults. Check draft
+offers per generated token as a work indicator, not a bandwidth measure.
+
+Isolated code results at plan `97ac89221f`, same child and executable.
+All eight read 33,184 fresh tokens (89d5b557bd), returned reasoning
+and the same answer (99ceca67), stopped normally and met the strong
+acceptance and speed eligibility checks. No fresh GPU fault.
+
+| Mode | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s |
+|---|---|---|---|---|---|---|---|
+| 3 | 24852.8 | 1335.2 | 24.916 | 1952 | 1702/1736 | 70.7 | 52.517 |
+| 0 | 26170.6 | 1268.0 | 26.220 | 1952 | 1702/1727 | 72.1 | 53.267 |
+| 0 | 25799.3 | 1286.2 | 25.896 | 1962 | 1707/1757 | 69.4 | 54.125 |
+| 3 | 25974.0 | 1277.6 | 26.023 | 1952 | 1703/1741 | 66.9 | 55.156 |
+| 0 | 26128.0 | 1270.1 | 26.234 | 1945 | 1694/1730 | 69.4 | 54.158 |
+| 3 | 24827.9 | 1336.6 | 24.873 | 1997 | 1736/1791 | 68.1 | 54.176 |
+| 3 | 24662.2 | 1345.5 | 24.716 | 1952 | 1701/1733 | 71.2 | 52.106 |
+| 0 | 26088.6 | 1272.0 | 26.137 | 1997 | 1736/1791 | 65.6 | 56.539 |
+
+Mode 0 to 3 means were 26.122 to 25.132 s TTFT and 69.125 to
+69.225 TG, with 0.89168 to 0.89151 offers per generated token.
+Only the last pair won TG. Reject delivery under the three-pair gate.
+The samples do not identify a cause for the variation. Retire the trial
+patch and screen fixture (four files, 17,496 bytes at `75dd3bd230`).
+Recover the native trial from `c6daaea8de` and benchmark from `32a3abcef2`.
+
+Retire these completed captures and the extra build after matching
+the recorded inputs. Counts, bytes and SHA-256 of sorted relative
+sha256sum lines follow. Keep 0178-opt B for MTP and unified for delivery.
+
+- `/tmp/strata-q4-arith-gh1cyp4d` 80 574964 ebe0a07680c020382e47061a2ceff81c9dbd2e8d66c617db68f1000b094438e7
+- `/tmp/strata-q4-arith-r9uooz1t` 61 438901 ed0d8c3600d6a9fd5ddaa8a70f74a3444c56cbd54c4e52a3ef8f4a120444de13
+- `/tmp/strata-q4-session-09mj6kie` 40 646440 8e4c3b0237a50883f2901224f5566c2edf664a59620696640fb0fb53d1d4e56a
+- `/tmp/strata-q4-code-lplpaxvs` 40 323514 c27f8e5a9dca2b8093be0998515afefc2799e0fd65b16094bb9b83010cdda30d
+- `~/.local/state/strata-sycl/qwen4-arc-0178-opt-scale` 165 277734820 54e564779c45e832bd7d00a362ba3688cb2eff20afd27b2ab8541ca659372d8e
+
+##### Unbound MTP confidence screen
+
+Return to production 0178-opt B (84278e32), Unbound Q4_K_M, NVFP4,
+65,536 context, 4096 chunk, calibrated profile, RAM Engram, LV2, spec 8.
+In the joint screen only 39–42% of prose drafts survived. The first
+MTP step always runs. Later steps depend on the previous probability
+in engine/sycl/src/core/mtp.cpp. Test --spec-min-p 0.70 against 0.50
+to reduce rejected work, at the risk of more verification windows.
+No physical bandwidth or arithmetic ceiling is established.
+
+Use qwen4_arc_bench.py prose --runs 1 in 0.50/0.70 then 0.70/0.50
+independent processes with identical greedy thinking requests. The
+first pair screens viability. Stop if TG falls and rejected drafts
+per generated token do not fall, or on invalid speed eligibility,
+missing thought/answer, truncation, prompt drift, effective setting
+mismatch, failed launch, fault or conflicting ownership. Budget 1200 s
+and 64 MiB each. Require lower rejected drafts per generated token
+and higher TG in both pairs before testing code and agent regressions.
+Report actual generation length and elapsed time separately. A pass
+cannot change the default without repeat long, task and handoff checks.
