@@ -3596,3 +3596,26 @@ Niko trial tree and following inventories. Keep B and unified.
   `aa89146e9748c9b0a72cdc7113ee8bdf3e88e2ae0b8ced1f3a7ce8a477022859`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-ws 165 276333088
   `05769cff2a781edb30e0a6c245387f55a7a463d51da8db1585a6946cdcea5d00`
+
+### Ordinary prefill expert traffic
+
+At 73b0e865af batch reads cost 2.53–4.81 s on B vs 74–385 ms
+for refill. Count requested bytes before selecting a kernel.
+Own observer against B in routed staging only, source
+prefill.cpp stage_one submits lay.blob_bytes(l) per miss on
+the in-order queue. Check deltas against final stage assignments,
+not inferred unique weights. No event profiling. Restore the
+b3865fc90a fixture and settings exactly. Temporary third full
+0178-opt-traffic build (3000 s, 64 MiB) until attribution,
+keep B and unified. Run independent clean, trace, clean with
+900 s each and 64 MiB total. Require the same four request hashes
+and forced targets, zero reuse, no placement change, errors,
+faults or conflict. Stop on violation. For attribution require
+40 ordered layers per batch, 8*T rows per layer, sent = misses,
+groups = hits + misses, direct DMA <= sent, valid byte counts
+and each observed prompt within 25% of its clean bracket mean.
+Otherwise keep raw counts for validated layers only. Include
+the <=16-row miss population to estimate scope for direct
+small-row execution. Compare requested bytes with 7.877 GB/s
+one-way payload ceiling as a lower bound, not measured traffic.
+No adoption decision. Retire diagnostic after evidence capture.

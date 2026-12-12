@@ -1,0 +1,34 @@
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -5305,4 +5305,7 @@
+                         }
+                         // Stage ahead: the copy stream moves blobs host -> device while the compute stream works.
++                        const auto before_stream = stats_.experts_streamed;
++                        const auto before_hit = stats_.experts_resident;
++                        const auto before_dma = stats_.experts_dma;
+                         int stage_next = 0;
+                         std::vector<int> stage_of(order.size(), -1);
+@@ -6053,4 +6056,23 @@
+                         flush_f16();
+                         if (stream_all && f16_pairs) give_back(consumed);
++                        if (!stream_all && std::getenv("STRATA_TRACE")) {
++                            long long rows = 0, hit_rows = 0, tiny = 0, tiny_rows = 0, misses = 0;
++                            for (size_t j = 0; j < order.size(); ++j) {
++                                const auto count = m.cnt[(size_t) order[j]];
++                                rows += count;
++                                if (stage_of[j] < 0) hit_rows += count;
++                                else {
++                                    ++misses;
++                                    if (count <= 16) { ++tiny; tiny_rows += count; }
++                                }
++                            }
++                            const auto sent = stats_.experts_streamed - before_stream;
++                            std::fprintf(stderr, "prefill routed T=%lld L=%lld groups=%zu rows=%lld hits=%lld hitrows=%lld "
++                                                 "miss=%lld sent=%lld dma=%lld bytes=%llu small=%lld smallrows=%lld\n",
++                                         (long long) T, (long long) l, order.size(), rows,
++                                         (long long) (stats_.experts_resident - before_hit), hit_rows, misses,
++                                         (long long) sent, (long long) (stats_.experts_dma - before_dma),
++                                         (unsigned long long) (sent * lay.blob_bytes(l)), tiny, tiny_rows);
++                        }
+                     }
+                     pt.mark(kPfCombine, cs);
