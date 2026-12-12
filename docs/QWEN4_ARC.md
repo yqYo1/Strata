@@ -3316,3 +3316,42 @@ logs or three losses on either measure. Require lower mean prompt
 time and TTFT and >=3/4 prompt wins. Require nondecreasing mean
 TG and >=3/4 TG wins for the decode hold. No automatic promotion.
 Agent, long prose, Unsloth and unified gates still apply.
+
+At 02751fb88f vs B (controller 8caffff13d), Niko 3c18849d1,
+only the prefill file above differed across the engine trees.
+Candidate recipe 28ef5865192f0b59f7e77ade0508b407edbd3f36,
+diff f624a894788205d1b38187ccc2726ff8dd0a4bdb2bd52364048273e53f8b4e83,
+163011080 bytes, SHA256
+7a1d172e5d6646befb96762d3e80b3af927e95f6326aef1ded48ebf3788a8044.
+All eight closed normally, zero reuse, no fresh fault, thinking,
+request 89d5b557bde3. 0 is B and 1 is paired throughout this section.
+
+|Arm|Prompt ms|pp|TTFT s|Generated|Accepted|TG|Answer|
+|---|---|---|---|---|---|---|---|
+|0|25183.9|1317.7|25.232|1952|1703/1738|68.4|99ceca676f|
+|1|26636.8|1245.8|26.69|1952|1702/1735|67.4|99ceca676f|
+|1|25667.8|1292.8|25.718|1952|1702/1733|67.6|99ceca676f|
+|0|26773.2|1239.4|26.83|1952|1701/1742|65.9|99ceca676f|
+|1|26154.5|1268.8|26.206|1936|1685/1738|67.3|99ceca676f|
+|0|26242.5|1264.5|26.289|1997|1736/1799|64.3|99ceca676f|
+|0|26784.4|1238.9|26.835|1955|1705/1732|66.5|99ceca676f|
+|1|26153.2|1268.8|26.209|1952|1702/1733|67.6|99ceca676f|
+
+Mean prompt 26246.0 to 26153.075 ms, TTFT 26.2965 to 26.20575 s,
+TG 66.275 to 67.475. Three wins on both gates. Small prompt
+difference relative to spread. Different reasoning lengths and
+acceptance preclude assigning a decode gain to the tile.
+Retire /tmp/strata-q4-pair-code-vqstciht (40 files, 322376 bytes,
+5215fba86df527862d359c009a552a7f281199747a47db1f94912e3a88226ec3).
+
+Next run agent AB BA, then only on pass run prose AB BA, Unbound
+with unchanged B and candidate, fixed cache and MTP settings above,
+one independent process per arm per pair. Use the six-turn
+056ee8655d method (first 68481bc3ca4f, 540 fresh, compare summed
+generation / summed decode seconds and session wall), then the
+8bb90f4d8673 prose request with 33254 fresh and 24576 output cap.
+Require no lower mean TG per suite, no higher mean agent wall and
+no higher mean prose prompt time and TTFT. Record actual acceptance.
+Require normal stops with reasoning and answers. Stop on mismatch,
+fault, invalid data, conflict, 1200 s per process or 64 MiB per suite.
+Retire candidate on failure. Keep Unsloth and unified gates open.
