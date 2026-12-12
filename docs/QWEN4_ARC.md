@@ -1941,3 +1941,83 @@ qsa_chunk_down_supported check accepts batches only through 6 for
 both short and long attention. Average T above 7.6 implies many
 windows cannot use that entry. Verify actual shape, precision,
 dispatch and resource cost before extending its range.
+
+### NVFP4 verification attention at seven and eight queries
+
+B uses q4_lite 16:2 heads, cap 2048+4-1=2051. Without --spec-split
+the normal verifier sends all T queries in one group. Mode 4, T=7/8
+bypass chunk_down, use lane_cell=false and ATTN_RS=2. At average
+T>=7.6 with T<=8, at least 80% of windows have T>=7. Test whether
+head-major probability stores and scalar reads (0) offset the extra
+reads versus two float4s in cell-major layout (2). GPU reach wait
+is about 35 ms including other work. No bandwidth or occupancy claim.
+Use existing STRATA_ATTN_RS=2/0/0/2 with native variable checks and
+no split, lane or chunk overrides. Same B calibrated Unbound fixed
+case, LV2, MTP 8 p=.5, RAM NVFP4, 2278 slots, exact 1026 after 34805,
+136–139 windows, average T>=7.6, timing residual <=5%. Require two
+paired verify wins, lower mean GPU wait and total decode before clean
+code. Stop on fault or error. 480 s each, 64 MiB total. Isolate by
+query count before adoption as other fallback batches share this knob.
+
+At 4bd484c3bf all four passed execution and exact-output checks
+(0d49e9d769). Native settings confirmed, no faults, residuals
+under 1%. Mode 0 won one verify pair. GPU wait rose from 34.385
+to 34.61 ms and decode from 13105.6 to 13218.3 ms. Keep mode 2.
+Retire /tmp/strata-q4-fixed-su_3qzc3 (8 files, 36135 bytes,
+digest `7a98d008ef003aa92e9796695b762e5110c8faa88360acef0653289dddacd550`).
+
+| Mode | Prompt ms | pp | TTFT s | Accepted | Windows | Avg T | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|2|26280.2|1324.4|26.377|889/918|137|7.70|33.83|20.54|59.32|1.06|33.63|94.15|12898.2|
+|0|25856.0|1346.1|25.943|889/912|137|7.66|34.50|20.25|60.28|1.11|34.38|95.91|13139.3|
+|0|25790.1|1349.5|25.886|888/925|138|7.70|34.72|20.49|60.48|1.00|33.82|96.36|13297.3|
+|2|26249.4|1325.9|26.39|889/920|137|7.72|34.94|22.16|62.25|0.98|33.79|97.17|13313.0|
+
+Next test ATTN_RS=2/1/1/2. Keep the cell-major layout unchanged
+and use the existing reduce-scatter score reduction. Eight heads
+use 16 subgroup exchanges instead of 40 in source, at the cost
+of padding to 16 heads and extra selects. Same B, Unbound fixed
+settings, output, duration, resource and performance gates as above.
+
+At 5af27a9278, 0d49e9d769 exact, 137 windows each, settings
+confirmed, normal exits and no faults, residuals below 1%.
+Reject mode 1. Verify lost both pairs, mean GPU reach wait rose
+from 33.99 to 34.825 ms, mean decode from 12927 to 13150 ms.
+Retire /tmp/strata-q4-fixed-ieqyddtz (8 files, 36008 bytes,
+digest `749eb3126c34106b5277e8a6c03285aefb36c7bb4cab23e1d325747a89e6e292`).
+
+| Mode | Prompt ms | pp | TTFT s | Accepted | Windows | Avg T | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|2|26176.0|1329.7|26.265|889/912|137|7.66|34.16|21.57|60.77|0.88|33.90|95.85|13131.0|
+|1|25788.5|1349.6|25.882|889/920|137|7.72|34.68|20.68|60.85|0.93|33.53|95.41|13071.5|
+|1|25684.0|1355.1|25.776|889/918|137|7.70|34.97|20.95|61.06|1.00|34.37|96.56|13228.5|
+|2|25861.0|1345.8|25.946|889/920|137|7.72|33.82|19.40|57.89|1.01|33.84|92.87|12723.0|
+
+Test STRATA_ATTN_LANECELL=0/1/1/0 with STRATA_ATTN_RS=0 in
+both arms since lane scoring requires head-major probabilities.
+Two heads per thread, no subgroup score reduction, more temporary
+state per lane. This tests the score method only against its required
+layout. Use the same B and fixed gates. Only if it passes, compare
+the combination to the production RS=2 and automatic lane policy
+before any clean test. Do not infer a layout win from the combination.
+
+At 1a6afbfbfb both pairs matched draft counts and windows,
+0d49e9d769 exact. All settings verified, no faults or errors and
+residuals below 1%. Reject lane scoring. Mean GPU wait 34.585 to
+36.33 ms, verify 60.455 to 64.235 ms, and decode 13265.5 to
+14004.4 ms. No production comparison or clean advancement.
+Retire /tmp/strata-q4-fixed-jta1mm2t (8 files, 35978 bytes,
+digest `1c682da7c1ff54aa5e7ede103753c0da02301561da098b7367a751fd4eacd34a`).
+
+| Mode | Prompt ms | pp | TTFT s | Accepted | Windows | Avg T | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|26414.3|1317.7|26.498|889/918|137|7.70|34.47|20.94|60.35|1.10|35.16|96.79|13259.8|
+|1|25613.3|1358.9|25.709|889/918|137|7.70|35.35|23.16|64.34|1.08|36.81|102.38|14026.0|
+|1|26324.1|1322.2|26.48|889/916|137|7.69|37.31|21.56|64.13|1.18|36.44|102.06|13982.8|
+|0|26343.6|1321.2|26.437|889/916|137|7.69|34.70|20.96|60.56|0.98|34.71|96.87|13271.2|
+
+Keep B's RS=2. For the next component comparison, use mode 4
+with 16:2 heads, cap 2051 and separate T=7 and T=8 checks of
+the existing chunk_down implementation against production RS=2.
+Preserve the T<=6 route and the separate prompt attention path.
+Check numerical parity and scratch bounds before speed.
