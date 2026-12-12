@@ -1662,3 +1662,83 @@ the CPU expert contribution and exposed GPU waits measured above.
 
 - /tmp/strata-q4-pick-session-4a1km57w 40 640862 9bc5bea923b2d173cceab0a593e8907cfee9ae865c3100738e7e629a8e9fa065
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-pick 165 276316002 5cea2d2c8da591eded98b5c0e7f41df0591fdf7417d70568be9696270231ea62
+
+##### Unbound singleton CPU rows
+
+Fixed verification showed 6–7 CPU experts per layer-window with
+8–9 entries. Most groups must be singletons since every additional
+entry can grow at most one group. Check four-row shared activation
+against individual AVX2 dots. The Unbound pack uses Q4_K and Q8_0
+gate/up rows (2048), plus Q6_K down rows (512) alongside both types.
+Existing KQ256 takes supported groups from two tokens. Isolate one
+token on a single physical core before testing the whole pool.
+
+Use qwen4_cpu_rows.sh build then time twice. Retain B for its original
+Niko plus local patch 01 quant library and unified for delivery. Retire
+this fixture build at selection. Pin CPU 3, 64 MiB synthetic finite
+weight stream per shape, two warmup passes for parity then twelve
+alternating pairs in each process. Require bitwise equality for every
+row after each pass, at least 1 ms per pass, clock resolution under
+1 us. Budget 120 s and 64 MiB logs each. Require lower median and
+9/12 wins per process per shape to consider a shape-specific change.
+Require every shape to pass before global DOT_X4=1. No RAM bandwidth
+or model speed claim from these isolated loops.
+
+G++ linking failed on non-PIE objects and then the Intel runtime.
+Pinned icpx at `ffe2843182` succeeded, 480376 bytes, SHA-256
+`bd022b988a9f42d19dfce803be4661c91273a06966cd2be61ac5d3d0fb1d2d7b`.
+Every output matched. Only Q8_0 at 2048 won both processes (24/24,
+median ms 5.931 to 4.501 and 5.990 to 4.477). Reject global x4.
+Rows per pass for 2048 types 12/8 were 58252/30840 and for 512
+types 12/8/14 were 233016/123360/159780. Retire verified
+/tmp/strata-q4-cpu-2OEWrxEl (7 files, 486793 bytes, relative digest
+`2426a55bda5b33f5a5cb90d17a87b5797db1a13af05743733d53afa23b672cda`).
+Below are process, width, type, arm (0 single, 1 four), 12 pass ms.
+
+```
+1 2048 12 0 3.730347 3.527147 3.531184 4.386466 4.332375 3.606416 3.623558 3.466343 3.888794 4.015091 3.944739 3.461152
+1 2048 12 1 7.487345 8.190601 8.250995 8.222902 8.948893 7.971080 7.730981 7.548349 7.651962 7.946975 7.900298 8.116723
+1 2048 8 0 6.020397 5.776550 5.996311 5.977787 6.032970 5.846321 5.661955 5.700147 5.883199 5.753887 6.099304 5.998987
+1 2048 8 1 4.519054 4.294604 4.483007 4.125378 4.229162 4.664347 4.868670 4.885672 4.574558 4.345188 5.141851 4.379333
+1 512 12 0 3.918880 4.172135 3.858046 4.181993 3.963414 4.335691 4.625574 4.884449 3.869468 4.233219 3.821979 4.732515
+1 512 12 1 4.015822 4.041420 4.003409 4.440057 4.201139 4.262223 4.133653 4.503346 3.661889 4.313229 4.150684 4.892594
+1 512 8 0 5.162490 4.908213 4.540124 4.415290 4.437822 4.557988 5.318131 5.014643 4.583345 5.289608 4.733957 4.913093
+1 512 8 1 6.807871 6.734906 6.457856 6.447226 6.384469 6.218988 6.836415 7.026792 6.427409 6.483364 6.489506 6.605282
+1 512 14 0 4.204255 4.335721 3.675495 3.956371 3.811490 3.998359 4.063512 4.521990 3.823271 3.855271 4.136689 3.631151
+1 512 14 1 5.370198 5.157000 4.868029 5.963621 4.571964 5.555245 5.162169 5.728460 5.201864 5.099703 5.312892 4.800011
+2 2048 12 0 4.622089 3.914113 3.967412 3.207739 3.352620 4.192434 4.077849 3.832149 3.171360 3.970337 4.271441 4.531308
+2 2048 12 1 8.474866 7.658767 7.446630 8.280862 8.110684 7.954090 7.652475 8.495635 8.228725 8.605721 8.093722 8.352967
+2 2048 8 0 6.088054 5.977498 5.970144 6.262301 6.120846 5.793313 5.904040 5.780970 6.065152 5.840361 6.003096 6.055353
+2 2048 8 1 4.621747 4.184899 3.983051 4.452742 4.962686 4.635884 4.645362 4.306919 4.414610 4.133824 4.501923 5.223125
+2 512 12 0 4.291700 3.903933 3.582400 3.930353 4.206019 4.713009 3.945051 4.630504 3.822050 3.726260 3.746959 3.945480
+2 512 12 1 4.337295 4.227569 3.942576 4.259139 3.966710 4.520749 4.295376 4.268025 4.329511 4.526680 4.230546 4.207081
+2 512 8 0 5.335404 6.121438 5.376963 5.342027 5.282326 5.680061 5.630868 5.079446 5.313765 5.178821 4.993715 4.856277
+2 512 8 1 7.570923 6.969836 7.463992 7.218643 7.749397 8.014073 7.574078 7.492406 6.595576 6.651280 6.681586 7.126651
+2 512 14 0 5.328081 5.005937 4.265791 4.414469 4.184639 4.210027 4.115660 3.520505 4.262495 3.772347 4.626046 4.244341
+2 512 14 1 5.560026 5.788844 5.208998 5.606693 5.719915 6.178434 6.097903 4.801595 5.108280 4.680308 5.028109 4.893798
+```
+
+Follow up at native_gu_rows with only Q8_0 gate/up 2048, nt=1,
+512 outputs, 32 synthetic experts, 32-row tiles. Same machine,
+static B libraries and time limits. Set STRATA_DOT_X4 before exec
+in 0/1 then 1/0 processes, warm once, 12 passes of 32 experts each
+on CPU 3. Require identical finite output hashes, 1 ms minimum and
+lower median per pair. This includes SiLU but excludes pool scheduling.
+
+At `f5b39e5d03` (3924160 bytes, SHA-256
+`dd4f5f1cdc088dff114c44dfdfbb6312e89052e081c0b545749cb27990a5af21`)
+all finite outputs hashed to
+`1add1549e78d81771377987cf588caaec99ccbefbd1bd38c6134f939dbe1527f`.
+Median pass times fell from 6.256520 to 4.576655 ms and from
+6.4621045 to 4.6018375 ms. Advance only singleton Q8_0 gate/up to
+pool testing. Retire /tmp/strata-q4-gu-MAxl7uPX (5 files, 3925434
+bytes, relative digest
+`644bf7174b6a08c79a1e2dc73a3a417d3193a4adbc903efd324b92a908e4e0fd`)
+after preserving the following pass times in ms.
+
+```
+x4=0 6.266278 6.162995 6.288309 6.246762 6.136384 6.141654 6.091861 6.527698 6.762488 6.503894 6.274313 6.043280
+x4=1 4.495107 4.710301 4.941244 4.282679 4.658203 4.715700 4.277379 4.269534 4.677980 4.693599 4.275016 4.381294
+x4=1 4.953426 4.863438 4.440825 4.637174 4.689913 4.714639 4.230822 4.478727 4.721031 4.379861 4.300523 4.566501
+x4=0 6.693639 6.590185 6.905476 6.891440 6.364011 6.566641 6.376455 6.420827 6.503382 6.382686 6.339716 6.242714
+```
