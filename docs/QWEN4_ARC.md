@@ -2495,3 +2495,21 @@ per batch. Require 5 ms minimum and sub-us clock resolution, lower
 median and at least 9/12 wins in each process. Excludes dispatcher,
 graph, combine and waits for CPU publication. Stop on error, mismatch
 or fault. 660 s build, 150 s per run, 64 MiB output each.
+
+At cd98051d32, source 11b878e990e2438f0afd79f2a79b8e681a2b240aa8550237d8a9ed79bd412f38,
+308304-byte binary 048cdaf50d2e83f599da8724d23f12e2f98f2290ef40293c92b5d9cf6d919105.
+All 40 shapes matched bitwise in all three runs, no validation errors
+or faults. Medians 35.756 to 31.543, 36.132 to 31.590 ms. Wins 12/12
+and 11/12. Advance only to fixed verification. The 40-layer projection
+of about 0.17 ms saved assumes eager timings carry over to graphs.
+Retire fixture sources (8902 bytes) and /tmp/strata-q4-rows-zngNjC2a
+(7 files, 1200385 bytes, digest
+`9b74e5cf644cc189cdd1f30f0a3011253eb05eb9b981218c19cef83a635eb8c0`)
+after kernel extraction. Process, fusion and batch ms
+
+```
+1 0 46.074438 35.567102 35.654415 35.953879 35.438339 36.094243 35.689501 35.785533 35.354291 48.129945 36.052786 35.726300
+1 1 31.538903 31.619185 31.561125 31.555014 31.524365 31.541197 25.599520 32.017173 19.720440 19.644857 31.544393 31.568829
+2 0 35.879429 36.015956 46.096531 35.604252 35.770804 36.418624 35.706854 36.248674 35.721221 47.541740 55.562308 65.971752
+2 1 31.578077 31.571855 31.602413 31.567207 31.628753 31.635895 31.572026 32.063661 19.634778 19.864941 62.050104 51.456524
+```
