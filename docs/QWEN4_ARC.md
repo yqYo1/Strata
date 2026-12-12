@@ -2703,3 +2703,9 @@ the same against 0 and each parent to advance a combination. Test
 eligible individual changes in descending median saving order on
 fixed verification before clean model trials. No speed claim for
 the model from CPU-only timings.
+
+1530c93a93 failed before linking because the generated pool lost
+the relative Linux affinity include. Repeat unchanged plan with
+original CPU source include directory. Retire /tmp/strata-q4-dep-xoSpYBYp
+(2 files, 96458 bytes, digest
+`521f75332c36456acd84e33ecd6f171cbf1a082d0898908d312d1ac3766ae8de`).

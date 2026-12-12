@@ -31,7 +31,7 @@ if [[ $1 == build ]]; then
     python3 -B "${files[2]}" "$pool" >"$out/pool.cpp"
     timeout 90 "$compiler" -static-intel -no-pie -std=c++20 -DNDEBUG -O3 -fp-model=precise \
       -DSTRATA_NATIVE_EXPERTS=1 -DSTRATA_OWN_CPU_QUANT=1 -DSTRATA_Q6K_EXPERTS=1 \
-      -DSTRATA_KV_NVFP4=1 -DSTRATA_KV_FP8=1 -I"$geometry" -I"$src/engine/sycl/include" \
+      -DSTRATA_KV_NVFP4=1 -DSTRATA_KV_FP8=1 -I"$src/engine/src/kernels/cpu" -I"$geometry" -I"$src/engine/sycl/include" \
       -I"$src/engine/include" -I"$src/engine/third_party/ggml" "${files[0]}" "$out/pool.cpp" \
       -Wl,--start-group "$cpu" "$lib" "$core" -Wl,--end-group -pthread -o "$out/screen"
     sha256sum "${inputs[@]}" "$out/pool.cpp" "$out/screen" >"$out/receipt"
