@@ -1483,3 +1483,27 @@ after verification (25 files, 428354 bytes, relative digest
 `9ac38d4bf8cd9bf172b74714cc83b57a99b9909233edf99c7cdb3509e56decde`).
 Keep the fixed diagnostic for the next full-vocabulary MTP projection
 and sampling trial to protect non-English coverage.
+
+##### Full-vocabulary MTP projection component
+
+The English diagnostic saved 8–10 ms/window in draft at the cost of
+coverage. Keep all 248,320 rows and the same Q8_0 SoA weights. The
+single-column 2048-wide head requests 540,344,320 weight bytes per
+call. Physical bandwidth and arithmetic utilization remain unknown.
+Use the original 0178-opt B native_mmvq.dp.cpp ESIMD body from Niko
+with the retained patches. The local fixture controller derives from
+our 75dd3bd230 prompt screen. Retain B and unified. Retire the temporary
+head fixture build after this screen. Compare WG8 against 4, 2 and 1,
+moving the corresponding top reduction levels before SLM. This is
+one partition parameter with eight unchanged partial sums and tree.
+
+Run tools/sycl/qwen4_head_screen.sh build/check/time with one private
+output path. Budget 660 s build, 150 s per run and 64 MiB logs each.
+Stop on fault, mismatch, incomplete batch or validation error. Require
+finite bitwise parity on three synthetic inputs at production size,
+traced then clean. Two clean independent processes, 12 rounds rotating
+the first arm, 16 calls per in-order batch with one final wait, at
+least 10 ms per batch, steady clock with resolution below 1 us.
+Require lower median and 9 of 12 wins against WG8 in each process
+before a bounded native trial. This isolates the leaf and excludes
+dispatch, sampling and graph replay. No model throughput claim.
