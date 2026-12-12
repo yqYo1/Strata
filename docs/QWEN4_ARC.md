@@ -2450,6 +2450,55 @@ agree on median direction. Compiler transformations unknown.
 Retire this CPU fixture at decision. Preserve both engines and
 the temporary planning comparison unchanged.
 
+e3de25b908, powersave governor, CPUs starting at 0, siblings
+6–11 for SMT, screen 97104 bytes SHA-256
+`7ef0188e88f9826c3fffeda3c27ca3b44c368310e58ea8f4b86f4e7585701e66`.
+All checks passed. Process, threads, accumulators, five GB/s samples
+and median.
+
+```
+1 1 1 24.503 25.985 24.045 24.851 23.654 24.503
+1 1 8 25.450 24.996 21.319 25.320 19.914 24.996
+1 2 1 29.122 22.264 26.101 29.704 30.502 29.122
+1 2 8 29.155 23.868 29.527 30.229 30.293 29.527
+1 3 1 28.341 28.707 26.762 28.090 25.394 28.090
+1 3 8 24.721 26.658 28.474 27.585 24.410 26.658
+1 4 1 26.052 33.879 33.464 27.875 24.109 27.875
+1 4 8 27.055 30.647 31.714 32.854 31.823 31.714
+1 5 1 31.835 27.854 25.456 25.389 27.374 27.374
+1 5 8 33.085 30.779 23.583 25.853 28.787 28.787
+1 6 1 28.485 25.402 20.373 28.856 24.377 25.402
+1 6 8 25.910 27.054 25.565 30.063 23.804 25.910
+1 12 1 21.205 19.300 14.248 22.965 24.534 21.205
+1 12 8 19.721 18.537 17.651 21.936 21.321 19.721
+2 1 1 23.777 22.990 23.456 24.609 23.259 23.456
+2 1 8 20.831 20.062 20.336 22.886 23.330 20.831
+2 2 1 28.221 34.421 24.190 22.230 24.373 24.373
+2 2 8 31.518 32.391 26.431 27.228 27.986 27.986
+2 3 1 26.537 22.178 28.795 26.569 29.307 26.569
+2 3 8 24.460 28.141 31.801 28.496 24.166 28.141
+2 4 1 26.642 26.239 31.511 32.788 25.235 26.642
+2 4 8 32.839 33.398 34.120 28.597 27.271 32.839
+2 5 1 26.406 26.529 30.211 32.486 30.262 30.211
+2 5 8 28.826 24.763 24.147 31.942 34.487 28.826
+2 6 1 22.071 27.411 24.223 25.533 25.127 25.127
+2 6 8 26.649 28.863 27.903 27.685 27.677 27.685
+2 12 1 23.974 21.619 20.346 24.003 20.768 21.619
+2 12 8 19.373 21.889 24.584 17.273 19.112 19.373
+```
+
+Four cores with eight accumulators led both processes by median,
+31.714 and 32.839 GB/s (62–64% of channel peak). Six cores
+reached 25.910 and 27.685, twelve 19.721 and 19.373 in that arm.
+Wide spread, highest individual 34.487. Avoid treating either the
+prior 29.403 or the published 46 as a hard ceiling. Check a
+four-core pool on mixed-format work before changing thread policy.
+A pure scan omits unpacking and dot products. Retire both fixture
+files (4062 bytes) and /tmp/strata-q4-ram-FExD5UfE (5 files,
+100473 bytes, inventory digest
+`0f25042910d84c5cb28ac102657e4c8ad45df797aa5e38248574b04d810d63c8`)
+after checking the original recipe and executable.
+
 ### Unbound verification resource attribution
 
 The B570 rated 380 GB/s and b6da46e3c1 requested Q8_0 head traffic
