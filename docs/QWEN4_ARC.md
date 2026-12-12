@@ -1724,3 +1724,21 @@ static B libraries and time limits. Set STRATA_DOT_X4 before exec
 in 0/1 then 1/0 processes, warm once, 12 passes of 32 experts each
 on CPU 3. Require identical finite output hashes, 1 ms minimum and
 lower median per pair. This includes SiLU but excludes pool scheduling.
+
+At `f5b39e5d03` (3924160 bytes, SHA-256
+`dd4f5f1cdc088dff114c44dfdfbb6312e89052e081c0b545749cb27990a5af21`)
+all finite outputs hashed to
+`1add1549e78d81771377987cf588caaec99ccbefbd1bd38c6134f939dbe1527f`.
+Median pass times fell from 6.256520 to 4.576655 ms and from
+6.4621045 to 4.6018375 ms. Advance only singleton Q8_0 gate/up to
+pool testing. Retire /tmp/strata-q4-gu-MAxl7uPX (5 files, 3925434
+bytes, relative digest
+`644bf7174b6a08c79a1e2dc73a3a417d3193a4adbc903efd324b92a908e4e0fd`)
+after preserving the following pass times in ms.
+
+```
+x4=0 6.266278 6.162995 6.288309 6.246762 6.136384 6.141654 6.091861 6.527698 6.762488 6.503894 6.274313 6.043280
+x4=1 4.495107 4.710301 4.941244 4.282679 4.658203 4.715700 4.277379 4.269534 4.677980 4.693599 4.275016 4.381294
+x4=1 4.953426 4.863438 4.440825 4.637174 4.689913 4.714639 4.230822 4.478727 4.721031 4.379861 4.300523 4.566501
+x4=0 6.693639 6.590185 6.905476 6.891440 6.364011 6.566641 6.376455 6.420827 6.503382 6.382686 6.339716 6.242714
+```
