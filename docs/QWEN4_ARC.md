@@ -1314,3 +1314,172 @@ Next isolate verification and draft costs with a fixed continuation.
 Retire /tmp/strata-q4-minp-x3aaw1hu after verification, 20 files,
 267231 bytes, sorted relative sha256sum digest
 `fc0f0d5eaa79a7ffb2748588bcbc5fc534261ca00b4b0f48b26a2181d6c29291`.
+
+##### Fixed continuation attribution
+
+Run the production B launcher with the 24K screen placement and MTP
+settings, case fixed instead of prose. This diagnostic uses Niko's
+STRATA_FOLLOW at 3c18849d1 and an original deterministic item list
+using the Unbound pack vocabulary (SHA-256
+4ba64f0332abcfb0b600b7df1537d1e836e68009d5fb7cdb77339738dc6365c4).
+Require 1,026 tokens including the reasoning boundary, exact item
+lines in both channels, consumed token file, at least 32K fresh input
+and matching body hashes. This deliberately forces output up to the
+cap. It cannot qualify normal answer completion or clean speed.
+
+Run independent processes at 0.50/0.70 then 0.70/0.50, spec 8,
+--runs 1, 480 s and 64 MiB each. Stop on mismatch, missing timing,
+fault or ownership conflict. Use STRATA_DECODE_TIMING for window
+count, verify, commit and drafting elapsed time only. Require their
+sum within 5% of decode elapsed per window. Nested wait and worker
+counters are not exclusive CPU time. Observer overhead unknown.
+Require fewer rejected drafts per token and lower decode milliseconds
+in both pairs to reconsider higher confidence for this shape. Otherwise
+identify the largest measured cost for a separate trial.
+
+Fixed results at `3983d9b433`, all 34,805 fresh tokens (0d49e9d769),
+1,026 exact forced tokens, no fault. Per-window columns in ms.
+
+| min-p | pp | TTFT s | Accepted/offered | Windows | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.50 | 1353.6 | 25.804 | 888/925 | 138 | 63.59 | 1.13 | 35.15 | 100.37 | 13851.0 |
+| 0.70 | 1325.1 | 26.361 | 889/908 | 137 | 60.08 | 1.03 | 33.45 | 95.25 | 13049.2 |
+| 0.70 | 1303.5 | 26.795 | 889/909 | 137 | 64.50 | 1.09 | 36.10 | 102.48 | 14040.4 |
+| 0.50 | 1336.3 | 26.228 | 889/912 | 137 | 61.12 | 1.13 | 34.54 | 97.09 | 13301.8 |
+
+All sums within 1%. Only one pair improved elapsed time. Keep 0.50.
+Verification dominated, but drafting alone cost 33–36 ms/window.
+Acceptance exceeded 95%, so this shape cannot represent varied prose.
+Retire /tmp/strata-q4-fixed-2mwbt1bn after verification (8 files,
+36282 bytes, relative digest
+`e4014cd7fb02980d9b90c21a1c43c5984cb0c6fd96c76d3d67e39de2e32b17c0`).
+
+##### MTP draft vocabulary screen
+
+Same fixed trial, limits, checks and observer, min-p 0.50. Compare
+--mtp-draft-vocab none/multilingual then multilingual/none. Only
+the MTP output projection uses a row subset. Niko 3c18849d1
+terminal/data/draft_vocab.bin SHA-256
+`b1e1d3a7a9e4bf862dcd5923ce661fb59bbd07907e594df5cf86a62ac235cb91`
+has 106,299 distinct IDs in [0,248319]. At 2176 bytes/row the
+projection reads up to 309 MB fewer weight bytes per draft before
+cache effects. Physical traffic unknown. Check the actual subset
+log, cache slots and free memory. Reject faults or output mismatch.
+Require lower total draft time and decode time in both pairs to
+advance to clean code. Keep the target vocabulary and KV unchanged.
+
+At `2da951ddc7` all four matched the fixed body, extent and exact
+forced continuation above. No new fault. The 220.6 MiB draft head
+reduced expert slots from 2,278 to 2,162 (935 to 937 MiB free).
+Verification includes this placement change. Times per window in ms.
+
+| Vocabulary | pp | TTFT s | Accepted/offered | Windows | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|
+| full | 1320.1 | 26.468 | 889/918 | 137 | 60.81 | 1.09 | 34.42 | 96.59 | 13232.9 |
+| multilingual | 1323.3 | 26.436 | 888/927 | 138 | 62.13 | 1.24 | 29.42 | 92.89 | 12819.2 |
+| multilingual | 1318.1 | 26.504 | 889/927 | 137 | 62.53 | 1.09 | 29.67 | 93.41 | 12797.1 |
+| full | 1334.4 | 26.176 | 888/925 | 138 | 58.36 | 1.00 | 32.86 | 92.76 | 12800.6 |
+
+Both draft and decode totals improved twice, but the second decode
+margin was only 3.5 ms. Sums within 1%. Retire /tmp/strata-q4-vocab-dhyoa9bu
+after verification, 8 files, 36363 bytes, relative digest
+`2d69e9f83a53ce5aa5ea673716917b6000c71649a16f9755fe816ba32b8adea6`.
+
+Run clean code --runs 1 without forcing or timing observers, same order,
+controls and checks for vocabulary and placement, 480 s and 64 MiB
+per process. Require 33,184 fresh tokens, matching requests and answer
+hashes, speed eligibility, reasoning, normal stop and strong acceptance.
+Stop on fault or mismatch. Require higher TG both pairs without worse
+mean TTFT before prose and agent tests. Keep the full target head.
+
+Clean code at `6e1708a8d1`. All four matched 89d5b557bd, 33,184
+fresh tokens, complete reasoning and answer 99ceca676f, placement
+above and strong acceptance. No new GPU fault.
+
+| Vocabulary | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s |
+|---|---|---|---|---|---|---|---|
+| full | 26323.7 | 1260.6 | 26.371 | 1962 | 1707/1757 | 67.4 | 55.435 |
+| multilingual | 26314.1 | 1261.1 | 26.365 | 1952 | 1691/1826 | 69.4 | 54.483 |
+| multilingual | 26130.1 | 1270.0 | 26.214 | 2020 | 1739/1916 | 64.1 | 57.656 |
+| full | 26446.8 | 1254.7 | 26.509 | 1952 | 1701/1744 | 69.9 | 54.405 |
+
+Mean TTFT improved but TG fell from 68.65 to 66.75, one win.
+Reject multilingual. Retire /tmp/strata-q4-cv-t2woahxe after verification,
+20 files, 161987 bytes, relative digest
+`b304deaa67387b69bd0f7eab56cc523bf2c20b4a575fc36573b08be628401ccb`.
+
+For English code only, screen Niko's smaller draft_vocab_en.bin
+(40,525 unique IDs in range, SHA-256
+`369151522226a5edaa5f12cfd1e2ae7db8f4fbdbd222f3dcf327dced9597fb25`).
+It needs about 84 MiB of Q8 rows, reducing the slot loss. Compare
+none/en then en/none under the same fixed plan, limits and gates.
+If both pairs pass, repeat the clean code plan above with en in
+place of multilingual. Do not infer suitability for other languages.
+
+##### Unbound English draft head at c9ca0fcbb6
+
+The en head used 84.1 MiB with 2,233 slots and 937 MiB free.
+Full used 2,278 slots and 935 MiB free. All fixed samples matched
+0d49e9d769 and the exact 1,026 targets after 34,805 fresh tokens.
+137 windows each, sums within 1%, no fault. Both pairs passed.
+
+| Vocabulary | pp | TTFT s | Accepted/offered | Verify ms | Commit ms | Draft ms | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|
+| full | 1335.1 | 26.165 | 889/912 | 58.83 | 1.07 | 34.24 | 94.91 | 13003.2 |
+| en | 1349.5 | 25.890 | 889/916 | 58.43 | 1.05 | 24.39 | 84.23 | 11540.2 |
+| en | 1337.2 | 26.126 | 889/916 | 59.98 | 1.03 | 25.49 | 86.63 | 11867.7 |
+| full | 1303.8 | 26.808 | 889/912 | 59.77 | 1.02 | 33.44 | 94.39 | 12931.4 |
+
+Clean code, first long request per process. All matched 89d5b557bd,
+33,184 fresh tokens, complete reasoning and answer 99ceca676f, strong
+acceptance, same placements as fixed and no fault.
+
+| Vocabulary | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s |
+|---|---|---|---|---|---|---|---|
+| full | 26860.9 | 1235.4 | 26.910 | 1997 | 1736/1791 | 66.6 | 56.866 |
+| en | 26665.8 | 1244.4 | 26.720 | 1952 | 1688/1832 | 70.9 | 54.203 |
+| en | 25939.1 | 1279.3 | 25.989 | 1952 | 1690/1821 | 69.7 | 53.947 |
+| full | 26334.4 | 1260.1 | 26.386 | 1945 | 1694/1730 | 69.6 | 54.292 |
+
+Mean TG rose from 68.1 to 70.3, mean TTFT fell from 26.648 to
+26.355 s. Both pairs passed but the second TG win was only 0.1.
+Keep this an English code candidate. Retire verified captures using
+the same relative digest convention.
+
+- /tmp/strata-q4-vocab-ksq7qqtb 8 36052 53bed70ca04901f6bcdbb6d9f7aca19bb125ee22bb5355e4e4674888dff635fe
+- /tmp/strata-q4-cv-u2r1redr 20 161998 e921a1b240faf6108c5a3cc2fd875267e5d85a83b6729b071f88bffa8f14497e
+
+Run agent then prose independently in none/en then en/none order
+per suite with --runs 1 and the same clean controls. Use 24,576
+output for prose, 1200 s and 64 MiB each. Require correct placement,
+all six agent turns with reasoning and answers, 33,254 fresh prose
+tokens with matching request hashes, speed eligibility and normal
+completion. Stop on mismatches, fault or ownership conflict. Compare
+agent elapsed and aggregate decode TG as above and prose TG separately.
+Require no lower mean TG per suite and no higher mean agent wall
+for broader consideration. Never select by language from these alone.
+
+At `c259e254ba`, all six agent turns per process stopped with
+reasoning and an answer. Same placement. Session TG divides generated
+tokens by summed decode seconds. Wall spans first begin to last end.
+
+| Vocabulary | Last prompt/reused | Generated | Accepted/offered | TG | Wall s |
+|---|---|---|---|---|---|
+| full | 14326/11646 | 810 | 581/1133 | 38.027 | 61.948 |
+| en | 14736/11925 | 1366 | 982/1813 | 42.549 | 73.818 |
+| en | 14736/11925 | 1366 | 982/1813 | 42.735 | 73.774 |
+| full | 14668/11888 | 1246 | 897/1722 | 39.651 | 72.895 |
+
+Mean TG rose from 38.839 to 42.642 but wall increased from 67.422
+to 73.796 s. The English responses repeated across processes. Output
+lengths and follow-up contexts differed across arms. Fail the wall gate.
+
+The first full prose request (8bb90f4d8673, 33,254 fresh tokens,
+25,523.6 ms prompt, 1302.9 pp, 25.589 s TTFT) reached 24,576 generated
+tokens with reasoning and partial answer, 18457/24949 accepted, 64.2 TG,
+408.471 s total. Stop on truncation. No paired prose conclusion or
+broader adoption. No new driver fault. Retire /tmp/strata-q4-enap-fybbyxgo
+after verification (25 files, 428354 bytes, relative digest
+`9ac38d4bf8cd9bf172b74714cc83b57a99b9909233edf99c7cdb3509e56decde`).
+Keep the fixed diagnostic for the next full-vocabulary MTP projection
+and sampling trial to protect non-English coverage.
