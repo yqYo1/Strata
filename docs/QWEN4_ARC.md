@@ -1532,3 +1532,22 @@ after verification. Samples are process, WG and 12 batch times in ms.
 2 2 23.701917 23.421960 23.866506 23.475250 23.871005 23.832912 23.433451 23.431648 23.474518 23.457687 23.653215 23.477725
 2 1 23.694583 23.454461 23.483596 23.504245 23.458038 23.467936 23.688922 23.445254 23.660779 23.645971 23.666750 23.490038
 ```
+
+##### Full-vocabulary greedy pick
+
+On B570 the 0178-opt sampler cluster returns false and argmax_rows_wanted
+requires device major 8. Thus the greedy MTP pick scans 248,320 floats
+in one group. Compare Niko's existing argmax_rows against sample_tokens
+for T=1 with identical row_top_prob_split and in-order queue. Test the
+actual sampler and verify sources, excluding graph replay and the
+projection. The draft arena is zeroed before use. Preserve that counter
+initialization and test repeated launches. Do not change verifier picks.
+
+Use qwen4_pick_screen.sh with the preceding component budgets, retained
+generations and controller from b6da46e3c1. Retire fixture build after
+selection. Require exact index including ties, identical probability
+bits, finite positive probability on finite rows and no fault or validation
+error. One traced check then two clean processes with 12 alternating
+pairs of 1,024 launches per arm (pick plus confidence), at least 5 ms
+per batch. Require lower median and at least 9 wins per process to test
+in MTP. Keep full vocabulary and existing numerical formats.
