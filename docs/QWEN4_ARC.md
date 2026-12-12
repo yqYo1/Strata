@@ -2667,3 +2667,39 @@ isolated Niko worktree and artifacts after preserving the original commit.
   `8d2ecc111d369c5d92f7ef306a3a43e8b943a2fa3185bbdfe7184b78bac091d6`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-waits 165 276370922
   `0aeea95b1270358feadfd72eaee3a5e34b6b8d7698567e74e3b50fe8f2497761`
+
+### Unbound CPU expert dependencies
+
+At 21103e40d5 GPU row waits were late about 47% of the time.
+The retained B build resolves CPU pool.cpp from engine/src at
+Niko 3c18849d1. For seven jobs on six physical cores its dependent
+schedule claims three gate and three down slices per expert. The
+first down worker quantizes and the next two can wait on it.
+Test moving the unchanged activation conversion to the last gate
+worker (bit 1), striping down claims across experts (bit 2) and
+both against 0. Preserve row boundaries and arithmetic. The last
+producer acquires all preceding gate writes before publishing the
+activation to down workers. No model or KV quantization changes.
+
+Use qwen4_dep_screen.sh build then time twice, private CPU fixture
+using B libraries and generated pool TU. Controller derived from
+eed0424487, synthetic workload and schedule changes authored here.
+Retain B and unified. Retire fixture at selection. Five workers plus
+draining host, CPUs 0–5. Each timed sweep has 40 layers, 11 Q8_0
+and 29 Q4_K gate/up, Q6_K down, seven distinct experts with nine
+entries per layer. Compare requested weight bytes to prior six-core
+29.403 GB/s read reference, with actual DRAM bandwidth unknown.
+Host work overlaps verification so any saving is an upper estimate
+for the same host work in isolation.
+
+Require finite bitwise equality to unmodified scheduling including
+inactive slots in all sweeps and six extra edge shapes. One warmup
+per arm, twelve rounds rotating 0/1/3/2 by adding round modulo four.
+Use steady clock below 1 us resolution, >=5 ms per sweep and confirm
+dependent dispatch for every layer. Stop on errors, mismatches or
+120 s and 64 MiB per process. Require lower median and 9/12 paired
+wins in each process for each individual change versus 0. Require
+the same against 0 and each parent to advance a combination. Test
+eligible individual changes in descending median saving order on
+fixed verification before clean model trials. No speed claim for
+the model from CPU-only timings.
