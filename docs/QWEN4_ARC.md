@@ -3,6 +3,12 @@
 Prioritize nokeepai Unbound `Q4_K_M` for tuning. Start NVFP4 prefill,
 sustained generation and agent-session trials on Unbound. Use its measured
 costs to choose candidates and check shared changes on Unsloth before adoption.
+Keep Unbound weights at Q4_K_M and the current NVFP4 KV format fixed.
+Preserve each other route's existing weight and KV quantization and run at
+stock clocks. Historical format comparisons below do not authorize new
+quantization changes. Tune or replace the drafter independently, recording
+its model and settings. Engine rewrites must preserve API, CLI and server
+behavior as well as inference correctness.
 
 The routes are text inference with Unsloth `UD-Q4_K_XL` (default) and nokeepai
 Unbound `Q4_K_M`. They use upstream
