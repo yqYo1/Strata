@@ -1629,3 +1629,36 @@ limits, settings and checks with 2,278 slots in both arms. Require
 no higher mean agent wall and no lower mean TG per workload. Stop
 on truncation, mismatch, ownership conflict or driver fault. Keep
 defaults until repeat, shared-model and unified checks.
+
+Session plan `03e69f9329`, same executable, modes, slots and memory.
+All six turns in each process stopped with reasoning and an answer.
+Session TG and elapsed use the same aggregation as the earlier runs.
+
+| Split | Last prompt/reused | Generated | Accepted/offered | TG | Wall s |
+|---|---|---|---|---|---|
+| 0 | 14450/11767 | 1006 | 737/1338 | 40.323 | 66.555 |
+| 1 | 14326/11646 | 810 | 581/1133 | 37.415 | 62.322 |
+| 1 | 14668/11888 | 1246 | 897/1722 | 39.882 | 72.583 |
+| 0 | 14450/11767 | 1006 | 737/1338 | 38.071 | 70.014 |
+
+Prose matched 8bb90f4d8673 with 33,254 fresh tokens. All four
+stopped normally with reasoning and answers. No new driver fault.
+
+| Split | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s |
+|---|---|---|---|---|---|---|---|
+| 0 | 26483.3 | 1255.7 | 26.564 | 14970 | 7697/17633 | 35.0 | 453.813 |
+| 1 | 26198.7 | 1269.3 | 26.257 | 11089 | 5279/13612 | 33.4 | 358.100 |
+| 1 | 25879.3 | 1285.0 | 25.939 | 15680 | 8194/20053 | 34.5 | 481.029 |
+| 0 | 26016.9 | 1278.2 | 26.119 | 18091 | 8950/21569 | 34.7 | 546.935 |
+
+Mean agent wall fell from 68.285 to 67.453 s, but agent TG fell
+from 39.197 to 38.649 and prose TG from 34.85 to 33.95. Reject
+split pick for delivery. Different generated sequences limit causal
+attribution. Only one prose sample was below 40% acceptance. Retire
+the inactive patch and pick fixture (four files, 8768 bytes at
+`33c63e7b8a`) and the following completed paths after verification.
+Keep B and unified. The next target is verification work, especially
+the CPU expert contribution and exposed GPU waits measured above.
+
+- /tmp/strata-q4-pick-session-4a1km57w 40 640862 9bc5bea923b2d173cceab0a593e8907cfee9ae865c3100738e7e629a8e9fa065
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-pick 165 276316002 5cea2d2c8da591eded98b5c0e7f41df0591fdf7417d70568be9696270231ea62
