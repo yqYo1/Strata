@@ -1551,3 +1551,21 @@ error. One traced check then two clean processes with 12 alternating
 pairs of 1,024 launches per arm (pick plus confidence), at least 5 ms
 per batch. Require lower median and at least 9 wins per process to test
 in MTP. Keep full vocabulary and existing numerical formats.
+
+At `bb6b2bab09`, fixture 2,140,752 bytes, SHA-256
+`935763073ef8e6318a9aedefaf2fa1db049913b1147488ab41d66878f2821876`.
+Traced and both clean runs passed all 12 index and probability checks
+including ties and a non-winning NaN, with no fresh fault. Split won
+11/12 and 10/12. Median ms per 1,024 calls fell 93.189 to 66.372
+and 78.107 to 65.303. This saves an estimated 13–26 microseconds
+per draft before graph effects. Retire /tmp/strata-q4-pick-FCOhB57a
+after verification, 7 files, 3775423 bytes, relative digest
+`cf17a7d5db1d847e87847a407c4bf0a2d6546db582737544be23b71a2995bef0`.
+Samples in ms by process and arm (0 one group, 1 split).
+
+```
+1 0 96.159182 87.942480 89.604246 68.428235 85.494964 68.413107 90.218423 154.397662 163.294496 100.891278 100.505432 101.827891
+1 1 49.713847 57.457760 54.351965 70.599070 54.317420 41.968320 70.731991 96.306249 104.622931 77.016919 66.393297 66.351378
+2 0 120.718923 68.432354 68.467169 68.430400 79.532113 78.095269 73.696722 101.165826 101.080446 78.118313 73.721618 106.604261
+2 1 112.098862 61.746262 96.069755 78.334800 69.561078 64.468495 57.642128 66.136854 63.118374 63.793314 69.510824 58.535319
+```
