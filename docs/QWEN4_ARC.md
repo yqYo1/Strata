@@ -2208,3 +2208,38 @@ thinking turns and answers, clean normal stop, no lower mean TG
 per suite and no higher mean agent wall. Prose requires 33254 fresh
 and 24576 token budget. Stop on fault, error or truncation, 1200 s
 each, 64 MiB overall. Confirm T=8 dispatch per process.
+
+Session screen at cadca50b9c with the same executable. All eight
+processes selected the intended T=8 route, no faults. Six turns per
+agent session, all normal stops with reasoning and answers.
+
+| Mask | Last prompt/reused | Generated | Accepted | TG | Wall s |
+|---|---|---|---|---|---|
+|0|14450/11767|1006|737/1338|40.595|66.443|
+|2|14668/11888|1246|897/1722|40.756|71.918|
+|2|14668/11888|1246|897/1722|39.084|72.990|
+|0|14668/11888|1246|897/1722|39.976|72.074|
+
+Prose 8bb90f4d8673 with 33254 fresh, all stopped normally with
+reasoning and answers. Only the first candidate was under 40%
+draft acceptance. Coverage of weak acceptance remains limited.
+
+| Mask | Prompt ms | pp | TTFT s | Generated | Accepted | TG | Total s |
+|---|---|---|---|---|---|---|---|
+|0|25418.1|1308.3|25.482|15680|8194/20053|34.5|479.510|
+|2|25692.4|1294.3|25.748|11989|5814/14835|33.9|379.258|
+|2|25287.4|1315.0|25.353|12231|5966/14799|34.2|383.228|
+|0|25870.9|1285.4|25.925|12689|6041/14793|35.5|383.160|
+
+Reject for delivery. Agent TG fell 40.286 to 39.920 and mean
+elapsed rose 69.259 to 72.454 s. Prose TG fell 35.00 to 34.05.
+Different output lengths and acceptance limit attribution. Keep B
+and unified. Retire patch 06 (5093 bytes at a43d26cb45), its
+detached source matching the combined diff and the verified
+comparison outputs including the earlier rows.
+
+| Path | Files | Bytes | Relative digest |
+|---|---|---|---|
+| /tmp/strata-q4-qsa78-build-801318j3 |1|4894309|7674ff6b24d87a40ae6753b000bf93918b891c2c2347f90ba3ab936f8603d185|
+| /tmp/strata-q4-qsa78-session-5zhnyh18 |40|625922|8cb819a15e4ecffeda521d03ee52397800ecbac68621e3df1d308c8e4760ef96|
+| ~/.local/state/strata-sycl/qwen4-arc-0178-opt-qsa78 |165|276339124|49ba3d3a0842f4c3e86fd0ac20ec8335c3b567631851d9121040ad55f38e741e|
