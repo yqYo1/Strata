@@ -2419,6 +2419,247 @@ shorter answer sequence. Keep 0.80 opt-in. Retire
 /tmp/strata-q4-agent90-og_dqxpj (20 files, 363643 bytes, digest
 `a9a55e49ea1bd99d452db4bf2dbc5feade825131254a6a82aca6e38924622651`).
 
+### Paired NVFP4 key groups
+
+The user pointed out that doubling E2M1 gives exact small integers.
+B already uses ±{0,1,2,3,4,6,8,12} with half the separate scale
+(the two zeros have the same numerical value). This preserves KV
+values, without making the separate query and probability splits
+lossless. Keep the original split, scales and FP32 accumulation.
+For G=8 each existing 8×16×32 QK DPAS uses eight output columns
+and 16 nonzero input positions. Use the second eight columns for
+the next independently scaled 16 values. Put zeros in the opposite
+half of each query column. The paired K tile and the query packing
+must change together. Reduce QK DPAS count by half with unchanged
+logical KV bytes. The integer bound 16 × 12 × 127 × 255 fits
+exactly in FP32. The effect on register pressure and whole prompt
+attention time is unknown. Leave PV and decode untouched.
+
+Use the ca2b8a78eb controller and B patch 04 with local QK edits.
+Run qwen4_pair_screen.sh build, check and time twice. Require
+finite bitwise equality across both paths on 16 traced queries
+at widths 2048–2051 and on 2048 clean queries at 2048 and 2051.
+Stop on mismatch, validation error, fault, conflict, build >660 s,
+execution >150 s or 64 MiB logs total. Twelve alternating pairs
+per width after parity warmup. Require lower median and >=9/12
+paired wins at both widths in both processes before separately
+planned model trials. Keep B and unified. Retire fixture at decision.
+
+At 2722b16b65 all exact checks passed with no validation errors
+or new faults. Generated SHA-256
+`fd8c0df88615c0bcd7eb4b748981f801daef693ec52d83c475938f5440710565`,
+981728-byte executable
+`c3d0d64dd749ae20c0864d0ba7c23f55183317396955236c14a256eaf815ae1f`.
+Process, selected cells, paired flag and 12 times in ms.
+
+```
+1 2048 0 31.173828 31.169901 30.862972 31.329552 31.490576 30.697180 30.857362 31.215767 31.710711 30.964314 31.049445 31.047070
+1 2048 1 26.856659 28.280914 27.112240 27.393280 26.846700 26.896774 27.057418 27.352133 26.514123 27.326855 26.865606 26.897385
+1 2051 0 33.403102 33.023206 32.945620 33.295259 33.423330 33.113646 33.082267 33.702788 33.269480 33.052742 33.503321 33.264801
+1 2051 1 29.197442 29.114946 29.073989 28.738287 29.177265 29.076434 28.481632 28.665368 29.141727 29.685703 29.500373 28.871247
+2 2048 0 31.448957 31.370810 31.111742 31.321337 31.151887 31.523387 30.914961 31.377022 31.199507 31.172136 31.087455 30.949916
+2 2048 1 26.832583 26.701325 27.030105 26.858132 26.679825 26.719149 26.518250 27.015017 27.380727 27.077635 26.998036 27.744562
+2 2051 0 33.421687 33.337408 33.424422 32.614545 32.861401 33.517016 33.032934 33.024478 33.136509 33.248901 33.145927 33.098918
+2 2051 1 28.454231 29.294525 29.042690 29.442945 29.024877 28.586690 29.618095 29.029295 29.377602 28.759286 29.443817 28.820832
+```
+
+48/48 wins. Medians 31.109673 to 26.9774015 and 31.1858215
+to 26.928084 at 2048, 33.2671405 to 29.095690 and 33.141218
+to 29.0359925 at 2051. Advance to model tests. Retire the three
+fixture files (11174 bytes) and /tmp/strata-q4-pair_screen-iexawSRf
+(7 files, 1572196 bytes, inventory digest
+`6f80a346d641d3b6d98f6ffd9d7bdae4f8d5677b8270bf0d7ef976704b2a37c5`)
+after source and receipt checks.
+
+### Decode index selection
+
+Unbound geometry matches q4_lite plus geometry.hpp defaults.
+Ten QSA layers, 16:2 heads, 256 dimensions, four 128-wide index
+queries per row. The verify.cpp single-slot path uses FP32 pooled
+keys, one per four cells. At eight rows the original score kernel
+already shares each key across queries and selects separately.
+Keep original scores and IDs. No INT8 index storage, no shared
+selection across MTP rows and no prefill dispatch change.
+One pass through ten pooled key arrays costs 40/160/1280 MiB
+at 32K/128K/1M, or 0.110/0.442/3.532 ms at 380 GB/s before reuse.
+Main attention's 11.25 MiB at 2048 selected cells is for one row
+and counts each KV head once. It excludes repeated queries, scale
+processing, page resolution and cache effects. The external link
+is x4 here. These are traffic estimates, not measured stalls.
+
+Compare B's Niko qsa_select.dp.cpp through the production score
+and top-k wrappers in a decode-only fixture. Locally generated
+from 2f1ebd7802 with explicit test bits for transposed FP32
+reductions (1) and wide digit scan (2). The wide branch applies
+only above 1024 × 33 blocks in these shapes. Compare 0/1 at 32K
+and 128K, then 0/1/3/2 at 1M. Run qwen4_decode_index.sh build,
+check and time twice. Require finite nonnegative scores through
+the last block, untouched padding and guards, IDs in range and
+exact scores and IDs vs 0 on all eight tail positions per length.
+Stop on mismatch, validation failure, conflict, fault, build >660 s,
+execution >150 s or 64 MiB logs total. After one warm parity pass,
+12 rounds rotating mode order by addition mod arm count, 64 pairs
+of kernel calls per batch (8 at 1M), >=1 ms each batch. Require
+lower median and >=9/12 wins in each process per shape vs 0,
+also vs both parents for 3. Component time includes submission
+and wait, excludes replay. Retire fixture at decision. Retain B
+and unified. Model dispatch requires separate phase qualification.
+
+At 0cfe29809e the generated unit SHA-256 was
+`339fbb53bd18e0a4d7b60ecfa915c7e4b2e2afe7d69a0bb5f32f169d7af35539`,
+1434888-byte binary
+`5135e1099d2f04fc9ad5d40e34e45354dddfe0ed9413780bfa051c0492790792`.
+All score, ID and guard checks passed, no validation or driver
+fault. Process, cells, mode and 12 batch completion times in ms.
+
+```
+1 32768 0 12.442859 18.391516 18.974404 18.889174 20.074638 13.048371 12.395551 12.416560 10.540924 10.542947 13.777606 11.686183
+1 32768 1 16.753698 16.640003 15.963218 15.263838 11.585553 15.974158 10.045409 8.335265 10.252278 10.667012 10.655440 7.713713
+1 131072 0 32.863371 34.459480 33.976208 32.838925 33.004757 32.963790 32.901563 32.904728 33.000919 34.372716 33.664240 32.894329
+1 131072 1 21.625813 22.081953 22.244239 21.610484 21.618479 21.626444 21.690475 22.378893 21.604814 21.596357 22.204614 21.566632
+1 1048576 0 28.962786 28.838872 29.654210 29.066512 29.189003 29.387707 29.156231 28.971743 29.189463 29.084966 29.013201 28.778649
+1 1048576 1 17.657121 17.576428 18.032429 17.653433 17.895791 18.278102 17.712825 17.603950 17.565147 17.653493 17.531184 18.215904
+1 1048576 2 28.861164 29.050151 29.470233 28.968387 29.269494 29.492946 28.592959 29.507273 28.960813 28.707215 29.727748 29.412043
+1 1048576 3 17.669695 18.071002 17.562963 17.457704 17.558084 17.368546 17.479746 17.479907 17.510495 18.193893 17.503851 17.495025
+2 32768 0 15.816120 10.966086 15.252367 16.098792 12.900683 13.916849 17.954511 18.192419 18.126786 10.550591 18.563570 18.740383
+2 32768 1 13.824945 13.755214 13.709497 7.722029 13.234853 7.735975 16.936352 16.718230 17.690063 17.564375 17.563514 17.340553
+2 131072 0 34.527708 32.917662 34.742654 32.909356 32.987023 39.870701 35.258035 32.874111 33.017831 37.077526 33.952093 34.152750
+2 131072 1 21.669335 28.981722 24.981199 25.534913 22.312427 33.992920 21.870575 26.939622 25.561283 33.143278 26.540829 30.624399
+2 1048576 0 29.457759 29.988891 29.645644 29.862432 29.351989 29.599387 28.726260 28.987933 30.005542 28.930145 30.026662 30.040097
+2 1048576 1 17.668572 17.883758 18.213910 17.590205 17.522347 17.586869 17.661719 18.206175 18.197390 18.147425 18.147074 18.034542
+2 1048576 2 29.044459 28.872336 29.664509 28.876162 28.892944 28.895389 29.063546 29.615677 29.660311 29.333796 28.821991 29.255739
+2 1048576 3 17.472102 18.229079 18.080909 18.121416 17.610262 17.474696 17.490566 18.582816 18.320111 18.155270 17.836930 17.826950
+```
+
+Mode 1 won 9/12 at 32K and 12/12 at both longer lengths in
+both processes. At 1M, 29.075739 to 17.655307 and 29.6225155
+to 17.959150 ms per eight calls. Mode 2 won 6 and 8 against 0.
+Mode 3 won 9 and 6 against 1. Advance only mode 1 for a
+decode-specific test. The 1M measurement exercises index
+selection only. Retire three files (9177 bytes) and
+/tmp/strata-q4-decode_index-kIOgSyPX (7 files, 2360487 bytes,
+inventory digest
+`f9915252c9bfbc793683ea116807293c09182b50cba5c2365b57ea4f4c78e3f8`)
+after input recovery.
+
+### Ryzen 5000 read bandwidth
+
+On this 5600X, `udevadm info -q property -p /sys/devices/virtual/dmi/id`
+reports two 32 GiB dual-rank DDR4 DIMMs per channel (A and B),
+64 data bits and 3200 MT/s configured for each. Peak for two channels
+is 3200 × 8 × 2 = 51200 MB/s. Four DIMMs still share two channels.
+
+[OCinside, system 2](https://www.ocinside.de/review/thermaltake_toughram_xg_rgb_2x8gb_ddr4_3600/4/)
+measured AIDA64 on a 5600X at DDR4-3200 CL16 with 45967 MB/s read
+and 25576 write. [Hardwareluxx](https://www.hardwareluxx.de/index.php/artikel/hardware/prozessoren/54555-generations-nachzuegler-amd-ryzen-9-5950x-und-ryzen-7-5800x-im-test.html?start=3)
+reports 46202 read, 25537 write and 41902 copy for the 5600X
+and 46122 read for the 5800X. Its [test setup](https://www.hardwareluxx.de/index.php/artikel/hardware/prozessoren/54555-generations-nachzuegler-amd-ryzen-9-5950x-und-ryzen-7-5800x-im-test.html?start=1)
+lists a 4 × 8 GB kit. Treat these as scale checks. Neither test
+matches our DIMMs and inference traffic. For the votes baseline
+586.306 MB / 20.717 ms gives 28.30 logical GB/s. A single pure
+read at 45.967 GB/s would take 12.75 ms. The difference includes
+arithmetic, locality, synchronization and any extra traffic.
+
+Use qwen4_ram_screen.sh build and time then time with reverse argument,
+icpx 2026.2 znver3, 120 s each, 64 MiB total text. Revisit the
+6e40afc1b scan with 1–6 physical workers then 12 SMT, reverse
+in process two. Compare one and eight source accumulators on the
+same 256 MiB with aligned partitions. One warm pass per arm then
+five alternating pairs >=300 ms each, opposite starting arms.
+Check every sum. Stop on error, mismatch or incomplete batch.
+Report medians and individual decimal GB/s. Use a worker count
+or accumulator advantage for follow-up only if both processes
+agree on median direction. Compiler transformations unknown.
+Retire this CPU fixture at decision. Preserve both engines and
+the temporary planning comparison unchanged.
+
+e3de25b908, powersave governor, CPUs starting at 0, siblings
+6–11 for SMT, screen 97104 bytes SHA-256
+`7ef0188e88f9826c3fffeda3c27ca3b44c368310e58ea8f4b86f4e7585701e66`.
+All checks passed. Process, threads, accumulators, five GB/s samples
+and median.
+
+```
+1 1 1 24.503 25.985 24.045 24.851 23.654 24.503
+1 1 8 25.450 24.996 21.319 25.320 19.914 24.996
+1 2 1 29.122 22.264 26.101 29.704 30.502 29.122
+1 2 8 29.155 23.868 29.527 30.229 30.293 29.527
+1 3 1 28.341 28.707 26.762 28.090 25.394 28.090
+1 3 8 24.721 26.658 28.474 27.585 24.410 26.658
+1 4 1 26.052 33.879 33.464 27.875 24.109 27.875
+1 4 8 27.055 30.647 31.714 32.854 31.823 31.714
+1 5 1 31.835 27.854 25.456 25.389 27.374 27.374
+1 5 8 33.085 30.779 23.583 25.853 28.787 28.787
+1 6 1 28.485 25.402 20.373 28.856 24.377 25.402
+1 6 8 25.910 27.054 25.565 30.063 23.804 25.910
+1 12 1 21.205 19.300 14.248 22.965 24.534 21.205
+1 12 8 19.721 18.537 17.651 21.936 21.321 19.721
+2 1 1 23.777 22.990 23.456 24.609 23.259 23.456
+2 1 8 20.831 20.062 20.336 22.886 23.330 20.831
+2 2 1 28.221 34.421 24.190 22.230 24.373 24.373
+2 2 8 31.518 32.391 26.431 27.228 27.986 27.986
+2 3 1 26.537 22.178 28.795 26.569 29.307 26.569
+2 3 8 24.460 28.141 31.801 28.496 24.166 28.141
+2 4 1 26.642 26.239 31.511 32.788 25.235 26.642
+2 4 8 32.839 33.398 34.120 28.597 27.271 32.839
+2 5 1 26.406 26.529 30.211 32.486 30.262 30.211
+2 5 8 28.826 24.763 24.147 31.942 34.487 28.826
+2 6 1 22.071 27.411 24.223 25.533 25.127 25.127
+2 6 8 26.649 28.863 27.903 27.685 27.677 27.685
+2 12 1 23.974 21.619 20.346 24.003 20.768 21.619
+2 12 8 19.373 21.889 24.584 17.273 19.112 19.373
+```
+
+Four cores with eight accumulators led both processes by median,
+31.714 and 32.839 GB/s (62–64% of channel peak). Six cores
+reached 25.910 and 27.685, twelve 19.721 and 19.373 in that arm.
+Wide spread, highest individual 34.487. Avoid treating either the
+prior 29.403 or the published 46 as a hard ceiling. Check a
+four-core pool on mixed-format work before changing thread policy.
+A pure scan omits unpacking and dot products. Retire both fixture
+files (4062 bytes) and /tmp/strata-q4-ram-FExD5UfE (5 files,
+100473 bytes, inventory digest
+`0f25042910d84c5cb28ac102657e4c8ad45df797aa5e38248574b04d810d63c8`)
+after checking the original recipe and executable.
+
+#### Physical core count for expert work
+
+Compare four and five against six total cores using the retained
+B CPU libraries directly. Use ce6ee1e0dd synthetic mixed rows
+and controller with the production pool, draining host pinned to 0,
+workers on the remaining physical cores within CPUs 0–5. The 651.886592
+MB logical sweep would take 19.85–20.56 ms at the four-core scan
+medians before accounting for compute and cache. Check 40 layers
+of seven jobs and nine entries plus six edge cases against exact
+finite six-core outputs including inactive rows. Run
+qwen4_width_screen.sh build then time twice, icpx 2026.2,
+120 s each and 64 MiB logs. Each process repeats all six orders
+twice. New pool per arm, edges and one sweep warm before timing.
+Stop on mismatch, affinity error, fault or sweep under 5 ms.
+Require lower median and >=9/12 paired wins against six in both
+processes for a narrower pool trial. No model claim. Keep B and
+unified and retire this fixture after the decision.
+
+9fe6754d95, 4113976 bytes SHA-256
+`a0775d28e2125456b8e94d58eef5e7e5f68118d28dcb27cf298597bcbef438d3`.
+Exact in both processes. Process, cores and 12 sweep times in ms.
+
+```
+1 4 21.085513 21.653735 18.763936 20.658098 20.823209 21.441114 27.862179 31.695317 20.971549 20.127056 23.849834 25.734919
+1 5 20.295183 20.203901 20.471816 20.582465 22.092342 25.761770 27.956037 25.292866 20.984403 20.939227 20.416081 22.718533
+1 6 20.569661 21.008669 20.450266 17.224274 20.254817 25.210721 25.415718 25.790584 20.484020 20.583366 23.587631 24.156674
+2 4 24.356791 24.067977 27.776036 27.313535 24.689097 24.747767 24.807170 23.352978 22.268393 22.748939 21.501217 22.022249
+2 5 23.108317 24.291728 29.535514 27.865226 27.330397 24.271430 24.223759 24.264898 23.327310 23.940716 23.301250 24.215815
+2 6 23.421968 23.062400 27.636114 28.055845 23.742513 24.198863 24.131816 24.465516 24.307207 23.169743 22.912628 25.796495
+```
+
+Four cores won 3/12 and 6/12 vs six. Five won 5/12 both times.
+Six had the lowest medians (20.796 and 24.165 ms). Keep six for
+compute. Retire the two files (6604 bytes) and
+/tmp/strata-q4-width-w4rrDXfj (5 files, 4116202 bytes, digest
+`2436af4d39089fa1e3926a74004b3f662e99af2f91957c2406040cd93f25781c`)
+after source and receipt checks.
+
 ### Unbound verification resource attribution
 
 The B570 rated 380 GB/s and b6da46e3c1 requested Q8_0 head traffic
@@ -2798,3 +3039,117 @@ artifacts after pushing the measured revisions.
   `44daa91ba96e6cf2e71473cde6642b0f08abbec882307f182ac4c20b8676086b`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-coverage 165 276341883
   `354eb641bcfca4ef9eab929704567350c1b67f85a06c7f03d6e0c3099fce5f69`
+
+### Unbound decode routing order
+
+At 21103e40d5 the host spends 0.20–0.22 ms per 40 layers on plan
+publication. Eliminating it entirely saves at most 0.23% of a
+97 ms window directly. Bound CPU control work before considering
+a different CPU/GPU split. The two quadratic loops precede device
+consumption and leave weight traffic and arithmetic unchanged.
+CPU-only isolation using B's Niko MIT first-match and emission
+loops, locally authored alternatives and ce6ee1e0dd controller.
+Exclude allocation, miss counting, DMA, publication and waits.
+Keep unified and B. Retire this fixture at decision.
+
+Run qwen4_plan_screen.sh build then time twice on CPU 0, icpx
+2026.2, 120 s each, 64 MiB logs total. Compare every output byte
+on 24576 synthetic 1–8 token plans per process, including invalid
+and repeated experts. Time only eight tokens with eight distinct
+IDs per token from 40 and 53/64 slot probability. One correctness
+sweep per arm warms the final case. Each of 12 rounds rotates
+0,1,3,2 by addition mod 4, 64 sweeps of 512 plans per arm.
+Stop on mismatch, fault, clock resolution >=1 us or batch <2 ms.
+For direct lookup (1) and linked emission (2) require lower
+median and >=9/12 paired wins vs 0 in each process. Require both
+tests against 0 and both parents for 3. No model speed inference.
+
+At fee97b24519f76bdad29e4f316ab897f6c44643b, both processes
+passed exact comparison. Screen 99440 bytes, SHA-256
+`50a1dfe7c147b264c466ff72d309036b112cd122340e9b339ebb035f01c73272`,
+generated plan.cpp
+`60b4a4c2467465da70cd47766d8dbc07a5be35f2f372c2482446b7c61cc96cc8`.
+Process, arm and ms per 32768 plans on the Ryzen 5600X.
+
+```
+1 0 62.804723 59.575312 61.244074 61.182137 61.858572 63.172086 63.379927 61.861386 60.982261 62.699064 61.870955 62.716748
+1 1 47.930370 49.687008 49.645189 48.983293 49.695935 50.298660 51.481578 49.237011 50.069890 49.557995 48.454797 48.860722
+1 2 27.189317 26.968381 27.645767 29.170257 28.847631 28.928062 28.551092 27.471939 28.195412 28.996160 29.195606 27.218231
+1 3 14.870817 14.182630 14.154158 14.206666 14.071011 14.469250 14.618982 14.498596 14.327824 14.949115 14.086600 14.118891
+2 0 62.356339 63.932578 63.932407 61.451735 66.341876 62.066994 59.676672 59.922626 58.859624 60.214375 63.626391 60.981560
+2 1 49.205270 50.494119 51.008207 49.125381 52.268961 51.853028 49.892936 48.838650 48.531372 50.981335 49.756679 51.168278
+2 2 27.852586 28.910379 28.349963 27.826928 29.055541 28.051841 28.080736 27.270600 26.774446 29.721166 28.049507 28.141641
+2 3 14.407074 16.278498 14.313577 15.429278 15.238770 14.502944 14.319329 14.185126 13.990159 14.423735 15.408260 14.825662
+```
+
+All required pairs won 12/12 in both processes. Baseline and
+combined medians 61.8661705 to 14.267245 and 61.7593645 to
+14.4633395 ms. About 58 us saved across 40 layers if reproduced
+in the model. Advance to real dispatch only. Retire the three
+fixture files (6655 bytes) and /tmp/strata-q4-plan-D1trhaeh
+(6 files, 106506 bytes, inventory SHA-256
+`ee8868f689c71865e5e04144b046615b44eef28d5fc5ce9f5b12a6717b584cc8`)
+after checking generated source and recipe against the pushed commit.
+
+Build one full isolated 0178-opt-plan generation (B plus locally
+authored patch 06, same compiler and dependencies as the votes
+trial, 3000 s and 64 MiB). Preserve B and unified. Retire the
+third generation after comparison. The decode verifier selects
+STRATA_DECODE_PLAN_MODE 0–3 only for 256 experts, k=8, at most
+64 entries, one GPU and no PCIe fraction. Keep original miss
+counting and publication. Invalid IDs use the original search.
+
+Run fixed Unbound as for the votes trial, independent processes
+0132,1203,2310,3021. Require original 34805/1026 forced output,
+2278 slots, 136–139 windows, T >=7.6, no PCIe experts, residual
+<=5%, 40 selected layers/window for nonzero modes and zero off.
+Stop on mismatch, fault, conflict, >480 s each or 64 MiB total.
+The plan interval includes begin_layer and usage. Require lower
+mean plan time with >=3/4 wins per individual vs 0 and combined
+vs 0 and both parents. For clean follow-up also require lower
+mean verify, window and total decode with >=3/4 verify wins
+vs 0. Compare dispatch overhead against original B separately
+before adoption. Preserve prefill and review CPU bytes per window
+against the read calibration. No target or default change.
+
+5197f44271 on Niko 3c18849d1, 163011080 bytes, SHA-256
+`68a6a42e72fdb8c3c790c1d8abbfabaffd5b70ffc7986975f8e44ff359619cfa`,
+recipe ee1b00f763efe27d8f087496047602a97088bd34, diff
+`a06febf144bb95047c923212322688d5eaa06569de38eda187cdb28834d9b411`.
+All 16 exact, zero PCIe experts, 40 layers per window active for
+nonzero modes only. No fresh faults or residual failures. Interval
+ms per window and logical CPU weight bytes per sequence.
+
+| Mode | pp | TTFT s | Accepted | Windows | T | Jobs/entries | Bytes | Plan | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1294.5|27.092|888/925|138|7.70|6.70/8.31|79328624640|0.21|34.98|20.02|61.53|0.94|35.01|98.03|13528.4|
+|1|1324.7|26.396|889/920|137|7.72|6.80/8.52|80229670912|0.19|36.59|21.94|63.85|1.05|36.28|101.36|13885.7|
+|3|1309.1|26.733|889/918|137|7.70|6.85/8.58|80825933824|0.09|35.26|21.82|62.80|1.04|36.23|100.23|13731.9|
+|2|1323.2|26.392|889/912|137|7.66|6.74/8.44|79319949312|0.11|33.33|19.94|58.29|0.88|32.65|92.07|12614.2|
+|1|1296.9|26.966|889/912|137|7.66|6.74/8.44|79319949312|0.18|35.17|20.14|60.78|1.02|35.18|97.15|13310.1|
+|2|1290.8|27.054|889/918|137|7.70|6.85/8.58|80825933824|0.11|35.02|20.72|60.62|1.03|35.07|96.87|13271.1|
+|0|1317.8|26.506|889/920|137|7.72|6.80/8.52|80229670912|0.22|35.29|22.09|62.85|1.13|35.20|99.36|13612.0|
+|3|1284.0|27.2|889/918|137|7.70|6.85/8.58|80825933824|0.09|33.60|21.29|59.78|0.98|34.07|94.99|13013.7|
+|2|1330.7|26.245|889/918|137|7.70|6.85/8.58|80825933824|0.11|35.40|21.14|61.91|1.06|35.18|98.32|13470.5|
+|3|1303.5|26.805|889/912|137|7.66|6.74/8.44|79319949312|0.09|33.70|20.15|58.87|0.90|34.35|94.25|12912.3|
+|1|1249.9|27.976|889/920|137|7.72|6.80/8.52|80229670912|0.19|39.69|22.68|68.12|1.08|40.39|109.75|15036.1|
+|0|1307.7|26.744|888/925|138|7.70|6.70/8.31|79328624640|0.21|35.34|20.86|61.69|1.02|35.14|98.36|13573.8|
+|3|1327.3|26.311|888/922|138|7.68|6.87/8.59|81538662400|0.10|35.42|22.70|63.15|1.04|36.58|100.93|13927.8|
+|0|1320.8|26.438|889/912|137|7.66|6.74/8.44|79319949312|0.21|34.74|20.96|60.56|0.96|34.62|96.26|13187.2|
+|2|1329.9|26.291|889/920|137|7.72|6.80/8.52|80229670912|0.11|35.34|20.47|61.23|1.14|35.97|98.55|13500.9|
+|1|1290.2|27.071|889/918|137|7.70|6.85/8.58|80825933824|0.18|35.20|22.23|62.92|0.92|35.25|99.20|13590.9|
+
+Modes 0/1/2/3 mean plan 0.2125/0.185/0.110/0.0925 ms. All
+plan comparisons won 4/4. Verify means 61.658/63.918/60.513/61.150
+with only 1/2/2 wins vs 0. Mean requested MB per window
+578.57/585.05/586.13/587.44, divided by CPU time gives
+27.57/26.90/28.50/27.33 GB/s. Reject all for clean trials.
+Keep B and unified. Retire patch 06 (4846 bytes), isolated
+Niko checkout and these inventories after pushing original commits.
+
+- /tmp/strata-q4-plan-build-fdpv17kw 1 4879122
+  `e80308b6802edfbfa114dd065ee03780b948fb93718b1950292bfda2e0ff4620`
+- /tmp/strata-q4-plan-fixed-uxqxlsbx 32 145601
+  `b6d688b80fd54106826cd7dd8ea8f6896908fcfccb73f7a2fef985b2398843cd`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-plan 165 276339865
+  `cf0b55cf57b38f1c569aa226789e5226429cbaa7692c64390c096a7a94c25b50`
