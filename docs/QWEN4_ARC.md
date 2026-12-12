@@ -4122,3 +4122,90 @@ relative-path SHA-256 inventory digests follow.
   `f74a52e9a32121a5912cfba34c5dfb288fa39a98166cc6f307cf5ab9ea58477e`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-tiny-cpu 166 276900291
   `eafee4b30d16500a48e51351d0d4d80686c2978048b756451fa04ab061521616`
+
+### Isolated Qwen4 prefill QK and PV on XMX
+
+Compare G=8, HD=256, page size four, 2048 and 2051 selected
+cells at LV2 on the Intel Arc B570. The paired integer trial at
+2722b16b65 reduced the service time for 2048 queries from about
+31 to 27 ms at 2048 cells, without establishing end-to-end decode
+preservation. At 32768 queries and ten QSA layers, 31 ms per 2048
+is 4.96 s if every slice costs the same. This is an extrapolation
+to bound the opportunity. Early rows are shorter and cache reuse,
+contention and layer time vary. The logical K/V payload is 11.25
+MiB per full query for ten layers. The 31 microsecond transfer
+minimum at nominal 380 GB/s excludes repeat reads, cache hits,
+intermediate traffic, reordering, synchronization, QSA selection
+and compute. Actual occupancy and achieved bandwidth are unknown.
+
+The reference uses the user's doubled E2M1 representation with
+the independent half-scale and two levels for Q and P. Per 16
+selected cells, 256 dimensions and one KV head, QK issues
+64 INT8 DPAS, paired 32, or 16 FP16 DPAS. The latter puts
+the eight Q heads in A, the 16 cells in B. E4M3 scales times
+the doubled E2M1 codes fit exactly in half, including subnormals
+of the source scale format. The Q conversion rounds. For PV,
+map sixteen cells at a time to K. Use P times the V half-scale
+times 256 as a half operand to avoid dividing by a local maximum
+and constructing two integer levels. Accumulate and rescale
+the numerator in FP32, keep the original online softmax and
+denominator. No persistent precision, KV layout, indexer,
+drafter, model, clock, or decode change.
+
+Local component code based on this fork's 2722b16b65 prefill
+fixture and the committed 01–05 patch set on MIT Niko SYCL
+3c18849d. Local half helpers and double oracle. Use oneAPI
+2026.2 ESIMD xmx/dpas.hpp interfaces. No other engine import.
+AOT bmg-g21. Generate just the measured LV2 NVFP4 variants,
+each under its own namespace. Include the production prefill
+entrypoint and dispatch. This fixture cannot qualify the worker.
+
+|Arm|QK|PV|
+|---|---|---|
+|0|B|B|
+|1|paired|B|
+|2|FP16|B|
+|3|B|FP16|
+|4|FP16|FP16|
+|5|paired|FP16|
+
+Run `bash bench/sycl/q4_prefill_fp16/screen.sh ACTION DIR`
+from the committed worktree, DIR a private
+`/tmp/q4-prefill-fp16-*/fixture`. After retirement of the
+DFlash2 trial generation or its replacement of B, verify
+current source and comparison consumers. Use one temporary
+component build only until this decision. Retain B and the
+unified fallback. Do not build concurrently with engine
+measurements. Order build (720 s), check, first and second
+(240 s each), 16 MiB per log. Require the exact generated
+source, script, dependency, geometry, binary hash and size.
+Stop on a mismatch, bound, timeout, failed check or driver
+fault. No timing from traced checks or warmup launches.
+
+Trace 36 dispatches on eight queries at widths 1, 127, 2048,
+2049, 2050 and 2051 with remapped pages, irregular cells and
+unused poisoned IDs. Check normal scales plus full scale-byte
+range at 1 and 2050, with smaller queries to avoid saturating
+softmax. Require finite outputs, intact guards, exact paired
+equality (1 vs 0 and 5 vs 3) and relative L2 <=0.003,
+max absolute error / peak magnitude <=0.006 vs double at
+each shape. These are component screens for a changed Q
+and P rounding contract. Full model and routing evidence
+is still necessary.
+
+Use two independent clean processes. At each width 2048 and
+2051 use 2048 queries, one untimed checked warmup per arm,
+then twelve rotations of the six arms. Reverse slots after
+six rotations and invert the starting direction across
+processes. Time successful production dispatch plus wait,
+timer mean below 1000 ns and at least 5 ms per measured
+dispatch. Require lower median and >=9/12 matched round
+wins at both widths in both processes for each contributing
+unit. Compare 1/0, 2/0 and 3/0. Compare combinations 4 and
+5 against 0 and both constituents, including 4/2, 4/3,
+5/1 and 5/3. Record interaction effects separately.
+Compare eligible half candidates with paired before choosing
+a development lead. Never mix the later model gates into a
+component decision. Require matched prefill, state handoff,
+decode, long generation, agent, physical extent and route
+gates on a separate plan before integration.
