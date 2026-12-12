@@ -2513,3 +2513,96 @@ after kernel extraction. Process, fusion and batch ms
 2 0 35.879429 36.015956 46.096531 35.604252 35.770804 36.418624 35.706854 36.248674 35.721221 47.541740 55.562308 65.971752
 2 1 31.578077 31.571855 31.602413 31.567207 31.628753 31.635895 31.572026 32.063661 19.634778 19.864941 62.050104 51.456524
 ```
+
+Use isolated 0178-opt-rowmerge patch 06, the cd98051d32 fusion
+in Niko SYCL verify.cpp after the existing host publication wait.
+Preserve uncached reads and other schedules. Default off. Retain
+B for fallback and unified for delivery. Remove the extra engine
+and worktree when this immediate comparison closes. Build timeout
+3000 s, 64 MiB. Fixed case as at 1318c091da, profile off throughout.
+Set STRATA_DECODE_MERGE_ROWS=0/1/1/0/0/1 in independent processes.
+Require T=8 capture on the candidate only and mean T>=7.6 with
+136–139 windows, 34805 fresh, exact 1026 and zero PCIe experts.
+Stop on errors, conflicts, fault, incorrect settings, >5% timing
+residual, 480 s per process or 64 MiB total. Stop after two pairs
+if neither improves verify. Require two paired verify wins and lower
+mean verify, window and total decode ms before clean code, prose and
+agent comparisons. No inference from individual launch times alone.
+
+At e79715e691, 163036648 bytes, engine SHA-256
+`2b0b532bd944b816c5ea8f174c40d20aaea1da23a3dd1a023e017db2fbc9f603`,
+recipe 7115e5b647624ab5dd1dc05fdaa8d35b7c6cec78, Niko 3c18849d1
+plus patches 01–06, diff
+`b83e4f1502491d83046dafacef119de336cf1ec1b436dcf98253ef3a533378ad`.
+All six passed the fixed checks with exact outputs, no faults, T=8
+capture only for fusion, zero PCIe experts, window residuals below 1%.
+
+| Merge | pp | TTFT s | Accepted | Windows | T | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1349.2|25.96|889/918|137|7.70|35.20|21.08|62.00|0.88|37.12|100.18|13725.2|
+|1|1310.3|26.648|889/912|137|7.66|34.42|21.21|60.97|1.05|35.44|97.93|13416.4|
+|1|1303.6|26.795|888/927|138|7.72|34.52|21.72|61.58|1.04|34.69|97.88|13507.7|
+|0|1267.4|27.559|888/925|138|7.70|35.32|23.12|63.53|1.17|36.25|101.46|14001.1|
+|0|1291.4|27.047|889/918|137|7.70|35.12|20.84|61.17|1.10|35.24|97.70|13385.1|
+|1|1316.5|26.53|888/925|138|7.70|33.42|19.96|58.29|1.00|32.99|92.81|12808.3|
+
+Three verify wins, mean 62.233 to 60.280 ms, window 99.780 to
+96.207 and decode 13703.8 to 13244.1 ms. Changes in draft and host
+times exceed the estimated isolated saving. Advance to clean code
+without attributing the full difference to fusion. Retire
+/tmp/strata-q4-rowmerge-fixed-qubhc71p (12 files, 55176 bytes, digest
+`09662d9eacfac0e04c8791c4929dcefc4bf19b829668e7ac4729374539b1e964`).
+
+Clean regular-code, same child binary and settings, decode timing
+off, --runs 1, merge 0/1/1/0/0/1. Check native setting and actual
+MTP use with over six emitted tokens per window estimated from
+accepted drafts. Require 89d5b557bde3 and 33184 fresh, eligible
+greedy thinking with normal stop and answer 99ceca676f, strong
+acceptance, same placement. Stop after two pairs if neither wins TG.
+Require two TG wins and higher mean TG, no higher mean total,
+mean PP and TTFT within 5% or better before agent and prose.
+Stop on mismatch, fault, conflict or error, 900 s each and 64 MiB.
+
+At 3a9ce2470d the first code request completed (33184 fresh,
+89d5b557bde3, 1262.1 pp, 26.345 s TTFT, 1952 generated,
+1702/1727, 69.2 TG, 54.503 s, 99ceca67) but the outer watcher
+failed its launch status and native environment gate. It assumed
+a shared process group across server and engine. No fault. Exclude
+this unpaired observation. Retire /tmp/strata-q4-rowmerge-code-59ucuqei
+(5 files, 40498 bytes, digest
+`da33e3c9dd52fc78e2c4629d2afbea7e271c14810678b267276a5a2234f66d61`).
+Repeat the full preceding plan from scratch, identifying the native
+process by exact isolated executable path and parent chain to the
+owned benchmark. Require both clean exit and observed setting.
+
+At 9bf9253101 with the same 2b0b532b engine all six native
+settings and ancestry checks passed. No faults. Every request
+read 33184 fresh, 89d5b557bde3, normal stop with reasoning and
+identical answer. Strong acceptance throughout.
+
+| Merge | Prompt ms | pp | TTFT s | Generated | Accepted | Decode ms | TG | Total s | Answer |
+|---|---|---|---|---|---|---|---|---|---|
+|0|27345.2|1213.5|27.394|1997|1736/1791|30230.0|66.100|57.597|99ceca67|
+|1|26415.8|1256.2|26.467|1997|1736/1791|29722.5|67.200|56.160|99ceca67|
+|1|26612.8|1246.9|26.661|1955|1705/1729|28539.4|68.500|55.175|99ceca67|
+|0|26539.5|1250.4|26.631|1952|1702/1735|28575.8|68.300|55.178|99ceca67|
+|0|26446.0|1254.8|26.494|1952|1702/1736|28240.2|69.100|54.707|99ceca67|
+|1|25801.3|1286.1|25.850|1952|1699/1754|29588.1|66.000|55.410|99ceca67|
+
+Reject. Two paired TG wins but mean TG fell 67.833 to 67.233,
+despite total 55.827 to 55.582 s, PP 1239.6 to 1263.1 and
+TTFT 26.840 to 26.326 s. No agent or prose advancement. Keep
+B and unified unchanged. The next evidence gap is the exposed
+host plan and expert wait with low observer overhead. Avoid
+estimating either from the intrusive per-stage profile.
+
+Retire patch 06 (3986 bytes at e79715e691), its isolated Niko
+worktree and comparison artifacts after pushing this decision.
+Counts, bytes and relative digests
+
+- /tmp/strata-q4-rowmerge-code-cjm8xnl4 30 242592
+  `764669f6f1ed8a422693293db327e0889485c1807228c009050983cb0d5f78ff`
+- /tmp/strata-q4-rowmerge-build-ctzitlx1 1 4939933
+  `19ba3b2c64e7dec4884db677ccf0d37873bc1bf024e1cdee071982f614bd3944`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-rowmerge 165 276400525
+  `d6a0347da20a67639a66c168b007b47c090f96cc5ba744bcc1d70612b00f6472`
