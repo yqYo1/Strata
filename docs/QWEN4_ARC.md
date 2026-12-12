@@ -1367,3 +1367,27 @@ cache effects. Physical traffic unknown. Check the actual subset
 log, cache slots and free memory. Reject faults or output mismatch.
 Require lower total draft time and decode time in both pairs to
 advance to clean code. Keep the target vocabulary and KV unchanged.
+
+At `2da951ddc7` all four matched the fixed body, extent and exact
+forced continuation above. No new fault. The 220.6 MiB draft head
+reduced expert slots from 2,278 to 2,162 (935 to 937 MiB free).
+Verification includes this placement change. Times per window in ms.
+
+| Vocabulary | pp | TTFT s | Accepted/offered | Windows | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|
+| full | 1320.1 | 26.468 | 889/918 | 137 | 60.81 | 1.09 | 34.42 | 96.59 | 13232.9 |
+| multilingual | 1323.3 | 26.436 | 888/927 | 138 | 62.13 | 1.24 | 29.42 | 92.89 | 12819.2 |
+| multilingual | 1318.1 | 26.504 | 889/927 | 137 | 62.53 | 1.09 | 29.67 | 93.41 | 12797.1 |
+| full | 1334.4 | 26.176 | 888/925 | 138 | 58.36 | 1.00 | 32.86 | 92.76 | 12800.6 |
+
+Both draft and decode totals improved twice, but the second decode
+margin was only 3.5 ms. Sums within 1%. Retire /tmp/strata-q4-vocab-dhyoa9bu
+after verification, 8 files, 36363 bytes, relative digest
+`2d69e9f83a53ce5aa5ea673716917b6000c71649a16f9755fe816ba32b8adea6`.
+
+Run clean code --runs 1 without forcing or timing observers, same order,
+controls and checks for vocabulary and placement, 480 s and 64 MiB
+per process. Require 33,184 fresh tokens, matching requests and answer
+hashes, speed eligibility, reasoning, normal stop and strong acceptance.
+Stop on fault or mismatch. Require higher TG both pairs without worse
+mean TTFT before prose and agent tests. Keep the full target head.
