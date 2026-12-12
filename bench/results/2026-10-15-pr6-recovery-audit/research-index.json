@@ -46438,5 +46438,97 @@
     "review_sha256": "fa5ccf6b7d6ce700a07ee91b0440329c977d4c82b4e10a85239bd1bf4f37403d",
     "consumer": "Use for scratch and loan sizing at the next cap; Main independently verified two chunks on 9,195 input. The worker timed out and was fenced failed.",
     "schedulable_now": false
+  },
+  "q4-short-cpu-layout-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "2be060272a9b5ebf1fe822e2bdbc521fc5e0256b",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_0b4a8aba011b",
+    "dispatch": "ctx_694a98c7076f",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-short-cpu-layout-20261213/report.md",
+    "report_sha256": "5cc885cee9ebbbd9220ea3ce72695c742918442c5e84eda12b3e729b8832a89b",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-short-cpu-layout-20261213-review.md",
+    "review_sha256": "7076dab4b020b3410e8bb30865c309a5788d29c37e1cb04996597464e69b3939",
+    "consumer": "B short CPU experiment. The 4096 chunk does not trigger layer-major for these reads. Check the actual run_impl dispatch. CPU reads require a stable arena, not device_alias.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 25,
+      "bytes": 6229037,
+      "manifest_sha256": "1f50897be6e62fd46163477a45108d36f241e87352328215be34b80bc5ad2117"
+    }
+  },
+  "q4-short-transfer-fusion-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_incomplete_delivery",
+    "source_revision": "2be060272a9b5ebf1fe822e2bdbc521fc5e0256b",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_f7bf91b24c93",
+    "dispatch": "ctx_d01d5f0b26a8",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-short-transfer-fusion-20261213/report.md",
+    "report_sha256": "e372ffd93f3181a05bdcbbbfd3bd992b47a0df5b6d9bda98c519f2133bf3fd2d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-short-transfer-fusion-20261213-review.md",
+    "review_sha256": "43c5a132c47d2b6122d08d7acb3470c8fa4dc8ec28fe6d77c24c9613f4667f0e",
+    "consumer": "Review before GPU-only small Q4_K fusion or submission attribution. 9129 bytes exceeds 7000. Use the review's corrected result references. No proposal accepted.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 25,
+      "bytes": 6229189,
+      "manifest_sha256": "59fd288fe9dccc02d3a7cc0b356d9302ad4775ff9fe29b955131082faa2a347f"
+    }
+  },
+  "q4-df2-sycl-geometry-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_dispatch_failed_settled",
+    "source_revision": "2be060272a9b5ebf1fe822e2bdbc521fc5e0256b",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_c820e824547a",
+    "dispatch": "ctx_3bffd68febc0",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-df2-sycl-geometry-20261213/report.md",
+    "report_sha256": "79ff2b36910fe93e095d6e3faef99b610e4dba69deb25b89a7c9d46fbf55e41b",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-df2-sycl-geometry-20261213-review.md",
+    "review_sha256": "d22a166d4adc230b739b9ce2661ec5466590e12c68d0b70778a207efbea35ab1",
+    "consumer": "Failed delivery. Wrong terminal in startup receipt, filesystem 27/27. Only useful for pack parity planning. Main checked B SYCL dflash2.dp.cpp lines 326/464 and 764. Both mask branches exist, caller omits the flag and non-Q4 projections throw. RadixArk e2d5734 config requires causal. No parity established.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 32,
+      "bytes": 5980326,
+      "manifest_sha256": "6c0fb4f27c7af228a1555affe7ef9b361a4a3010cb1a6ee8cf903e1331e605ec"
+    }
+  },
+  "q4-df2-tap-lifetime-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed",
+    "source_revision": "2be060272a9b5ebf1fe822e2bdbc521fc5e0256b",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_faa4f22f370d",
+    "dispatch": "ctx_1e4bc77ecb3f",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-df2-tap-lifetime-20261213/report.md",
+    "report_sha256": "45d895fde06a28930e2722dfcae73627b41890a9c4c65a4696ebfa5b4640c7f2",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-df2-tap-lifetime-20261213-review.md",
+    "review_sha256": "c9fd5553794fc5704cf38f9f3bfe132939666a2f0d7e6976e9bd93b03aea0526",
+    "consumer": "Unbound DFlash2 taps and RESTORE. B build.ninja resolves dflash2.dp.cpp including df2_tap_rows at 1167. Separate IPC receipt matches worker-start terminal, filesystem-only 27/27. Require numeric checks and distinguish a missing draft history after restore from target corruption.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 32,
+      "bytes": 5980281,
+      "manifest_sha256": "81b63d456b76c067378c7751a0a8e4872e1664e98319aeb322921d23c659c416"
+    }
   }
 }
