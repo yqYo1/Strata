@@ -1273,3 +1273,23 @@ and 64 MiB each. Require lower rejected drafts per generated token
 and higher TG in both pairs before testing code and agent regressions.
 Report actual generation length and elapsed time separately. A pass
 cannot change the default without repeat long, task and handoff checks.
+
+At `40c0d2d44b`, both processes read 33,254 tokens (95a2d72ccf,
+no reuse), with 2,278 slots and no driver fault. First 0.50 then 0.70.
+
+| min-p | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s | Finish |
+|---|---|---|---|---|---|---|---|---|
+| 0.50 | 25753.2 | 1291.3 | 25.805 | 14576 | 7252/18057 | 33.5 | 460.318 | stop |
+| 0.70 | 26041.2 | 1277.0 | 26.096 | 16384 | 7860/13396 | 38.1 | 455.734 | length |
+
+Both had reasoning and answers. The second hit the limit. Stop and
+reject the pair despite fewer rejected drafts per token (0.741 to
+0.338). Retire /tmp/strata-q4-minp-h31y6wtn after verification, 10
+files, 138725 bytes, same relative SHA-256 convention as above,
+`c225f023aba9d93657e900887855243dbcfee00c9533961aec005838e925eec6`.
+
+Repeat the entire screen with fresh requests using the same order,
+limits and gates except --long-generation-max-tokens 24576 on both
+arms. Compare the new request hashes only within this screen. The
+32,768 option exceeds the 65,536 context with the input and reserve.
+Require 33,254 new tokens and a normal stop. Keep the default 16,384.

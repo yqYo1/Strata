@@ -496,6 +496,15 @@ class BenchmarkTest(unittest.TestCase):
                 self.assertTrue(row['eligible']);self.assertEqual(row['eligible'],end['sample']['eligible'])
                 self.assertEqual(row['usage_generated_tokens'],20000)
 
+    def test_24k_output_with_standard_input_fits_64k_context(self):
+        suite = bench.Suite('http://localhost', '', 65536, 1, True, log=lambda _: None,
+                            want_long_generation=True, long_generation_only=True,
+                            generation_max_tokens=24576, generation_workload='varied-prose')
+        with patch.object(bench, 'chat', return_value=response(generated=20000)) as chat:
+            suite.run_long_generation()
+        self.assertEqual(chat.call_count, 1)
+        self.assertEqual(suite.out['long_generation']['max_tokens'], 24576)
+
     def test_custom_budget_requires_scope_and_known_sufficient_context(self):
         with self.assertRaises(ValueError):bench.Suite('', '',131072,1,True,generation_max_tokens=32768)
         for context in (None,0,65536):
