@@ -2367,3 +2367,26 @@ context and state preservation checks. No transfer or GPU ceiling
 inferred. Retire /tmp/strata-q4-check80-qm7bx78d (60 files, 787685
 bytes, digest
 `a41b7873fce60306aa0df28d1054616969ffdab981c874ddc2958a95cd035cbb`).
+
+### Unbound MTP confidence 0.90 on agent sessions
+
+At 67ef6accac the 0.80 agent runs still discarded 204, 204 and
+204 offered drafts over 1144, 1052 and 1052 generated tokens.
+Raising the threshold can save draft work but reduce tokens per
+verification. The serial MTP loop in Niko 3c18849d1 generates the
+first draft unconditionally. Count discarded offers per emitted
+token and accepted per emitted token as proxies. Neither measures
+device time or actual verification count.
+
+Use the same B, Unbound, 65536 NVFP4, RAM, calibrated 2278, fast
+prefill 4096, LV2, spec 8, suffix off and greedy thinking as above.
+Run qwen4_arc_bench.py agent --runs 1, independent processes in
+order .80/.90 then .90/.80 then .80/.90. Require first request
+68481bc3ca4f, six normal stops with reasoning and answers, positive
+timings and valid draft counts. Stop on mismatch, fault, conflict,
+error, 900 seconds each or 64 MiB total. Stop after two pairs if
+both lose session TG or mean discard per emitted token fails to fall.
+Advance to code and prose only on lower mean discard, at least two
+TG wins, higher mean TG and no higher mean session wall using the
+previous aggregation. Keep output and context differences visible.
+No default change or inference about other workloads from this test.
