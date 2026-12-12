@@ -3221,3 +3221,49 @@ caps against free space. Require the same effective slot count as
 the first new baseline (2200–2278) and >=900 MiB remaining after
 load. Check actual command line. Restart all 16, other gates and
 stopping rules unchanged. Do not pool earlier attempts.
+
+35e35bd259, 2244 slots all arms, 996–1001 MiB free, exact
+outputs, 0 PCIe experts, no driver fault. The selected kernels
+ran only in their intended arms. Units as in the stopped pair.
+
+| Mode | pp | TTFT s | Accepted | Windows | T | Jobs/entries | Prompt ms | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1307.2|26.716|887/929|139|7.68|6.85/8.64|26625.5|34.20|24.11|63.95|1.09|35.00|100.19|13926.6|
+|1|1371.3|25.491|888/923|138|7.69|6.74/8.37|25381.8|33.26|23.34|61.78|1.08|33.53|96.89|13370.8|
+|3|1346.1|25.953|887/929|139|7.68|6.85/8.64|25856.6|33.58|24.53|63.23|1.19|34.81|99.36|13810.4|
+|2|1304.8|26.826|888/923|138|7.69|6.74/8.37|26674.5|33.70|23.79|63.17|1.06|34.50|99.52|13733.3|
+|1|1323.0|26.442|889/923|137|7.74|6.93/8.68|26307.2|33.91|26.62|65.55|0.98|35.44|102.14|13992.8|
+|2|1364.5|25.607|888/928|138|7.72|6.97/8.75|25507.8|33.33|25.65|64.19|1.22|35.01|100.56|13877.4|
+|0|1320.2|26.439|889/918|137|7.70|6.91/8.64|26362.9|33.77|23.33|62.24|1.07|34.99|98.42|13482.9|
+|3|1315.4|26.582|889/921|137|7.72|6.93/8.68|26459.1|32.55|28.07|65.72|1.10|33.80|100.80|13810.1|
+|2|1285.6|27.185|888/923|138|7.69|6.74/8.37|27072.5|34.18|23.75|63.13|1.09|34.48|99.20|13689.8|
+|3|1331.9|26.231|888/927|138|7.72|6.77/8.42|26131.7|33.61|23.65|62.70|1.12|34.82|99.15|13683.1|
+|1|1328.2|26.338|888/928|138|7.72|6.97/8.75|26205.6|34.53|24.53|64.79|1.15|36.90|102.99|14212.3|
+|0|1329.3|26.272|889/913|137|7.66|6.71/8.34|26182.9|34.28|21.92|61.06|0.99|34.82|97.07|13299.0|
+|3|1346.7|25.984|889/924|137|7.74|6.81/8.55|25845.0|36.41|37.23|79.17|1.11|34.60|115.03|15759.7|
+|0|1316.6|26.522|888/928|138|7.72|6.97/8.75|26434.8|35.19|22.56|62.94|1.15|35.58|99.85|13779.8|
+|2|1236.6|28.296|888/928|138|7.72|6.97/8.75|28146.5|37.41|24.00|67.17|1.25|38.21|106.81|14739.3|
+|1|1330.1|26.259|887/929|139|7.68|6.85/8.64|26167.1|35.06|23.21|63.50|1.00|35.40|100.07|13910.4|
+
+Prompt means 26401.525/26015.425/26850.325/26073.100 ms,
+TTFT 26.487/26.133/26.979/26.188 s. Both prefill comparisons
+won 3/4. Verify 62.548/63.905/64.415/67.705 ms with one win
+each for 2 vs 0 and 3 vs 1. Reject decode and joint trial for
+this context. Preserve longer contexts as a separate question.
+Mode 1 decode rose 13622.075 to 13871.575 ms, CPU rose 22.980
+to 24.425 ms. No adoption. Retire /tmp/strata-q4-qsa-fixed-e4l79x2d
+(32 files, 144456 bytes, digest
+`b0bdc1d9286c32a9e61cd9b4b8bcf672a53e5c63211ce064458202fc5bdb1108`).
+
+Clean isolation against original B with matching controller-only
+1420 budget. Use Unbound regular-code 33184 fresh at p=.50,
+same placement (2244), LV2 and other settings. No observers.
+Only STRATA_PREFILL_QK_PAIR enabled in candidate. AB BA AB,
+first long request per process. Require complete eligible
+reasoning and answer, normal stop, request 89d5b557bde3,
+answer 99ceca676f, >=1K generated, >=60% acceptance. Stop on
+failure, fault, conflict, 900 s each or 64 MiB total. Require
+lower mean prompt ms and TTFT and >=2/3 prompt wins. Require
+nondecreasing mean TG and >=2/3 TG wins to clear the decode
+hold. Stop after two consecutive losses on either measure.
+Use fresh process comparisons for any further qualification.
