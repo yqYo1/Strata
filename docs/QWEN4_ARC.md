@@ -3519,3 +3519,28 @@ candidate worktree and these inventories after verification.
   `7e644a0b660637a54877dc70351de5affece8e8f26ae5f7f4909a8ae61027947`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-ws 165 276333018
   `a56e781d8a7e08b95c0cb6e94eae7c4cc49088efee798d3fc93500f36ea874c8`
+
+### Fixed short prefill workspace comparison
+
+At b300eb8fd6 the clean session output varied by 262 tokens.
+Do not revise the failed wall gate. Test whether the observed
+14–16 fewer borrowed slots improve fixed work. Recover the
+same c866c9bc6c patch and recipe in isolation, temporary third
+generation until decision (3000 s, 64 MiB), retain B and unified.
+No layer-major or decode changes. Use B first to check the new
+fixture. Run qwen4_arc_bench.py fixed --fixed-short trace on B
+then WS. Same fixed-cache override, Unbound RAM NVFP4 fast 4096,
+65536 context, LV2 MTP8 min-p 0.50, 2244 slots, suffix off.
+Existing forced 1026-token continuation with thinking on 500,
+1600, 2900, 500 words. Zero reuse. Require identical requests
+and lengths across arms, exact reasoning and answer, no faults,
+backend errors, or conflicts. Stop on mismatch or budget
+(900 s per process, 64 MiB per suite). Require ordinary batches,
+fewer loans for each size, full refill. Trace durations only
+for attribution. No profiling events. If valid, clean AB BA BA
+AB with no trace, independently started processes. Separate
+first use from later requests. Require lower mean summed later
+prompt ms with >=3 paired wins, no worse mean first prompt and
+first TTFT, and no higher mean summed decode ms or client total.
+Stop on three prompt losses. Diagnostic only. Long, clean
+session and default placement gates remain. Retire on failure.
