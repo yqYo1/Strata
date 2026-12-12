@@ -1662,3 +1662,24 @@ the CPU expert contribution and exposed GPU waits measured above.
 
 - /tmp/strata-q4-pick-session-4a1km57w 40 640862 9bc5bea923b2d173cceab0a593e8907cfee9ae865c3100738e7e629a8e9fa065
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-pick 165 276316002 5cea2d2c8da591eded98b5c0e7f41df0591fdf7417d70568be9696270231ea62
+
+##### Unbound singleton CPU rows
+
+Fixed verification showed 6–7 CPU experts per layer-window with
+8–9 entries. Most groups must be singletons since every additional
+entry can grow at most one group. Check four-row shared activation
+against individual AVX2 dots. The Unbound pack uses Q4_K and Q8_0
+gate/up rows (2048), plus Q6_K down rows (512) alongside both types.
+Existing KQ256 takes supported groups from two tokens. Isolate one
+token on a single physical core before testing the whole pool.
+
+Use qwen4_cpu_rows.sh build then time twice. Retain B for its original
+Niko plus local patch 01 quant library and unified for delivery. Retire
+this fixture build at selection. Pin CPU 3, 64 MiB synthetic finite
+weight stream per shape, two warmup passes for parity then twelve
+alternating pairs in each process. Require bitwise equality for every
+row after each pass, at least 1 ms per pass, clock resolution under
+1 us. Budget 120 s and 64 MiB logs each. Require lower median and
+9/12 wins per process per shape to consider a shape-specific change.
+Require every shape to pass before global DOT_X4=1. No RAM bandwidth
+or model speed claim from these isolated loops.
