@@ -353,6 +353,9 @@ integration and testing.
 - Identify the limiting hardware resource before choosing an optimization.
   Relate stage timings to actual PCIe bytes/bandwidth and overlap, VRAM traffic
   and bandwidth, GPU arithmetic/occupancy, CPU work and RAM bandwidth as relevant.
+  Compare throughput to the applicable theoretical hardware limits as well
+  as measured ceilings. Prioritize the bottleneck with the most recoverable
+  critical-path time. Separate nominal peaks from sustainable rates.
   Use measured hardware ceilings and compatible shapes/precision to estimate
   the possible gain; record an unmeasured ceiling as unknown. Kernel service
   time, GPU utilization and critical-path wall time are different quantities.
