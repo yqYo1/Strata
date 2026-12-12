@@ -1717,3 +1717,10 @@ Below are process, width, type, arm (0 single, 1 four), 12 pass ms.
 2 512 14 0 5.328081 5.005937 4.265791 4.414469 4.184639 4.210027 4.115660 3.520505 4.262495 3.772347 4.626046 4.244341
 2 512 14 1 5.560026 5.788844 5.208998 5.606693 5.719915 6.178434 6.097903 4.801595 5.108280 4.680308 5.028109 4.893798
 ```
+
+Follow up at native_gu_rows with only Q8_0 gate/up 2048, nt=1,
+512 outputs, 32 synthetic experts, 32-row tiles. Same machine,
+static B libraries and time limits. Set STRATA_DOT_X4 before exec
+in 0/1 then 1/0 processes, warm once, 12 passes of 32 experts each
+on CPU 3. Require identical finite output hashes, 1 ms minimum and
+lower median per pair. This includes SiLU but excludes pool scheduling.

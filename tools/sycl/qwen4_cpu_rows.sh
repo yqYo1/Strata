@@ -17,13 +17,22 @@ for f in "${files[@]}"; do git show "HEAD:$f" | cmp - "$f"; done
 [[ -z $(git -C "$src" ls-files --others) ]]
 sha256sum --check --status "$state/strata.sha256" "$state/build-inputs.sha256" "$state/patches.sha256"
 printf '%s  %s\n' cc3d98a3e663027be0156dd96cf32c441779a550033e2164b31b761f13e9fb72 "$lib" | sha256sum -c --status
+cpu="$state/build/libstrata_kernels_cpu.a"
+core="$state/build/libstrata_core.a"
+printf '%s  %s\n' 460cfe069164cbad14ab524f8252f5e081b0141fad024abebec0b36fb134a75a "$cpu" 98525920cd5f0beadb779a4d65b2659cf002a66ee61f44a5f52aeffbe70cbfdb "$core" | sha256sum -c --status
 if [[ $1 == build ]]; then
     mkdir "$out"
-    timeout 60 /opt/intel/oneapi/compiler/2026.2/bin/icpx -static-intel -no-pie -std=c++20 -O3 -march=znver3 -I"$src/engine/include" "${files[0]}" "$lib" -o "$out/rows"
+    timeout 60 /opt/intel/oneapi/compiler/2026.2/bin/icpx -static-intel -no-pie -std=c++20 -O3 -march=znver3 -I"$src/engine/include" "${files[0]}" "$cpu" "$lib" "$core" -pthread -o "$out/rows"
     sha256sum "${files[@]}" "$lib" "$out/rows" >"$out/receipt"
 elif [[ $1 == time ]]; then
     sha256sum "${files[@]}" "$lib" "$out/rows" | cmp - "$out/receipt"
-    timeout 90 taskset -c 3 "$out/rows"
+    unset STRATA_NO_DOT_X4
+    for mode in 0 1 1 0; do
+        echo "x4=$mode"
+        STRATA_DOT_X4=$mode timeout 20 taskset -c 3 "$out/rows" 2>"$out/times" | sha256sum
+        cat "$out/times"
+        echo
+    done
 else
     exit 2
 fi
