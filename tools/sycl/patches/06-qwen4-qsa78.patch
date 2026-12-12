@@ -1,0 +1,87 @@
+--- a/engine/sycl/include/strata/qsa_decode_attn_multi.hpp
++++ b/engine/sycl/include/strata/qsa_decode_attn_multi.hpp
+@@ -18,4 +18,8 @@
+ namespace strata::kernels {
+
++void qsa_verify_window_attention(const float* q, const QsaAttnPools& pools, const int32_t* ids,
++                                 const int32_t* steps, int64_t cap, const QsaShapes& s, float* scratch,
++                                 float* attn, int64_t n_q, void* stream);
++
+ void qsa_decode_attn_multi(const float* q, const QsaAttnPools* pools, const int* rows, int n_pools, const int32_t* ids,
+                            const int32_t* steps, int64_t cap, const QsaShapes& s, float* scratch, float* attn,
+--- a/engine/sycl/src/core/verify.cpp
++++ b/engine/sycl/src/core/verify.cpp
+@@ -1640,5 +1640,5 @@
+                 stamp(l, 12, grp);
+                 const QsaAttnPools pools = qsa_attn_pools(st);
+-                qsa_decode_attn_batch(qcur_ + tb * NH * HD, pools, sel_ + (size_t) tb * cap_, step_ + tb * kStepCount, cap_,
++                qsa_verify_window_attention(qcur_ + tb * NH * HD, pools, sel_ + (size_t) tb * cap_, step_ + tb * kStepCount, cap_,
+                                       s, attn_scratch_ + (size_t) tb * attn_scratch_floats_, attn_ + tb * NH * HD, n, cs);
+                 }
+--- a/engine/sycl/src/kernels/cuda/qsa_decode_attn.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_decode_attn.dp.cpp
+@@ -977,13 +977,42 @@
+ static void launch_qsa_chunk_down(int,const float*,const QsaAttnPools&,const int32_t*,const int32_t*,int64_t,
+                            const QsaShapes&,float*,float*,int64_t,void*);
+-bool qsa_chunk_down_supported(int64_t cap, int64_t n_q, const QsaShapes& s, void* stream) {
++static bool verify_chunk_supported(int64_t cap, int64_t n_q, const QsaShapes& s, void* stream, int limit) {
+     static const bool enabled = [] {
+         const char* v = std::getenv("STRATA_SYCL_QSA_CHUNK_DOWN");
+         return !v || v[0] == '1';
+     }();
+-    const bool batch = n_q >= 1 && n_q <= 6;
++    const bool batch = n_q >= 1 && n_q <= limit;
+     const bool shape = (cap == 2051 && (batch || n_q == 32)) || (cap == 32768 && batch);
+     return enabled && shape && (s.n_head == 24 || s.n_head == 16) && s.n_head_kv == 2 && s.page_size == 4 &&
+         strata::intel_gpu_gen(strata::q_of(stream)->get_device()) == strata::IntelGpuGen::Battlemage;
++}
++bool qsa_chunk_down_supported(int64_t cap, int64_t n_q, const QsaShapes& s, void* stream) {
++    return verify_chunk_supported(cap, n_q, s, stream, 6);
++}
++
++void qsa_verify_window_attention(const float* q, const QsaAttnPools& pools, const int32_t* ids,
++                                 const int32_t* steps, int64_t cap, const QsaShapes& s, float* scratch,
++                                 float* attn, int64_t n_q, void* stream) {
++    if ((n_q == 7 || n_q == 8) && cap == 2051 && s.n_head == 16 && s.head_dim == HD &&
++        qsa_pools_nvfp4(pools) && pools.k_q && pools.v_q && pools.k_scale && pools.v_scale &&
++        !pools.k_q4 && !pools.v_q4 && pools.page_table && q && ids && steps && scratch && attn &&
++        verify_chunk_supported(cap, n_q, s, stream, 8)) {
++        static const int mask = [] {
++            const char* v = std::getenv("STRATA_VERIFY_QSA78");
++            return v && *v >= '0' && *v <= '3' && !v[1] ? *v - '0' : 0;
++        }();
++        const bool down = (mask & (1 << (n_q - 7))) != 0;
++        static thread_local int reported = 0;
++        const int bit = 1 << (n_q - 7);
++        if (!(reported & bit)) {
++            std::fprintf(stderr, "Qwen4 verify QSA rows=%d down=%d\n", int(n_q), int(down));
++            reported |= bit;
++        }
++        if (down) {
++            launch_qsa_chunk_down(4, q, pools, ids, steps, cap, s, scratch, attn, n_q, stream);
++            return;
++        }
++    }
++    qsa_decode_attn_batch(q, pools, ids, steps, cap, s, scratch, attn, n_q, stream);
+ }
+ // BEGIN PRIVATE QSA TWO STAGE ENTRY
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -12306,4 +12306,5 @@
+             double dt_run = 0, dt_commit = 0, dt_draft = 0;
+             int64_t dec_windows = 0, dec_T = 0;
++            int qsa7 = 0, qsa8 = 0;
+             // STRATA_FOLLOW=<file> (test path, off by default): this request decodes the token ids in <file> (whitespace
+             // separated, read and deleted at the request's start) instead of the argmax, through the real verify windows
+@@ -13484,4 +13485,5 @@
+                     dt_run += msd(tw0, tw1); dt_commit += msd(tw1, tw2); dt_draft += msd(tw2, tw3);
+                     ++dec_windows; dec_T += T;
++                    qsa7 += T == 7; qsa8 += T == 8;
+                 }
+                 pcie_auto_step(req_pcie_frac);   // PcieAuto (opt-in): the share refined from the CPU pool's speed
+@@ -13514,4 +13516,5 @@
+             }
+             if (dec_timing && dec_windows > 0) {
++                std::fprintf(stderr, "Qwen4 verify counts T7=%d T8=%d\n", qsa7, qsa8);
+                 const DecSnap d1 = dec_snap();
+                 const double w = (double) dec_windows, L = (double) g.n_layers;

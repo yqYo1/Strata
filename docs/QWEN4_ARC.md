@@ -2138,3 +2138,27 @@ Same row format with 24 rounds of 1024 calls.
 At T=7 medians were 213.138 to 192.383 ms and 212.668 to
 195.411 ms. At T=8 they were 220.744 to 201.158 and 222.757 to
 201.794 ms. These are component timings only.
+
+### Wide verification window model screen
+
+Use isolated 0178-opt-qsa78 full build, own adapter to the pinned
+Niko plus patch 04 dispatch above. Third generation only through
+decision, preserve B and unified. Same compiler, runtime, build
+budget 3000 s and 64 MiB. Change the single-pool verifier for
+NVFP4 16:2 cap 2051, preserve dedicated prefill, MTP, other widths
+and storage. Short prompts using verifier graphs can also be affected
+and need separate handoff checks before adoption.
+
+STRATA_VERIFY_QSA78 bit 0 controls seven rows, bit 1 eight.
+Use fixed 0/1/2/3 then 3/2/1/0 independent processes, B matched
+settings as above, 480 s each and 64 MiB total. Compare each mask
+to zero in its half and check interaction against single switches.
+Require exact 1026 after 34805 fresh, native dispatch markers for
+observed widths, 136–139 windows, average T>=7.60, residual <=5%,
+no errors or faults. Stop on failure. Count actual T=7 and T=8.
+A width absent from either half cannot qualify. Advance single masks
+only on lower mean GPU wait, verify and decode ms with PP/TTFT
+within 5% or better. Require both singles to pass before combining.
+Select lowest eligible mean decode for clean code ABBA, two paired TG
+wins, no worse mean total and same PP/TTFT gates before agent/prose.
+No global adoption or component attribution from fixed outputs.
