@@ -2562,3 +2562,15 @@ acceptance, same placement. Stop after two pairs if neither wins TG.
 Require two TG wins and higher mean TG, no higher mean total,
 mean PP and TTFT within 5% or better before agent and prose.
 Stop on mismatch, fault, conflict or error, 900 s each and 64 MiB.
+
+At 3a9ce2470d the first code request completed (33184 fresh,
+89d5b557bde3, 1262.1 pp, 26.345 s TTFT, 1952 generated,
+1702/1727, 69.2 TG, 54.503 s, 99ceca67) but the outer watcher
+failed its launch status and native environment gate. It assumed
+a shared process group across server and engine. No fault. Exclude
+this unpaired observation. Retire /tmp/strata-q4-rowmerge-code-59ucuqei
+(5 files, 40498 bytes, digest
+`da33e3c9dd52fc78e2c4629d2afbea7e271c14810678b267276a5a2234f66d61`).
+Repeat the full preceding plan from scratch, identifying the native
+process by exact isolated executable path and parent chain to the
+owned benchmark. Require both clean exit and observed setting.
