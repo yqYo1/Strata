@@ -356,6 +356,9 @@ integration and testing.
   Compare throughput to the applicable theoretical hardware limits as well
   as measured ceilings. Prioritize the bottleneck with the most recoverable
   critical-path time. Separate nominal peaks from sustainable rates.
+  Use multiple published Ryzen 5000 bandwidth benchmarks as context for
+  host memory limits. Match CPU, memory configuration and access pattern
+  where possible and check the comparison against local measurements.
   Use measured hardware ceilings and compatible shapes/precision to estimate
   the possible gain; record an unmeasured ceiling as unknown. Kernel service
   time, GPU utilization and critical-path wall time are different quantities.

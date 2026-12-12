@@ -11704,8 +11704,10 @@ proof of saturation. Reuse this evidence when selecting the next resource
 question rather than repeating the same calibration without a changed question.
 Read-only `lscpu -J` on 2026-11-04 identifies a Ryzen 5 5600X with six physical
 cores, 12 SMT threads and 32 MiB L3; the earlier 256 MiB read buffer is eight
-times that L3 capacity. Configured DIMM speed and physical RAM bandwidth remain
-unknown; the current user cannot read the DMI table, and no ceiling is inferred.
+times that L3 capacity. The udev DMI properties now identify two channels of DDR4-3200.
+See [the Ryzen 5000 bandwidth comparison](QWEN4_ARC.md#ryzen-5000-read-bandwidth)
+for local calibration and published reference points. Actual DRAM traffic
+remains unmeasured.
 Read-only PCI sysfs inventory at2026-11-06 13:51UTC resolves the B570 path as
 `00:01.2/01:00.0/02:02.0/03:00.0/04:01.0/05:00.0` (domain0000).
 Read `vendor`,`device`,`class`,`current_link_speed`,`current_link_width`,

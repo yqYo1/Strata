@@ -2419,6 +2419,37 @@ shorter answer sequence. Keep 0.80 opt-in. Retire
 /tmp/strata-q4-agent90-og_dqxpj (20 files, 363643 bytes, digest
 `a9a55e49ea1bd99d452db4bf2dbc5feade825131254a6a82aca6e38924622651`).
 
+### Ryzen 5000 read bandwidth
+
+On this 5600X, `udevadm info -q property -p /sys/devices/virtual/dmi/id`
+reports two 32 GiB dual-rank DDR4 DIMMs per channel (A and B),
+64 data bits and 3200 MT/s configured for each. Peak for two channels
+is 3200 × 8 × 2 = 51200 MB/s. Four DIMMs still share two channels.
+
+[OCinside, system 2](https://www.ocinside.de/review/thermaltake_toughram_xg_rgb_2x8gb_ddr4_3600/4/)
+measured AIDA64 on a 5600X at DDR4-3200 CL16 with 45967 MB/s read
+and 25576 write. [Hardwareluxx](https://www.hardwareluxx.de/index.php/artikel/hardware/prozessoren/54555-generations-nachzuegler-amd-ryzen-9-5950x-und-ryzen-7-5800x-im-test.html?start=3)
+reports 46202 read, 25537 write and 41902 copy for the 5600X
+and 46122 read for the 5800X. Its [test setup](https://www.hardwareluxx.de/index.php/artikel/hardware/prozessoren/54555-generations-nachzuegler-amd-ryzen-9-5950x-und-ryzen-7-5800x-im-test.html?start=1)
+lists a 4 × 8 GB kit. Treat these as scale checks. Neither test
+matches our DIMMs and inference traffic. For the votes baseline
+586.306 MB / 20.717 ms gives 28.30 logical GB/s. A single pure
+read at 45.967 GB/s would take 12.75 ms. The difference includes
+arithmetic, locality, synchronization and any extra traffic.
+
+Use qwen4_ram_screen.sh build and time then time with reverse argument,
+icpx 2026.2 znver3, 120 s each, 64 MiB total text. Revisit the
+6e40afc1b scan with 1–6 physical workers then 12 SMT, reverse
+in process two. Compare one and eight source accumulators on the
+same 256 MiB with aligned partitions. One warm pass per arm then
+five alternating pairs >=300 ms each, opposite starting arms.
+Check every sum. Stop on error, mismatch or incomplete batch.
+Report medians and individual decimal GB/s. Use a worker count
+or accumulator advantage for follow-up only if both processes
+agree on median direction. Compiler transformations unknown.
+Retire this CPU fixture at decision. Preserve both engines and
+the temporary planning comparison unchanged.
+
 ### Unbound verification resource attribution
 
 The B570 rated 380 GB/s and b6da46e3c1 requested Q8_0 head traffic
