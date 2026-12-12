@@ -1,0 +1,110 @@
+--- a/engine/sycl/src/core/verify.cpp
++++ b/engine/sycl/src/core/verify.cpp
+@@ -77,4 +77,8 @@
+ #include <sched.h>
+ #endif
++
++namespace strata::kernels {
++void decode_wait_sample(const uint32_t*, uint32_t, void*, uint32_t*, uint32_t, uint32_t*);
++}
+
+ namespace strata::core {
+@@ -730,5 +734,5 @@
+               mapped(64, (void**) &h_flagB_, (void**) &m_flagB_) &&
+               mapped(64, (void**) &h_plan_err_, (void**) &m_plan_err_) &&
+-              mapped(64, (void**) &h_wrec_, (void**) &m_wrec_) &&
++              mapped((16 + 3*40)*sizeof(uint32_t), (void**) &h_wrec_, (void**) &m_wrec_) &&
+               mapped(T * K * N * 4, (void**) &h_ymiss_, (void**) &m_ymiss_);
+     if (!ok) { err = "verify: mapped staging allocation failed"; return false; }
+@@ -1895,4 +1899,15 @@
+             }
+         };
++        auto decode_wait = [&](const uint32_t* flag, uint32_t site) {
++            static const bool count = env_on("STRATA_DECODE_WAIT_SAMPLE");
++            if (count && !batch_rec_ && G == 1 && ring >= 1 && ring <= 40 &&
++                site >= kWaitPlan && site <= kWaitRows) {
++                // Separate cache line from the four-word expiry record.
++                auto* sample = m_wrec_ + 16 + (site - 1) * 40 + (ring - 1);
++                decode_wait_sample(flag, ring, cs, m_wrec_, site, sample);
++            } else {
++                wait_flag_ge(flag, ring, cs, m_wrec_, site);
++            }
++        };
+         if (ar_on()) {
+             stamp(l, 19, grp);
+@@ -1912,5 +1927,5 @@
+                 if (!lean) copy_i32_from_mapped_unless(pl, m_plan_ + (size_t) grp * (size_t) plan_i32_, plan_i32_, skip_ + grp, ring, cs);
+             } else {
+-                wait_flag_ge(m_flagA_, ring, cs, m_wrec_, kWaitPlan);   // the pool published this group's GPU plan
++                decode_wait(m_flagA_, kWaitPlan);   // the pool published this group's GPU plan
+                 copy_i32_from_mapped(pl, m_plan_ + (size_t) grp * (size_t) plan_i32_, plan_i32_, cs);
+             }
+@@ -1921,5 +1936,5 @@
+             if (step_hook2_ && !step_hook2_(l, grp)) { if (err.empty()) err = "verify: stepped split failed"; return false; }
+             if (device_plan_) { if (!lean) wait_flag_ge_or(m_flagB_, ring, skip_ + grp, cs, m_wrec_, kWaitDevicePlan); }
+-            else wait_flag_ge(m_flagB_, ring, cs, m_wrec_, kWaitPcie);   // the PCIe share is in staging (DMA) or mapped
++            else decode_wait(m_flagB_, kWaitPcie);   // the PCIe share is in staging (DMA) or mapped
+             if (!lean && sink_.pcie_mode == 2) {                 // stage it with a copy kernel, then point at staging
+                 const int64_t per = G == 2 ? kStagingBlobs / 2 : kStagingBlobs;
+@@ -1946,5 +1961,5 @@
+                                              skip_ + grp, ring, cs);
+             } else {
+-                wait_flag_ge(m_flag_, ring, cs, m_wrec_, kWaitRows);   // the CPU's share is in the mapped rows
++                decode_wait(m_flag_, kWaitRows);   // the CPU's share is in the mapped rows
+                 stamp(l, 23, grp);
+                 if (remote_opt_)   // #578: the helper's rows come back reduced; skip them as well
+@@ -2605,4 +2620,5 @@
+     *(volatile uint32_t*) h_flagA_ = 0;
+     *(volatile uint32_t*) h_flagB_ = 0;
++    if (env_on("STRATA_DECODE_WAIT_SAMPLE")) std::fill_n(h_wrec_ + 16, 120, UINT32_MAX);
+     wait_record_arm(h_wrec_, ++wepoch_);   // #5160: this window's wait record (the previous window has completed)
+     wpool_ms_ = 0;
+@@ -3078,4 +3094,22 @@
+     }
+     if (wait_failed(pos0, T, G, false, err)) return false;   // #5160: a wait ran out: the window's tokens are not used
++    if (env_on("STRATA_DECODE_WAIT_SAMPLE")) {
++        for (int site = 0; site < 3; ++site) {
++            uint64_t sum = 0;
++            uint32_t maximum = 0, late = 0;
++            for (int layer = 0; layer < 40; ++layer) {
++                uint32_t polls = h_wrec_[16 + site * 40 + layer];
++                if (polls == UINT32_MAX) {
++                    err = "incomplete decode wait sample";
++                    return false;
++                }
++                sum += polls;
++                maximum = std::max(maximum, polls);
++                late += polls != 0;
++            }
++            std::fprintf(stderr, "decode waits T=%d site=%d late=%u polls=%llu max=%u\n",
++                         T, site+1, late, (unsigned long long)sum, maximum);
++        }
++    }
+     if (expert_usage_counts_d_) {
+         if (!expert_usage_counter_ || expert_usage_counter_->size() != expert_usage_counts_h_.size())
+--- a/engine/sycl/src/kernels/cuda/verify_kernels.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/verify_kernels.dp.cpp
+@@ -2924,4 +2924,23 @@
+ }
+
++// Count failed flag reads inside the same bounded wait, preserving
++// the final retry, expiry record, pause and publication fence.
++void decode_wait_sample(const uint32_t* flag, uint32_t value, void* stream,
++                        uint32_t* rec, uint32_t site, uint32_t* sample) {
++    const uint32_t limit = strata::spin_max(*strata::q_of(stream));
++    strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)->parallel_for(
++        sycl::nd_range<3>({1,1,1}, {1,1,1}), [=](sycl::nd_item<3>) {
++            uint32_t misses = 0;
++            strata::core::bounded_wait(flag, limit, rec, site, value, WaitLoad{}, WaitStore{}, WaitPause{},
++                [&](uint32_t v) {
++                    if (v >= value) return true;
++                    ++misses;
++                    return false;
++                });
++            strata::sys_store(sample, misses);
++            sycl::atomic_fence(sycl::memory_order::acq_rel, sycl::memory_scope::system);
++        });
++    check("decode_wait_sample");
++}
+ void wait_flag_ge(const uint32_t* flag, uint32_t value, void* stream) {
+     wait_flag_ge(flag, value, stream, nullptr, 0);

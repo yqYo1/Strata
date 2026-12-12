@@ -2606,3 +2606,24 @@ Counts, bytes and relative digests
   `19ba3b2c64e7dec4884db677ccf0d37873bc1bf024e1cdee071982f614bd3944`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-rowmerge 165 276400525
   `d6a0347da20a67639a66c168b007b47c090f96cc5ba744bcc1d70612b00f6472`
+
+### Decode host publication waits
+
+At 1318c091da enabling per-stage stamps increased mean verification
+time 92%. Count unsuccessful flag reads instead. Isolated 0178-opt-waits
+patch 06 authored here from Niko 3c18849d1 SYCL verify.cpp and
+verify_kernels.dp.cpp. Preserve expiry records, bounded retries and
+fences. Reserve 120 words outside the record for 40 layers times
+plan, PCIe and CPU rows. Clear to a sentinel before every window,
+check completeness after synchronization. One store per site and
+no extra GPU launches. Count a late site when its first read fails.
+These are polling counts, not durations or bandwidth.
+
+Keep B and unified. Retire the diagnostic child and its build after
+the screen. 3000 s build, 64 MiB. Repeat 1318c091da fixed on this
+child with profile off and STRATA_DECODE_WAIT_SAMPLE=0/1/1/0.
+Same output, placement, 136–139 windows, T>=7.6, timing and fault
+checks, 480 s each, 64 MiB total. Stop on error or missing sample.
+Require all 120 sites per window and mean verify overhead below
+10% to prioritize a follow-up from this observer. Compare late
+fraction and polls per window separately. No adoption or speed claim.
