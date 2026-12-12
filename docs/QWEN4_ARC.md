@@ -3296,3 +3296,93 @@ inventories after source checks.
   `8db3d058f506f6fb756c31e9a02f435fd4d4aea01d96f86ff58a46f4d3ec0766`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-qsa 165 276778898
   `9e600c20f4f2cc6a0b27e6ee0b27cb7584422d5f4074efbcb7578ca3a70c67a5`
+
+### Prefill-only paired QK integration
+
+Restore the 2722b16b65 tile as a compile-time specialization of
+the existing NVFP4 G8 QL=PL=2 launch in qsa_prompt_attn_esimd.dp.cpp.
+Preserve B's original kernel tags, verifier implementation, class
+definitions, capture, placement and all decode paths. Verify the
+only upstream source delta against B is this one file. Keep B
+and unified. Temporary third 0178-opt-pair full build, same
+recipe and dependencies, 3000 s and 64 MiB. Retire at decision.
+
+Repeat clean B vs candidate on new data only. Same 1420 explicit
+budget and 2244 actual slots, regular-code and integrity checks
+from 94f3689577 including live executable, LV2, NVFP4 ESIMD,
+33184 fresh and identical final answer. AB BA BA AB. Stop on any
+fault, input mismatch, conflict, 900 s per process, 64 MiB total
+logs or three losses on either measure. Require lower mean prompt
+time and TTFT and >=3/4 prompt wins. Require nondecreasing mean
+TG and >=3/4 TG wins for the decode hold. No automatic promotion.
+Agent, long prose, Unsloth and unified gates still apply.
+
+At 02751fb88f vs B (controller 8caffff13d), Niko 3c18849d1,
+only the prefill file above differed across the engine trees.
+Candidate recipe 28ef5865192f0b59f7e77ade0508b407edbd3f36,
+diff f624a894788205d1b38187ccc2726ff8dd0a4bdb2bd52364048273e53f8b4e83,
+163011080 bytes, SHA256
+7a1d172e5d6646befb96762d3e80b3af927e95f6326aef1ded48ebf3788a8044.
+All eight closed normally, zero reuse, no fresh fault, thinking,
+request 89d5b557bde3. 0 is B and 1 is paired throughout this section.
+
+|Arm|Prompt ms|pp|TTFT s|Generated|Accepted|TG|Answer|
+|---|---|---|---|---|---|---|---|
+|0|25183.9|1317.7|25.232|1952|1703/1738|68.4|99ceca676f|
+|1|26636.8|1245.8|26.69|1952|1702/1735|67.4|99ceca676f|
+|1|25667.8|1292.8|25.718|1952|1702/1733|67.6|99ceca676f|
+|0|26773.2|1239.4|26.83|1952|1701/1742|65.9|99ceca676f|
+|1|26154.5|1268.8|26.206|1936|1685/1738|67.3|99ceca676f|
+|0|26242.5|1264.5|26.289|1997|1736/1799|64.3|99ceca676f|
+|0|26784.4|1238.9|26.835|1955|1705/1732|66.5|99ceca676f|
+|1|26153.2|1268.8|26.209|1952|1702/1733|67.6|99ceca676f|
+
+Mean prompt 26246.0 to 26153.075 ms, TTFT 26.2965 to 26.20575 s,
+TG 66.275 to 67.475. Three wins on both gates. Small prompt
+difference relative to spread. Different reasoning lengths and
+acceptance preclude assigning a decode gain to the tile.
+Retire /tmp/strata-q4-pair-code-vqstciht (40 files, 322376 bytes,
+5215fba86df527862d359c009a552a7f281199747a47db1f94912e3a88226ec3).
+
+Next run agent AB BA, then only on pass run prose AB BA, Unbound
+with unchanged B and candidate, fixed cache and MTP settings above,
+one independent process per arm per pair. Use the six-turn
+056ee8655d method (first 68481bc3ca4f, 540 fresh, compare summed
+generation / summed decode seconds and session wall), then the
+8bb90f4d8673 prose request with 33254 fresh and 24576 output cap.
+Require no lower mean TG per suite, no higher mean agent wall and
+no higher mean prose prompt time and TTFT. Record actual acceptance.
+Require normal stops with reasoning and answers. Stop on mismatch,
+fault, invalid data, conflict, 1200 s per process or 64 MiB per suite.
+Retire candidate on failure. Keep Unsloth and unified gates open.
+
+Agent at 2be1f3d2bf, four normal exits, no fresh faults. All
+sessions read 540/3042/1653/3567/3001/2684 fresh and reused 29902
+in total. Each generated 1013 with 719/1369 accepted (52.52%).
+Same six answer prefixes d150ed08,4f6520f8,f3a28c66,878205da,
+c785f0dc,e07edbdd. TTFT is first turn, sums include all six.
+
+|Arm|First prompt ms|TTFT s|Sum prompt ms|Sum decode ms|TG|Wall s|
+|---|---|---|---|---|---|---|
+|0|4846.3|4.877|43117.6|26935.6|37.608|70.113|
+|1|5014.8|5.044|42152.2|27240.1|37.188|69.448|
+|1|4592.0|4.623|41942.4|27328.2|37.068|69.326|
+|0|5179.7|5.212|43701.7|26997.2|37.522|70.747|
+
+Mean prompt sum 43.410 to 42.047 s, session 70.430 to 69.387 s,
+but TG 37.565 to 37.128 with two losses. Fail preservation.
+Stop before prose. Do not deploy. Source isolation alone did
+not establish performance isolation. Actual cause remains open.
+Next separate repeated prompt setup and weight movement from
+attention service for these short turns. Measure the handoff to
+decode with matched placement and fixed work before retrying.
+Keep unified and B. Retire the fixed-cache test override, patch
+06 (8293 bytes at 02751fb88f), paired Niko worktree and code
+inventory above plus these after source and consumer checks.
+
+- /tmp/strata-q4-pair-build-560jf0z_ 1 4880878
+  `5b2c300bdc893a1c6f7203747ea3f1e3840fbd934e8f1140e378ffec439dbc5b`
+- /tmp/strata-q4-pair-agent-hbn5_38_ 20 363600
+  `e1cb25b4008eb5f931af0b20f27bf2bdd9d949153db9a0ccab84098c53b77b06`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-pair 165 276385502
+  `5ee4805a231dfe3103984203914cb02bc3492628cfd549e0059c98bd8fa852bf`

@@ -321,8 +321,6 @@ def main(opt) -> None:
                                  profile=profile, ctx=opt.context, kv=qwen4_kv, backend="sycl",
                                  mtp_rt=mtp if opt.mtp else None, spec_k=spec_k)
     set_or_append_flag(args, "--kv", d.kv)
-    if os.getenv("STRATA_QSA_SCREEN_FIXED_CACHE") == "1":
-        set_or_append_flag(args, "--expert-cache", "1420")
     if d.kv_resident is not None:
         set_or_append_flag(args, "--kv-resident", str(d.kv_resident))
     if not opt.mtp and d.spec is not None:
