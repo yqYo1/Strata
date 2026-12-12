@@ -7,7 +7,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
-#include <limits>
+#include <sched.h>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -147,7 +147,12 @@ int main(int argc, char** argv) {
     std::ifstream file(argv[1], std::ios::binary);
     require(bool(file), "open trunk");
     const int reverse = std::stoi(argv[2]);
-    Team team(6);
+    const int cores[] = {1, 2, 3, 4, 5};
+    cpu_set_t mask;
+    CPU_ZERO(&mask);
+    CPU_SET(0, &mask);
+    require(sched_setaffinity(0, sizeof(mask), &mask) == 0, "caller affinity");
+    Team team(5, cores);
     std::array<Layer, 5> layers{{
         {0, 8, 14, 5, {1342147840LL, 1630579968LL, 1120832768LL}, {}},
         {4, 8, 12, 5, {4656390656LL, 4944822784LL, 4504281600LL}, {}},

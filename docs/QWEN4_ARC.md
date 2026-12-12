@@ -3834,8 +3834,10 @@ from external engines or the discussion. Keep B and unified.
 One temporary standalone fixture until decision.
 
 Run bash bench/sycl/q4_short_cpu/screen.bash on Ryzen 5600X,
-oneAPI 2026.2, six physical CPUs 0–5. Six workers distribute
-whole experts. Check pinned Unbound pack and actual trunk.
+oneAPI 2026.2. The native caller is pinned to CPU 0. Avoid
+inheriting its affinity on all workers. Use five private
+workers on CPUs 1–5 and let the caller on CPU 0 help at wait.
+Distribute whole experts. Check pinned Unbound pack and actual trunk.
 Take the first 72 experts of layers 0,4,10,31,39 representing
 the five type pairs. Deterministic synthetic inputs. Check the
 first expert per layer for every count 1–16 versus independent

@@ -27,7 +27,7 @@ constexpr bool supported(int gate, int down) {
 // Fixed geometry, no tail scales or input rotation. Do not borrow decode workers.
 class Team {
 public:
-    explicit Team(int workers);
+    Team(int workers, const int* cores);
     ~Team();
     Team(const Team&) = delete;
     Team& operator=(const Team&) = delete;

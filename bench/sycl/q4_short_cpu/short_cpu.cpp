@@ -10,6 +10,9 @@
 #include <mutex>
 #include <stdexcept>
 #include <thread>
+#include <pthread.h>
+#include <sched.h>
+#include <system_error>
 #include <vector>
 
 namespace strata::prefill::short_cpu {
@@ -175,6 +178,10 @@ struct Team::State {
     bool stop = false;
     std::atomic<int> next{0};
 
+    void drain() {
+        for (int i; (i = next.fetch_add(1, std::memory_order_relaxed)) < count;) expert(jobs[i]);
+    }
+
     void work() {
         unsigned seen = 0;
         std::unique_lock lock(mutex);
@@ -183,7 +190,7 @@ struct Team::State {
             if (stop) return;
             seen = epoch;
             lock.unlock();
-            for (int i; (i = next.fetch_add(1, std::memory_order_relaxed)) < count;) expert(jobs[i]);
+            drain();
             lock.lock();
             if (--active == 0) finished.notify_one();
         }
@@ -199,11 +206,19 @@ struct Team::State {
     }
 };
 
-Team::Team(int workers) : state_(std::make_unique<State>()) {
-    if (workers <= 0 || workers > 6) throw std::invalid_argument("short prefill worker count");
+Team::Team(int workers, const int* cores) : state_(std::make_unique<State>()) {
+    if (!cores || workers <= 0 || workers > 5) throw std::invalid_argument("short prefill worker count");
     auto& s = *state_;
     s.workers.reserve(workers);
-    for (int i = 0; i < workers; ++i) s.workers.emplace_back([&s] { s.work(); });
+    for (int i = 0; i < workers; ++i) {
+        if (cores[i] < 0 || cores[i] >= CPU_SETSIZE) throw std::invalid_argument("short prefill core");
+        s.workers.emplace_back([&s] { s.work(); });
+        cpu_set_t mask;
+        CPU_ZERO(&mask);
+        CPU_SET(cores[i], &mask);
+        int rc = pthread_setaffinity_np(s.workers.back().native_handle(), sizeof(mask), &mask);
+        if (rc) throw std::system_error(rc, std::generic_category(), "short prefill affinity");
+    }
 }
 Team::~Team() { wait(); }
 
@@ -229,6 +244,11 @@ void Team::start(const Job* jobs, int count) {
 
 void Team::wait() {
     std::unique_lock lock(state_->mutex);
+    if (!state_->active) return;
+    // Once device work is submitted, the host may help finish this layer.
+    lock.unlock();
+    state_->drain();
+    lock.lock();
     state_->finished.wait(lock, [&] { return !state_->active; });
 }
 } // namespace strata::prefill::short_cpu
