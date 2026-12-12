@@ -1742,3 +1742,24 @@ x4=1 4.495107 4.710301 4.941244 4.282679 4.658203 4.715700 4.277379 4.269534 4.6
 x4=1 4.953426 4.863438 4.440825 4.637174 4.689913 4.714639 4.230822 4.478727 4.721031 4.379861 4.300523 4.566501
 x4=0 6.693639 6.590185 6.905476 6.891440 6.364011 6.566641 6.376455 6.420827 6.503382 6.382686 6.339716 6.242714
 ```
+
+### Decode-only singleton Q8 gate/up dispatch
+
+One selection change based on the two CPU screens above, authored here
+using Niko 3c18849d1e and its existing registry. Pass a job flag from
+single-stage serve decode.verify to the synchronous native pool. Prompt
+windows use the original format. Keep down, multi-token, invariant and
+explicit DOT controls. Full isolated build 0178-opt-x4 (third generation
+until decision, retain B and unified for fallback and delivery), 3000 s
+and 64 MiB. Same B recipe and safety environment. Use Unbound RAM NVFP4
+fast prefill, LV2, MTP 8 p=.5, uniform 2278, no DOT overrides.
+Run fixed diagnostic STRATA_DECODE_Q8_GU=0/1/1/0 independently at 34805
+fresh, 1026 forced outputs, same request and placement. Require x4
+marker only for on, exact forced outputs, consistent window counts,
+at most 5% timing residual, normal exits and no faults. Compare nested
+pool wall and total ms/window separately. Advance to clean code ABBA
+only with lower pool mean and no total mean increase. Require both
+paired code TG wins with stable PP and TTFT (within 5% or better)
+before checking agent and prose in the same order. Stop on errors,
+480 s per fixed process, 64 MiB logs total. No default change from
+forced output or component timing.

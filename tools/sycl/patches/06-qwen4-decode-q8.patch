@@ -1,0 +1,69 @@
+--- a/engine/sycl/include/strata/core/expert_source.hpp
++++ b/engine/sycl/include/strata/core/expert_source.hpp
+@@ -259,4 +259,5 @@
+ /// The adapter's own state.  One per session, reused every layer so the token path allocates nothing (P2.T10).
+ struct ExpertDispatch {
++    bool decode_q8_gu = false;
+     strata::kernels::cpu::ExpertPool* pool = nullptr;
+     ExpertSource* src = nullptr;
+--- a/engine/include/strata/kernels/cpu/native_expert.hpp
++++ b/engine/include/strata/kernels/cpu/native_expert.hpp
+@@ -54,4 +54,5 @@
+     int layer = -1;                     ///< the layer this format belongs to (set by expert_layout_load; STRATA_ACT_DUMP only)
+     const float* gu_signs = nullptr;    ///< n_embd signs for x (nullptr: identity)
++    bool decode_q8_gu = false;
+     const float* d_signs = nullptr;     ///< n_ff signs for h (nullptr: identity)
+ };
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -13330,5 +13330,12 @@
+                 strata::workload_trace::Scope verify_trace("decode.verify", nullptr, T);
+                 const Clock::time_point tw0 = Clock::now();
+-                if (!ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err) || drive.d.failed) {
++                static const bool decode_q8_gu = [] {
++                    const char* v = std::getenv("STRATA_DECODE_Q8_GU");
++                    return v && v[0] == '1' && !v[1];
++                }();
++                drive.d.decode_q8_gu = decode_q8_gu && n_stages == 1;
++                const bool verified_window = ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err);
++                drive.d.decode_q8_gu = false;
++                if (!verified_window || drive.d.failed) {
+                     const char* msg = drive.d.failed && drive.d.fail ? drive.d.fail : err.c_str();
+                     std::printf("ERR %s\n", msg);
+--- a/engine/sycl/src/core/expert_source.cpp
++++ b/engine/sycl/src/core/expert_source.cpp
+@@ -2805,5 +2805,12 @@
+                 return;
+             }
+-            d.pool->run_split_multi_native(lay.fmt[(size_t) d.layers], d.jobs_multi.data(), njobs);
++            const auto& fmt = lay.fmt[(size_t) d.layers];
++            if (d.decode_q8_gu && fmt.gu_type == 8 && fmt.n_embd == 2048 && fmt.n_ff == 512) {
++                auto decode_fmt = fmt;
++                decode_fmt.decode_q8_gu = true;
++                d.pool->run_split_multi_native(decode_fmt, d.jobs_multi.data(), njobs);
++            } else {
++                d.pool->run_split_multi_native(fmt, d.jobs_multi.data(), njobs);
++            }
+         }
+         else d.pool->run_split_multi(d.jobs_multi.data(), njobs);
+--- a/engine/src/kernels/cpu/native_expert.cpp
++++ b/engine/src/kernels/cpu/native_expert.cpp
+@@ -802,6 +802,8 @@
+ #if defined(STRATA_OWN_CPU_QUANT)
+     static const int x4_mode = strata::quant::dot_x4_mode(std::getenv("STRATA_DOT_X4"), std::getenv("STRATA_NO_DOT_X4"));   // 0.2.23: on from 2 tokens, off for 1 (dot_x4_policy.hpp; #6552, #7075)
++    const bool decode_single = Arithmetic == NativeArithmetic::Default &&
++        f.decode_q8_gu && nt == 1 && x4_mode < 0;
+     const strata::quant::DotX4Kernel* x4 =
+-        (strata::quant::dot_x4_enabled(x4_mode, nt) && (Arithmetic == NativeArithmetic::Default || flavour_avx2()))
++        ((decode_single || strata::quant::dot_x4_enabled(x4_mode, nt)) && (Arithmetic == NativeArithmetic::Default || flavour_avx2()))
+             ? strata::quant::dot_x4_kernel((strata::quant::Type) f.gu_type, strata::quant::Arith::Avx2)
+             : nullptr;
+@@ -818,4 +820,8 @@
+ #if defined(STRATA_OWN_CPU_QUANT)
+     if (x4 != nullptr) {
++        if (decode_single && r + 4 <= r1) {
++            static const int once = std::fprintf(stderr, "Qwen4 decode Q8 GU x4 active\n");
++            (void)once;
++        }
+         for (; r + 4 <= r1; r += 4) {
+             const uint8_t* gr = blob + (size_t) r * f.gu_row;
