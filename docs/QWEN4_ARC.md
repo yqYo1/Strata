@@ -1822,3 +1822,24 @@ and residual checks. Allow 136–139 windows and compare both per
 window and per forced sequence. Require both adjacent pool wins,
 lower mean decode time and lower mean window time for a clean code
 screen under the preceding TG, PP and TTFT gates. No adoption here.
+
+At `eabe5c0dc9`, all four native environments confirmed, AVX2,
+five workers plus host. All 137 windows per process, exact 1026
+forced after 34805 fresh (0d49e9d769), no fault, residual below
+1%. Experts/entries are per layer-window. Singleton work follows
+from the counts. No counter for cache hits from software prefetch.
+
+| Bytes | Prompt ms | pp | TTFT s | Accepted | Experts/entries | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|26097.8|1333.6|26.192|889/920|6.80/8.52|34.59|20.49|59.85|0.96|34.79|95.75|13118.1|
+|4096|25954.1|1341.0|26.079|889/918|6.85/8.58|35.28|20.77|61.65|1.03|35.12|97.91|13413.1|
+|4096|26003.1|1338.5|26.110|889/916|6.74/8.42|34.91|20.11|59.83|0.97|34.61|95.86|13132.7|
+|0|26156.3|1330.7|26.258|889/920|6.80/8.52|36.80|21.74|63.58|1.07|36.33|101.16|13858.8|
+
+Mean window 98.455 to 96.885 ms and forced decode 13488.45 to
+13272.90 ms, but only one pool win. Stop before clean code. Keep
+B unchanged. Retire /tmp/strata-q4-fixed-hjkr7xk9 (8 files, 35942
+bytes, relative digest
+`dc716875c2b9a4e27d90846f69789049cd78f8379e1dd104e61a93c01435401a`).
+The 35 ms GPU reach and draft intervals each exceed the 21 ms pool
+interval. Revisit GPU wait and draft scheduling independently.
