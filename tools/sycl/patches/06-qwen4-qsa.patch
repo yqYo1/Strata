@@ -1,0 +1,282 @@
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
+@@ -142,5 +142,5 @@
+ // ---- Q.K for one tile of 8 cells: S[cell][head] -> local memory (rows = cells, lanes = heads)
+ //      FAST: the 8 cells are two runs of four consecutive pool rows (the indexer selects blocks of four cells): 2D block loads
+-template <bool FAST, int QL, bool NVFP4>
++template <bool FAST, int QL, bool NVFP4, bool Paired>
+ SYCL_ESIMD_FUNCTION inline void qk_tile(const Args& a, const simd<int, 8>& rows, int pos0, int n, const simd<float, 16>& cscale,
+                                         uint32_t s_dst) {
+@@ -201,41 +201,61 @@
+                     for (int j = 0; j < 8; ++j) pk_u32.template select<4, 1>(4 * j) = khalf.template select<4, 1>(16 * j + 4 * ss);
+                 }
+-#pragma unroll 1
+-                for (int h16 = 0; h16 < 2; ++h16) {
+-                    simd<uint8_t, 64> pk_h;
+-                    auto pk_u64 = pk.template bit_cast_view<uint64_t>();
+-                    auto pkh_u64 = pk_h.template bit_cast_view<uint64_t>();
+-#pragma unroll
+-                    for (int r = 0; r < 8; ++r) pkh_u64[r] = pk_u64[2 * r + h16];
+-                    simd<int8_t, 128> dec = unpack_nvfp4_pairs<64>(pk_h);
+-                    auto dec_u32 = dec.template bit_cast_view<int>();
+-                    simd<int, 64> A = 0;
+-#pragma unroll
+-                    for (int r = 0; r < 8; ++r) A.template select<4, 1>(8 * r + 4 * h16) = dec_u32.template select<4, 1>(4 * r);
+-                    simd<int, 128> acc[QL];
++                if constexpr (Paired) {
++                    // Keep both 16-wide subproducts distinct through scaling.
++                    simd<int8_t, 256> dec = unpack_nvfp4_pairs<128>(pk);
++                    const simd<int, 64> A = dec.template bit_cast_view<int>();
+                     const simd<int, 128> z = 0;
+-#pragma unroll
+-                    for (int l = 0; l < QL; ++l) {
+-                        const simd<int, 128> bq = slm_block_load<int, 128>(QT_OFF + (uint32_t) (s * QL + l) * 512u);
+-                        acc[l] = dpas8(z, bq, A);
++                    const uint32_t addr = QT_OFF + uint32_t(s * QL) * 512u;
++                    const simd<int, 128> hi = dpas8(z, slm_block_load<int, 128>(addr), A);
++                    const simd<int, 128> lo = dpas8(z, slm_block_load<int, 128>(addr + 512u), A);
++                    simd<float, 128> dots = hi * 254 + lo;
++#pragma unroll
++                    for (int j = 0; j < 8; ++j) {
++#pragma unroll
++                        for (int h = 0; h < 2; ++h) {
++                            const simd<float, 8> part = dots.template select<8, 1>(16 * j + 8 * h);
++                            const float scale = ksf[8 * j + 2 * ss + h];
++                            sacc.template select<8, 1>(16 * j) += part * scale;
++                        }
+                     }
+-                    constexpr int GH = G <= 8 ? 8 : 16;
+-#pragma unroll
+-                    for (int j = 0; j < 8; ++j) {
+-                        simd<float, GH> row;
+-                        if constexpr (QL == 2) {
+-                            simd<int, GH> ti = acc[0].template select<GH, 1>(16 * j) * 254
+-                                             + acc[1].template select<GH, 1>(16 * j);
+-                            row = ti;
+-                        } else {
+-                            row = 0.0f;
+-#pragma unroll
+-                            for (int l = 0; l < QL; ++l) {
+-                                simd<float, GH> fl = acc[l].template select<GH, 1>(16 * j);
+-                                row += fl * level_coef<QL>(l);
++                } else {
++#pragma unroll 1
++                    for (int h16 = 0; h16 < 2; ++h16) {
++                        simd<uint8_t, 64> pk_h;
++                        auto pk_u64 = pk.template bit_cast_view<uint64_t>();
++                        auto pkh_u64 = pk_h.template bit_cast_view<uint64_t>();
++#pragma unroll
++                        for (int r = 0; r < 8; ++r) pkh_u64[r] = pk_u64[2 * r + h16];
++                        simd<int8_t, 128> dec = unpack_nvfp4_pairs<64>(pk_h);
++                        auto dec_u32 = dec.template bit_cast_view<int>();
++                        simd<int, 64> A = 0;
++#pragma unroll
++                        for (int r = 0; r < 8; ++r) A.template select<4, 1>(8 * r + 4 * h16) = dec_u32.template select<4, 1>(4 * r);
++                        simd<int, 128> acc[QL];
++                        const simd<int, 128> z = 0;
++#pragma unroll
++                        for (int l = 0; l < QL; ++l) {
++                            const simd<int, 128> bq = slm_block_load<int, 128>(QT_OFF + (uint32_t) (s * QL + l) * 512u);
++                            acc[l] = dpas8(z, bq, A);
++                        }
++                        constexpr int GH = G <= 8 ? 8 : 16;
++#pragma unroll
++                        for (int j = 0; j < 8; ++j) {
++                            simd<float, GH> row;
++                            if constexpr (QL == 2) {
++                                simd<int, GH> ti = acc[0].template select<GH, 1>(16 * j) * 254
++                                                 + acc[1].template select<GH, 1>(16 * j);
++                                row = ti;
++                            } else {
++                                row = 0.0f;
++#pragma unroll
++                                for (int l = 0; l < QL; ++l) {
++                                    simd<float, GH> fl = acc[l].template select<GH, 1>(16 * j);
++                                    row += fl * level_coef<QL>(l);
++                                }
+                             }
++                            const float ksc = ksf[8 * j + 2 * ss + h16];
++                            sacc.template select<GH, 1>(16 * j) += row * ksc;
+                         }
+-                        const float ksc = ksf[8 * j + 2 * ss + h16];
+-                        sacc.template select<GH, 1>(16 * j) += row * ksc;
+                     }
+                 }
+@@ -497,7 +517,7 @@
+ }
+
+-template <int QL, int PL, bool NVFP4> struct TagEsimdAttn;
+-
+-template <int QL, int PL, bool NVFP4>
++template <int QL, int PL, bool NVFP4, bool Paired> struct TagEsimdAttn;
++
++template <int QL, int PL, bool NVFP4, bool Paired = false>
+ void launch(sycl::queue& q, const Args a, int64_t n_q) {
+     constexpr uint32_t S_OFF = 8u * QL * 512u;        // the scores of one super-step: [128 cells][16 heads] floats
+@@ -506,5 +526,5 @@
+     auto props = sycl::ext::oneapi::experimental::properties{sycl::ext::intel::experimental::grf_size<256>};
+     strata::kprof::kp(&q, __FILE__, __func__, __LINE__)->submit([&](sycl::handler& h) {
+-        h.parallel_for<TagEsimdAttn<QL, PL, NVFP4>>(sycl::nd_range<3>(sycl::range<3>((size_t) n_q, (size_t) a.nkv, (size_t) NTH), sycl::range<3>(1, 1, NTH)), props,
++        h.parallel_for<TagEsimdAttn<QL, PL, NVFP4, Paired>>(sycl::nd_range<3>(sycl::range<3>((size_t) n_q, (size_t) a.nkv, (size_t) NTH), sycl::range<3>(1, 1, NTH)), props,
+                                      [=](sycl::nd_item<3> ndi) SYCL_ESIMD_KERNEL {
+             slm_init<SLM_BYTES>();
+@@ -538,6 +558,15 @@
+                     for (int l = 0; l < QL; ++l) {
+                         simd<int, 16> qd = qb[l].template bit_cast_view<int>();
+-                        bq[l][0].template select<8, 16>(hh) = qd.template select<8, 1>(0);
+-                        bq[l][1].template select<8, 16>(hh) = qd.template select<8, 1>(8);
++                        if constexpr (Paired) {
++                            // One output column per (half-block, head). Opposite K lanes stay zero.
++                            static_assert(G == 8 && QL == 2 && NVFP4);
++                            bq[l][0].template select<4, 16>(hh) = qd.template select<4, 1>(0);
++                            bq[l][0].template select<4, 16>(72 + hh) = qd.template select<4, 1>(4);
++                            bq[l][1].template select<4, 16>(hh) = qd.template select<4, 1>(8);
++                            bq[l][1].template select<4, 16>(72 + hh) = qd.template select<4, 1>(12);
++                        } else {
++                            bq[l][0].template select<8, 16>(hh) = qd.template select<8, 1>(0);
++                            bq[l][1].template select<8, 16>(hh) = qd.template select<8, 1>(8);
++                        }
+                     }
+                 }
+@@ -573,6 +602,6 @@
+                     const uint32_t dst = S_OFF + (uint32_t) (32 * t + 8 * tl) * 64u;
+                     if (a.dbg & 2) continue;
+-                    if (fast) qk_tile<true, QL, NVFP4>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
+-                    else qk_tile<false, QL, NVFP4>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
++                    if (fast) qk_tile<true, QL, NVFP4, Paired>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
++                    else qk_tile<false, QL, NVFP4, Paired>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
+                 }
+                 barrier();
+@@ -645,4 +674,15 @@
+ template <bool NVFP4>
+ void launch_lv(int lv, sycl::queue& q, const Args& b, int64_t nb) {
++    if constexpr (NVFP4 && G == 8) {
++        static const bool paired = [] {
++            const char* v = std::getenv("STRATA_PREFILL_QK_PAIR");
++            return v && v[0] == '1' && !v[1];
++        }();
++        if (paired && lv == 2) {
++            static const bool reported = std::fprintf(stderr, "strata: prefill paired NVFP4 QK LV2\n") > 0;
++            (void) reported;
++            return launch<2, 2, true, true>(q, b, nb);
++        }
++    }
+     if (lv == 3) launch<3, 3, NVFP4>(q, b, nb);
+     else if (lv == 32) launch<3, 2, NVFP4>(q, b, nb);
+--- a/engine/sycl/src/kernels/cuda/qsa_select.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_select.dp.cpp
+@@ -1923,4 +1923,10 @@
+         scores[(size_t) qi * (size_t) max_blocks + (size_t) b] = score;
+     });
++}
++
++// The eight-row verifier shares a key load but preserves each query's selection.
++void decode_qsa_scores8(const float* pooled, const float* dead, const float* query,
++                        const int32_t* steps, int64_t stride, float* scores, void* stream) {
++    launch_scores_transposed<8>(stream, pooled, dead, query, steps, stride, scores);
+ }
+
+--- a/engine/sycl/include/strata/core/verify.hpp
++++ b/engine/sycl/include/strata/core/verify.hpp
+@@ -105,4 +105,6 @@
+     /// One window: `tokens[0..T)` at positions pos0.., the pool served per layer; `out[t]` = argmax after token t.
+     /// The PLE rows are gathered here from `ss.ple_prev` and the tokens.  Captures the T-token graph on first use.
++    bool run_decode(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool, void* user,
++                    int32_t* out, std::string& err);
+     bool run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool, void* user, int32_t* out, std::string& err);
+     /// Diagnostics: row `t` of the last window's head logits (n_vocab floats) to the host. Valid after run().
+@@ -496,4 +498,7 @@
+     dpct::queue_ptr sh_cs_ = &dpct::get_in_order_queue();
+     dpct::event_ptr ev_fork_ = nullptr, ev_join_ = nullptr;
++    // Keep the T=8 decode recording separate from prompt windows of the same length.
++    bool decode_index8_ = false;
++    dpct::experimental::command_graph_exec_ptr decode_graph8_ = nullptr;
+     dpct::experimental::command_graph_exec_ptr exec_[9] = {};
+     dpct::experimental::command_graph_exec_ptr exec_nr_[9] =
+--- a/engine/sycl/src/core/verify.cpp
++++ b/engine/sycl/src/core/verify.cpp
+@@ -78,4 +78,8 @@
+ #endif
+
++namespace strata::kernels {
++void decode_qsa_scores8(const float*, const float*, const float*, const int32_t*, int64_t, float*, void*);
++}
++
+ namespace strata::core {
+ namespace {
+@@ -607,4 +611,5 @@
+     if (slot_hist_d_ != nullptr && cs_) { try { sycl::free(slot_hist_d_, *cs_); } catch (...) {} slot_hist_d_ = nullptr; }
+     if (sh_cs_) sh_cs_->wait();
++    delete decode_graph8_;
+     for (auto& e : exec_)
+         if (e) delete (e);
+@@ -1631,6 +1636,13 @@
+                     }
+                 } else {
+-                qsa_block_scores(st.idx_pooled, st.idx_dead, qidx_ + tb * IQ * ID, step_ + tb * kStepCount, n, max_blocks_,
+-                                 s, scores_ + (size_t) tb * max_blocks_, cs);
++                if (decode_index8_ && n == 8) {
++                    static const bool reported = std::fprintf(stderr, "strata: decode transposed FP32 index T8\n") > 0;
++                    (void) reported;
++                    decode_qsa_scores8(st.idx_pooled, st.idx_dead, qidx_ + tb * IQ * ID, step_ + tb * kStepCount,
++                                       max_blocks_, scores_ + (size_t) tb * max_blocks_, cs);
++                } else {
++                    qsa_block_scores(st.idx_pooled, st.idx_dead, qidx_ + tb * IQ * ID, step_ + tb * kStepCount, n, max_blocks_,
++                                     s, scores_ + (size_t) tb * max_blocks_, cs);
++                }
+                 qsa_block_topk(scores_ + (size_t) tb * max_blocks_, step_ + tb * kStepCount, n, max_blocks_, cap_, s,
+                                sel_ + (size_t) tb * cap_, cs);
+@@ -2368,5 +2380,5 @@
+     if (g_stepped && !ar_on() && !verify_eager_on()) return capture_segments(T, err);
+     dpct::experimental::command_graph_exec_ptr &exec_t =
+-        ar_off_ ? exec_nr_[T] : exec_[T];
++        ar_off_ ? exec_nr_[T] : (decode_index8_ ? decode_graph8_ : exec_[T]);
+     if (exec_t != nullptr) return true;
+     if (verify_eager_on()) return true;   // SYCL port: no graph, run() replays the body
+@@ -2671,4 +2683,21 @@
+ }
+
++bool Verifier::run_decode(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool, void* user,
++                          int32_t* out, std::string& err) {
++    static const bool enabled = [] {
++        const char* v = std::getenv("STRATA_DECODE_INDEX8");
++        return v && v[0] == '1' && !v[1];
++    }();
++    if (!enabled || T != 8 || g_stepped || ep_on() || g_->n_layers != 40 || g_->n_head != 16 ||
++        g_->idx_q_heads != 4 || g_->idx_key_dim != 128 || g_->idx_block != 4)
++        return run(T, tokens, pos0, pool, user, out, err);
++    struct Reset {
++        bool& active;
++        ~Reset() { active = false; }
++    } reset{decode_index8_};
++    decode_index8_ = true;
++    return run(T, tokens, pos0, pool, user, out, err);
++}
++
+ bool Verifier::run(int T, const int32_t *tokens, int64_t pos0, PoolMultiFn pool,
+                    void *user, int32_t *out, std::string &err) try {
+@@ -2684,4 +2713,5 @@
+     if (pos0 + T > ss.qsa_states[ss.qsa_primary()].max_cells) { err = "verify: the window runs past the context"; return false; }
+     refresh_ar();
++    if (ar_off_) decode_index8_ = false;
+     if (!capture(T, err) || !capture_commit(err)) return false;
+     VDBG("captured; staging\n");
+@@ -2886,5 +2916,5 @@
+         le = verify_eager_on()
+                  ? (record_window(T, cs_, err) ? 0 : 1)   // SYCL port: eager replay of the window body
+-                 : DPCT_CHECK_ERROR((cs_)->ext_oneapi_graph(*(ar_off_ ? exec_nr_[T] : exec_[T])));
++                 : DPCT_CHECK_ERROR((cs_)->ext_oneapi_graph(*(ar_off_ ? exec_nr_[T] : (decode_index8_ ? decode_graph8_ : exec_[T]))));
+     }
+     /*
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -13330,5 +13330,8 @@
+                 strata::workload_trace::Scope verify_trace("decode.verify", nullptr, T);
+                 const Clock::time_point tw0 = Clock::now();
+-                if (!ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err) || drive.d.failed) {
++                const bool verified = n_stages == 1 && !multi_gpu && use_mtp
++                    ? ver.run_decode(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err)
++                    : ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err);
++                if (!verified || drive.d.failed) {
+                     const char* msg = drive.d.failed && drive.d.fail ? drive.d.fail : err.c_str();
+                     std::printf("ERR %s\n", msg);

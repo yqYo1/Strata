@@ -3153,3 +3153,32 @@ Niko checkout and these inventories after pushing original commits.
   `b6d688b80fd54106826cd7dd8ea8f6896908fcfccb73f7a2fef985b2398843cd`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-plan 165 276339865
   `cf0b55cf57b38f1c569aa226789e5226429cbaa7692c64390c096a7a94c25b50`
+
+### Independent QSA model screen
+
+Build 0178-opt-qsa from B plus patch 06 (locally authored integration
+of 2722b16b65 and Niko's existing transposed scorer tested at
+0cfe29809e). Full rebuild for the verifier class change. Retain
+B and unified as fallbacks and the third generation only through
+the comparison. Same compiler and dependencies, 3000 s, 64 MiB.
+STRATA_PREFILL_QK_PAIR selects the NVFP4 G8 LV2 prompt tile.
+STRATA_DECODE_INDEX8 selects only eight-row single-stage MTP
+verification with a distinct executable graph. Prompt windows,
+smaller T, stepped and peer paths keep their original dispatch.
+
+Use the same fixed Unbound 34805/1026 benchmark as routing,
+B570 NVFP4 RAM fast 4096 context 65536 MTP8 p=.50 suffix off,
+LV2 and 2278 slots. Fresh processes 0132,1203,2310,3021
+(1 prefill, 2 decode). Require both dispatch notices exactly
+when selected, exact forced output, 136–139 windows, T >=7.6,
+no PCIe experts, <=5% residual, no fault. Stop on mismatch,
+error, conflict, 480 s per process or 64 MiB total raw logs.
+For each prefill comparison (1 vs 0, 3 vs 2) require lower
+mean prompt time and TTFT and >=3/4 paired prompt wins. For
+each decode comparison (2 vs 0, 3 vs 1) require lower mean
+verify, window and decode time and >=3/4 paired verify wins.
+Consider each independent comparison first. Do not advance
+the combination without both individual and interaction passes.
+Check the unaffected phase separately against original B before
+adoption. Require clean sustained generation, handoff, agent,
+Unsloth and unified qualification separately. No default change.
