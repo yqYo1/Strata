@@ -3427,3 +3427,22 @@ Use generate.cpp:12212 read_part and read_windows wall intervals
 separately from lend/refill. Require all six segment token sums
 to equal fresh counts minus the final token and balanced slot counts.
 Leave staging, setup within read_part and bus utilization unknown.
+
+230367ca91 B, all 18 turns normal stops with reasoning and answers,
+no backend errors or fresh faults. Read lengths differed. Route and
+counts only, no attribution or overhead claim. Times below are raw.
+
+|Trace|Reads|Prompt ms by turn|First TTFT s|Reused|Generated|Accepted|Decode ms|TG|Wall s|
+|---|---|---|---|---|---|---|---|---|---|
+|off|540/3052/1701/3588/3054/2550|4864.4/7465.8/6568.5/8348.2/8257.9/7317.8|4.895|30387|1275|923/1634|33087.3|38.534|75.960|
+|on|540/3042/1709/3616/3028/2732|5071.5/7164.0/6851.2/8895.4/8052.1/7886.4|5.110|30195|1260|904/1621|32428.9|38.854|76.402|
+|off|540/3052/1701/3588/3054/2550|5129.2/7703.7/6678.5/8763.5/7981.9/7020.4|5.167|30387|1275|923/1634|33191.7|38.413|76.522|
+
+Each traced turn batched fresh minus four, then read three in
+windows and held the final token for generation. Requested chunks
+768/3072/1792/3840/3072/2816. Slots lent and refilled matched
+178/477/310/574/477/442. Same-queue launch confirmed in live
+environment. Exclude calibration and the separate long request.
+Retire /tmp/strata-q4-prompt-wall-znb8dh63 15 files 293392 bytes
+`433e1cabc2cf15ecefb9fb4eaec5c68a8306023cd6fec2a2b20c57f0f165bbf3`.
+Keep both controller overrides for the immediate matched loan test.
