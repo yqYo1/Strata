@@ -3386,3 +3386,136 @@ inventory above plus these after source and consumer checks.
   `e1cb25b4008eb5f931af0b20f27bf2bdd9d949153db9a0ccab84098c53b77b06`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-pair 165 276385502
   `5ee4805a231dfe3103984203914cb02bc3492628cfd549e0059c98bd8fa852bf`
+
+### Short batched prefill and return to decode
+
+At bb76e7a2fe, the 540 fresh first turn costs ~5 s and the
+six prompts ~43 s, above the ~27 s decode sum. All reads are
+below 4096, so generate.cpp:12025 excludes the layer-major path.
+Check the ordinary path on B 84278e32 with the same controller
+cache override, 2244 slots, 65536 context, 4096 fast prefill,
+Unbound NVFP4 RAM MTP8 min-p 0.50 LV2 and six-turn session as above.
+Independent processes clean, diagnostic, clean. Diagnostic alone
+sets STRATA_AGENT_PREFILL_DIAGNOSTIC=1 (TRACE and PREFILL_TIMING).
+Record requested loans, refills, Prefill::run batched wall,
+setup and compute-queue event intervals where available. Do not
+sum overlapping host staging or infer bus traffic from event gaps.
+Require six normal thinking and answer turns, first 68481bc3ca4f
+with 540 fresh. Stop on error, fault, conflict, wrong settings,
+900 s per process or 64 MiB total logs. Require matched read
+lengths and <=20% deviation of diagnostic summed prompt time from
+the clean mean for quantitative attribution. Otherwise use route
+and counts only, and keep mismatches. This is a diagnostic only.
+Retire temporary controller hooks after selecting the next test.
+
+6427ae56d8 stopped during diagnostic calibration. Initial clean
+reads 540/3042/1653/3567/3001/2684, prompt ms
+4832.9/7884.7/6221.2/8304.7/7791.6/7533.7, first TTFT 4.864 s,
+1013 generated with 719/1369 accepted, 26940.8 ms decode, 37.601
+tok/s, 69.561 s wall. Two Level Zero UR_RESULT_ERROR_UNKNOWN
+(2147483646) during the 906-token batch. Invalid 18446744041209 ms
+timeline vs 14100 ms wall. PfTimer::fold subtracts unsigned event
+timestamps without ordering checks and counts overlapping endpoints.
+No attribution. Terminated controller and benchmark client, verified
+server cancellation and exit, no fresh kernel fault. No third run.
+Retire /tmp/strata-q4-prompt-profile-e1v7lcwe 8 files 126198 bytes
+`bc14209576fbe203fb87329d5570570b1f8cddaf8200004f26268a9e9a01a51b`.
+
+Repeat the above bracket from scratch with TRACE alone in the
+middle process. No profiling events. Check logs for backend errors.
+Use generate.cpp:12212 read_part and read_windows wall intervals
+separately from lend/refill. Require all six segment token sums
+to equal fresh counts minus the final token and balanced slot counts.
+Leave staging, setup within read_part and bus utilization unknown.
+
+230367ca91 B, all 18 turns normal stops with reasoning and answers,
+no backend errors or fresh faults. Read lengths differed. Route and
+counts only, no attribution or overhead claim. Times below are raw.
+
+|Trace|Reads|Prompt ms by turn|First TTFT s|Reused|Generated|Accepted|Decode ms|TG|Wall s|
+|---|---|---|---|---|---|---|---|---|---|
+|off|540/3052/1701/3588/3054/2550|4864.4/7465.8/6568.5/8348.2/8257.9/7317.8|4.895|30387|1275|923/1634|33087.3|38.534|75.960|
+|on|540/3042/1709/3616/3028/2732|5071.5/7164.0/6851.2/8895.4/8052.1/7886.4|5.110|30195|1260|904/1621|32428.9|38.854|76.402|
+|off|540/3052/1701/3588/3054/2550|5129.2/7703.7/6678.5/8763.5/7981.9/7020.4|5.167|30387|1275|923/1634|33191.7|38.413|76.522|
+
+Each traced turn batched fresh minus four, then read three in
+windows and held the final token for generation. Requested chunks
+768/3072/1792/3840/3072/2816. Slots lent and refilled matched
+178/477/310/574/477/442. Same-queue launch confirmed in live
+environment. Exclude calibration and the separate long request.
+Retire /tmp/strata-q4-prompt-wall-znb8dh63 15 files 293392 bytes
+`433e1cabc2cf15ecefb9fb4eaec5c68a8306023cd6fec2a2b20c57f0f165bbf3`.
+The matched loan test below used both controller overrides.
+
+### Ordinary Qwen4 prefill GEMM workspace
+
+Local patch 06 against B (MIT Niko 3c18849d1, patches 01–05).
+SYCL gemm.dp.cpp init_external and rebind store the workspace
+pointer but only the HIP path consumes it. Remove the unused
+32 MiB plus 256 B pad from ordinary init, relayout and matching
+count as one unit. Keep 64 MiB dequant scratch, layer-major
+layout and decode unchanged. With the measured six loans this
+targets ~192 MiB less cache displacement before slot rounding.
+At 7.877 GB/s peak x4 that amount alone takes ~26 ms per direction,
+without establishing bus saturation or realized savings.
+
+Temporary third full 0178-opt-ws build (3000 s, 64 MiB) while
+keeping unified and B. Retire on rejection. Same 230367ca91
+agent settings, trace-only diagnostic B then candidate, followed
+on pass by independent clean AB BA. Require 2244 slots, same
+request 68481bc3ca4f with 540 fresh, six normal thinking/answer
+stops, complete refills with fewer slots at every matching
+ordinary chunk size including first turn, valid timing, no fresh
+faults or backend errors. Check read counts and separate the
+additional long request. Stop on mismatch, conflict, invalid
+result, 900 s per process or 64 MiB logs per suite. For clean
+advancement require lower mean summed prompt time, no higher
+mean TTFT on turn one or session wall, and no lower mean TG
+using total generation / summed decode seconds. Track work
+differences. No adoption without long code, prose, Unsloth,
+unified and default-placement checks.
+
+B controller 46eec631ac vs c866c9bc6c, only prefill.cpp
+changed in engine. Candidate 163011080 bytes, recipe
+9a482f8cf3728a9bea21f8ea0a92fcbbee366e3b, source diff
+efedca5b9613d886f3de52a663db3e22f6f2eda0e8aeed2ad88a3f242eeff54e,
+SHA256 875b9bd1b097cafb449d0c45aa12ff732b9fd336d184d60b15d99d57bc72519c.
+All six processes met runtime checks, no backend errors or
+fresh faults. Both traced sessions restored every loan. Matched
+768/3072/1792/3584/3072 chunks lent 178/477/310/541/477 vs
+162/461/295/527/461. Last chunks 2816 vs 2560 lent 442 vs 394.
+The extra 32045-row layer-major batch lent and restored 942
+in both processes. Calibration 512/1024/4096 loans also fell
+145/211/605 to 129/195/590. No bus bandwidth inference.
+
+First TTFT in seconds. Read sequences X = 540/3042/1653/3567/3001/2684,
+Y = 540/3052/1701/3588/3054/2550, Z = 540/3042/1709/3616/3028/2732.
+X/Y/Z reused 29902/30387/30195, final answer prefixes e07edbdd,
+d2e47ef6 and 88dbeb62. Prompt and decode sums in ms.
+
+|Run|Reads|Prompt|TTFT|Generated|Accepted|Decode|TG|Wall s|
+|---|---|---|---|---|---|---|---|---|
+|Trace B|X|42819.9|5.061|1013|719/1369|26975.0|37.553|69.843|
+|Trace WS|Y|42671.7|4.970|1275|923/1634|32279.5|39.499|75.007|
+|Clean B|X|43533.1|4.702|1013|719/1369|27531.2|36.795|71.112|
+|Clean WS|Z|43592.1|4.805|1260|904/1621|32416.7|38.869|76.061|
+|Clean WS|Z|42187.8|4.441|1260|904/1621|32148.5|39.193|74.386|
+|Clean B|Y|43418.9|5.380|1275|923/1634|32007.7|39.834|75.481|
+
+Clean means 43476 to 42889.95 ms prompt, TTFT 5.041 to 4.623 s,
+TG 38.314 to 39.031, wall 73.296 to 75.224 s. Fail wall gate.
+Prompt improved once in two pairs. Output lengths differ.
+Reject for deployment. Isolate loan savings next with repeated
+fixed inputs and continuations below the layer-major threshold
+before another placement change. Keep B and unified. Retire
+controller hooks, patch 06 (1454 bytes at c866c9bc6c), Niko
+candidate worktree and these inventories after verification.
+
+- /tmp/strata-q4-ws-build-m8o1v3u0 1 4848748
+  `45d156c3eebb55a2eb112e03f4b789e5f30dc3d8316071c3baa1726e4d57192e`
+- /tmp/strata-q4-ws-trace-_wtd_pu7 10 220607
+  `6803d3b2f572edcec89fc7a1bbae05d81bf14fd4e74852d3a111e47e9180bc85`
+- /tmp/strata-q4-ws-clean-r2cwe06l 20 363950
+  `7e644a0b660637a54877dc70351de5affece8e8f26ae5f7f4909a8ae61027947`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-ws 165 276333018
+  `a56e781d8a7e08b95c0cb6e94eae7c4cc49088efee798d3fc93500f36ea874c8`
