@@ -1919,3 +1919,25 @@ exact targets, normal closure. Require lower means for draft and
 verify separately and both paired decode ms wins to justify isolating
 the two call sites. No combined adoption. Do not combine with HC_Q8,
 whose verify mixer takes precedence over the pending write.
+
+At `bded2be1b1` all native flags and loaded heads checked, no
+control vector or HC_Q8 override, exact forced 1026 after 34805
+fresh, request 0d49e9d769. All closed normally, no faults, residual
+below 1%. Verification and draft means fell from 61.52 to 60.865
+and 35.44 to 34.94 ms respectively. Only one paired decode win.
+Do not advance. Retain B unchanged. Retire
+/tmp/strata-q4-fixed-m_3ja82f (8 files, 35932 bytes, digest
+`854006ec85b3dbc8971cb10b060e271042a773a918f47d8782f832c1bb4e52f6`).
+
+| Fuse | Prompt ms | pp | TTFT s | Accepted | Windows | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|25618.4|1358.6|25.748|889/920|137|34.75|20.65|60.26|1.08|35.12|96.62|13237.1|
+|1|26376.2|1319.6|26.469|889/920|137|35.13|20.77|60.81|1.01|34.84|96.81|13262.7|
+|1|25486.4|1365.6|25.572|889/918|137|34.63|21.12|60.92|0.92|35.04|97.00|13289.4|
+|0|26316.7|1322.5|26.426|897/920|136|35.66|22.20|62.78|1.06|35.76|99.78|13570.6|
+
+Next isolate the cost of verification at T=7 and 8. The current
+qsa_chunk_down_supported check accepts batches only through 6 for
+both short and long attention. Average T above 7.6 implies many
+windows cannot use that entry. Verify actual shape, precision,
+dispatch and resource cost before extending its range.
