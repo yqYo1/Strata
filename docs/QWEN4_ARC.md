@@ -1314,3 +1314,25 @@ Next isolate verification and draft costs with a fixed continuation.
 Retire /tmp/strata-q4-minp-x3aaw1hu after verification, 20 files,
 267231 bytes, sorted relative sha256sum digest
 `fc0f0d5eaa79a7ffb2748588bcbc5fc534261ca00b4b0f48b26a2181d6c29291`.
+
+##### Fixed continuation attribution
+
+Run the production B launcher with the 24K screen placement and MTP
+settings, case fixed instead of prose. This diagnostic uses Niko's
+STRATA_FOLLOW at 3c18849d1 and an original deterministic item list
+using the Unbound pack vocabulary (SHA-256
+4ba64f0332abcfb0b600b7df1537d1e836e68009d5fb7cdb77339738dc6365c4).
+Require 1,026 tokens including the reasoning boundary, exact item
+lines in both channels, consumed token file, at least 32K fresh input
+and matching body hashes. This deliberately forces output up to the
+cap. It cannot qualify normal answer completion or clean speed.
+
+Run independent processes at 0.50/0.70 then 0.70/0.50, spec 8,
+--runs 1, 480 s and 64 MiB each. Stop on mismatch, missing timing,
+fault or ownership conflict. Use STRATA_DECODE_TIMING for window
+count, verify, commit and drafting elapsed time only. Require their
+sum within 5% of decode elapsed per window. Nested wait and worker
+counters are not exclusive CPU time. Observer overhead unknown.
+Require fewer rejected drafts per token and lower decode milliseconds
+in both pairs to reconsider higher confidence for this shape. Otherwise
+identify the largest measured cost for a separate trial.
