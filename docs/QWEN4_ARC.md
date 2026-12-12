@@ -1134,3 +1134,45 @@ Require at least three of four prompt wins and lower mean prompt time
 and TTFT for each request position versus each comparator per model.
 Only the combination can advance under this gate. Keep the individual
 failures and require independent decode, agent and unified qualification.
+
+##### Conditional results
+
+| Model | Block | Mode | Prompt ms | tok/s | Client TTFT s |
+| --- | ---: | ---: | --- | --- | --- |
+| unbound | 0 | 0 | 28495.6 / 28171.7 | 1376.5 / 1392.3 | 28.554 / 28.223 |
+| unbound | 0 | 1 | 28327.0 / 27905.4 | 1384.7 / 1405.6 | 28.385 / 27.956 |
+| unbound | 0 | 2 | 28364.6 / 29140.4 | 1382.9 / 1346.0 | 28.42 / 29.193 |
+| unbound | 0 | 3 | 26976.9 / 27046.7 | 1454.0 / 1450.2 | 27.031 / 27.099 |
+| unbound | 1 | 0 | 28159.4 / 28607.8 | 1392.9 / 1371.1 | 28.217 / 28.658 |
+| unbound | 1 | 1 | 28756.7 / 28014.7 | 1364.0 / 1400.1 | 28.809 / 28.061 |
+| unbound | 1 | 2 | 28636.5 / 28574.2 | 1369.7 / 1372.7 | 28.695 / 28.629 |
+| unbound | 1 | 3 | 27578.1 / 26776.1 | 1422.3 / 1464.9 | 27.632 / 26.83 |
+| unsloth | 0 | 0 | 28754.5 / 28696.3 | 1364.1 / 1366.9 | 28.812 / 28.746 |
+| unsloth | 0 | 1 | 28778.4 / 29083.1 | 1363.0 / 1348.7 | 28.835 / 29.136 |
+| unsloth | 0 | 2 | 28347.4 / 28722.3 | 1383.7 / 1365.6 | 28.403 / 28.772 |
+| unsloth | 0 | 3 | 28138.8 / 25845.9 | 1393.9 / 1517.6 | 28.208 / 25.897 |
+| unsloth | 1 | 0 | 28420.8 / 28618.5 | 1380.1 / 1370.6 | 28.474 / 28.67 |
+| unsloth | 1 | 1 | 28527.6 / 28635.5 | 1374.9 / 1369.8 | 28.581 / 28.685 |
+| unsloth | 1 | 2 | 28793.7 / 28568.2 | 1362.2 / 1373.0 | 28.896 / 28.618 |
+| unsloth | 1 | 3 | 27881.8 / 26095.6 | 1406.8 / 1503.1 | 27.936 / 26.144 |
+
+All 32 new long requests matched the two body hashes and NVFP4
+dispatch, with zero reuse and the same slot counts and free MiB.
+Mode 3 won four of four prompt pairs against each comparator on both
+models, with lower mean time and TTFT at each request position.
+Unbound averaged 1,383.2 vs 1,447.85 tok/s across the four requests.
+No fresh driver fault. This advances the combination for handoff testing.
+
+##### Unbound generation and session plan
+
+Keep the same trial executable and controls. Use the maintained
+qwen4_arc_bench.py long then agent suites with --runs 1, one process
+per arm in 0/3 then 3/0 order per suite. Unbound first. Limit each
+process to 1,200 seconds and 64 MiB. Stop on fault, admission mismatch,
+ownership conflict, client failure or corrupt output. Check actual
+reasoning and answer, at least 1,024 generated tokens per long case,
+observed draft acceptance and completion of all six agent turns.
+Compare each long workload and overall agent generation separately.
+Require no lower mean TG per workload and no higher mean agent wall
+time. Treat lower results as unresolved and keep current defaults.
+Check unified delivery and Unsloth regression separately before adoption.
