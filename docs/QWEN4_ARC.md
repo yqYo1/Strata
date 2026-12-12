@@ -2606,3 +2606,64 @@ Counts, bytes and relative digests
   `19ba3b2c64e7dec4884db677ccf0d37873bc1bf024e1cdee071982f614bd3944`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-rowmerge 165 276400525
   `d6a0347da20a67639a66c168b007b47c090f96cc5ba744bcc1d70612b00f6472`
+
+### Decode host publication waits
+
+At 1318c091da enabling per-stage stamps increased mean verification
+time 92%. Count unsuccessful flag reads instead. Isolated 0178-opt-waits
+patch 06 authored here from Niko 3c18849d1 SYCL verify.cpp and
+verify_kernels.dp.cpp. Preserve expiry records, bounded retries and
+fences. Reserve 120 words outside the record for 40 layers times
+plan, PCIe and CPU rows. Clear to a sentinel before every window,
+check completeness after synchronization. One store per site and
+no extra GPU launches. Count a late site when its first read fails.
+These are polling counts, not durations or bandwidth.
+
+Keep B and unified. Retire the diagnostic child and its build after
+the screen. 3000 s build, 64 MiB. Repeat 1318c091da fixed on this
+child with profile off and STRATA_DECODE_WAIT_SAMPLE=0/1/1/0.
+Same output, placement, 136–139 windows, T>=7.6, timing and fault
+checks, 480 s each, 64 MiB total. Stop on error or missing sample.
+Require all 120 sites per window and mean verify overhead below
+10% to prioritize a follow-up from this observer. Compare late
+fraction and polls per window separately. No adoption or speed claim.
+
+At 21103e40d5, 163023336 bytes, SHA-256
+`a3a43cc76977c708911f817ee7255ad07130af06b738068517945df070eb5a5e`,
+recipe c10d28293df3a205f90d332ae6f26526846332bf, Niko 3c18849d1
+plus patches 01–06, diff
+`04927ddbbd3701d9c16eb05a775dca31c631c47b221edd3914ef78e5c3fa502f`.
+All fixed checks passed, 34805 fresh, exact 1026, PCIe zero, residuals
+below 1%, no faults. Mean verify 61.325 to 62.320 ms (+1.62%).
+No speed claim. Individual verify times overlap.
+
+| Count | pp | TTFT s | Accepted | Windows | T | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1320.0|26.516|888/925|138|7.70|36.06|21.11|63.77|0.98|36.88|102.55|14152.0|
+|1|1306.9|26.808|889/918|137|7.70|35.26|20.76|62.10|1.06|35.02|98.34|13472.0|
+|1|1327.9|26.322|889/912|137|7.66|35.58|21.66|62.54|1.16|36.06|99.90|13686.8|
+|0|1281.6|27.24|889/920|137|7.72|33.62|20.56|58.88|0.99|33.81|93.82|12853.1|
+
+Both observers returned all 137 × 40 × 3 samples. Late counts out
+of 5480, total failed polls and maximum per layer-window
+
+| Process | Plan | PCIe | CPU rows |
+|---|---|---|---|
+|1|5068 / 9318 / 360|0 / 0 / 0|2587 / 566144 / 3911|
+|2|4986 / 14730 / 1425|0 / 0 / 0|2570 / 584564 / 4485|
+
+Plan publication was late 91.7% of the time but averaged only
+68/108 unsuccessful reads per window. CPU rows were late 47.1%
+and averaged 4132/4267 unsuccessful reads per window. Prioritize
+CPU expert completion and overlap. The PCIe readiness flag never
+needed a retry. That excludes neither data traffic nor launch cost.
+Poll counts cannot establish elapsed stall time or RAM saturation.
+Keep B and unified unchanged. Retire the diagnostic patch (5834 bytes),
+isolated Niko worktree and artifacts after preserving the original commit.
+
+- /tmp/strata-q4-waits-build-phscympl 1 4894372
+  `4a115f2035c46359c1293111d4211ac708d12527791ef286e4623e77694f6450`
+- /tmp/strata-q4-waits-fixed-s7_8_rta 8 75388
+  `8d2ecc111d369c5d92f7ef306a3a43e8b943a2fa3185bbdfe7184b78bac091d6`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-waits 165 276370922
+  `0aeea95b1270358feadfd72eaee3a5e34b6b8d7698567e74e3b50fe8f2497761`
