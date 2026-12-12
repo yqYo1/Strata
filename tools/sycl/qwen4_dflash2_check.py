@@ -35,7 +35,7 @@ def admit(state):
             "recipe")
     require((state / "build-source").read_text().strip() == NATIVE, "native source")
     require((state / "src-diff.sha256").read_text().strip() == record["source_diff"], "native patch set")
-    for name in ("strata", "q4_dflash2_parity"):
+    for name in ("strata", "q4_dflash2_parity", "q4_context_gate"):
         exe = state / "build" / name
         require(exe.stat().st_size == record[name]["size"] and digest(exe) == record[name]["sha256"], name)
 

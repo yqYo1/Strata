@@ -176,7 +176,7 @@ case $action in
             cmake_extra+=(-DSTRATA_CPU_ARCH=znver3 "-DSTRATA_Q4_DF2_FIXTURE=$repo/$fixture"
                           -DCMAKE_EXE_LINKER_FLAGS=-fsycl-max-parallel-link-jobs=5
                           -DCMAKE_JOB_POOLS=sycl_link=1 -DCMAKE_JOB_POOL_LINK=sycl_link)
-            targets+=(q4_dflash2_parity)
+            targets+=(q4_dflash2_parity q4_context_gate)
         fi
         timeout -k 10s 180s "$cmake" -S "$src/engine/sycl" -B "$build" -G Ninja \
             -DCMAKE_MAKE_PROGRAM="$ninja" -DCMAKE_BUILD_TYPE=Release \
@@ -190,7 +190,7 @@ case $action in
         printf '%s\n' "$rev" > "$state/build-source"
         git -C "$repo" hash-object "$entry" > "$state/build-recipe"
         if [[ $engine == 0178-opt ]]; then
-            sha256sum "$build/q4_dflash2_parity" > "$state/parity.sha256"
+            sha256sum "$build/q4_dflash2_parity" "$build/q4_context_gate" > "$state/parity.sha256"
         fi
         sha256sum "$build/strata" > "$state/strata.sha256"
         ;;

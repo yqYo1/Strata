@@ -21,7 +21,7 @@ from qwen4_dflash2_check import PYTHON, admit, digest, git, require  # noqa: E40
 def processes():
     for f in Path("/proc").glob("[0-9]*/comm"):
         try:
-            if f.read_text().strip() == "strata":
+            if f.read_text().strip() in ("strata", "q4_context_gate"):
                 yield f.parent
         except OSError:
             continue
@@ -60,7 +60,7 @@ def live_native(parent, selector):
     return False
 
 
-def budget(root):
+def budget(root, session_limit):
     logs = data = 0
     for f in root.rglob("*"):
         if not f.is_file():
@@ -69,10 +69,10 @@ def budget(root):
             data += f.stat().st_size
         else:
             logs += f.stat().st_size
-    require(logs < 64 << 20 and data <= 1 << 30, ("output budget", logs, data))
+    require(logs < 64 << 20 and data <= session_limit, ("output budget", logs, data))
 
 
-def run(root, revision, label, cmd, seconds, selector=None, **settings):
+def run(root, revision, label, cmd, seconds, selector=None, *, session_limit=1 << 30, **settings):
     require(git("rev-parse", "HEAD") == revision, "revision changed")
     require(not list(processes()), "another model process")
     git("diff", "--exit-code", "HEAD", "--", "bench/sycl/q4_dflash2", "tools/sycl")
@@ -95,7 +95,7 @@ def run(root, revision, label, cmd, seconds, selector=None, **settings):
                 if selector and not seen:
                     seen = live_native(p.pid, selector)
                 require(time.monotonic() < deadline, "deadline")
-                budget(root)
+                budget(root, session_limit)
                 time.sleep(0.5)
         finally:
             if p.poll() is None:
@@ -105,7 +105,7 @@ def run(root, revision, label, cmd, seconds, selector=None, **settings):
                 except subprocess.TimeoutExpired:
                     os.killpg(p.pid, signal.SIGKILL)
                     p.wait(timeout=10)
-    budget(root)
+    budget(root, session_limit)
     require(not list(processes()), "native process remains")
     require(git("rev-parse", "HEAD") == revision, "changed source")
     if label not in ("build", "prepare"):

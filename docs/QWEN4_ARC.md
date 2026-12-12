@@ -3969,7 +3969,7 @@ qualification uses `--dflash2 --draft-selector bf16|q4` on 0178-opt
 only. Do not promote it or infer an acceptable speed from component
 parity. Use the original B and unified builds as fallbacks. The
 temporary `qwen4-arc-0178-opt-dflash2` generation is for these
-checks and the following matched drafter comparisons. Recheck its
+checks, physical fill and the following matched drafter comparisons. Recheck its
 consumer at the admission decision. Do not overlap its lifetime
 with the short CPU trial generation.
 
@@ -4013,12 +4013,12 @@ implementations unchanged.
 Run `bench/sycl/q4_dflash2/screen.py build` from the retained
 venv with `-B`, core files disabled, limit 3900 s and 64 MiB
 logs. Full oneAPI 2026.2 bmg-g21 AOT rebuild for the native
-worker and a separate parity target. Keep per-kernel code
+worker, parity target and native context gate. Keep per-kernel code
 splitting. Serialize executable links and allow up to five
 compiler child processes per link using the
 [Intel parallel link option](https://cdrdv2-public.intel.com/834245/dpcpp-cpp-compiler_developer-guide-reference_2025.0-767253-834245.pdf#page=184).
-Verify B source plus local 06, compiler and runtime records,
-native diff, sizes and hashes of both executables, then commit
+Verify B source plus local 06–07, compiler and runtime records,
+native diff, sizes and hashes of all three executables, then commit
 `tools/sycl/qwen4_dflash2_build.json`. Use the same Python and
 `screen.py qualify`. Require source, recipe and executable
 admission for each run. Stop on the first failed check, conflict,
@@ -4074,3 +4074,62 @@ boundary and RESTORE, full model tap comparisons, MTP versus
 DFlash2 comparison, selector-only and combined adoption gates,
 free generation at both acceptance levels, long prefill, agent,
 API, Unsloth, Flash-Next and unified checks open.
+
+#### Native session tail and physical fill
+
+The B serve protocol admits at most max_context minus eight
+including the requested output. An HTTP refusal cannot test
+the last eight physical positions. Local patch 07 enables
+`FILL` exclusively in the separate `q4_context_gate` target.
+Use the same libraries and program source as the serving binary.
+No launcher for HTTP passes this command. The normal GEN/GENI
+limit stays in force. FILL checks text IDs and only accepts
+the final nine lengths on one device with Qwen4 DFlash2, a
+fixed context, prompt caching and no lookup or batch modes.
+Consume the final input with the normal one-row verifier and
+commit. Do not return its predicted token. Require the actual
+committed end and complete live ID history before acknowledgement.
+
+On this test target only, fingerprint the aligned prefix of
+complete KV pages by contiguous ranges instead of separate
+transfers per head. Both layouts used here are in physical
+page, head, position order (the identity host copy for streaming).
+Preserve FNV-1a byte order and process the remaining partial page
+head by head. Pooled unused rows, draft-only storage and stale
+page tails are outside the state equality check. This is an
+integrity diagnostic. Its instrumented times cannot be used as
+model performance evidence.
+
+After admission, run `bench/sycl/q4_dflash2/extent.py N` using
+the retained venv and -B. Unbound Q4_K_M, NVFP4, Q4 selector,
+RAM Engram, layer-major, calibrated profile, spec 8, confidence
+0.6, suffix off, no other conversation cache. Order by N
+
+|Physical cells|VRAM cells|Chunk|Process limit s|Minimum free MiB|
+|---|---|---|---|---|
+|8192|8192|4096|1200|512|
+|32768|20480|2048|1500|512|
+|262144|262144|4096|5400|512|
+|1048576|20480|2048|21600|320|
+
+Commit the outcomes of the two small checks before advancing
+to 262144. Confirm placement, state equality and no streaming
+overflow at 262144 before 1M. Stop on any failed assertion,
+new driver fault, conflict or timeout. Allow 64 MiB text and
+14 GiB for one private snapshot per process, require at least
+24 GiB free before starting and retire it after both restores
+and evidence capture. Keep the verified B and unified references.
+
+Synthetic deterministic IDs from the committed controller,
+record the corpus SHA-256. Check normal full-prompt refusal.
+Read N-17 via GEN 1, save exactly this length, then consume
+the first predicted ID and the deterministic suffix through
+N-8, N-1 and N. Restore N-17 from the actual session file and
+repeat. Require correct boundaries, no output from FILL and
+identical GDN, PLE, index tail, completed index rows, KV and
+previous PLE IDs at all three extents. Check the file SHA-256,
+bytes and restored length. Restore again and exercise a normal
+eight-token request at N-16 with real draft offers. Require
+completed worker shutdown, actual NVFP4 DPAS and streaming
+lookup evidence for host-backed cases. This does not qualify
+free generation, HTTP output room or task quality.

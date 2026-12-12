@@ -396,6 +396,20 @@ def main(opt) -> None:
         cfg["user_args"] = user_args
     if opt.slot_save_path is not None:
         cfg["slot_save_path"] = str(opt.slot_save_path)
+    if opt.check_context:
+        # Same pinned assets and settings, private worker protocol with no HTTP listener.
+        from qwen4_dflash2_check import admit
+        admit(state)
+        exe = state / "build/q4_context_gate"
+        args += ["--prompt-cache", "2", "--conversation-cache-mib", "0"]
+        os.environ["STRATA_QWEN4_LAYER_MAJOR"] = "1"
+        os.environ["STRATA_DF2_RING_LOG"] = "1"
+        os.environ["STRATA_DF2_RING_STATS"] = "1"
+        os.environ["STRATA_STATE_HASH"] = "1"
+        if d.rope_table:
+            os.environ["STRATA_ROPE_TABLE"] = "1"
+        os.chdir(terminal)
+        os.execv(exe, [str(exe), "--serve", *args])
     config = state / "serve.json"
     config.write_text(json.dumps(cfg, indent=2) + "\n")
     # The fork lock governs our processes. Never ask the upstream server
@@ -448,6 +462,7 @@ if __name__ == "__main__":
     parser.add_argument("--engine", choices=ENGINES, default=None)
     parser.add_argument("--model", choices=SHARDS, default="unsloth")
     add_draft_options(parser)
+    parser.add_argument("--check-context", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
     parser.add_argument("--context", type=int)
     parser.add_argument("--slot-save-path", type=Path, help="enable the local server's session file API")
@@ -475,6 +490,12 @@ if __name__ == "__main__":
     opt = parser.parse_args()
     opt.engine = infer_engine(opt.state, opt.engine)
     check_draft_options(parser, opt)
+    if opt.check_context and not (opt.action == "serve" and opt.engine == "0178-opt" and opt.dflash2
+            and opt.kv == "nvfp4" and opt.engram == "ram" and opt.layer_major is True
+            and opt.slot_save_path is None and not opt.suffix_draft
+            and os.environ.get("STRATA_QWEN4_BENCH_FRESH") != "1"
+            and os.environ.get("STRATA_COPY_ENGINE") == "0" and os.environ.get("STRATA_ESIMD_LV") == "2"):
+        parser.error("invalid physical context fixture configuration")
     if opt.slot_save_path is not None:
         if opt.action != "serve" or not opt.slot_save_path.is_dir():
             parser.error("--slot-save-path needs an existing directory and the serve action")
