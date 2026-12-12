@@ -1097,3 +1097,40 @@ Stop on driver fault, bad output, admission failure or lock conflict.
 Use 480 s and 64 MiB per process. Match the earlier RAM, MTP, fast
 prefill, NVFP4 settings. Require sustained decode, agent and unified
 validation before changing delivery.
+
+##### Initial model screen
+
+| Model | Block | Mode | Prompt ms | tok/s | Client TTFT s |
+| --- | ---: | ---: | --- | --- | --- |
+| unbound | 0 | 0 | 28442.1 / 28574.9 | 1379.1 / 1372.7 | 28.502 / 28.629 |
+| unbound | 0 | 2 | 27965.7 / 28926.5 | 1402.6 / 1356.0 | 28.02 / 28.981 |
+| unbound | 1 | 0 | 29173.4 / 28089.6 | 1344.5 / 1396.4 | 29.273 / 28.141 |
+| unbound | 1 | 2 | 28459.1 / 29140.6 | 1378.3 / 1346.0 | 28.517 / 29.189 |
+| unsloth | 0 | 0 | 28988.5 / 28900.6 | 1353.1 / 1357.2 | 29.045 / 28.951 |
+| unsloth | 0 | 1 | 28278.7 / 29005.8 | 1387.1 / 1352.3 | 28.341 / 29.058 |
+| unsloth | 0 | 2 | 27624.7 / 28594.0 | 1419.9 / 1371.8 | 27.679 / 28.642 |
+| unsloth | 0 | 3 | 27523.7 / 27316.7 | 1425.1 / 1435.9 | 27.579 / 27.364 |
+| unsloth | 1 | 0 | 28340.8 / 28810.1 | 1384.0 / 1361.5 | 28.392 / 28.859 |
+| unsloth | 1 | 1 | 28681.3 / 28416.4 | 1367.6 / 1380.3 | 28.739 / 28.47 |
+| unsloth | 1 | 2 | 28738.8 / 28369.2 | 1364.8 / 1382.6 | 28.795 / 28.416 |
+| unsloth | 1 | 3 | 26876.3 / 26407.6 | 1459.4 / 1485.3 | 26.944 / 26.457 |
+
+Native source c6daaea8de, executable
+`1454b6eb4b7e926474bde02f5cdfc60937ddc9b268133308c745a24e6ac9a293`.
+UD arithmetic passed at 4,889 tokens. All 24 long samples matched input
+and dispatch. No fresh driver fault. UD modes 1/2/3 won 2/3/4 comparisons.
+Mode 1 failed the individual gate, blocking combined use. Unbound mode 2
+won both first requests and lost both subsequent requests. Mode 2 also
+failed. Preserve these results.
+
+##### Conditional contributions
+
+The UD combination beat both isolated changes in every matched position,
+suggesting an interaction. Measure the cost of removing each change from
+the combined kernel. Keep the same trial generation through that decision.
+Use new requests in 3/0/2/1 then 1/2/0/3 process order for UD and Unbound,
+same controls and stop rules. Compare 3 with 0, 1 and 2 independently.
+Require at least three of four prompt wins and lower mean prompt time
+and TTFT for each request position versus each comparator per model.
+Only the combination can advance under this gate. Keep the individual
+failures and require independent decode, agent and unified qualification.
