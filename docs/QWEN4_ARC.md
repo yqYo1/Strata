@@ -3883,3 +3883,80 @@ with the separate CPU small-miss prefill service check.
 
 - /tmp/strata-q4-ur-layer-63ikfqrr 16 117523
   `2b87c43a06b653a5c7341bfa52d36a94b97685eaa67bee13e94c79d9d9813c8d`
+
+### Short prefill CPU service screen
+
+The B short diagnostic requested ~6.1 GB of staged uploads per
+batch for ~2860 misses of 1–16 rows. Test a new prefill-only
+AVX2 implementation with FP16-rounded weights, inputs and
+SwiGLU result, FP32 reductions and down outputs. Do not use
+the Q8 activation path of the decode workers. Local source
+from the Niko MIT B SYCL arithmetic/layout contract. No code
+from external engines or the discussion. Keep B and unified.
+One temporary standalone fixture until decision.
+
+Run bash bench/sycl/q4_short_cpu/screen.bash on Ryzen 5600X,
+oneAPI 2026.2. The native caller is pinned to CPU 0. Avoid
+inheriting its affinity on all workers. Use five private
+workers on CPUs 1–5 and let the caller on CPU 0 help at wait.
+Distribute whole experts. Check pinned Unbound pack and actual trunk.
+Take the first 72 experts of layers 0,4,10,31,39 representing
+the five type pairs. Deterministic synthetic inputs. Check the
+first expert per layer for every count 1–16 versus independent
+scalar indexing with the same FP16 boundaries and double
+accumulation. Per row require finite, relative L2 <=0.002,
+max error / max absolute reference <=0.006, untouched tails,
+invalid row count rejection. This is a CPU screen. The actual
+device comparison and model gates remain separate.
+
+Two fresh processes, forward then reversed layer and shape
+order. Warm up all shapes. Six timed rotations of 1,2,4,8,16.
+Steady clock overhead <1 us, each 72-expert batch >=3 ms.
+Record individual estimates in ms per 40 layers, weighting
+each layer batch by 5,5,27,2,1. No D2H/H2D, GPU or model
+time included. Use the encoding bound 7.877 GB/s on the x4
+link. To justify an overlap trial, take the largest tested
+row cap for which this and every smaller tested shape have
+both medians below twice the weight-upload floor. This allows
+one transfer interval of overlap with other GPU work, which
+is unproven. Stop on any failure or conflict. 180 s build,
+240 s each process, 900 s total, 64 MiB total text. No model
+trial if no cap qualifies. Retire the standalone fixture after
+the decision, preserving the exact kernel for the next check
+on success.
+
+At e9028da274 on Ryzen 5600X, both processes passed all sizes,
+tails and invalid jobs. Compiler warnings recorded the explicit
+contraction override after fp-model=precise. The fixture used
+explicit vector FMA. Worst L2/normalized max by layer, identical
+in both checks, for 0,4,10,31,39 respectively
+1.81856e-5/1.81794e-5, 3.89503e-5/4.75841e-5,
+1.89211e-5/1.71308e-5, 1.01903e-5/1.15544e-5,
+2.79464e-5/3.56398e-5. Timer 21.30/98.13 ns.
+Executable 273200 bytes SHA-256
+`4136a1958f9bbe3b8326bb699dff06e6727ad9e837f091ba78181469b1a9b6a4`.
+
+|Process|Rows|Weighted ms|Median ms|Logical GB/s|
+|---|---|---|---|---|
+|0|1|924.9763/968.5829/496.8309/1026.27/594.2251/637.1141|781.04520|7.811|
+|0|2|708.7448/621.3049/1082.0755/704.5442/1122.7143/1311.0459|895.41015|6.813|
+|0|4|590.1343/650.5116/815.5735/807.2286/764.6236/779.8231|772.22335|7.900|
+|0|8|1157.3144/1560.4621/1147.7897/1043.4531/2212.7386/2138.8871|1358.88825|4.489|
+|0|16|1961.1548/2382.239/2406.6411/2187.0757/3553.9266/2624.0285|2394.44005|2.548|
+|1|1|732.9552/414.8184/716.3294/382.3794/468.4427/353.71|441.63055|13.814|
+|1|2|1345.095/538.7147/533.946/753.6439/1076.4642/609.6484|681.64615|8.950|
+|1|4|2099.6807/527.6884/498.3059/567.1643/1023.2352/509.6906|547.42635|11.144|
+|1|8|4076.1041/1012.7027/1715.6442/1054.7377/1904.4653/1048.0051|1385.19095|4.404|
+|1|16|2964.3187/2583.6783/2126.7734/2082.4114/2104.5415/2621.6471|2355.22585|2.590|
+
+6100549632 logical weight bytes per weighted population (once per
+expert, including for 16 rows which actually walk the weights
+twice). 774.4763 ms encoding floor. Select cap 8 for a model
+overlap screen. Both medians at 16 rows exceed 1548.953 ms.
+These estimates vary widely and exclude GPU work. Neither CPU
+bandwidth saturation nor a model gain follows. Retire the
+standalone fixture and capture after input and recipe verification.
+Keep its CPU implementation unchanged for the overlap comparison.
+
+- /tmp/strata-q4-tiny-cpu-Kpx5rvun 5 275189
+  `f10acff1136e9a1ad8bf7f963447a24ca4db1ed9605d25e41606874e9195f5c1`
