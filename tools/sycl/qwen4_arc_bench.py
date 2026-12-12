@@ -178,6 +178,9 @@ def main():
     env.pop("STRATA_TRACE", None)
     if opt.case == "chunk" or opt.trace_layer_major:
         env["STRATA_TRACE"] = "1"
+    if opt.case == "agent" and env.get("STRATA_AGENT_PREFILL_DIAGNOSTIC") == "1":
+        env["STRATA_TRACE"] = "1"
+        env["STRATA_PREFILL_TIMING"] = "1"
     log = opt.out / "server.log"
     with log.open("wb") as output, subprocess.Popen(args, env=env, stdout=output, stderr=output) as proc:
         try:

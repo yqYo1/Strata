@@ -3386,3 +3386,24 @@ inventory above plus these after source and consumer checks.
   `e1cb25b4008eb5f931af0b20f27bf2bdd9d949153db9a0ccab84098c53b77b06`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-pair 165 276385502
   `5ee4805a231dfe3103984203914cb02bc3492628cfd549e0059c98bd8fa852bf`
+
+### Short batched prefill and return to decode
+
+At bb76e7a2fe, the 540 fresh first turn costs ~5 s and the
+six prompts ~43 s, above the ~27 s decode sum. All reads are
+below 4096, so generate.cpp:12025 excludes the layer-major path.
+Check the ordinary path on B 84278e32 with the same controller
+cache override, 2244 slots, 65536 context, 4096 fast prefill,
+Unbound NVFP4 RAM MTP8 min-p 0.50 LV2 and six-turn session as above.
+Independent processes clean, diagnostic, clean. Diagnostic alone
+sets STRATA_AGENT_PREFILL_DIAGNOSTIC=1 (TRACE and PREFILL_TIMING).
+Record requested loans, refills, Prefill::run batched wall,
+setup and compute-queue event intervals where available. Do not
+sum overlapping host staging or infer bus traffic from event gaps.
+Require six normal thinking and answer turns, first 68481bc3ca4f
+with 540 fresh. Stop on error, fault, conflict, wrong settings,
+900 s per process or 64 MiB total logs. Require matched read
+lengths and <=20% deviation of diagnostic summed prompt time from
+the clean mean for quantitative attribution. Otherwise use route
+and counts only, and keep mismatches. This is a diagnostic only.
+Retire temporary controller hooks after selecting the next test.
