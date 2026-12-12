@@ -1890,3 +1890,32 @@ two paired draft wins and lower mean decode ms before clean code with
 the preceding TG, PP, TTFT, answer and total time gates. Stop on
 errors or faults. 480 s per process, 64 MiB per series. No claims
 about device concurrency without a trace.
+
+At `2297845301` all four closed normally on 0d49e9d769, native
+settings verified, 34805 fresh, exact 1026, no faults, sums within
+1%. Per-window times in ms. Same-queue draft lost both pairs,
+34.06 to 34.37 ms. Mean decode rose 13237.65 to 13320.95 ms.
+Keep separate branch. Retire /tmp/strata-q4-fixed-h2ouk1zd (8 files,
+36185 bytes, digest
+`043be9f665ff4172ebb07eab3f292a5825277ad00ba597d9d338859f9e8723cf`).
+
+| Branch | Prompt ms | pp | TTFT s | Accepted | Windows | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|1|25911.7|1343.2|26.006|888/925|138|34.34|21.33|60.80|0.99|33.82|96.16|13270.3|
+|0|26511.0|1312.9|26.608|889/912|137|34.98|21.04|61.09|0.99|34.09|96.47|13216.3|
+|0|26556.7|1310.6|26.694|889/918|137|34.73|21.70|62.21|1.02|34.65|98.00|13425.6|
+|1|25425.2|1368.9|25.516|889/918|137|34.39|21.24|60.85|1.09|34.30|96.39|13205.0|
+
+### Output mixer pending write
+
+Screen the existing B STRATA_FUSE_HEAD_GR toggle 0/1/1/0 using
+the preceding fixed workload, placement, timing, safety and budget
+checks. This is one runtime switch across verify and MTP, diagnostic
+only. Without HC_Q8 or control vectors the two loaded heads each
+fold the last residual write into the mixer read. Avoid one launch
+per draft step and verification window, at most a fraction of the
+34 ms draft and 61 ms verify. Check native flags and loaded head,
+exact targets, normal closure. Require lower means for draft and
+verify separately and both paired decode ms wins to justify isolating
+the two call sites. No combined adoption. Do not combine with HC_Q8,
+whose verify mixer takes precedence over the pending write.
