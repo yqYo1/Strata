@@ -46530,5 +46530,120 @@
       "bytes": 5980281,
       "manifest_sha256": "81b63d456b76c067378c7751a0a8e4872e1664e98319aeb322921d23c659c416"
     }
+  },
+  "q4-df2-head-graph-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "352f7aba64a1c15148c6cad489d782af8ef0b2b4",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_0ff39ba4a587",
+    "dispatch": "ctx_3c579738a691",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-df2-head-graph-20261213/report.md",
+    "report_sha256": "7e6e85f3a2f470daba038798a7ba5c3655444d6df8da759a6ab0447644a76df1",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-df2-head-graph-20261213-review.md",
+    "review_sha256": "8403c85b7f7fb92bb08ae6cc66bc21b51118249691d7c2da830a0b4aa892d95b",
+    "consumer": "Unbound DFlash2 graph parity. Report's additive cache conclusion is false. B SYCL weight_permute.dp.cpp:268–351 writes the raw head in place with no rollback. Capture after repack, check graph versus direct logits and fail closed on partial writes. Verifier init alone does not prove verifier capture.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 56,
+      "bytes": 7713030,
+      "manifest_sha256": "aa057ecdb61fad799bd425a93cd32020069dda18074dd72d6f72541b4a847e98"
+    }
+  },
+  "q4-df2-restore-api-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "352f7aba64a1c15148c6cad489d782af8ef0b2b4",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_df1b0f13646a",
+    "dispatch": "ctx_c1b4f4bf5be4",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-df2-restore-api-20261213/report.md",
+    "report_sha256": "abd542826083d7a993c0c54053ca2918a4d7fd91d2e1b5a18dd7cf358f2c8c62",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-df2-restore-api-20261213-review.md",
+    "review_sha256": "8f17e71a5000f288bcb3e9ce711758cca8220aaa34cfa43fb133e014ae79581a",
+    "consumer": "Disk session and DFlash2 handoff. B terminal/serve/server.py:4907,8497 exposes opt-in POST /slots/0?action=save|restore. Verify same-process lineages and a fresh worker separately. Target snapshot restore does not restore process-local DFlash2 tap history.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 56,
+      "bytes": 7713149,
+      "manifest_sha256": "be3e151fd07de1e9b8c2322ab7859ae75d2fb77093fde4752df790145500423b"
+    }
+  },
+  "q4-df2-selector-policy-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_terminal_mismatch",
+    "source_revision": "352f7aba64a1c15148c6cad489d782af8ef0b2b4",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_2e990c7c1e9a",
+    "dispatch": "ctx_a54a9551176e",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-df2-selector-policy-20261213/report.md",
+    "report_sha256": "7f721ba3b0d2ea803b96cc5038f659bb11f4b5a01c554f1d95b692e81932b328",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-df2-selector-policy-20261213-review.md",
+    "review_sha256": "b22e252566e9ba5f9c5940eb457b041b43208b267d368683c57b7f846d9a0ea3",
+    "consumer": "Conditional selector and confidence policy reference only. Filesystem 51/51 passed but worker startup supplied a different terminal than its dispatch. Orca recorded success, delivery evidence remains incomplete. Require BF16 vs Q4 selector parity and observed actual caps.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 56,
+      "bytes": 7713587,
+      "manifest_sha256": "1140880ef853cdd0d21a70f4665fc3d290d7c3ae8f1094c3badf1d81c23dd0e9"
+    }
+  },
+  "q4-nvfp4-sparse-locality-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "352f7aba64a1c15148c6cad489d782af8ef0b2b4",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_dc2d0b9d5d07",
+    "dispatch": "ctx_9d236eadd7b3",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-nvfp4-sparse-locality-20261213/report.md",
+    "report_sha256": "304bc83c22bf9ebceb10b647514d810eddb13c5641379e8d76d0761bd56fb81d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-nvfp4-sparse-locality-20261213-review.md",
+    "review_sha256": "901af905d139eace05726dc73ceda64009f9eab542531d08aa78ecf51f23b6df",
+    "consumer": "NVFP4 prefill locality. Resolve actual selected-row contiguity before grouping. QK has four 2D calls per eight rows. oneAPI 2026.2 esimd/memory.hpp:493–517 uses byte offsets for gather<uint32_t,32>, consistent with the 16-byte scale stride. Physical bus traffic remains unknown.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 56,
+      "bytes": 7713869,
+      "manifest_sha256": "54e2613d5901d12ba5f3eb8cece6ab2fcc0fb0af407c56b43e87369900927828"
+    }
+  },
+  "q4-prefill-macro-window-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "352f7aba64a1c15148c6cad489d782af8ef0b2b4",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_b759a9af0642",
+    "dispatch": "ctx_1554b009cfbb",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-prefill-macro-window-20261213/report.md",
+    "report_sha256": "c5589bc97d9f850adae98838471259fef58414341937b86b9cd9e8c69a91414e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-prefill-macro-window-20261213-review.md",
+    "review_sha256": "73846478e0fcde71efa907882d957d51ca5644e17fc487b9e49c798a84fa7018",
+    "consumer": "Unbound long NVFP4 prefill. Check 49152 actual reads for 2 to 1 macro windows (+352.7 MiB FP32 estimate). The 39224 sample cannot show this transition. Draft taps cover only the final window. Distinguish host streaming, KV growth and actual window admission.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 56,
+      "bytes": 7713743,
+      "manifest_sha256": "ffaaa2700dd32ef4c8577b13e4dcb003dcfff026f1d3e3e6173a1f184d90a126"
+    }
   }
 }
