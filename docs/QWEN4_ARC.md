@@ -1752,7 +1752,10 @@ windows use the original format. Keep down, multi-token, invariant and
 explicit DOT controls. Full isolated build 0178-opt-x4 (third generation
 until decision, retain B and unified for fallback and delivery), 3000 s
 and 64 MiB. Same B recipe and safety environment. Use Unbound RAM NVFP4
-fast prefill, LV2, MTP 8 p=.5, uniform 2278, no DOT overrides.
+fast prefill, LV2, MTP 8 p=.5, 2278 slots, no DOT overrides.
+Correction after the run: the plan said uniform. Both arms used
+the 0178-opt calibrated default (no --profile override). This also
+applies to the following prefetch screen. Uniform remains untested.
 Run fixed diagnostic STRATA_DECODE_Q8_GU=0/1/1/0 independently at 34805
 fresh, 1026 forced outputs, same request and placement. Require x4
 marker only for on, exact forced outputs, consistent window counts,
@@ -1843,3 +1846,98 @@ bytes, relative digest
 `dc716875c2b9a4e27d90846f69789049cd78f8379e1dd104e61a93c01435401a`).
 The 35 ms GPU reach and draft intervals each exceed the 21 ms pool
 interval. Revisit GPU wait and draft scheduling independently.
+
+### Suffix lookup with MTP
+
+Test B's existing --suffix-draft 0/1/1/0 on regular-code. Repeated
+code can extend a short proposal when the first token agrees. The
+MTP still drafts. Even one fewer verification would save roughly
+one window before lookup overhead. Fixed synthetic colors have few
+long exact repeats, so use real code directly. Keep B calibrated
+2278, Unbound, fast prefill 4096, LV2, RAM, NVFP4, spec 8 p=.5.
+Require 33184 fresh, thinking and normal completion with identical
+answer, no faults or validation errors and actual suffix windows
+on both enabled processes. Stop after a no-use candidate or error.
+Advance only on two adjacent TG wins with mean total time down and
+mean PP and TTFT within 5% or better. No default adoption without
+agent, prose, preservation and broader checks. Independent processes,
+480 s each, 64 MiB overall.
+
+At `5b3b2e9f3e` both processes completed with calibrated profile,
+2278 slots, reasoning, 33184 fresh, no faults, same request
+89d5b557bd and answer 99ceca676f. Enabled command confirmed.
+Neither reported a suffix window. The controller stopped at its
+use check as planned. No lookup speed inference. Retire
+/tmp/strata-q4-suffix-code-ppbrke7w (10 files, 80741 bytes, digest
+`7801796cb53a6b0e6d7adb6e629992a63da43c1cdd91d2113d660b7430809691`).
+
+| Suffix | Prompt ms | pp | TTFT s | Generated | Accepted | TG | Total s |
+|---|---|---|---|---|---|---|---|
+|0|25523.0|1300.2|25.573|2034|1765/1848|69.3|54.875|
+|1|26314.7|1261.0|26.373|1951|1699/1749|67.7|55.171|
+
+### MTP shared expert scheduling
+
+Draft takes about 35 ms per window above. In B's sycl/src/core/mtp.cpp
+record_rest always uses one row. Scheduling the shared expert on the
+draft queue avoids fork/join at the cost of potential overlap. K/V-only
+prompt capture skips record_rest. Keep safety and staging settings.
+Test existing STRATA_MTP_SHARED_BRANCH=1/0/0/1 with B, same fixed
+case and settings as the weight prefetch test. Check native variable,
+successful MTP graph execution (side allocation failure is fatal for
+1), exact output, 136–139 windows and timing sums within 5%. Require
+two paired draft wins and lower mean decode ms before clean code with
+the preceding TG, PP, TTFT, answer and total time gates. Stop on
+errors or faults. 480 s per process, 64 MiB per series. No claims
+about device concurrency without a trace.
+
+At `2297845301` all four closed normally on 0d49e9d769, native
+settings verified, 34805 fresh, exact 1026, no faults, sums within
+1%. Per-window times in ms. Same-queue draft lost both pairs,
+34.06 to 34.37 ms. Mean decode rose 13237.65 to 13320.95 ms.
+Keep separate branch. Retire /tmp/strata-q4-fixed-h2ouk1zd (8 files,
+36185 bytes, digest
+`043be9f665ff4172ebb07eab3f292a5825277ad00ba597d9d338859f9e8723cf`).
+
+| Branch | Prompt ms | pp | TTFT s | Accepted | Windows | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|1|25911.7|1343.2|26.006|888/925|138|34.34|21.33|60.80|0.99|33.82|96.16|13270.3|
+|0|26511.0|1312.9|26.608|889/912|137|34.98|21.04|61.09|0.99|34.09|96.47|13216.3|
+|0|26556.7|1310.6|26.694|889/918|137|34.73|21.70|62.21|1.02|34.65|98.00|13425.6|
+|1|25425.2|1368.9|25.516|889/918|137|34.39|21.24|60.85|1.09|34.30|96.39|13205.0|
+
+### Output mixer pending write
+
+Screen the existing B STRATA_FUSE_HEAD_GR toggle 0/1/1/0 using
+the preceding fixed workload, placement, timing, safety and budget
+checks. This is one runtime switch across verify and MTP, diagnostic
+only. Without HC_Q8 or control vectors the two loaded heads each
+fold the last residual write into the mixer read. Avoid one launch
+per draft step and verification window, at most a fraction of the
+34 ms draft and 61 ms verify. Check native flags and loaded head,
+exact targets, normal closure. Require lower means for draft and
+verify separately and both paired decode ms wins to justify isolating
+the two call sites. No combined adoption. Do not combine with HC_Q8,
+whose verify mixer takes precedence over the pending write.
+
+At `bded2be1b1` all native flags and loaded heads checked, no
+control vector or HC_Q8 override, exact forced 1026 after 34805
+fresh, request 0d49e9d769. All closed normally, no faults, residual
+below 1%. Verification and draft means fell from 61.52 to 60.865
+and 35.44 to 34.94 ms respectively. Only one paired decode win.
+Do not advance. Retain B unchanged. Retire
+/tmp/strata-q4-fixed-m_3ja82f (8 files, 35932 bytes, digest
+`854006ec85b3dbc8971cb10b060e271042a773a918f47d8782f832c1bb4e52f6`).
+
+| Fuse | Prompt ms | pp | TTFT s | Accepted | Windows | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|25618.4|1358.6|25.748|889/920|137|34.75|20.65|60.26|1.08|35.12|96.62|13237.1|
+|1|26376.2|1319.6|26.469|889/920|137|35.13|20.77|60.81|1.01|34.84|96.81|13262.7|
+|1|25486.4|1365.6|25.572|889/918|137|34.63|21.12|60.92|0.92|35.04|97.00|13289.4|
+|0|26316.7|1322.5|26.426|897/920|136|35.66|22.20|62.78|1.06|35.76|99.78|13570.6|
+
+Next isolate the cost of verification at T=7 and 8. The current
+qsa_chunk_down_supported check accepts batches only through 6 for
+both short and long attention. Average T above 7.6 implies many
+windows cannot use that entry. Verify actual shape, precision,
+dispatch and resource cost before extending its range.
