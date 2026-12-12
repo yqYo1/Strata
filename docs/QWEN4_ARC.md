@@ -1180,3 +1180,36 @@ Compare each long workload and overall agent generation separately.
 Require no lower mean TG per workload and no higher mean agent wall
 time. Treat lower results as unresolved and keep current defaults.
 Check unified delivery and Unsloth regression separately before adoption.
+
+##### Unbound handoff screen and isolated code repeat
+
+Trial child `32a3abcef2`, same executable and placement as above,
+65,536 context, MTP spec 8, min-p 0.50. Each row is a separate long
+process and the corresponding independent agent process by order.
+Code/prose read 33,184/33,254 with zero reuse. Columns give pp, TTFT
+seconds, generated tokens, accepted/offered and TG. Agent TG uses all
+1,246 generated tokens divided by summed decode seconds, wall spans
+first client begin through sixth end.
+
+| Mode | Code | Prose | Agent TG / wall s |
+|---|---|---|---|
+| 0 | 1272.6 26.126 1962 1707/1757 68.1 | 1286.3 25.941 10695 4950/12577 34.0 | 37.539 / 77.041 |
+| 3 | 1322.2 25.144 1997 1736/1791 68.9 | 1361.2 24.488 15006 7872/18712 35.4 | 39.362 / 73.739 |
+| 3 | 1332.8 24.955 1952 1701/1744 68.8 | 1383.6 24.093 9111 4380/10797 34.0 | 39.992 / 72.506 |
+| 0 | 1267.7 26.224 1952 1702/1727 71.3 | 1318.9 25.278 12627 5966/14604 33.7 | 39.517 / 72.915 |
+
+All requests above stopped with reasoning and answers. All long
+samples speed eligible, code answer hashes identical, reasoning and
+prose varied. Prose acceptance crossed 40%, so weak acceptance remains
+unconfirmed. All agent turns matched answer hashes. No kernel fault.
+Mean agent wall fell from 74.978 to 73.123 s and prose TG rose from
+33.85 to 34.70. Code TG fell from 69.70 to 68.85. The gate failed.
+
+Isolate regular-code with the same child, settings and limits, case
+code --runs 1, independent 3/0, 0/3, 0/3, 3/0 pairs. Require the same
+read extent, complete speed-eligible reasoning and answer, matching
+code answer hashes and strong acceptance (>=60%). Compare mean TG
+and pair wins separately from TTFT. Require no lower mean TG and
+at least three non-losing pairs to advance to further validation.
+Retain the failed joint screen. Do not change defaults. Check draft
+offers per generated token as a work indicator, not a bandwidth measure.
