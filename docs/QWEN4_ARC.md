@@ -1752,7 +1752,10 @@ windows use the original format. Keep down, multi-token, invariant and
 explicit DOT controls. Full isolated build 0178-opt-x4 (third generation
 until decision, retain B and unified for fallback and delivery), 3000 s
 and 64 MiB. Same B recipe and safety environment. Use Unbound RAM NVFP4
-fast prefill, LV2, MTP 8 p=.5, uniform 2278, no DOT overrides.
+fast prefill, LV2, MTP 8 p=.5, 2278 slots, no DOT overrides.
+Correction after the run: the plan said uniform. Both arms used
+the 0178-opt calibrated default (no --profile override). This also
+applies to the following prefetch screen. Uniform remains untested.
 Run fixed diagnostic STRATA_DECODE_Q8_GU=0/1/1/0 independently at 34805
 fresh, 1026 forced outputs, same request and placement. Require x4
 marker only for on, exact forced outputs, consistent window counts,
@@ -1843,3 +1846,19 @@ bytes, relative digest
 `dc716875c2b9a4e27d90846f69789049cd78f8379e1dd104e61a93c01435401a`).
 The 35 ms GPU reach and draft intervals each exceed the 21 ms pool
 interval. Revisit GPU wait and draft scheduling independently.
+
+### Suffix lookup with MTP
+
+Test B's existing --suffix-draft 0/1/1/0 on regular-code. Repeated
+code can extend a short proposal when the first token agrees. The
+MTP still drafts. Even one fewer verification would save roughly
+one window before lookup overhead. Fixed synthetic colors have few
+long exact repeats, so use real code directly. Keep B calibrated
+2278, Unbound, fast prefill 4096, LV2, RAM, NVFP4, spec 8 p=.5.
+Require 33184 fresh, thinking and normal completion with identical
+answer, no faults or validation errors and actual suffix windows
+on both enabled processes. Stop after a no-use candidate or error.
+Advance only on two adjacent TG wins with mean total time down and
+mean PP and TTFT within 5% or better. No default adoption without
+agent, prose, preservation and broader checks. Independent processes,
+480 s each, 64 MiB overall.
