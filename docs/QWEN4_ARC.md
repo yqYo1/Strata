@@ -1806,3 +1806,19 @@ matching the above diff and these verified outputs (relative SHA-256).
 | /tmp/strata-q4-fixed-_hoblaqi |8|36312|f836bac83bf4d1f158869ada4725d31cf6b032089e8d79dae2a3c469a5654074|
 | /tmp/strata-q4-gu-code-yjfr_q_s |20|161593|c8b8621a3ee8b7ead1f11a1a8b9d318a31ad1da3fc23644329d27ce8f4d15704|
 | ~/.local/state/strata-sycl/qwen4-arc-0178-opt-x4 |165|276330371|0d029920d085137f722bd87fb2382b755b84ab80990922a1125b1e2981a635df|
+
+### Unbound CPU weight prefetch
+
+At 21–25 ms of host pool wall per verification window above, test
+whether requesting cold singleton rows ahead of use hides memory
+latency. RAM saturation unknown. B 84278e32, same fixed case, LV2,
+RAM, spec 8 p=.5, no dot override. Set only STRATA_ROW_PF in
+0/4096/4096/0 independent processes. Default T1, prologue enabled.
+Ceiling division gives 2 Q8 or 4 Q4_K gate rows, also affects down.
+Check the native environment, AVX2 CPU pool and singleton presence
+(entries below twice the expert count). Hardware prefetch success
+is unobserved. Keep the preceding output, placement, fault, budget
+and residual checks. Allow 136–139 windows and compare both per
+window and per forced sequence. Require both adjacent pool wins,
+lower mean decode time and lower mean window time for a clean code
+screen under the preceding TG, PP and TTFT gates. No adoption here.
