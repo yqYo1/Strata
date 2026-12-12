@@ -19,7 +19,7 @@ sha256sum --check --status "$state/strata.sha256" "$state/build-inputs.sha256" "
 printf '%s  %s\n' cc3d98a3e663027be0156dd96cf32c441779a550033e2164b31b761f13e9fb72 "$lib" 1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769 /usr/bin/g++ | sha256sum -c --status
 if [[ $1 == build ]]; then
     mkdir "$out"
-    timeout 60 g++ -std=c++20 -O3 -march=znver3 -I"$src/engine/include" "${files[0]}" "$lib" -o "$out/rows"
+    timeout 60 g++ -no-pie -std=c++20 -O3 -march=znver3 -I"$src/engine/include" "${files[0]}" "$lib" -o "$out/rows"
     sha256sum "${files[@]}" "$lib" "$out/rows" >"$out/receipt"
 elif [[ $1 == time ]]; then
     sha256sum "${files[@]}" "$lib" "$out/rows" | cmp - "$out/receipt"
