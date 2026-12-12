@@ -2162,3 +2162,49 @@ within 5% or better. Require both singles to pass before combining.
 Select lowest eligible mean decode for clean code ABBA, two paired TG
 wins, no worse mean total and same PP/TTFT gates before agent/prose.
 No global adoption or component attribution from fixed outputs.
+
+At a43d26cb45 combined diff
+`18e8ed854b295d7f04c3b48c5fc722db4e7526dc6ba616f2ba0d032f3359ad0f`,
+163007768-byte binary SHA-256
+`6f1ab048ca18031d9289761d911ac0feb889997bbb55fb71695e819d3a828e0d`.
+All dispatch markers matched, normal exits, no faults. Fixed
+0d49e9d769 exact after 34805 fresh. Timing residuals below 1%.
+GPU wait means by mask 0/1/2/3 were 34.155/34.345/34.085/33.720 ms.
+Mask 1 failed. Its one T=7 window cannot explain a large change.
+Mask 3 had faster mean decode than either single but is ineligible.
+Mask 2 passed both verify and decode means (62.085 ms
+for baseline verify, 59.21 candidate, decode 13417.95 to 13059.75 ms).
+CPU pool means also fell 22.57 to 19.87 ms. No causal attribution.
+Retire /tmp/strata-q4-fixed-gr2wwahb (16 files, 73229 bytes,
+digest `e4057d38a7ab6fdbad98247623e4a218eb56549398317c14e80bcd4772cef227`).
+
+| Mode | Prompt ms | pp | TTFT s | Accepted | Windows (7/8) | Avg T | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|26129.4|1332.0|26.273|889/912|137 (1/128)|7.66|33.75|23.08|62.50|1.06|34.86|98.74|13527.2|
+|1|26381.3|1319.3|26.472|889/912|137 (1/128)|7.66|34.26|20.97|60.63|1.13|33.55|95.56|13091.9|
+|2|26653.9|1305.8|26.758|888/925|138 (0/130)|7.70|34.04|19.93|59.27|1.00|33.91|94.70|13068.6|
+|3|25845.9|1346.6|25.953|889/912|137 (1/128)|7.66|33.67|20.41|59.15|1.03|33.35|94.00|12878.3|
+|3|26199.2|1328.5|26.314|889/912|137 (1/128)|7.66|33.77|21.09|60.00|1.13|33.69|94.95|13008.7|
+|2|25906.7|1343.5|26.028|888/925|138 (0/130)|7.70|34.13|19.81|59.15|1.04|33.94|94.57|13050.9|
+|1|25582.3|1360.5|25.683|889/912|137 (1/128)|7.66|34.43|20.41|59.96|0.96|34.61|95.66|13105.8|
+|0|26459.7|1315.4|26.553|889/912|137 (1/128)|7.66|34.56|22.06|61.67|1.05|34.23|97.14|13308.7|
+
+Clean regular-code 89d5b557bd at 33184 fresh, strong acceptance,
+normal thinking and identical answer 99ceca676f. All PP, TTFT and
+TG gates passed. Mean elapsed fell from 54.8415 to 53.688 s.
+Retire /tmp/strata-q4-qsa78-code-dxrbjnkw (20 files, 162327 bytes,
+digest `2ae15e15f94779bbb926490844d16c7251d8a271c7294d94a94c528e1245bffe`).
+
+| Mask | Prompt ms | pp | TTFT s | Generated | Accepted | TG | Total s |
+|---|---|---|---|---|---|---|---|
+|0|25610.2|1295.7|25.665|1997|1736/1791|68.0|54.993|
+|2|25474.9|1302.6|25.560|1952|1702/1727|70.5|53.208|
+|2|25524.3|1300.1|25.572|1971|1719/1753|68.9|54.168|
+|0|25172.8|1318.2|25.223|1997|1736/1791|67.7|54.690|
+
+Next use the same engine with mask 0/2/2/0 on agent then prose.
+Follow 03e69f9329 checks and aggregation. Require six complete
+thinking turns and answers, clean normal stop, no lower mean TG
+per suite and no higher mean agent wall. Prose requires 33254 fresh
+and 24576 token budget. Stop on fault, error or truncation, 1200 s
+each, 64 MiB overall. Confirm T=8 dispatch per process.
