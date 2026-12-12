@@ -2528,3 +2528,37 @@ residual, 480 s per process or 64 MiB total. Stop after two pairs
 if neither improves verify. Require two paired verify wins and lower
 mean verify, window and total decode ms before clean code, prose and
 agent comparisons. No inference from individual launch times alone.
+
+At e79715e691, 163036648 bytes, engine SHA-256
+`2b0b532bd944b816c5ea8f174c40d20aaea1da23a3dd1a023e017db2fbc9f603`,
+recipe 7115e5b647624ab5dd1dc05fdaa8d35b7c6cec78, Niko 3c18849d1
+plus patches 01–06, diff
+`b83e4f1502491d83046dafacef119de336cf1ec1b436dcf98253ef3a533378ad`.
+All six passed the fixed checks with exact outputs, no faults, T=8
+capture only for fusion, zero PCIe experts, window residuals below 1%.
+
+| Merge | pp | TTFT s | Accepted | Windows | T | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1349.2|25.96|889/918|137|7.70|35.20|21.08|62.00|0.88|37.12|100.18|13725.2|
+|1|1310.3|26.648|889/912|137|7.66|34.42|21.21|60.97|1.05|35.44|97.93|13416.4|
+|1|1303.6|26.795|888/927|138|7.72|34.52|21.72|61.58|1.04|34.69|97.88|13507.7|
+|0|1267.4|27.559|888/925|138|7.70|35.32|23.12|63.53|1.17|36.25|101.46|14001.1|
+|0|1291.4|27.047|889/918|137|7.70|35.12|20.84|61.17|1.10|35.24|97.70|13385.1|
+|1|1316.5|26.53|888/925|138|7.70|33.42|19.96|58.29|1.00|32.99|92.81|12808.3|
+
+Three verify wins, mean 62.233 to 60.280 ms, window 99.780 to
+96.207 and decode 13703.8 to 13244.1 ms. Changes in draft and host
+times exceed the estimated isolated saving. Advance to clean code
+without attributing the full difference to fusion. Retire
+/tmp/strata-q4-rowmerge-fixed-qubhc71p (12 files, 55176 bytes, digest
+`09662d9eacfac0e04c8791c4929dcefc4bf19b829668e7ac4729374539b1e964`).
+
+Clean regular-code, same child binary and settings, decode timing
+off, --runs 1, merge 0/1/1/0/0/1. Check native setting and actual
+MTP use with over six emitted tokens per window estimated from
+accepted drafts. Require 89d5b557bde3 and 33184 fresh, eligible
+greedy thinking with normal stop and answer 99ceca676f, strong
+acceptance, same placement. Stop after two pairs if neither wins TG.
+Require two TG wins and higher mean TG, no higher mean total,
+mean PP and TTFT within 5% or better before agent and prose.
+Stop on mismatch, fault, conflict or error, 900 s each and 64 MiB.
