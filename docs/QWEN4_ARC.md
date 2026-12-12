@@ -1958,3 +1958,23 @@ case, LV2, MTP 8 p=.5, RAM NVFP4, 2278 slots, exact 1026 after 34805,
 paired verify wins, lower mean GPU wait and total decode before clean
 code. Stop on fault or error. 480 s each, 64 MiB total. Isolate by
 query count before adoption as other fallback batches share this knob.
+
+At 4bd484c3bf all four passed execution and exact-output checks
+(0d49e9d769). Native settings confirmed, no faults, residuals
+under 1%. Mode 0 won one verify pair. GPU wait rose from 34.385
+to 34.61 ms and decode from 13105.6 to 13218.3 ms. Keep mode 2.
+Retire /tmp/strata-q4-fixed-su_3qzc3 (8 files, 36135 bytes,
+digest `7a98d008ef003aa92e9796695b762e5110c8faa88360acef0653289dddacd550`).
+
+| Mode | Prompt ms | pp | TTFT s | Accepted | Windows | Avg T | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|2|26280.2|1324.4|26.377|889/918|137|7.70|33.83|20.54|59.32|1.06|33.63|94.15|12898.2|
+|0|25856.0|1346.1|25.943|889/912|137|7.66|34.50|20.25|60.28|1.11|34.38|95.91|13139.3|
+|0|25790.1|1349.5|25.886|888/925|138|7.70|34.72|20.49|60.48|1.00|33.82|96.36|13297.3|
+|2|26249.4|1325.9|26.39|889/920|137|7.72|34.94|22.16|62.25|0.98|33.79|97.17|13313.0|
+
+Next test ATTN_RS=2/1/1/2. Keep the cell-major layout unchanged
+and use the existing reduce-scatter score reduction. Eight heads
+use 16 subgroup exchanges instead of 40 in source, at the cost
+of padding to 16 heads and extra selects. Same B, Unbound fixed
+settings, output, duration, resource and performance gates as above.
