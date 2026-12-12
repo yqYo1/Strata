@@ -1336,3 +1336,34 @@ counters are not exclusive CPU time. Observer overhead unknown.
 Require fewer rejected drafts per token and lower decode milliseconds
 in both pairs to reconsider higher confidence for this shape. Otherwise
 identify the largest measured cost for a separate trial.
+
+Fixed results at `3983d9b433`, all 34,805 fresh tokens (0d49e9d769),
+1,026 exact forced tokens, no fault. Per-window columns in ms.
+
+| min-p | pp | TTFT s | Accepted/offered | Windows | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.50 | 1353.6 | 25.804 | 888/925 | 138 | 63.59 | 1.13 | 35.15 | 100.37 | 13851.0 |
+| 0.70 | 1325.1 | 26.361 | 889/908 | 137 | 60.08 | 1.03 | 33.45 | 95.25 | 13049.2 |
+| 0.70 | 1303.5 | 26.795 | 889/909 | 137 | 64.50 | 1.09 | 36.10 | 102.48 | 14040.4 |
+| 0.50 | 1336.3 | 26.228 | 889/912 | 137 | 61.12 | 1.13 | 34.54 | 97.09 | 13301.8 |
+
+All sums within 1%. Only one pair improved elapsed time. Keep 0.50.
+Verification dominated, but drafting alone cost 33–36 ms/window.
+Acceptance exceeded 95%, so this shape cannot represent varied prose.
+Retire /tmp/strata-q4-fixed-2mwbt1bn after verification (8 files,
+36282 bytes, relative digest
+`e4014cd7fb02980d9b90c21a1c43c5984cb0c6fd96c76d3d67e39de2e32b17c0`).
+
+##### MTP draft vocabulary screen
+
+Same fixed trial, limits, checks and observer, min-p 0.50. Compare
+--mtp-draft-vocab none/multilingual then multilingual/none. Only
+the MTP output projection uses a row subset. Niko 3c18849d1
+terminal/data/draft_vocab.bin SHA-256
+`b1e1d3a7a9e4bf862dcd5923ce661fb59bbd07907e594df5cf86a62ac235cb91`
+has 106,299 distinct IDs in [0,248319]. At 2176 bytes/row the
+projection reads up to 309 MB fewer weight bytes per draft before
+cache effects. Physical traffic unknown. Check the actual subset
+log, cache slots and free memory. Reject faults or output mismatch.
+Require lower total draft time and decode time in both pairs to
+advance to clean code. Keep the target vocabulary and KV unchanged.
