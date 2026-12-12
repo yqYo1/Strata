@@ -2021,3 +2021,23 @@ with 16:2 heads, cap 2051 and separate T=7 and T=8 checks of
 the existing chunk_down implementation against production RS=2.
 Preserve the T<=6 route and the separate prompt attention path.
 Check numerical parity and scratch bounds before speed.
+
+### Wide NVFP4 verification component
+
+Use qwen4_verify_attention.sh build/check/time twice for time.
+Controller from our b6da46e3c1. Append a local fixture to B's
+Niko plus patch 04 attention source and vary only the eligibility
+limit in the production entry. Compare the existing chunk_down
+schedule including its layout and merge to RS=2 per T. No isolated
+attribution to a reduction or layout. Retain B and unified and retire
+this temporary third build at decision. B570 AOT, in-order device
+memory, randomized 32K-token context (8192 pages of four
+cells), synthetic NVFP4, widths 2048–2051. Require finite bitwise
+parity, output guards and scratch padding intact, traced first.
+Then two clean independent processes, one warmup per arm per T,
+12 alternating paired batches of 256 launches each, wait at batch
+end, checks outside timing, clock resolution below 1 us, 10 ms floor.
+Require lower median and 9/12 wins each process per T to advance
+that shape. Stop on error, validation or GPU fault. Budget 660 s build,
+150 s per execution, 64 MiB logs each. Excludes graph replay and
+model scheduling. Production integration would require a new plan.
