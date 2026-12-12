@@ -3519,3 +3519,80 @@ candidate worktree and these inventories after verification.
   `7e644a0b660637a54877dc70351de5affece8e8f26ae5f7f4909a8ae61027947`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-ws 165 276333018
   `a56e781d8a7e08b95c0cb6e94eae7c4cc49088efee798d3fc93500f36ea874c8`
+
+### Fixed short prefill workspace comparison
+
+At b300eb8fd6 the clean session output varied by 262 tokens.
+Do not revise the failed wall gate. Test whether the observed
+14–16 fewer borrowed slots improve fixed work. Recover the
+same c866c9bc6c patch and recipe in isolation, temporary third
+generation until decision (3000 s, 64 MiB), retain B and unified.
+No layer-major or decode changes. Use B first to check the new
+fixture. Run qwen4_arc_bench.py fixed --fixed-short trace on B
+then WS. Same fixed-cache override, Unbound RAM NVFP4 fast 4096,
+65536 context, LV2 MTP8 min-p 0.50, 2244 slots, suffix off.
+Existing forced 1026-token continuation with thinking on 500,
+1600, 2900, 500 words. Zero reuse. Require identical requests
+and lengths across arms, exact reasoning and answer, no faults,
+backend errors, or conflicts. Stop on mismatch or budget
+(900 s per process, 64 MiB per suite). Require ordinary batches,
+fewer loans for each size, full refill. Trace durations only
+for attribution. No profiling events. If valid, clean AB BA BA
+AB with no trace, independently started processes. Separate
+first use from later requests. Require lower mean summed later
+prompt ms with >=3 paired wins, no worse mean first prompt and
+first TTFT, and no higher mean summed decode ms or client total.
+Stop on three prompt losses. Diagnostic only. Long, clean
+session and default placement gates remain. Retire on failure.
+
+B b3865fc90a (84278e32) vs WS 5991b62c63. Rebuilt WS
+matches the preceding c866c9bc6c recipe, source diff, size and
+executable SHA256. Only prefill.cpp differs from B in the engine.
+All 40 requests exactly reproduced the continuation, no reuse,
+backend errors or fresh faults. B trace benchmark closed normally.
+A subsequent log collection step tried to close a Path after a
+loop reused a variable name. Verified all four saved rows, process
+closure and native settings separately and corrected the collector.
+Read tokens 581/1739/3105/581, respective request SHA256 prefixes
+d2e22cc41778/b77aeb1890f3/17501044add0/d2e22cc41778.
+Trace B then WS, followed by clean pairs. 0 = B, 1 = WS.
+
+|Arm|Prompt ms|TTFT s|Decode ms|Client s|Accepted|Offered|
+|---|---|---|---|---|---|---|
+|Trace 0|3138.9/3881.9/5202.2/2648.1|3.203/3.915/5.244/2.673|12570.9/11055.6/11530.3/10666.2|15.714/14.941/16.736/13.317|888/886/888/888|911/907/907/907|
+|Trace 1|3617.7/4144.8/5345.3/3484.5|3.739/4.181/5.379/3.524|12815.3/11755.7/11230.3/10761.1|16.44/15.905/16.58/14.248|888/886/888/888|911/907/907/907|
+|0|2984.0/3969.7/4903.4/3012.5|3.047/4.014/4.938/3.041|12946.8/11043.3/11505.0/10779.1|15.934/15.017/16.412/13.794|888/886/888/888|911/907/907/907|
+|1|3062.1/3874.0/5167.1/2630.4|3.127/3.91/5.204/2.659|12567.7/11172.3/11310.1/10984.2|15.633/15.049/16.481/13.618|888/886/888/888|911/907/907/907|
+|1|3123.0/4603.9/5250.0/3226.0|3.201/4.636/5.286/3.263|13021.8/10814.0/10969.8/10852.8|16.15/15.421/16.224/14.084|888/886/888/888|911/907/907/907|
+|0|3140.0/3721.6/5084.3/3344.7|3.249/3.753/5.121/3.378|12794.6/11043.5/10580.8/11183.4|15.939/14.768/15.668/14.53|888/886/888/888|911/907/907/907|
+|1|3589.8/3913.2/4753.6/2663.8|3.665/3.946/4.786/2.697|12732.8/11334.8/10607.4/10890.0|16.327/15.251/15.365/13.556|888/886/888/888|911/907/907/907|
+|0|3227.9/3672.8/4745.9/2984.1|3.297/3.708/4.782/3.017|12122.1/10830.1/11113.1/10499.1|15.353/14.507/15.863/13.485|888/886/888/888|911/907/907/907|
+|0|3217.3/3869.9/4716.9/3052.5|3.304/3.911/4.754/3.092|12078.4/10781.3/11193.6/10550.9|15.299/14.654/15.914/13.605|888/887/890/888|911/908/912/907|
+|1|3173.4/3684.5/4988.7/2931.6|3.244/3.718/5.031/2.96|11949.3/11113.0/11234.3/11020.0|15.126/14.801/16.226/13.954|888/886/888/888|911/907/907/907|
+
+For trace chunk sizes 768/1792/3328/768, slots lent and restored were
+178/310/510/178 vs 162/295/493/162. Batched reads of 580/1738/3104/580
+took 3029.9/3687.5/4808.3/2530.8 vs 3473.9/3737.6/4978.8/3242.8 ms.
+Refills 99.1/189.0/385.1/73.8 vs 95.1/401.2/346.3/191.9 ms.
+No inference of physical bandwidth. Clean later prompt sums
+averaged 11769.575 vs 11921.7 ms despite three paired wins.
+First prompt 3142.3 vs 3237.075 ms, first TTFT 3.22425 vs
+3.30925 s, summed decode 45261.275 vs 45643.575 ms, total
+60.1855 vs 60.8165 s. Final B draft counts varied despite
+identical targets. Fail all mean gates. Reject. The larger
+interval is inside the batch. Next count requested expert bytes
+and actual per-layer resident hits in that path before changing
+placement. Preserve the fixed workload at b3865fc90a for reuse.
+Retire its temporary overrides and mode, WS patch (1454 bytes),
+Niko trial tree and following inventories. Keep B and unified.
+
+- /tmp/strata-q4-loan-fixed-q9i4bwiw 2 31394
+  `51f5adddb54b6d54693e36a65dab8e575a13fda7dfa56bbd5550a4ec4d3d6d00`
+- /tmp/strata-q4-loan-fixed-se0xudpv 2 31465
+  `68caa92862f72f878355084488c07de7ba2e23d4e791f5356f0181e0abae12fd`
+- /tmp/strata-q4-loan-fixed-e6pfs7gx 16 113060
+  `c11b958df326e58a0ebebb27aefc0328a8ede2c921d313c88dc7b0c26b2b9558`
+- /tmp/strata-q4-ws-build-qcw55aj0 1 4848748
+  `aa89146e9748c9b0a72cdc7113ee8bdf3e88e2ae0b8ced1f3a7ce8a477022859`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-ws 165 276333088
+  `05769cff2a781edb30e0a6c245387f55a7a463d51da8db1585a6946cdcea5d00`
