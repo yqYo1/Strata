@@ -1941,3 +1941,20 @@ qsa_chunk_down_supported check accepts batches only through 6 for
 both short and long attention. Average T above 7.6 implies many
 windows cannot use that entry. Verify actual shape, precision,
 dispatch and resource cost before extending its range.
+
+### NVFP4 verification attention at seven and eight queries
+
+B uses q4_lite 16:2 heads, cap 2048+4-1=2051. Without --spec-split
+the normal verifier sends all T queries in one group. Mode 4, T=7/8
+bypass chunk_down, use lane_cell=false and ATTN_RS=2. At average
+T>=7.6 with T<=8, at least 80% of windows have T>=7. Test whether
+head-major probability stores and scalar reads (0) offset the extra
+reads versus two float4s in cell-major layout (2). GPU reach wait
+is about 35 ms including other work. No bandwidth or occupancy claim.
+Use existing STRATA_ATTN_RS=2/0/0/2 with native variable checks and
+no split, lane or chunk overrides. Same B calibrated Unbound fixed
+case, LV2, MTP 8 p=.5, RAM NVFP4, 2278 slots, exact 1026 after 34805,
+136–139 windows, average T>=7.6, timing residual <=5%. Require two
+paired verify wins, lower mean GPU wait and total decode before clean
+code. Stop on fault or error. 480 s each, 64 MiB total. Isolate by
+query count before adoption as other fallback batches share this knob.
