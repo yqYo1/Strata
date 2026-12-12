@@ -3821,3 +3821,65 @@ these inventories after verification.
   `8e3f4e5ce4f8407b23bdd2133535dd565781e3289776a21e546379478b9714c0`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-dq4k 165 276386863
   `e825db3db6a35bcb36da1d868ebe0f79d4b48de5cc1b1a7fe0636f04a9fd40b7`
+
+### UR parameter validation overhead
+
+B b03f33e9fb, same engine 84278e32, 01–05, launcher and
+oneAPI 2026.2. No rebuild. Over 5000 routed groups per short
+batch with repeated SYCL calls and over 100 draft windows per
+forced answer. Recoverable time in the host API layer is unknown.
+Isolate only UR_LAYER_PARAMETER_VALIDATION, confirmed enabled in
+the B launcher. Remove the observer before native startup in arm
+1 only. Preserve queue, copy, driver and direct submission settings
+and check them in each native process. Keep validation for diagnosis.
+
+Run tools/sycl/qwen4_ur_screen.py with the retained venv, -B.
+Unbound Q4_K_M, NVFP4, RAM Engram, LV2, MTP8 min-p 0.50,
+no suffix, 65536 context, fixed cache 2244 slots. Repeat the
+b3865fc90a short fixture with no trace. Force 1026 tokens per
+fresh request and match read counts, hashes and draft acceptance.
+Stop on mismatch, conflicts, backend errors, new GPU faults,
+900 s per process or 64 MiB suite output. Independent processes
+01 10 10 01. Stop after three pairs if neither phase can reach
+three wins. Assess sums of later prompt ms and of all decode ms
+separately. To advance either require lower mean and at least
+three wins in that phase. For this process-wide option require
+no higher mean in the other phase, first prompt ms, first TTFT
+and client total. No adoption without long, agent, quality,
+default placement, unified and Unsloth checks. Retire trial
+controls after decision. Keep B and unified for expert trials.
+
+At 10ad871c7c, all eight native environments matched. B executable
+163011080 bytes, SHA-256
+`84278e3273d13193ac6b75082d93b0878824350d5107dada4d36e2c07bb53970`.
+All 32 requests used 581/1739/3105/581 fresh tokens,
+the same input hashes, 1026 forced tokens and the same draft
+counts. The processes closed without backend errors or new
+device faults. No throughput claim for free generation.
+
+|Mode|Prompt ms|TTFT s|Decode ms|Client s|Accepted|Offered|
+|---|---|---|---|---|---|---|
+|0|3126.7/4073.0/4893.6/3520.1|3.336/4.109/4.928/3.598|14321.8/12878.9/13321.0/12732.9|17.452/16.956/18.219/16.256|888/886/888/888|911/907/907/907|
+|1|3257.3/3737.8/5301.9/3385.0|3.367/3.784/5.344/3.434|15873.5/13482.1/14035.9/12405.9|19.136/17.235/19.348/15.801|888/886/888/888|911/907/907/907|
+|1|3203.8/4243.9/4844.3/3068.7|3.28/4.279/4.878/3.098|12738.7/11203.3/11397.8/10974.3|15.947/15.451/16.246/14.045|888/886/888/888|911/907/907/907|
+|0|3349.2/4716.9/5275.9/3432.7|3.437/4.952/5.321/3.476|19942.3/16610.5/14665.1/11621.0|23.295/21.332/19.949/15.056|888/886/888/888|911/907/907/907|
+|1|2931.9/4055.6/4950.7/2850.0|3.037/4.101/4.991/2.888|14233.1/11730.9/12286.0/11953.1|17.169/15.79/17.241/14.806|888/886/888/888|911/907/907/907|
+|0|3434.3/3809.0/5120.5/3025.0|3.565/3.852/5.177/3.056|16450.6/13342.0/12516.0/11811.8|19.888/17.156/17.644/14.841|888/886/888/888|911/907/907/907|
+|0|3250.6/3733.6/4606.2/2950.2|3.331/3.778/4.652/2.981|16558.9/13569.7/11560.3/11878.2|19.813/17.307/16.174/14.831|888/886/888/888|911/907/907/907|
+|1|3878.4/3848.6/5132.5/3167.2|3.957/3.91/5.205/3.198|15436.5/13119.6/13849.5/13802.7|19.32/16.972/19.005/16.974|888/886/888/888|911/907/907/907|
+
+From validation on (0) to off (1), mean subsequent prompt sum
+12289.175 to 12146.55 ms (3/4 wins). Mean decode sum 55945.25
+to 52130.725 ms (2/4), mean client sum 71.54225 to 67.6215 s
+(2/4). First TTFT 3.41725 to 3.41025 s, first prompt 3290.2 to
+3317.85 ms (both 2/4). Reject the process-wide change on first
+prompt time. Decode also failed its win count. The second pair
+accounts for much of the mean difference. No claim that host
+validation caused the full difference or that either hardware
+interface saturated. No long or agent advancement. Keep B,
+unified and runtime validation. Retire the short controller
+and external captures after preserving the decision. Continue
+with the separate CPU small-miss prefill service check.
+
+- /tmp/strata-q4-ur-layer-63ikfqrr 16 117523
+  `2b87c43a06b653a5c7341bfa52d36a94b97685eaa67bee13e94c79d9d9813c8d`
