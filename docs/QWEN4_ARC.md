@@ -2041,3 +2041,33 @@ Require lower median and 9/12 wins each process per T to advance
 that shape. Stop on error, validation or GPU fault. Budget 660 s build,
 150 s per execution, 64 MiB logs each. Excludes graph replay and
 model scheduling. Production integration would require a new plan.
+
+At 2f1ebd7802 generated SHA-256
+`eee74d6d0188afe0f033ed343dbfd60bc4e8e5c045b3f51001b9edc3b81274f8`,
+3514984-byte binary
+`71c851da0924b7cce9602fdcd6ae47452af8aa3ce9d6bd44b7792c851cd917df`.
+Trace confirmed both routes, no validation or GPU fault. All parity
+and guard checks passed. At T=7 median ms fell 57.640 to 50.436
+and 61.303 to 52.161 (12 and 11 wins). Eligible for model testing.
+At T=8 median ms went 59.230 to 59.493 and 55.061 to 50.902
+(8 and 11 wins). Fail first process. Retire
+/tmp/strata-q4-qsa78-jjekki4t (7 files, 4772388 bytes, digest
+`90b607e8f5a68b7a01374b19acc79e1d31fdd0ffa60315053eba2fa9b8117d19`).
+Process, T, arm (0 RS=2, 1 chunk_down), 12 batch times in ms.
+
+```
+1 7 0 62.213861 52.526023 56.611637 57.996130 72.449048 72.357957 67.344048 57.283760 52.522137 54.221512 54.940825 63.615457
+1 7 1 54.461353 50.833821 49.920564 47.115970 62.815242 50.809035 50.628926 51.077399 50.242509 50.015923 47.168820 49.288506
+1 8 0 66.806557 71.042414 66.850911 69.415224 55.408484 55.053387 60.024094 56.744547 55.043688 55.061462 58.436739 62.695197
+1 8 1 59.000138 71.574002 60.145552 60.096880 52.218806 70.309224 49.779008 59.986614 54.650018 49.321818 51.571930 66.448023
+2 7 0 70.397113 52.673042 54.879992 60.102844 62.067429 72.227375 62.403560 62.731989 60.537803 64.113466 52.529142 53.790083
+2 7 1 51.392805 50.636252 48.461242 62.852565 55.170829 65.528317 59.081023 59.647048 50.789961 52.928383 46.776384 49.083231
+2 8 0 55.057126 55.058107 55.062496 55.040074 62.621370 55.058559 57.883321 55.041828 55.074579 55.037138 59.083919 58.403519
+2 8 1 51.396662 50.080026 52.231221 50.660969 63.775130 48.531163 52.632386 51.087090 51.600827 50.496179 49.729658 50.717525
+```
+
+Next use the same fixture and gates with three rotated arms.
+Arm 2 tests the existing vector kernel schedule against arm 1
+and the combined dispatch against 0, per shape. Require both
+comparisons to pass. This is a separate kernel selection and does
+not reverse the T=8 scalar result. Keep 1 for T=7 if 2 fails.
