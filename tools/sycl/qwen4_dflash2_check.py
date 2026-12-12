@@ -10,10 +10,12 @@ from qwen4_dflash2 import digest, draft_model, prepare
 
 REPO = Path(__file__).resolve().parents[2]
 RECORD = "tools/sycl/qwen4_dflash2_build.json"
-# These are independently committed Python checks. No recipe, native fixture,
-# runtime setup, model preparation, patch or workload is allowed to drift.
+# Only committed Python drivers and the separately linked observer may
+# differ from the original parity/worker build. Preserve every engine input.
 CHECKS = ("tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_dflash2_check.py",
-          "bench/sycl/q4_dflash2/test_startup.py")
+          "bench/sycl/q4_dflash2/test_startup.py", "bench/sycl/q4_dflash2/extent.py",
+          "bench/sycl/q4_dflash2/observe.inc", "tools/sycl/qwen4_arc.py", "tools/sycl/qwen4_tail_probe.py")
+PROBE_RECORD = "tools/sycl/qwen4_tail_probe.json"
 PIN = "47a54cb45d901235f339007789d2a7da9a0ee740"
 PYTHON = "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
 NATIVE = "3c18849d1ec6a9d737c05a691b0f339f502da6e5"
@@ -38,7 +40,7 @@ def admit(state):
     git("diff", "--exit-code", revision, "--", *paths)
     require(not git("ls-files", "--others", "--exclude-standard", "--", *paths), "untracked controller")
     git("diff", "--exit-code", record["build"], PIN, "--", *paths, ":(exclude)" + RECORD)
-    git("diff", "--exit-code", PIN, revision, "--", *paths, *(":(exclude)" + p for p in CHECKS))
+    git("diff", "--exit-code", PIN, revision, "--", *paths, *(":(exclude)" + p for p in (*CHECKS, PROBE_RECORD)))
     for name in CHECKS:
         require(git("hash-object", name) == git("rev-parse", revision + ":" + name), name)
     require(digest(Path(sys.executable)) == PYTHON, "Python")

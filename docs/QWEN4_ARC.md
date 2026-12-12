@@ -4305,3 +4305,53 @@ log transfer costs separately from the FC projection. On the
 host PCIe 4.0 x4 link the startup H2D probe had best trials
 of 2.3, 3.8, 4.1 and 2.7 GB/s respectively. This does not
 measure critical-path transfers or establish saturation.
+
+#### Stronger physical replay observation before the first tail run
+
+The same worker can retain a target prefix and rewrite the
+same suffix even after an ineffective RESTORE. A request-end
+streaming total can also hide counter resets. Keep the extent
+order, corpus, workload, safety gates, reserve and time limits
+above. Before collecting any native tail evidence, expand
+each process pair to all nine lengths N−8 through N. Use one
+aggregate deadline per size. Require 48 GiB MemAvailable before
+each worker, 62 GiB at 1M. At 1M the ten host KV mirrors take
+5.625 GiB and the 20480-cell allocation takes 112.5 MiB in
+aggregate. Check real slots and free memory too.
+
+Use the original 6e812a9261 DFlash2 generation with one additional
+diagnostic linked against its exact seven static libraries.
+Compile only the private 07 worker translation unit with
+`tools/sycl/qwen4_tail_probe.py build` from the pinned venv,
+-B, core files off, 1200 s, 32 MiB output. Take flags and
+order from the hash-checked q4_context_gate build description.
+This does not alter any shared definition, production executable,
+header, driver option, kernel or default. Added observers are
+local and use the same Niko MIT sources as parity. Keep the
+original three identities as generation checks. Pin the generated
+source and extra executable size and SHA-256 before any launch.
+Retire this diagnostic with the generation after physical trials.
+
+Use the original state hash body at each request and immediately
+after each RESTORE, before sending further tokens. Also hash the
+logical live IDs. At every completed request read all five draft
+layers' K/V. Only current epoch and matching position tags count.
+Require 2047 valid live rows on the warm path and exact draft
+fingerprints on replay. On fresh worker RESTORE require only
+the newly supplied suffix (including K/V equality) and the exact
+expected missing pre-restore positions. On each FILL require
+a one-row final window at the actual end and the expected live
+IDs. Require 22 observations in the first worker, 10 in the
+second. Check actual draft offers in a committed verifier window
+starting at or beyond N−16 on the eight-output GEN. Count observed
+widths separately from accepted rows and delivered output.
+
+Read all ten streaming maps at each observation. Require zero
+overflows, reset on RESTORE, increasing lookups and calls after
+requests and real misses after reset. Use the format helper for
+2304 bytes per NVFP4 page. Report requested miss bytes, excluding
+staging and other transfers. The historical 4224 constant in
+the native exit summary is inapplicable here. Require identical
+target hashes before replay as well as after every suffix length
+in both processes. Keep failure evidence on any discrepancy.
+No diagnostic interval is a clean speed measurement.
