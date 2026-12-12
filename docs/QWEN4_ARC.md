@@ -1458,3 +1458,28 @@ completion. Stop on mismatches, fault or ownership conflict. Compare
 agent elapsed and aggregate decode TG as above and prose TG separately.
 Require no lower mean TG per suite and no higher mean agent wall
 for broader consideration. Never select by language from these alone.
+
+At `c259e254ba`, all six agent turns per process stopped with
+reasoning and an answer. Same placement. Session TG divides generated
+tokens by summed decode seconds. Wall spans first begin to last end.
+
+| Vocabulary | Last prompt/reused | Generated | Accepted/offered | TG | Wall s |
+|---|---|---|---|---|---|
+| full | 14326/11646 | 810 | 581/1133 | 38.027 | 61.948 |
+| en | 14736/11925 | 1366 | 982/1813 | 42.549 | 73.818 |
+| en | 14736/11925 | 1366 | 982/1813 | 42.735 | 73.774 |
+| full | 14668/11888 | 1246 | 897/1722 | 39.651 | 72.895 |
+
+Mean TG rose from 38.839 to 42.642 but wall increased from 67.422
+to 73.796 s. The English responses repeated across processes. Output
+lengths and follow-up contexts differed across arms. Fail the wall gate.
+
+The first full prose request (8bb90f4d8673, 33,254 fresh tokens,
+25,523.6 ms prompt, 1302.9 pp, 25.589 s TTFT) reached 24,576 generated
+tokens with reasoning and partial answer, 18457/24949 accepted, 64.2 TG,
+408.471 s total. Stop on truncation. No paired prose conclusion or
+broader adoption. No new driver fault. Retire /tmp/strata-q4-enap-fybbyxgo
+after verification (25 files, 428354 bytes, relative digest
+`9ac38d4bf8cd9bf172b74714cc83b57a99b9909233edf99c7cdb3509e56decde`).
+Keep the fixed diagnostic for the next full-vocabulary MTP projection
+and sampling trial to protect non-English coverage.
