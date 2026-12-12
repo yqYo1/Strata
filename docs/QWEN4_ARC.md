@@ -3153,3 +3153,146 @@ Niko checkout and these inventories after pushing original commits.
   `b6d688b80fd54106826cd7dd8ea8f6896908fcfccb73f7a2fef985b2398843cd`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-plan 165 276339865
   `cf0b55cf57b38f1c569aa226789e5226429cbaa7692c64390c096a7a94c25b50`
+
+### Independent QSA model screen
+
+Build 0178-opt-qsa from B plus patch 06 (locally authored integration
+of 2722b16b65 and Niko's existing transposed scorer tested at
+0cfe29809e). Full rebuild for the verifier class change. Retain
+B and unified as fallbacks and the third generation only through
+the comparison. Same compiler and dependencies, 3000 s, 64 MiB.
+STRATA_PREFILL_QK_PAIR selects the NVFP4 G8 LV2 prompt tile.
+STRATA_DECODE_INDEX8 selects only eight-row single-stage MTP
+verification with a distinct executable graph. Prompt windows,
+smaller T, stepped and peer paths keep their original dispatch.
+
+Use the same fixed Unbound 34805/1026 benchmark as routing,
+B570 NVFP4 RAM fast 4096 context 65536 MTP8 p=.50 suffix off,
+LV2 and 2278 slots. Fresh processes 0132,1203,2310,3021
+(1 prefill, 2 decode). Require both dispatch notices exactly
+when selected, exact forced output, 136–139 windows, T >=7.6,
+no PCIe experts, <=5% residual, no fault. Stop on mismatch,
+error, conflict, 480 s per process or 64 MiB total raw logs.
+For each prefill comparison (1 vs 0, 3 vs 2) require lower
+mean prompt time and TTFT and >=3/4 paired prompt wins. For
+each decode comparison (2 vs 0, 3 vs 1) require lower mean
+verify, window and decode time and >=3/4 paired verify wins.
+Consider each independent comparison first. Do not advance
+the combination without both individual and interaction passes.
+Check the unaffected phase separately against original B before
+adoption. Require clean sustained generation, handoff, agent,
+Unsloth and unified qualification separately. No default change.
+
+ab04b88e87, 163355800 bytes SHA-256
+`454c920aea4f915fd43c8c9b7d92e17c6eb76921a0a676b05e689fe639571e3a`,
+recipe 8737d5f94fec57e575f70e4642f8dff3e907d740, diff
+`1b4edbc14e4d45f67491558fc4f92b31f3b1e448a9d1b8e4fee3873f48b238ae`.
+First attempt stopped. Arm 0 admitted 2269 slots instead of 2278
+(auto 1436, 937 MiB free). No fault. Exact, 1313.8 pp, 26491.8 ms,
+26.654 s TTFT, 889/920, 137 windows T 7.72, 6.88/8.62 jobs/entries,
+wait 33.58 CPU 26.34 verify 65.90 commit 0.90 draft 36.11 window
+103.06 ms, decode 14118.7 ms. Exclude. Retire
+/tmp/strata-q4-qsa-fixed-3w1baj7n (2 files, 9087 bytes, digest
+`775dbdc0dede40e2620f89a1b025170445a54df8a400c29037e482432e725be4`).
+
+Restart with new data only, same build, order and gates. Keep
+auto placement and reserve. Freeze the first new baseline's actual
+slot count for the other 15 processes. Require 2250–2278 slots
+and >=900 MiB free throughout. Stop on any mismatch. Do not
+combine this run with other placement cohorts.
+
+dba0a32cc8 stopped at 2273 then 2274 slots (1438 then 1439
+before sizing). Both exact with 935 MiB free and no faults.
+The outer idle probe overlapped the first owned controller
+lock. The process belonged to this run. No competing job.
+Exclude both. Retire /tmp/strata-q4-qsa-fixed-3pz_eijm
+(4 files, 18064 bytes, digest
+`a45f7ef5444d3870b24b51e10a2ab988dbcefd54aae7158f1495427eda00f86d`).
+
+| Mode | pp | TTFT s | Accepted | Windows | T | Jobs/entries | Prompt ms | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1293.6|27.049|889/920|137|7.72|6.84/8.58|26905.6|33.80|23.82|62.58|1.00|33.81|97.54|13362.8|
+|1|1305.1|26.774|889/919|137|7.71|6.73/8.45|26668.7|34.05|22.41|61.59|0.98|33.53|96.57|13230.3|
+
+Use the same ab04b88e87 engine with a controller-only explicit
+--expert-cache 1420 budget in every arm (STRATA_QSA_SCREEN_FIXED_CACHE=1).
+Below all three admitted budgets. Native profile sizing still
+caps against free space. Require the same effective slot count as
+the first new baseline (2200–2278) and >=900 MiB remaining after
+load. Check actual command line. Restart all 16, other gates and
+stopping rules unchanged. Do not pool earlier attempts.
+
+35e35bd259, 2244 slots all arms, 996–1001 MiB free, exact
+outputs, 0 PCIe experts, no driver fault. The selected kernels
+ran only in their intended arms. Units as in the stopped pair.
+
+| Mode | pp | TTFT s | Accepted | Windows | T | Jobs/entries | Prompt ms | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1307.2|26.716|887/929|139|7.68|6.85/8.64|26625.5|34.20|24.11|63.95|1.09|35.00|100.19|13926.6|
+|1|1371.3|25.491|888/923|138|7.69|6.74/8.37|25381.8|33.26|23.34|61.78|1.08|33.53|96.89|13370.8|
+|3|1346.1|25.953|887/929|139|7.68|6.85/8.64|25856.6|33.58|24.53|63.23|1.19|34.81|99.36|13810.4|
+|2|1304.8|26.826|888/923|138|7.69|6.74/8.37|26674.5|33.70|23.79|63.17|1.06|34.50|99.52|13733.3|
+|1|1323.0|26.442|889/923|137|7.74|6.93/8.68|26307.2|33.91|26.62|65.55|0.98|35.44|102.14|13992.8|
+|2|1364.5|25.607|888/928|138|7.72|6.97/8.75|25507.8|33.33|25.65|64.19|1.22|35.01|100.56|13877.4|
+|0|1320.2|26.439|889/918|137|7.70|6.91/8.64|26362.9|33.77|23.33|62.24|1.07|34.99|98.42|13482.9|
+|3|1315.4|26.582|889/921|137|7.72|6.93/8.68|26459.1|32.55|28.07|65.72|1.10|33.80|100.80|13810.1|
+|2|1285.6|27.185|888/923|138|7.69|6.74/8.37|27072.5|34.18|23.75|63.13|1.09|34.48|99.20|13689.8|
+|3|1331.9|26.231|888/927|138|7.72|6.77/8.42|26131.7|33.61|23.65|62.70|1.12|34.82|99.15|13683.1|
+|1|1328.2|26.338|888/928|138|7.72|6.97/8.75|26205.6|34.53|24.53|64.79|1.15|36.90|102.99|14212.3|
+|0|1329.3|26.272|889/913|137|7.66|6.71/8.34|26182.9|34.28|21.92|61.06|0.99|34.82|97.07|13299.0|
+|3|1346.7|25.984|889/924|137|7.74|6.81/8.55|25845.0|36.41|37.23|79.17|1.11|34.60|115.03|15759.7|
+|0|1316.6|26.522|888/928|138|7.72|6.97/8.75|26434.8|35.19|22.56|62.94|1.15|35.58|99.85|13779.8|
+|2|1236.6|28.296|888/928|138|7.72|6.97/8.75|28146.5|37.41|24.00|67.17|1.25|38.21|106.81|14739.3|
+|1|1330.1|26.259|887/929|139|7.68|6.85/8.64|26167.1|35.06|23.21|63.50|1.00|35.40|100.07|13910.4|
+
+Prompt means 26401.525/26015.425/26850.325/26073.100 ms,
+TTFT 26.487/26.133/26.979/26.188 s. Both prefill comparisons
+won 3/4. Verify 62.548/63.905/64.415/67.705 ms with one win
+each for 2 vs 0 and 3 vs 1. Reject decode and joint trial for
+this context. Preserve longer contexts as a separate question.
+Mode 1 decode rose 13622.075 to 13871.575 ms, CPU rose 22.980
+to 24.425 ms. No adoption. Retire /tmp/strata-q4-qsa-fixed-e4l79x2d
+(32 files, 144456 bytes, digest
+`b0bdc1d9286c32a9e61cd9b4b8bcf672a53e5c63211ce064458202fc5bdb1108`).
+
+Clean isolation against original B with matching controller-only
+1420 budget. Use Unbound regular-code 33184 fresh at p=.50,
+same placement (2244), LV2 and other settings. No observers.
+Only STRATA_PREFILL_QK_PAIR enabled in candidate. AB BA AB,
+first long request per process. Require complete eligible
+reasoning and answer, normal stop, request 89d5b557bde3,
+answer 99ceca676f, >=1K generated, >=60% acceptance. Stop on
+failure, fault, conflict, 900 s each or 64 MiB total. Require
+lower mean prompt ms and TTFT and >=2/3 prompt wins. Require
+nondecreasing mean TG and >=2/3 TG wins to clear the decode
+hold. Stop after two consecutive losses on either measure.
+Use fresh process comparisons for any further qualification.
+
+Clean 79ae9c1760 B vs 94f3689577 candidate, ab04b88e87 native
+with decode switch off. All six eligible, request and final
+answer matched, no faults. Reasoning lengths vary.
+
+| Pair tile | Prompt ms | pp | TTFT s | Generated | Accepted | TG | Answer prefix |
+|---|---|---|---|---|---|---|---|
+|0|26404.2|1256.8|26.456|1952|1703/1738|67.1|99ceca676f|
+|1|25760.9|1288.2|25.824|1955|1703/1729|65.8|99ceca676f|
+|1|25447.7|1304.0|25.529|1952|1702/1748|66.9|99ceca676f|
+|0|26177.3|1267.7|26.226|1996|1734/1805|65.3|99ceca676f|
+|0|26017.7|1275.4|26.068|1952|1702/1748|66.3|99ceca676f|
+|1|26346.7|1259.5|26.548|2093|1815/1901|65.4|99ceca676f|
+
+Prompt 26199.73 to 25851.77 ms with two wins and mean TTFT
+26.250 to 25.967 s. Generation 66.23 to 66.03 tok/s with one
+win. Fail the decode gate. Do not adopt. The candidate still
+compiled a new verifier class and replay paths. Isolate the
+prompt tile in a build with original verifier and launch tags.
+Keep B and unified. Retire patch 06 (16055 bytes), its upstream
+worktree, the three fixed attempts above and the following
+inventories after source checks.
+
+- /tmp/strata-q4-qsa-code-m01f2tv_ 30 242153
+  `95e02a7b329dde6c83f859ff47a3bbb4890f7a824517f41affe2a2f5f98ebf4d`
+- /tmp/strata-q4-qsa-build-7z18xjjr 1 4866150
+  `8db3d058f506f6fb756c31e9a02f435fd4d4aea01d96f86ff58a46f4d3ec0766`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-qsa 165 276778898
+  `9e600c20f4f2cc6a0b27e6ee0b27cb7584422d5f4074efbcb7578ca3a70c67a5`
