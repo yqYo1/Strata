@@ -1569,3 +1569,63 @@ Samples in ms by process and arm (0 one group, 1 split).
 2 0 120.718923 68.432354 68.467169 68.430400 79.532113 78.095269 73.696722 101.165826 101.080446 78.118313 73.721618 106.604261
 2 1 112.098862 61.746262 96.069755 78.334800 69.561078 64.468495 57.642128 66.136854 63.118374 63.793314 69.510824 58.535319
 ```
+
+##### Unbound MTP split pick model screen
+
+Local patch 06 selects the Niko multi-group implementation only during
+Qwen4 full-head MTP greedy decode capture. The verifier, coupled sampler,
+prefill and subset drafts stay unchanged. Use the existing B recipe with
+isolated 0178-opt-pick build and source. Keep B for fallback and unified
+for delivery. Retire this third generation at the decision. Budget 3000 s
+and 64 MiB for build. Set STRATA_QWEN4_MTP_SPLIT_PICK before exec.
+Compare 0/1 then 1/0 on the fixed continuation with the same limits and
+gates as the vocabulary screen. Require mode report and original 2278
+slots. Check no new faults, exact targets and stage sums. Require lower
+mean drafting and total decode time and at least one paired win for
+each to proceed to the same clean code gate. Differences on this scale
+may need further replication before adoption.
+
+At `b4275cfc4a`, the first archive step hit a shell file-size limit.
+Resume with a separate log monitor after verifying unchanged sources and
+toolchain. Recipe blob 10be21ccbef29b84f1491eb54809e98e7cba6a7f,
+Niko 3c18849d1 plus diff SHA-256
+`ac6301abd48bc413253fff2ed7ef5be51feff7e9df72e71f9a1aa14a443315a2`,
+163011696-byte executable
+`a641e0da34d70e7a2fb0800a880f670b8bb6d86d277d776d9adaa798e034d1f8`.
+All processes reported the selected mode, 2,278 slots and 935 MiB free.
+No fresh GPU fault. Fixed 0d49e9d769, 34,805 fresh and 1,026 forced
+tokens exact, per-window sums within 1%.
+
+| Split | pp | TTFT s | Accepted/offered | Windows | Verify ms | Commit ms | Draft ms | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1353.2 | 25.881 | 889/912 | 137 | 64.84 | 1.07 | 35.36 | 101.42 | 13894.5 |
+| 1 | 1353.7 | 25.807 | 889/920 | 137 | 59.65 | 0.99 | 33.28 | 94.04 | 12883.3 |
+| 1 | 1345.0 | 25.971 | 889/912 | 137 | 61.93 | 1.08 | 34.15 | 97.30 | 13330.4 |
+| 0 | 1355.8 | 25.757 | 888/925 | 138 | 59.14 | 1.00 | 33.74 | 94.36 | 13021.4 |
+
+Lower mean draft and decode, one win each. Verification also varied.
+Clean regular-code 89d5b557bd, 33,184 fresh tokens, complete reasoning
+and common answer 99ceca676f. Strong acceptance in all four processes.
+
+| Split | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s |
+|---|---|---|---|---|---|---|---|
+| 0 | 26041.8 | 1274.3 | 26.098 | 1971 | 1719/1753 | 69.2 | 54.528 |
+| 1 | 25544.3 | 1299.1 | 25.594 | 1952 | 1702/1727 | 70.5 | 53.256 |
+| 1 | 25623.8 | 1295.0 | 25.672 | 1952 | 1702/1727 | 69.6 | 53.690 |
+| 0 | 25991.4 | 1276.7 | 26.104 | 1968 | 1712/1765 | 69.0 | 54.595 |
+
+Mean TG 69.10 to 70.05, two wins and lower mean TTFT. No causal
+prefill claim for a draft-only change. Retire completed captures
+after verification (same relative SHA-256 convention).
+
+- /tmp/strata-q4-fixed-6ltmljmh 8 36294 3f6b80381ab4ef6eb4bff92b9924834e725123d3efec94469eb275f3997d6978
+- /tmp/strata-q4-pick-code-o2c_v9p7 20 161986 b7d64cf5367598eac8322d5ae5b57bdd9bd22ac01cc3ff1ad6960d773978b1f7
+- /tmp/strata-q4-pick-build-pTyU8u1n 2 4883826 50e3a558a9f610ae8a428d01352e6ddb76cbdff029748e8a1d19678443285058
+- Failed archive ~/.local/state/strata-sycl/qwen4-arc-0178-opt-pick/build/sto3oZvK 33554432 bytes SHA-256 ec93c93c10939bc106b59f5dbf6fd3046c2d06afa45a928e5e1bc9b12f493af4
+
+Run clean agent then prose at full vocabulary in independent 0/1
+then 1/0 processes per suite. Use the English-head session plan's
+limits, settings and checks with 2,278 slots in both arms. Require
+no higher mean agent wall and no lower mean TG per workload. Stop
+on truncation, mismatch, ownership conflict or driver fault. Keep
+defaults until repeat, shared-model and unified checks.
