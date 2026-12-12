@@ -25,6 +25,7 @@ INPUTS = ("bench.sh", "tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_arc_smo
 AGENT_FILES = ("README.md", "docs/HOW_IT_WORKS.md", "docs/DETAILS.md", "docs/INSTALL.md",
                "docs/MODELS.md", "docs/COMMUNITY_BENCHMARKS.md")
 sys.path.insert(0, str(ROOT / "tools"))
+import long_generation_bench as lg  # noqa: E402
 from strata_bench import chat, digest, long_prompt  # noqa: E402
 
 
@@ -65,12 +66,20 @@ def main():
     parser.add_argument("--mtp-draft-vocab", choices=("none", "multilingual", "en"), default="none")
     parser.add_argument("--vram-reserve-mib", type=int, default=None)
     parser.add_argument("--runs", type=int, default=None)
+    parser.add_argument("--long-generation-max-tokens", type=int, choices=lg.OUTPUT_TOKEN_CHOICES,
+                        help="Output budget including thinking for long, code or prose")
     parser.add_argument("--trace-layer-major", action="store_true",
                         help="Check the actual NVFP4 prefill window and sweep count (diagnostic only)")
     prefill = parser.add_mutually_exclusive_group()
     prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=None)
     prefill.add_argument("--fast-prefill", action="store_true")
     opt = parser.parse_args()
+    if opt.long_generation_max_tokens is not None:
+        if opt.case not in ("long", "code", "prose"):
+            parser.error("--long-generation-max-tokens requires long, code or prose")
+        required = lg.TARGET_INPUT_TOKENS + opt.long_generation_max_tokens + lg.PREFLIGHT_CONTEXT_RESERVE
+        if opt.context < required:
+            parser.error(f"requested output budget requires at least {required} context tokens")
     if not CONTEXT <= opt.context <= MAX_CONTEXT:
         parser.error(f"--context must be between {CONTEXT} and {MAX_CONTEXT}")
     if opt.fast_prefill:
@@ -194,6 +203,8 @@ def main():
                 cli += ["--prefill-only", "--prefill-tokens", "32768", "--runs", str(runs)]
             elif opt.case in ("long", "code", "prose"):
                 cli += ["--long-generation-only", "--long-generation-speed-only", "--runs", str(runs)]
+                if opt.long_generation_max_tokens is not None:
+                    cli += ["--long-generation-max-tokens", str(opt.long_generation_max_tokens)]
                 if opt.case == "code":
                     cli += ["--long-generation-workload", "regular-code"]
                 elif opt.case == "prose":
