@@ -73,14 +73,14 @@ int main(int argc, char** argv) {
             if (std::memcmp(ref.data(),y.data(),y.size()*4)) throw std::runtime_error("parity");
             if (batch>1) {
                 std::printf("%d %d %.6f\n",n,int(wide),ms);
-                if (ms<10.) throw std::runtime_error("short batch");
+                if (ms<40.) throw std::runtime_error("short batch");
             }
         };
         run(0,1);
         run(1,1);
         run(2,1);
-        if (timing) for (int r=0;r<12;++r) {
-            for (int i=0;i<3;++i) run((r+i)%3,256);
+        if (timing) for (int r=0;r<24;++r) {
+            for (int i=0;i<3;++i) run((r+((r%6)<3 ? 1 : 2)*i)%3,1024);
         }
         std::printf("pass %d\n",n);
     }
