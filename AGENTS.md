@@ -311,10 +311,11 @@ integration and testing.
   alone are insufficient. A prefill gain does not justify a decode regression.
   Conversely, assess a decode improvement independently of prefill. Design,
   tune and select independent prefill and decode execution paths by default,
-  including kernels, scheduling and placement. Identical current implementations
-  are coincidental selections, not a reason to couple the paths. Share inference
-  processing only when a matched measurement demonstrates that sharing is faster
-  than independent paths; record the benefiting shapes/phases and retain separate
+  including scheduling and placement. Start with separate kernels and dispatch
+  for each phase. Only share a kernel if independent comparisons select it
+  as optimal for both phases at the relevant shapes. Share inference processing
+  only when matched measurements show an advantage over independent paths.
+  Record the benefiting shapes and phases and retain separate
   selection outside that scope. Existing shared processing without this evidence
   is a legacy arrangement to audit, not a qualified design decision.
   Make each owned inference function/kernel's actual use clear in its name:
@@ -356,6 +357,9 @@ integration and testing.
   Compare throughput to the applicable theoretical hardware limits as well
   as measured ceilings. Prioritize the bottleneck with the most recoverable
   critical-path time. Separate nominal peaks from sustainable rates.
+  Use multiple published Ryzen 5000 bandwidth benchmarks as context for
+  host memory limits. Match CPU, memory configuration and access pattern
+  where possible and check the comparison against local measurements.
   Use measured hardware ceilings and compatible shapes/precision to estimate
   the possible gain; record an unmeasured ceiling as unknown. Kernel service
   time, GPU utilization and critical-path wall time are different quantities.
