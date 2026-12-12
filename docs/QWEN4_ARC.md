@@ -1978,3 +1978,25 @@ and use the existing reduce-scatter score reduction. Eight heads
 use 16 subgroup exchanges instead of 40 in source, at the cost
 of padding to 16 heads and extra selects. Same B, Unbound fixed
 settings, output, duration, resource and performance gates as above.
+
+At 5af27a9278, 0d49e9d769 exact, 137 windows each, settings
+confirmed, normal exits and no faults, residuals below 1%.
+Reject mode 1. Verify lost both pairs, mean GPU reach wait rose
+from 33.99 to 34.825 ms, mean decode from 12927 to 13150 ms.
+Retire /tmp/strata-q4-fixed-ieqyddtz (8 files, 36008 bytes,
+digest `749eb3126c34106b5277e8a6c03285aefb36c7bb4cab23e1d325747a89e6e292`).
+
+| Mode | Prompt ms | pp | TTFT s | Accepted | Windows | Avg T | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|2|26176.0|1329.7|26.265|889/912|137|7.66|34.16|21.57|60.77|0.88|33.90|95.85|13131.0|
+|1|25788.5|1349.6|25.882|889/920|137|7.72|34.68|20.68|60.85|0.93|33.53|95.41|13071.5|
+|1|25684.0|1355.1|25.776|889/918|137|7.70|34.97|20.95|61.06|1.00|34.37|96.56|13228.5|
+|2|25861.0|1345.8|25.946|889/920|137|7.72|33.82|19.40|57.89|1.01|33.84|92.87|12723.0|
+
+Test STRATA_ATTN_LANECELL=0/1/1/0 with STRATA_ATTN_RS=0 in
+both arms since lane scoring requires head-major probabilities.
+Two heads per thread, no subgroup score reduction, more temporary
+state per lane. This tests the score method only against its required
+layout. Use the same B and fixed gates. Only if it passes, compare
+the combination to the production RS=2 and automatic lane policy
+before any clean test. Do not infer a layout win from the combination.
