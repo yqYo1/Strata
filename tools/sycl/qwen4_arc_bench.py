@@ -28,7 +28,7 @@ AGENT_FILES = ("README.md", "docs/HOW_IT_WORKS.md", "docs/DETAILS.md", "docs/INS
                "docs/MODELS.md", "docs/COMMUNITY_BENCHMARKS.md")
 sys.path.insert(0, str(ROOT / "tools"))
 import long_generation_bench as lg  # noqa: E402
-from strata_bench import chat, digest, long_prompt  # noqa: E402
+from strata_bench import chat, digest, long_prompt, prefill_token_argument  # noqa: E402
 
 
 def check_inputs(case):
@@ -139,6 +139,7 @@ def main():
     parser.add_argument("--kv", choices=KV_CHOICES, default=None)
     parser.add_argument("--kv-resident", type=int, default=None)
     parser.add_argument("--context", type=int, default=65536)
+    parser.add_argument("--prefill-tokens", type=prefill_token_argument, help="minimum fresh tokens in prefill mode")
     lm_group = parser.add_mutually_exclusive_group()
     lm_group.add_argument("--layer-major", dest="layer_major", action="store_true", default=None)
     lm_group.add_argument("--no-layer-major", dest="layer_major", action="store_false")
@@ -149,6 +150,7 @@ def main():
     parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default=None)
     parser.add_argument("--mtp-draft-vocab", choices=("none", "multilingual", "en"), default="none")
     parser.add_argument("--vram-reserve-mib", type=int, default=None)
+    parser.add_argument("--expert-cache", type=int, help="pin the native expert cache budget before slot sizing")
     parser.add_argument("--runs", type=int, default=None)
     parser.add_argument("--long-generation-max-tokens", type=int, choices=lg.OUTPUT_TOKEN_CHOICES,
                         help="Output budget including thinking for long, code or prose")
@@ -159,6 +161,10 @@ def main():
     prefill.add_argument("--fast-prefill", action="store_true")
     opt = parser.parse_args()
     check_draft_options(parser, opt)
+    if opt.expert_cache is not None and not 0 <= opt.expert_cache <= 40 * 256:
+        parser.error("--expert-cache must be between 0 and 10240")
+    if opt.prefill_tokens is not None and opt.case != "prefill":
+        parser.error("--prefill-tokens is only for the prefill benchmark")
     session = opt.case in ("save", "restore")
     if session and not (opt.model == "unbound" and opt.dflash2 and opt.fast_prefill
                         and opt.kv == "nvfp4" and opt.runs in (None, 1)):
@@ -209,6 +215,8 @@ def main():
         args += ["--kv", opt.kv]
     if opt.kv_resident is not None:
         args += ["--kv-resident", str(opt.kv_resident)]
+    if opt.expert_cache is not None:
+        args += ["--expert-cache", str(opt.expert_cache)]
     if opt.vram_reserve_mib is not None:
         args += ["--vram-reserve-mib", str(opt.vram_reserve_mib)]
     if opt.layer_major is True:
@@ -321,7 +329,7 @@ def main():
                    "--fail-fast-engine-error", "--out", str(opt.out.resolve() / "results")]
             runs = opt.runs if opt.runs is not None else (1 if opt.case == "agent" else 2)
             if opt.case == "prefill":
-                cli += ["--prefill-only", "--prefill-tokens", "32768", "--runs", str(runs)]
+                cli += ["--prefill-only", "--prefill-tokens", str(opt.prefill_tokens or 32768), "--runs", str(runs)]
             elif opt.case in ("long", "code", "prose"):
                 cli += ["--long-generation-only", "--long-generation-speed-only", "--runs", str(runs)]
                 if opt.long_generation_max_tokens is not None:
@@ -340,7 +348,7 @@ def main():
                 if "prompt attention on the nvfp4 DPAS" not in trace or len(plans) != runs:
                     raise RuntimeError("missing NVFP4 dispatch or unexpected layer-major plan count")
                 for tokens, window, sweeps, chunk, residual, loan in plans:
-                    if int(tokens) < 32768 or int(window) <= 0 or int(sweeps) != (int(tokens) + int(window) - 1) // int(window):
+                    if int(tokens) + 1 < (opt.prefill_tokens or 32768) or int(window) <= 0 or int(sweeps) != (int(tokens) + int(window) - 1) // int(window):
                         raise RuntimeError("inconsistent layer-major window")
                     print(f"Diagnostic: {tokens} tokens, window {window}, {sweeps} sweeps, "
                           f"subchunk {chunk}, {residual}, {loan} MiB borrowed")

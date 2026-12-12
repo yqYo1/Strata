@@ -1,0 +1,199 @@
+"""Matched Unbound measurements for Qwen4 on Arc. See docs/QWEN4_ARC.md."""
+from pathlib import Path
+import argparse
+import json
+import math
+import re
+import statistics
+import sys
+import tempfile
+
+from screen import PYTHON, STATE, SYCL, REPO, digest, git, processes, require, run
+
+sys.path.insert(0, str(REPO / "tools"))
+from qwen4_dflash2 import PACKS  # noqa: E402
+from qwen4_arc_bench import check_inputs  # noqa: E402
+from strata_bench import verify_request_journal  # noqa: E402
+
+PHASE = {"code": "long-generation/regular-code", "prose": "long-generation/varied-prose",
+         "agent": "agent", "prefill": "prefill-only"}
+ORDERS = ("MBQ", "QMB", "BQM")
+GENERATIONS = {"code": ("89d5b557bde3", 33184), "prose": ("8bb90f4d8673", 33254)}
+CODE = "99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf"
+
+
+def inspect(parent, arm, window, trace):
+    for p in processes():
+        try:
+            if (p / "exe").readlink() != STATE / "build/strata":
+                continue
+            pid = int(p.name)
+            while pid > 1 and pid != parent:
+                pid = int(Path(f"/proc/{pid}/status").read_text().split("PPid:")[1].split()[0])
+            if pid != parent:
+                continue
+            env = set((p / "environ").read_bytes().split(b"\0"))
+            for item in (b"UR_ENABLE_LAYERS=UR_LAYER_PARAMETER_VALIDATION", b"STRATA_ESIMD_LV=2",
+                         b"UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1", b"EnableDirectSubmission=0",
+                         b"NEOReadDebugKeys=1", b"STRATA_SYCL_PREFILL_SAME_QUEUE=1", b"STRATA_COPY_ENGINE=0",
+                         b"STRATA_PREFILL_MMQ=0", b"STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0",
+                         b"SYCL_CACHE_PERSISTENT=0", b"ZES_ENABLE_SYSMAN=0", b"STRATA_QWEN4_LAYER_MAJOR=1",
+                         f"STRATA_QWEN4_LM_MAX_W={window}".encode()):
+                require(item in env, item)
+            require((b"STRATA_TRACE=1" in env) == trace, "observer")
+            if arm != "M":
+                require(b"STRATA_DF2_RING_LOG=1" in env, "draft log")
+            for name in (b"STRATA_DF2_RING_STATS=", b"STRATA_DF2_TIMING=", b"STRATA_DECODE_TIMING=",
+                         b"STRATA_FOLLOW=", b"STRATA_QWEN4_LM_R_BF16="):
+                require(not any(x.startswith(name) for x in env), name)
+            args = (p / "cmdline").read_bytes().decode().strip("\0").split("\0")
+            expected = {"--kv": "nvfp4", "--spec": "8", "--suffix-draft": "0",
+                        "--expert-cache": "1420", "--ple-io": "ram", "--prefill": "4096",
+                        "--max-context": "65536", "--vram-reserve-mib": "1024"}
+            require("--mtp-draft-vocab" not in args and "--draft-vocab" not in args, "subset head")
+            if arm == "M":
+                require("--mtp" in args and "--draft" not in args, "missing MTP")
+                expected.update({"--spec-min-p": "0.8", "--mtp-q4": "proj", "--mtp-hnorm": "stream"})
+            else:
+                kind = "bf16" if arm == "B" else "q4"
+                require("--mtp" not in args and "--draft-model" in args and
+                        Path(args[args.index("--draft-model") + 1]).name == PACKS[kind][0], "draft model")
+                expected.update({"--draft": "dflash2", "--draft-conf": "0.6", "--draft-cap": "8",
+                                 "--draft-tap": "block-input", "--draft-fallback": "none"})
+            for flag, value in expected.items():
+                require(args.count(flag) == 1 and args[args.index(flag) + 1] == value, flag)
+            return True
+        except OSError:
+            continue
+    return False
+
+
+def measured(folder, case, count):
+    files = list((folder / "results").rglob("requests.jsonl"))
+    require(len(files) == 1, files)
+    status = verify_request_journal(files[0].parent)
+    require(status["valid"] and status["complete"], status)
+    journal = [json.loads(line) for line in files[0].read_text().splitlines()]
+    rows = []
+    for r in journal:
+        if r["kind"] != "result":
+            continue
+        sample = r["sample"]
+        require(sample["ok"] and sample["stream_complete"] and not sample["err"], sample)
+        if r["phase"] != PHASE[case]:
+            continue
+        start = journal[r["request_index"]]
+        require(start["request_sha256"] == sample["request_sha256"] and start["thinking"], "request mismatch")
+        require(sample["read_tokens"] + sample["reused_tokens"] == sample["prompt_tokens"] and
+                sample["prompt_tps_source"] == sample["decode_tps_source"] == "engine", "token accounting")
+        require(all(math.isfinite(sample[k]) and sample[k] > 0 for k in
+                    ("prompt_ms", "decode_ms", "ttft_s", "total_s", "prompt_tps", "decode_tps")), "time")
+        if case == "prefill":
+            require(sample["eligible"] and sample["read_tokens"] >= 40960 and
+                    sample["reused_tokens"] == 0, "fresh prefill")
+        else:
+            require(sample["finish_reason"] == "stop" and not sample["truncated"] and
+                    sample["reasoning_chars"] and sample["output_chars"] and
+                    0 <= sample["drafts_accepted"] <= sample["drafts_offered"], "generation")
+        if case in GENERATIONS:
+            prefix, tokens = GENERATIONS[case]
+            require(sample["request_sha256"].startswith(prefix) and sample["read_tokens"] == tokens and
+                    sample["reused_tokens"] == 0 and sample["eligible"] and sample["speed_eligible"] and
+                    sample["generated_tokens"] >= 1024, "free generation eligibility")
+        rows.append(sample)
+    require(len(rows) == count, ("request count", len(rows), count))
+    if case == "agent":
+        require(rows[0]["request_sha256"].startswith("68481bc3ca4f") and rows[0]["read_tokens"] == 540
+                and not rows[0]["reused_tokens"] and sum(x["drafts_offered"] for x in rows) > 0,
+                "agent opening or draft count")
+    return rows
+
+
+def process(root, revision, label, arm, case, window=40960, trace=False):
+    check_inputs(case)
+    local = REPO / ".venv/bin/python"
+    require(not local.exists() or digest(local) == PYTHON, "benchmark interpreter")
+    folder = root / label
+    runs = 2 if case == "prefill" and not trace else 1
+    cmd = [sys.executable, "-B", SYCL / "qwen4_arc_bench.py", case, folder,
+           "--model", "unbound", "--kv", "nvfp4", "--engram", "ram", "--fast-prefill", "--layer-major",
+           "--spec", "8", "--expert-cache", "1420", "--suffix-draft", "0", "--runs", str(runs)]
+    if arm == "M":
+        cmd.extend(["--mtp", "--spec-min-p", "0.8"])
+    else:
+        cmd.extend(["--dflash2", "--draft-selector", "bf16" if arm == "B" else "q4", "--draft-conf", "0.6"])
+    if case == "prose":
+        cmd.extend(["--long-generation-max-tokens", "24576"])
+    if case == "prefill":
+        cmd.extend(["--prefill-tokens", "40960"])
+    if trace:
+        cmd.append("--trace-layer-major")
+    run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
+        lambda pid: inspect(pid, arm, window, trace),
+        PATH=f"{Path(sys.executable).parent}:/usr/bin:/bin", PYTHONDONTWRITEBYTECODE="1",
+        STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_DF2_RING_LOG="1", STRATA_QWEN4_LM_MAX_W=str(window))
+    server = (folder / "server.log").read_text(errors="replace")
+    require("expert cache 2244 slots" in server and "prompt attention on the nvfp4 DPAS" in server,
+            "placement or attention")
+    for marker in ("FATAL ", "backend failed", "SYCL exception", "the ring starts over", "OVERFLOW",
+                   "prompt chunk 4096 ->"):
+        require(marker not in server, marker)
+    rows = measured(folder, case, 6 if case == "agent" else runs)
+    if case == "prefill":
+        require(all(40960 < row["read_tokens"] - 1 <= 53248 for row in rows), "window transition")
+        plans = re.findall(r"qwen4 layer-major: n=(\d+) W=(\d+) sweeps=(\d+) T_c=(\d+) r=(\w+) borrowed=(\d+) MiB",
+                           server)
+        if trace:
+            n = rows[0]["read_tokens"] - 1
+            require(len(plans) == 1 and plans[0][:5] ==
+                    (str(n), str(min(n, window)), str((n + window - 1) // window), "2048", "fp32"), plans)
+            print("admitted", plans[0], flush=True)
+        else:
+            require(not plans, "trace on clean sample")
+    else:
+        offered = sum(x["drafts_offered"] for x in rows)
+        accept = sum(x["drafts_accepted"] for x in rows) / offered
+        tg = sum(x["generated_tokens"] for x in rows) * 1000 / sum(x["decode_ms"] for x in rows)
+        wall = (rows[-1]["client_interval"]["request_end_monotonic_ns"] -
+                rows[0]["client_interval"]["request_begin_monotonic_ns"]) / 1e9
+        print(label, "TG", round(tg, 3), "accepted", round(accept, 4), "wall", round(wall, 3),
+              "code answer", rows[0]["output_sha256"] == CODE if case == "code" else "-", flush=True)
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("case", choices=("code", "agent", "prose", "window-trace", "window"))
+    case = parser.parse_args().case
+    revision = git("rev-parse", "HEAD")
+    require(digest(Path(sys.executable)) == PYTHON, "Python")
+    require(git("hash-object", __file__) == git("rev-parse", "HEAD:bench/sycl/q4_dflash2/compare.py"), "screen")
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-draft-" + case + "-"))
+    print(root, flush=True)
+    bodies = None
+    durations = {}
+    if case.startswith("window"):
+        trace = case == "window-trace"
+        order = (40960, 53248) if trace else (40960, 53248, 53248, 40960, 40960, 53248)
+        for i, cap in enumerate(order):
+            rows = process(root, revision, f"{i}-{cap}", "Q", "prefill", cap, trace)
+            hashes = [x["request_sha256"] for x in rows]
+            if bodies is None:
+                bodies = hashes
+            require(hashes == bodies, "unmatched prefill")
+            durations.setdefault(cap, []).append([r["prompt_ms"] for r in rows])
+    else:
+        for i, order in enumerate(ORDERS):
+            for arm in order:
+                rows = process(root, revision, f"{i}-{arm}", arm, case)
+                hashes = [rows[0]["request_sha256"]]
+                if bodies is None:
+                    bodies = hashes
+                require(hashes == bodies, "unmatched first request")
+                durations.setdefault(arm, []).append([sum(x["prompt_ms"] for x in rows)])
+    for arm, values in durations.items():
+        print("mean prompt ms", arm, list(map(statistics.mean, zip(*values))), flush=True)
+
+
+if __name__ == "__main__":
+    main()

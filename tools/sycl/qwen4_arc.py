@@ -355,6 +355,8 @@ def main(opt) -> None:
                                  profile=profile, ctx=opt.context, kv=qwen4_kv, backend="sycl",
                                  mtp_rt=mtp if opt.mtp else None, spec_k=spec_k)
     set_or_append_flag(args, "--kv", d.kv)
+    if opt.expert_cache is not None:
+        set_or_append_flag(args, "--expert-cache", str(opt.expert_cache))
     if d.kv_resident is not None:
         set_or_append_flag(args, "--kv-resident", str(d.kv_resident))
     if not opt.mtp and d.spec is not None:
@@ -482,6 +484,7 @@ if __name__ == "__main__":
     parser.add_argument("--mtp-hnorm", choices=("pooled", "stream"), default=None)
     parser.add_argument("--mtp-draft-vocab", choices=("none", "multilingual", "en"), default="none")
     parser.add_argument("--vram-reserve-mib", type=int, default=None)
+    parser.add_argument("--expert-cache", type=int, help="pin the native expert cache budget before slot sizing")
     prefill = parser.add_mutually_exclusive_group()
     prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=None,
                          help="maximum prompt chunk in tokens")
@@ -490,6 +493,10 @@ if __name__ == "__main__":
     opt = parser.parse_args()
     opt.engine = infer_engine(opt.state, opt.engine)
     check_draft_options(parser, opt)
+    if opt.expert_cache is not None and not 0 <= opt.expert_cache <= 40 * 256:
+        parser.error("--expert-cache must be between 0 and 10240")
+    if opt.expert_cache is not None and opt.action != "serve":
+        parser.error("--expert-cache requires serve")
     if opt.check_context and not (opt.action == "serve" and opt.engine == "0178-opt" and opt.dflash2
             and opt.kv == "nvfp4" and opt.engram == "ram" and opt.layer_major is True
             and opt.slot_save_path is None and not opt.suffix_draft

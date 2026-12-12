@@ -4133,3 +4133,81 @@ eight-token request at N-16 with real draft offers. Require
 completed worker shutdown, actual NVFP4 DPAS and streaming
 lookup evidence for host-backed cases. This does not qualify
 free generation, HTTP output room or task quality.
+
+#### Matched draft and window measurements
+
+After the admission checks and the two small native tail tests,
+run `bench/sycl/q4_dflash2/compare.py` from the pinned venv with
+-B. Each case is independent. Require committed benchmark,
+controller, native inputs and all three executable identities.
+Stop the affected case on error, driver fault, ownership
+conflict, changed worker settings, incomplete response,
+unmatched fixed input or output over 64 MiB. Code and agent
+limits are 1200 seconds per process. Prose has 1500 seconds.
+No fixed tokens, ring timing, decode observers or trace on
+speed runs. Use the same pinned bench.sh and unbound_arc_v1.
+
+Unbound 65536, NVFP4, RAM, LV2, layer-major, 4096 outer
+chunk, FP32 bank, 2048 subchunks, prompt cache off except
+for the agent case, spec 8, suffix off. The new expert-cache
+argument keeps the requested native budget at 1420 across
+drafters. Confirm **2244 actual slots** and at least 512 MiB
+free for each. Compare auto placement separately later.
+M uses full-vocabulary MTP with proj, stream and min-p 0.8
+(the 056ee8655d code and agent reference). B uses the
+model-matched DFlash2 with BF16 selector, Q its Q4 selector.
+Both use confidence 0.6 and the full target head. All other
+draft weights identical between B and Q. The required causal
+mask, block input and graph layout are prerequisites of this
+network. A stale graph or wrong mask is never a speed arm.
+
+Use MBQ, QMB, BQM as fresh process triples for each of
+`code`, `agent`, `prose`. Assess B vs M (drafter), Q vs B
+(selector) and Q vs M (combination) separately. These are
+baseline measurements needed even on a performance miss.
+For code require 33184 fresh, request 89d5b557bde3. For prose
+33254 fresh, request 8bb90f4d8673, 24576 output allowance.
+Both require thinking, >=1024 generated, >=512 answer
+characters, eligibility and normal stop. Record full answer
+agreement against 99ceca67 for code. Require six complete
+thinking and answer turns in agent, first request 68481bc3ca4f
+with 540 fresh. Record changed turns and prefix reuse. Long
+workload acceptance >=60% is strong and <=40% weak. Do not
+assume that prose is weak. Different generation lengths
+limit attribution. Log draft offers, acceptances, engine
+timings, first output and user wall times separately.
+
+For each comparison and suite, require higher mean TG and
+at least two of three TG wins. Use total generated tokens
+over summed engine decode time for each process. Require
+no increase in mean prompt time and client first output for
+the two fixed long inputs, the same final code answer, and
+no increase in mean client code time or agent wall. Agent
+wall runs from the first request start to last answer end.
+Q needs both Q comparisons. A performance miss precludes
+promotion. These screens alone cannot qualify an engine.
+
+Long prefill is independent. At 39224 tokens on the retained worker
+the FP32 window fits one pass. With 40960 as the default
+maximum, a ~49K prompt takes two. At 45136 bytes per token
+an extra 8192 rows need 352.625 MiB before rounding. The
+opportunity is avoiding another traversal of expert weights.
+Actual link traffic and overlap remain unknown. In a separate
+Q case use `--prefill-tokens 40960` (minimum, not exact), no
+other workload changes. Require >40960 through 53248 batched
+rows. Run `window-trace` first at 40960 and 53248 caps. Use
+one long request per process. Require the same body, two
+then one FP32 sweeps, unchanged subchunk and NVFP4 dispatch.
+Check actual loans, VRAM margins and refill before advancing.
+
+On trace pass, `window` uses six clean fresh processes
+in AB BA AB order, A=40960 and B=53248, two matched fresh
+long inputs per process after standard warm-up. Keep bytes,
+growth in borrowed slots and refill cost distinct. Require
+lower mean engine prompt time and client TTFT and >=2/3
+paired wins on both metrics separately for the first long
+and subsequent request. Stop on any mismatch or 1200 s per
+process. Require independent decode at the benefiting
+length, agent, placement, context, API, Unsloth and unified
+checks before adoption. The maximum is a planner limit,
+not guaranteed admission or a change in precision.

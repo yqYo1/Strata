@@ -93,7 +93,7 @@ def run(root, revision, label, cmd, seconds, selector=None, *, session_limit=1 <
         try:
             while p.poll() is None:
                 if selector and not seen:
-                    seen = live_native(p.pid, selector)
+                    seen = selector(p.pid) if callable(selector) else live_native(p.pid, selector)
                 require(time.monotonic() < deadline, "deadline")
                 budget(root, session_limit)
                 time.sleep(0.5)

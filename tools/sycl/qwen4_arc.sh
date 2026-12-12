@@ -20,7 +20,7 @@ check_repo_file() {
     local p=$1
     [[ $(git -C "$repo" hash-object "$repo/$p") == "$(git -C "$repo" rev-parse "HEAD:$p")" ]] || fail "commit $p first"
 }
-usage() { echo "Usage: $0 [--engine {0178-opt,v0229,0178}] build | {prepare|serve} [--model {unsloth,unbound}] [--mtp | --dflash2 [--draft-selector {q4,bf16}] [--draft-conf P]] [--slot-save-path DIR] [--engram {ssd,ram}] [--context N] [--fast-prefill | --prefill-chunk N] [--profile {uniform,calibrated}] [--kv {int8,k8v4,q4_0,fp16,nvfp4}] [--kv-resident N] [--layer-major | --no-layer-major] [--spec N] [--spec-min-p P] [--suffix-draft {0,1}] [--mtp-q4 {off,proj,head,all}] [--mtp-hnorm {pooled,stream}] [--vram-reserve-mib N]" >&2; exit 2; }
+usage() { echo "Usage: $0 [--engine {0178-opt,v0229,0178}] build | {prepare|serve} [--model {unsloth,unbound}] [--mtp | --dflash2 [--draft-selector {q4,bf16}] [--draft-conf P]] [--slot-save-path DIR] [--engram {ssd,ram}] [--context N] [--fast-prefill | --prefill-chunk N] [--profile {uniform,calibrated}] [--kv {int8,k8v4,q4_0,fp16,nvfp4}] [--kv-resident N] [--layer-major | --no-layer-major] [--spec N] [--spec-min-p P] [--suffix-draft {0,1}] [--mtp-q4 {off,proj,head,all}] [--mtp-hnorm {pooled,stream}] [--expert-cache N] [--vram-reserve-mib N]" >&2; exit 2; }
 engine=0178-opt
 if [[ $# -ge 2 && $1 == --engine ]]; then
     engine=$2
