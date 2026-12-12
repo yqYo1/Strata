@@ -3960,3 +3960,165 @@ Keep its CPU implementation unchanged for the overlap comparison.
 
 - /tmp/strata-q4-tiny-cpu-Kpx5rvun 5 275189
   `f10acff1136e9a1ad8bf7f963447a24ca4db1ed9605d25e41606874e9195f5c1`
+
+### Ordinary prefill hybrid expert trial
+
+The speed screen at e9028da274 admits 1–8 row groups. The
+PCIe floor saved by moving a 1769472–3342336 byte miss is
+0.225–0.424 ms at 7.877 GB/s. Exchanging input and output for
+8 rows requests 98304 bytes, plus two synchronization points
+per active layer. Test whether CPU arithmetic can overlap
+the remaining staged experts. Earlier direct GPU reads of
+host memory at fc9d048bb9 were slower. Retain B and unified.
+Temporary third coherent generation 0178-opt-tiny-cpu until
+comparison, Niko MIT B plus local patch 06. Full rebuild
+including all Prefill class consumers, same qwen4_arc.sh
+oneAPI 2026.2 bmg-g21 AOT recipe and a CPU-only znver3 object.
+The host product and team code are unchanged from e9028da274.
+No decode kernels, worker pool, weight, KV or placement changes.
+
+STRATA_Q4_PREFILL_CPU 0 uses the GPU original. 1 moves selected
+rows to an expert-ordered suffix before building slot and source
+tables and keeps all products on the GPU. 2 also runs the new
+host products on the same gathered input, checks every suffix
+row against the device, then consumes the GPU result. 3 removes
+the selected entries from both staging and GPU compute, sends
+one FP16 input region to host and restores one FP32 region to
+the device before combine. This exchange, job omission and
+the CPU product must change together to produce every row
+exactly once. No CPU jobs for the layer-major schedule,
+mixed-device, multi-chunk, rotated or grouped product paths.
+Use only stable resident host blobs and a single in-order
+queue. Join before releasing any storage, including on
+interrupted requests. Fail the trial on unexpected dispatch.
+
+Build via tools/sycl/qwen4_arc.sh build (3000 s, 64 MiB).
+Commit an admission record with actual executable and source
+identity before running tools/sycl/qwen4_cpu_screen.py with
+the retained venv and -B. Same fixed short fixture as the UR
+screen, parameter validation enabled throughout. Traced 2 then
+3. For 2 require finite, relative L2 <=0.002 and normalized
+max <=0.006 per row. Require all four 40-layer dispatch
+summaries, row and weight bounds, original ordered layer IDs
+for nonempty groups, correct transfer sizes and refill counts.
+The exact 1026-token continuations and no reuse are mandatory.
+GPU modes require original draft counts. For mode 3 allow
+rounding to affect routing, record all acceptance and require
+at least 93% for each request. Stop on conflict, error, fault,
+mismatch, 1200 s per process or 64 MiB suite output.
+
+Clean fresh-process triples 013, 310, 103, 301. Evaluate each
+of 1 vs 0 (layout), 3 vs 1 (CPU with the layout fixed) and
+3 vs 0 (combination). For each require shorter mean subsequent
+prompt sum and >=3/4 wins plus no higher mean first prompt,
+first TTFT, decode sum or client total to advance that choice.
+CPU needs both CPU comparisons. The layout alone is optional.
+Stop if CPU loses subsequent prompt sum to the faster GPU
+by over 10% in each of the first two triples, or if it cannot
+reach both win gates after three. On early closure no adoption
+of any component. A pass requires independent subsequent long
+prefill, free generation, agent, API, default placement, full
+context, Unsloth and unified checks. Retire the comparison
+after its decision.
+
+#### Unbound short overlap result
+
+Fork build `07ebefef5e01f823994d26d8598ceb37c1de4950`,
+controller admission `daa19e74f1fec83494e836f8b8f24d93b52bc921`.
+Niko MIT `3c18849d1ec6a9d737c05a691b0f339f502da6e5` plus
+patches 01–06. Recipe bcf1cb8db8e838a8c84a6d9e7d5a377fa17d8683.
+Source diff `6f97daada49487913f14e09c63680963f0ef9f2af725e662e0bbe015afc7c057`.
+163171624 bytes, SHA-256
+`59b9ca461848c43a2e82edc51902e648a2cb53bf4677f30394342ac4fc54b2e3`.
+
+Ryzen 5600X, Arc B570. Unbound Q4_K_M NVFP4 RAM Engram,
+ordinary single chunk with 4096 cap, 65536 context, 2244
+expert slots, LV2, MTP 8 min-p 0.50, suffix off. Kept UR
+parameter validation. Each line is a fresh worker. In order
+581/1739/3105/581 actual reads, zero reuse, forced 1026 tokens
+each including thinking. Exact request hashes in the controller.
+Only a and b have tracing. PP and TG in tokens/s. All 56
+continuations matched, finished at the forced length and
+closed without backend errors or new driver faults.
+
+|ID|Mode|Prompt ms|PP|TTFT s|Decode ms|TG|Client s|
+|---|---|---|---|---|---|---|---|
+|a|2|3177.8/3864.2/5508.3/3557.7|182.8/450.0/563.7/163.3|3.313/3.898/5.546/3.591|12804.6/10864.5/10799.4/10889.8|80.1/94.4/95.0/94.2|15.985/14.734/16.313/14.45|
+|b|3|1704.4/2282.6/3469.5/1645.0|340.9/761.9/894.9/353.2|1.784/2.317/3.507/1.679|12643.9/10936.6/11426.0/11170.1|81.1/93.8/89.8/91.9|14.352/13.224/14.9/12.819|
+|00|0|3187.3/3824.6/4753.8/2998.8|182.3/454.7/653.2/193.7|3.264/3.865/4.789/3.032|12121.3/11190.0/11136.6/10560.5|84.6/91.7/92.1/97.2|15.313/15.022/15.896/13.561|
+|01|1|3488.4/4108.9/4959.4/2743.9|166.6/423.2/626.1/211.7|3.585/4.144/4.998/2.776|12467.9/11089.3/11125.2/10897.0|82.3/92.5/92.2/94.2|15.959/15.201/16.089/13.643|
+|02|3|1747.5/2553.0/3409.0/1463.3|332.5/681.2/910.8/397.0|1.822/2.588/3.446/1.499|12465.4/11047.5/11149.9/11216.7|82.3/92.9/92.0/91.5|14.216/13.604/14.563/12.682|
+|03|3|1727.6/2310.2/3318.0/1542.3|336.3/752.7/935.8/376.7|1.801/2.346/3.355/1.583|12571.3/11047.7/11313.9/11241.9|81.6/92.9/90.7/91.3|14.303/13.361/14.636/12.787|
+|04|1|3422.5/3914.7/5003.1/3711.7|169.8/444.2/620.6/156.5|3.51/3.956/5.055/3.743|12863.0/11150.2/11576.5/10641.4|79.8/92.0/88.6/96.4|16.289/15.069/16.583/14.358|
+|05|0|3727.9/4097.6/5048.6/3060.5|155.9/424.4/615.0/189.8|3.806/4.132/5.086/3.095|13134.7/11392.6/10523.1/10743.8|78.1/90.1/97.5/95.5|16.866/15.493/15.576/13.807|
+|06|1|3371.5/5195.3/5188.6/2845.5|172.3/334.7/598.4/204.2|3.461/5.241/5.226/2.884|14757.0/12574.2/11313.2/10363.8|69.5/81.6/90.7/99.0|18.132/17.773/16.506/13.212|
+|07|0|3453.4/3731.4/5115.4/3596.0|168.2/466.0/607.0/161.6|3.526/3.767/5.148/3.632|12490.6/11469.8/11088.0/10354.2|82.1/89.5/92.5/99.1|15.947/15.205/16.207/13.952|
+|08|3|1896.0/2263.9/2956.5/1483.4|306.4/768.1/1050.2/391.7|1.971/2.299/2.994/1.515|13045.3/11502.4/11081.9/10763.5|78.6/89.2/92.6/95.3|14.945/13.77/14.043/12.25|
+|09|3|1783.7/2269.0/3125.5/1336.2|325.7/766.4/993.4/434.8|1.89/2.312/3.185/1.371|12582.7/11348.3/11078.3/10987.0|81.5/90.4/92.6/93.4|14.369/13.623/14.209/12.326|
+|10|0|3560.5/3866.7/4734.0/2991.0|163.2/449.7/655.9/194.2|3.649/3.904/4.77/3.024|12786.4/11180.1/11187.0/10712.8|80.2/91.8/91.7/95.8|16.351/15.051/15.924/13.706|
+|11|1|3227.3/4022.3/4600.2/3554.1|180.0/432.3/675.0/163.5|3.303/4.061/4.634/3.592|12380.9/11224.2/11317.8/10745.4|82.9/91.4/90.7/95.5|15.611/15.25/15.922/14.302|
+
+Modes 1 and 2 selected 2526/2530/2505/2529 groups and
+6991/6906/6997/6844 rows. Mode 2 checked all 27738 rows in
+160 layers. Worst relative L2 0.00020120593, normalized max
+0.00026404532. Trace a/b each borrowed then refilled
+178/310/510/178 slots in 118.5/325.0/444.5/106.8 and
+118.4/200.1/557.2/132.9 ms for refill respectively.
+
+Mode 3 served 2562/2503/2519/2578 groups,
+6980/6857/7001/6959 rows on CPU. Those groups alone
+represent 5469683712/5354151936/5387182080/5520719872
+weight bytes. Each row exchanges 4096 bytes out and 8192
+back. The avoided staging would take at least 680–701 ms
+per request by the x4 encoding limit, versus 10.7–10.9 ms
+for serialized activation copies at that limit. Reading
+those weights once at the earlier 31.7–32.8 GB/s host rates
+would take 163–174 ms. The 43.1–44.1 GFLOP of CPU products
+per request exclude unpacking and activation work. These
+estimates do not measure bus traffic or the amount of overlap.
+The trial also removes per-expert GPU launches and dequantization.
+
+Modes 0/1/2 accepted 888/911, 886/907, 888/907, 888/907.
+Mode 3 accepted 889/910, 889/912, 889/910, 887/907.
+The same output IDs did not imply equal verifier work.
+Decode expert cache hits/lookups summed over each worker
+were 1225852/1339520 and 1226394/1340480 respectively.
+The change from 113668 to 114086 misses alone does not
+determine the impact on decode latency.
+
+|Mode|Mean later prompt sum ms|First prompt ms|First TTFT s|Decode sum ms|Client total s|
+|---|---|---|---|---|---|
+|0|11954.6000|3482.2750|3.5612|45517.8750|60.9693|
+|1|12461.9250|3377.4250|3.4647|46621.7500|62.4748|
+|3|7007.5750|1788.7000|1.8710|46110.9250|54.9218|
+
+Clean triples only. Mode 1 lost all four subsequent sums
+to mode 0 (+4.244% mean) and increased mean decode and
+client totals. Mode 3 passed against 1 with four prompt
+wins (−43.768%) and a lower mean in every other column.
+Against 0 the combined change also won all four prompt
+sums (−41.382%), first prompt (−48.634%), first TTFT
+(−47.462%) and client (−9.919%), but lost all four decode
+sums (+1.303%). Reject layout alone and do not advance
+the combination. The 3105-token median PP rose from
+634.1 to 964.6. This is a useful development lead on short
+prompts only. The next comparison needs to isolate
+state handoff and draft workload from equal-work decode
+service, then recheck both phases on a fresh candidate.
+No free-generation, long-input, agent, API, full-context,
+Unsloth or unified qualification from this experiment.
+
+Keep B as the Arc reference and unified as the separate
+dispatch fallback. Close the CPU comparison. Retire the
+temporary launch changes and three trial files at
+daa19e74f1 (patch, admission, controller, 34787 bytes) to the pushed
+history, along with their dedicated patched Niko worktree
+and disposable files below. File counts, bytes and sorted
+relative-path SHA-256 inventory digests follow.
+
+- /tmp/strata-q4-tiny-cpu-build-kqueuddt 1 4940069
+  `1ebd0246cb9c6a88a153a29668a6a587cd923c326e9e4375ed648a81d85c7c24`
+- /tmp/strata-q4-tiny-cpu-model-z5t570ke 28 277451
+  `f74a52e9a32121a5912cfba34c5dfb288fa39a98166cc6f307cf5ab9ea58477e`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-tiny-cpu 166 276900291
+  `eafee4b30d16500a48e51351d0d4d80686c2978048b756451fa04ab061521616`
