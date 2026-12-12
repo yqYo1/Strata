@@ -1742,3 +1742,67 @@ x4=1 4.495107 4.710301 4.941244 4.282679 4.658203 4.715700 4.277379 4.269534 4.6
 x4=1 4.953426 4.863438 4.440825 4.637174 4.689913 4.714639 4.230822 4.478727 4.721031 4.379861 4.300523 4.566501
 x4=0 6.693639 6.590185 6.905476 6.891440 6.364011 6.566641 6.376455 6.420827 6.503382 6.382686 6.339716 6.242714
 ```
+
+### Decode-only singleton Q8 gate/up dispatch
+
+One selection change based on the two CPU screens above, authored here
+using Niko 3c18849d1e and its existing registry. Pass a job flag from
+single-stage serve decode.verify to the synchronous native pool. Prompt
+windows use the original format. Keep down, multi-token, invariant and
+explicit DOT controls. Full isolated build 0178-opt-x4 (third generation
+until decision, retain B and unified for fallback and delivery), 3000 s
+and 64 MiB. Same B recipe and safety environment. Use Unbound RAM NVFP4
+fast prefill, LV2, MTP 8 p=.5, uniform 2278, no DOT overrides.
+Run fixed diagnostic STRATA_DECODE_Q8_GU=0/1/1/0 independently at 34805
+fresh, 1026 forced outputs, same request and placement. Require x4
+marker only for on, exact forced outputs, consistent window counts,
+at most 5% timing residual, normal exits and no faults. Compare nested
+pool wall and total ms/window separately. Advance to clean code ABBA
+only with lower pool mean and no total mean increase. Require both
+paired code TG wins with stable PP and TTFT (within 5% or better)
+before checking agent and prose in the same order. Stop on errors,
+480 s per fixed process, 64 MiB logs total. No default change from
+forced output or component timing.
+
+At `eed042448720a3bd0485cb2fcdcd8779a364aca7`, combined diff
+`5a0564b7542aabdd59b032e0d7ed0e8a9677645b80c399b9a7c81819efb91ec5`,
+163007360 bytes, executable SHA-256
+`c0ccee9f4c669750cee2309ab78f248c9be5f33b1a5d03a6e7b037e9f2a4fcbe`.
+All eight processes closed normally, no new driver fault, dispatch
+marker only on. Exact fixed 0d49e9d769 with zero reuse. Both arms
+had one 137 and one 138 window run, 1777/1837 accepted in total.
+Adjacent pairs differed in count. The matched distributions allowed
+a clean screen on mean CPU pool 23.24 to 22.27 and mean window
+99.11 to 97.78 ms, though only one win by window count. Timing
+residuals below 1%. CPU is nested in verify. GPU reach wait does
+not isolate kernel time.
+
+| x4 | Prompt ms | pp | TTFT s | Accepted | Windows | GPU wait | CPU | Verify | Commit | Draft | Window ms | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|25976.6|1339.9|26.153|889/912|137|34.36|21.01|61.69|0.98|34.71|97.94|13418.1|
+|1|26049.8|1336.1|26.214|888/925|138|34.25|21.48|61.60|1.09|33.77|97.01|13387.5|
+|1|25712.6|1353.6|25.841|889/912|137|34.74|23.06|62.95|1.00|34.40|98.55|13500.7|
+|0|25784.1|1349.9|25.871|888/925|138|34.25|25.47|64.66|1.05|34.18|100.28|13839.1|
+
+Clean regular-code 89d5b557bd, 33184 fresh, thinking complete,
+same answer 99ceca676f and high acceptance throughout.
+
+| x4 | Prompt ms | pp | TTFT s | Generated | Accepted | TG | Total s |
+|---|---|---|---|---|---|---|---|
+|0|26445.2|1254.8|26.497|1952|1702/1727|70.4|54.177|
+|1|25513.5|1300.6|25.561|1997|1736/1791|68.8|54.546|
+|1|26154.7|1268.8|26.205|2019|1753/1805|69.4|55.283|
+|0|26745.1|1240.8|26.798|1952|1702/1736|69.0|55.074|
+
+PP and TTFT passed. Reject x4 for 1/2 TG wins and mean 69.7 to
+69.1 tok/s. No agent or prose advancement. Keep B and unified.
+Recover patch 06 (3933 bytes) from eed0424487 and the two closed CPU fixture
+files (3874 bytes) from f5b39e5d03. Retire the detached source
+matching the above diff and these verified outputs (relative SHA-256).
+
+| Path | Files | Bytes | Digest |
+|---|---|---|---|
+| /tmp/strata-q4-x4-build-4di9kx6g |1|4848748|6d87dc755c0e093930c102515011bf0a6f500deb0a3ffabafde032b173943284|
+| /tmp/strata-q4-fixed-_hoblaqi |8|36312|f836bac83bf4d1f158869ada4725d31cf6b032089e8d79dae2a3c469a5654074|
+| /tmp/strata-q4-gu-code-yjfr_q_s |20|161593|c8b8621a3ee8b7ead1f11a1a8b9d318a31ad1da3fc23644329d27ce8f4d15704|
+| ~/.local/state/strata-sycl/qwen4-arc-0178-opt-x4 |165|276330371|0d029920d085137f722bd87fb2382b755b84ab80990922a1125b1e2981a635df|
