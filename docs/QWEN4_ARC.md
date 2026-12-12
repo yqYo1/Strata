@@ -1273,3 +1273,44 @@ and 64 MiB each. Require lower rejected drafts per generated token
 and higher TG in both pairs before testing code and agent regressions.
 Report actual generation length and elapsed time separately. A pass
 cannot change the default without repeat long, task and handoff checks.
+
+At `40c0d2d44b`, both processes read 33,254 tokens (95a2d72ccf,
+no reuse), with 2,278 slots and no driver fault. First 0.50 then 0.70.
+
+| min-p | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s | Finish |
+|---|---|---|---|---|---|---|---|---|
+| 0.50 | 25753.2 | 1291.3 | 25.805 | 14576 | 7252/18057 | 33.5 | 460.318 | stop |
+| 0.70 | 26041.2 | 1277.0 | 26.096 | 16384 | 7860/13396 | 38.1 | 455.734 | length |
+
+Both had reasoning and answers. The second hit the limit. Stop and
+reject the pair despite fewer rejected drafts per token (0.741 to
+0.338). Retire /tmp/strata-q4-minp-h31y6wtn after verification, 10
+files, 138725 bytes, same relative SHA-256 convention as above,
+`c225f023aba9d93657e900887855243dbcfee00c9533961aec005838e925eec6`.
+
+Repeat the entire screen with fresh requests using the same order,
+limits and gates except --long-generation-max-tokens 24576 on both
+arms. Compare the new request hashes only within this screen. The
+32,768 option exceeds the 65,536 context with the input and reserve.
+Require 33,254 new tokens and a normal stop. Keep the default 16,384.
+
+24K output screen at `cc3c132a73`. All four requests matched
+8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d,
+33,254 fresh input tokens, 2,278 slots, 935 MiB free, reasoning and
+a normal answer stop. No new kernel fault.
+
+| min-p | Prompt ms | pp | TTFT s | Generated | Accepted/offered | TG | Total s |
+|---|---|---|---|---|---|---|---|
+| 0.50 | 26738.8 | 1243.7 | 26.797 | 16081 | 8583/18905 | 38.5 | 444.084 |
+| 0.70 | 25168.6 | 1321.2 | 25.229 | 12208 | 5629/9693 | 37.8 | 348.343 |
+| 0.70 | 25633.7 | 1297.3 | 25.689 | 12208 | 5629/9693 | 37.9 | 347.775 |
+| 0.50 | 26499.6 | 1254.9 | 26.560 | 18091 | 8950/21569 | 34.0 | 558.879 |
+
+Rejected drafts per emitted token fell from 0.642/0.698 to 0.333/0.333.
+Mean TG rose from 36.25 to 37.85 but only one pair won. Keep 0.50.
+Both 0.70 reasoning and answer hashes repeated. The 0.50 responses
+differed in length and content, so elapsed time mixes work and speed.
+Next isolate verification and draft costs with a fixed continuation.
+Retire /tmp/strata-q4-minp-x3aaw1hu after verification, 20 files,
+267231 bytes, sorted relative sha256sum digest
+`fc0f0d5eaa79a7ffb2748588bcbc5fc534261ca00b4b0f48b26a2181d6c29291`.
