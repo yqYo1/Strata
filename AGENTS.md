@@ -30,6 +30,8 @@ Upstream contributions are not currently planned. CUDA/HIP implementation and
 validation are outside this work's scope.
 Qwen4-35B-A3B is in scope on Intel SYCL with Unsloth `UD-Q4_K_XL` and
 nokeepai Unbound `Q4_K_M`. Use model-matched MTP and offer SSD or RAM Engram.
+Prioritize Unbound for Qwen4 tuning. Screen candidates on Unbound first,
+including NVFP4 KV, then verify shared changes on Unsloth before adoption.
 Support Qwen4-35B-A3B up to its native **1,048,576-token (1M)** context,
 including context-length-adaptive KV/placement/runtime policies where measured
 beneficial. Preserve all Flash-Next and Qwen4 optimizations while unifying

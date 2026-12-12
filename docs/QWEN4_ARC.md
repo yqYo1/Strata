@@ -1,5 +1,9 @@
 # Qwen4-35B-A3B on this Arc B570
 
+Prioritize nokeepai Unbound `Q4_K_M` for tuning. Start NVFP4 prefill,
+sustained generation and agent-session trials on Unbound. Use its measured
+costs to choose candidates and check shared changes on Unsloth before adoption.
+
 The routes are text inference with Unsloth `UD-Q4_K_XL` (default) and nokeepai
 Unbound `Q4_K_M`. They use upstream
 Strata's `q4_lite` geometry in the Linux `engine/sycl` build. The separate
