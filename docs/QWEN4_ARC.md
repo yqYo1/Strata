@@ -2395,3 +2395,59 @@ Advance to code and prose only on lower mean discard, at least two
 TG wins, higher mean TG and no higher mean session wall using the
 previous aggregation. Keep output and context differences visible.
 No default change or inference about other workloads from this test.
+
+At 0a97480201 through 9066408c99 (policy edits only), all four
+sessions passed execution with no faults. Same columns as above.
+
+| min-p | Prompt ms | pp | TTFT s | Generated | Accepted | Decode ms | TG | Wall s | Answers |
+|---|---|---|---|---|---|---|---|---|---|
+|0.80|4820.5|112.0|4.853|1188|764/1003|29061.1|40.879|72.939|d5554bad,cdb80615,e282bda6,cb5acf01,928ab176,1a9d13cd|
+|0.90|5271.4|102.4|5.305|1171|697/807|30380.3|38.545|74.392|d150ed08,1fac9d06,4fb41f21,81e37509,44ee4994,ee8e05a6|
+|0.90|5141.2|105.0|5.178|924|543/610|24003.4|38.495|67.511|fb08f09c,0b7f7143,e8473e5f,d4bc2110,85289bfc,b1e625d8|
+|0.80|4427.9|122.0|4.465|1188|764/1003|29402.4|40.405|72.569|d5554bad,cdb80615,e282bda6,cb5acf01,928ab176,1a9d13cd|
+
+After 540/0, new/reused tokens by final answer prefix
+
+- 1a9d13cd — 3043/536 1678/3575 3597/5249 3065/8842 2736/11903
+- ee8e05a6 — 2948/630 1660/3574 3584/5230 3023/8810 2759/11829
+- b1e625d8 — 3046/536 1605/3578 3545/5179 2981/8720 2687/11697
+
+Discard fell 0.201 to 0.083 but accepted per emitted token also
+fell 0.643 to 0.591. TG lost twice, 40.642 to 38.520 on average.
+Stop after two pairs. Mean wall 72.754 to 70.952 s includes a
+shorter answer sequence. Keep 0.80 opt-in. Retire
+/tmp/strata-q4-agent90-og_dqxpj (20 files, 363643 bytes, digest
+`a9a55e49ea1bd99d452db4bf2dbc5feade825131254a6a82aca6e38924622651`).
+
+### Unbound verification resource attribution
+
+The B570 rated 380 GB/s and b6da46e3c1 requested Q8_0 head traffic
+give 1.422 ms per draft head at peak versus 1.454–1.468 ms observed
+in isolation. Even closing that gap saves under 0.33 ms at seven
+calls per window assuming one weight read per call. Cache effects
+and actual bus traffic are unknown. The whole 0.50 fixed verification
+above takes about 61 ms. At 6.8 host experts per layer and 40 layers,
+even Q4_K gate/up and Q6_K down request 272 * (2*144+210)*4096
+bytes per window if each expert streams once. That is 24.2–27.1 GB/s
+over 23–20.5 ms, before larger Q8 rows. Compare the earlier six-core
+29.403 GB/s read reference in SYCL_NATIVE16_PREFILL.md cautiously.
+It is a different workload. No physical RAM saturation claim.
+
+On this PC the external PCIe path 02:02.0 to 03:00.0 still reports
+16 GT/s x4, encoding bound 7.877 GB/s per direction as calculated
+there. GPU endpoint 05:00.0 is internal. With a zero PCIe expert share
+verify.cpp still records the second grouped launch after waitB in
+the host plan. Identify exposed CPU waits, empty groups, resident
+expert work and other GPU stages before changing the engine.
+
+Use B 84278e32, Unbound NVFP4 fast 4096 RAM 65536 calibrated 2278,
+LV2, MTP 8 p=.50 suffix off, qwen4_arc_bench.py fixed. Four fresh
+processes with decode timing, STRATA_VERIFY_PROFILE absent/on/on/absent.
+Require 34805 fresh, exact 1026 forced after 0d49e9d769, 136–139
+windows, mean T >=7.6, PCIe expert count zero, matching profile window
+counts, stage sum within 10% of verify and window residual within 5%.
+Stop on error, mismatch, conflict or fault, 480 s each and 64 MiB total.
+Profile stamps sample a host clock from the GPU, add GPU launches
+and disable shared branch overlap. If mean verify overhead exceeds
+20% treat as exploratory only. Report the largest consistent intervals
+and distinguish waits from service. No throughput or adoption claim.
