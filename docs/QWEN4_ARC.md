@@ -3822,6 +3822,68 @@ these inventories after verification.
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-dq4k 165 276386863
   `e825db3db6a35bcb36da1d868ebe0f79d4b48de5cc1b1a7fe0636f04a9fd40b7`
 
+### UR parameter validation overhead
+
+B b03f33e9fb, same engine 84278e32, 01–05, launcher and
+oneAPI 2026.2. No rebuild. Over 5000 routed groups per short
+batch with repeated SYCL calls and over 100 draft windows per
+forced answer. Recoverable time in the host API layer is unknown.
+Isolate only UR_LAYER_PARAMETER_VALIDATION, confirmed enabled in
+the B launcher. Remove the observer before native startup in arm
+1 only. Preserve queue, copy, driver and direct submission settings
+and check them in each native process. Keep validation for diagnosis.
+
+Run tools/sycl/qwen4_ur_screen.py with the retained venv, -B.
+Unbound Q4_K_M, NVFP4, RAM Engram, LV2, MTP8 min-p 0.50,
+no suffix, 65536 context, fixed cache 2244 slots. Repeat the
+b3865fc90a short fixture with no trace. Force 1026 tokens per
+fresh request and match read counts, hashes and draft acceptance.
+Stop on mismatch, conflicts, backend errors, new GPU faults,
+900 s per process or 64 MiB suite output. Independent processes
+01 10 10 01. Stop after three pairs if neither phase can reach
+three wins. Assess sums of later prompt ms and of all decode ms
+separately. To advance either require lower mean and at least
+three wins in that phase. For this process-wide option require
+no higher mean in the other phase, first prompt ms, first TTFT
+and client total. No adoption without long, agent, quality,
+default placement, unified and Unsloth checks. Retire trial
+controls after decision. Keep B and unified for expert trials.
+
+At 10ad871c7c, all eight native environments matched. B executable
+163011080 bytes, SHA-256
+`84278e3273d13193ac6b75082d93b0878824350d5107dada4d36e2c07bb53970`.
+All 32 requests used 581/1739/3105/581 fresh tokens,
+the same input hashes, 1026 forced tokens and the same draft
+counts. The processes closed without backend errors or new
+device faults. No throughput claim for free generation.
+
+|Mode|Prompt ms|TTFT s|Decode ms|Client s|Accepted|Offered|
+|---|---|---|---|---|---|---|
+|0|3126.7/4073.0/4893.6/3520.1|3.336/4.109/4.928/3.598|14321.8/12878.9/13321.0/12732.9|17.452/16.956/18.219/16.256|888/886/888/888|911/907/907/907|
+|1|3257.3/3737.8/5301.9/3385.0|3.367/3.784/5.344/3.434|15873.5/13482.1/14035.9/12405.9|19.136/17.235/19.348/15.801|888/886/888/888|911/907/907/907|
+|1|3203.8/4243.9/4844.3/3068.7|3.28/4.279/4.878/3.098|12738.7/11203.3/11397.8/10974.3|15.947/15.451/16.246/14.045|888/886/888/888|911/907/907/907|
+|0|3349.2/4716.9/5275.9/3432.7|3.437/4.952/5.321/3.476|19942.3/16610.5/14665.1/11621.0|23.295/21.332/19.949/15.056|888/886/888/888|911/907/907/907|
+|1|2931.9/4055.6/4950.7/2850.0|3.037/4.101/4.991/2.888|14233.1/11730.9/12286.0/11953.1|17.169/15.79/17.241/14.806|888/886/888/888|911/907/907/907|
+|0|3434.3/3809.0/5120.5/3025.0|3.565/3.852/5.177/3.056|16450.6/13342.0/12516.0/11811.8|19.888/17.156/17.644/14.841|888/886/888/888|911/907/907/907|
+|0|3250.6/3733.6/4606.2/2950.2|3.331/3.778/4.652/2.981|16558.9/13569.7/11560.3/11878.2|19.813/17.307/16.174/14.831|888/886/888/888|911/907/907/907|
+|1|3878.4/3848.6/5132.5/3167.2|3.957/3.91/5.205/3.198|15436.5/13119.6/13849.5/13802.7|19.32/16.972/19.005/16.974|888/886/888/888|911/907/907/907|
+
+From validation on (0) to off (1), mean subsequent prompt sum
+12289.175 to 12146.55 ms (3/4 wins). Mean decode sum 55945.25
+to 52130.725 ms (2/4), mean client sum 71.54225 to 67.6215 s
+(2/4). First TTFT 3.41725 to 3.41025 s, first prompt 3290.2 to
+3317.85 ms (both 2/4). Reject the process-wide change on first
+prompt time. Decode also failed its win count. The second pair
+accounts for much of the mean difference. No claim that host
+validation caused the full difference or that either hardware
+interface saturated. No long or agent advancement. Keep B,
+unified and runtime validation. Retire the short controller
+and external captures after preserving the decision. Continue
+with the separate CPU small-miss prefill service check.
+
+- /tmp/strata-q4-ur-layer-63ikfqrr 16 117523
+  `2b87c43a06b653a5c7341bfa52d36a94b97685eaa67bee13e94c79d9d9813c8d`
+
 ### Short prefill CPU service screen
 
 The B short diagnostic requested ~6.1 GB of staged uploads per
@@ -3862,3 +3924,39 @@ is unproven. Stop on any failure or conflict. 180 s build,
 trial if no cap qualifies. Retire the standalone fixture after
 the decision, preserving the exact kernel for the next check
 on success.
+
+At e9028da274 on Ryzen 5600X, both processes passed all sizes,
+tails and invalid jobs. Compiler warnings recorded the explicit
+contraction override after fp-model=precise. The fixture used
+explicit vector FMA. Worst L2/normalized max by layer, identical
+in both checks, for 0,4,10,31,39 respectively
+1.81856e-5/1.81794e-5, 3.89503e-5/4.75841e-5,
+1.89211e-5/1.71308e-5, 1.01903e-5/1.15544e-5,
+2.79464e-5/3.56398e-5. Timer 21.30/98.13 ns.
+Executable 273200 bytes SHA-256
+`4136a1958f9bbe3b8326bb699dff06e6727ad9e837f091ba78181469b1a9b6a4`.
+
+|Process|Rows|Weighted ms|Median ms|Logical GB/s|
+|---|---|---|---|---|
+|0|1|924.9763/968.5829/496.8309/1026.27/594.2251/637.1141|781.04520|7.811|
+|0|2|708.7448/621.3049/1082.0755/704.5442/1122.7143/1311.0459|895.41015|6.813|
+|0|4|590.1343/650.5116/815.5735/807.2286/764.6236/779.8231|772.22335|7.900|
+|0|8|1157.3144/1560.4621/1147.7897/1043.4531/2212.7386/2138.8871|1358.88825|4.489|
+|0|16|1961.1548/2382.239/2406.6411/2187.0757/3553.9266/2624.0285|2394.44005|2.548|
+|1|1|732.9552/414.8184/716.3294/382.3794/468.4427/353.71|441.63055|13.814|
+|1|2|1345.095/538.7147/533.946/753.6439/1076.4642/609.6484|681.64615|8.950|
+|1|4|2099.6807/527.6884/498.3059/567.1643/1023.2352/509.6906|547.42635|11.144|
+|1|8|4076.1041/1012.7027/1715.6442/1054.7377/1904.4653/1048.0051|1385.19095|4.404|
+|1|16|2964.3187/2583.6783/2126.7734/2082.4114/2104.5415/2621.6471|2355.22585|2.590|
+
+6100549632 logical weight bytes per weighted population (once per
+expert, including for 16 rows which actually walk the weights
+twice). 774.4763 ms encoding floor. Select cap 8 for a model
+overlap screen. Both medians at 16 rows exceed 1548.953 ms.
+These estimates vary widely and exclude GPU work. Neither CPU
+bandwidth saturation nor a model gain follows. Retire the
+standalone fixture and capture after input and recipe verification.
+Keep its CPU implementation unchanged for the overlap comparison.
+
+- /tmp/strata-q4-tiny-cpu-Kpx5rvun 5 275189
+  `f10acff1136e9a1ad8bf7f963447a24ca4db1ed9605d25e41606874e9195f5c1`
