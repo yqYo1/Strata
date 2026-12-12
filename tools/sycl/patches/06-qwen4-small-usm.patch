@@ -1,0 +1,85 @@
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -5966,4 +5966,31 @@
+                         };
+                         if (!stream_all) {
++                            // Qwen4 ordinary prefill only. An arena slab stays live through the
++                            // in-order compute drain. Other sources keep the staging contract.
++                            static const int small_usm = [] {
++                                const char* v = std::getenv("STRATA_PREFILL_SMALL_USM");
++                                return v && !std::strcmp(v, "1") ? 1 : v && !std::strcmp(v, "2") ? 2 : 0;
++                            }();
++                            const bool trace_small = small_usm && std::getenv("STRATA_TRACE");
++                            const auto* arena = small_usm && N == 2048 && lay.native && !m.pp && !copy_events &&
++                                !l0_direct && !use_mmq && !f16_pairs && !xmx2 && !fp16_group &&
++                                strata::prefill::xmx::mode() == 0 && m.cs->is_in_order() &&
++                                m.cs->get_device().has(sycl::aspect::usm_host_allocations)
++                                ? dynamic_cast<const core::ArenaExpertSource*>(m.src) : nullptr;
++                            std::vector<const uint8_t*> host(arena ? order.size() : 0, nullptr);
++                            size_t direct_count = 0;
++                            auto prefill_host_blob = [&](size_t j) -> const uint8_t* {
++                                const int e = order[j];
++                                if (m.cnt[e] <= 0 || m.cnt[e] > 16 || job_of[j] >= 0 ||
++                                    (m.host_res && m.cache && m.host_res[size_t(l) * m.g->n_expert + e] >= 0) ||
++                                    arena->transient(l, e)) return nullptr;
++                                const auto* p = arena->device_alias(l, e);
++                                const size_t bytes = lay.blob_bytes(l);
++                                if (!p || (reinterpret_cast<uintptr_t>(p) & 63) ||
++                                    !strata::sycl_arena_copy_registered(p, bytes) || p != m.src->blob(l, e)) return nullptr;
++                                const auto ctx = m.cs->get_context();
++                                return sycl::get_pointer_type(p, ctx) == sycl::usm::alloc::host &&
++                                       sycl::get_pointer_type(p + bytes - 1, ctx) == sycl::usm::alloc::host ? p : nullptr;
++                            };
+                             size_t staged = 0;
+                             const size_t lookahead = STAGE - 1;
+@@ -5980,9 +6007,39 @@
+                                         }
+                                     }
+-                                    if (!stage_one(staged)) return false;
++                                    if (arena) host[staged] = prefill_host_blob(staged);
++                                    // Mode 2 retains the staged reference for the first comparison.
++                                    if ((!arena || !host[staged] || small_usm == 2) && !stage_one(staged)) return false;
+                                     ++staged;
+                                 }
+                                 const int32_t e = order[j];
+-                                if (stage_of[j] < 0) {
++                                if (arena && host[j]) {
++                                    if (small_usm == 2 && !direct_count) {
++                                        const auto& f = lay.fmt[size_t(l)];
++                                        if (stage_of[j] < 0 || f.n_ff != kFF || f.n_embd != N) {
++                                            err = "prefill: invalid USM comparison layout";
++                                            return false;
++                                        }
++                                        const int q = int(j % size_t(dq_slots()));
++                                        auto capture = [&](const uint8_t* p) {
++                                            const auto* tail = f.tail_off ? reinterpret_cast<const float*>(p + f.tail_off) : nullptr;
++                                            strata::kernels::iq_dequant_expert_f16(f.gu_type, f.d_type, p, p + f.up_off,
++                                                p + f.down_off, kFF, N, m.dq_gu[q], m.dq_d[q], m.cs, tail);
++                                            const size_t plane = size_t(kFF) * N;
++                                            std::vector<uint16_t> result(3 * plane);
++                                            m.cs->memcpy(result.data(), m.dq_gu[q], 2 * plane * sizeof(uint16_t)).wait_and_throw();
++                                            m.cs->memcpy(result.data() + 2 * plane, m.dq_d[q], plane * sizeof(uint16_t)).wait_and_throw();
++                                            return result;
++                                        };
++                                        const auto ref = capture(m.stage_dev[stage_of[j]]);
++                                        m.cs->memset(m.dq_gu[q], 0xff, 2 * size_t(kFF) * N * sizeof(uint16_t));
++                                        m.cs->memset(m.dq_d[q], 0xff, size_t(kFF) * N * sizeof(uint16_t));
++                                        if (ref != capture(host[j])) {
++                                            err = "prefill: staged and USM dequantization differ";
++                                            return false;
++                                        }
++                                    }
++                                    ++direct_count;
++                                    if (!compute(j, host[j], -1)) return false;
++                                } else if (stage_of[j] < 0) {
+                                     ++stats_.experts_resident;
+                                     if (!compute(j, m.cache->device_slot(m.host_res[(size_t) l * m.g->n_expert + e]), -1)) return false;
+@@ -5995,4 +6052,8 @@
+                                 }
+                             }
++                            if (trace_small)
++                                std::fprintf(stderr, "prefill small USM mode=%d T=%lld L=%lld groups=%zu bytes=%llu checked=%d\n",
++                                    small_usm, (long long) T, (long long) l, direct_count,
++                                    (unsigned long long) (direct_count * lay.blob_bytes(l)), int(small_usm == 2 && direct_count));
+                         } else {
+                             // the streamed walk: this layer's entries [k, kend) in id order; an entry the routing did not

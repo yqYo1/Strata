@@ -3666,3 +3666,35 @@ temporary controllers, Niko worktree and inventories below.
   `7e13be41a38010843aec3497f11f74c90d3e9bd50def377759c49b8ddfdaac55`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-traffic 165 276350557
   `c75a7115b654e19ad8ec8035dd8d79adf65337547253927193bcc9f545258430`
+
+### Ordinary prefill small host USM reads
+
+Based on the measured ~6.1 GB per batch of small misses at
+7c93988763. Local patch against B, MIT Niko 3c18849d1 and 01–05.
+Same ordinary GPU FP16 dequant and GEMM. Only bypass explicit
+stage copies on misses with 1–16 rows, a stable registered
+ArenaExpertSource blob, exact device alias, aligned address,
+both endpoints host USM in the compute context and single
+in-order queue. No transient staging jobs, stream-all, MMQ,
+paired or grouped products, layer-major or decode changes.
+Arena slabs live until source close after the session. No stage
+slot is acquired or released for direct reads. Each workgroup
+dequantizes one 256-element block. Repeated lane reads can cost
+more PCIe traffic. Avoided copy bytes are not saved bus bytes.
+
+Keep B and unified. Third full 0178-opt-small-usm build, 3000 s,
+64 MiB until decision. Use b3865fc90a fixed short fixture,
+identical settings, placement, hashes and safety checks. Set
+STRATA_PREFILL_SMALL_USM before native launch. First mode 2
+trace keeps staging, compares first eligible expert per layer
+on device via both paths with intervening scratch overwrite and
+host bit comparison of all FP16 gate, up and down outputs. Then
+trace mode 1 without staging those misses. Require 40 ordered
+layers per batch, positive direct count, exact mode 2 checks,
+exact forced targets, full refills, no fresh faults, errors or
+conflicts. Stop on failure, 900 s per process, 64 MiB per suite.
+On pass run independent clean 0/1 AB BA BA AB on the same
+binary with b3865fc90a mean and win gates and three-loss stop.
+Earlier stop if both initial pairs increase later prompt sum
+by over 10% each. No adoption without separate B, long, agent,
+quality, default, unified and Unsloth checks. Retire on failure.
