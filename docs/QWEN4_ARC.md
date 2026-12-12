@@ -2269,3 +2269,36 @@ higher mean TG and PP/TTFT within 5% or better. Track accepted
 and offered, completion lengths and output hashes. Report actual
 acceptance without assuming the weak band. Compare code and agent
 before considering any adoption. No automatic strategy selection.
+
+At d2cf00b533 B 84278e32, 8bb90f4d8673, 33254 fresh each. All six
+closed normally with reasoning and answers, no faults. Last column
+gives answer SHA-256 prefixes. Discard is (offered minus accepted)
+per emitted token. Actual baseline acceptance was 40.86–41.61%,
+outside the <=40% weak band. The 0.80 runs reached 64.02–64.92%.
+
+| min-p | Prompt ms | pp | TTFT s | Generated | Accepted | Discard | TG | Total s | Answer |
+|---|---|---|---|---|---|---|---|---|---|
+|0.50|25830.8|1287.4|25.886|18091|8950/21569|0.698|34.6|548.029|92d4f530e539|
+|0.80|25431.6|1307.6|25.490|10215|4070/6321|0.220|37.9|295.237|25e6fdbcfa55|
+|0.80|26072.5|1275.4|26.127|11613|4566/7033|0.212|37.2|338.125|42d0f93501eb|
+|0.50|25862.8|1285.8|25.917|17468|9056/21764|0.728|34.8|528.096|0119b4b3afec|
+|0.50|26195.3|1269.5|26.255|15680|8194/20053|0.756|34.4|481.663|d24bb033b060|
+|0.80|25643.7|1296.8|25.718|11800|4637/7243|0.221|36.6|347.759|9934e16cdb3e|
+
+Three TG wins, mean 34.60 to 37.23 tok/s, discarded 0.727 to
+0.218. PP and TTFT passed. Different thinking and answer lengths
+limit attribution and elapsed time comparisons. No quality claim.
+Retire /tmp/strata-q4-confidence80-m6qcu512 (30 files, 400254 bytes,
+digest `24fd813ac3b52dc7f7b891a836eb72f6f26fcc59dbff7abda462739e6819f12d`).
+
+Check code and agent independently in the same order, three pairs
+per suite with same settings, 900 s each and 64 MiB overall. Code
+requires 33184 fresh, identical request, thinking, stop, >=60%
+acceptance and same final answer for task parity. Agent requires
+six completed turns with reasoning and answers, same first request,
+aggregate TG by total generation over summed decode time, wall from
+first request start to last response. Record differing answers.
+Require no lower mean TG in either suite, mean total and agent wall
+no higher, mean code PP and TTFT within 5% or better, for further
+default consideration. Stop on execution error, truncation, invalid
+timing, wrong settings, conflict or fault. Preserve negative results.
