@@ -10,6 +10,11 @@ from qwen4_dflash2 import digest, draft_model, prepare
 
 REPO = Path(__file__).resolve().parents[2]
 RECORD = "tools/sycl/qwen4_dflash2_build.json"
+# These are independently committed Python checks. No recipe, native fixture,
+# runtime setup, model preparation, patch or workload is allowed to drift.
+CHECKS = ("tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_dflash2_check.py",
+          "bench/sycl/q4_dflash2/test_startup.py")
+PIN = "47a54cb45d901235f339007789d2a7da9a0ee740"
 PYTHON = "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
 NATIVE = "3c18849d1ec6a9d737c05a691b0f339f502da6e5"
 TRUNK = "2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd"
@@ -25,11 +30,17 @@ def require(ok, what):
 
 
 def admit(state):
-    record = json.loads(git("show", "HEAD:" + RECORD))
+    revision = git("rev-parse", "HEAD")
+    record = json.loads(git("show", PIN + ":" + RECORD))
     paths = ["bench/sycl/q4_dflash2", "tools/sycl"]
-    git("diff", "--exit-code", "HEAD", "--", *paths)
-    git("diff", "--exit-code", record["build"], "HEAD", "--", *paths, ":(exclude)" + RECORD)
-    git("merge-base", "--is-ancestor", record["build"], "HEAD")
+    git("merge-base", "--is-ancestor", record["build"], PIN)
+    git("merge-base", "--is-ancestor", PIN, revision)
+    git("diff", "--exit-code", revision, "--", *paths)
+    require(not git("ls-files", "--others", "--exclude-standard", "--", *paths), "untracked controller")
+    git("diff", "--exit-code", record["build"], PIN, "--", *paths, ":(exclude)" + RECORD)
+    git("diff", "--exit-code", PIN, revision, "--", *paths, *(":(exclude)" + p for p in CHECKS))
+    for name in CHECKS:
+        require(git("hash-object", name) == git("rev-parse", revision + ":" + name), name)
     require(digest(Path(sys.executable)) == PYTHON, "Python")
     require((state / "build-recipe").read_text().strip() == git("rev-parse", "HEAD:tools/sycl/qwen4_arc.sh"),
             "recipe")

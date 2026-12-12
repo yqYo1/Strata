@@ -44,6 +44,30 @@ def check_inputs(case):
             raise ValueError(f"commit {name} before measuring")
 
 
+def check_dflash2_boot(boot, selector, confidence, width):
+    from qwen4_dflash2 import PACKS
+    starts = re.findall(r"engine started: (.*)", boot)
+    if len(starts) != 1:
+        raise RuntimeError(f"expected a single native DFlash2 start, saw {len(starts)}")
+    argv = starts[0].split()
+    expected = {"--draft": "dflash2", "--draft-tap": "block-input", "--draft-fallback": "none",
+                "--draft-conf": str(confidence), "--spec": str(width), "--draft-cap": str(width),
+                "--draft-model": PACKS[selector][0]}
+    for flag, value in expected.items():
+        if argv.count(flag) != 1 or argv.index(flag) + 1 >= len(argv):
+            raise RuntimeError(f"missing or duplicate native {flag}")
+        actual = argv[argv.index(flag) + 1]
+        if (Path(actual).name if flag == "--draft-model" else actual) != value:
+            raise RuntimeError(f"expected native {flag} {value}, saw {actual}")
+    if "--mtp" in argv or "mtp: draft layer loaded" in boot:
+        raise RuntimeError("MTP active during DFlash2 trial")
+    codebooks = "Q4_0" if selector == "q4" else "bf16"
+    for marker in (f"windows up to {width} tokens", "no MTP layer is loaded",
+                   "248320-token draft head", f"selector codebooks: {codebooks} rows", "DFlash2 drafter on"):
+        if marker not in boot:
+            raise RuntimeError(f"missing DFlash2 startup evidence: {marker}")
+
+
 def fixed_continuation(path):
     """Diagnostic only. Force identical verification targets across processes."""
     colors = ("red", "blue", "green", "yellow", "black", "white", "orange", "pink")
@@ -298,15 +322,7 @@ def main():
             if opt.mtp and "mtp: draft layer loaded" not in boot:
                 raise RuntimeError("MTP startup was not observed")
             if opt.dflash2:
-                from qwen4_dflash2 import PACKS
-                selector = "Q4_0" if opt.draft_selector == "q4" else "bf16"
-                markers = ("--draft dflash2 ", "--draft-tap block-input ", "--draft-fallback none ",
-                           f"--draft-conf {opt.draft_conf} ", f"--spec {opt.spec} ",
-                           f"windows up to {opt.spec} tokens", "no MTP layer is loaded",
-                           PACKS[opt.draft_selector][0], "248320-token draft head",
-                           f"selector codebooks: {selector} rows", "DFlash2 drafter on")
-                if "mtp: draft layer loaded" in boot or any(m not in boot for m in markers):
-                    raise RuntimeError("DFlash2 startup did not match draft selection")
+                check_dflash2_boot(boot, opt.draft_selector, opt.draft_conf, opt.spec)
             if session:
                 disk_session(folder, opt.case == "restore")
                 return

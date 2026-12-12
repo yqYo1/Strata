@@ -4211,3 +4211,44 @@ process. Require independent decode at the benefiting
 length, agent, placement, context, API, Unsloth and unified
 checks before adoption. The maximum is a planner limit,
 not guaranteed admission or a change in precision.
+
+#### First DFlash2 component and service check
+
+Build `6e812a9261`, record and qualification at `47a54cb45d`.
+All three 2026.2 images match the committed record. Original B
+plus 06 and diagnostic 07. No driver faults or remaining workers.
+Mask and taps passed. 145 traced successful launches, 28 mask
+cases, worst relative L2 0.0050217679, scale error 7.6780417e-7,
+0.50002644 output steps. Both packs were built and verified.
+Each selector passed the graph/eager, width, head and lineage
+tests. Repacking changed logits by relative L2 1.08043691e-7,
+absolute max 1.90734863e-6 with both selectors. Rewind 59,
+swap 2035 and cold missing 2035. Matched hidden and logit
+fingerprints. Selector IDs agreed on 61/77 active decisions,
+maximum absolute confidence difference 0.532179684 on these
+synthetic inputs. No inference speed or task-quality claim.
+
+The first ordinary BF16 service stopped at startup before a
+request. Native flags matched, graphs captured in 55 ms, 2318
+resident expert slots, 892 MiB free. The observer demanded a
+space after `--spec 8`, the last option before a newline.
+Do not count the service as passing. Retire the two disposable
+log trees after the result and observer checks are preserved.
+
+- /tmp/strata-q4-dflash2-build-9akl61ul 1 5541093
+  `973be4ab26bfa24d860dbc27b8987fafdbda8c0c2eeb933354f9ef9ab1bd1d14`
+- /tmp/strata-q4-dflash2-qualify-g2ryi889 6 736536
+  `01c4a84dd048c9542fab55e79bc14e7326be95040958f9d7f51f14b77a90debf`
+
+Keep the identical native images for a fresh `screen.py qualify`
+from the first component, all budgets, order, workload, stopping
+rules and gates unchanged. Check single occurrence and exact
+value of each draft option (including cap and pack name) in
+the effective command. First exercise the committed positive
+and negative startup cases and the original rejected startup
+text. Pin the build record at 47a54cb45d and check the updated
+Python readers against the committed measurement revision.
+All build inputs stay pinned to the original source. Before
+native physical tests strengthen the observation of actual
+restored state, draft lineage, placement and streaming counters.
+Revisit the fixture when the service screen closes.
