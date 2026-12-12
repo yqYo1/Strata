@@ -42,9 +42,34 @@ def check_inputs(case):
             raise ValueError(f"commit {name} before measuring")
 
 
+def fixed_continuation(path):
+    """Diagnostic only. Force identical MTP verification targets across processes."""
+    colors = ("red", "blue", "green", "yellow", "black", "white", "orange", "pink")
+    color_ids = (2438, 6105, 5983, 13358, 3565, 4022, 18016, 17676)
+    tokens, lines = [], []
+    for i in range(128):
+        if i == 16:
+            tokens.extend([248069, 198])  # end reasoning, newline
+        choice = (i * 13 + i // 7 + i * i // 11) % len(colors)
+        digits = f"{i:03d}"
+        lines.append(f"Item {digits}: {colors[choice]}")
+        tokens.extend([1192, 220, *(15 + int(d) for d in digits), 25, color_ids[choice], 198])
+    with path.open("x") as f:
+        f.write(" ".join(map(str, tokens)))
+    prompt = long_prompt(33000).rsplit("\n\n", 1)[0] + "\n\nList items numbered 000 through 127 with a color each."
+    raw = chat(BASE, "", [{"role": "user", "content": prompt}], len(tokens), True, timeout=300)
+    row = digest(raw)
+    print(json.dumps(row), flush=True)
+    if (path.exists() or not row["ok"] or not raw["done_received"] or row["read_tokens"] < 32768
+            or row["reused_tokens"] != 0 or row["generated_tokens"] != len(tokens)
+            or not row["drafts_offered"] or raw["reasoning_text"].strip().splitlines() != lines[:16]
+            or raw["text"].strip().splitlines() != lines[16:]):
+        raise RuntimeError("fixed continuation did not match the requested MTP workload")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "prose", "agent"))
+    parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "prose", "agent", "fixed"))
     parser.add_argument("out", type=Path)
     parser.add_argument("--engine", choices=ENGINES, default="0178-opt")
     parser.add_argument("--model", choices=MODEL_IDS, default="unbound")
@@ -74,6 +99,9 @@ def main():
     prefill.add_argument("--prefill-chunk", type=int, choices=PREFILL_CHUNKS, default=None)
     prefill.add_argument("--fast-prefill", action="store_true")
     opt = parser.parse_args()
+    if opt.case == "fixed" and not (opt.model == "unbound" and opt.mtp and opt.fast_prefill
+                                    and opt.kv == "nvfp4" and opt.runs in (None, 1)):
+        parser.error("fixed requires Unbound, MTP, fast prefill, NVFP4 and a single request")
     if opt.long_generation_max_tokens is not None:
         if opt.case not in ("long", "code", "prose"):
             parser.error("--long-generation-max-tokens requires long, code or prose")
@@ -142,6 +170,9 @@ def main():
     if opt.spec_min_p is not None:
         args += ["--spec-min-p", str(opt.spec_min_p)]
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    if opt.case == "fixed":
+        env["STRATA_FOLLOW"] = str(opt.out.resolve() / "continuation.ids")
+        env["STRATA_DECODE_TIMING"] = "1"
     env.setdefault("STRATA_COPY_ENGINE", "0")
     env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" else "1"
     env.pop("STRATA_TRACE", None)
@@ -184,6 +215,9 @@ def main():
                 raise RuntimeError("Engram did not lock in RAM")
             if opt.mtp and "mtp: draft layer loaded" not in boot:
                 raise RuntimeError("MTP startup was not observed")
+            if opt.case == "fixed":
+                fixed_continuation(Path(env["STRATA_FOLLOW"]))
+                return
             if opt.case == "chunk":
                 context = long_prompt(max(1300, d.prefill_chunk + 500)).rsplit("\n\n", 1)[0]
                 raw = chat(BASE, "", [{"role": "user", "content":
