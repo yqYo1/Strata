@@ -3,6 +3,9 @@
 Prioritize nokeepai Unbound `Q4_K_M` for tuning. Start NVFP4 prefill,
 sustained generation and agent-session trials on Unbound. Use its measured
 costs to choose candidates and check shared changes on Unsloth before adoption.
+Prioritize engine implementation quality. Use settings comparisons to
+isolate costs, then improve kernels, scheduling and state management with
+explicit correctness, failure handling and performance checks.
 Keep Unbound weights at Q4_K_M and the current NVFP4 KV format fixed.
 Preserve each other route's existing weight and KV quantization and run at
 stock clocks. Historical format comparisons below do not authorize new

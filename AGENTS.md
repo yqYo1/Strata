@@ -32,6 +32,9 @@ Qwen4-35B-A3B is in scope on Intel SYCL with Unsloth `UD-Q4_K_XL` and
 nokeepai Unbound `Q4_K_M`. Keep model-matched MTP available and offer SSD or RAM Engram.
 Prioritize Unbound for Qwen4 tuning. Screen candidates on Unbound first,
 with NVFP4 KV, then verify shared changes on Unsloth before adoption.
+Prioritize fundamental inference engine improvements over parameter sweeps.
+Trace measured costs to the implementation and preserve numerical correctness,
+state handoff, error handling and maintainability when improving throughput.
 Keep target-model and KV-cache quantization unchanged throughout tuning.
 Do not overclock. Drafter settings, algorithms and models may change,
 including replacement of MTP or DFlash. The inference core may be rewritten
