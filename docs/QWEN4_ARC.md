@@ -2499,6 +2499,24 @@ files (4062 bytes) and /tmp/strata-q4-ram-FExD5UfE (5 files,
 `0f25042910d84c5cb28ac102657e4c8ad45df797aa5e38248574b04d810d63c8`)
 after checking the original recipe and executable.
 
+#### Physical core count for expert work
+
+Compare four and five against six total cores using the retained
+B CPU libraries directly. Use ce6ee1e0dd synthetic mixed rows
+and controller with the production pool, draining host pinned to 0,
+workers on the remaining physical cores within CPUs 0–5. The 651.886592
+MB logical sweep would take 19.85–20.56 ms at the four-core scan
+medians before accounting for compute and cache. Check 40 layers
+of seven jobs and nine entries plus six edge cases against exact
+finite six-core outputs including inactive rows. Run
+qwen4_width_screen.sh build then time twice, icpx 2026.2,
+120 s each and 64 MiB logs. Each process repeats all six orders
+twice. New pool per arm, edges and one sweep warm before timing.
+Stop on mismatch, affinity error, fault or sweep under 5 ms.
+Require lower median and >=9/12 paired wins against six in both
+processes for a narrower pool trial. No model claim. Keep B and
+unified and retire this fixture after the decision.
+
 ### Unbound verification resource attribution
 
 The B570 rated 380 GB/s and b6da46e3c1 requested Q8_0 head traffic
