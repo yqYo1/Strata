@@ -3596,3 +3596,73 @@ Niko trial tree and following inventories. Keep B and unified.
   `aa89146e9748c9b0a72cdc7113ee8bdf3e88e2ae0b8ced1f3a7ce8a477022859`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-ws 165 276333088
   `05769cff2a781edb30e0a6c245387f55a7a463d51da8db1585a6946cdcea5d00`
+
+### Ordinary prefill expert traffic
+
+At 73b0e865af batch reads cost 2.53–4.81 s on B vs 74–385 ms
+for refill. Count requested bytes before selecting a kernel.
+Own observer against B in routed staging only, source
+prefill.cpp stage_one submits lay.blob_bytes(l) per miss on
+the in-order queue. Check deltas against final stage assignments,
+not inferred unique weights. No event profiling. Restore the
+b3865fc90a fixture and settings exactly. Temporary third full
+0178-opt-traffic build (3000 s, 64 MiB) until attribution,
+keep B and unified. Run independent clean, trace, clean with
+900 s each and 64 MiB total. Require the same four request hashes
+and forced targets, zero reuse, no placement change, errors,
+faults or conflict. Stop on violation. For attribution require
+40 ordered layers per batch, 8*T rows per layer, sent = misses,
+groups = hits + misses, direct DMA <= sent, valid byte counts
+and each observed prompt within 25% of its clean bracket mean.
+Otherwise keep raw counts for validated layers only. Include
+the <=16-row miss population to estimate scope for direct
+small-row execution. Compare requested bytes with 7.877 GB/s
+one-way payload ceiling as a lower bound, not measured traffic.
+No adoption decision. Retire diagnostic after evidence capture.
+
+93ec037499 (Niko 3c18849d1 + patches 01–06), recipe
+b6f629ec315f9a5eaa21818cf49b7ab61c21d579, source diff
+15b38a8cc04d05a619af892a454b2015f80bbc0b80e8dd35ca771d7338acfa1c,
+163015176 bytes, SHA256
+6d08a5c05aa086753f9168481b521755193a385d8f4b977e97f472f5dfeca650.
+All twelve exact continuations, same hashes, counts and placement
+as preceding comparison. Normal exits, no fresh faults or backend
+errors. Observer / clean mean 0.925/0.900/0.958/0.913. Attribution
+eligible. No speed claim.
+
+|Mode|Prompt ms|TTFT s|Decode ms|Client s|Accepted|Offered|
+|---|---|---|---|---|---|---|
+|Clean|3030.6/3989.4/5017.6/3315.5|3.142/4.026/5.062/3.354|12367.0/10609.7/11041.6/11418.1|15.427/14.603/16.062/14.736|888/886/888/888|911/907/907/907|
+|Trace|2971.7/3590.1/4799.6/2866.2|3.044/3.622/4.844/2.898|12390.1/10799.9/10869.8/10765.8|15.365/14.393/15.674/13.634|888/886/888/888|911/907/907/907|
+|Clean|3393.6/3991.5/4999.4/2961.3|3.462/4.025/5.036/2.991|13077.9/11136.6/11068.7/10864.4|16.475/15.132/16.072/13.828|888/886/888/888|911/907/907/907|
+
+All 160 layers passed group, row and transfer checks. Every
+miss took the pinned copy path. Per-layer blob sizes 1769472,
+2039808, 2818048, 3088384 and 3342336 bytes. Small means a
+miss with at most 16 rows. Last columns divide bytes by the
+link ceiling and by whole batch time respectively.
+
+|Batch|Groups|Hits|Rows|Hit rows|Sent|Pinned|Small|Small rows|Sent B|Small B|Batch ms|Floor ms|GB/s|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|580|5203|1415|185600|65036|3788|3788|2868|11075|8106680320|6106685440|2846.0|1029.2|2.848|
+|1738|5551|1637|556160|329568|3914|3914|2874|11033|8431697920|6095618048|3419.7|1070.4|2.466|
+|3104|5724|1519|993280|514383|4205|4205|2869|11322|9036169216|6101344256|4369.8|1147.2|2.068|
+|580|5203|1698|185600|114497|3505|3505|2859|10812|7586537472|6119997440|2706.1|963.1|2.803|
+
+The small groups account for 67.5–80.7% of requested bytes
+and only 1.1–6.0% of all routed rows. These ratios cannot
+establish PCIe saturation. The next bounded comparison can
+bypass the explicit stage copy for those groups only, using
+a verified stable USM host arena in the compute queue context
+and the same GPU dequantization. Check repeated PCIe reads,
+lifetime, alignment and exact slot release before running.
+Keep pageable and transient sources on existing staging paths.
+Keep B and unified, retire observer patch (2257 bytes), its
+temporary controllers, Niko worktree and inventories below.
+
+- /tmp/strata-q4-traffic-build-l6e672s4 1 4924683
+  `7017e4ec1053405be606c85a89a5efc1555fc3533041e704c737e03177bf9e96`
+- /tmp/strata-q4-traffic-fixed-f824kze1 6 80769
+  `7e13be41a38010843aec3497f11f74c90d3e9bd50def377759c49b8ddfdaac55`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-traffic 165 276350557
+  `c75a7115b654e19ad8ec8035dd8d79adf65337547253927193bcc9f545258430`
