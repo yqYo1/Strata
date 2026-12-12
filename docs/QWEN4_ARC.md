@@ -2667,3 +2667,134 @@ isolated Niko worktree and artifacts after preserving the original commit.
   `8d2ecc111d369c5d92f7ef306a3a43e8b943a2fa3185bbdfe7184b78bac091d6`
 - ~/.local/state/strata-sycl/qwen4-arc-0178-opt-waits 165 276370922
   `0aeea95b1270358feadfd72eaee3a5e34b6b8d7698567e74e3b50fe8f2497761`
+
+### Unbound CPU expert dependencies
+
+At 21103e40d5 GPU row waits were late about 47% of the time.
+The retained B build resolves CPU pool.cpp from engine/src at
+Niko 3c18849d1. For seven jobs on six physical cores its dependent
+schedule claims three gate and three down slices per expert. The
+first down worker quantizes and the next two can wait on it.
+Test moving the unchanged activation conversion to the last gate
+worker (bit 1), striping down claims across experts (bit 2) and
+both against 0. Preserve row boundaries and arithmetic. The last
+producer acquires all preceding gate writes before publishing the
+activation to down workers. No model or KV quantization changes.
+
+Use qwen4_dep_screen.sh build then time twice, private CPU fixture
+using B libraries and generated pool TU. Controller derived from
+eed0424487, synthetic workload and schedule changes authored here.
+Retain B and unified. Retire fixture at selection. Five workers plus
+draining host, CPUs 0–5. Each timed sweep has 40 layers, 11 Q8_0
+and 29 Q4_K gate/up, Q6_K down, seven distinct experts with nine
+entries per layer. Compare requested weight bytes to prior six-core
+29.403 GB/s read reference, with actual DRAM bandwidth unknown.
+Host work overlaps verification so any saving is an upper estimate
+for the same host work in isolation.
+
+Require finite bitwise equality to unmodified scheduling including
+inactive slots in all sweeps and six extra edge shapes. One warmup
+per arm, twelve rounds rotating 0/1/3/2 by adding round modulo four.
+Use steady clock below 1 us resolution, >=5 ms per sweep and confirm
+dependent dispatch for every layer. Stop on errors, mismatches or
+120 s and 64 MiB per process. Require lower median and 9/12 paired
+wins in each process for each individual change versus 0. Require
+the same against 0 and each parent to advance a combination. Test
+eligible individual changes in descending median saving order on
+fixed verification before clean model trials. No speed claim for
+the model from CPU-only timings.
+
+1530c93a93 failed before linking because the generated pool lost
+the relative Linux affinity include. Repeat unchanged plan with
+original CPU source include directory. Retire /tmp/strata-q4-dep-xoSpYBYp
+(2 files, 96458 bytes, digest
+`521f75332c36456acd84e33ecd6f171cbf1a082d0898908d312d1ac3766ae8de`).
+
+At ce6ee1e0dd, generated pool SHA-256
+`f1a59ccdae969d0764e57031b0823e3d147c730d0debe319ebc3924d41117abb`,
+4115536-byte executable
+`922c04fa241919f95d99a5dff90c24c4d265c12061860f21acbf7e2063e88f60`.
+Both processes passed all 2104 dependent batches bitwise. Requested
+651886592 bytes per sweep imply 25.76 and 26.03 GB/s at baseline
+medians, 88–89% of the earlier read reference. No physical counter.
+Neither individual nor combined change qualifies. Wins versus 0
+were 4/8, 7/5 and 5/7 of 12 respectively, combination versus 1
+and 2 won 7/7 and 4/6. No model trial. Retire the three fixture
+files (8191 bytes) and /tmp/strata-q4-dep-65sdmq2I (6 files,
+4214593 bytes, digest
+`15215b1ba1655b157622d09a05266ec913c03fd5577f2a78ea95750ec7faab22`).
+Process, mode and 12 sweep ms
+
+```
+1 0 47.234224 23.671836 23.819764 25.770599 23.782304 22.143456 25.742175 24.767799 24.860865 29.090073 29.513921 30.541387
+1 1 60.048194 50.948661 22.697339 23.114104 25.461136 29.054846 26.964878 23.963614 34.156828 22.562936 35.303097 31.226177
+1 2 64.864297 44.958167 22.151011 24.844264 26.630048 24.585837 23.295055 23.382691 28.031408 25.586422 27.694553 28.809404
+1 3 60.007848 24.856377 24.433981 25.904471 23.500302 25.412184 24.250335 24.549088 33.449605 27.881796 26.759953 33.943646
+2 0 23.869808 29.590535 25.395251 24.965602 28.331914 23.101912 25.323787 25.115925 24.212624 23.547340 26.960320 24.937349
+2 1 22.268181 23.722390 23.307399 24.511246 24.759865 23.020698 23.203813 28.769429 25.620736 24.590827 26.373485 31.278144
+2 2 22.514224 22.512120 43.331161 25.253104 24.910479 27.388197 23.813702 25.840691 39.271092 24.874280 23.695610 29.260673
+2 3 24.664666 32.030802 31.942966 18.311416 24.967847 22.932533 22.763794 27.664657 24.209117 25.580922 25.450255 24.015402
+```
+
+### Adaptive expert cache by verification window
+
+Single-stage serve decode on B groups repeated routes to one expert
+into a CPU job, but counts each route in adaptive usage. At 21103e40d5
+6.74–6.85 host jobs for 8.44–8.58 entries per layer-window required
+about 21 ms of host pool time. At the earlier 29.403 GB/s read
+reference, one fewer Q4_K/Q6_K job per layer saves 81.59 MB of
+logical weight reads per window, equivalent to 2.78 ms of isolated
+streaming. Actual CPU savings and overlap unknown. Test one reuse
+policy. Score each expert once per layer-window from the existing
+distinct list. Preserve eviction rules, transfer limits, safety
+settings, quantization, prefill counting and saved profile behavior.
+Changed placement can affect rounding and subsequent requests.
+
+Local patch 06 on Niko 3c18849d1 plus B patches. Full fresh build
+0178-opt-coverage after ExpertDispatch definition change. Retain B
+and unified. Retire experimental build after this comparison. Limit
+3000 s build, 64 MiB. Use 1318c091da fixed settings with stage
+profile off, STRATA_DECODE_WINDOW_VOTES=0/1/1/0/0/1 independent
+processes. Require 40 vote layers per window when on, zero when
+off, positive CPU weight byte counts, exact 1026 after 34805 fresh,
+136–139 windows, mean T >=7.6, PCIe expert count zero, residual
+<=5%. Stop on error, mismatch, conflict or fault, 480 s each,
+64 MiB total. Stop after two pairs if neither reduces requested
+bytes per window or neither improves verify. Require two paired
+wins each on verify and requested bytes/window plus lower mean
+bytes/window, pool, verify, window and total decode time before
+clean code, agent and prose. No change to defaults.
+
+At 17a1d30659, 163006984 bytes, SHA-256
+`ba1d8283e871616ed211914326e5f96ca5adc36cfdce60fdcee9c3e010c29a8b`,
+recipe 980e4d57b717c60e8a54b41927624f69f9b0e7ce, Niko 3c18849d1
+plus patches 01–06, diff
+`c42659937074c01e2ed230000b7732beed4ebc5eda758952cc89c3a03e8b49e0`.
+All six processes completed with exact output, zero PCIe experts,
+residuals below 1%, no faults. Active layers 5480 on and zero off.
+CPU jobs/entries per layer-window, logical bytes per sequence.
+
+| Votes | pp | TTFT s | Accepted | Windows | T | Jobs/entries | Bytes | GPU wait | CPU | Verify | Commit | Draft | Window | Decode ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|0|1288.6|27.205|889/918|137|7.70|6.85/8.58|80825933824|35.06|20.81|61.89|1.00|35.22|98.29|13465.2|
+|1|1333.7|26.186|889/913|137|7.66|6.74/8.88|78365024256|34.94|21.18|61.55|0.99|34.95|97.63|13375.5|
+|1|1316.5|26.536|889/917|137|7.69|6.82/8.99|79282405376|34.82|20.84|60.80|0.92|34.83|96.72|13250.4|
+|0|1313.5|26.583|889/918|137|7.70|6.85/8.58|80825933824|34.52|20.96|60.39|0.95|35.50|96.98|13286.1|
+|0|1320.4|26.493|889/912|137|7.66|6.74/8.44|79319949312|34.71|20.38|59.99|1.09|35.55|96.81|13262.4|
+|1|1313.3|26.6|889/924|137|7.74|6.87/9.09|80089825280|35.19|20.51|60.65|0.97|35.06|96.81|13263.4|
+
+Reject. Mean MB/window fell 586.306 to 578.436 with two wins,
+but mean CPU rose 20.717 to 20.843 ms and verify rose 60.757
+to 61.000 with just one win. More entries used CPU kernels.
+Window 97.360 to 97.053 ms and decode 13337.9 to 13296.4 ms
+include faster draft. No clean trial. Prioritize keeping shared
+expert work on device when it saves CPU service. Retain B and
+unified. Retire patch 06 (3734 bytes), its Niko worktree and
+artifacts after pushing the measured revisions.
+
+- /tmp/strata-q4-coverage-build-3ubmbscn 1 4939870
+  `af51eec88e92a127d3da01029c738836a2428b117b443bd95f117d3449d319d2`
+- /tmp/strata-q4-coverage-fixed-8qw8007k 12 54636
+  `44daa91ba96e6cf2e71473cde6642b0f08abbec882307f182ac4c20b8676086b`
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-coverage 165 276341883
+  `354eb641bcfca4ef9eab929704567350c1b67f85a06c7f03d6e0c3099fce5f69`
