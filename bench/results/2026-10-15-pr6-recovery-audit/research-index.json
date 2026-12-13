@@ -47359,5 +47359,120 @@
       "bytes": 10462767,
       "manifest_sha256": "657028315756f00f259c17bdd2660e3ee29b5830442f08978f4bbea5341f3219"
     }
+  },
+  "q4-ordered-group-scatter-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "f2cd7c6b4fd05b0bd5a55d0aaa1fa0aef610dd55",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_8398609374cd",
+    "dispatch": "ctx_38ea321d1230",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-ordered-group-scatter-20261213/report.md",
+    "report_sha256": "6f1ec43ca8db863903e8867368035ff8991c21391afc24b297eae666789edb1b",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-ordered-group-scatter-20261213-review.md",
+    "review_sha256": "41a82168ee29dfc5c352a0b556af4909e73ec4e691836e09d108d816cce4ad87",
+    "consumer": "Only group-local references fit this kernel. Use fan-in 0..K and at most 8192 references per group. Count owner-grid work and link metadata transfers. Production geometry needs actual dispatch receipts independent of the synthetic fixture.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 194,
+      "bytes": 10896936,
+      "manifest_sha256": "6dab9996d0f4ec76efcb099c3457edb93f1060f411831da71dca84f54209915f"
+    }
+  },
+  "q4-gdn-prefill-state-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "f2cd7c6b4fd05b0bd5a55d0aaa1fa0aef610dd55",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_cdb1c22024f2",
+    "dispatch": "ctx_5f61ba6f64cb",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-gdn-prefill-state-20261213/report.md",
+    "report_sha256": "93e08fdb3bde421c839d1c6b94bae0bbeb128ee625037859032f7a3f0598d958",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-gdn-prefill-state-20261213-review.md",
+    "review_sha256": "b0bb0d534cdd778e3259f6a8bfa894505c73a69c8b77058e10d29c432f72ee62",
+    "consumer": "Four column tiles cannot share a gate without a handoff. Check actual B570 GDN cost and STRATA_GDN_KEYHEAD before proposing a wider tile. Reviewer read Git status and extra source and prior-review snippets after a context reset. No product edits. Main verified 478149ce9ec139ac2a5f595ec2248b3e696f8d73 is raw index SHA1 at f2cd7c6b4f, which is its commit, not a file digest.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 194,
+      "bytes": 10895269,
+      "manifest_sha256": "d8839dcbeca3d4c1e332ea466b5dc6598c5efb85087844201f283e78d4508e3e"
+    }
+  },
+  "q4-agent-extension-path-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "f2cd7c6b4fd05b0bd5a55d0aaa1fa0aef610dd55",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_9afb0e4329c6",
+    "dispatch": "ctx_1940784f02d8",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-agent-extension-path-20261213/report.md",
+    "report_sha256": "e2c86b32e14235f644740e9cea9687a8fb90b47238af44c7c716653071fc6aea",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-agent-extension-path-20261213-review.md",
+    "review_sha256": "989f5aa8d2abd0025de13971161b7d7e5757ab837be72714da1e71a8526f970c",
+    "consumer": "The six-turn extensions are below the 4096 layer-major gate. Confirm expert-window versus ordinary dispatch. Prompt timing includes in-request conversation restores and excludes explicit RESTORE. Require patch 09 validation before isolating DFlash2 prompt work.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 194,
+      "bytes": 10896619,
+      "manifest_sha256": "1c9b6c5698ff9dbe72db12fd00b8ec879b00d57f12c6bf7dbec31e7721621515"
+    }
+  },
+  "q4-ordered-reduction-practice-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "f2cd7c6b4fd05b0bd5a55d0aaa1fa0aef610dd55",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_e1f40a434709",
+    "dispatch": "ctx_9b999a6abac4",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-ordered-reduction-practice-20261213/report.md",
+    "report_sha256": "f56db37477b763fb646e2cf268db9ef666c8653b35004c90df187b52d7c0979e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-ordered-reduction-practice-20261213-review.md",
+    "review_sha256": "8dc2747f123552cba3f9f3db79f55ac12ed3649a8e15e5a6f91569443a785123",
+    "consumer": "B already scatters with sequential non-atomic slices. Preserve per-token order even across groups, distinguish global and within-group fan-in and verify production geometry. Reviewer also checked agent roster and file names during context recovery. No product edits.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 194,
+      "bytes": 10899273,
+      "manifest_sha256": "9a8724dc7938d586dfd7dad3ee03aee78bb1738162a1e131b248afc2d215f8fe"
+    }
+  },
+  "q4-agent-decode-latency-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "f2cd7c6b4fd05b0bd5a55d0aaa1fa0aef610dd55",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_bb8e3a8a63b3",
+    "dispatch": "ctx_f6b2c1dd0ccf",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-agent-decode-latency-20261213/report.md",
+    "report_sha256": "d10f5e59812c5a29f451cf9f7ac9e79f1e4a9824fd143f9ef6db46d9288ac047",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-agent-decode-latency-20261213-review.md",
+    "review_sha256": "b300455655448f68ade833e4a01e7f00113165456fe1c6866473b4ec1f5c6c7a",
+    "consumer": "Distinguish output tokens, committed positions and actually verified rows before attributing session decode. Inferred window counts can fail at the final token. Check exact traced widths and acceptance, including the last commit, before comparing work.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 194,
+      "bytes": 10896631,
+      "manifest_sha256": "4c7bb95775764b73c15f22c57be2a30fa0291c05db7cdc5eb0692c3c5248785c"
+    }
   }
 }
