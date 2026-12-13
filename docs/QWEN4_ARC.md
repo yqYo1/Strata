@@ -6558,3 +6558,30 @@ dispatch.
   `7803cf4215534d483494bb6bc16588f41ed2343a878ee7359fe9c75868ab993e`
 - ~/.local/state/strata-sycl/q4-budget-q4-stop-7-3quto8v5 4 247588009
   `ccdf2e160069fee2a30bf57b04bc8ee81abec82a5b44d71d25ba922aa3fb24f9`
+
+##### DFlash2 suffix dispatch
+
+Unbound budget.py q4 lookup at `aabbe2beeae455cf080319d766c4aeebe355cd81`.
+Same 8196 context and placement as length, 1330 slots,
+2186 MiB free, 2049 target pages and 2047 live draft rows.
+Replace the last 2048 prefix IDs with the planned period 11.
+Both 3 and 7 produced 1003 through 1010 with reported log
+probabilities -0.000014 -0.000102 -0.000082 -0.000028
+-0.000176 -0.000107 -0.000010 -0.000058. Both exercised
+one real suffix lookup, 6/6 accepted, windows 1/1 then
+7/7, zero skip or excess, no chain. Equal snapshots of
+8175 and 8183 rows respectively with SHA-256
+`dbf8a9fcc984dae86e84c5ef22910ecb2057bccb263a99f6cc81f43dc22e6aa5` and
+`7d8e308387a5000105045a55efd27568b59cc362e3dfce8e8ca23fe980b2f180`.
+All four replays reused 8183 and returned 1000 at -0.000050
+with matching log, ring, target and 30 GDN fingerprints.
+Closed without queue, device or worker error. Retire the
+two capture directories. Preserve the separate MTP matrix
+before any change to that route. Natural EOS, chained
+or divergent reuse, production entrypoint and sustained
+performance are still open. No policy default change.
+
+- ~/.local/state/strata-sycl/q4-budget-q4-lookup-3-ctk6e57w 4 247616827
+  `9351ec1a330ea6f5c81967791376f60f29a376ac43399e56443ee36803588992`
+- ~/.local/state/strata-sycl/q4-budget-q4-lookup-7-h2k9b8lt 4 247616826
+  `0206bdd4c92da2c2ba860a9cf23415a97970dd13feb65713ce03c858bc3b15d7`
