@@ -7348,3 +7348,107 @@ Use the smaller worst process median then lower mode if
 multiple masks pass. Do not infer a model win. Any model
 comparison requires its own placement, dispatch, attribution,
 handoff and decode plan.
+
+##### Corrected Unbound prefill intervals at 8192 rows, resident 65536
+
+At `23eaacd06a07583a1bafb3b46e8d9b53f1cd0bbd` using the
+pinned panel generation, intervals.py read 8193 new tokens
+with SHA-256 `492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`.
+Fresh modes 0 1 2 0 took 9210.3 9131.1 9346.3 9217.2 ms native
+prompt, deviations -0.04 -0.90 1.44 0.04% from the two-control
+mean. Slots 2387, free MiB 891 891 891 891, layer-major
+width 8192, inner 2048, 446 slots borrowed and refilled,
+926949376 B capacity. All four returned 13, same 30 GDN suffixes at both checks,
+remaining state, live extent including 2047 draft rows
+and plan (compact sorted JSON of token, state, live, slots,
+plan SHA-256 `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6`).
+Counts and shapes matched modes 1 and 2. All workers and
+queue drains completed without reported fault. Attribution
+gate passed. Keep these samples separate from speed trials.
+
+|First row|Rows|Span ms|MoE|Other|Score|Select|Attention|Tags|Control ns|Estimated %|
+|---|---|---|---|---|---|---|---|---|---|---|
+|0|8192|8701.155|5200.225|1910.701|113.777|135.482|1340.970|834|10451250|3.130|
+
+Across 10 QSA layers, 320 batches, 86589440 query and
+block pairs, 5245440 on oneMKL in 10 calls (full tile
+4259), 79360 base queries. Selection ref/reg33/wide
+0/81920/0, LV2 81920 rows, zero attention
+fallback or caught GEMM exceptions. All 539 expert groups
+took the S per-slice path, 6301 slices, 2621440 routed rows.
+5001 requested expert staging copies, 11144241152 B,
+1.415 s at x4 encoding limit or 1.718–1.771 s at the separate
+256 MiB host-USM rate in SYCL_NATIVE16_PREFILL. These are
+payload estimates. Exposure and bus utilization are unknown.
+GU and down product volume divided by the inclusive MoE
+interval gives 3.172 TFLOP/s. Expanding one complete FP16
+expert per slice requests 39.642 GB in stores alone.
+Compute, submission and transfer can overlap.
+
+Slices and routed rows by slice height, cap 8192.
+
+|Rows|Median|Max|1–32|33–128|129–512|513–2048|2049+|
+|---|---|---|---|---|---|---|---|
+|8192|25|8186|3389/28222|1184/82185|876/230812|499/492280|353/1787941|
+
+First sweep. These full 16-member groups describe the
+corrected model. Preserve the earlier fixed stress cases. Rank by total, layer,
+zero-based group. Take upper median for each format, also
+extremes for 12/12. IDs are GU/down GGML types.
+
+|Types|Layer|Group|Rows|Slice heights in execution order|
+|---|---|---|---|---|
+|12/12|33|11|275|1 1 104 13 25 7 1 1 13 21 39 1 24 8 12 4|
+|12/12|37|10|4324|10 25 1 2 9 1 15 3174 933 1 97 2 50 1 2 1|
+|12/12|24|8|8067|38 7549 4 12 49 1 345 2 1 9 1 7 43 2 2 2|
+|12/14|35|4|2988|1130 9 21 476 1 2 1164 1 3 1 16 1 2 107 53 1|
+|8/12|5|14|4172|751 2125 66 234 97 2 38 27 56 2 59 57 4 228 79 347|
+|8/14|3|0|3527|50 2 2 71 150 1 292 15 3 1 1504 985 184 204 1 62|
+|8/8|39|9|5917|3910 374 1 810 4 1 4 2 737 2 2 1 65 1 2 1|
+
+Against the 8193-token input check, the four
+state digests and the two observed work hashes match.
+The counter records SHA-256 is
+`8c59fa7cc7669d12108d6792acfb643efe17baef74a5b3974a08b54f1719974a`.
+Keep the controls distinct from the input experiment.
+
+Cumulative group geometry. Mean slice height is truncated
+per group. Tile columns count padded rows, rounding each
+member separately. These are hypothetical XMX shapes for
+the S route. Across all types the grouped Small16/Big16
+split at 96 would request 1.2107 times as many rows as
+used. Type support, cache reuse, packing efficiency and
+total elapsed time are separate questions.
+
+|GU/down|Mean|Groups|Slices|Live|Tile 64|Tile 128|
+|---|---|---|---|---|---|---|
+|all|<96|57|756|50514|84992|125056|
+|all|96–199|87|1297|196269|252480|318848|
+|all|200+|395|4248|2374657|2557952|2770048|
+|12/12|<96|38|494|32025|55296|82432|
+|12/12|96–199|35|502|75657|98432|124928|
+|12/12|200+|275|2719|1661790|1784384|1925632|
+|12/14|<96|2|32|2291|3840|5632|
+|12/14|96–199|6|96|15608|20224|25344|
+|12/14|200+|18|136|113173|119232|126592|
+|8/12|<96|8|126|9103|14400|20480|
+|8/12|96–199|21|317|46693|59712|75264|
+|8/12|200+|47|656|271884|297280|327296|
+|8/14|<96|8|88|6096|9664|13824|
+|8/14|96–199|23|360|55186|69952|88064|
+|8/14|200+|46|653|266398|291904|321280|
+|8/8|<96|1|16|999|1792|2688|
+|8/8|96–199|2|22|3125|4160|5248|
+|8/8|200+|9|84|61412|65152|69248|
+
+On the corrected route MoE accounts for 59.76% of the
+instrumented device interval. The 395 groups at mean
+200+ serve 90.59% of routed rows. The 3389 slices at
+height <=32 serve 1.08%. This motivates measuring both
+submission count and useful product rate. Replacing the
+old 7025-slice, 5568-transfer workload with this one
+changes the work itself. No speed comparison across the
+fix. Check 33185 next. Retire the raw output on push.
+
+- /tmp/strata-q4-phases-_20slmzl 8 245194
+  `2d4d8c10bdd7c10e977f7176b5c96c0e6574db6b18608d81a71e3d1914c25189`
