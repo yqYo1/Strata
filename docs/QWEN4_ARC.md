@@ -6649,3 +6649,57 @@ Retire this capture after saving the fixture dimensions.
 
 - /tmp/strata-q4-phases-bbzklxo6 8 249457
   `1a791af335995e0040c5dcbd84a33b1c076bfadc4d6cea64a5333902b7d66d03`
+
+##### Unbound prefill intervals at 33184 rows stopped on different tokens
+
+At `265ab8d116629ec4bc3f6825961a3004d377af33`, intervals.py 32k
+with fixed placement, no reuse, prompt 33185 SHA-256
+`11bb0e0ee6bc92f6d56137d21ce1f2a0bc8aa837a620dcd173653f850ba79a48`.
+Both had 2387 slots, 891 MiB margin, W 33184, chunks of
+2048, 970 borrowed and refilled, 2054930432 B. Prompt ID
+digest 61182a867ccd2e4b. No reported queue or device
+failure. Modes 0 and 1 took 25829.2 and 25986.3 ms and
+returned 3167 and 481. Both had 2047 draft rows, rings
+e1f6026f97c4ad81 and df42aa7a80da4755. Combined digests
+as above `397454271003e7ead731c3507bd1d6148c56f56e6a61e12e3bd239e0358fd853`
+and `3060fd4b93fd35c8e819dd63b55fe73f34a92850219336655715d9cda7772e64`.
+All 30 GDN suffixes already differ at prefill exit
+(first 6e13 vs af59), also all 30 after consuming the
+last input (c077 vs ab18). Stop before profiling tags,
+last control, resident or streamed. Neither attribution
+nor a claim of observer causality or clean speed qualifies.
+
+Use mode 1 shapes only as a stress fixture. Routing may
+itself be wrong. There were 7047 staging requests totaling
+15219326976 B, 8320 active experts, 8748 slices in 1642 S
+groups, 10618880 assignments. Median 192.5, range 1–8192,
+2519 slices of 1–32 for 24618 rows. For 12/12 only, 5677
+slices in 1122 groups, 7167744 assignments. Same sampling
+rule as 8192. Replace with verified shapes after recovery.
+
+|Types|Layer|Group|Rows|Slice heights in execution order|
+|---|---|---|---|---|
+|12/12|26|41|1498|406 208 1 44 1 41 3 33 111 215 23 373 15 1 15 8|
+|12/12|38|13|6071|2820 1 25 280 39 145 120 526 389 1060 472 2 52 3 92 45|
+|12/12|13|18|8113|1929 1 78 68 78 563 3 4060 1 263 8 2 767 37 254 1|
+
+The layer-major path in local patch 03 rewrites the same
+m.tok_host prefix before establishing completion of the
+previous H2D. In-order [SYCL queue](https://github.khronos.org/SYCL_Reference/iface/queue.html)
+dependencies order commands. A host vector write outside
+the queue can precede consumption. Test against explicit
+[event completion](https://github.khronos.org/SYCL_Reference/iface/event.html)
+with device ID readbacks. This is a source-level defect.
+It has not yet been isolated as the cause of this failure.
+
+Hold earlier multi-chunk Qwen4 layer-major evidence,
+including physical fills, for revalidation. Preserve each
+original result. Do not run that upload again. Supersede
+the panel build after the independent CPU-only checks.
+Move MTP budget, layout, balance, panel, QSA and interval
+work to the corrected generation. The B engine also needs
+the independent fix before any affected measurement.
+Close this capture. The failed samples remain diagnostic.
+
+- /tmp/strata-q4-phases-idt8od4k 4 156923
+  `86d65a950970343206ddc29e26c712a0f4a66803a48d113d4fa188177a7772c4`
