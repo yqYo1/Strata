@@ -9810,3 +9810,94 @@ three raw logs after push.
   `10e33c28213bbe6d8fb963e58ae2691bace6e80e1e2e6ef59101ae5cd8edaf62`
 - /tmp/strata-q4-expert-ak_vu5x9 1 1696
   `0cb345311f3fff8b15a815a7216faec445fb90cc0e6f4d4a577714a3e15f1205`
+
+##### Unbound 4098 divergence in prefill expert output
+
+**Stop.** The first two G6 workers both exited normally,
+but the forward ledger failed and stopped before modes 2
+and 3. Controller `6cec1cecfdfd237267a586f9f7398896c4bd606b`,
+G6 `5ba9ace97d32d9b817c8cbf4e9d07614ac363f5e` as recorded above.
+Keep the ordinary B and unified fallback. Cancel all
+dependent G6 runs including timing, promotion, service
+and context tests. No candidate admission. Source replay
+and G6 retirement pending before the next panel.
+
+DFlash2 Q4, RAM Engram, NVFP4, 65536 context, first
+request in independent processes. Prompt 4098 fresh
+`39735d21fc6abbf39bfe47be1fa98034bbc76289e36322d3ff55abfe7965cd0a`.
+One 4097-row layer sweep (2048, 2048, 1). LV2 40970
+total without fallback. Ledger 8521760 bytes on each
+side. Both workers mode 1, GDN 0, reuse and fence 0.
+A used ID check 2, verified three chunks. B used 0.
+Same input ID signature 85596b0a5eb6f2cd, 2387 slots,
+891 MiB free, 2047 live draft rows, no map. No timed
+tags. No new driver error or survivor.
+
+| Worker | pp ms diagnostic | token | draft ring | direct | staged | resident | requested H2D bytes | slices | drains |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| A | 7609.6 | 62 | 49fd1ea4853645af | 4800 | 0 | 1348 | 10668580864 | 6148 | 368 |
+| B | 7602.5 | 481 | 10bd05dbfba59f15 | 4801 | 0 | 1350 | 10671161344 | 6151 | 367 |
+
+Zero-based layers 0–18 all signatures matched. Through
+L19 both runs had identical per-expert counts, groups,
+work, ordered IDs and weights. 2813 direct transfers
+from the host USM arena, zero CPU-staged and 777 resident.
+The first differing L19 signatures were the expert down
+outputs **before scatter** and the final accumulation.
+Both on the same sequential path, 12/12 Q4_K, no tail or
+Hadamard, 130 uploads of 1769472 B, 42 resident,
+172 active, 32776 assignments, 10 drains. 10 groups
+of 16 and one of 12. This rules out a scatter-only
+explanation for the first observed difference. Hash
+collisions and timing perturbations remain possible.
+No attribution yet to the input setting, DMA, unpack
+or matrix operations. L20 histogram L1 distance 100.
+All remaining layers have different histograms. Both
+early and final GDN fingerprints differ from ordinal 15.
+
+| L19 | A | B |
+|---|---|---|
+| routes | d2096824d21b4013 | same |
+| weights | 6996600f77a7079a | same |
+| residual | 672dad0b503ece75 | same |
+| injection | 9125af10373ea9f2 | same |
+| routed input | c664917eea10a79a | same |
+| shared | 7fe0ea4e291153d1 | same |
+| down | b962dc137afcca68 | 8c282266497465a6 |
+| accumulator | 3d2cebdd56826e4a | 625e945c84cf1d8a |
+
+Compact sorted JSON SHA256. Each pair is ordered A, B.
+
+- All 40 Q4SUM records
+  `52be77217d89e3e4c4bd01817284392dc5dcf5797228def9d2dc05666442a1e8`
+  `755a5f90ceece23acec38beb3aecc70bd100fd28bc0a72373d49215f3e001e27`
+- Handoff token, state, live, slots and plan
+  `35e679c8303ef2ffc19d3f2b2d65341d44916ecd5ddc074b595069472a9bda7d`
+  `b8b8714074ee7635ef0ecd032c4d29cd38a3c61d3c9a0a7feb46586aede23d3f`
+- Layer counters and ordered groups without timings
+  `e9984780fd022ca531ed83c97f197cbeb4f60f97000b516d7f79aa91f43578de`
+  `f9cc9dd9ab7d16ec37b7773a3e1b999da5e2a206e5eaabaa7395a68f3331273d`
+
+Keep the L19 histogram as the next projection replay
+fixture. Entries are in expert ID order, including zeros.
+
+```text
+3,2,4062,1,3,1,0,0,489,0,1286,38,4,0,0,18,1,1,19,0,0,0,0,0,765,187,181,0,277,1,1101,2
+1,0,880,4,1,1,0,30,3,1,323,2,284,39,2,31,2,0,0,38,0,1602,1,80,0,1,9,0,10,0,111,0
+6,0,4,82,32,10,2,0,0,1,0,2,34,0,0,1155,4006,0,8,0,126,35,24,6,2,0,1098,1,9,3,0,6
+0,0,5,0,30,12,10,108,2,9,5,1837,1,0,50,110,61,0,0,98,2,0,1,308,0,9,0,388,1,0,4,876
+0,36,84,129,19,22,4,31,30,7,51,0,187,1,526,0,1,0,0,0,0,189,3,0,1,144,7,36,34,64,4,0
+19,1,1,5,0,8,0,81,0,0,22,0,0,0,0,0,0,1,22,20,50,1913,3,101,4,3,5,0,0,32,1,0
+311,0,230,253,3,31,3,1,2,29,121,0,96,28,5,17,45,22,1,548,82,0,0,0,0,3885,0,0,32,1,11,0
+37,12,0,1,86,2,0,67,0,0,31,0,0,1,0,20,30,0,0,0,2,17,38,0,5,43,48,0,76,1,0,123
+```
+
+Check the submitted token indices and gathered rows,
+raw device expert blobs and dequantized weights through
+the two projections and activation. Use the actual layer
+work alongside bounded small traces. Keep the failed
+edge and 8193 gates independent. Retire raw logs after
+push.
+
+- /tmp/strata-q4-phases-xm1nh668 4 295697
+  `4e8140b8e9fa022425b532d5fb3561385c7efc84e693a538cec754d62f5385dd`
