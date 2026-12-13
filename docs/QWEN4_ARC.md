@@ -7877,3 +7877,2228 @@ corrected implementation. Keep all model and KV formats.
 The trial diagnostics and unqualified alternatives remain
 isolated. The standalone and unified engines need their
 own rebuilt and tested correction.
+
+##### Bounded prefill trial decisions for integration
+
+Preserve the following experiments through
+`b34fa44d3d16ab34639bf98d7e25c4f7d65dcdb3`.
+Keep trial-only kernels, debug controls, fixtures, generated
+build evidence and controller sources on the active panel
+branch. Retain original commits on feature/sycl. Incorporate
+the independent prefill host ID lifetime and bounded launch
+work into the standalone and unified release candidate with
+separate queue owner tests. Recheck both executables before
+default rollout. No promotion of the isolated FP32 leading
+dimension, GDN or unpack results. Keep the failed timing
+and device gates. No inference change to Flash-Next, Qwen4
+decode, model or KV precision.
+
+The ordinary Unbound checks include Q4 and BF16 DFlash2
+and MTP. Target session reuse succeeded. A new process
+missed the previous DFlash2 rows. Keep cold draft recovery,
+independent generation and agent cases, long input,
+physical context and deployed API checks open. The 32k
+and 8k checks compare host intent with actual GPU input
+on the panel. They leave the older engine hold in force.
+
+##### Measure grouped products with the same prefill objects
+
+At 265ab8d116 the diagnostic 8192-row case contained 7025
+slices, 550 groups and 5568 expert transfers. The 5677.260 ms
+inclusive MoE span includes transfer time, with isolated
+kernel saturation unknown. Reconfirm this distribution with
+the corrected intervals before extrapolation. Carry the three
+12/12 groups of 578, 4292 and 8132 rows forward as stress
+shapes regardless of whether the new distribution changes.
+They expose different waste from the fixed SG16 geometry.
+Small16 at mean <96 covers 1344 rows in the first group,
+Big16 covers 5632 and 9856 in the others. This is requested
+tile arithmetic. Using one product for a whole group also
+reduces 16 product launches to one and avoids the explicitly
+expanded array. It can repeat weight decoding per M tile.
+Test both directions separately.
+
+The native layer-major STRATA_PF_XMX=1 path with MMQ off
+currently uses eight stage slots, even when grouped staging
+holds all missing weights until a product finishes. The
+observed 5568 exceeds 550 times eight. A stage exhaustion
+failure is possible. Do not try mode 1 as a model arm before
+sizing allocation and planning consistently. Mode 2 reserves
+24, sufficient for 16 members and seven lookahead. Neither
+the group size nor a B570 flag proves the grouped path ran.
+
+Main authored a temporary prefill-only fixture with the
+local panel guard, queue, weights and activations from
+a47553585a. It links that generation's seven pinned archives,
+geometry and existing B570 SG16 SYCL functions from MIT Niko
+3c18849d1e. No other implementation source, model change or
+engine rebuild. This is the same panel generation, no fourth
+engine. Run test_groups.py and check the pinned commands.
+Use groups.py build then commit the linked identity before
+groups.py screen. Check all build inputs and native diff on
+each worker. Use the parity target's exact compile/link options
+and shared safety controls. Keep the object and q4_groups only
+through the comparison, then retire with the logs after
+source review. Build budget 1320 s, each subsequent worker 600 s,
+64 MiB of logs per controller, one private object and executable
+within 512 MiB. Require clean queue drains and no device error.
+
+Use only the first 16 real Unbound layer 10 experts. One
+in-order queue with resident inputs, two FP16 DQ slots, actual
+FP16 GEMMs into FP32 and the production interleaved SwiGLU
+with FP16 output. Replay the producer and consumer chain for
+every group. Omit routing, transfers, gather and scatter.
+Use the same GEMM entry as the per-slice caller for every
+unfused product. Keep the two direction-specific IQ XMX calls
+distinct. Each consumes packed weights and does the matching
+half expansion internally as part of its product. The gate/up
+projection has 1024 interleaved columns and K=2048, down has
+2048 columns and K=512. No change in decode.
+
+- 0 is the single expansion per slice, both matrix calls
+  and one activation. 1 splits GU and down expansion, still
+  before GU. 2 defers down expansion to immediately before
+  its product. 3 orders the blocks of work by phase, all
+  GU, then all individual activations, then all down products.
+- For 3 through 10 use mode minus three as a mask. Bit 0
+  batches activations across contiguous rows. Bit 1 fuses
+  GU expansion and the grouped product. Bit 2 does the same
+  for down. Compare 1/0, 2/1, 3/2 and every single-bit edge
+  including all interactions. Compare every arm to 0. Mode 10
+  runs the native grouped sequence for these resident weights.
+
+In a traced process run 0, 3, 5, 7 and 10 on the first
+two groups to cover both tile sizes. Check each fused call
+is a single successful UR kernel and activation counts are
+16 or one. A second process checks all modes and shapes.
+Repeat those checks in each of two separate timing processes.
+Poison outputs, verify USM guards, finite values per stage,
+untouched outer rows and unchanged inputs. Require exact
+reference intermediates through mode 4 and exact GU and
+activation whenever GU remains unfused. For affected stages
+require both relative L2 and maximum absolute difference over
+reference peak <=0.002 for every individual live row, no
+empty reference row. The latter bound starts from Niko's
+xmx_group_parity peak test, now per row, with separate
+coverage and L2 limits. This is component eligibility only.
+
+For timing use 10000 host clock ticks, mean strictly between
+0 and 1000 ns. Warm one group per mode. For each shape take
+22 rounds of all 11 modes. Use the rotating order and its
+reverse in groups.py, with each position and directed
+within-round pair visited twice. Reverse round order for
+the second process. Time 160, 24 and 16 chains to completion per
+batch in shape order, minimum 5 ms. This gives at least
+581 GFLOP of useful product work per batch, before tile
+waste, so even 100 TFLOP/s would take over 5 ms. Keep every batch. Stop on any
+failed check, short batch, device fault or incomplete record.
+On each shape and edge require lower median and at least
+14/22 paired wins in both processes. Require all direct
+changes of a proposed mask to beat the matching parent and
+the mask to beat 0, per shape. Preparatory changes remain
+eligible only inside a winning combination that needs them.
+Use the smaller worst process median then lower mode if
+multiple masks pass. Do not infer a model win. Any model
+comparison requires its own placement, dispatch, attribution,
+handoff and decode plan.
+
+##### Corrected Unbound prefill intervals at 8192 rows, resident 65536
+
+At `23eaacd06a07583a1bafb3b46e8d9b53f1cd0bbd` using the
+pinned panel generation, intervals.py read 8193 new tokens
+with SHA-256 `492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`.
+Fresh modes 0 1 2 0 took 9210.3 9131.1 9346.3 9217.2 ms native
+prompt, deviations -0.04 -0.90 1.44 0.04% from the two-control
+mean. Slots 2387, free MiB 891 891 891 891, layer-major
+width 8192, inner 2048, 446 slots borrowed and refilled,
+926949376 B capacity. All four returned 13, same 30 GDN suffixes at both checks,
+remaining state, live extent including 2047 draft rows
+and plan (compact sorted JSON of token, state, live, slots,
+plan SHA-256 `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6`).
+Counts and shapes matched modes 1 and 2. All workers and
+queue drains completed without reported fault. Attribution
+gate passed. Keep these samples separate from speed trials.
+
+|First row|Rows|Span ms|MoE|Other|Score|Select|Attention|Tags|Control ns|Estimated %|
+|---|---|---|---|---|---|---|---|---|---|---|
+|0|8192|8701.155|5200.225|1910.701|113.777|135.482|1340.970|834|10451250|3.130|
+
+Across 10 QSA layers, 320 batches, 86589440 query and
+block pairs, 5245440 on oneMKL in 10 calls (full tile
+4259), 79360 base queries. Selection ref/reg33/wide
+0/81920/0, LV2 81920 rows, zero attention
+fallback or caught GEMM exceptions. All 539 expert groups
+took the S per-slice path, 6301 slices, 2621440 routed rows.
+5001 requested expert staging copies, 11144241152 B,
+1.415 s at x4 encoding limit or 1.718–1.771 s at the separate
+256 MiB host-USM rate in SYCL_NATIVE16_PREFILL. These are
+payload estimates. Exposure and bus utilization are unknown.
+GU and down product volume divided by the inclusive MoE
+interval gives 3.172 TFLOP/s. Expanding one complete FP16
+expert per slice requests 39.642 GB in stores alone.
+Compute, submission and transfer can overlap.
+
+Slices and routed rows by slice height, cap 8192.
+
+|Rows|Median|Max|1–32|33–128|129–512|513–2048|2049+|
+|---|---|---|---|---|---|---|---|
+|8192|25|8186|3389/28222|1184/82185|876/230812|499/492280|353/1787941|
+
+First sweep. These full 16-member groups describe the
+corrected model. Preserve the earlier fixed stress cases. Rank by total, layer,
+zero-based group. Take upper median for each format, also
+extremes for 12/12. IDs are GU/down GGML types.
+
+|Types|Layer|Group|Rows|Slice heights in execution order|
+|---|---|---|---|---|
+|12/12|33|11|275|1 1 104 13 25 7 1 1 13 21 39 1 24 8 12 4|
+|12/12|37|10|4324|10 25 1 2 9 1 15 3174 933 1 97 2 50 1 2 1|
+|12/12|24|8|8067|38 7549 4 12 49 1 345 2 1 9 1 7 43 2 2 2|
+|12/14|35|4|2988|1130 9 21 476 1 2 1164 1 3 1 16 1 2 107 53 1|
+|8/12|5|14|4172|751 2125 66 234 97 2 38 27 56 2 59 57 4 228 79 347|
+|8/14|3|0|3527|50 2 2 71 150 1 292 15 3 1 1504 985 184 204 1 62|
+|8/8|39|9|5917|3910 374 1 810 4 1 4 2 737 2 2 1 65 1 2 1|
+
+Against the 8193-token input check, the four
+state digests and the two observed work hashes match.
+The counter records SHA-256 is
+`8c59fa7cc7669d12108d6792acfb643efe17baef74a5b3974a08b54f1719974a`.
+Keep the controls distinct from the input experiment.
+
+Cumulative group geometry. Mean slice height is truncated
+per group. Tile columns count padded rows, rounding each
+member separately. These are hypothetical XMX shapes for
+the S route. Across all types the grouped Small16/Big16
+split at 96 would request 1.2107 times as many rows as
+used. Type support, cache reuse, packing efficiency and
+total elapsed time are separate questions.
+
+|GU/down|Mean|Groups|Slices|Live|Tile 64|Tile 128|
+|---|---|---|---|---|---|---|
+|all|<96|57|756|50514|84992|125056|
+|all|96–199|87|1297|196269|252480|318848|
+|all|200+|395|4248|2374657|2557952|2770048|
+|12/12|<96|38|494|32025|55296|82432|
+|12/12|96–199|35|502|75657|98432|124928|
+|12/12|200+|275|2719|1661790|1784384|1925632|
+|12/14|<96|2|32|2291|3840|5632|
+|12/14|96–199|6|96|15608|20224|25344|
+|12/14|200+|18|136|113173|119232|126592|
+|8/12|<96|8|126|9103|14400|20480|
+|8/12|96–199|21|317|46693|59712|75264|
+|8/12|200+|47|656|271884|297280|327296|
+|8/14|<96|8|88|6096|9664|13824|
+|8/14|96–199|23|360|55186|69952|88064|
+|8/14|200+|46|653|266398|291904|321280|
+|8/8|<96|1|16|999|1792|2688|
+|8/8|96–199|2|22|3125|4160|5248|
+|8/8|200+|9|84|61412|65152|69248|
+
+On the corrected route MoE accounts for 59.76% of the
+instrumented device interval. The 395 groups at mean
+200+ serve 90.59% of routed rows. The 3389 slices at
+height <=32 serve 1.08%. This motivates measuring both
+submission count and useful product rate. Replacing the
+old 7025-slice, 5568-transfer workload with this one
+changes the work itself. No speed comparison across the
+fix. Check 33185 next. Retire the raw output on push.
+
+- /tmp/strata-q4-phases-_20slmzl 8 245194
+  `2d4d8c10bdd7c10e977f7176b5c96c0e6574db6b18608d81a71e3d1914c25189`
+
+##### Corrected Unbound prefill intervals at 33184 rows, resident 65536
+
+At `19ff76e58125ac4ff5d86ade6dfe30704bc083ba` using the
+pinned panel generation, intervals.py read 33185 new tokens
+with SHA-256 `11bb0e0ee6bc92f6d56137d21ce1f2a0bc8aa837a620dcd173653f850ba79a48`.
+Fresh modes 0 1 2 0 took 24064.0 24044.6 25334.7 24295.0 ms native
+prompt, deviations -0.48 -0.56 4.78 0.48% from the two-control
+mean. Slots 2387, free MiB 891 891 891 891, layer-major
+width 33184, inner 2048, 970 slots borrowed and refilled,
+2054930432 B capacity. All four returned 481, same 30 GDN suffixes at both checks,
+remaining state, live extent including 2047 draft rows
+and plan (compact sorted JSON of token, state, live, slots,
+plan SHA-256 `70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e`).
+Counts and shapes matched modes 1 and 2. All workers and
+queue drains completed without reported fault. Attribution
+gate passed. Keep these samples separate from speed trials.
+
+|First row|Rows|Span ms|MoE|Other|Score|Select|Attention|Tags|Control ns|Estimated %|
+|---|---|---|---|---|---|---|---|---|---|---|
+|0|33184|24092.531|9137.619|7439.047|559.220|748.975|6207.671|3054|1639270|0.649|
+
+Across 10 QSA layers, 1300 batches, 1387403840 query and
+block pairs, 1306059840 on oneMKL in 1630 calls (full tile
+4259), 79360 base queries. Selection ref/reg33/wide
+0/331840/0, LV2 331840 rows, zero attention
+fallback or caught GEMM exceptions. All 1627 expert groups
+took the S per-slice path, 7326 slices, 10618880 routed rows.
+5571 requested expert staging copies, 12437389312 B,
+1.579 s at x4 encoding limit or 1.918–1.977 s at the separate
+256 MiB host-USM rate in SYCL_NATIVE16_PREFILL. These are
+payload estimates. Exposure and bus utilization are unknown.
+GU and down product volume divided by the inclusive MoE
+interval gives 7.311 TFLOP/s. Expanding one complete FP16
+expert per slice requests 46.091 GB in stores alone.
+Compute, submission and transfer can overlap.
+
+Slices and routed rows by slice height, cap 8192.
+
+|Rows|Median|Max|1–32|33–128|129–512|513–2048|2049+|
+|---|---|---|---|---|---|---|---|
+|33184|100|8192|2800/23286|1053/73458|1128/312240|894/961508|1451/9248388|
+
+First sweep. These full 16-member groups describe the
+corrected model. Preserve the earlier fixed stress cases. Rank by total, layer,
+zero-based group. Take upper median for each format, also
+extremes for 12/12. IDs are GU/down GGML types.
+
+|Types|Layer|Group|Rows|Slice heights in execution order|
+|---|---|---|---|---|
+|12/12|12|18|531|386 17 1 1 3 2 11 1 6 3 15 49 3 3 29 1|
+|12/12|16|5|4647|347 10 14 3547 2 471 1 13 5 1 21 25 1 1 27 161|
+|12/12|13|11|8102|3390 2 5 1066 77 6 1149 1 763 269 513 88 66 4 693 10|
+|12/14|35|1|7317|2154 874 3 1 42 2427 198 1 1446 21 2 2 2 6 137 1|
+|8/12|9|0|6269|41 13 9 191 4 2 25 1855 499 1536 2 16 1158 18 764 136|
+|8/14|7|15|6983|3601 1381 186 22 172 16 32 248 81 95 17 16 115 698 2 301|
+|8/8|39|28|6415|4218 4 1 1 13 2 1406 1 1 2 10 268 2 5 195 286|
+
+Against the 33185-token input check, the four
+state digests and the two observed work hashes match.
+The counter records SHA-256 is
+`92a5bfaf5d68dcecf1f205272e167e6fc6728aa9d97c60f1537fb6220c9fab90`.
+Keep the controls distinct from the input experiment.
+
+Cumulative group geometry. Mean slice height is truncated
+per group. Tile columns count padded rows, rounding each
+member separately. These are hypothetical XMX shapes for
+the S route. Across all types the grouped Small16/Big16
+split at 96 would request 1.0525 times as many rows as
+used. Type support, cache reuse, packing efficiency and
+total elapsed time are separate questions.
+
+|GU/down|Mean|Groups|Slices|Live|Tile 64|Tile 128|
+|---|---|---|---|---|---|---|
+|all|<96|52|343|18581|35328|54912|
+|all|96–199|59|618|92486|119744|150016|
+|all|200+|1516|6365|10507813|10735680|10990848|
+|12/12|<96|43|280|14796|28864|45056|
+|12/12|96–199|51|542|80014|104384|131712|
+|12/12|200+|1003|3635|7072934|7203968|7350016|
+|12/14|<96|3|13|901|1472|2176|
+|12/14|200+|77|309|530043|542080|555904|
+|8/12|<96|4|24|1434|2496|3840|
+|8/12|96–199|5|41|5774|7424|9344|
+|8/12|200+|200|1126|1320152|1359936|1403904|
+|8/14|<96|2|26|1450|2496|3840|
+|8/14|96–199|3|35|6698|7936|8960|
+|8/14|200+|198|1149|1319212|1358656|1404032|
+|8/8|200+|38|146|265472|271040|276992|
+
+Further attribution from the same mode 2 trace.
+Zero-based GDN layers excluding the first two, QSA layers
+3, 7, ... 39 excluding their separately timed stages, and
+the final output pass 40 partition the remaining time with
+layers 0 and 1. The first two include embedding and PLE
+work. Each row covers all subchunks of its layer set.
+Do not assign the whole interval to an individual kernel.
+
+|First|Layer|Count|Other ms|Min|Median|Max|
+|---|---|---|---|---|---|---|
+|0|0|1|422.036|422.036|422.036|422.036|
+|0|1|1|367.044|367.044|367.044|367.044|
+|0|GDN|28|5247.885|187.284|187.423|187.553|
+|0|QSA|10|1394.455|138.356|139.203|140.681|
+|0|40|1|7.627|7.627|7.627|7.627|
+
+The same MoE spans by format. Rate counts useful GU and
+down FLOPs per inclusive interval. Slot copies and bytes
+are requests. Cache residence and slice height vary across
+layers, so these are descriptive groupings.
+
+|First|GU/down|Layers|Slices|Groups|Copies|Bytes|MoE ms|TFLOP/s|
+|---|---|---|---|---|---|---|---|---|
+|0|12/12|27|4457|1097|3252|5754322944|4700.830|9.593|
+|0|12/14|2|322|80|233|475275264|693.124|4.819|
+|0|8/12|5|1191|209|972|2739142656|1576.610|5.297|
+|0|8/14|5|1210|203|1003|3097649152|1780.332|4.691|
+|0|8/8|1|146|38|111|370999296|386.723|4.319|
+
+Group construction on the observed counts in the S route.
+The last three columns give the peak number of members,
+an upper bound for stage slots including lookahead and a
+lower bound on missing slots summed by layer if limited
+to eight. For the last value use each layer's copy count
+minus the sum of min(8, members) over its groups, floored
+at zero. This bound does not use individual hit locations.
+
+|Rows|Groups|Singletons|Nonfinal slices|Peak|Bound|Deficit|
+|---|---|---|---|---|---|---|
+|33184|1627|838|762|16|23|220|
+
+Niko prefill.cpp builds all slices of a given expert
+consecutively. Every nonfinal one fills the entire row
+cap and sits alone in a group. Any prior expert still
+pinned for the next slice therefore counts as a member
+of the new group. Other unreleased members are at most
+the seven future unique IDs. Cached IDs occupy no slots.
+This bounds logical capacity at 16+7 with the observed
+ordering and final-slice releases. Physical copy ordering,
+event dependencies and the actual model route need
+separate tests.
+
+Here MoE covers 37.93% of the observed span. Groups at
+mean 200+ serve 98.95% of rows. The 27 layers of type
+12/12 account for 4.701 s, 51.44% of the MoE time with
+67.5% of the rows. The 838 singleton groups and larger
+number of full slices motivate testing a full-size
+product separately from small groups. The 28 interior
+GDN-bearing layers account for 5.248 s outside experts
+and the named attention stages. Their per-layer spread
+is under 0.3 ms. Identify the contributions of projections,
+recurrent update, router and shared expert more precisely
+on the next profiling build.
+
+Each uncached unique expert needs one distinct slot in a
+group that contains it. Summed over layers, the shortfall
+for grouped mode 1 is at least 220 with the observed
+counts, even without reserving any lookahead.
+Exclude it. Measure the frozen resident grouped kernels
+and the separate expansion path on this generation.
+Use the longer input checks to compare score pressure,
+KV placement and physical extent. Retire logs after push.
+
+- /tmp/strata-q4-phases-zuv3a0dp 8 297232
+  `0e9ff30ca9cfcf2975e7a81ea40fd173a2e4afc5feee8998b66da33ba17c2d6c`
+
+##### Grouped prefill timing fixture
+
+Build source `ccfdf7c1e1356ba899a2642b80e52d6a65b7c858`,
+same panel objects at a47553585a. All four host checks
+passed. Validated 33 compile arguments, 18 link arguments
+and 24 unique comparisons. The 8192-row corrected case
+at 19ff76e581 used 6301 slices. The three frozen groups
+remain shape tests. Do not project the old histogram
+onto the corrected model.
+
+- `q4_groups.o` 143184 B
+  `11ef6a6021e165a5a27849dc779134ee796903fb05cfb9a0b964fcb70c61aefc`
+- `q4_groups` 59318808 B
+  `b00e5e9fd1142e51f6813eb2c830284a84b523ad56b3f0629abf8e8d5558ffb3`
+
+Both checked against the worker report after process exit.
+Keep them through groups.py screen. Recheck the archive,
+object, source and executable identities on closure.
+Retire the closed compiler output after push.
+
+- /tmp/strata-q4-groups-0xmbljb5 1 116473
+  `38442c95f374dc2e9a38592ee23752ed2b9d054e6d333450f18f8e0472e8e804`
+
+##### Unbound grouped expert prefill component measurements
+
+**Failed and closed. No eligible edge, candidate or model trial.**
+groups.py screen at `ad5b7600cdf897a202ad97770941c520f1b4e8a4`,
+build `ccfdf7c1e1356ba899a2642b80e52d6a65b7c858`.
+Inputs, recipe, archives and object identities rechecked.
+All shapes are stress tests. The old heights in the
+new source are deliberate, with groups.cpp SHA-256
+`5a3c8382291e5418c0788aea137272fcbb1a4ea6bccdf1c6521a42a3cd303125`.
+The two independent processes were mandatory.
+
+The UR trace submitted 491/491 kernels successfully.
+The eight grouped products each issued one kernel.
+The trace passed 30 stage checks, 18 bitwise. The
+full check and both timing prefixes each had 99, 63
+bitwise. Across all recorded checks, worst per-row
+relative L2 0.000285806261191 and peak-normalized
+maximum 0.000758725341426. Seven buffers, 183505152 B
+with guards, largest 67109888 B, limit 10666115072 B,
+free 9891905536 then 9703272448 B. The clock checks
+were 21.9784 and 20.197 ns. The first process finished
+726 batches, minimum 39.099413 ms, and the final input,
+guard, queue and async checks. The second did not.
+
+The second process flushed 30 complete 578-row batches
+and the beginning of round 2 mode 8. The file then
+remained at 4096 B for 235.77 s. Buffered stdout cannot
+identify the blocked call. The first process took
+102.961 s across all timed batches. Between 07:04:27
+and 07:06:43 UTC, DRM client CCS cycles and total cycles
+both advanced by about 2.62 billion. Voluntary switches
+remained 60534 from 07:05:18 through the final check.
+These observations are consistent with a wait without
+visible progress and do not identify the kernel.
+
+Main interrupted just the verified second worker with
+SIGTERM via pidfd at 07:06:52.461 UTC on December 13,
+ahead of the 600 s budget for safety. Worker -15,
+controller exit 1. At 07:06:52.499 UTC xe 0000:05:00.0
+reported Tile0 GT0 Engine reset, engine_class=ccs,
+logical_mask 0x1, guc_id 6, state 0x289. No such
+record earlier in the run, no devcoredump available.
+No manual GPU reset. Both processes and the lock closed.
+The former journal filter misses this spelling even
+though process status rejected the run. Fix that before
+further screening.
+
+First process only, median of the middle pair in ms
+per chain, ratio of medians and within-round wins vs
+0. The full grouped path improves the 578-row sample
+and loses at 4292 and 8132. The smaller 4292-row mode 8
+time is a lead only. All 24 comparisons on all three
+shapes remain ineligible. No CSV speed milestone or
+change to the runtime selected by this failed screen.
+
+|Rows|Mode|First ms|Ratio|Wins|
+|---|---|---|---|---|
+|578|0|1.883042|1.000000|0|
+|578|1|2.188578|1.162257|4|
+|578|2|2.164024|1.149218|3|
+|578|3|2.111938|1.121556|7|
+|578|4|1.970743|1.046574|11|
+|578|5|1.796461|0.954021|14|
+|578|6|1.563923|0.830530|22|
+|578|7|1.671374|0.887593|18|
+|578|8|1.447489|0.768697|21|
+|578|9|1.320945|0.701496|22|
+|578|10|0.966596|0.513316|22|
+|4292|0|2.712306|1.000000|0|
+|4292|1|3.108059|1.145910|6|
+|4292|2|2.951747|1.088280|8|
+|4292|3|3.076983|1.134453|7|
+|4292|4|2.740255|1.010305|9|
+|4292|5|3.656524|1.348124|2|
+|4292|6|2.934298|1.081846|7|
+|4292|7|2.889444|1.065309|8|
+|4292|8|2.591807|0.955573|17|
+|4292|9|3.096958|1.141817|6|
+|4292|10|3.052558|1.125448|8|
+|8132|0|3.308061|1.000000|0|
+|8132|1|3.786869|1.144740|3|
+|8132|2|3.838396|1.160316|7|
+|8132|3|3.443101|1.040822|7|
+|8132|4|3.311040|1.000901|11|
+|8132|5|4.927806|1.489636|0|
+|8132|6|4.306413|1.301794|0|
+|8132|7|4.061672|1.227811|2|
+|8132|8|3.359928|1.015679|8|
+|8132|9|5.215202|1.576513|0|
+|8132|10|5.165718|1.561555|0|
+
+<details><summary>First f and incomplete second s, rows, mode and complete batches in ns</summary>
+
+```text
+f 578 0 311697527 333953524 338476711 296253355 371557251 437394142 341614499 268701193 278587508 270132958 313791287 273564981 351189994 266494906 303957898 298615421 273965603 259813524 307135640 315922756 293519801 294855236
+f 578 1 506845121 424197965 424926306 372051612 283087934 319973198 299692269 304461920 452532826 315688870 320588506 491395904 360956706 446086866 358686753 340109240 352797381 417507169 272677607 347547637 317609762 322477459
+f 578 2 289939317 563560596 359576772 297272714 394291621 299261047 457637319 446320318 345479586 319290804 406746251 280874804 611367367 336693249 299040829 401247352 329928460 388158348 314768481 347008239 345231774 444107935
+f 578 3 313631308 328096877 453426782 284610902 288199529 315990809 332088631 417175048 336232464 290030543 298585253 328153149 348910636 409844736 426745899 392592165 468398206 339587557 425350954 416505642 501578603 317087040
+f 578 4 419880195 284475598 331540961 257176112 279277058 401691834 314744331 483988688 315893374 323819567 314724422 267216215 356667841 305998432 263044451 315902500 337507152 318595729 306840655 367026754 266642453 269934290
+f 578 5 382760638 297031240 291300096 248290521 328398173 289308557 302672951 283088735 283277189 247415642 249043017 306831489 245055679 286776345 288091060 279722002 286139095 292211989 311596853 303194550 284150831 283581298
+f 578 6 255197537 250915203 249540094 281635159 298677860 251841276 234475656 227131567 236772651 221700481 228293054 215866154 286681127 253009765 277020467 293944063 251272221 220556232 228701352 254586972 246153410 238820353
+f 578 7 330433977 265104973 227504611 240700258 330328267 367478350 277411855 263217798 268340773 295901870 310853532 233505607 227962657 303753964 276024881 266498872 253402242 251673497 306239102 266387362 265285206 331022660
+f 578 8 232071261 233745773 253963072 242357719 283875016 248934644 264308321 283348463 215679502 203757333 192002378 194494791 240933726 229252226 229028457 298487738 208919713 174862564 202116061 314731703 231125144 224289564
+f 578 9 202612620 205171889 199313788 197117803 258391880 212240909 216345928 238558746 220757214 215258510 215008469 195119067 224643553 250401374 251675081 210089626 185766405 203526348 168541641 210461615 206937869 220369450
+f 578 10 154503290 154642181 154623016 154800889 153055373 153177452 154668550 154425422 155011845 154784240 154296830 154960990 154618084 154841656 154553560 153370123 154779417 155039537 156059638 154998860 154434015 154938335
+s 578 0 231551601 238112385 297448351
+s 578 1 359614027 348368061 360750827
+s 578 2 380703257 292880851 613706351
+s 578 3 336010773 544235590 389482127
+s 578 4 286964632 305459607 338727007
+s 578 5 309793819 318859017 321728349
+s 578 6 256190596 223850230 287003504
+s 578 7 254817630 271790639 270641205
+s 578 8 217201461 188858272
+s 578 9 234150715 201415556
+s 578 10 154806584 155033411
+f 4292 0 75455050 71676245 67847696 93696488 67959295 80873452 51538415 81866874 44460598 50076974 50185037 54420133 76623210 80713382 58406417 58736439 58233793 62343001 78871843 109653194 48788647 56852662
+f 4292 1 73930369 90418836 70064941 78058662 99325568 70131185 75929443 75256476 62819237 51911449 87004016 56534593 83848634 72950404 64625127 64657258 100315772 65166497 87964084 81958105 67903610 83137866
+f 4292 2 71653973 51194257 79913185 98206601 49522139 70983401 78392382 68225848 65205710 56506681 93546235 52457426 100029273 83674497 69208988 64977201 87007643 74937004 57552881 95829446 54582337 70700477
+f 4292 3 93468419 67873465 67267934 65152160 75338841 74610920 76101286 74920945 65223014 62579266 80884342 48546741 92589755 129196404 62511688 61512145 81850312 72831159 98413750 73084266 77525900 65775794
+f 4292 4 78616333 77937034 68800630 72459971 65153102 56103541 64633353 63799964 63759097 51821007 57079249 52443260 83972027 77218712 64565305 59488796 84207580 57941562 78574684 82414003 66379150 67562929
+f 4292 5 112860884 104889365 97922606 71448607 86476373 88053622 80618692 82310078 81948668 83381886 90646975 83286867 91135917 98594230 70243607 83565903 91534657 81449377 95952005 88573740 87459534 98157768
+f 4292 6 86024151 81549456 72856507 72815289 71469225 69503664 61927468 69717105 66203900 63054941 66060330 69261488 71764481 66494427 70255079 70591202 68651669 72013039 68093498 75260284 71859179 77697823
+f 4292 7 86217055 67889154 69360133 76110955 73763354 74870219 53444434 74138381 61416435 52666339 73348943 56993758 74893523 68309936 64081414 63928646 63670600 62034018 79520045 88849100 69569407 69333182
+f 4292 8 55603470 64261713 58770915 66445385 61942967 60336873 65549599 70432112 59558096 48007025 68364739 48133033 66474640 68130038 56798420 56513684 53901144 62463767 68866834 73360796 46461446 64386158
+f 4292 9 73961207 73243976 74895266 74028063 74458073 74134043 74195930 76322313 74984875 73887298 74173156 74695028 77670202 82490528 76355355 72724609 73294772 73748928 78153741 77186071 74839180 73317796
+f 4292 10 72919506 73287579 73283531 73349706 75946005 73336561 72227342 73172272 72751159 71670183 72682750 73920500 73273521 73007391 75571790 73021618 74244080 72150148 73249277 74550337 73948022 72396090
+f 8132 0 39099413 53278262 51086595 48227060 66589156 62674975 53459864 52579686 50540176 40360848 54225295 53382888 50390063 53534964 67396255 39630704 54014508 51071425 64847496 48459097 49407192 61972743
+f 8132 1 53479090 60957371 63487906 54977381 74382710 54943207 49575078 61211651 73266970 50223119 43386806 71195659 54623084 63158336 70792691 67298881 60222426 54448175 68008137 58277314 54159541 64111200
+f 8132 2 60968672 52285753 55128214 61859990 52102528 47879335 63090017 80427082 62186746 44108565 53708010 80845780 66432520 60520237 79837822 68969698 63620265 62086617 57534005 47905014 47896587 63811195
+f 8132 3 56682793 55009290 51465398 55169953 50687732 48154784 54254439 68987301 55234596 47460867 59572532 73722647 56580129 50944256 80976736 58440091 61301398 56216223 46963201 47203512 48408733 50209052
+f 8132 4 46386505 58530181 57331143 48532745 61613736 53431240 49148415 68061509 66729790 53155089 48030321 52908285 56895522 53044992 67208302 46017340 52233484 53689266 49530504 49101076 45992382 48362525
+f 8132 5 88965089 88004260 74034726 80857763 93889341 78878796 73540835 87849979 94919891 80007742 77812528 74235834 79996682 76654757 75443808 75121832 82955082 82142992 78810988 73691890 75019008 78455258
+f 8132 6 71293915 74507676 69540673 68210990 71658551 69837913 71828961 67949147 70213179 67735274 67571064 73258674 67625217 69579456 68918552 68103186 68804506 68747429 68852197 69543358 68886662 68619508
+f 8132 7 80936312 79407282 59782979 68092266 74611271 64879977 56686659 58866624 68269229 53443974 58189960 69002299 65111834 67613084 67178024 60478609 57248256 60389642 68498711 51899876 65093529 54173988
+f 8132 8 52922391 50497355 56031947 59386874 54429659 51683088 50291858 53181599 55459048 51156647 47307088 57393710 55233854 53798000 55726071 53719693 54174950 57225073 59160187 51124476 52950153 52806062
+f 8132 9 83432191 83395732 83458521 83434515 84006302 83498735 83757934 84800787 83388157 83398497 83610385 83398136 83419456 83385903 83460353 83636565 84038863 83350396 83710495 83451958 83392546 83394890
+f 8132 10 82641832 82650288 82919124 82609632 82829586 83195605 82610483 83135802 82652683 82589434 82813295 82639608 82681326 82549609 82614089 82629619 82576810 82855955 83096538 82623127 82721643 82770504
+```
+</details>
+
+Queue and kernel audit on the linked SYCL sources.
+One in-order queue, resident USM retained through drains,
+no capture or replay. The two half slots rotate only
+after ordered consumers. All heights are positive and
+fit 8192. IQ grouped launch selects a single owner by
+monotone offsets. K is divisible by 32 and N by
+128. Group barriers surround the matrix reads, partial
+tail stores reuse 4096 B out of at least 5120 B after
+the last group barrier. Their subgroup-uniformity
+assumption needs a real subgroup ID, rather than just
+dividing local ID by 16. Keep this path isolated.
+Combined and separate Q4_K expansion and SwiGLU set
+use_root_sync despite needing no cross-workgroup
+barrier here. The trace flags 32 combined, 64 GU,
+64 down and 130 activation launches cooperative.
+The eight grouped and 193 remaining launches lack
+the flag. The [Intel root-group contract](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_oneapi_root_group.asciidoc)
+requires a compatible group count. The trace does not
+verify that limit. No single cause is established.
+Some modes queue up to 12800 operator calls between drains.
+Do not repeat that submission pattern. Isolate plain
+launches and bounded in-flight work, starting with a
+small validated trace. Review the new gate and fault
+status before reuse of any shared route.
+
+Retire the failed fixture's linked products after
+recovering their exact inputs from the pushed source
+and checking the final hashes. The panel generation
+retains its separate validation consumers. Keep the
+small source only until replacement by the bounded probe.
+Preserve the useful failure record here and retire the
+closed raw logs, including the routine full API trace.
+
+- `/home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/grouped/q4_groups`
+  59318808 B `b00e5e9fd1142e51f6813eb2c830284a84b523ad56b3f0629abf8e8d5558ffb3`
+- `/home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/grouped/q4_groups.o`
+  143184 B `11ef6a6021e165a5a27849dc779134ee796903fb05cfb9a0b964fcb70c61aefc`
+
+- /tmp/strata-q4-groups-lqgqm3oa 4 1893740
+  `bdcaf10ca6fe3c740c976c84b9e95a5d31c2bb228ecaca52ee1fdd4f5aca80ab`
+
+##### Driver gate and bounded mask check
+
+After ac73171819, Main added a controller-only check for
+the exact B570 reset line, other Xe engine and device
+faults, and cleanup on interrupted runs. Keep the prior
+GPU failure checks. Verify with captured spelling, prior
+generic errors, unrelated devices and mask coverage.
+Check the same build, patches and three executable hashes
+against a47553585a and the build record. No new native
+source. Use only screen.py mask with the same qualified
+environment and parameter validation plus full UR tracing
+for this first recovery check. No expert fixture or model.
+The same isolated input as the earlier 145-launch mask
+covers prefill boundaries and taps and 28 decode cases.
+Require all prior mask gates, 145 successful submissions,
+no fault, failed launch, driver event or live worker,
+180 s and 64 MiB. Stop on the first failure. Verify status
+again after worker exit. A pass only admits an independent
+small trace that avoids the suspended dispatch pattern.
+Keep the raw mask output until the decision is pushed.
+
+##### Mask gate after the engine reset
+
+Controller `5b6ac1b9d15c03904e1b7fa1a76b47df9b977651`.
+Eight startup host tests passed. The updated gate also
+rejected the actual 07:06:52 UTC engine event from the
+kernel journal. The post-event check was clear. Verified
+the three a47553585a products and pinned native inputs.
+screen.py mask passed with exactly 145 successful UR
+submissions, zero cooperative flags, nine balanced
+chunks, five tap lengths (1, 7, 8, 2047, 2048) and
+28 decode masks. Process and lock closed, no new fault.
+The earlier grouped executable and object have been
+retired after source verification. The failed grouped
+comparison stays closed. Retire the mask log after push.
+
+- /tmp/strata-q4-dflash2-mask-fkl5evz7 1 725340
+  `e44284e1bbdb1aec6cbb7710e0a7d752ec4824fbbe110a42ef87f5b173c45d4d`
+
+##### Independent score trial on the corrected build
+
+At 33184 rows the corrected mode 2 score span is
+559.220 ms. It is a small fraction of this prompt
+but grows with the number of completed blocks.
+Test the earlier 4096-column result on a47553585a
+before using it as the real-workload candidate.
+No changes to model or kernel inputs, layout policy
+or the ten compared shapes and modes in score.inc.
+
+The component uses FP32 oneMKL followed by one of two
+plain range reductions. No grouped experts, DQ,
+SwiGLU, graph, host ID upload or concurrent queues.
+Each work item owns one score. Bounds include the
+special last block, the full and partial tiles and
+the original guarded result stride. In-order reuse,
+seven buffers retained to completion. At the timing
+shapes at most 192 pairs of calls between drains
+(64 passes of 3, or 3 passes of 64). Actual kernel
+counts depend on the library. Use the revised journal
+gate. Check score.py trace separately at 33343 cells.
+Require all original UR and score checks and zero
+cooperative launches. Only after verification proceed
+with score.py from a new trace, then all seven cases
+and both independent timing processes. Use the same
+round order, timers, at least 2 ms per measured batch,
+direct edge gates and budgets as the original score
+screen. Keep all samples and stop on any fault, drift
+or incomplete check. Check the controller change with
+synthetic logs including cooperative dispatch and a
+missing launch before the small trace. Retire raw
+logs after verification and push. No production or
+expert gate follows automatically.
+
+##### Qwen4 FP32 score on the corrected panel
+
+score.py trace and full comparison at
+`2db9f11e47fe3482767cb86fac42dd81395ef25c`. Same native inputs and
+build as the mask check, q4_dflash2_parity
+`a2d785d8c2986e8e5e846159b119031e9cfefb4132d54abcb60572cb40f20b01`.
+All four indexer host tests passed including synthetic
+dispatch rejection. In both traced workers the 33343-cell
+cases issued 5,4,6,4,4,4,4,6,4,4 successful kernels.
+Zero cooperative flags. The seven admission and correctness
+cases passed through 1048576 cells across all modes.
+admission buffers=7 bytes=454191104 largest=268438528 limit=10666115072 free=9670615040.
+The two rounded inputs matched across modes, within the
+0.0001 reference bound. Exact dyadic and guard checks
+passed. No new driver event or live worker.
+
+Timer means 21.040 and 25.085 ns.
+All 800 timed batches reached 2 ms, shortest
+30.295342 ms.
+Common order, shapes and exclusions as in the original
+component plan. Mode 2 keeps the original storage and
+uses leading dimension 4096. Rate counts only the
+128-wide FP32 products at 1024 head rows over the full
+measured pass including reduction, with two FLOPs per MAC.
+
+|Cells|Passes|2/0 first|2/0 second|First TFLOP/s|Second TFLOP/s|
+|---|---|---|---|---|---|
+|32768|64|0.796176|0.822331|3.696869|3.581763|
+|131072|16|0.649154|0.655799|4.080733|4.045446|
+|262144|8|0.619181|0.652436|4.280589|4.046580|
+|1048559|3|0.645243|0.619127|4.237147|4.414755|
+
+Median ms per pass on the last 256 queries. Require
+lower medians than each listed reference in both
+processes. Decisions use unrounded measurements.
+
+|Cells|Mode|First ms|Second ms|Compare to|Pass|
+|---|---|---|---|---|---|
+|32768|0|0.729692|0.729187||control|
+|32768|1|0.647630|0.648681|0|yes|
+|32768|2|0.580963|0.599634|0|yes|
+|32768|3|0.632872|0.634020|0|yes|
+|32768|4|0.533256|0.535576|0 3|yes|
+|32768|5|0.711644|0.711744|0|yes|
+|32768|6|0.645631|0.646898|0 5 1|yes|
+|32768|7|0.585506|0.593781|0 5 2|no|
+|32768|8|0.629631|0.631104|0 5 3|yes|
+|32768|9|0.561904|0.534722|0 5 4 8|no|
+|131072|0|3.242778|3.237921||control|
+|131072|1|2.291302|2.220235|0|yes|
+|131072|2|2.105062|2.123424|0|yes|
+|131072|3|2.764193|2.729407|0|yes|
+|131072|4|2.180380|2.158777|0 3|yes|
+|131072|5|3.034756|3.024816|0|yes|
+|131072|6|2.266936|2.272891|0 5 1|no|
+|131072|7|2.196546|2.086441|0 5 2|no|
+|131072|8|2.706226|2.732422|0 5 3|no|
+|131072|9|2.164348|2.118689|0 5 4 8|yes|
+|262144|0|6.481948|6.507292||control|
+|262144|1|4.363726|4.353210|0|yes|
+|262144|2|4.013497|4.245593|0|yes|
+|262144|3|5.524901|5.645121|0|yes|
+|262144|4|4.342754|4.281086|0 3|yes|
+|262144|5|6.316398|6.251121|0|yes|
+|262144|6|4.351364|4.377806|0 5 1|no|
+|262144|7|4.142438|4.051762|0 5 2|no|
+|262144|8|5.592760|5.562061|0 5 3|no|
+|262144|9|4.332632|4.236708|0 5 4 8|yes|
+|1048559|0|25.134855|25.141242||control|
+|1048559|1|16.629608|17.040272|0|yes|
+|1048559|2|16.218088|15.565627|0|yes|
+|1048559|3|21.896908|21.882287|0|yes|
+|1048559|4|16.657024|16.658829|0 3|yes|
+|1048559|5|23.930603|23.939780|0|yes|
+|1048559|6|16.789129|16.546711|0 5 1|no|
+|1048559|7|16.624643|15.930985|0 5 2|no|
+|1048559|8|21.704511|21.709736|0 5 3|yes|
+|1048559|9|16.609680|16.615187|0 5 4 8|yes|
+
+Mode 2 clears the control at every length in both
+processes. At 1048559 the savings on this workload
+are 35.5% and 38.1%. No extra attention buffer is
+required. Mode 4 using different storage and 8192
+columns wins both 32768 samples against mode 2. It
+costs more at 131072 and 1048559. Keep the original
+mode 2 real-workload comparison. The independent
+full-tile reduction fails to improve mode 2 in both
+processes on any shape. Do not add it.
+
+This synthetic result says little about the frequency
+of near-ties at the top-k boundary. Verify real scores,
+selected IDs, and observed leading dimension before
+any timing comparison. The real-workload gates and
+the independent expert safety review remain open.
+
+<details><summary>First f and second s, cells, mode and ten batches in ns</summary>
+
+```text
+f 32768 0 46821928 46650796 46576747 46969716 46647080 46708806 46658310 46798284 46703686 46696873
+s 32768 0 46663319 46584250 46737460 46702133 46679249 46649223 46672668 46564985 46591954 47524141
+f 32768 1 41553920 41563688 41290473 41614023 41400251 41397956 43897472 41320290 41482606 41414006
+s 32768 1 41458490 41467848 42999070 41465122 41474590 41521217 46852967 41509947 41627257 43385849
+f 32768 2 38516010 37900051 32473132 34554511 43028456 36332879 36463274 34674807 48858814 40677009
+s 32768 2 37277157 49872101 40771406 40100974 47596216 33305399 36327038 35998279 35182213 39475957
+f 32768 3 40532897 41279854 40354100 40494236 40423501 40485759 40706103 40513340 40753873 40442547
+s 32768 3 40727182 40786585 40521134 40430274 40439301 40294197 41572174 40775163 40526044 40628547
+f 32768 4 34031496 35501894 34099084 34166460 34118821 34137917 34244296 37424685 33994516 34078915
+s 32768 4 34191046 36580556 34580830 34230801 34302346 37265926 34188060 37045391 34211956 34251360
+f 32768 5 45445407 46328078 45399811 45502945 45799965 45561014 45544824 45867572 45421212 45545605
+s 32768 5 45776279 45582003 45505069 45521209 45941580 45262021 45411162 45605989 45440126 45760540
+f 32768 6 41329206 41416881 41299430 41277870 41341831 41297316 41455113 41340267 41208569 41311513
+s 32768 6 43237860 41444193 41281587 41435286 41290844 41540414 41250648 41419666 41383298 41293841
+f 32768 7 42442383 41139420 35952994 36607606 31947333 34402624 35013746 39020128 38337172 39145064
+s 32768 7 36286262 42813030 39367733 36598969 41209561 36636260 45288311 50919433 35345741 35833218
+f 32768 8 40376753 40166677 40268931 40217142 40470320 40273349 40370882 40257118 40319375 40328202
+s 32768 8 40311570 41152815 40524271 40476240 40369119 40459188 40381943 40370471 40399366 40266716
+f 32768 9 40827971 36093418 34242804 34100536 35830263 34179845 34095927 36966943 36690012 37092049
+s 32768 9 35190799 34113179 34189463 34222775 34705265 34186718 34310090 34205895 34221644 34244917
+f 131072 0 50435822 50532896 52805204 57423710 53016151 50506756 52508074 50715909 51260816 53144002
+s 131072 0 51695465 52319719 51344734 51990740 50480517 50609730 57927949 50408040 53259820 51918003
+f 131072 1 35785649 42539075 37536024 37897656 34322624 35548893 34382617 35111129 38326382 39735947
+s 131072 1 37926840 34588565 35366489 35681021 37743645 35295716 48913507 36145746 34857632 34613272
+f 131072 2 32070714 35543253 34335108 34333575 31127558 33139597 34222385 31008384 30875623 37133607
+s 131072 2 33493402 35992798 32428768 35214032 32486858 34456156 43635529 31905042 38545675 33287916
+f 131072 3 43526294 43010733 47021104 46258127 44146471 44307694 46029176 43781554 43477221 45261630
+s 131072 3 43801842 44480950 42968863 43539167 43865842 43392231 44566131 43914013 43245735 43406838
+f 131072 4 34874193 33706434 37178852 34724551 35553001 35111048 34833797 34897978 33642173 35314081
+s 131072 4 34109994 33599923 35369265 34406541 34407403 34660520 34420348 36530321 34922624 35519647
+f 131072 5 48655251 49585952 48934837 48454512 48306484 49325853 48456927 49373342 48401232 47689822
+s 131072 5 47673271 48387276 51088331 48386203 48406851 47862948 47670696 49857243 48548699 50784900
+f 131072 6 38668336 35354887 34258033 34673124 35380826 47754324 43495125 36342217 36199738 39951202
+s 131072 6 39823751 38185827 38557377 34161100 44783850 36139845 35316816 36592668 34291927 34936008
+f 131072 7 38312347 38599697 31923286 33047223 31029704 34551795 35419369 35887210 34870114 43889637
+s 131072 7 33181886 30894470 48945546 31265968 36457384 33584214 32221327 41102900 34812917 32273916
+f 131072 8 43155906 45587774 43093248 46569072 43073751 43097746 43868788 45807678 43235536 43363707
+s 131072 8 43910717 46689188 43182866 44653044 49391266 43207041 43526783 43520392 42357311 45027459
+f 131072 9 35013805 33649657 34095837 34092150 34773363 36441704 35084459 34485761 35314772 34108531
+s 131072 9 33807314 33887665 33567262 33645939 34325359 33736390 35711730 34065189 33910378 34427511
+f 262144 0 51414816 54114569 51467575 51884370 51826791 53030368 54585906 52235902 51527899 51565641
+s 262144 0 53396607 52392516 52204944 53340532 51546905 51777829 51325057 52806466 51385621 51911720
+f 262144 1 34543230 36839563 33091226 33855514 33140478 35276380 38003414 34231462 35539315 39074001
+s 262144 1 46005651 33017347 34439795 35826446 34705976 32951903 37376023 35423256 33576829 34945376
+f 262144 2 31035435 31781380 32189970 37721644 31742185 31036757 35957292 32134293 32650866 32081665
+s 262144 2 37106035 32224925 35642880 33917330 32253778 34012160 31895284 31839939 38331893 36001245
+f 262144 3 44240468 44157943 43980579 46410504 47371964 46975378 43999173 44591399 44090075 44096387
+s 262144 3 45386666 46604418 45253795 44241670 44071188 46464816 44384999 45863984 45068136 44033207
+f 262144 4 34006258 35468772 34452739 34568117 33678642 35079379 33419934 35406475 35172184 34915951
+s 262144 4 35216808 34639511 39062920 35199415 34550453 33450732 33946926 33506628 33670576 33713327
+f 262144 5 52689105 49158918 51005715 49737027 49153819 50302241 50760124 51566641 52440087 49101831
+s 262144 5 51436426 51203047 49948525 49208242 49378281 48516910 51542436 54263238 50069412 49244760
+f 262144 6 33186554 36844041 35873174 34186719 37113619 44883849 35435099 33103188 33686336 33256527
+s 262144 6 35045875 36875079 37614593 34230020 48180486 34738677 34999028 33348289 36220327 33634669
+f 262144 7 35474062 35832327 33829175 34275395 32449828 32164280 30295342 31977428 31880426 35298301
+s 262144 7 32767626 33869781 42975646 30595657 32060565 31959554 31101289 32036810 34738076 36079752
+f 262144 8 50737621 46376299 43971301 47371192 45512863 45913668 43314644 43730146 43601154 43623656
+s 262144 8 46467260 45157635 45157875 44983356 43647190 43552262 44009623 43911458 43698838 50916407
+f 262144 9 33778059 34246410 33464529 39347505 34868091 33690263 35595701 34850248 34471865 36176825
+s 262144 9 34067764 33622777 34238075 33643004 33439892 34786808 40139486 33719569 33583993 34245048
+f 1048559 0 75361774 75467153 75422599 75464658 75400788 75367305 75408342 74338307 76167261 75336476
+s 1048559 0 75314835 75416958 76195864 75336757 74246353 75461421 76047635 75430493 75345453 75532595
+f 1048559 1 50815688 48961958 48683683 56413628 52429917 48764877 48631976 65777589 53967201 48780516
+s 1048559 1 63940169 48623249 51642685 48647235 53726017 50598949 54843811 48696788 53776893 48666851
+f 1048559 2 46839752 56632269 48783171 50461932 45682954 48569458 48218537 50164111 48739068 45462498
+s 1048559 2 53450709 55177470 45816355 46894825 46009327 50093598 46498939 46160312 54228764 45661573
+f 1048559 3 65693891 65782167 65678902 65551072 65745608 65606816 65687559 65715962 65748354 65628198
+s 1048559 3 65640420 65690143 65608209 65582501 65653304 65658625 64447313 65623358 65695674 66201256
+f 1048559 4 49970085 50010181 49981528 50033375 49945790 49971859 49970286 49824441 49892269 50030009
+s 1048559 4 49985144 50000773 49913028 49988049 49946010 49980214 49972761 49897298 50008428 49947202
+f 1048559 5 71873346 71796592 71787024 71770483 70708553 71833470 70611970 71831647 71977362 70665142
+s 1048559 5 71856343 71784218 71679080 71871693 71842057 72964009 70722378 71796621 70853937 71905486
+f 1048559 6 48672343 63721356 50065625 56280407 48567344 48567214 51189622 51363148 50669152 48513864
+s 1048559 6 62792227 48645321 49689757 50973305 52113902 48603142 49590511 50153561 49545727 48580329
+f 1048559 7 51466744 50005633 45340770 45589137 45626898 51351507 56269156 58243844 45592874 49742226
+s 1048559 7 49615026 49411594 46526892 46842236 50243651 46703134 45764136 45490040 50123975 48743676
+f 1048559 8 65176948 65170095 64935653 65068243 65222323 65103410 65025062 65123658 65159665 65044848
+s 1048559 8 65177429 65211763 65132513 65721112 65113718 63903259 65125901 65345875 63840060 65095364
+f 1048559 9 49839429 49850801 49801377 49774477 49848196 49890485 49720085 49865780 49818650 49813932
+s 1048559 9 49872791 49862743 49807600 49828379 49875909 50075614 49791979 49773786 49779176 49884264
+```
+</details>
+
+Retire closed raw output after push.
+
+- /tmp/strata-q4-score-dnqsnh54 1 315926
+  `5ad45174be91e6e21c2e5cd7d4607d89cc9f2f7ff7b10d02df50e8c21607b7e4`
+- /tmp/strata-q4-score-8mfeftn0 4 433195
+  `24e80db7847d7db581b6a329ce45e202485a0975a341edacc6f66d1ed746fece`
+
+##### Bounded plain-launch projection comparison
+
+Use corrected 33184 attribution at ccfdf7c1e1.
+At least 762 nonfinal slices fill the 8192-row limit.
+The 12/12 layers use 4457 slices and 4700.830 ms
+inclusive. For 16 independent slices the two
+Gemm::f16 calls per expert imply 64 device allocation
+lookup locks, even on the no-stage path, plus scalar
+pointer queries in DPCT. Their wall cost is unknown.
+An isolated plain-launch comparison will establish
+whether saving these calls matters at any shape.
+
+This replaces the suspended grouped fixture. No old
+executable, grouped XMX, use_root_sync or unfenced
+160-chain runs. Preserve all four superseded source
+files (32165 B) at ad5b7600cd in Git. Remove its old
+binary record before building. Link only another fixture
+into the same a47553585a generation. Main authored the
+current probe from the local groups.cpp and patch 24.
+The reference and wrapper come from MIT Niko 3c18849d1e.
+The activation math matches kernels.dp.cpp hf_sat and
+swiglu_il_kernel, with independent plain launch. Use the
+public [oneMKL GEMM API](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-dpcpp/2026-2/gemm.html)
+and match the Intel DPCT half input and float output
+contract checked in the pinned headers (Apache 2 with
+LLVM exception). No copied third-party code.
+
+The GEMM TU uses precise FP semantics and oneMKL enabled
+by the pinned build.ninja. STRATA_DENSE_XMX and staging
+overrides must be absent. All buffers are below 4 GiB.
+Use the installed version 20260200, build date 20260915,
+compute_mode::unset, column-major transposed weights
+followed by untransposed activations, FP32 alpha one and
+beta zero. The dimensions N,T,K are 1024,rows,2048
+then 2048,rows,512. Leading dimensions K,K,N.
+Projection calls share one in-order device queue. No
+separate transfer, replay, cross-thread command list or
+CPU arithmetic in timed chains. Host launch and wait
+time remain inside.
+
+Use 16 real Q4_K experts, layer 10, the earlier 578,
+4292 and 8132 heights and a new 8192-row singleton
+using the first expert. The original stress arrays are
+unchanged. Reference each plane against Niko's existing
+flat plain launch for type 12, in the opposite half
+slot. Check exact bits including interleaving and
+finiteness on all 16 experts at validation, first and
+last for timing. Check activation against double at
+endpoints and every 257th element, error at most
+6e-8 plus 0.001 times reference magnitude. Require
+all GU, activation and down rows finite and bitwise
+identical to mode 0, nonzero reference rows, poison
+intact beyond live rows, inputs unchanged, all red
+zones and sticky asynchronous error checks. This
+control excludes grouped products and does not
+compare against the original cooperative route.
+
+Use the low two bits to select expansion modes 1 to 4
+from patch 24. Bit 0 doubles the quantized bytes per
+work-item from four to eight. Bit 1 raises work-group
+size from 32 to 128. Bit 2 selects direct GU and bit
+3 direct down. Zero leaves both products on the
+existing wrapper. Both unpack and activation use
+ordinary launches without group collectives. Kernel
+calls sharing a slot are ordered by the queue. Wait
+after each chain, at most 64 operations, and every
+16 unpack calls on their own. Each validation and
+timing marker is flushed. Stop if output pauses 30 s
+after it begins or the 420 s worker limit elapses.
+
+Run host and recipe checks, groups.py build (1320 s),
+then record the new identity. Use groups.py trace as
+a separate decision before groups.py screen. Require
+three flat launches and four plain unpacks, one chain
+each for modes 0, 5, 10 and 15 at 578 and 8192 rows,
+at least four launches per expert, UR success on all,
+a library kernel creation and zero cooperative flags.
+Stop on failure or a driver event. The full screen
+repeats trace then validates all arms before its two
+fresh timing processes. Apply prior 512 MiB product
+and 64 MiB log budgets. Retire the object, executable,
+closed probe and logs after verification and push.
+
+Warm 16 expansions or one chain per mode. Time batches
+of 512 expansions or 16 chains. Use 16 rounds with each
+mode in each position and each ordered adjacent pair
+within rounds once for chains and four times for unpack.
+Reverse round order for process two. Keep all samples.
+Require at least 5 ms, mean of 10000 clock reads above
+zero and below 1000 ns. For each mode and workload require
+a smaller midpoint median and at least 10/16 paired wins
+over each one-bit parent and zero in both processes.
+Rank passing modes by lower maximum median, break ties
+by lower ID. An unpack change requires its isolated
+win as well. Retain every edge even when the combination
+misses. Only a new model plan may use an eligible
+combination. The earlier expert.py cooperative screen
+and grouped trial remain on hold.
+
+##### Plain prefill timing fixture
+
+Build source `68eb251df7dfca76cbda68915e7137002c0a1f2b`,
+same panel objects at a47553585a. All four host checks
+passed. Validated 33 compile arguments, 18 link arguments
+and 63 mode and shape checks per process pair. All 16
+external files and the compiled oneMKL route were checked.
+No grouped XMX call or root synchronization property in
+the new fixture source. Check real dispatch under UR.
+
+- `q4_groups.o` 192920 B
+  `d99a6412cf971f88cbbccea33af138bb0342171a58ab897a7218ff2d7ce07d69`
+- `q4_groups` 57860072 B
+  `ed5fcf3b7cabfe0a30b5ac16abf125287f132f9c1190581600f6a92020e00a66`
+
+Both checked against the worker report after process exit.
+Keep them through groups.py screen. Recheck the archive,
+object, source and executable identities on closure.
+Retire the closed compiler output after push.
+
+- /tmp/strata-q4-groups-azjv1s5v 1 111329
+  `e67d56315a489ab0b7d42d70a5eb91cf492715da3f425b494ec44c9c71f9047f`
+
+##### Bounded prefill projection results
+
+Input and recipe `68eb251df7dfca76cbda68915e7137002c0a1f2b`,
+identity and plan at
+`ee7090f24717e4b1320b0bda42463795f7352e41`. Linked with the
+`a47553585a6800dcd3fd08fa758501b1315078d0` panel libraries.
+Full closure check includes 16 pinned files, source, build
+arguments, identity, raw order and all 63 decisions.
+
+|Process|Allocation|After allocation|Successful launches in trace|Launches per traced chain|
+|---|---|---|---|---|
+|prior|buffers=7 bytes=183505152 largest=67109888 limit=10666115072 free=9891905536|buffers=7 free=9703272448|280|65 64 64 64 4 4 4 4|
+|trace|buffers=7 bytes=183505152 largest=67109888 limit=10666115072 free=9891905536|buffers=7 free=9703272448|280|65 64 64 64 4 4 4 4|
+|check|buffers=7 bytes=183505152 largest=67109888 limit=10666115072 free=9891905536|buffers=7 free=9703272448|||
+|first|buffers=7 bytes=183505152 largest=67109888 limit=10666115072 free=9891905536|buffers=7 free=9703272448|||
+|second|buffers=7 bytes=183505152 largest=67109888 limit=10666115072 free=9891905536|buffers=7 free=9703272448|||
+
+Both traces passed with zero cooperative flags. The trace
+endpoints and all 192 stages per full process matched
+bitwise. All 16 experts passed expansion checks in validation.
+The endpoints passed again in both timing processes. The
+activation probes, live rows, padding, guards and asynchronous
+error gates passed. No new driver fault or surviving worker.
+No grouped XMX in this test. Both references use plain
+launches. No retry of the stalled comparison.
+
+Timer means 22.090600 and
+20.728000 ns. All 2176 batches
+reached 5 ms, shortest 17.321356 ms.
+Median ms per expansion at -1, otherwise per chain.
+512 expansions or 16 chains per timed batch. 8192 uses
+one expert. The three smaller heights use 16 experts.
+A reference b followed by (f,s) gives paired wins against
+b in first and second processes. Plus requires lower
+medians and at least 10 wins apiece. Eligibility also
+requires the isolated expansion gate if changed. First
+ranks by the lower maximum process median then mode ID.
+
+|Rows|Mode|First ms|Second ms|Reference and wins|Eligible|
+|---|---|---|---|---|---|
+|-1|0|0.064526|0.064076||control|
+|-1|1|0.069749|0.068894|0 (0,2)-|no|
+|-1|2|0.064669|0.063678|0 (9,7)-|no|
+|-1|3|0.069877|0.069448|0 (3,3)- 1 (10,7)- 2 (3,1)-|no|
+|578|0|2.267806|2.119385||control|
+|578|1|2.119711|2.057903|0 (9,8)-|no|
+|578|2|2.078222|1.999722|0 (10,9)-|no|
+|578|3|2.157784|2.017262|0 (10,8)- 1 (5,9)- 2 (4,7)-|no|
+|578|4|2.196429|1.950872|0 (9,12)-|no|
+|578|5|2.122634|2.039755|0 (9,11)- 1 (8,9)- 4 (9,7)-|no|
+|578|6|2.161075|1.987994|0 (9,12)- 2 (7,10)- 4 (9,9)-|no|
+|578|7|2.149926|1.885268|0 (9,11)- 3 (9,10)- 5 (8,10)- 6 (9,9)-|no|
+|578|8|2.105284|2.045742|0 (9,12)-|no|
+|578|9|2.092341|2.101992|0 (9,6)- 1 (9,6)- 8 (6,6)-|no|
+|578|10|2.201083|2.076305|0 (7,8)- 2 (6,9)- 8 (8,7)-|no|
+|578|11|2.200040|2.068494|0 (6,9)- 3 (6,8)- 9 (4,10)- 10 (7,8)-|no|
+|578|12|2.216169|1.995590|0 (6,12)- 4 (8,8)- 8 (5,8)-|no|
+|578|13|2.153273|2.025495|0 (6,9)- 5 (7,7)- 9 (8,9)- 12 (9,6)-|no|
+|578|14|2.109770|1.984073|0 (8,12)- 6 (7,8)- 10 (7,10)- 12 (8,8)-|no|
+|578|15|2.126449|1.890964|0 (7,12)- 7 (10,6)- 11 (11,10)+ 13 (9,11)- 14 (7,9)-|no|
+|4292|0|2.817501|3.016986||control|
+|4292|1|2.919760|2.954906|0 (4,9)-|no|
+|4292|2|2.848436|2.797416|0 (5,11)-|no|
+|4292|3|2.999995|2.927488|0 (5,9)- 1 (8,11)- 2 (7,7)-|no|
+|4292|4|3.001414|2.985573|0 (4,7)-|no|
+|4292|5|2.941374|2.922369|0 (6,9)- 1 (7,10)- 4 (9,7)-|no|
+|4292|6|2.995187|2.802334|0 (5,11)- 2 (6,8)- 4 (10,9)-|no|
+|4292|7|2.893692|2.913297|0 (4,9)- 3 (7,7)- 5 (5,7)- 6 (9,6)-|no|
+|4292|8|2.640309|2.902717|0 (8,10)-|no|
+|4292|9|2.977710|2.924511|0 (6,10)- 1 (8,9)- 8 (5,9)-|no|
+|4292|10|2.659921|2.752790|0 (10,11)+ 2 (11,9)- 8 (6,9)-|no|
+|4292|11|2.900832|2.860660|0 (8,9)- 3 (8,8)- 9 (9,5)- 10 (5,5)-|no|
+|4292|12|2.890252|2.641846|0 (5,13)- 4 (9,10)- 8 (9,12)-|no|
+|4292|13|3.093127|2.942413|0 (6,9)- 5 (7,9)- 9 (7,8)- 12 (5,4)-|no|
+|4292|14|2.930989|2.909108|0 (5,12)- 6 (8,5)- 10 (4,7)- 12 (5,7)-|no|
+|4292|15|2.869357|2.876595|0 (8,11)- 7 (11,9)- 11 (10,7)- 13 (8,8)- 14 (9,6)-|no|
+|8132|0|3.300645|3.345271||control|
+|8132|1|3.488224|3.367505|0 (4,6)-|no|
+|8132|2|3.666325|3.570384|0 (5,6)-|no|
+|8132|3|3.639189|3.429561|0 (4,5)- 1 (7,7)- 2 (7,10)-|no|
+|8132|4|3.461178|3.310762|0 (6,6)-|no|
+|8132|5|3.493053|3.496265|0 (4,5)- 1 (8,6)- 4 (7,4)-|no|
+|8132|6|3.307464|3.334077|0 (7,7)- 2 (12,10)+ 4 (9,10)-|no|
+|8132|7|3.459159|3.357613|0 (5,8)- 3 (11,13)+ 5 (10,9)- 6 (6,9)-|no|
+|8132|8|3.457212|3.330445|0 (5,6)-|no|
+|8132|9|3.892433|3.346764|0 (2,6)- 1 (8,8)- 8 (3,7)-|no|
+|8132|10|3.639804|3.373748|0 (3,8)- 2 (11,9)- 8 (8,6)-|no|
+|8132|11|3.783619|3.380451|0 (2,7)- 3 (8,11)- 9 (9,7)- 10 (9,8)-|no|
+|8132|12|3.480358|3.292797|0 (7,9)- 4 (10,9)- 8 (8,10)-|no|
+|8132|13|3.430094|3.388513|0 (6,6)- 5 (12,10)+ 9 (12,7)- 12 (9,4)-|no|
+|8132|14|3.337310|3.385673|0 (8,7)- 6 (8,9)- 10 (11,7)- 12 (9,6)-|no|
+|8132|15|3.469890|3.399699|0 (5,2)- 7 (7,7)- 11 (7,7)- 13 (6,7)- 14 (5,6)-|no|
+|8192|0|1.531950|1.515561||control|
+|8192|1|1.528040|1.548120|0 (8,4)-|no|
+|8192|2|1.531589|1.477890|0 (9,9)-|no|
+|8192|3|1.538911|1.526234|0 (6,8)- 1 (9,10)- 2 (6,5)-|no|
+|8192|4|1.547520|1.501499|0 (8,6)-|no|
+|8192|5|1.560802|1.484448|0 (6,10)- 1 (10,12)- 4 (8,10)-|no|
+|8192|6|1.557239|1.524435|0 (7,6)- 2 (8,7)- 4 (6,8)-|no|
+|8192|7|1.506811|1.528701|0 (8,9)- 3 (10,8)- 5 (7,5)- 6 (12,10)-|no|
+|8192|8|1.562219|1.514887|0 (7,7)-|no|
+|8192|9|1.536110|1.515662|0 (8,7)- 1 (8,9)- 8 (9,8)-|no|
+|8192|10|1.584478|1.479286|0 (7,8)- 2 (6,7)- 8 (7,12)-|no|
+|8192|11|1.560041|1.566698|0 (4,6)- 3 (9,7)- 9 (7,7)- 10 (7,6)-|no|
+|8192|12|1.550051|1.513973|0 (6,9)- 4 (9,8)- 8 (10,9)-|no|
+|8192|13|1.514315|1.492015|0 (8,6)- 5 (10,6)- 9 (11,7)- 12 (10,7)-|no|
+|8192|14|1.560069|1.502086|0 (6,8)- 6 (7,10)- 10 (7,7)- 12 (6,8)-|no|
+|8192|15|1.570838|1.504160|0 (6,6)- 7 (7,9)- 11 (7,9)- 13 (5,10)- 14 (10,8)-|no|
+
+No new mode passes. Keep the plain control for a bounded
+model safety comparison only. Wider per-item unpack lost
+both medians at -1. Increasing group size split the two
+medians and won 9 and 7 pairs. At 578, direct GU and
+direct down each won 9 and 12, missing the first process.
+Do not advance either wrapper bypass, the wider modes or
+any of their combinations.
+
+Counting two FLOPs per multiply-add only for the two
+projections, 2 × rows × 2048 × 1536 over the entire
+control chain yields 1.604/1.716, 9.584/8.950,
+15.501/15.294 and 33.643/34.007 TFLOP/s by ascending
+height. The 8132-to-8192 gap includes fifteen extra
+weight expansions and activation launches as well as
+the ragged shapes. It measures the cost of fragmentation
+in this fixture. No isolated occupancy or bus limit was
+measured. Follow up with a bounded ordinary submission
+path, independent of the suspended grouped trial, and
+measure slice fragmentation against real routing.
+
+<details><summary>Process, rows, mode and 16 batch times in ns</summary>
+
+```text
+f -1 0 54010328 32903897 23898816 32424824 33020547 33037178 33608876 33005649 33037348 32813947 33331203 38846603 35192062 33112050 29957852 49335832
+s -1 0 33956860 32906149 32266694 32001203 33016438 38384919 28364406 36974740 32299756 32248329 32188977 32707244 34090021 49643976 49600353 31214109
+f -1 1 58931829 35765443 34096596 33973815 35626541 46028085 40764680 35015519 35657560 34492743 35352705 43072682 35306418 43235409 42413970 52689547
+s -1 1 34745568 37078115 34687698 34949803 34128595 34924224 36123816 34691065 35598045 34670336 35798643 34842279 39223781 55272858 52669711 43720618
+f -1 2 33164078 33317617 35376520 30409955 32941849 32362476 35122471 33056474 32679243 39830259 28192512 29304890 33194715 33174848 33465336 32641813
+s -1 2 32463875 33228858 32434830 32163800 32719717 32177084 31189594 33435327 32976252 39233889 33035914 32810148 32023245 29728008 49490777 32486619
+f -1 3 38425309 41036683 35161474 27934346 35440481 35350411 35169649 38139980 34453339 34488946 42400144 37210568 35778297 36143295 35776213 59883082
+s -1 3 49934965 39215574 34755937 36419173 35330681 35637158 41272944 34820549 34983716 35676061 35454604 34749284 34684673 42813388 52271209 35477438
+f 578 0 51239111 42276140 30564044 38172492 32292724 32928733 42794016 37573651 44292401 33042808 42139611 32989036 47188522 34996151 31691710 27435453
+s 578 0 33433022 50611821 41566837 38666279 36228953 50934568 32974598 23615253 34387311 31539171 45578550 29940167 30698948 28815336 32907641 61143574
+f 578 1 53994918 32482442 32857800 30552052 61679269 33921415 33279836 34065926 35135714 33403108 35849651 36060519 30810578 34624088 31607230 33909331
+s 578 1 33949536 51475418 32032993 33310411 33628651 49497509 33269634 29198719 32583250 29641052 65269814 30331685 24783454 30603578 30302360 62780701
+f 578 2 50828788 33112601 34102286 33927588 50904561 32185261 32846988 39831069 33390513 31772412 45568397 36059726 31988579 31250929 25985180 32436004
+s 578 2 32370229 50442120 31393988 31620875 32657801 51171034 33208108 24410401 31434544 30307289 54214582 32903183 30237999 30977422 25031763 62456991
+f 578 3 33044091 34065627 34405367 34779103 57352379 33924451 41771598 35834972 34643726 33976789 36787388 44930202 33074577 33715097 21697324 35073407
+s 578 3 37990134 48586612 36064624 30950683 30695661 62957546 34647772 28957604 33596319 24014606 62475246 30169269 23621304 30956062 28283223 66650857
+f 578 4 48073602 33745384 37130277 33171371 48869874 32460150 29846542 35110728 51800007 35174999 32436896 39887665 37974427 33663779 34246388 36315659
+s 578 4 35468350 39729172 25127684 26001792 32739204 52670581 30819024 32094749 31050269 31377637 50823979 25100973 29115893 24901297 24148898 48673294
+f 578 5 35765362 33982070 32335364 32912382 56554925 33942224 42170219 32945204 57572874 31725223 35591775 35970820 33209452 33055551 31997547 39510353
+s 578 5 32304515 31095786 34541793 29554430 32967655 50663908 38908575 36170343 28911898 31783772 30827610 28452642 33476323 23663473 33974403 43107010
+f 578 6 37532014 33983472 34849605 28125195 50682722 33738580 34304788 36434835 50770137 42777005 36590077 39209837 32525231 33485312 23593480 31405590
+s 578 6 33705336 23796294 32504772 31111035 32655255 49202382 36237049 32744835 30832469 21988595 36157098 22604136 30467291 30810167 29659897 41500100
+f 578 7 36683394 34534993 35545849 34031082 52006598 36250988 34262639 33635045 67264811 36150779 34138955 35931895 31702090 32350292 31056412 30312169
+s 578 7 26807992 30028644 43455768 26241314 45473181 33469070 24084547 31582013 30299935 29878540 52033310 29259524 30838239 28371600 29348561 35310942
+f 578 8 23779281 35966943 31576594 35347083 36193920 33096750 30402420 33685741 34506419 35407929 33683356 46375389 49629475 26769759 29935058 31524796
+s 578 8 32022444 34884058 48021366 32944701 32519049 31105233 32506535 34359369 34295077 33672083 52735693 24253325 25023627 17321356 32019056 42185202
+f 578 9 33216807 32922451 33192971 33738100 33951873 33903842 33119683 32863471 52437790 35403020 33818901 50743145 54668586 31770518 31256379 26762876
+s 578 9 33433443 56724985 33410200 57306131 30682536 33830291 50190415 33247623 31047064 31569639 62636350 32808945 30074961 35507944 58281638 35471434
+f 578 10 41109380 35281520 34737895 34756150 35153148 36089163 33409069 31850269 64463868 43883120 35122158 35814024 49396496 41691967 26919471 30813674
+s 578 10 43011772 42456395 24807942 33230500 24531209 32858669 46310911 33211274 25869622 32159541 52514016 25326819 37657176 30296659 37630956 37388018
+f 578 11 44228271 40855651 34490499 43536396 34044026 30635519 35327377 46411358 59319527 34183008 35052288 36595608 62586678 35073918 30642351 33071082
+s 578 11 35817758 58472460 34959830 35026436 30831789 33405160 32786634 31959253 22574942 34117492 32580635 28353074 32297942 33685247 34199206 26532111
+f 578 12 34829288 35083627 41596619 44476599 34145007 30636872 25457705 46226097 63958915 36413424 42477539 35833771 49952915 27425194 30065514 33280415
+s 578 12 33216624 50188061 38381322 40055107 28975729 34136608 30539627 42734899 21611294 22872081 28786903 30642260 34765424 28495173 24529175 34655667
+f 578 13 35249440 32660268 34064546 33585291 33645706 34169262 32441364 40339608 50366596 34739858 34468556 48950335 52794834 34436185 37571658 32047331
+s 578 13 41448415 51450381 32360220 34761517 31068675 33839418 42794461 25349082 32161234 32805920 29339304 32455629 30478221 25141400 29302534 64145283
+f 578 14 32715662 36266056 33201569 32282666 42239280 31391415 34788279 34311080 31919358 33135033 37666207 47618774 50460682 39534118 32795311 31989802
+s 578 14 33597683 40103147 34407980 36135768 29784744 37354295 36961464 29444011 22519506 22308579 24876199 32588790 30463373 21077858 30901539 42606807
+f 578 15 62946098 33435449 33232967 34055318 34568395 33751415 33304341 33115034 35514939 33991047 45346258 36146981 51422005 31248935 29355044 39470878
+s 578 15 29362799 37800386 28407629 31810714 25475980 49145595 32900949 29292957 28797553 29662483 29235989 31287526 33391815 28978714 30848369 54067935
+f 4292 0 37823072 45256809 37513958 50446686 45083331 45076698 31248223 42421191 41904877 40217405 51314420 48263467 46208702 69675230 48927208 40675868
+s 4292 0 42237792 58223799 77058539 46055848 44176676 50950195 49278604 48895271 81615739 49340301 47552921 47648290 66745273 43371457 39190374 45683685
+f 4292 1 45443892 45975123 41296971 50819027 92736939 42389042 39171252 42986918 42666213 47457207 48241625 51318047 48625499 66627554 42765410 49284472
+s 4292 1 48488205 43191028 77907659 43298470 42953801 44950625 47137578 48560470 49501414 46563205 48448749 47419398 72285669 45161231 48105151 46783119
+f 4292 2 45410108 38449444 41141168 45138475 58010828 45266326 42064950 46251523 45611807 45538138 50822232 50780933 50908294 61142221 48026890 42277078
+s 4292 2 40698379 41795968 68102624 44311260 45206057 65190813 48870244 41181399 45642089 39383349 40819116 40923122 75199021 39170096 47767344 49772705
+f 4292 3 68073534 41991260 41940506 51757236 43127843 46952566 38809742 47560461 39104848 51548802 50010883 48803385 48439368 46153048 68570858 48869269
+s 4292 3 44023808 38284148 37971948 42488303 48129208 59556832 38836949 48012608 47430049 40063030 46389016 47890968 55436433 46786054 46893567 77532829
+f 4292 4 68329315 37787054 44218471 53169931 49789315 45640371 48280911 45231410 44444616 42184414 50986071 50852479 46574482 49884484 47764335 48848800
+s 4292 4 44306461 37231002 37269975 41456848 37602051 70774280 40827832 47823270 48619361 77170207 47749281 52474319 67687199 47789055 39393718 71884241
+f 4292 5 77953325 34328421 44505671 50521897 57392341 44947335 42521369 59376562 42507143 48317840 51039151 48153540 50880772 40825963 45970423 43061587
+s 4292 5 56327033 39141333 43243527 40193436 38167286 37892609 49100569 49308661 43875448 74659403 47017992 46497802 70909694 48918645 40524139 68891719
+f 4292 6 64818684 44595663 48026462 48649876 49553190 38078573 42131484 68090303 45834197 48396278 79086299 50745597 46437413 47819509 36553005 44672504
+s 4292 6 41154989 38406798 37225452 38471560 38191272 43871521 48586890 48633729 48746030 69708590 41333565 47735945 78056718 46708719 45803152 41034411
+f 4292 7 38953323 38472676 41709441 52592070 64757680 38574167 41921659 67558350 42896006 45603591 69540498 51114633 50999796 50661228 46994553 44438975
+s 4292 7 48370713 44964813 44220639 38228623 38226298 41667816 50848956 41496383 49484111 80605675 48408623 45964746 65045849 48123656 44896312 47260748
+f 4292 8 38550733 44998001 45936991 67993572 38372086 38390872 38399518 67292920 38217404 44889284 82759454 48037982 39600602 38791074 52264851 37727329
+s 4292 8 62936654 43410121 44133705 36830707 38774942 40179831 50587402 48151469 47413748 56031856 47114094 40377893 47661054 45772865 42501316 47154940
+f 4292 9 49073295 42739592 51134202 69952506 38146370 38739119 46213432 54312784 45360884 45805713 62739944 50891542 44762205 66485263 41489663 49787549
+s 4292 9 50877380 44206683 67946108 37882349 37945929 38000843 52638800 49307819 46735840 47544825 46848523 48044627 39874204 48361785 41463960 40411326
+f 4292 10 42691322 38235018 45428182 68571572 42680430 38462877 42437032 37993181 40964504 38548919 49506311 49993951 39724876 68168108 40446176 46037319
+s 4292 10 42352758 42345794 55507708 41608695 44273659 39450716 43815615 47324550 47910115 45552690 49762476 38067448 42991681 45834190 45621779 43291126
+f 4292 11 68345717 45640462 53146695 69943979 38780596 39119716 42883373 39053700 38946930 38638787 42375876 49207076 48864661 64314833 47731673 47186165
+s 4292 11 47450629 39895214 79314742 41542109 38022453 45491344 81250671 50767682 49281109 45710197 40676556 40768129 45830933 53792623 43010957 76381209
+f 4292 12 66456944 37782946 41162017 79273961 38140148 38066259 42415310 37399621 38182769 40408766 68843093 51015416 50681196 70991523 50072758 50150085
+s 4292 12 54216434 39999722 38260132 36927980 37502062 41299491 49063198 46961415 43239589 39780266 46198216 46012948 43840291 40336035 40332517 78524189
+f 4292 13 76858578 37947645 38153525 81478811 42135713 38469529 58169556 38675708 38418683 59854173 82454348 49320381 50416397 49659679 49199941 54039098
+s 4292 13 48848724 97087669 44668734 37203971 37917677 37566504 47004367 52505478 49514059 46974941 47152857 47668278 46048524 48536314 46409213 67975562
+f 4292 14 41206931 44527453 38048015 80787306 48588060 45658626 67746275 38323775 45127654 49851211 81442030 52642184 34236226 42125682 48133010 55323759
+s 4292 14 47932327 46726113 37950408 40331527 43489451 37042376 48964512 49208462 52642476 38652531 41619063 47261451 46882496 40402780 46365331 69650470
+f 4292 15 38516500 39339251 39392821 46735677 36797839 45802457 78111069 38746622 38844907 57160894 47180245 50336045 46016980 76116307 46939741 44014404
+s 4292 15 50053526 43175429 70622965 38048903 44216401 37949876 45164117 49263315 80531024 47131305 45897320 46153712 50844766 47324279 45721577 39336840
+f 8132 0 51501882 51608523 59753611 60943305 53507844 70710541 59817211 52112783 61080151 55231493 80575871 48790207 42394307 44704673 44951979 50594288
+s 8132 0 58925080 58019662 66155219 49737789 52858191 54190492 56859123 51895095 50774401 46959420 50236087 49527761 46914685 71180210 54660487 59831596
+f 8132 1 62788023 56259714 52525843 52109868 67609123 72049805 54208715 60162260 54564436 55672785 81202823 54887524 55950397 73137525 50426692 51190312
+s 8132 1 53863407 55992290 51080950 61827370 71454480 53843097 51287559 53896749 51407104 49415750 73059164 50931728 48423790 81029348 62747163 57474723
+f 8132 2 71184104 58521929 52854532 78401062 65481101 82467188 52273226 52733373 54708016 60214408 65156778 51469148 58800471 81859109 55117887 49009400
+s 8132 2 55285568 60158424 55664822 59812612 82202903 60212555 58231881 56020391 47361167 47741994 88766426 50893436 44127089 58328202 58633486 55795487
+f 8132 3 80544234 55203913 62980175 74157471 55169076 62234358 56047572 53971649 60406471 60852181 73662055 51736854 51936600 81240985 52769129 55680258
+s 8132 3 53848519 53242676 53910485 54953331 80622603 53049751 53504910 82461850 58511248 50268928 79433471 50111722 54792617 77910679 55794645 62624000
+f 8132 4 83346218 60526339 55240161 81903167 53101348 54266023 55720034 53764086 61296129 63299416 69198880 48565202 51518903 49003820 50798073 55517541
+s 8132 4 54145739 52422521 57815487 52755268 79856088 58207315 52736831 63619368 50872757 49569781 71794529 49991726 49826313 81755447 53189114 51961840
+f 8132 5 54792547 60443783 55103944 49795464 64921595 55191960 60948734 60513974 60577433 61304985 82273292 53003582 52353435 53925601 49293036 56585735
+s 8132 5 53175008 54042073 52876696 59107542 82630359 65425513 56771338 82847057 59669241 51727538 50990969 48138332 50213615 84675753 55109153 79720921
+f 8132 6 50788598 55529446 51999690 52711103 62165849 59880981 44833167 58062872 82170609 53795927 53127756 51964782 48947063 48968172 51286022 62800072
+s 8132 6 53635507 73483495 53086672 51815716 80301017 58040370 50456733 65274227 53603776 44878617 50219976 50125878 49570391 63992871 52763351 94835696
+f 8132 7 53434326 56015593 59023806 54845647 55847445 52071966 51331901 53378048 81822302 58733055 56213144 53087730 46551526 67564657 49115700 63293763
+s 8132 7 53527273 57419521 53827339 53297630 53616280 52564016 53441801 54400648 54432929 41995281 85717387 49992527 51951801 55808782 54179740 85497220
+f 8132 8 54326739 57575494 53136984 60750240 61276542 72818726 51532128 54347526 72565758 59191811 49616095 48504829 51145237 83088448 52036528 56283255
+s 8132 8 52489636 51917407 53653100 52526225 52921140 54711013 57633864 47664960 57958405 49219720 56026092 47160569 50068130 54927130 55091589 63045174
+f 8132 9 59939913 63746992 72817454 63038725 63354721 82197931 61519120 55283591 80471285 53957511 52630769 52244972 55277720 80795223 48633411 63215386
+s 8132 9 59337697 59794467 53811489 53537972 55238839 49973542 53546959 53483920 53549493 46337136 74871280 44844031 49633911 52636992 55967651 95414076
+f 8132 10 60627981 54959492 76280635 55845752 62231474 80941903 64935822 53732036 71884795 54411927 51911873 50675061 48385674 78787238 51672151 61363434
+s 8132 10 55317258 53147177 62055931 58718048 58583895 66490831 54067931 51266019 53555034 47203970 50041380 47235089 49018260 53892018 60524401 85923494
+f 8132 11 52604221 52121040 81959472 64804545 60433083 74139717 62561034 60642726 68031439 54679993 62201846 51102898 52765552 51973880 49992033 61107361
+s 8132 11 53826287 51955420 83687763 54346607 53827839 54565780 55143128 80551008 54359791 45268893 48821871 48835366 50601825 51404679 61364556 86735515
+f 8132 12 63802437 58203850 65319015 62402486 60501351 60046553 49358259 63047942 52316386 53167592 62580560 51295571 51641043 44200943 48564121 48210964
+s 8132 12 50839115 52667362 73786997 52146880 52702157 53938928 51276739 72213289 52864011 50013027 49695046 43833366 48922710 59936624 65588889 53546787
+f 8132 13 83532810 54866306 54896703 63151960 56162529 55380714 52557892 54958198 54608048 51643046 55260386 49118305 49714029 52263105 55992317 51002137
+s 8132 13 58270866 53399262 81731355 59004258 47367981 55033152 49114042 83571051 51167273 50370580 50520674 50124526 50508991 61749151 62538789 55073516
+f 8132 14 81260857 52622826 49867130 56007448 52412168 54980290 53544803 53249106 55255048 54158360 57644803 52458033 50509128 54678309 48307146 51075927
+s 8132 14 52577302 58143325 79900674 53764680 51583478 54096505 54245045 61165922 41422070 47809742 48136027 56291923 49972620 62195833 62426127 61011110
+f 8132 15 69247344 65855117 62200284 52654595 54738314 53417393 59667428 78105003 59574623 55691550 81948379 52267734 52879487 55344936 52393191 48835903
+s 8132 15 50168832 52801886 82536462 52695394 59220706 54519573 59781673 58785314 54270783 50361283 51181339 53715887 51610598 85953591 61610539 61061745
+f 8192 0 24178039 24809941 24526737 24819028 23009765 24408212 25298341 25311275 24616034 24452616 23422304 24495647 25373602 28266868 22258579 24368859
+s 8192 0 22953873 23982172 25258668 25074751 22665279 27065785 23945091 24884402 24515787 24866789 23731299 22468287 24868041 23360780 25479393 23445450
+f 8192 1 23902329 26201394 24444301 24414364 24674054 24452977 24757652 22053151 23727690 24631735 23739662 33326378 29416466 27486006 24138864 23856572
+s 8192 1 23320655 25338990 25327869 25363375 24733478 26625705 24014742 23158389 27690412 23524348 24087149 26965586 25708565 24806354 23915766 24285573
+f 8192 2 23753028 26322131 23275117 24860976 22893808 23075780 22663483 25275668 25452742 25200066 24534892 24475950 27478011 27626139 23864527 23555245
+s 8192 2 23193274 23871513 23959038 23537122 23640889 29225847 23651578 22964102 24701147 23691764 23983934 23305155 23192172 26011837 23297601 23022642
+f 8192 3 25607074 30639803 25079859 23888523 24130189 23880859 24745308 27698747 24832794 23502295 23773916 24499835 24893758 30982810 23486245 23835823
+s 8192 3 24419275 24420217 23715318 24167962 29987432 26532570 23029174 24543519 26749658 23951273 23889196 24859656 25732591 23184337 24511920 24235258
+f 8192 4 27123312 28765278 24130489 23751374 23640224 23554774 24473846 27094077 24306170 22893737 23336181 25046797 26139206 26671961 26985433 26226852
+s 8192 4 24053597 23994384 23304624 27880781 26448170 27661397 24540905 23636930 24648327 22691438 24246149 24066640 23419360 23424810 23912820 23172445
+f 8192 5 26402434 25557129 23869276 23558600 25923419 23739772 24734578 26155417 25674240 23367040 23538533 25211096 25522744 24275622 24162178 26393055
+s 8192 5 23037992 23383994 24332662 24564720 23775262 26911494 23330512 24014312 23516723 23397358 23640888 23727070 25793445 23987933 23405955 24756111
+f 8192 6 28328434 25913160 23022450 24604072 24827022 26243763 25004617 25651607 24553416 23649582 24423141 26863341 27533696 24397012 25698605 22829285
+s 8192 6 23262705 25294655 25919794 22059346 22607119 25673440 23977874 24255346 24622569 24644920 23945883 22899250 26683033 24719101 24160217 24526587
+f 8192 7 27468853 24921480 24014811 23844840 26819960 26169313 23354566 24554228 26428852 23391646 24203155 26731323 23819914 23955438 22656079 23479421
+s 8192 7 25258998 24876207 24416230 24871418 23745114 25442495 22676219 23843410 23803334 24502192 23690391 24977116 27591585 26376785 23902350 24145209
+f 8192 8 25566939 26957169 23832848 25086272 27327337 26172098 23347883 24904750 25236254 25337374 23977932 23903010 24831019 27425683 23695278 23158215
+s 8192 8 24863283 24786788 23875931 24260547 23768709 28061051 26285744 23997671 23781803 23517204 24215832 26721956 23589240 24800033 23627192 24846600
+f 8192 9 27665024 25681384 22937850 24327471 26120040 25320252 24005684 26178762 23837246 24188308 24828034 23573829 32023421 27917739 23741726 23100106
+s 8192 9 23869479 25177404 23249441 24299309 22173221 27906440 26404227 24201865 23344318 24988358 26499998 22591881 23596223 24427711 25526061 23100870
+f 8192 10 25488720 24451054 24479728 26963532 27532554 25280037 22388224 25794115 23022850 25710599 25423266 22894969 28286344 24377935 25879597 23538673
+s 8192 10 23633274 25814516 22648507 24113720 23786352 29069543 26171849 22858012 23483862 23469645 25198414 25196761 23376689 23302910 22556043 23703866
+f 8192 11 24615414 25506814 27391648 23124082 23496103 24904398 25794396 26685096 24672281 25016900 26953581 24065335 23462939 38773118 26391442 22824446
+s 8192 11 22805092 25567139 24140270 26606869 23081102 26398517 22103650 23451150 25038793 25590673 25095530 27864140 27217661 23982241 24134227 26366024
+f 8192 12 25032419 23677024 26173782 24922593 25525890 24148543 26617568 26626807 23903070 24679043 24107135 24949183 22934814 24591488 25512795 22487551
+s 8192 12 22799842 25699299 22915872 23843570 25146105 25927218 24225180 23927508 24421880 23325764 25497447 28617831 24543349 23388412 24221963 24204491
+f 8192 13 25606301 23636898 24597911 23722599 23449415 23303069 25540728 24820090 23460235 25516492 24113617 24344463 23791980 26839748 23054811 24737404
+s 8192 13 23845685 26544182 23529648 23491767 23748060 29076596 25121700 26646554 23898804 23309342 23822000 22374871 25499431 25171133 23757167 24945738
+f 8192 14 29357475 26433442 26370973 25644043 24648837 23927065 25774910 22794259 23835412 24926490 24278588 24995720 28723729 25797692 22116832 23776942
+s 8192 14 25340963 25216789 23975869 23788105 22191456 25676726 26461315 24024040 24042706 23173146 22992936 23832990 25162406 23398701 26748877 24511589
+f 8192 15 26538148 28304620 25601844 25279967 23947033 23350860 26396021 24334343 25247655 25742017 23083074 23802000 25929811 25019154 23883813 23601100
+s 8192 15 25245614 23110388 25262825 25093416 23268205 27808044 24240147 23892973 23642762 25918742 23053170 22493564 26719442 23069731 22481902 24695716
+```
+</details>
+
+Retire closed raw outputs after push. Recover the exact
+recipe and sources from Git and verify the final two
+products before retiring this standalone fixture. No model
+or library uses its executable. Keep the panel for ID,
+score and layer validation.
+
+- `/home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/grouped/q4_groups`
+  57860072 B `ed5fcf3b7cabfe0a30b5ac16abf125287f132f9c1190581600f6a92020e00a66`
+- `/home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/grouped/q4_groups.o`
+  192920 B `d99a6412cf971f88cbbccea33af138bb0342171a58ab897a7218ff2d7ce07d69`
+
+- /tmp/strata-q4-groups-6qn8hc1q 1 1128005
+  `08895c0d4373f353b155d428bdee37171a0db6b9897d22bab3bc16b8f07bc2a1`
+- /tmp/strata-q4-groups-_vwz71n2 4 1228786
+  `93169d524452ce6b0df60735e6f2b616ce99c3143bfb65893af1b107211c8c17`
+
+The two standalone products and both log directories
+above have been retired. Verified four source and identity
+files, 37327 B, against the original revisions and rebuilt
+the argument lists before removal. The remaining process
+name in screen.py was an exclusion check. Retire the
+probe and its short progress timer with it. Keep the reset
+and exit checks. No new speed record.
+
+##### Qwen4 prefill launch isolation and generation change
+
+Retire only the trial generation
+`/home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel` and its
+`/home/yayoi/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel`
+applied worktree. No further launches on these artifacts.
+The affected model validation moves to a fresh generation.
+The grouped trial and the bounded fixture closed separately.
+Neither a successful mask nor a plain synthetic projection
+clears the cooperative launches in the old model. Earlier
+model ID and interval checks remain diagnostic samples.
+The physical and adoption holds stay in effect.
+
+The recovered source at
+`a47553585a6800dcd3fd08fa758501b1315078d0`
+has recipe blob `981bafcc7fc3bdae8079e18a608bab281f5ca8e1`.
+Replayed 23 exact patches on Niko
+`3c18849d1ec6a9d737c05a691b0f339f502da6e5`
+in a private index. Matched index tree
+`ebdc7d9a631afe9cb1964d1e3cc5f3e3f09f85fe`,
+full worktree diff SHA-256
+`e76f2581788966181c637de4288a77780ad7e989d02bf08840f1ab4ae5f4b7e3`,
+seven fixture/generator inputs from Git, rendered fixture,
+11 tools and libraries, configuration and all three final
+product identities in the 776 B build record at
+`89db5b4a048a84f1fa4e964f9cbca94f52126dcd`.
+The record stays there when this build is retired.
+Final executable 164563928 B
+`16f8b963b0cea7695c1717cec3b2a317069af48268d7ece618d3357ce7ea1ae1`.
+Sorted relative file manifest for 174 files, 564809464 B
+`858b29d80d238de527be2ed187c9e8afd3fc280bd1ffb1d3ceb5795860bb483a`.
+Repeat identity and user checks on removal. Only the trial
+worktree references the panel products, including its
+admission controller and generated fixture. Replace its
+build record only after rebuilding. Preserve the controller
+sources, workloads and the original evidence in Git.
+
+Keep the validated 0178-opt ordinary route (84278e32)
+for the independent MTP and prompt recovery comparison
+and unified (108aa4c4) for the Flash-Next and embedded
+Qwen4 handoff. Their sizes and digests were checked
+directly. Both older Qwen4 paths still have the multi-chunk
+hold. One temporary third generation replaces the closed
+trial to check bounded submissions, DFlash2 state and
+throughput on the corrected route. Reconcile it at the
+new ID gates and before the next build. Keep the known
+ordinary fallback through its applicable replacement checks.
+
+##### Bounded production prefill submissions
+
+The preceding panel generation and applied worktree have
+been retired. Source recovery matched the published
+manifest immediately before removal. This generation
+continues the same Unbound, DFlash2 Q4, LV2, RAM Engram,
+NVFP4 and physical-context plan. Main authored these
+patches and fixtures against the same local MIT source
+and Niko SYCL base. No external implementation or generated
+worker code. Preserve the validated environment and compiler
+including the 11 external files and oneAPI 2026.2 BMG-G21,
+znver3 Release. Commit before clean full AOT build, with
+no archived object reuse. Keep separate fast decode and
+prefill selections. Stop on failed admission, incorrect
+dispatch, error, timeout, driver event or live process.
+Preserve samples and retire closed raw logs after push.
+Retain new products only for the stated trial checks.
+
+Patch 25 removes the cooperative launch property on the
+expert unpack and SwiGLU calls shared with the suspended
+test, plus the column-pipeline recurrence and normalization
+used in the new GDN fixture. Only the SYCL prefill callers
+reach these four launches. Keep existing work-group and
+subgroup contracts. No root collective. Unpack maps a
+group to a 256-value block. The 2048 by 512 case has
+8192 interleaved gate/up blocks and 4096 down blocks.
+The two planes use disjoint indices. Any optional tail
+branch uses a uniform per-work-group barrier. The SwiGLU
+kernel bounds each row and lane. The recurrence uses local
+arrays per work-group. Output normalization has one
+128-item group per token and head with subgroups of 32.
+The first traced fixture uses 12/12 only. It cannot
+certify mixed formats or unrelated generated launches.
+
+On the sequential layer-major path the routing wait starts
+each layer with no pending products. The in-order queue
+preserves expansion, projection, activation, down and
+scatter ordering. Keep slot releases and staged copies in
+their existing order. Mode 0 waits after every 16 slices.
+Mode 1 marks each 8-slice boundary after waiting on the
+previous event if present. In both, the next layer's
+routing wait or the existing sweep/exit drain covers
+the tail. At most 16 sequential expert slices outstanding,
+including splits. Other submissions and the number of
+actual library launches are separate. Keep grouped XMX
+and direct-copy variants on hold. No inference setting
+changes after startup, no graph recording or replay of
+these eager prefill windows. Do not infer which property
+caused the earlier reset. There is no speed claim for
+this safety change and no rerun of the suspect control.
+
+Run expert.py trace first. Require the original five
+isolated unpack dispatches and complete chains in all five
+modes at 578 rows. Require kernel creation including the
+two newly named launches, at least 64 successful calls per
+chain, no cooperative flag, guards and exact products. The
+independent screen of the plain mode at 93b252c724
+did not compare it to the original unpack math. Here
+compare it to the production kernel under the same plain
+launch policy. For expert.py screen retain the original
+expert numerical and timing plan except for completion
+after every 16 unpacks and every chain. Retain all contrast
+gates including both one-bit parents. Do not promote a
+mode rejected in the bounded fixture on these results
+alone. On success proceed to attribution on control 0
+with no patch 24 override. The new safety baseline and
+the old unbounded model are not matched throughput arms.
+
+##### Split the corrected interval before selecting the next kernel
+
+Patch 26 resolves part of the 7439.047 ms Other span at
+33184 rows. Report disjoint subintervals on the existing
+compute queue. Input covers embedding or previous residual
+unpack/write, including any input tap. PLE includes waiting
+for the gather and landing it. Mix covers both HC projection
+and mixing sequences with any block-input tap. Separate
+GDN input projections, gates and convolution, recurrence
+with output normalization and the output projection.
+Record the intermediate residual write, routing and shared
+expert separately. Other retains the original total.
+Subtract the ten subintervals once to find the remainder.
+Do not sum nested fields into the total. These are device
+time intervals including gaps, not isolated kernel times.
+
+Record one actual recurrence route per chunk from the
+submitted host branch. Expect the column pipeline in the
+control and no missing or duplicate receipt. Each subchunk
+adds 453 tags including the tail entry and input, PLE,
+the ten post-attention endpoints and 30 sets of four GDN
+cuts. Retain the previous sweep control and drift gates.
+Check route, work, positivity and upper bounds on the sum
+per layer. Require S throughout in these comparisons, with
+each completed fence and marker count independently
+reconstructed from routed row counts. These extra checks
+leave the 0/1/2/0 comparison and controls intact.
+
+After both short expert and recurrence traces, numerical
+and timing screens, run screen.py qualify, then intervals.py
+small and 32k with --verify-ids in that order on defaults.
+Only safety, exact numerical checks and ordinary baseline
+execution are prerequisites to running the existing control
+on real weights. A component gate miss excludes its changed
+candidate. Keep the original ID, state, acceptance, route,
+drift, output, deadline and stop rules. Compare all matched
+state and work with the corrected 8192 and 33184 receipts
+as well. Use the new controls in subsequent comparisons.
+Keep resident then streamed checks and real indexer gates
+as previously pinned. Changing --fence or --gdn requires
+a separately pinned model plan and fresh measurements.
+
+##### Conditional register QK for Qwen4 prefill
+
+The installed geometry selects q4_lite with 32 value heads
+and 16 key heads. Unbound metadata confirms both. The
+Niko SYCL guard gdn_use_paired_inputs requires 48 value
+heads. The default remains unchanged. Test the possible
+local-memory and barrier savings separately from any
+advantage of loading the next step early. Both extra modes
+in patch 27 use the same per-column state ownership,
+SG16, 128-item groups, two independent local partial
+arrays with a combined size of 1024 B and the original
+normalization. Compare one register step to the original
+column pipeline, then two steps to one and to the control.
+The body is based on Niko MIT gdn_register_qk_pair in
+kernels.dp.cpp, generalized within this SYCL prefill
+path. Require 32 × 128 × 128 state and 8192 channels on
+BMG. The last odd token uses one step. Preserve FP32
+state, work-group sums, activation and output stride.
+Do not use independent chunks for dependent state.
+
+Run gdn.py trace, then gdn.py screen after the short trace
+passes. Require two successful kernel submissions per
+dispatch at seven rows, no cooperative launch and actual
+creation of column, register and normalization kernels.
+The first action is separate from the repeated trace in
+the full screen. Validate 1, 7, 127, 128, 416, 2047 and
+2048 rows with strides 4096 and 4160. Compare nonzero
+finite FP16 rows, raw FP32 outputs and updated FP32
+states bitwise against the production control. Check
+all eight allocations including the largest request,
+guards, padding, original input bytes, live dispatch
+and queue errors. Use fixed synthetic bounded inputs
+with nonzero state. Treat this solely as equivalence
+to the existing operator. Stop for any failed check,
+450 s per process or 64 MiB overall.
+
+Time 416 and 2048 rows at both strides after rechecking
+all modes in each fresh worker. Include host launch,
+dispatch receipt, normalization and final wait. Exclude
+state initialization and validation. Advance consecutive
+state through 64 and 16 calls per batch respectively.
+Warm two calls per mode. Run all six permutations twice,
+reverse round order for the second worker. Retain all
+288 samples. Require >=5 ms per batch and average clock
+cost strictly within 0–1000 ns over 10000 reads. For
+each shape and contrast require a smaller midpoint
+median and at least eight wins in 12 paired rounds in
+both processes. Select the fastest by lower maximum
+median then lower mode, independently at each shape.
+Mode 2 requires both edges. A passing mode needs a
+separate model trial at covered shapes before adoption.
+The throughput target, long decode, physical context,
+RESTORE and unified delivery gates remain open.
+
+##### Bounded projection and recurrence build
+
+Source and frozen plan `efcd552bc05c164e3049bf95ec05c7879cd829c4`.
+32 controller checks and 16 terminal MaxTokens tests passed.
+Built all three products from scratch in 144 steps with
+screen.py build on oneAPI 2026.2. The wrapper blob is
+`f328b9f897c735c115f4656ad399a0e17716fba8`. The independently replayed
+26 patches on 3c18849d1ec6a9d737c05a691b0f339f502da6e5
+matched both the fixture preflight and the actual tree
+`eb57fcfaf516eca3aa1097528a0da548dbd0ee69`.
+Rechecked eight committed inputs plus the rendered probe,
+eleven compiler and runtime files, build environment,
+receipts and actual executable hashes and sizes. See
+tools/sycl/qwen4_dflash2_build.json for the identifiers.
+No live build or new driver fault. Keep this temporary
+third generation for the short trace, numerical and
+component checks, selector and state gates, corrected
+intervals and indexer comparison. Keep the ordinary
+0178-opt and unified references for their existing
+consumers. Revisit retirement before a new generation.
+No performance or model decision from a build.
+
+Retire the completed compiler log after push, with
+the source and build record retained.
+
+- /tmp/strata-q4-dflash2-build-pdw4yuq9 1 5545955
+  `5fce6fdf2643b3216ebfe7587887a417a47abea58a8e7558b3c789a57a0b53e1`
+
+##### Bounded prefill launch checks
+
+B570 checks at `1fa02d24949134049caee6b10626b261dd8c2fce` using
+q4_dflash2_parity
+`df6f72f75300c1fbfaaf41b5637363a26c9b0940f36c08a9dcb256e70401a691`.
+Two isolated trace processes, both completed with validation,
+no new driver event and no cooperative launch flags.
+Verified the named kernel creations and all UR submissions.
+In expert.py trace the five isolated modes produced
+1/1/1/1/1 calls on expert 0 and
+the complete 16-expert chains produced
+65/64/64/64/64 calls at 578 rows.
+All 326 launches succeeded, with exact FP16
+expansions and projections. In gdn.py trace the
+seven-row padded case issued 2/2/2 calls
+(6 total), matching all output and state checks.
+Memory receipts follow.
+
+```text
+admission buffers=7 bytes=213586176 largest=67109888 limit=10666115072 free=9891905536
+allocated buffers=7 free=9673191424
+admission buffers=8 bytes=2624128 largest=2098176 limit=10666115072 free=9891905536
+allocated buffers=8 free=9865232384
+```
+
+Proceed to both component screens. No throughput
+or model decision. Retire both trace directories after
+push at the recorded identities.
+
+- /tmp/strata-q4-expert-qsznzitp 1 1350094
+  `763e372f57fdc88154a404c6f9cad4892c78438b0fc616bde0d82b681310e400`
+- /tmp/strata-q4-gdn-2y7_nno3 1 66976
+  `808082d4333ab05e04064c2b9581d059e4d15f201e7ba2de4716ef332d4a6e26`
+
+##### Sequential expert unpack on the bounded panel
+
+Measured at `c611002c2e098d1b46a4418c141d29e9836c9d06` on B570
+with the same q4_dflash2_parity identity as the preceding
+trace. The repeated expert trace again returned 326
+successful UR launches with no cooperative flag, including
+65/64/64/64/64 for the 578-row chains. Admission
+213586176 B, largest 67109888 B, seven actual allocations.
+All 32 Unbound layer 10 samples and the synthetic extremes
+matched every FP16 bit in all five modes. Both slots and
+all three chains passed input, guard, activation and
+projection checks, including rechecks in two fresh workers.
+No worker remained and no new driver fault was reported.
+
+No mode passed the isolated expansion gate in both
+workers. For instance mode 1 won 3/10 and 7/10. Its
+sum of chain medians fell from 10.977341 to 9.343846 ms
+and 9.772229 to 8.614707 ms. It passed two individual
+chains in both workers. Mode 3 beat 0 on each chain,
+but missed the direct comparison with mode 1. Keep
+the existing mode 0. Consider removing repeated
+expansions on contiguous splits separately. The 8132-row
+control chain delivers 13.16 and 13.34 TFLOP/s
+of useful GU and down products across the whole chain.
+No production speed claim. Retire these logs after push.
+
+- /tmp/strata-q4-expert-g527yw41 4 1371341
+  `f1ed1095160a882b6e694a348d23ae57d75576ed3b1799eb9d99eb67061dab99`
+
+Timer means 20.202 and 20.072 ns for 10000 reads.
+All 400 batches exceeded the 5 ms floor,
+shortest 8.804140 ms.
+Midpoint medians per expansion or 16-expert chain.
+A positive saving means less wall time.
+
+|Shape|Mode|First ms|Second ms|
+|---|---|---|---|
+|0|0|0.056732131|0.071879564|
+|0|1|0.068823359|0.059095725|
+|0|2|0.080150768|0.089517176|
+|0|3|0.061575119|0.076218832|
+|0|4|0.066297762|0.093025893|
+|578|0|3.554149563|2.384253250|
+|578|1|3.404921563|1.971377000|
+|578|2|3.241679187|2.126805313|
+|578|3|2.988302062|2.173061812|
+|578|4|3.031157750|1.942546437|
+|4292|0|3.535381000|3.553867750|
+|4292|1|2.422589125|2.787594750|
+|4292|2|3.107386250|2.900170437|
+|4292|3|2.892557875|3.388284688|
+|4292|4|2.906397812|2.926937188|
+|8132|0|3.887810375|3.834108062|
+|8132|1|3.516335250|3.855735625|
+|8132|2|3.757578875|4.008076938|
+|8132|3|3.524987125|3.824848750|
+|8132|4|3.897071562|3.612140625|
+
+|Shape|Pair|Wins 1/2|Time saved % 1/2|Gate|
+|---|---|---|---|---|
+|0|1 vs 0|3/7|-21.313/17.785|hold|
+|0|2 vs 0|1/2|-41.279/-24.538|hold|
+|0|2 vs 1|2/1|-16.459/-51.478|hold|
+|0|3 vs 0|4/3|-8.537/-6.037|hold|
+|0|3 vs 1|7/3|10.532/-28.975|hold|
+|0|4 vs 0|3/4|-16.861/-29.419|hold|
+|0|4 vs 2|7/6|17.284/-3.920|hold|
+|0|4 vs 3|3/3|-7.670/-22.051|hold|
+|578|1 vs 0|6/6|4.199/17.317|pass|
+|578|2 vs 0|6/4|8.792/10.798|hold|
+|578|2 vs 1|5/4|4.794/-7.884|hold|
+|578|3 vs 0|7/6|15.921/8.858|pass|
+|578|3 vs 1|7/5|12.236/-10.231|hold|
+|578|4 vs 0|7/7|14.715/18.526|pass|
+|578|4 vs 2|7/6|6.494/8.664|pass|
+|578|4 vs 3|4/4|-1.434/10.608|hold|
+|4292|1 vs 0|8/6|31.476/21.562|pass|
+|4292|2 vs 0|4/6|12.106/18.394|hold|
+|4292|2 vs 1|3/3|-28.267/-4.038|hold|
+|4292|3 vs 0|7/6|18.183/4.659|pass|
+|4292|3 vs 1|3/4|-19.399/-21.549|hold|
+|4292|4 vs 0|5/7|17.791/17.641|hold|
+|4292|4 vs 2|3/4|6.468/-0.923|hold|
+|4292|4 vs 3|6/5|-0.478/13.616|hold|
+|8132|1 vs 0|9/6|9.555/-0.564|hold|
+|8132|2 vs 0|8/3|3.350/-4.537|hold|
+|8132|2 vs 1|1/3|-6.861/-3.951|hold|
+|8132|3 vs 0|6/6|9.332/0.241|pass|
+|8132|3 vs 1|4/6|-0.246/0.801|hold|
+|8132|4 vs 0|6/6|-0.238/5.789|hold|
+|8132|4 vs 2|5/8|-3.712/9.878|hold|
+|8132|4 vs 3|5/5|-10.556/5.561|hold|
+
+Batch durations in ns, 256 expansions for shape 0 or eight
+chains for each other shape.
+Columns are process, shape, mode and round times.
+
+```text
+f 0 0 23960203 14876506 18319389 12647177 13251184 9045134 18279314 14170345 9084789 16731850
+f 0 1 15532271 19010852 19037432 12099226 15672986 24310412 18714013 16516695 24924689 16523547
+f 0 2 20342640 24336181 20941698 19205488 20694553 16622975 24986735 20159716 17035802 21228097
+f 0 3 15698744 17441236 19453806 11758634 12880317 11622708 15337474 15957501 15827717 23882236
+f 0 4 16900367 16841456 17009121 25722482 15439877 24066562 16935333 20633738 16886030 18732057
+s 0 0 23257860 9110477 14415618 18413617 27766351 30077934 18388720 18177072 18466607 14582973
+s 0 1 10993373 28477159 23502942 15750532 11443641 19918271 14506479 26872297 13207383 13528688
+s 0 2 24074648 11887587 25850262 22042682 23790112 30215573 14668915 30812808 21664189 21251352
+s 0 3 15413979 16219015 15408648 19494523 15455166 20769925 21090639 19568932 22758700 19529519
+s 0 4 26142072 25455809 17407863 16622785 22173448 15265719 30988018 30401544 15398229 26585286
+f 578 0 9255099 16257797 21492305 31098646 32125168 37622481 42145619 37729483 23524031 25767747
+f 578 1 25376720 20021755 31264548 30837424 28602174 35784971 32294458 25876571 24879834 15899332
+f 578 2 20091166 26366694 16936575 25500173 28908010 45299970 21560814 31321024 30904921 15779717
+f 578 3 15878142 15252234 26392714 30805634 36278841 36723268 31750814 20729739 16498681 21420119
+f 578 4 17096376 9123912 30328185 20531876 27061713 47064032 34548222 28905516 21436811 9881249
+s 578 0 24601390 9080841 25984014 19240375 15199865 10621212 25512316 19197143 17837432 18950909
+s 578 1 11652695 25549656 8974622 16043343 18379033 15326694 15470024 15960969 27450966 15581063
+s 578 2 12093966 15760561 24508957 19900226 15265118 18268324 8804140 19962174 20187167 15610970
+s 578 3 23764393 8935588 11202888 15219542 20409597 14696057 24476325 14549530 19549447 19705690
+s 578 4 10132452 23823355 15768556 15254719 25600141 25303212 10515092 15404701 15676042 14214840
+f 4292 0 23538038 28355730 24134151 23101735 28210366 29215259 19283425 28608696 28438706 28407267
+f 4292 1 19377161 19267906 13907000 19063131 19356653 28860581 28403851 19384265 29004442 19538335
+f 4292 2 25778927 28938698 19403381 28597105 29101204 19608838 19366221 23939253 19175331 28841936
+f 4292 3 21662396 23036723 28569322 25646148 23128886 19478873 28819022 23695574 23152040 19149172
+f 4292 4 28883173 19505563 23146440 28608256 19168318 29216130 23355925 22964378 19307340 29229015
+s 4292 0 22505413 24332153 29606376 28415904 19097816 28626941 29350544 28445980 27121136 34780650
+s 4292 1 18960096 29075105 19839553 28801259 24761963 19073169 19129185 19194808 32474287 33872400
+s 4292 2 25319933 28623915 23444812 19670505 19400676 19403782 22957915 19771995 40229512 33882800
+s 4292 3 19443416 19385818 25537363 28871421 23903636 28675192 28739613 28850192 19361181 33312305
+s 4292 4 19579212 23427570 24256080 19725948 22949459 28821908 19148010 23403425 29124087 34129053
+f 8132 0 31069721 26663153 30682061 35453847 44082317 44365270 35424132 30892608 21951439 31135245
+f 8132 1 30885475 23680125 25320033 34760141 23045710 36017940 31117171 22378724 31433176 25375889
+f 8132 2 31719505 24205635 26221180 35151458 33073444 28536170 31585092 27341980 32288196 27783703
+f 8132 3 27637207 28884867 28293844 28105950 45140279 36585860 27806817 26070206 22773317 31314832
+f 8132 4 26752882 20833785 31431563 32206242 36479148 35952196 35484305 30921582 29638135 27226894
+s 8132 0 34860251 35346405 31885838 30082743 24097851 31262986 27233898 34819764 28809866 27988620
+s 8132 1 44537534 30757834 30933936 22052119 29096376 23455943 27192811 30972899 31939339 31665644
+s 8132 2 35526285 22767957 31624387 31353265 31869768 37967582 33199673 32259463 31103996 33102961
+s 8132 3 35384307 30689506 27633140 22566127 30508074 26321660 31345932 30781639 30888881 25970939
+s 8132 4 37230995 31046347 26151400 31352534 30895343 32834505 26898907 23292746 24870337 25957845
+```
+
+##### B570 GDN prefill register QK and two-step recurrence
+
+Measured at `c611002c2e098d1b46a4418c141d29e9836c9d06`, same
+q4_dflash2_parity as the preceding bounded trace.
+The independent trace again issued 2/2/2 kernels without
+a cooperative flag. All 14 row/stride cases passed with
+exact FP16 output, FP32 raw results and updated state,
+including odd lengths, guards, padding and unchanged
+inputs. All eight buffers were admitted and allocated.
+Maximum request 67109888 B, maximum combined 153886720 B.
+Both independent timing workers repeated their numerical
+checks. No reported driver fault or surviving worker.
+
+Shape is rows plus output padding on 4096 columns.
+0 is the production column pipeline, 1 the one-step
+register route and 2 its two-step variant. Both new
+modes passed every required edge. Mode 2 wins the lower
+worst-median tiebreak at every shape. It won 96/96
+paired rounds against 0 and 95/96 against 1. Against 0,
+the medians fell by 49.52–50.46%. For a prompt split
+as 16 × 2048 plus 416, multiplying pad-zero dispatch
+medians by 30 layers suggests a potential saving of
+about 0.753 s. This estimate assumes no change to overlap,
+dispatch or the rest of the layer. Measure actual GDN
+service and matched model times. Keep the same control
+for baseline, handoff and context gates. No adoption
+or decode change. Retire logs after push.
+
+- /tmp/strata-q4-gdn-x0hlqbni 4 80201
+  `3fc3b57bb8daa4f4ed6740b1f4056bc1b06ab3bb43941104ec182007a944320c`
+
+Timer means 20.0147 and 26.1552 ns for 10000 reads.
+All 288 batches exceeded the 5 ms floor,
+shortest 19.797614 ms.
+Midpoint medians per dispatch with output normalization.
+A positive saving means less wall time.
+
+|Shape|Mode|First ms|Second ms|
+|---|---|---|---|
+|416+0|0|0.614305641|0.614642687|
+|416+0|1|0.347903156|0.347954516|
+|416+0|2|0.309874352|0.310177508|
+|416+64|0|0.614150344|0.614236914|
+|416+64|1|0.347963195|0.347742625|
+|416+64|2|0.310040141|0.310031836|
+|2048+0|0|3.079306906|3.080074000|
+|2048+0|1|1.787755844|1.788069250|
+|2048+0|2|1.529925281|1.529374281|
+|2048+64|0|3.074848531|3.073816312|
+|2048+64|1|1.781286813|1.782251125|
+|2048+64|2|1.523333219|1.523786562|
+
+|Shape|Pair|Wins 1/2|Time saved % 1/2|Gate|
+|---|---|---|---|---|
+|416+0|1 vs 0|12/12|43.366/43.389|pass|
+|416+0|2 vs 0|12/12|49.557/49.535|pass|
+|416+0|2 vs 1|12/12|10.931/10.857|pass|
+|416+64|1 vs 0|12/12|43.342/43.386|pass|
+|416+64|2 vs 0|12/12|49.517/49.526|pass|
+|416+64|2 vs 1|11/12|10.899/10.844|pass|
+|2048+0|1 vs 0|12/12|41.943/41.947|pass|
+|2048+0|2 vs 0|12/12|50.316/50.346|pass|
+|2048+0|2 vs 1|12/12|14.422/14.468|pass|
+|2048+64|1 vs 0|12/12|42.069/42.018|pass|
+|2048+64|2 vs 0|12/12|50.458/50.427|pass|
+|2048+64|2 vs 1|12/12|14.481/14.502|pass|
+
+Batch durations in ns, 64 calls for 416 rows or 16 calls for 2048 rows.
+Columns are process, shape, mode and round times.
+
+```text
+f 416+0 0 54051883 39267801 39315802 39798550 39317114 39310201 39315320 39318366 39342131 39305732 39301014 39281517
+f 416+0 1 22261244 22243130 22280670 22267085 22264780 22301640 22265892 22253739 22265712 22302902 24669249 22247047
+f 416+0 2 19815247 19832770 19880790 19827660 19832209 19987442 19825907 19806120 19831708 19832931 19856535 19810388
+s 416+0 0 40045987 39352331 39288350 39338785 39338164 39286847 39304160 39342171 39305142 39316223 39336100 39339808
+s 416+0 1 31069342 22263919 22249051 22271654 22256584 22282955 22233832 22290539 22293945 22256394 22302662 22266524
+s 416+0 2 19879549 19820156 19854852 19840555 19892753 19817651 19824214 19823372 19847869 20985822 20387054 21706639
+f 416+64 0 39265787 39259726 39276317 39328295 39266038 39298919 39312325 39336700 39287949 39351649 39830451 39314970
+f 416+64 1 22267265 22250253 22272024 22280811 22280129 22250774 22260292 23311612 22284918 23480730 22248630 22264420
+f 416+64 2 19853609 19857256 19845965 19797614 19804678 19798225 27650293 19825847 19860011 19862276 19827892 19839173
+s 416+64 0 39316583 39312295 39289061 39327654 39297266 39310030 39320391 39294241 39316983 39380714 39305983 39281758
+s 416+64 1 22266093 22255683 22933670 22290740 22249001 22255373 22279358 27754619 22241496 22217782 22247828 22230546
+s 416+64 2 19902322 19841557 19799137 19814095 19848881 19849131 19885910 19886592 19840565 19836126 19841927 19842148
+f 2048+0 0 49537471 49261031 49276790 49253628 49290436 49311376 49307479 49254899 49242717 49255220 49295946 49250721
+f 2048+0 1 28613637 28558233 28609068 28678549 28615571 28592777 28533866 28599119 28587096 28588199 28634005 28650717
+f 2048+0 2 24437822 24405772 24456438 24475844 24553050 24458221 24484601 24472548 24481765 24488859 24518494 24492986
+s 2048+0 0 49284415 49248898 49303151 49266822 49296929 49265049 49289976 49306216 49274597 49277953 49296698 49271010
+s 2048+0 1 29167791 28588660 28587127 28565336 28598549 28621902 28605651 28650006 28612565 28660786 28627523 28592176
+s 2048+0 2 24440057 24516581 24495661 24492164 24426421 24460726 24517102 24486414 24454284 24479251 24455406 24444585
+f 2048+64 0 52559433 49184728 49196590 49179558 49203954 49209123 49239129 49184226 49185749 49168927 49198563 49243558
+f 2048+64 1 28504742 28430712 28496436 28473002 28512346 28475567 28540079 28510733 28522275 28461310 28489693 28519038
+f 2048+64 2 24368862 24352732 24303940 24370146 24366479 24413246 24345439 24397126 24376517 24389892 24416643 24415922
+s 2048+64 0 49210566 49244140 49206248 49169098 49232037 49167876 49176372 49155743 49177815 49176642 49202631 49184307
+s 2048+64 1 29133486 28538726 28466550 28582038 28522475 28501646 28505202 28491587 28490565 28515191 28516845 28536401
+s 2048+64 2 24412364 24366148 24381206 24382840 24371017 24349597 24378731 24438364 24383510 24379964 24413056 24368552
+```
+
+##### Bounded prefill service and RESTORE checks
+
+screen.py qualify at `2cd4cf2578a04159d1195d0275340e18aab45e8e`. All
+145 traced launches succeeded. Mask 28, balanced chunks
+9 and tap rows 1/7/8/2047/2048 passed. Both 248320-row
+heads repacked 540344320 B with relative L2 1.08043691e-7
+and maximum absolute error 1.90734863e-6. Both passed
+eight graph payloads, seven widths, rewind 59, swapped
+and cold 2035. Between formats 61/77 IDs agreed with
+maximum confidence drift 0.532179684.
+
+Six processes, eight complete thinking streams.
+Same request hashes in first-use order as the input
+lifetime service checks. Context 65536, outer chunk
+4096, auto cache, RAM Engram, NVFP4 LV2 DPAS, DFlash2
+8/8/8, confidence 0.6, control mode, timing, stats
+and ring log. Single diagnostics.
+
+|Request|Read|Reused|Output|Accepted/offered|Prompt ms|pp|Client TTFT s|
+|---|---|---|---|---|---|---|---|
+|bf16-ordinary|4889|0|6|6/6|9520.8|513.5|9.664|
+|bf16-layer|4889|0|6|6/6|7402.8|660.4|7.477|
+|q4-ordinary|4889|0|6|6/6|8485.2|576.2|8.566|
+|q4-layer|4889|0|6|6/6|7165.6|682.3|7.243|
+|q4-save|5117|0|18|14/16|7456.1|686.3|7.530|
+|same, replacement|38|0|6|6/6|638.0|59.6|0.671|
+|same, restored|4|5113|18|14/15|332.0|12.0|0.362|
+|q4-restore|4|5113|18|13/14|242.0|16.5|0.312|
+
+Ordinary then layer. BF16 held 2318 slots, refilled 609
+and 372 in 467.4 and 254.8 ms. Draft updates took
+267.3+128.6 and 299.0 ms. Q4 held 2387 slots, refilled
+615 and 377 in 439.9 and 249.7 ms. Draft updates took
+147.6+94.3 and 267.6 ms. These are inside prompt time.
+
+Saved 5136 tokens in 168563132 B in 243.9 ms. Same
+process restored in 190.2 ms and rebuilt all 2043
+draft rows in 157.19 ms. Fresh process restored in
+180.6 ms but missed 2043 draft rows. Target reuse
+5113 in both cases. Keep cross-process draft recovery
+open. No detected faults or surviving workers. Proceed
+to the two input checks. No long decode, speed or
+physical-context qualification. Retire logs and session
+after push.
+
+- /tmp/strata-q4-dflash2-qualify-zqvlyq7z 18 169351499
+  `178f630493fe3aa7103393554e35a6eabe7968b09f9ef4fe8c7977a870094641`
+
+##### Bounded projection input check at 8192 rows, resident 65536
+
+Controller `4dfc14c18b8b2b1835d990f5d5d2a9b0f5840b4a`, four
+independent intervals.py workers with --verify-ids,
+mode 1, fixed profile, no reuse, 8193 fresh tokens.
+Prompt SHA-256 `492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`.
+Layer-major width 8192, chunk 2048, 446 borrowed
+and refilled, 926949376 B capacity. Times are diagnostic.
+
+|Input mode|Native prompt ms|Slots|Free MiB|Audited sweeps|
+|---|---|---|---|---|
+|3|10110.9|2387|891|1|
+|2|9525.2|2387|891|1|
+|1|9709.3|2387|891|0|
+|0|9459.7|2387|891|0|
+
+Both readback runs checked all 8192 IDs before embedding.
+Every process returned 13, extent 8193, IDs digest
+53e6cb51d1382fe6, draft rows 2047, ring dfe676411c064ac8.
+All prefill and final recurrent suffixes (30 each),
+remaining state, plan, work and routing evidence match.
+Full comparison SHA-256 over the sorted compact JSON array
+of token, state including prefill suffixes, live, slots and
+plan `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6`, and over
+interval records without timing fields
+`8c59fa7cc7669d12108d6792acfb643efe17baef74a5b3974a08b54f1719974a`.
+Normal exits, completed queue waits and no reported device
+faults. This check covers the observed state signatures.
+It does not prove all intermediates equal or uniquely
+attribute the previous divergence. Across sweeps, the pipeline handled all GDN rows.
+Slices, drains, markers and split boundaries follow.
+
+- 8192 rows, 6301, 373, 0, 0
+
+The corrected signatures and workload from
+`41c3f7b917916e93c153aa74192b54f3e4e12df7`
+match at all four settings. Compare work after excluding
+the new nested detail and fence counters. Discard raw
+logs after push.
+
+- /tmp/strata-q4-phases-6i0q63lu 8 529046
+  `4f452fb5a0ff8029fd13a4a548b5730f2ff43609069755682cb85b0f32725913`
+
+##### Bounded projection input check at 33184 rows, resident 65536
+
+Controller `d4fdc5592e882631174fe66783a2380dea783a8d`, four
+independent intervals.py workers with --verify-ids,
+mode 1, fixed profile, no reuse, 33185 fresh tokens.
+Prompt SHA-256 `11bb0e0ee6bc92f6d56137d21ce1f2a0bc8aa837a620dcd173653f850ba79a48`.
+Layer-major width 33184, chunk 2048, 970 borrowed
+and refilled, 2054930432 B capacity. Times are diagnostic.
+
+|Input mode|Native prompt ms|Slots|Free MiB|Audited sweeps|
+|---|---|---|---|---|
+|3|24594.6|2387|891|1|
+|2|25087.0|2387|891|1|
+|1|25345.9|2387|891|0|
+|0|24925.2|2387|891|0|
+
+Both readback runs checked all 33184 IDs before embedding.
+Every process returned 481, extent 33185, IDs digest
+61182a867ccd2e4b, draft rows 2047, ring 1e7bfc1172e8400e.
+All prefill and final recurrent suffixes (30 each),
+remaining state, plan, work and routing evidence match.
+Full comparison SHA-256 over the sorted compact JSON array
+of token, state including prefill suffixes, live, slots and
+plan `70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e`, and over
+interval records without timing fields
+`92a5bfaf5d68dcecf1f205272e167e6fc6728aa9d97c60f1537fb6220c9fab90`.
+Normal exits, completed queue waits and no reported device
+faults. This check covers the observed state signatures.
+It does not prove all intermediates equal or uniquely
+attribute the previous divergence. Across sweeps, the pipeline handled all GDN rows.
+Slices, drains, markers and split boundaries follow.
+
+- 33184 rows, 7326, 442, 0, 762
+
+The corrected signatures and workload from
+`732776af64581e6dca7a8b31da3659c61253905c`
+match at all four settings. Compare work after excluding
+the new nested detail and fence counters. Discard raw
+logs after push.
+
+- /tmp/strata-q4-phases-xq642tfl 8 633184
+  `2051c8c5d18f671db0e71504e06c65f3dcbe251d9a5cb13efedd77cef0ab78c9`
+
+##### Matched real GDN prefill trials
+
+Use the component decision at
+`7e08b3d49af6ac161341f01a3ccad77053dc80ed`. Keep the same Unbound build
+`efcd552bc05c164e3049bf95ec05c7879cd829c4` and the recorded
+executable and fixtures. Only controller and host test
+changes are allowed here. Main wrote them from this fork's
+own Sweep and intervals experiments and the count-only
+benchmark support. No change to model or KV precision.
+
+First require the earlier small and 32k checks for the
+bounded control. Then run intervals.py 32k --gdn 1 and
+--gdn 2 separately. Use the existing 0/1/2/0 orders,
+dispatch, memory, attribution and drift checks. Require
+unchanged 33185-token prompt, predicted ID, state signatures,
+actual layout, expert routing and all previous work counts
+versus the new bounded controls. Require the specified
+per-layer mode and 30 × 33184 recurrence rows in both
+observed workers. No change in other switches or fence.
+Keep individual nested times. To advance, the recurrence
+interval in each new arm must beat the preceding arm and
+the total recurrence interval must improve against 0.
+This is an attribution gate. It does not qualify speed.
+
+On success run recurrence.py audit then timing using
+the verified first body SHA-256 in this document.
+Pass --prefill-exact-tokens through the existing pinned
+bench.sh runner and use the existing fork-only count
+API and exact prompt constructor. Use 33185 fresh tokens
+so all 30 recurrence layers handle exactly 16 chunks of
+2048 rows followed by 416. These are the two measured
+shapes in both possible output layouts. Use the existing
+Unbound Q4 DFlash2 Q run, thinking on, confidence 0.6,
+spec 8, initial 2244 slots, fixed calibrated placement,
+no prefix reuse or adaptive movement, RAM Engram, LV2
+NVFP4 resident, context 65536, outer 4096, W cap 40960,
+FP32 bank, 2048 subchunk, no balancing, mode 0 expansion
+and fence. Keep the validated runtime settings and no
+process environment changes after startup.
+
+Use the deployed service executable in all three arms.
+A uses the column pipeline. B alone changes to one-step
+register loading. C uses the two-step register path.
+Both explicit paths throw on unsupported dispatch.
+The control has no alternatives on the tested BMG
+with HV 32 and positive lengths when serial, keyhead,
+register and Xe overrides are absent. Validate this
+on every worker from the pinned dispatcher, live native
+flags and executed layer-major receipt. Require one
+complete layer-major window with all borrowed slots
+refilled for each measured request. Require the previous
+warmup, profile, reserve and placement checks, at least
+512 MiB initial free VRAM and matching placement and
+body at each position. Do not attach a profiling queue
+to the service. The interval build has the instrumented
+queue and supplies separate actual kernel counts.
+
+Audit ABC with native trace and one counted prompt per
+worker. Require the same first request body in all
+timings. Keep STRATA_DF2_RING_LOG=1 in every arm. This
+retains the default history for draft recovery. Reject a
+staging allocation failure or ring restart. Leave ring
+statistics and timing observers off. Omit trace for timing
+and check the fresh-input and observer settings. Collect two
+distinct counted bodies per worker after the 45-token
+chat warmup. Keep first measured and second request
+separate. Use independent process triples in this order.
+
+`ABC CBA BCA ACB CAB BAC`
+
+For B/A, C/B and C/A require smaller midpoint medians
+and at least 4/6 paired wins separately on native prompt
+ms and client TTFT at both positions. Require C/B and C/A
+for C. Also keep the B/A result. Distinguish small
+repeatable component gains from end-to-end eligibility.
+Stop the current comparison on a failed mandatory check,
+API error, incomplete response journal, dispatch or input
+mismatch, timeout (1200 s per process), 64 MiB combined
+logs, GPU fault or unclosed worker. Keep every sample
+and the original failed outcomes. No production adoption
+without independent long-generation, agent, RESTORE and
+physical-context checks. Retire temporary logs after
+publishing each decision.
+
+##### Preserve the ordinary MTP fallback
+
+The named consumers for the earlier independent generation
+were MTP and prompt recovery. Keep the earlier 01–05
+ordinary route through the following replacement check.
+No rerun of old unbounded launches or grouped stress.
+Compare the bounded build's explicit MTP capability with
+the service contract and the same 4889-token arithmetic
+input used for both DFlash2 selectors in this generation.
+This is a functional replacement check. Neither mixed
+drafter timings nor the older process can decide speed.
+
+After the bounded 33184 ID checks, run ordinary.py. The
+controller uses the same engine receipt and verified
+Unbound pack, pinned Python, shell and calibrated profile.
+Keep an independent fresh process, B570, NVFP4 LV2,
+65536 context, MTP 8, min p 0.8, draft projection Q4,
+stream norm, full vocabulary, 4096 prompt chunk, Engram
+in RAM, cache argument 1420 and 1024 MiB reserve. Check
+actual arguments, environment and trace. Require the
+same request body, zero reuse, thinking and answer 42,
+normal completion and actual accepted drafts. Check a
+non-layer dispatch with zero layer window, all slots
+returned and 4888 prefill rows. Ordinary and expert
+windows both use the non-layer dispatcher. Stop on any
+failure, driver event, worker not closed, 900 s or 64 MiB
+logs. Record actual dispatch and retire raw logs at push.
+Main wrote the host controller and tests using this fork's
+existing comparison tools. No engine source changes.
+No qualification for sustained MTP or layer prefill.
+
+##### Two bounded projection schedules
+
+Reconstruct the 442 periodic waits in 7326 sequential
+projections from the 33184-row control. At 8192 rows
+the same code waits 373 times in 6301 projections.
+At the boundary of each 16 products a complete wait
+can leave the GPU without ready work. Patch 25 mode 1
+instead marks every eight with an in-order barrier. At
+each marker after the first, wait for its predecessor
+before submitting the next marker. This bounds the number
+of products still outstanding to 16 on both arms. Queue,
+allocation, slot release, conversion, all mathematical
+operations and final drains stay the same. Check the
+additional event and queue costs in MoE and the whole
+prompt. An event count gives no bandwidth measurement.
+
+Keep the previous control settings. Use the bounded
+default 0 and change only fence to 1. First require the
+matched small and 32k interval checks on 0. Then run
+intervals.py small --fence 1 and intervals.py 32k
+--fence 1. Keep the entry and observer gates, four
+independent processes per length, existing modes, limits,
+ID, state, work and expert dispatch at the original
+control. In observed passes each S layer with n slices
+must submit floor(n/8) markers and complete that many
+waits less the first, with minimum zero. No extra waits
+on an empty tail. At each shape only advance with lower
+inclusive MoE and lower whole prompt midpoint over the
+two unobserved controls for that length. Do not promote
+a gain on just one shape to the other. Rejection keeps
+the current bounded schedule. Stop on failure of safety
+or numerical checks. Retain the independent attribution
+and ceiling limits. Timed model promotion for 32k needs
+a separate counted service comparison on the successful
+shape and a matched combined trial with every selected
+GDN or QSA change. Keep the old grouped fixture closed.
+
+##### Bounded ordinary MTP handoff and build reconciliation
+
+At `5307d8612884a70fe714f0503d92807210d23cd0` the
+37 draft controller tests and 57 benchmark tests passed.
+One optional tokenizer test skipped. The CLI rejected
+conflicting counts and the unchanged probe passed admission.
+One traced Unbound request as planned, body SHA-256
+`b08d3665cd263c11e301a781af0332dd6aa57f7f7d13c55ea2bfd422be3a8354`.
+MTP loaded 548 MiB. Measured 2244 slots, 1001 MiB
+free, 4889 new tokens, no reuse. Actual ordinary call
+started at zero for 4888 rows with chunk 4096, no layer
+window, borrowed 605 slots with 1289330688 B capacity
+and returned 605 in 420.1 ms. Native prompt 8342.3 ms
+(586.0 tok/s), client TTFT 8.436 s, six tokens in
+393.8 ms with 6/6 drafts accepted. Thinking and exact
+42 answer, stop, no detected device or process error.
+Keep the explicit MTP and DFlash2 ordinary fallback on
+the bounded panel for the release handoff. No sustained
+decode result. Retire the logs after push.
+
+- /tmp/strata-q4-ordinary-hdlrahpp 2 8472
+  `c620997639beb93852298beb6b563ac492bfee9a0b1939629ecb4775e82bc688`
+
+The index fixture at
+`b3d2339ebd43bb897b0d44a887a71302a85f3d72`
+reconstructed its 226 B shape from the 01–05 source and
+matched both the reference and SHA-256
+`4d6a3045554541973c167945854e4ad8353bfcf47b43079ad02eacb2a4c81018`.
+Both tool and patch manifests passed. No consumer there
+for the old B executable. Keep the 01–05 source at
+/home/yayoi/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt
+for that fixture and pinned source audits until replaced.
+
+Recovered B from
+`b03f33e9fb0d5768a56073988c54b6c22a372cf9`,
+Niko `3c18849d1ec6a9d737c05a691b0f339f502da6e5`,
+recipe blob `55f7979173382f4b4f92d97fd8df73225d664392`,
+SHA-256 `affde659b871d1e4e7af42fc1787d6d8c94cae9df9317ff6eee2e421166fa10e`.
+Applied tree `4aa8c95e0aefac05061e514403e91129999816aa` and
+diff `407b354d7ff3a7c3e4d1966922ed68290a2c39d4d76a8ff99fbdda46957d74bc`
+matched a new private-index replay. Verified 11 actual
+tool inputs, Release BMG-G21 znver3 q4_lite configuration,
+generated geometry and 163011080 B executable
+`84278e3273d13193ac6b75082d93b0878824350d5107dada4d36e2c07bb53970`.
+The generation in
+/home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt
+has 165 files, 276428816 B. Sorted SHA-256 and relative
+path inventory SHA-256
+`892ab5994fc4958ea3bb3061d9fe009e436949e674beae3664352e2f6109482f`.
+MTP handoff passed on the corrected generation. The
+remaining B consumer is the primary ordinary launcher and
+its smoke and benchmark clients. Retire the build tree
+and generated configuration at that entrypoint handoff,
+after checking this recovery and ownership again, before
+creating another generation. Keep unified 108aa4c4 for
+Flash-Next and embedded Qwen4. No earlier multi-chunk
+hold is cleared by this replacement check.
+
+Run the optional RealPackExactCounts host test with
+the installed Unbound pack tokenizer, identity
+`35d7400cb69f21bcb05e20b1076fb1ea44b590efd16826767cdc85bf8f76271b`
+from the five files under tokenizer using the test's
+sorted JSON hash. Use the same interpreter with -B and
+a 300 s timeout, 1 MiB output limit, checked committed
+frontend, helpers, bench sources and workloads. No
+inference. Retain individual counts and body digests,
+with separate evidence required on the deployed server.
+
+##### Exact host requests on Unbound
+
+At `293194264252fda8b3e5eac4afa66761705fdd1d`
+the optional RealPackExactCounts test passed separately
+with the pinned five tokenizer files. All 95 host tests
+now covered. The local counting server used a mock engine
+that disallows inference. Same deployment and native extent
+checks still required. Body and token IDs use SHA-256.
+The continuation checks emit only the body digest.
+
+|Request|Tokens|Count calls|Body|IDs|
+|---|---|---|---|---|
+|prefill|73729|18|3e04c2aed2df3e428729092fe10689fad9ab8da13cf94c7497433b18c6870e51|c8c5ff017dc601ed052347b427ffac90c8ec31a5f198601b471366423eca3a72|
+|prefill|73730|18|5cd72feca8126ff88d73c8e21284827e429761c5af061c8d6ad84b8695227206|e31573f8f684866567631a9db297f20baf559461a65d8da38a70ff8c5257496c|
+|prefill|81921|19|01354934a3b39eeee124e4a85bb1205128a0930b992b67580f214919c030448c|456bdf46fbb29a348814306fe2f6ba044663e7dec8029fe2ac09edc7b3890ebe|
+|prefill|81922|19|ac46b2d0dc0bd478e70dc6f998dd44bfd97852dff7354b960a23ba18ba8c2dce|e3e31da17a8afa3ec606c63cd09869da32aadbc9fa19bc99036c483a1be8b6f5|
+|prefill|253919|21|5e0d72b2d5d8a5f4ac82444adf09c3e31570c55a4672122314207ca5f5f7d10a|ca48c1cbbf0b6c6c41a4a4374ef324f01025778374b52ad2f96e492c631462f2|
+|regular-code|249857|13|392a48af96073bcd8ef2be7d79361f10d28f00dd7439a952a9d86033299e929e|—|
+|varied-prose|249857|17|438c17b2b688f504e2ad8b89f0ba43af7cef1e1961465757147317505b05aa4e|—|
+
+##### High timing overhead at 8192 rows
+
+Controller `b0991f3b6f04d374b1e4cd057951043560fcdde8` and
+the same build from `efcd552bc05c164e3049bf95ec05c7879cd829c4`.
+The default small run failed the observer drift gate.
+Native prompt ms in mode order 0 1 2 0 were
+9582.0 9770.1 10716.0 9480.0. The control mean was
+9531.0 ms. Relative changes were +0.535%, +2.509%,
++12.433%, −0.535%. The third exceeds 10%. All processes
+closed and the 8193-token body, 13 prediction, signatures,
+slots, routing and instrumented work matched
+`d4fdc5592e882631174fe66783a2380dea783a8d`.
+891 MiB free, 2387 slots, 446 borrowed and returned.
+
+Mode 2 only, rejected as attribution. Span 10011014062 ns,
+2646 tags, 1360990 ns for 32 controls,
+estimate 1.124%. This bound alone does not constrain
+extra gaps and contention. 5001 requested copies,
+11144241152 B. 539 S groups. 6301 slices, 373 waits, no
+markers. MoE, Other, score, selection and attention in ns
+
+6421634895 1982944063 120274845 146095365 1340064894
+
+Nested Other in ns
+
+- input 162884380
+- ple 76904687
+- mix 452759271
+- gd_in 349325627
+- gd_conv 54374427
+- gd_rec 370317966
+- gd_out 126254117
+- residual 89300155
+- router 13631357
+- shared 90953806
+- unattributed 196238270
+
+Retire raw files after push.
+
+- /tmp/strata-q4-phases-qe5ujf9d 8 283736
+  `81042178fa82d8c8b64b38a67575d6ab7041c9870a3c0e94e7698b785b01c04d`
+
+##### Independent repeat and long control after observer drift
+
+Keep that failed screen. No change to the engine or the
+four-mode interval controller. Run the 32k control next
+for an independent long shape. Its two input checks are
+complete. Use intervals.py 32k with the same 0 1 2 0,
+safety, workload and observer requirements. Keep outcome
+independent of 8k. Then repeat intervals.py small twice
+in independent four-process sequences using the same
+controls. Require each sequence to pass the original
+10% drift, 5% tag cost and all prior checks before using
+that length in a comparison. Close either failed screen.
+Require both new small sets to pass for short attribution,
+retaining both and using the later as the matched control
+if eligible. If observer drift alone repeats, retain
+the failed result and scope GDN to the covered 32k rows
+only under its original 32k gates. Defer any dependent
+short attribution until a new observation design. Never
+advance a failed length. Stop all dependent work on
+numerical, driver, timeout or process failure. No change
+to any production promotion criteria.
