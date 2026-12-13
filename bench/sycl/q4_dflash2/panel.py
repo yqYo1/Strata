@@ -93,6 +93,7 @@ def main():
     for selector in ("q4", "bf16"):
         log = fixture(root, revision, "check", selector)
         require("MTP prefill upload PASS copy, full, early, exception" in log and
+                "linked MTP queue PASS completion and rejection" in log and
                 "terminal update PASS success, false, exception" in log and
                 "prefill queue PASS sticky error, context and decode blocked" in log and
                 "prefill quantization PASS ties and maxima" in log and

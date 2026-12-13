@@ -5080,6 +5080,20 @@ No new queue, kernel or metadata layout. Compare clean prompt
 and decode against both the explicit control and unchanged
 default selection before adopting any path.
 
+Patch 15 applies the same MTP queue status to the existing
+shared-expert stream during ordinary draft graphs on checked
+serial workers. Check both waits before releasing proposals
+and drain on partial return. Check the per-group and packed
+synchronous prefill waits before making a successful return.
+Keep unchecked selection and the multi-stage path available.
+Exercise the linked handler on an isolated in-order pair only
+in the untimed fixture, with separate scratch destinations.
+Require both writes visible after a successful round and
+after draining a synthetic error. The failed pair must stay
+unusable and leave the independent DFlash2 queue healthy.
+The original one-stream terminal front never runs the rest
+of the MTP layer. No extra streams in inference.
+
 ##### MTP prefill host records
 
 In the pinned Niko SYCL MTP prefill implementation the local

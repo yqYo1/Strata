@@ -1,0 +1,120 @@
+--- a/engine/sycl/include/strata/core/qwen4_draft_queue.hpp
++++ b/engine/sycl/include/strata/core/qwen4_draft_queue.hpp
+@@ -18,5 +18,10 @@
+ public:
+     sycl::queue* create_checked() {
++        if (checked()) throw std::logic_error("Qwen4 queue already initialized");
+         failed_ = std::make_shared<std::atomic<bool>>(false);
++        return create_linked();
++    }
++    sycl::queue* create_linked() {
++        if (!ready()) throw std::runtime_error("inactive Qwen4 draft queue");
+         return dpct::get_current_device().create_in_order_queue_with_handler(
+             [status = failed_](sycl::exception_list errors) noexcept {
+@@ -71,7 +76,9 @@
+         const Qwen4DraftQueue& owner_;
+         sycl::queue* queue_;
++        sycl::queue* side_;
+         bool done_ = false;
+     public:
+-        Update(const Qwen4DraftQueue& owner, sycl::queue* q) : owner_(owner), queue_(q) {
++        Update(const Qwen4DraftQueue& owner, sycl::queue* q, sycl::queue* side = nullptr)
++            : owner_(owner), queue_(q), side_(side) {
+             if (!q || !owner_.ready()) throw std::runtime_error("inactive Qwen4 draft queue");
+         }
+@@ -79,9 +86,19 @@
+         Update& operator=(const Update&) = delete;
+         ~Update() noexcept {
+-            if (!done_) owner_.reject(queue_);
++            if (!done_) {
++                owner_.reject(queue_);
++                if (side_) drain(side_);
++            }
++        }
++        // The sync prompt path already completed each group with wait_and_throw.
++        bool complete_prefill() {
++            if (!owner_.ready()) return false;
++            done_ = true;
++            return true;
+         }
+         bool finish(bool ok) {
+             if (ok) {
+                 owner_.finish(queue_);
++                if (side_) owner_.finish(side_);
+                 done_ = true;
+             }
+--- a/engine/sycl/src/core/mtp.cpp
++++ b/engine/sycl/src/core/mtp.cpp
+@@ -730,5 +730,6 @@
+     if (mtp_shared_branch_enabled() &&
+         (DPCT_CHECK_ERROR(
+-            side_ = dpct::get_current_device().create_queue(true)) != 0 ||
++            side_ = checked_decode ? decode_queue_.create_linked()
++                                   : dpct::get_current_device().create_queue(true)) != 0 ||
+         DPCT_CHECK_ERROR(sh_fork_ = new sycl::event()) != 0 ||
+         DPCT_CHECK_ERROR(sh_join_ = new sycl::event()) != 0)) {
+@@ -1613,4 +1614,9 @@
+                          bool sync) {
+     const OnDevice on_device(device_);
++    std::optional<Qwen4DraftQueue::Update> checked_prefill;
++    if (decode_queue_.checked()) {
++        if (!sync || !decode_queue_.ready()) { err = "mtp: invalid checked prefill"; return false; }
++        checked_prefill.emplace(decode_queue_, cs_);
++    }
+     const Clock::time_point t0 = Clock::now();
+     const int64_t HCN = g_->hc * g_->n_embd;
+@@ -1736,5 +1742,6 @@
+             return true;
+         }
+-        if (DPCT_CHECK_ERROR(upload.wait_all()) != 0) {
++        if (DPCT_CHECK_ERROR(upload.wait_all()) != 0 ||
++            (checked_prefill && !checked_prefill->complete_prefill())) {
+             /*
+             DPCT1009: SYCL reports errors using exceptions and does not use
+@@ -1777,5 +1784,5 @@
+                 0 ||
+             DPCT_CHECK_ERROR((cs_)->ext_oneapi_graph(*prefill_exec_[T])) != 0 ||
+-            DPCT_CHECK_ERROR(cs_->wait()) != 0) {
++            DPCT_CHECK_ERROR(decode_queue_.common_wait(cs_)) != 0) {
+             /*
+             DPCT1009: SYCL reports errors using exceptions and does not use
+@@ -1792,4 +1799,8 @@
+             return false;
+         }
++    }
++    if (checked_prefill && !checked_prefill->complete_prefill()) {
++        err = "mtp: checked prefill failed";
++        return false;
+     }
+     ms_prefill += ms_since(t0);
+@@ -1842,4 +1853,5 @@
+     const OnDevice on_device(device_);
+     if (T < 1 || T > max_t_ || a < 0 || a >= T) { err = "mtp: draft arguments out of range"; return false; }
++    if (!decode_queue_.usable()) { err = "mtp: inactive decode queue"; return false; }
+     if (chain_live_) { err = "mtp: a pipelined chain is still in flight"; return false; }
+     // #783 PR-i (stuchapin909): the round runs for the cells up to the accepted row a (T = a + 1): the K/V of the rejected
+@@ -1872,4 +1884,10 @@
+     if (h_force_ != nullptr) for (int j = 0; j < 16; ++j) h_force_[j] = -1;   // the forcing kernels: no-ops here
+     std::atomic_thread_fence(std::memory_order_seq_cst);
++    std::optional<Qwen4DraftQueue::Update> checked_draft;
++    if (decode_queue_.checked() && max_steps > 0) checked_draft.emplace(decode_queue_, cs_, side_);
++    auto complete_decode = [&] {
++        if (checked_draft) checked_draft->finish(true);
++        else cs_->wait();
++    };
+     if (!stage_source_R(T, err)) return false;
+
+@@ -1936,5 +1954,5 @@
+             prefetch_ple(drafts[j]);
+         }
+-        if (DPCT_CHECK_ERROR(cs_->wait()) != 0) {
++        if (DPCT_CHECK_ERROR(complete_decode()) != 0) {
+             /*
+             DPCT1009: SYCL reports errors using exceptions and does not use
+@@ -2021,5 +2039,5 @@
+         }
+         prefetch_ple(drafts[n - 1]);
+-        if (DPCT_CHECK_ERROR(cs_->wait()) != 0) {
++        if (DPCT_CHECK_ERROR(complete_decode()) != 0) {
+             /*
+             DPCT1009: SYCL reports errors using exceptions and does not use

@@ -745,6 +745,40 @@ struct Dflash2DecodeParity {
                     }
                 }
                 std::puts("terminal update PASS success, false, exception");
+                // Isolated in-order pair for MTP's optional shared-expert
+                // branch. Each queue writes a distinct cell in the scratch.
+                {
+                    Qwen4DraftQueue status;
+                    struct Registered {
+                        sycl::queue* q;
+                        ~Registered() {
+                            Qwen4DraftQueue::drain(q);
+                            dpct::get_current_device().destroy_queue(q);
+                        }
+                    } front{status.create_checked()}, side{status.create_linked()};
+                    check(front.q != side.q && front.q->is_in_order() && side.q->is_in_order() &&
+                          front.q->get_context() == d.cs_->get_context() &&
+                          side.q->get_context() == d.cs_->get_context(), "linked MTP queue");
+                    for (int pass = 0; pass < 2; ++pass) {
+                        const std::array<int32_t, 2> values{{73 + pass, 55 - pass}};
+                        bool rejected = false;
+                        try {
+                            Qwen4DraftQueue::Update update(status, front.q, side.q);
+                            front.q->memcpy(d.rb_pos_, values.data(), sizeof(int32_t));
+                            side.q->memcpy(d.rb_pos_ + 1, values.data() + 1, sizeof(int32_t));
+                            if (pass) status.failed_->store(true);
+                            update.finish(true);
+                        } catch (const std::runtime_error& e) {
+                            check(pass && std::string(e.what()) == "Qwen4 draft queue failed", e.what());
+                            rejected = true;
+                        }
+                        std::array<int32_t, 2> readback{};
+                        d.cs_->memcpy(readback.data(), d.rb_pos_, sizeof(values)).wait_and_throw();
+                        check(readback == values && rejected == bool(pass) &&
+                              status.ready() == !pass && d.common_queue_.ready(), "MTP queue isolation");
+                    }
+                }
+                std::puts("linked MTP queue PASS completion and rejection");
                 // Inject the state set by the async callback after a real
                 // submission. No device error or reset is requested.
                 const auto saved = d.cur_.chunks;
