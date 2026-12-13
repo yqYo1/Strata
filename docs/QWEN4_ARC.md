@@ -9449,3 +9449,50 @@ short attribution until a new observation design. Never
 advance a failed length. Stop all dependent work on
 numerical, driver, timeout or process failure. No change
 to any production promotion criteria.
+
+##### Observer drift at 33184 rows
+
+Controller `b34fa44d3d16ab34639bf98d7e25c4f7d65dcdb3` and
+the same bounded build `efcd552bc05c164e3049bf95ec05c7879cd829c4`.
+Independent mode order 0 1 2 0. Prompt ms
+24935.0 24615.5 28780.4 24930.8, control mean 24932.9.
+Relative changes in percent
+0.008 -1.273 15.431 -0.008.
+Failed the 10% drift gate. Workers closed, no reported
+driver fault. 33185 fresh, output ID 481, 2387
+slots, 891 MiB free, 970 slots borrowed and refilled.
+Prompt, state, route and work match the input check
+`3c66c51350d4d0dcbe4a9f8bc6fb0f8780895e15`.
+
+Rejected mode 2. Span 27528333385 ns, 10755 tags,
+2739635 ns for 32 controls, estimate 3.345%.
+5571 requested copies, 12437389312 B, 1627 S groups.
+7326 slices with 762 splits, 442 periodic waits,
+0 markers. MoE, Other, score, selection, attention in ns
+
+12386620052 7601934736 570611180 751952308 6217215109
+
+Nested Other in ns
+
+- input 662923277
+- ple 186587186
+- mix 1660810457
+- gd_in 1405400780
+- gd_conv 207877816
+- gd_rec 1493083125
+- gd_out 492031453
+- residual 361391206
+- router 54294426
+- shared 357481032
+- unattributed 720053978
+
+The block of empty tags underestimates the measured
+drift. Stop this long attribution arm. Keep both 8k
+repetitions under the recorded plan. No GDN interval
+or fence comparison against this failed control.
+Require a new committed observation design and checks
+before advancing long attribution.
+Retire raw files after push.
+
+- /tmp/strata-q4-phases-ay33i0ja 8 336202
+  `943a047d519bab72c87d971101107c5d10bb39e14aad2c73a11430c4aacf4438`
