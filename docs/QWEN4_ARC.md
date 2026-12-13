@@ -4492,3 +4492,57 @@ check and retire the spent resident fixture.
 
 - ~/.local/state/strata-sycl/q4-context-262144-lan9od79 4 1979838316
   `e417c205397ffc9145ee57c9898f28e453ffcd72291e49c9a7339447512b7b33`
+
+#### Streamed replay at native 1048576
+
+Input revision b9818b95d6, controller 367206ee00, observer
+identities 0d71136ccd and 6e812a9261 native build. Fixed
+placement on Unbound, Q4 DFlash2 spec 8, NVFP4, RAM.
+Both processes had 2033 expert slots and an initial prompt
+buffer budget of 687 slots. Free VRAM 371 and 372 MiB.
+KV used 5120 resident pages per layer (20480 tokens) with
+5.63 GiB pinned host storage. Corpus SHA-256
+`cc5725f65244cb179e0499703898d10f409511abc1a5a73e14eabf1be51bd09a`.
+Initial 1048559 fresh tokens in 1371069.1 ms with ESIMD
+DPAS. Diagnostic only. One result cannot qualify clean
+speed or establish a bandwidth ceiling.
+
+Saved 7522610444 bytes at 1048559 in 8480.4 ms. SHA-256
+`4984539ab5d09220b5f2fb6e90a639e29e5ea078447bcab0cdcce9d2e616d7ee`.
+The two warm and one fresh native restore intervals were
+10925.6, 9600.4 and 10537.6 ms. Replies including the
+immediate fingerprints took 49011.1, 46459.1 and 48270.8 ms.
+
+All 22 warm and 10 fresh observations passed. Both processes
+refused a full prompt plus one output. Test-only FILL reached
+the physical limit three times. All live target fields, IDs,
+30 GDN fingerprints and new DFlash2 K/V agreed through the
+nine extents from 1048568 to 1048576. The whole 2047-row
+draft ring agreed on warm replay. In the new process 2038
+to 2030 older rows are absent by design. Expert hits per
+320 at the nine points were 60/78/69/60/48/69/61/63/66
+in all three passes. Final IDs 025cadae16312e70, target
+KV 740a3e9e8013a354, suffix 3cc6f7cc2e010c51, warm ring
+5daced58e9d81f7d. No overflow, driver fault or live worker.
+
+|Cumulative observation since reset|Calls|Lookups|Misses|Requested miss bytes|
+|---|---:|---:|---:|---:|
+|1048559|10|5130|5130|11819520|
+|First fill to N|110|92420|43412|100021248|
+|Warm replay to N|100|87290|41251|95042304|
+|Fresh replay to N|100|87290|41251|95042304|
+|GEN after second warm RESTORE|50|56480|21393|49289472|
+
+Each requested NVFP4 page is 2304 bytes. Duplicate requests
+can occur. These counters do not measure bus traffic.
+The normal eight-output GEN at 1048560 verified widths
+1/1/2/4/3 and committed 1/1/2/3/3. Five of six offers
+accepted, ten rows committed, two excess. Check the
+length and EOS fix before adoption. Physical replay with
+fixed placement leaves adaptive, HTTP, clean speed and
+task quality open. Keep this generation for the matched
+drafter and FP32 window comparisons, then retire it and
+the observer. Retire the spent 1M fixture now.
+
+- ~/.local/state/strata-sycl/q4-context-1048576-u_u1veik 4 7522680927
+  `51b7b419f2100048b117c2ba28ba47235a4b9d9f575c7d8981fa71e4039c37da`
