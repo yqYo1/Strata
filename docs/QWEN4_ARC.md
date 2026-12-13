@@ -7843,3 +7843,21 @@ no fault, failed launch, driver event or live worker,
 again after worker exit. A pass only admits an independent
 small trace that avoids the suspended dispatch pattern.
 Keep the raw mask output until the decision is pushed.
+
+##### Mask gate after the engine reset
+
+Controller `5b6ac1b9d15c03904e1b7fa1a76b47df9b977651`.
+Eight startup host tests passed. The updated gate also
+rejected the actual 07:06:52 UTC engine event from the
+kernel journal. The post-event check was clear. Verified
+the three a47553585a products and pinned native inputs.
+screen.py mask passed with exactly 145 successful UR
+submissions, zero cooperative flags, nine balanced
+chunks, five tap lengths (1, 7, 8, 2047, 2048) and
+28 decode masks. Process and lock closed, no new fault.
+The earlier grouped executable and object have been
+retired after source verification. The failed grouped
+comparison stays closed. Retire the mask log after push.
+
+- /tmp/strata-q4-dflash2-mask-fkl5evz7 1 725340
+  `e44284e1bbdb1aec6cbb7710e0a7d752ec4824fbbe110a42ef87f5b173c45d4d`
