@@ -46760,5 +46760,120 @@
       "bytes": 7911456,
       "manifest_sha256": "3f5b02ad52c00bc018f6811ba2eb990e9b75c5331fa6753a3e52749ac1e9b748"
     }
+  },
+  "q4-df2-fc-prefill-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "882a93b0af8e8bab4e5470d79b33659ab40f4c8e",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_39d979e5e7f2",
+    "dispatch": "ctx_739c1f376dd5",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-df2-fc-prefill-20261213/report.md",
+    "report_sha256": "da5ea5a88ed75f6a43b08c256ca1e203ac2c72a8f37c8db0cc7256c329532ecf",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-df2-fc-prefill-20261213-review.md",
+    "review_sha256": "a8c2a6a23ec79f71e009fe0e301d86ac262a12679e6a83a3279ec43c31e2e333",
+    "consumer": "Qwen4 DFlash2 prompt-context addendum. The 2046 by 10240 by 2048 FC uses 42907729920 MAC. Verify dispatch and FC time before attributing the full prompt update. More than eight rows needs a caller and workspace change. Preserve the SIMD16 reduction for an exact screen.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 90,
+      "bytes": 8339339,
+      "manifest_sha256": "e34248ad26a97dd2209c0e4b55051ec2a1f7de8588177e9adce4d268963ead95"
+    }
+  },
+  "q4-df2-log-batch-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "882a93b0af8e8bab4e5470d79b33659ab40f4c8e",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_7e022372d3c1",
+    "dispatch": "ctx_e892d1c8c72e",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-df2-log-batch-20261213/report.md",
+    "report_sha256": "9c607aa946ba298b5d5c31886efadf1f0373e16bebd1978b47641b6f4f3dcb46",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-df2-log-batch-20261213-review.md",
+    "review_sha256": "b0d21b3487a63144ffd787597236ec47f6b2858388ac7d0b3e0239802160c10f",
+    "consumer": "DFlash2 prompt staging. Old metadata cannot be reused while H2D is pending. Bound host storage and drain the in-order queue before publishing ring tags and logs or releasing any source or destination. Test partial failure, replay and next draft against the unchanged verifier-owned tap graph.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 90,
+      "bytes": 8339324,
+      "manifest_sha256": "2aa9977b161568b37d8e35b0e73a9e4514dd597d6f8be1746b476c4b21122d1e"
+    }
+  },
+  "q4-xmx-f16-parity-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "882a93b0af8e8bab4e5470d79b33659ab40f4c8e",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_4275fb50134c",
+    "dispatch": "ctx_2e99372d6a47",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-xmx-f16-parity-20261213/report.md",
+    "report_sha256": "3a31e40843c255348771ae7f430a54743119a20900162828e0a6af394339d77d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-xmx-f16-parity-20261213-review.md",
+    "review_sha256": "341f848776578131d9d2e8e51e12997670dc4222e2d6710865791fb6ba317dfa",
+    "consumer": "The alleged factor-of-four K addressing bug is incorrect. ESIMD gather offsets are bytes. Retain the lane and Q rounding coverage advice. d8fcc18955 adds sparse-Q score ratios, exact PV lanes, last physical row and off-grid tests. Hold for traced component results.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 90,
+      "bytes": 8339212,
+      "manifest_sha256": "145e42b605f2836404b08d85d6daf52024bdcdcf272d2e4f1253d86888f6a472"
+    }
+  },
+  "q4-prefill-h2d-path-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "882a93b0af8e8bab4e5470d79b33659ab40f4c8e",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_ecc00cbc2011",
+    "dispatch": "ctx_ced83aab7523",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-prefill-h2d-path-20261213/report.md",
+    "report_sha256": "0331384c3a4e6368cadf97f55e9fe70f94689336d852a655d3d0dcab2e0acacd",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-prefill-h2d-path-20261213-review.md",
+    "review_sha256": "960786d075d9cf0706f34eff2af242f54363faeaab22b7ce47a2240aec995a4b",
+    "consumer": "Transfer attribution. The single-device burst probe used pageable malloc. Account for token IDs, per-route row tables and 18 KiB of ring log staging per eight rows in their actual directions. Ordinary mapped reads do not establish layer-major traffic. Need a pinned attribution arm.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 90,
+      "bytes": 8339782,
+      "manifest_sha256": "58233fb4ea1bfbb2158fbf1f8ba5ba6f671a688d7bf8a310981b063bbfe1a635"
+    }
+  },
+  "q4-draft-placement-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "882a93b0af8e8bab4e5470d79b33659ab40f4c8e",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_ec5be93699a6",
+    "dispatch": "ctx_d7ec759822f5",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-draft-placement-20261213/report.md",
+    "report_sha256": "f0cfd9cd4d887697285880427b3b3596b1daaf1cee32f3ae26a1347776a4f36c",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-draft-placement-20261213-review.md",
+    "review_sha256": "703c15f35e3aae1743433b2e3155415c90864a3c6e0e99a356f8b88f8adfb439",
+    "consumer": "The --expert-cache 1420 budget maps to 2244 slots. The 2318/2387 admissions are not selector speed evidence. Check the effective profile path and hash as well as loan/refill counts. A reviewer mistook the worker startup instructions for its own before correction. Keep the existing settled worker and IPC receipts authoritative.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 90,
+      "bytes": 8339408,
+      "manifest_sha256": "5ee9c8d2739ea07ffd2951a9918e2ecaf80963afadff3fd1edd22d2e77f86db7"
+    }
   }
 }
