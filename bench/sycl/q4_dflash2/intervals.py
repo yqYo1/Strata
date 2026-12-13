@@ -19,7 +19,7 @@ CASES = {"small": (65536, 8193, 600), "32k": (65536, 33185, 900),
 TIMES = ("other_ns", "score_ns", "select_ns", "attn_ns", "moe_ns")
 
 
-def counters(sweep, chunk):
+def counters(sweep, chunk, context):
     pos, rows = sweep["first"], sweep["rows"]
     parts = [(pos + i, min(chunk, rows - i)) for i in range(0, rows, chunk)]
     queries = [(p + j, min(n - j, 256)) for p, n in parts for j in range(0, n, 256)]
@@ -30,14 +30,20 @@ def counters(sweep, chunk):
         return min(8192, 32 * (33 * 16 * 258 + 64) // (n * 4))
 
     gemm = [(n, reach) for n, reach in batches if reach >= 2048]
+    # On B570 the capacity dispatch uses a 1024 x 33 register bound,
+    # retaining the reference for short active prefixes in a wide context.
+    capacity = context // 4 + 2
+    reg33 = rows if capacity <= 1024 * 33 else 0
+    ref = 0 if reg33 else sum(n for n, reach in batches if reach < 4608)
     return dict(batches=len(batches), q=rows, pairs=sum(n * b for n, b in batches),
+                reg33=reg33, ref=ref, wide=rows - ref - reg33, lv2=rows,
                 reach=batches[-1][1], gemm=sum(n for n, _ in gemm),
                 gpairs=sum(n * b for n, b in gemm),
                 calls=sum((b + tile(n) - 1) // tile(n) for n, b in gemm),
                 tile=tile(256) if any(n == 256 for n, _ in gemm) else 0, attn=len(parts))
 
 
-def parse_probe(log, mode, n, plan):
+def parse_probe(log, mode, n, plan, context):
     _, _, length, route, width, chunk, slots, capacity, refilled = plan
     width, chunk = int(width), int(chunk)
     require(route == "layer" and int(length) == n and 0 < width <= 40960 and chunk == 2048 and
@@ -55,7 +61,7 @@ def parse_probe(log, mode, n, plan):
         sweep, *layers = data
         start = (i // 42) * width
         require((sweep["first"], sweep["rows"]) == (start, min(n - start, width)), "sweep coverage")
-        expected = counters(sweep, chunk)
+        expected = counters(sweep, chunk, context)
         for idx, layer in enumerate(layers):
             qsa = idx < 40 and idx % 4 == 3
             require(layer["l"] == idx and not layer["exceptions"] and not layer["fallback"], layer)
@@ -92,7 +98,9 @@ def inspect(proc, size, streamed, mode, profile):
             "probe settings")
     for name in ("STRATA_KPROF", "STRATA_TRACE", "STRATA_QWEN4_LM_R_BF16", "STRATA_ATTN_BATCH",
                  "STRATA_SELECT_OLD", "STRATA_SELECT_GEMM", "STRATA_SELECT_GEMM_MIN", "STRATA_QSA_WARP",
-                 "STRATA_QWEN4_DF2_PREFILL", "STRATA_QWEN4_DECODE_BUDGET"):
+                 "STRATA_QWEN4_DF2_PREFILL", "STRATA_QWEN4_DECODE_BUDGET", "STRATA_ESIMD_DBG",
+                 "STRATA_TOPK_OLD", "STRATA_TOPK_CAPACITY_GUARD", "STRATA_TOPK_STREAM",
+                 "STRATA_TOPK_ACTIVE_ANY", "STRATA_QSA_TOPK_SCAN", "STRATA_KV_PREFETCH"):
         require(not any(s.startswith((name + "=").encode()) for s in env), name)
 
 
@@ -146,10 +154,17 @@ def exercise(proc, native, size, count, streamed, mode, profile):
     plan, = re.findall(r"Q4 prefill calls=(\d+) begin=(\d+) count=(\d+) route=(\w+) width=(\d+) "
                        r"chunk=(\d+) slots=(\d+) capacity=(\d+) refilled=(\d+)", log)
     require(plan[:2] == ("1", "0"), plan)
-    trace = parse_probe(log, mode, count - 1, plan)
+    require(log.count("Q4 probe main queue complete") == 1 and "Q4 probe async failure" not in log,
+            "compute queue completion")
+    fields = dict(item.split("=") for item in state[1].split())
+    layers, = re.findall(r"STATE_HASH_GDN (.*)", log)
+    require(len(layers.split()) == 30 and all(re.fullmatch("[a-f0-9]{4}", f) for f in layers.split()),
+            "individual recurrent states")
+    logical = [fields[k] for k in ("gdn", "ple", "tail", "pooled", "kv", "ple_prev")] + layers.split()
+    trace = parse_probe(log, mode, count - 1, plan, size)
     span_ms = sum(t["sweep"]["span_ns"] for t in trace) * 1e-6
     require(span_ms <= float(done[3]) + 0.1, ("span exceeds engine prompt time", span_ms, done[3]))
-    print("result", json.dumps(dict(mode=mode, token=token[0], pp_ms=float(done[3]), state=state, live=info,
+    print("result", json.dumps(dict(mode=mode, token=token[0], pp_ms=float(done[3]), state=logical, live=info,
                                     free=int(free), slots=int(slots[0]), plan=plan, trace=trace)), flush=True)
 
 
@@ -217,7 +232,7 @@ def main():
                 for x, y in zip(a["layers"], b["layers"], strict=True):
                     require(all(x[k] == y[k] for k in x if k not in TIMES), "observer changed work")
                 print("sweep", b["sweep"], {k: sum(l[k] for l in b["layers"]) for k in
-                      (*TIMES, "h2d", "copies", "calls", "gpairs")}, flush=True)
+                      (*TIMES, "h2d", "copies", "calls", "gpairs", "ref", "reg33", "wide", "lv2")}, flush=True)
     mean = (ref["pp_ms"] + results[-1]["pp_ms"]) / 2
     ratios = [r["pp_ms"] / mean for r in results]
     require(all(abs(r - 1) <= 0.10 for r in ratios), ("observer or baseline drift", ratios))

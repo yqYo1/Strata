@@ -1,9 +1,10 @@
 --- /dev/null
 +++ b/engine/sycl/src/prefill/qwen4_prefill_probe.hpp
-@@ -0,0 +1,139 @@
+@@ -0,0 +1,172 @@
 +// Bounded queue attribution for Qwen4 layer-major prefill only.
 +#pragma once
 +#include <sycl/sycl.hpp>
++#include "strata/kernels/qwen4_prefill_dispatch.hpp"
 +#include <sycl/ext/oneapi/experimental/profiling_tag.hpp>
 +#include <algorithm>
 +#include <array>
@@ -26,6 +27,7 @@
 +        U batches{}, queries{}, pairs{}, max_reach{}, gemm{}, gemm_pairs{}, calls{}, full_tile{};
 +        U simd{}, basic{}, faults{}, attn_batches{}, attn_fallbacks{};
 +        U transfers{}, requested{};
++        U ref{}, reg33{}, wide{}, lv2{};
 +    };
 +    struct Boundary {
 +        sycl::event event;
@@ -33,6 +35,7 @@
 +        Span span;
 +    };
 +
++    PrefillDispatch dispatch;
 +    sycl::queue& queue;
 +    const bool timed;
 +    std::vector<Layer> layers;
@@ -59,6 +62,33 @@
 +        if (v[1] || (*v != '1' && *v != '2'))
 +            throw std::runtime_error("bad Qwen4 prefill probe mode");
 +        return std::unique_ptr<PrefillProbe>(new PrefillProbe(q, count, *v == '2'));
++    }
++
++    ~PrefillProbe() {
++        if (PrefillDispatch::active == &dispatch) PrefillDispatch::active = nullptr;
++    }
++
++    void expect() {
++        if (PrefillDispatch::active) throw std::runtime_error("Qwen4 nested prefill receipt");
++        dispatch = {};
++        PrefillDispatch::active = &dispatch;
++    }
++
++    PrefillDispatch::Kind consume(std::int64_t rows) {
++        if (PrefillDispatch::active != &dispatch || dispatch.calls != 1 || dispatch.rows != rows)
++            throw std::runtime_error("Qwen4 missing or duplicate prefill receipt");
++        PrefillDispatch::active = nullptr;
++        return dispatch.kind;
++    }
++
++    void selected(int l, std::int64_t rows) {
++        auto& x = layers.at(l);
++        switch (consume(rows)) {
++            case PrefillDispatch::reference: x.ref += rows; break;
++            case PrefillDispatch::reg33: x.reg33 += rows; break;
++            case PrefillDispatch::wide: x.wide += rows; break;
++            default: throw std::runtime_error("unknown Qwen4 prefill top-k");
++        }
 +    }
 +
 +    // Each interval ends at the specified mark. One queue, no extra drains.
@@ -93,8 +123,9 @@
 +        else x.simd += nb;
 +    }
 +
-+    void attended(int l, bool fallback) {
++    void attended(int l, bool fallback, std::int64_t rows) {
 +        auto& x = layers.at(l);
++        if (consume(rows) == PrefillDispatch::nvfp4_lv2) x.lv2 += rows;
 +        ++x.attn_batches;
 +        x.attn_fallbacks += fallback;
 +    }
@@ -130,10 +161,12 @@
 +                "Q4PF l=%zu batches=%" PRIu64 " q=%" PRIu64 " pairs=%" PRIu64 " reach=%" PRIu64
 +                " gemm=%" PRIu64 " gpairs=%" PRIu64 " calls=%" PRIu64 " tile=%" PRIu64 " tc=%" PRIu64 " base=%" PRIu64
 +                " exceptions=%" PRIu64 " attn=%" PRIu64 " fallback=%" PRIu64
++                " ref=%" PRIu64 " reg33=%" PRIu64 " wide=%" PRIu64 " lv2=%" PRIu64
 +                " copies=%" PRIu64 " h2d=%" PRIu64 " other_ns=%" PRIu64 " score_ns=%" PRIu64
 +                " select_ns=%" PRIu64 " attn_ns=%" PRIu64 " moe_ns=%" PRIu64 "\n",
 +                l, x.batches, x.queries, x.pairs, x.max_reach, x.gemm, x.gemm_pairs, x.calls, x.full_tile,
-+                x.simd, x.basic, x.faults, x.attn_batches, x.attn_fallbacks, x.transfers, x.requested,
++                x.simd, x.basic, x.faults, x.attn_batches, x.attn_fallbacks, x.ref, x.reg33, x.wide, x.lv2,
++                x.transfers, x.requested,
 +                x.ns[other], x.ns[score], x.ns[select], x.ns[attention], x.ns[experts]);
 +        }
 +        events.clear();
@@ -148,38 +181,41 @@
 +#include "qwen4_prefill_probe.hpp"
  #include "strata/kernels/qsa_select.hpp"
  #include "strata/kernels/qsa_two_pass_status.hpp"
-@@ -6845,4 +6846,6 @@
+@@ -6845,4 +6846,9 @@
                                strata::intel_gpu_gen(m.cs->get_device()) == strata::IntelGpuGen::Battlemage;
 
 +    using Probe = qwen4::PrefillProbe;
 +    auto probe = Probe::open(*cs, int(L));
++    if (std::getenv("STRATA_QWEN4_PREFILL_PROBE") &&
++        (copy_events || kv_prefetch || cs != m.cs || cs != qwen4::PrefillDispatch::observed_queue))
++        throw std::runtime_error("Qwen4 prefill observer requires the shared in-order compute queue");
      for (int64_t mw_off = 0; mw_off < n;) {
          if (should_stop && should_stop()) { err = "cancelled"; return false; }
-@@ -6851,4 +6854,5 @@
+@@ -6851,4 +6857,5 @@
          const int64_t nc = (W_mw + T_c - 1) / T_c;
          const int64_t* const mw_tokens = tokens + mw_off;
 +        if (probe) probe->begin();
 
          const int64_t tap_s0 = tap_on ? std::min<int64_t>(W_mw, std::max<int64_t>(0, tap_first_ - mw_pos0)) : W_mw;
-@@ -7125,4 +7129,5 @@
+@@ -7125,4 +7132,5 @@
                      if (copy_events && !bmg_prefetch) dpct::sync_barrier(m.copied[sl], m.copy);
                  }
 +                if (probe) probe->copied(int(l), bytes);
                  m.stage_live[sl] = true;
                  stage_of[u] = sl;
-@@ -7661,4 +7666,5 @@
+@@ -7661,4 +7669,5 @@
                          } catch (const std::exception& e) { err = std::string("prefill indexer: ") + e.what(); return false; }
 
 +                        if (probe) probe->mark(int(l), Probe::other);
                          for (int64_t q0 = 0; q0 < T; q0 += m.sel_batch) {
                              const int64_t nb = std::min(m.sel_batch, T - q0);
-@@ -7679,4 +7685,5 @@
+@@ -7679,4 +7688,5 @@
                              const int64_t sel_tile = std::min<int64_t>(8192, (int64_t) ((uint64_t) m.attn_batch *
                                  strata::kernels::qsa_decode_attn_scratch_floats(m.cap, s) / (uint64_t) (nb * 4)));
 +                            bool gemm_error = false, scalar = false;
                              bool sel_done = false;
                              if (sel_gemm && !old_sel && m.attn_scratch != nullptr && s.idx_dim == 128 && s.idx_n_head == 4 &&
-@@ -7699,12 +7706,20 @@
+@@ -7699,12 +7709,24 @@
                                  } catch (const std::exception&) {
                                      sel_done = false;
 +                                    gemm_error = true;
@@ -195,33 +231,38 @@
 +                            if (probe) {
 +                                probe->mark(int(l), Probe::score);
 +                                probe->scored(int(l), nb, active, sel_tile, sel_done, scalar, gemm_error);
++                                probe->expect();
 +                            }
                              strata::kernels::qsa_block_topk(m.sel_scores, steps0, nb, m.max_blocks, m.cap, s,
                                                              m.sel_ids + q0 * m.cap, m.cs, active);
-+                            if (probe) probe->mark(int(l), Probe::select);
++                            if (probe) {
++                                probe->mark(int(l), Probe::select);
++                                probe->selected(int(l), nb);
++                            }
                          }
                          const strata::kernels::QsaAttnPools pools = staged ?
-@@ -7726,7 +7741,11 @@
+@@ -7726,7 +7748,12 @@
                          }
  #endif
 -                        if (!gated_tla && (old_attn || strata::kernels::qsa_prefill_batch(
 +                        using Route = strata::kernels::QsaPrefillBatch;
++                        if (probe) probe->expect();
 +                        const auto route = gated_tla ? Route::tla : old_attn ? Route::declined :
 +                            strata::kernels::qsa_prefill_batch(
                                  m.q, pools, m.sel_ids, m.steps_dev, m.cap, s, m.attn_scratch,
 -                                m.attn, T, m.attn_batch, m.cs) == strata::kernels::QsaPrefillBatch::declined)) {
 +                                m.attn, T, m.attn_batch, m.cs);
-+                        if (probe) probe->attended(int(l), route != Route::batch);
++                        if (probe) probe->attended(int(l), route != Route::batch, T);
 +                        if (route == Route::declined) {
                              for (int64_t t0_a = 0; t0_a < T; t0_a += m.attn_batch) {
                                  const int64_t nb = std::min(m.attn_batch, T - t0_a);
-@@ -7743,4 +7762,5 @@
+@@ -7743,4 +7770,5 @@
                              }
                          }
 +                        if (probe) probe->mark(int(l), Probe::attention);
                          if (st.kv_rot || st.kv_hybrid) strata::kernels::fwht256_inplace_cuda(m.attn, T * kNHead, m.cs);
                          if (!gated_tla) gate_attn(m.attn, m.Qf, m.attn_h, T, m.cs, ld_a);
-@@ -7795,6 +7815,8 @@
+@@ -7795,6 +7823,8 @@
                  if (r_bf16) f32_to_bf16(m.R, m.lm.R_bank_bf16 + t0 * D, T * D, m.cs);
              }
 +            if (probe) probe->mark(int(l), Probe::other);
@@ -230,9 +271,76 @@
 +            if (probe) probe->mark(int(l), Probe::experts);
          }
 
-@@ -7803,4 +7825,5 @@
+@@ -7803,4 +7833,5 @@
              return false;
          }
 +        if (probe) probe->report(mw_pos0, W_mw);
          if (ple_next.valid()) ple_next.wait();
          for (int64_t t = 0; t < W_mw; ++t) {
+--- /dev/null
++++ b/engine/sycl/include/strata/kernels/qwen4_prefill_dispatch.hpp
+@@ -0,0 +1,24 @@
++#pragma once
++
++#include <cstdint>
++
++namespace strata::prefill::qwen4 {
++// Written on the host after an actual SYCL submission. A receipt lives for
++// one synchronous dispatch. No event dependency or device code is added.
++struct PrefillDispatch {
++    // Only the private fixture installs the monitored queue at startup.
++    static inline const void* observed_queue = nullptr;
++    enum Kind { none, reference, reg33, wide, nvfp4_lv2 } kind = none;
++    std::int64_t rows = 0;
++    unsigned calls = 0;
++    static inline thread_local PrefillDispatch* active = nullptr;
++
++    static void record(Kind kind, std::int64_t rows) {
++        if (auto* d = active) {
++            d->kind = kind;
++            d->rows += rows;
++            ++d->calls;
++        }
++    }
++};
++}  // namespace strata::prefill::qwen4
+--- a/engine/sycl/src/kernels/cuda/qsa_select.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_select.dp.cpp
+@@ -14,4 +14,5 @@
+ #include <cstring>
+ #include "strata/kernels/qsa_select.hpp"
++#include "strata/kernels/qwen4_prefill_dispatch.hpp"
+ #include "strata/kernels/gfx_arch.hpp"
+
+@@ -2383,4 +2384,5 @@
+ #endif
+         qsa_block_topk_ref(scores, steps, nq, max_blocks, cap, s, ids, stream);
++        if (active_blocks > 0) strata::prefill::qwen4::PrefillDispatch::record(strata::prefill::qwen4::PrefillDispatch::reference, nq);
+         return;
+     }
+@@ -2429,4 +2431,5 @@
+                                                ids);
+                     });
++        if (active_blocks > 0) strata::prefill::qwen4::PrefillDispatch::record(strata::prefill::qwen4::PrefillDispatch::wide, nq);
+     } else
+ #endif
+@@ -2449,4 +2452,5 @@
+                                                       cap, ids);
+                     });
++        if (active_blocks > 0) strata::prefill::qwen4::PrefillDispatch::record(strata::prefill::qwen4::PrefillDispatch::reg33, nq);
+     } else
+     /*
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
+@@ -21,4 +21,5 @@
+ // int8 KV only (the default); anything else keeps the caller's fallback.
+ #include "strata/kernels/qsa_prompt_attn_esimd.hpp"
++#include "strata/kernels/qwen4_prefill_dispatch.hpp"
+ #include "strata/kernels/kv_nvfp4.hpp"
+ #include "strata/kprof.hpp"
+@@ -682,4 +683,5 @@
+         if (nvfp4) launch_lv<true>(lv, *st, b, nb);
+         else launch_lv<false>(lv, *st, b, nb);
++        if (nvfp4 && lv == 2) strata::prefill::qwen4::PrefillDispatch::record(strata::prefill::qwen4::PrefillDispatch::nvfp4_lv2, nb);
+     }
+     return true;

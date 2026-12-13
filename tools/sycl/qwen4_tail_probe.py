@@ -86,6 +86,32 @@ def render():
                         std::fprintf(stderr, "Q4 MTP end pos=%lld rows=%d reference=%d next=%d\\n",
                                      (long long)p, a + 1, int(via_prefill), int(outv[size_t(a)]));
                     if (!ok_end) {""")
+    # A queue wait can hand async errors to a nonthrowing callback. Arm a
+    # dedicated error status on the real main queue in all four probe arms.
+    first = '#include "strata/core/dflash2.hpp"'
+    src = replace(src, first, first + '\n#include "strata/kernels/qwen4_prefill_dispatch.hpp"')
+    main = "    dpct::queue_ptr main_stream = &dpct::get_in_order_queue();"
+    src = replace(src, main, main + """
+    const bool q4_intervals = std::getenv("STRATA_QWEN4_PREFILL_PROBE") != nullptr;
+    auto q4_error = q4_intervals ? std::make_shared<std::atomic<bool>>(false) : nullptr;""")
+    queue = "main_stream = dpct::get_current_device().create_queue(true)"
+    src = replace(src, queue, """main_stream = !q4_intervals ? dpct::get_current_device().create_queue(true)
+                : dpct::get_current_device().create_in_order_queue_with_handler(
+                    [q4_error](sycl::exception_list errors) noexcept {
+                        if (errors.size() == 0) return;
+                        q4_error->store(true);
+                        std::fputs("Q4 probe async failure on compute queue\\n", stderr);
+                    })""")
+    stream = "    void* const main_cs = (void*) main_stream;"
+    src = replace(src, stream, stream + """
+    if (q4_intervals) strata::prefill::qwen4::PrefillDispatch::observed_queue = main_cs;""")
+    observe = "        auto observe = [&](bool restoring) -> int {"
+    src = replace(src, observe, observe + """
+            if (q4_intervals) {
+                main_stream->wait_and_throw();
+                if (q4_error->load()) return 1;
+                std::fputs("Q4 probe main queue complete\\n", stderr);
+            }""")
     return src
 
 

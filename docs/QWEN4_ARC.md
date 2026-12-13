@@ -5149,8 +5149,7 @@ TC or base dispatcher. Check tile, pairs including padded
 work, oneMKL calls and fallback outcomes against all batches.
 Selection includes the production top-k dispatcher. Attention
 includes batch dispatch through its return, before the
-separate gate. The precise top-k and attention subkernels
-and device saturation remain separate evidence gates.
+separate gate. Device saturation needs additional evidence.
 
 Require 64 MiB maximum total logs, exact worker identity,
 initial map and margin as for the physical fixture, a single
@@ -5160,6 +5159,32 @@ intervals positive, no fallback from the attention batch
 route or caught GEMM exceptions, matching work in 1 and 2,
 tag overhead estimate <=5% of each sweep, and aggregate
 queue span within native prompt wall time at clock precision.
+
+Require the actual top-k and attention submissions per query.
+A host receipt lives only between the observer's dispatch
+and its immediate return. Count exactly one matching top-k
+submission per batch and one NVFP4 ESIMD LV2 launch per
+attention subchunk. Verify the default B570 capacity route
+with max_blocks = context / 4 + 2. At 65536 expect the
+33-key register kernel throughout. At 262144 and 1048576
+expect the reference below 4608 active blocks, then the wide
+kernel. Unexpected cluster, scan, alternate register width,
+attention fallback or extra submission fails attribution.
+
+In all four modes the private state fixture registers a
+sticky asynchronous error flag on the real main queue.
+Require that same queue for compute and expert copies, KV
+prefetch disabled, and successful checked completion before
+using the result. Preserve the ordinary production handler.
+Compare the live fields and 30 GDN fingerprints, excluding
+uncommitted padding, dead and stale cells. Check ring and
+map state separately. Queue intervals include possible
+submission gaps. A further CPU attribution needs disjoint
+host regions with waits and thread time before inferring
+starvation. These host-only diagnostics change no kernel
+arithmetic. Keep clean measurements free of interval tags
+and validate both phases before retaining common hooks.
+
 Require all four prompt times within 10% of the bracketing
 mean. Stop on failed admission, invalid evidence, device
 fault, incomplete drain or limit. Review each size before
