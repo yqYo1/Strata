@@ -93,12 +93,15 @@ def graph_checks(root, revision):
 
 
 def main():
-    require(len(sys.argv) == 1 and digest(Path(sys.executable)) == PYTHON, "pinned Python only")
+    require(sys.argv[1:] in ([], ["trace"]), "optional trace only")
+    require(digest(Path(sys.executable)) == PYTHON, "pinned Python only")
     revision = git("rev-parse", "HEAD")
     root = Path(tempfile.mkdtemp(prefix="strata-q4-df2-head-"))
     print(root, flush=True)
-    for action in ("trace", "check"):
-        sample(root, revision, action)
+    sample(root, revision, "trace")
+    if sys.argv[1:]:
+        return
+    sample(root, revision, "check")
     graph_checks(root, revision)
     tables = [sample(root, revision, action) for action in ("first", "second")]
     passed = {}

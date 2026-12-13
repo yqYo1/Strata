@@ -6345,3 +6345,87 @@ the exact results are pushed.
 
 - /tmp/strata-q4-score-wu0xeg8y 4 434805
   `bc928e27cbcf4e218930dbea416d928fb65789c56577071bc54e88d0c61a9271`
+
+##### Ordered prefill expert output decision
+
+Run scatter.py at `ef7e7515dce7ebec57fe5618ce9b4140809e7977`
+with the panel build. Four independent workers, no fault
+observed. UR saw 4/4/2 successful launches. All five shapes
+passed checks including token 65535, hop 8191, eight-way
+overlap, multi-group boundaries, disjoint and ragged
+inputs. The trace and checks covered the CPU gather and
+ordered accumulation oracle, guards and memory admission.
+Clock means 22.089 and 28.954 ns. Shortest measured
+batch 6848.374 us. Use the original balanced rounds above
+for six batches of eight groups, each including encoding,
+index table, both metadata copies, gather and updates
+through the final wait. Exclude GEMMs, resets and readbacks.
+
+|Process|Slots|1 vs 0 %|2 vs 1 %|2 vs 0 %|
+|---|---|---|---|---|
+|first|8192|-1.03|-13.50|-14.39|
+|first|33184|4.12|-25.82|-22.76|
+|first|40960|-14.53|17.34|0.29|
+|second|8192|26.25|-5.55|19.24|
+|second|33184|8.49|-13.41|-6.05|
+|second|40960|25.77|-9.72|13.55|
+
+Negative is faster. At 33184 the combination removed 22.76%
+and 6.05% of interval time. At 40960 it lost against 0
+in both processes. At 8192 the sign reversed. The full
+gate fails. Distribution, workspace lifetime and effective
+contention are unmeasured in real group order. Reject the
+route. Keep per-slice 32-bit IDs. Remove patch 16 and the
+unused fixture and commands on retirement of this build.
+Rebase only the downstream working patch context in a new
+commit. Verify that all other paths still reconstruct
+identically from the original chain. Retire logs after
+publication. No new component best across required groups.
+
+|Process|Slots|Duplicate rows|Mode|Six batches us|Median us|
+|---|---|---|---|---|---|
+|first|8192|2939|0|11700.698 10967.758 10494.208 11876.220 11259.117 12120.410|11479.9075|
+|first|8192|2939|1|10975.112 11172.945 13517.730 9260.345 11549.505 11846.203|11361.2250|
+|first|8192|2939|2|10229.910 9082.881 9426.026 10558.478 10271.418 9363.869|9827.9680|
+|first|33184|850|0|14102.231 8115.218 7375.466 11923.539 15068.419 7426.622|10019.3785|
+|first|33184|850|1|10821.062 13259.604 10044.160 9813.136 10974.482 9770.264|10432.6110|
+|first|33184|850|2|10021.638 7750.251 7727.429 7699.266 10131.184 7717.389|7738.8400|
+|first|40960|570|0|6858.313 12465.378 9662.060 6848.374 9723.376 9678.082|9670.0710|
+|first|40960|570|1|11672.265 8377.592 7758.267 7824.812 8152.488 10666.322|8265.0400|
+|first|40960|570|2|9550.040 7371.358 10195.394 8849.721 10161.401 9846.909|9698.4745|
+|second|8192|2939|0|7599.738 7575.873 13047.905 7691.621 7636.527 7659.661|7648.0940|
+|second|8192|2939|1|8416.335 8868.767 15330.212 11728.241 10014.254 9296.583|9655.4185|
+|second|8192|2939|2|8413.571 9825.758 9960.152 9977.775 7542.130 8195.810|9119.6645|
+|second|33184|850|0|11280.367 9331.719 8146.467 9281.114 9555.210 9204.059|9306.4165|
+|second|33184|850|1|8245.464 8264.770 12194.599 10280.565 9913.203 10920.009|10096.8840|
+|second|33184|850|2|7633.161 7682.373 11350.841 9195.743 9101.205 8385.578|8743.3915|
+|second|40960|570|0|11872.512 9259.483 7206.829 7656.285 6855.076 10621.276|8457.8840|
+|second|40960|570|1|10514.455 9070.087 9760.516 10978.900 10872.720 10759.827|10637.1410|
+|second|40960|570|2|10024.594 9033.948 9555.089 7325.242 9867.988 9652.072|9603.5805|
+
+- /tmp/strata-q4-scatter-hehct1zm 4 85267
+  `5ff07b51e33d12f831d95a21f0757c22ab71770048e8c1e8e35e1700427eda04`
+
+##### Initial seven-row decode check and isolated reproduction
+
+The head.py trace at `ef7e7515dce7ebec57fe5618ce9b4140809e7977`
+exited 1. Allocation 547375360 bytes, largest 540344320,
+four buffers, actual Q8_0 repack 540344320. Set 0 mode 0
+passed 1738240 logits. UR showed two successful kernel
+submissions for each of 0 and 1. Mode 1 reached its output
+comparison after unchanged Q8_1 input bytes and failed with
+`DFlash2 parity failed: Q8_0 logits`. The trace did not test
+2. No new driver fault found. No checks, graph trials or
+timing after that failure. The optimized output routes are
+blocked. Default head service remains independent.
+
+Run only the same trace once in a fresh process with
+`head.py trace`, same interpreter, build, safety settings,
+450 s and 64 MiB limits. The controller ends after the trace
+even on success. Keep the failed evidence. No timed retry
+or tolerance relaxation. Locate the first divergent operation
+in source and retain the parity and actual replay gates in
+a new build. Retire the original trace after publication.
+
+- /tmp/strata-q4-df2-head-nxzvk4we 1 129880
+  `382f75bb6705d3c8abf8d4469a9235d638c773a4eb4a7a6ebc97bbbb683a4ed9`
