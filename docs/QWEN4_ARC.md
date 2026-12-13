@@ -10032,3 +10032,33 @@ success. The upper bound at 8192 is 30146560 bytes
 per side before the separate host reference. Hashes
 can collide. The new reads and waits can affect timing.
 No speed claim or model qualification from these runs.
+
+##### Unbound expert operand diagnostic build
+
+Source and prospective checks `49e4f445e02fbc6122b2b27d2b82e614e62233dc`.
+47 controller tests passed. The first isolated API test
+copy omitted terminal/tools/strata_tokenizer.py and
+could not initialize the service. Replayed the same
+commit with terminal/tools, 16 MaxTokens tests passed.
+57 benchmark harness tests passed with one optional skip.
+Independent application of the 28 committed patches on
+3c18849d1ec6a9d737c05a691b0f339f502da6e5 matched the
+actual applied tree `c3a7a1c4c30f1c6661b2c0eb83e271769bcb6b5a`
+and diff `e9bc1bd6a69c399d623b6e21f63fbaf82916c7c53958c8f7dcd3d1ed9f06c7de`.
+Rechecked 8 committed sources, the generated observer
+and 11 compiler/runtime files. Full 144-step build
+using screen.py build, recipe
+`f328b9f897c735c115f4656ad399a0e17716fba8`,
+oneAPI 2026.2, AOT bmg-g21 and znver3. All three
+binary sizes and SHA-256 digests verified and recorded
+in tools/sycl/qwen4_dflash2_build.json. No new driver
+fault or surviving build process. Keep ordinary B and
+unified for their existing independent checks. Limit
+the extra generation to the traces, replay and failed
+layer investigation, subject to the preceding gates.
+No model qualification from compilation.
+
+Retire the raw compiler log after push.
+
+- /tmp/strata-q4-dflash2-build-pwflwz2f 1 5545640
+  `583159080b10fe238642a63b3f3e2ea61f751889e28cf85e4fafc6195dffd2d0`
