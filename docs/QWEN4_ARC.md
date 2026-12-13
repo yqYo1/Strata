@@ -7617,3 +7617,26 @@ KV placement and physical extent. Retire logs after push.
 
 - /tmp/strata-q4-phases-zuv3a0dp 8 297232
   `0e9ff30ca9cfcf2975e7a81ea40fd173a2e4afc5feee8998b66da33ba17c2d6c`
+
+##### Grouped prefill timing fixture
+
+Build source `ccfdf7c1e1356ba899a2642b80e52d6a65b7c858`,
+same panel objects at a47553585a. All four host checks
+passed. Validated 33 compile arguments, 18 link arguments
+and 24 unique comparisons. The 8192-row corrected case
+at 19ff76e581 used 6301 slices. The three frozen groups
+remain shape tests. Do not project the old histogram
+onto the corrected model.
+
+- `q4_groups.o` 143184 B
+  `11ef6a6021e165a5a27849dc779134ee796903fb05cfb9a0b964fcb70c61aefc`
+- `q4_groups` 59318808 B
+  `b00e5e9fd1142e51f6813eb2c830284a84b523ad56b3f0629abf8e8d5558ffb3`
+
+Both checked against the worker report after process exit.
+Keep them through groups.py screen. Recheck the archive,
+object, source and executable identities on closure.
+Retire the closed compiler output after push.
+
+- /tmp/strata-q4-groups-0xmbljb5 1 116473
+  `38442c95f374dc2e9a38592ee23752ed2b9d054e6d333450f18f8e0472e8e804`
