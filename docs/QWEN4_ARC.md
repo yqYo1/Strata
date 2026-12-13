@@ -4798,3 +4798,86 @@ prefill-window work. No change to the qualified fallback.
 
 - /tmp/strata-q4-draft-agent-r2fpzpct 54 828090
   `f28babe8ebf4738d862fe6a234b724b72a1d64efa9bd2e219ee6b01c4929da52`
+
+#### Unbound drafter comparison on varied prose
+
+Matched MBQ, QMB, BQM per the code screen, same profile,
+FP32 window cap 40960, NVFP4 KV, thinking and measurement
+definitions. Inputs at `8076b14a57dc090b6df94d2b21a8509e9c29fe44`
+match the controller at
+`3da716b579ee8169827cff484d41dd541867ff30` and the
+same executable and fixtures as regular code. Here M denotes
+MTP, B denotes BF16 selector DFlash2 and Q its Q4 selector.
+Clean server measurements, no interval timing. Each process
+received one long measured request after the standard warm-up,
+calibration and prompt warm-up. Read 33254 tokens fresh, zero
+reused, allowance 24576. Body SHA-256
+`8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d`.
+Verified all nine request chains, client intervals, engine
+summaries, accepted and offered counts and cache counters.
+Warm reads 45, 265, 911 and 1028 in each. All passed the
+normal-stop, answer-length and thinking checks. No detected
+driver fault or change in worker settings. PP and TG in tok/s.
+Use the arithmetic mean of process rates and pool acceptance.
+
+|Process|Free MiB|Prompt ms|PP|First s|Out|Decode ms|TG|Draft|Wall s|Answer|
+|---|---|---|---|---|---|---|---|---|---|---|
+|0-M|1001|25434.7|1307.4|25.496|12850|361360.9|35.560|5344/8246|386.825|e1f1c7ce|
+|0-B|1041|25303.7|1314.2|25.366|13452|358766.6|37.495|4663/7138|384.101|61ac21cf|
+|0-Q|1171|25971.8|1280.4|26.028|12743|334639.0|38.080|4577/6710|360.638|1d1db397|
+|1-Q|1171|26082.3|1275.0|26.137|14559|379272.0|38.387|5079/7458|405.383|39546799|
+|1-M|1001|25225.1|1318.3|25.282|14238|391263.5|36.390|5704/8793|416.518|20d86666|
+|1-B|1040|25763.1|1290.8|25.822|11066|302976.7|36.524|3840/5513|328.772|2a8d4d6a|
+|2-B|1040|25814.3|1288.2|25.868|8046|216880.7|37.099|2624/3888|242.722|8b526a95|
+|2-Q|1171|25731.1|1292.4|25.790|13834|382611.1|36.157|4691/6642|408.371|10ac03a8|
+|2-M|1001|26066.4|1275.7|26.128|16469|450596.0|36.549|6873/10391|476.691|1882453f|
+
+|Arm|Mean TG|Mean prompt ms|Mean first s|Mean wall s|Accepted %|
+|---|---|---|---|---|---|
+|M|36.166|25575.4|25.635|426.678|65.33|
+|B|37.039|25627.0|25.685|318.532|67.28|
+|Q|37.541|25928.4|25.985|391.464|68.94|
+
+|Change|TG %|TG wins|Prompt %|First %|Wall %|Screen|
+|---|---|---|---|---|---|---|
+|M to B|2.41|3|0.20|0.20|-25.35|miss|
+|B to Q|1.35|2|1.18|1.17|22.90|miss|
+|M to Q|3.80|2|1.38|1.36|-8.25|miss|
+
+|Process|Hits|Lookups|Misses per output|Lookups / 320|Extra rows|Acceptance %|Reasoning / answer chars|
+|---|---|---|---|---|---|---|---|
+|0-M|4416657|5041280|48.609|15754|2|64.81|26202 / 5245|
+|0-B|4602691|5096640|36.719|15927|0|65.33|16025 / 5835|
+|0-Q|4263334|4760320|39.001|14876|0|68.21|14127 / 10909|
+|1-Q|4877672|5420160|37.261|16938|0|68.10|17178 / 7992|
+|1-M|4945280|5545600|42.163|17330|3|64.87|20380 / 9101|
+|1-B|3580242|4076480|44.843|12739|0|69.65|19550 / 5141|
+|2-B|2643894|2979200|41.674|9310|0|67.49|12707 / 5470|
+|2-Q|4440273|5051200|44.161|15785|0|70.63|28054 / 4177|
+|2-M|5671489|6395840|43.983|19987|0|66.14|29487 / 9353|
+
+Extra rows compares counted lookups / (40 layers × 8 selected)
+with output + offered − accepted. Two MTP processes differ
+by a few rows. The counters alone cannot assign the cause.
+Misses do not imply one PCIe transfer per miss. Cache contents
+after adaptation and active routes can change across samples.
+
+Even the lowest acceptance was 64.81%. This is a second
+strong workload. All three TG comparisons passed on means
+and wins. All missed prompt and first output. The difference
+in B vs M mean prompt time was 51.6 ms. The Q improvement in
+TG over M came with +353.0 ms in prompt time and about
++350 ms to first output. The distinct responses and
+8046–16469 output range preclude attributing shorter wall
+time to faster kernels. Wall is descriptive for prose.
+These baseline results do not promote a drafter or establish
+weak performance. Continue exact budget and terminal checks,
+weak-case classification and matched placement. Separate
+the long FP32 prefill window screen from this decision.
+
+Retire all nine closed prose captures after publication.
+Keep the executable and fixtures for the imminent window
+trace and comparison.
+
+- /tmp/strata-q4-draft-prose-ugdiitch 54 582693
+  `df42eb728515dcefadc34ebab73a3aa2d89123032af04da2c31b818f0a2573b9`
