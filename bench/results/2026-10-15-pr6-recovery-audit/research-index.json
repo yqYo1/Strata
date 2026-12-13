@@ -49059,5 +49059,120 @@
       "bytes": 14515839,
       "manifest_sha256": "d00e348483be22475b0d8643091608442996c4ad3c4b3aa47410573dc247d258"
     }
+  },
+  "q4-sweep-stager-generation-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "969a70492ebc6e2732a167524302c38cab8274bc",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_130ecc4c211d",
+    "dispatch": "ctx_88aaadee3fec",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-sweep-stager-generation-20261213/report.md",
+    "report_sha256": "a7c9ea4b2e88d2d3ef2611ab50c875040046ac11470e6d66948a3b4048f2f3e8",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-sweep-stager-generation-20261213-review.md",
+    "review_sha256": "7e4eef54a99b62136c3b7fe1e3077d6aecc3bb284aabd5bf6228c9e08e740d67",
+    "consumer": "Ownership audit leaves 8192 divergence unattributed. Verify actual copy ordering and work hashes per arm. Check bounded schedule and state controls before follow-up. No deviation.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 346,
+      "bytes": 14792068,
+      "manifest_sha256": "21a036aa80228d791deb9f9a7103d4e2a57038fb2eb3f15a0d4cb51b6c71d718"
+    }
+  },
+  "q4-sweep-shared-acc-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "969a70492ebc6e2732a167524302c38cab8274bc",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_3bb074a16c48",
+    "dispatch": "ctx_7da002c03e57",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-sweep-shared-acc-20261213/report.md",
+    "report_sha256": "8b2853991525a19be59d8986bcb4b4164e10cf7594a2f183e4c975a6be2e0444",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-sweep-shared-acc-20261213-review.md",
+    "review_sha256": "46b2eed727f8f229677227bc6cba0fb3b51d1aa2ac0005bbb4f5d8b942739a7c",
+    "consumer": "Divergence evidence holds. Separate S sequential scatter ownership from batched slot/src and moe_combine. Compressed stage lifetime ends at last consuming unpack. Pin failed route and commit path-specific checkpoints. No established cause. No deviation.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 346,
+      "bytes": 14787144,
+      "manifest_sha256": "e9abbae61a12e192b6127ccf11173b5571d014f5fbb994202063614f54a7d348"
+    }
+  },
+  "q4-sweep-lv2-ordinal-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "969a70492ebc6e2732a167524302c38cab8274bc",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_7440d31b47e9",
+    "dispatch": "ctx_8a52f86d140d",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-sweep-lv2-ordinal-20261213/report.md",
+    "report_sha256": "724684bc77c996a334f34fff510188cc700a0626dc99d3b8cb37e22b8cc8f78e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-sweep-lv2-ordinal-20261213-review.md",
+    "review_sha256": "c45f36d1a5141d732c87db11c7d414bb290801bdb93b65b5b6ef5fc4168dd0bf",
+    "consumer": "Novel LV2 bounds checks. Separate 2048 budget, 2051 returned width and 2049 scores. Require actual dispatch and bounded plan. Keep 8k hold. Reviewer enumerated input files, full policy/index and broad searches. One jq and two input guesses failed. No product access.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 346,
+      "bytes": 14787664,
+      "manifest_sha256": "8d8cea1addd69f856168890272da8b2f12ffe67425a67e78d5246c0a08e99031"
+    }
+  },
+  "q4-queue-profiler-cost-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "969a70492ebc6e2732a167524302c38cab8274bc",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_f0454e5d1873",
+    "dispatch": "ctx_ac4611a9031c",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-queue-profiler-cost-20261213/report.md",
+    "report_sha256": "f1a9e909913ce85850d1bdd3006d7d9a539bf396912c61a091d4516ec07adf88",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-queue-profiler-cost-20261213-review.md",
+    "review_sha256": "0a7356de53cb14600183d055dd4b7edcb52f8b70c322839ad9ef218ab329d1c2",
+    "consumer": "Knowledge. Profiling applies queue-wide even with sparse queries. Status alone misses async errors. Compare one device clock and dependency order. 23 slots is a grouped bound. Reconcile earlier 2 s query/short-event hold with real kernels and committed observer plan on frozen valid route. No deviation.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 346,
+      "bytes": 14789255,
+      "manifest_sha256": "85b3e8c1759c0962ffc47b3733904429c574862db9df67292678ad306768175f"
+    }
+  },
+  "q4-host-reuse-contract-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "969a70492ebc6e2732a167524302c38cab8274bc",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_601f36315455",
+    "dispatch": "ctx_01427aecccf2",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-host-reuse-contract-20261213/report.md",
+    "report_sha256": "1aaa15b32ef7d5d4e0d92eb73dcef000841266420c9a423acc944d12dd9ff9e7",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-host-reuse-contract-20261213-review.md",
+    "review_sha256": "77cb16ebc9395c38c67db747065c6ac6efd39d97c1bae0bc812139b812389e41",
+    "consumer": "Useful contract. Completion alone does not certify success or release CPU readers. Pin route and ownership/error plan for bounded GPU measurement. No speed or adoption result. Reviewer first tried unresolved T task-spec path, ENOENT.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 346,
+      "bytes": 14789281,
+      "manifest_sha256": "aeb130bdeb7ecb4422d062d9990a9c7e1abfe15c40af45ae326ce07a509ceed5"
+    }
   }
 }
