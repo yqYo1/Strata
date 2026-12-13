@@ -1,5 +1,14 @@
 # Qwen4-35B-A3B on this Arc B570
 
+**Layer-major correctness hold.** The 0178-opt and unified
+Qwen4 engines through patches 01–05 can reuse the host ID
+buffer while a queued embedding upload is still reading it.
+Use the ordinary path (`--no-layer-major` in the Qwen4 Arc
+launcher) pending a corrected build. Hold all earlier
+multi-chunk layer-major model qualifications, including
+full-context and decode results reached through such prompts.
+See [the input check](#layer-major-input-correctness) below.
+
 Prioritize nokeepai Unbound `Q4_K_M` for tuning. Start NVFP4 prefill,
 sustained generation and agent-session trials on Unbound. Use its measured
 costs to choose candidates and check shared changes on Unsloth before adoption.
@@ -7741,3 +7750,130 @@ the sequential Unsloth and preparation paths. Remove the
 timing controller, retaining original inputs in Git.
 This is a startup wall-time gain outside prompt and
 generation metrics. No inference CSV entry.
+
+### Layer-major input correctness
+
+Patch 03 on 3c18849d1e uploads from the same prefix of
+`tok_host` for successive subchunks. Submission on an
+in-order queue serializes device commands, but the next
+host write can occur before the previous H2D finishes.
+See the SYCL [queue](https://github.khronos.org/SYCL_Reference/iface/queue.html)
+and [event](https://github.khronos.org/SYCL_Reference/iface/event.html)
+contracts. Prior B, unified and derived trials have no
+independent proof of input correctness on this path.
+The failure receipt at 96bfa156d5 remains failed. Diagnostic
+8193-token repeats that once agreed also differ from the
+corrected observers. Neither proves a unique cause for any
+earlier result.
+
+Use [the trial source and observations](https://github.com/yqYo1/Strata/blob/732776af64581e6dca7a8b31da3659c61253905c/docs/QWEN4_ARC.md#layer-major-prefill-recovery-and-component-screens)
+at `732776af64581e6dca7a8b31da3659c61253905c`.
+Main authored patch 23 in this fork against the MIT Niko
+engine and local 03. The trial uses one persistent int32
+element per sweep position. Subsequent subchunks write
+disjoint spans. Reuse follows completion of the sweep.
+Mode 0 uses that storage without readback. Bit 0 forces
+a wait before reusing a single buffer. Bit 1 also downloads
+every device ID before embedding and compares all against
+the original prompt at the layer-zero routing wait.
+
+The three executables at a47553585a passed the panel
+service checks at 3e43ade83c. These results apply to
+Unbound Q4_K_M, RAM Engram, DFlash2 Q4, NVFP4 and the
+recorded fixed profile. Each test consumes the final prompt
+token separately. The signatures include recurrent state,
+PLE, tail, pooled keys, KV, prompt IDs and the draft ring.
+They cannot establish equality of every intermediate.
+
+#### Input lifetime check at 8192 rows, resident 65536
+
+Controller `3e43ade83cf8cc0837a13d53279be3d3fde686bc`, four
+independent intervals.py workers with --verify-ids,
+mode 1, fixed profile, no reuse, 8193 fresh tokens.
+Prompt SHA-256 `492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`.
+Layer-major width 8192, chunk 2048, 446 borrowed
+and refilled, 926949376 B capacity. Times are diagnostic.
+
+|Input mode|Native prompt ms|Slots|Free MiB|Audited sweeps|
+|---|---|---|---|---|
+|3|8940.9|2387|891|1|
+|2|9051.9|2387|891|1|
+|1|8892.2|2387|891|0|
+|0|9090.6|2387|891|0|
+
+Both readback runs checked all 8192 IDs before embedding.
+Every process returned 13, extent 8193, IDs digest
+53e6cb51d1382fe6, draft rows 2047, ring dfe676411c064ac8.
+All prefill and final recurrent suffixes (30 each),
+remaining state, plan, work and routing evidence match.
+Full comparison SHA-256 over the sorted compact JSON array
+of token, state including prefill suffixes, live, slots and
+plan `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6`, and over
+interval records without timing fields
+`8c59fa7cc7669d12108d6792acfb643efe17baef74a5b3974a08b54f1719974a`.
+Normal exits, completed queue waits and no reported device
+faults. This check covers the observed state signatures.
+It does not prove all intermediates equal or uniquely
+attribute the previous divergence. The four legacy checks of this prompt
+at 265ab8d116 returned 447.
+No legacy state signature matches.
+Comparable SHA-256 excluding the added prefill suffixes
+`7a9074663ce1904d099401a0786c1065ccaeea9c91e31bf264851e98fc006fa5`.
+Each per-layer GDN value retained for comparison is a 16-bit
+suffix. The first at prefill exit is 641e, with final
+aggregate 4f75f42868486d47. Use the old group counts only as
+stress data.
+
+#### Input lifetime check at 33184 rows, resident 65536
+
+Controller `41c3f7b917916e93c153aa74192b54f3e4e12df7`, four
+independent intervals.py workers with --verify-ids,
+mode 1, fixed profile, no reuse, 33185 fresh tokens.
+Prompt SHA-256 `11bb0e0ee6bc92f6d56137d21ce1f2a0bc8aa837a620dcd173653f850ba79a48`.
+Layer-major width 33184, chunk 2048, 970 borrowed
+and refilled, 2054930432 B capacity. Times are diagnostic.
+
+|Input mode|Native prompt ms|Slots|Free MiB|Audited sweeps|
+|---|---|---|---|---|
+|3|24330.2|2387|891|1|
+|2|23903.4|2387|891|1|
+|1|23668.4|2387|891|0|
+|0|24438.3|2387|891|0|
+
+Both readback runs checked all 33184 IDs before embedding.
+Every process returned 481, extent 33185, IDs digest
+61182a867ccd2e4b, draft rows 2047, ring 1e7bfc1172e8400e.
+All prefill and final recurrent suffixes (30 each),
+remaining state, plan, work and routing evidence match.
+Full comparison SHA-256 over the sorted compact JSON array
+of token, state including prefill suffixes, live, slots and
+plan `70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e`, and over
+interval records without timing fields
+`92a5bfaf5d68dcecf1f205272e167e6fc6728aa9d97c60f1537fb6220c9fab90`.
+Normal exits, completed queue waits and no reported device
+faults. This check covers the observed state signatures.
+It does not prove all intermediates equal or uniquely
+attribute the previous divergence. The two legacy checks of this prompt
+at 96bfa156d5 returned 3167 and 481.
+No legacy state signature matches.
+Comparable SHA-256 excluding the added prefill suffixes
+`c0b874d1f6f364f35da0381d64da8e009670da1adaabdc6e6f87345b889f2335`.
+Each per-layer GDN value retained for comparison is a 16-bit
+suffix. The first at prefill exit is 811b, with final
+aggregate a9e96340a8a3a0d2. Use the old group counts only as
+stress data.
+
+#### Consequences for earlier measurements
+
+Keep original samples as historical observations. Mark
+the 50 affected model entries in the performance index.
+They cannot qualify a prefill or downstream generation
+comparison. This includes the old DFlash2 versus MTP
+and 49019-token sweep trials. The ordinary route, host
+startup and isolated kernels have separate evidence.
+Recheck routing, both model variants, long generations,
+agent workloads, physical limits and RESTORE with the
+corrected implementation. Keep all model and KV formats.
+The trial diagnostics and unqualified alternatives remain
+isolated. The standalone and unified engines need their
+own rebuilt and tested correction.
