@@ -68,7 +68,7 @@ def check_dflash2_boot(boot, selector, confidence, width):
             raise RuntimeError(f"missing DFlash2 startup evidence: {marker}")
 
 
-def fixed_continuation(path):
+def fixed_continuation(path, words=33000):
     """Diagnostic only. Force identical verification targets across processes."""
     colors = ("red", "blue", "green", "yellow", "black", "white", "orange", "pink")
     color_ids = (2438, 6105, 5983, 13358, 3565, 4022, 18016, 17676)
@@ -82,11 +82,13 @@ def fixed_continuation(path):
         tokens.extend([1192, 220, *(15 + int(d) for d in digits), 25, color_ids[choice], 198])
     with path.open("x") as f:
         f.write(" ".join(map(str, tokens)))
-    prompt = long_prompt(33000).rsplit("\n\n", 1)[0] + "\n\nList items numbered 000 through 127 with a color each."
+    prompt = long_prompt(words).rsplit("\n\n", 1)[0] + "\n\nList items numbered 000 through 127 with a color each."
     raw = chat(BASE, "", [{"role": "user", "content": prompt}], len(tokens), True, timeout=300)
     row = digest(raw)
     print(json.dumps(row), flush=True)
-    if (path.exists() or not row["ok"] or not raw["done_received"] or row["read_tokens"] < 32768
+    length_ok = (row["read_tokens"] >= 32768 if words == 33000 else
+                 4096 < row["read_tokens"] <= 8192 if words == 5000 else 256 <= row["read_tokens"] <= 4096)
+    if (path.exists() or not row["ok"] or not raw["done_received"] or not length_ok
             or row["reused_tokens"] != 0 or row["generated_tokens"] != len(tokens)
             or not row["drafts_offered"] or raw["reasoning_text"].strip().splitlines() != lines[:16]
             or raw["text"].strip().splitlines() != lines[16:]):
@@ -179,6 +181,7 @@ def main():
     parser.add_argument("--long-generation-max-tokens", type=int, choices=lg.OUTPUT_TOKEN_CHOICES,
                         help="Output budget including thinking for long, code or prose")
     parser.add_argument("--check-layout", choices=("auto", "own", "borrow"), help=argparse.SUPPRESS)
+    parser.add_argument("--fixed-short", choices=("trace", "clean"), help=argparse.SUPPRESS)
     parser.add_argument("--trace-layout", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--trace-layer-major", action="store_true",
                         help="Check the actual NVFP4 prefill window and sweep count (diagnostic only)")
@@ -197,6 +200,9 @@ def main():
     if session and not (opt.model == "unbound" and opt.dflash2 and opt.fast_prefill
                         and opt.kv == "nvfp4" and opt.runs in (None, 1)):
         parser.error("disk sessions require Unbound, DFlash2, fast prefill and NVFP4")
+    if opt.fixed_short and (opt.case != "fixed" or not opt.dflash2 or opt.draft_selector != "bf16"
+                            or os.getenv("STRATA_Q4_PREFILL_CPU") not in ("0", "1", "2", "3", "4")):
+        parser.error("short replay requires fixed with BF16 DFlash2 and the CPU trial controller")
     if opt.case == "fixed" and not (opt.model == "unbound" and (opt.mtp or opt.dflash2) and opt.fast_prefill
                                     and opt.kv == "nvfp4" and opt.runs in (None, 1)):
         parser.error("fixed requires Unbound, MTP or DFlash2, fast prefill, NVFP4 and a single request")
@@ -276,7 +282,10 @@ def main():
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
     if opt.case == "fixed":
         env["STRATA_FOLLOW"] = str(opt.out.resolve() / "continuation.ids")
-        env["STRATA_DECODE_TIMING"] = "1"
+        if not opt.fixed_short:
+            env["STRATA_DECODE_TIMING"] = "1"
+        elif opt.fixed_short == "trace":
+            env["STRATA_QWEN4_DECODE_WINDOWS"] = "1"
     if session:
         folder = opt.out.resolve().parent / "session"
         if opt.case == "save":
@@ -288,7 +297,7 @@ def main():
     env.setdefault("STRATA_COPY_ENGINE", "0")
     env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" or session else "1"
     env.pop("STRATA_TRACE", None)
-    if opt.case == "chunk" or opt.trace_layer_major or opt.trace_layout:
+    if opt.case == "chunk" or opt.trace_layer_major or opt.fixed_short == "trace" or opt.trace_layout:
         env["STRATA_TRACE"] = "1"
     log = opt.out / "server.log"
     with log.open("wb") as output, subprocess.Popen(args, env=env, stdout=output, stderr=output) as proc:
@@ -333,7 +342,11 @@ def main():
                 disk_session(folder, opt.case == "restore")
                 return
             if opt.case == "fixed":
-                fixed_continuation(Path(env["STRATA_FOLLOW"]))
+                # The last fresh request crosses the 4096-token threshold in every arm.
+                for words in ((500, 1600, 2900, 500, 5000) if opt.fixed_short else (33000,)):
+                    fixed_continuation(Path(env["STRATA_FOLLOW"]), words)
+                    if opt.fixed_short and "backend failed" in log.read_text(errors="replace"):
+                        raise RuntimeError("restarted native worker")
                 return
             if opt.case == "layout":
                 # Match the existing thinking-enabled chunk probe. No warm-up.

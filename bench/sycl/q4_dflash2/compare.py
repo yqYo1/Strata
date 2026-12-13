@@ -48,7 +48,7 @@ def placement_profile():
     return profile
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -70,13 +70,25 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True):
             if arm != "M":
                 require(b"STRATA_DF2_RING_LOG=1" in env, "draft log")
             for name in (b"STRATA_DF2_RING_STATS=", b"STRATA_DF2_TIMING=", b"STRATA_DECODE_TIMING=",
-                         b"STRATA_FOLLOW=", b"STRATA_QWEN4_LM_R_BF16="):
+                         b"STRATA_QWEN4_LM_R_BF16="):
                 require(not any(x.startswith(name) for x in env), name)
+            follow = [x for x in env if x.startswith(b"STRATA_FOLLOW=")]
+            if short is None:
+                require(not follow, "forced continuation")
+            else:
+                mode, path = short
+                require(b"STRATA_QWEN4_PREFILL_REPORT=1" in env and
+                        follow == [f"STRATA_FOLLOW={path}".encode()] and
+                        f"STRATA_Q4_PREFILL_CPU={mode}".encode() in env and
+                        b"STRATA_QWEN4_DECODE_BUDGET=3" in env and
+                        (b"STRATA_QWEN4_DECODE_WINDOWS=1" in env) == trace, "short replay settings")
             args = (p / "cmdline").read_bytes().decode().strip("\0").split("\0")
             expected = {"--kv": "nvfp4", "--spec": "8", "--suffix-draft": "0",
                         "--expert-cache": "1420", "--expert-profile": str(profile),
                         "--ple-io": "ram", "--prefill": "4096",
                         "--max-context": "65536", "--vram-reserve-mib": "1024"}
+            if short is not None:
+                expected.update({"--adapt-every": "0", "--prompt-cache": "0", "--conversation-cache-mib": "0"})
             if layout:
                 expected.update({"--max-context": "32768", "--prefill": "2048", "--kv-resident": "20480",
                                  "--adapt-every": "0", "--prompt-cache": "0"})

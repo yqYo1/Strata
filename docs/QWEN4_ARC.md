@@ -5321,3 +5321,80 @@ shape in both processes to advance. Check the smallest
 coherent units and their interactions on actual prefill,
 including handoff and unchanged decode, before adoption.
 Keep all other panel experiments at mode 0.
+
+##### Ordinary prefill under DFlash2 and a fixed decode control
+
+The earlier Unbound CPU trial removed about 5.4 GB of requested
+weight copies per short prompt. At PCIe 4.0 x4 that represents
+about 0.69 s at the payload ceiling even before submission and
+dequantization. Its 41.38% lower subsequent prompt sum came with
+a 1.303% longer decode and different cache misses. Keep that
+failed result. The six-turn DFlash2 comparison now spends about
+60% of session wall in prompts with just 540–3601 fresh tokens.
+Separate that short path and its handoff from layer-major
+throughput. This trial does not change the long-prefill policy.
+
+Patch 17 restores our CPU team and products from
+`daa19e74f1fec83494e836f8b8f24d93b52bc921` patch 06,
+original AVX2 service `e9028da274` on Niko MIT B. New
+trial integration, replay checks, queue lifetime and wait
+scheduling authored here. Rebuild the whole panel including
+all Prefill class consumers. Use the previous guarded selection
+of 1–8 row nonresident experts over 256–4095 ordinary rows
+with host-resident native weights. Modes 0, 1, 2 and 3 retain
+the original GPU, reordered GPU, shadow numerical check and
+synchronous CPU choices. No change to decode arithmetic,
+expert placement, Q4_K_M weights, NVFP4 KV or Engram.
+
+`STRATA_Q4_PREFILL_CPU=4` differs from 3 only in the upload
+wait. Submit FP32 rows on the same in-order queue before
+combine. The next dependent FP16 input copy completes before
+the CPU can reuse its output array. Drain the last pending
+upload before releasing host storage, also across skipped
+layers or cancellation. Finish the team before releasing job
+memory. At most one host upload buffer is live per batch.
+Trace the input copy and wait, team join including caller help,
+upload submission with or without its wait, and final drain
+as separate wall intervals. Their changes can include a shift
+of waiting to a later wrapper. No CPU-time or speed conclusion
+from the trace. Maximum removed host waits is 40 per prompt.
+
+Run the short host tests and pass the DFlash2 bounded-commit
+and prompt handoff gates first. Then `short.py trace` once
+in 01234 order. Use calibrated BF16 DFlash2 at 0.6, width 8,
+suffix off, decode budget 3, no adaptation or prompt cache,
+65,536 context, 4,096 outer/2,048 inner with 40,960 window,
+FP32 and expert budget 1420. Check 2244 initial slots, profile,
+free margin, actual worker options and fixed bodies.
+Each process reads 581/1739/3105/581 fresh tokens and one
+fresh 5000-word control above 4096 via layer-major. All use
+the identical forced 1026-token answer including reasoning.
+Require every loan and refill matched and all layouts identical.
+Check each trace window position, verified width, accepted prefix
+and numerical extent through the last commit. Match all draft,
+cache and trace counts within each arithmetic group 012 and 34,
+plus the independent control across all modes. Require mode 2
+per-row L2 <=0.002 and normalized peak <=0.006, full group
+counts, valid bytes and ordered layer traces. A difference in
+the control, layout, scheduling-only decisions, answer or
+handoff blocks advancement. No claim of identical tensor state
+from equal output or window counts.
+
+After inspection run `short.py clean` in 0134, 1403, 4310,
+3041 order, independent servers. Retain the ordinary replay
+log and one route receipt per request. Omit timing probes,
+per-layer and per-window trace. Stop either suite on a failed
+check, fault, restart, 1200 s per process or 64 MiB of logs.
+Use the first and later short prompts separately. Compare 1
+against 0 for order, 3 against 1 for the required CPU exchange,
+4 against 3 for waiting, both CPU modes against 0 and 4 against
+1 for interaction. For CPU selection require lower mean later
+prompt sum, wins in at least three of four rounds, no worse
+mean first TTFT, total client time or decode time on the
+four short requests and no worse mean decode in the independent
+control. Require these against each applicable reference.
+Treat mixed evidence as unresolved. Qualify any promising
+path separately on ordinary generation, sessions, repeated
+decode, handoff, RESTORE, long inputs and both model packs.
+Retire the raw logs after retaining per-request timings,
+work and decisions. Keep patch 17 only to this review point.
