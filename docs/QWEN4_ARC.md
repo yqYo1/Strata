@@ -9059,3 +9059,46 @@ after push.
 
 - /tmp/strata-q4-dflash2-qualify-zqvlyq7z 18 169351499
   `178f630493fe3aa7103393554e35a6eabe7968b09f9ef4fe8c7977a870094641`
+
+##### Bounded projection input check at 8192 rows, resident 65536
+
+Controller `4dfc14c18b8b2b1835d990f5d5d2a9b0f5840b4a`, four
+independent intervals.py workers with --verify-ids,
+mode 1, fixed profile, no reuse, 8193 fresh tokens.
+Prompt SHA-256 `492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`.
+Layer-major width 8192, chunk 2048, 446 borrowed
+and refilled, 926949376 B capacity. Times are diagnostic.
+
+|Input mode|Native prompt ms|Slots|Free MiB|Audited sweeps|
+|---|---|---|---|---|
+|3|10110.9|2387|891|1|
+|2|9525.2|2387|891|1|
+|1|9709.3|2387|891|0|
+|0|9459.7|2387|891|0|
+
+Both readback runs checked all 8192 IDs before embedding.
+Every process returned 13, extent 8193, IDs digest
+53e6cb51d1382fe6, draft rows 2047, ring dfe676411c064ac8.
+All prefill and final recurrent suffixes (30 each),
+remaining state, plan, work and routing evidence match.
+Full comparison SHA-256 over the sorted compact JSON array
+of token, state including prefill suffixes, live, slots and
+plan `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6`, and over
+interval records without timing fields
+`8c59fa7cc7669d12108d6792acfb643efe17baef74a5b3974a08b54f1719974a`.
+Normal exits, completed queue waits and no reported device
+faults. This check covers the observed state signatures.
+It does not prove all intermediates equal or uniquely
+attribute the previous divergence. Across sweeps, the pipeline handled all GDN rows.
+Slices, drains, markers and split boundaries follow.
+
+- 8192 rows, 6301, 373, 0, 0
+
+The corrected signatures and workload from
+`41c3f7b917916e93c153aa74192b54f3e4e12df7`
+match at all four settings. Compare work after excluding
+the new nested detail and fence counters. Discard raw
+logs after push.
+
+- /tmp/strata-q4-phases-6i0q63lu 8 529046
+  `4f452fb5a0ff8029fd13a4a548b5730f2ff43609069755682cb85b0f32725913`
