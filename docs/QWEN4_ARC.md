@@ -7086,3 +7086,26 @@ eligible arms choose the smallest maximum 2046-row median,
 breaking ties with the smaller mode. Record every sample
 and each edge decision. Any survivor still needs a committed
 standalone handoff plan and the existing service gates.
+
+##### Arc build for the input lifetime correction
+
+The first two host checks stopped before compilation when
+patches 22 and 24 still used context from the retired
+scatter branch. Both now apply at their original call sites
+with generic scatter. Complete engine, observer, fixture and
+host suite at `a47553585a6800dcd3fd08fa758501b1315078d0`. Of 96 host cases
+95 passed, including three input coverage tests and 16
+via the patched terminal. One real-tokenizer case skipped.
+The reconstructed 23-patch diff and observer match the
+applied source and generated input. Niko MIT 3c18849d1e,
+oneAPI 2026.2, bmg-g21 AOT, znver3, Release/Ninja -j6.
+Three sizes and SHA-256 identities with the source and input
+manifests are in [the build record](../tools/sycl/qwen4_dflash2_build.json).
+This establishes build identity only. The next gates are
+screen.py qualify and the independent input checks above.
+The corrected build, B and unified remain through those
+decisions. Retire the closed build log on push and recheck
+the original source and products before generation removal.
+
+- /tmp/strata-q4-dflash2-build-q786u2u1 1 5546205
+  `f5ae793736b66e70a0f688223ccbefa9d658a932cea8d91c791c9aa9bb6793d5`
