@@ -109,7 +109,7 @@ def run(log, cmd, seconds):
     return log.read_text(errors="replace")
 
 
-CHECK = ((8191, 65536), (16384, 65536), (16639, 65536), (16640, 65536),
+CHECK = ((8191, 65536), (16384, 65536), (16385, 65536), (16639, 65536), (16640, 65536), (16642, 65536),
          (33184, 65536), (262127, 262144), (1048576, 1048576))
 TRACE = ((33343, 65536),)
 SPEED = ((32768, 65536), (131072, 262144), (262144, 262144), (1048559, 1048576))
@@ -126,6 +126,8 @@ def sample(log, action):
     for bad in ("UR_RESULT_ERROR", "parity failed", "SYCL exception", "device lost", "Exception caught"):
         require(bad not in log, bad)
     require(log.count("prefill index PASS " + label) == 1 and "B570" in log, "index completion")
+    require(log.count("index lanes rounding=131072 dots=524288 correction=10") == int(action == "check"),
+            "missing or unexpected pack, lane or correction checks")
     for marker in ("admission buffers=8 ", "allocated buffers=8 "):
         require(log.count(marker) == len(shapes), "memory admission")
     if timed:

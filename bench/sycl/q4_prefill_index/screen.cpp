@@ -172,6 +172,116 @@ int index_score(sycl::queue& q, IndexPlan p, int active, int min_bid, int stride
     return calls;
 }
 
+// Test conversion, transposition and output ordering before a reduction
+// can hide a permutation of the four heads or swallow a negative product.
+// Reuse the checked shape's buffers, then replace all inputs for that shape.
+void check_lanes(ComponentTestQueue& worker, Buffer<float>& keys, Buffer<float>& queries,
+                 Buffer<uint32_t>& packed, Buffer<float>& scratch) {
+    namespace ix = strata::prefill::index_xmx;
+    auto& q = *worker.q;
+    constexpr int dim = ix::dim, n = 256;
+    struct Probe {
+        float value;
+        uint16_t high, low;
+    };
+    constexpr Probe probes[] = {
+        {1 + 0x1p-11f, 0x3c00, 0x3c00}, {1 + 3 * 0x1p-11f, 0x3c02, 0xbc00},
+        {-1 - 0x1p-11f, 0xbc00, 0xbc00}, {-1 - 3 * 0x1p-11f, 0xbc02, 0x3c00},
+        {0x1p-14f, 0x0400, 0}, {0x1p-24f, 1, 0}, {0x1p-25f, 0, 0x0400},
+        {-0x1p-25f, 0x8000, 0x8400}, {65504, 0x7bff, 0}, {65519, 0x7bff, 0x7780},
+    };
+    std::vector<float> a(ix::heads * dim, 0.f);
+    for (size_t j = 0; j < a.size(); ++j) a[j] = probes[j % std::size(probes)].value;
+    queries.set(a);
+    ix::pack(q, queries.get(), packed.get(), ix::heads);
+    worker.drain();
+    auto bits = packed.read();
+    for (int r = 0; r < ix::heads; ++r) {
+        for (int j = 0; j < dim; ++j) {
+            const auto expected = probes[(r * dim + j) % std::size(probes)];
+            const int at = r * dim + j / 2, shift = (j & 1) * 16;
+            if (uint16_t(bits[at] >> shift) != expected.high ||
+                uint16_t(bits[at + dim / 2] >> shift) != expected.low)
+                throw std::runtime_error("index pack rounding at " + std::to_string(r * dim + j));
+        }
+    }
+    std::fill(a.begin(), a.end(), 0.f);
+    auto b = keys.read();
+    // Odd multipliers distinguish each key at a fixed coordinate and
+    // vice versa. Half inputs and the expected products are exact.
+    for (int k = 0; k < n; ++k) {
+        for (int j = 0; j < dim; ++j)
+            b[k * dim + j] = float((143 * k + 73 * j + 2 * j * k) % 1024 - 512) / 512;
+    }
+    auto column = [](int r) { return (61 * r + 13) % dim; };
+    for (int r = 0; r < ix::heads; ++r)
+        a[r * dim + column(r)] = float((r & 1 ? -1 : 1) * (1 + r / dim)) / 8;
+    keys.set(b);
+    queries.set(a);
+    auto* kb = packed.get() + ix::packed_query_words;
+    ix::pack(q, queries.get(), packed.get(), ix::heads);
+    ix::pack(q, keys.get(), kb, n);
+    for (bool correct : {false, true}) {
+        q.memset(scratch.get(), 0xff, ix::heads * n * sizeof(float));
+        if (correct) ix::product<true, false>(q, packed.get(), kb, n, 0, scratch.get(), n);
+        else ix::product<false, false>(q, packed.get(), kb, n, 0, scratch.get(), n);
+        worker.drain();
+        const auto dots = scratch.read();
+        for (int r = 0; r < ix::heads; ++r) {
+            const int j = column(r);
+            for (int k = 0; k < n; ++k)
+                if (dots[r * n + k] != a[r * dim + j] * b[k * dim + j])
+                    throw std::runtime_error("index head/key lane " + std::to_string(r) + "/" + std::to_string(k));
+        }
+    }
+    check(keys.read() == b && queries.read() == a, "lane input changed");
+    (void)packed.read();
+
+    // Separate the two cross terms and test a near cancellation. Exact
+    // powers make one missing cross term and the omitted low-low product
+    // independently visible at float precision.
+    constexpr float eps = 0x1p-11f;
+    std::fill(a.begin(), a.end(), 0.f);
+    std::fill(b.begin(), b.end(), 0.f);
+    a[0] = a[2 * dim] = 1.f;
+    a[dim] = 1.f + eps;
+    a[2 * dim + 1] = -1.f;
+    b[0] = b[dim + 1] = 1.f;
+    b[dim] = 1.f + eps;
+    keys.set(b);
+    queries.set(a);
+    ix::pack(q, queries.get(), packed.get(), ix::heads);
+    ix::pack(q, keys.get(), kb, n);
+    for (bool correct : {false, true}) {
+        q.memset(scratch.get(), 0xff, ix::heads * n * sizeof(float));
+        if (correct) ix::product<true, false>(q, packed.get(), kb, n, 0, scratch.get(), n);
+        else ix::product<false, false>(q, packed.get(), kb, n, 0, scratch.get(), n);
+        worker.drain();
+        const auto dots = scratch.read();
+        const float step = correct ? eps : 0.f;
+        check(dots[0] == 1.f && dots[1] == 1.f + step && dots[n] == 1.f + step &&
+              dots[n + 1] == 1.f + 2.f * step && dots[2 * n + 1] == step, "index correction");
+    }
+    check(keys.read() == b && queries.read() == a, "correction input changed");
+    (void)packed.read();
+    worker.drain();
+    std::printf("index lanes rounding=%zu dots=%d correction=10\n", a.size(), 2 * ix::heads * n);
+}
+
+// Query zero has a strictly increasing score b/1024 for every completed
+// block. A real partial block outranks all of them. When width cuts a
+// block, select its lowest cells, then the complete high suffix.
+void ordinal_ids(const std::vector<int32_t>& ids, int cells, int cap) {
+    const int tail = cells % 4, full = (cap - tail) / 4, cut = (cap - tail) % 4;
+    const int begin = 4 * (cells / 4 - full);
+    check(begin >= 4 && cap <= cells, "ordinal range");
+    for (int j = 0; j < cap; ++j) {
+        const int expected = j < cut ? begin - 4 + j : begin + j - cut;
+        if (ids[j] != expected)
+            throw std::runtime_error("index ordinal rank at " + std::to_string(j));
+    }
+}
+
 void exercise(ComponentTestQueue& worker, Shape s, bool timed, bool reverse) {
     namespace ix = strata::prefill::index_xmx;
     auto& q = *worker.q;
@@ -202,6 +312,7 @@ void exercise(ComponentTestQueue& worker, Shape s, bool timed, bool reverse) {
     Buffer<float> scores(q, nr);
     Buffer<int32_t> ids(q, ni);
     admission.confirm(8);
+    if (s.ordinal && s.cells == 16385) check_lanes(worker, keys, queries, packed, scratch);
     Data data(s, active, stride);
     keys.set(data.keys);
     queries.set(data.queries);
@@ -253,6 +364,7 @@ void exercise(ComponentTestQueue& worker, Shape s, bool timed, bool reverse) {
                 qsa_block_topk(scores.get(), steps.get(), ix::queries, stride, cap, g, ids.get(), &q, active);
                 worker.drain();
                 auto list = ids.read();
+                if (s.ordinal) ordinal_ids(list, s.cells - ix::queries + 1, cap);
                 if (!mode) ref_ids = list;
                 for (size_t k = 0; k < ni; ++k) {
                     const int cells = s.cells - ix::queries + 1 + int(k / cap);
@@ -297,9 +409,10 @@ void run(const std::string& action) {
         exercise(worker, {33343, 65536, 256}, false, false);
     } else {
         for (auto shape : {Shape{8191, 65536, 256}, Shape{16384, 65536, 256},
-                           Shape{16639, 65536, 256}, Shape{16640, 65536, 256},
+                           Shape{16385, 65536, 256, false, true}, Shape{16639, 65536, 256, false, true},
+                           Shape{16640, 65536, 256}, Shape{16642, 65536, 256, false, true},
                            Shape{33184, 65536, 256, true}, Shape{262127, 262144, 256, true},
-                           Shape{1048576, 1048576, 256}})
+                           Shape{1048576, 1048576, 256, false, true}})
             exercise(worker, shape, false, false);
     }
     worker.drain();

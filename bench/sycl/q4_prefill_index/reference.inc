@@ -7,6 +7,7 @@ using namespace strata::kernels;
 struct Shape {
     int cells, context, queries;
     bool rounded = false;
+    bool ordinal = false;
 };
 
 void original(sycl::queue& q, int tile, int active, int stride,
@@ -48,8 +49,27 @@ struct Data {
         std::vector<float> basis(128 * period);
         fill(basis);
         std::fill_n(basis.data(), 128, 0.0f);
-        for (int b = 0; b < active; ++b)
-            std::copy_n(basis.data() + 128 * (b % period), 128, keys.data() + size_t(b) * 128);
+        if (s.ordinal) {
+            // Reserve the last two coordinates for an exact monotone term.
+            // The other three heads still probe dense, signed dot products.
+            check(!s.rounded && active <= 262145, "ordinal extent");
+            for (int r = 0; r < period; ++r)
+                basis[r * 128 + 126] = basis[r * 128 + 127] = 0.f;
+            for (int qi = 0; qi < s.queries; ++qi) {
+                auto* p = queries.data() + qi * 512;
+                std::fill_n(p, qi == 0 ? 512 : 128, 0.f);
+                p[126] = p[127] = 1.f;
+                for (int h = 1; h < 4; ++h) p[h * 128 + 126] = p[h * 128 + 127] = 0.f;
+            }
+        }
+        for (int b = 0; b < active; ++b) {
+            auto* row = keys.data() + size_t(b) * 128;
+            std::copy_n(basis.data() + 128 * (b % period), 128, row);
+            if (s.ordinal) {
+                row[126] = float(b % 1024) / 1024;
+                row[127] = float(b / 1024);
+            }
+        }
         for (int qi = 0; qi < s.queries; ++qi) {
             const int n = s.cells - s.queries + 1 + qi, bid = n / 4;
             auto* step = steps.data() + qi * kStepCount;
@@ -70,7 +90,8 @@ struct Data {
             std::array<float, period> table;
             for (int i = 0; i < period; ++i) table[i] = calc(basis.data() + i * 128);
             auto* ref = reference.data() + size_t(qi) * stride;
-            for (int b = 0; b < bid; ++b) ref[b] = table[b % period];
+            for (int b = 0; b < bid; ++b)
+                ref[b] = table[b % period] + (s.ordinal ? float(b) / 1024 : 0.f);
             ref[bid] = calc(dead.data()) + (n % 4 ? 1e9f : 0.0f);
         }
     }

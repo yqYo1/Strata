@@ -5726,3 +5726,44 @@ Choose among eligible arms by measured shape. A model trial
 still needs real operand ranges, complete selected-ID and
 task checks, physical-context admission, fresh matched
 prefill, sustained generation and session tests.
+
+#### Independent indexer coordinate and residual checks
+
+Before any fixture run, strengthen the plan from
+`469287e594fd284e5bbba581928ca8dae0eb2e43`. The 257-entry basis can
+hide a wrong key address separated by a whole period.
+Original code and fixtures here are local. The native reviews
+of address mapping, coverage and the residual bound informed
+these new controls. They supplied no implementation.
+
+Add 16385 and 16642 cells to the correctness set. Use exact
+dyadic ordinal keys at both, 16639 and 1048576. Their first
+queries cover all four tail sizes. Reserve two coordinates for
+the exact key ordinal divided by 1024 in head zero. Keep three
+dense signed heads beyond the first query. Check its strictly
+increasing completed scores and the exact 2051 ordered tokens
+independently, including the partial block and the first cells of
+a block at the threshold. Keep the original non-dyadic and
+timed datasets.
+
+In the 16385 check reuse the admitted buffers before loading
+the full shape. Require the expected binary16 bits on 131072
+high and scaled residual pairs including both halfway directions,
+signs, subnormal and finite upper boundaries. A high part rounded
+to finite binary16 has absolute rounding error at most 16 in
+the tested range, so the scaled residual magnitude is at most
+32768. For a one-coordinate query basis over 128 dimensions
+and 256 keys compare 524288 signed, unreduced products with
+the host mapping across both XMX variants. Also compare ten
+values probing both cross terms, cancellation and omission of
+the low-low term. All comparisons exact. Do not infer arbitrary
+range or cancellation safety from these probes.
+
+The prefix grid uses four 128-float high accumulators per
+thread and four additional cross accumulators for corrected
+paths. This is source-level storage. Each completed key is
+512 B before packing and another 512 B as two transient
+binary16 rows. The pack output is 2 B per key per query for
+256 queries, separate from subsequent load requests. Neither
+the requested loads nor the 43.99 TB estimate measures bus
+traffic. Keep the published admission, stop and timing gates.
