@@ -525,6 +525,7 @@ struct Dflash2DecodeParity {
         check(result == source && d.epoch_ == old_epoch + 1 && d.ring_hi_ == 0 &&
               current == d.cur_.chunks && std::all_of(std::begin(d.slot_pos_), std::end(d.slot_pos_),
               [](int64_t x) { return x == -1; }), "unsafe error exit");
+        check(d.common_queue_.ready(), "cleanly drained host cancellation rejected");
         int64_t rebuilt = 0, missing = 0;
         check(d.rebuild(249, 506, &rebuilt, &missing, err) && rebuilt == 257 && !missing, "log recovery");
         check(d.prefill_context(input, 1, 1048575, 127, err), err);
@@ -637,7 +638,7 @@ struct Dflash2DecodeParity {
         Dflash2Drafter d;
         const bool panel = std::getenv("STRATA_Q4_PANEL_FIXTURE") != nullptr;
         check(d.load(pack, 0, err, panel), err);
-        check(d.prefill_queue_.ready() == panel, "prefill error channel");
+        check(d.common_queue_.ready() == panel, "prefill error channel");
         check(d.cs_->is_in_order() && d.cb_q4_ == q4 && d.ring_log_on(), "drafter configuration");
         auto embed = [](const int32_t* ids, int n, float* out, sycl::queue* queue) {
             queue->parallel_for(sycl::range<1>(n * H), [=](sycl::id<1> i) {
@@ -705,7 +706,7 @@ struct Dflash2DecodeParity {
                     if (path == 0) d.cs_->memcpy(result.data(), d.rb_pos_, sizeof(result)).wait_and_throw();
                     else check(readback.get_info<sycl::info::event::command_execution_status>() ==
                                sycl::info::event_command_status::complete, "MTP prefill drain");
-                    check(result == expected && threw == (path == 3) && d.prefill_queue_.ready(),
+                    check(result == expected && threw == (path == 3) && d.common_queue_.ready(),
                           "MTP prefill record lifetime");
                 }
                 std::puts("MTP prefill upload PASS copy, full, early, exception");
@@ -732,7 +733,7 @@ struct Dflash2DecodeParity {
                           "incomplete terminal update");
                     int32_t result = 0;
                     d.cs_->memcpy(&result, d.rb_pos_, sizeof(result)).wait_and_throw();
-                    check(result == ticket && d.prefill_queue_.ready(), "terminal update copy");
+                    check(result == ticket && d.common_queue_.ready(), "terminal update copy");
                     if (reason) {
                         bool blocked = false;
                         try {
@@ -752,8 +753,8 @@ struct Dflash2DecodeParity {
                 try {
                     Drafter::PrefillDrain guard{d};
                     d.cs_->memset(d.rb_pos_, 0, 4);
-                    d.prefill_queue_.failed_->store(true);
-                    d.prefill_queue_.finish(d.cs_);
+                    d.common_queue_.failed_->store(true);
+                    d.common_queue_.finish(d.cs_);
                     guard.complete = true;
                 } catch (const std::runtime_error& e) {
                     rejected = std::string(e.what()) == "Qwen4 draft queue failed";
@@ -761,7 +762,18 @@ struct Dflash2DecodeParity {
                 check(rejected && saved == d.cur_.chunks && d.epoch_ == prior + 1 &&
                       d.ring_hi_ == 0 && !d.prefill_context(context.get(), 1, 0, 127, err),
                       "prefill error publication");
-                std::puts("prefill queue PASS sticky error");
+                const int32_t request = 481;
+                std::array<int32_t, 7> proposals;
+                proposals.fill(-1);
+                bool cold = false;
+                check(!d.begin_request(&request, 1, 0, &cold) &&
+                      !d.context(context.get(), 1, 0, err) &&
+                      !d.draft(taps.get(), 1, 0, request, proposals.data(), nullptr, err) &&
+                      err == "inactive Qwen4 draft queue" && saved == d.cur_.chunks &&
+                      d.pend_pos0_ == -1 && d.epoch_ == prior + 1 &&
+                      std::all_of(proposals.begin(), proposals.end(), [](int id) { return id == -1; }),
+                      "draft published after async error");
+                std::puts("prefill queue PASS sticky error, context and decode blocked");
             } else if (action == "trace") {
                 auto ref = run_prompt(d, context.get(), taps.get(), 129, 251, 0);
                 same_prompt(ref, run_prompt(d, context.get(), taps.get(), 129, 251, 1));

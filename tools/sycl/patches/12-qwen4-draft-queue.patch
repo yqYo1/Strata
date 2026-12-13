@@ -25,7 +25,7 @@
      static const bool kprof_on = [] { const char* v = std::getenv("STRATA_KPROF"); return v != nullptr && v[0] != '0'; }();
 --- /dev/null
 +++ b/engine/sycl/include/strata/core/qwen4_draft_queue.hpp
-@@ -0,0 +1,84 @@
+@@ -0,0 +1,106 @@
 +#pragma once
 +
 +#include <dpct/dpct.hpp>
@@ -66,9 +66,31 @@
 +        if (queue) drain(queue);
 +    }
 +
++    bool usable() const noexcept { return !checked() || ready(); }
++
 +    void finish(sycl::queue* queue) const {
-+        queue->wait_and_throw();
++        try {
++            queue->wait_and_throw();
++        } catch (...) {
++            reject(queue);
++            throw;
++        }
 +        if (!ready()) throw std::runtime_error("Qwen4 draft queue failed");
++    }
++
++    void common_wait(sycl::queue* queue) const {
++        if (checked()) finish(queue);
++        else queue->wait();
++    }
++
++    // An unpublished prompt panel can be discarded and rebuilt from its
++    // unchanged log after a host failure. A device error stays sticky.
++    void discard_panel(sycl::queue* queue) const noexcept {
++        try {
++            finish(queue);
++        } catch (...) {
++            reject(queue);
++        }
 +    }
 +
 +    // A false return after partial submission needs the same handling as
@@ -125,10 +147,24 @@
 +    bool load(const std::string& pack_path, int device, std::string& err, bool checked_prefill = false);
      /// The target's embedding and head (and the draft vocabulary file, "" or missing: the whole head).
      bool bind(const WeightTable& wt, const NativeHead* head, const std::string& vocab_file, std::string& err);
-@@ -133,4 +134,5 @@
+@@ -112,4 +113,13 @@
+ private:
+     // Declare after every host allocation referenced by pending copies.
++    // Guard queue transfers through the last publication on legacy paths.
++    struct CommonTransfer {
++        Dflash2Drafter& owner;
++        bool complete = false;
++        explicit CommonTransfer(Dflash2Drafter& owner);
++        ~CommonTransfer() noexcept;
++        CommonTransfer(const CommonTransfer&) = delete;
++        CommonTransfer& operator=(const CommonTransfer&) = delete;
++    };
+     struct PrefillDrain {
+         Dflash2Drafter& owner;
+@@ -133,4 +143,5 @@
 
      int device_ = -1;
-+    Qwen4DraftQueue prefill_queue_;
++    Qwen4DraftQueue common_queue_;
      sycl::queue* cs_ = nullptr;
      std::vector<Tensor> tensors_;
 --- a/engine/sycl/src/core/dflash2.cpp
@@ -138,9 +174,9 @@
      if (device_ < 0) return;
 -    const OnDevice on_device(device_);
 -    if (cs_) cs_->wait();
-+    if (cs_ && prefill_queue_.checked()) Qwen4DraftQueue::drain(cs_);
++    if (cs_ && common_queue_.checked()) Qwen4DraftQueue::drain(cs_);
 +    const OnDevice on_device(device_);
-+    if (cs_ && !prefill_queue_.checked()) cs_->wait();
++    if (cs_ && !common_queue_.checked()) cs_->wait();
      for (auto& e : exec_)
          if (e) delete e;
 @@ -80,5 +81,5 @@
@@ -155,30 +191,141 @@
      }
 -    if (cs_ == nullptr) cs_ = dpct::get_current_device().create_queue(true);
 +    if (cs_ == nullptr)
-+        cs_ = checked_prefill ? prefill_queue_.create_checked() : dpct::get_current_device().create_queue(true);
++        cs_ = checked_prefill ? common_queue_.create_checked() : dpct::get_current_device().create_queue(true);
      blob_ = sycl::malloc_device<uint8_t>(total, *cs_);
      if (blob_ == nullptr) { err = "dflash2: the pack does not fit in VRAM (" + std::to_string(total >> 20) + " MiB)"; return false; }
-@@ -787,5 +789,5 @@
+@@ -161,4 +163,5 @@
+     if (tmp == nullptr) { err = "dflash2: upload scratch"; return false; }
+     struct TmpFree { uint8_t* p; sycl::queue* q; ~TmpFree() { sycl::free(p, *q); } } tmp_free{tmp, cs_};
++    CommonTransfer upload(*this);
+     for (const Tensor& t : tensors_) {
+ #if defined(_WIN32)
+@@ -183,4 +186,6 @@
+         }
+     }
++    if (common_queue_.checked()) common_queue_.finish(cs_);
++    upload.complete = true;
+     if (const char* e = std::getenv("STRATA_DF2_TIMING"); e && e[0] == '1') timing_ = true;
+     return alloc(err);
+@@ -515,5 +520,5 @@
+     for (int n = 1; n <= kRows; ++n)
+         if (!capture(n, taps, err)) return false;
+-    cs_->wait();
++    common_queue_.common_wait(cs_);
+     graph_taps_ = taps;
+     ms_capture = ms_since(t0);
+@@ -653,4 +658,5 @@
+     for (size_t r0 = 0; r0 < rows; r0 += kRows)
+         kernels::df2_rope_table_cpu(pos.data() + r0, (int) std::min<size_t>(kRows, rows - r0), theta_, tab.data() + r0 * 128);
++    CommonTransfer transfer(*this);
+     h_meta_[18] = epoch_;
+     cs_->memcpy(d_meta_, h_meta_, kMetaInts * 4);
+@@ -664,6 +670,7 @@
+         ok = record_kv(m, rb_q_ + r0 * nq, rb_d_ + r0 * nd, rb_pos_ + r0, err);
+     }
+-    cs_->wait();   // (the host vectors die with this scope)
+     if (!ok) return false;
++    common_queue_.common_wait(cs_);
++    transfer.complete = true;
+     for (int32_t p : pos) slot_pos_[(size_t) (p % kRing)] = ((int64_t) epoch_ << 32) | p;
+     *rebuilt = (int64_t) rows;
+@@ -675,4 +682,5 @@
+
+ bool Dflash2Drafter::begin_request(const int32_t* ids, int64_t n, int64_t resume, bool* cold) {
++    if (!common_queue_.usable()) return false;
+     resume = std::max<int64_t>(0, std::min(resume, n));
+     if (cold) *cold = false;
+@@ -731,4 +739,5 @@
+     if (hi > lo) {
+         if (!rebuild(lo, hi, &rebuilt, &missing, err)) {
++            if (!common_queue_.usable()) return false;
+             std::fprintf(stderr, "strata dflash2: %s: the ring starts over for this request\n", err.c_str());
+             invalidate_ring();
+@@ -768,4 +777,5 @@
+     kv.resize((size_t) L_ * 2 * per);
+     tags.resize((size_t) kRing);
++    CommonTransfer transfer(*this);
+     cs_->wait();
+     for (int l = 0; l < L_; ++l) {
+@@ -774,9 +784,21 @@
+     }
+     cs_->memcpy(tags.data(), tag_, (size_t) kRing * 8);
+-    cs_->wait();
++    common_queue_.common_wait(cs_);
++    transfer.complete = true;
+     return true;
+ } catch (const std::exception& e) {
+     err = std::string("dflash2: debug ring: ") + e.what();
+     return false;
++}
++
++Dflash2Drafter::CommonTransfer::CommonTransfer(Dflash2Drafter& d) : owner(d) {
++    if (!d.cs_ || !d.common_queue_.usable()) throw std::runtime_error("inactive Qwen4 draft queue");
++}
++
++Dflash2Drafter::CommonTransfer::~CommonTransfer() noexcept {
++    if (complete) return;
++    owner.common_queue_.reject(owner.cs_);
++    owner.pend_pos0_ = -1;
++    owner.invalidate_ring();
+ }
+
+@@ -787,5 +809,5 @@
      // safely and this process must not accept another request.
      owner.invalidate_ring();
 -    owner.cs_->wait();
-+    owner.prefill_queue_.reject(owner.cs_);
++    owner.common_queue_.discard_panel(owner.cs_);
  }
 
-@@ -797,5 +799,5 @@
+@@ -797,5 +819,5 @@
      using namespace kernels;
      if (mode == 0) return context(taps, n, pos0, err);
 -    if (!kQwen4Draft || !valid_prefill_mode(mode) ||
-+    if (!kQwen4Draft || !valid_prefill_mode(mode) || !prefill_queue_.ready() ||
++    if (!kQwen4Draft || !valid_prefill_mode(mode) || !common_queue_.ready() ||
          N_ != 2048 || NKV_ != 2 || L_ != 5 || HD_ != 128 || taps_.size() != 5 ||
          n < 1 || n > window_ || window_ != 2048 || pos0 < 0 || pos0 > 1048576 - n || !taps || !cs_ ||
-@@ -897,5 +899,5 @@
+@@ -897,5 +919,5 @@
              }
          }
 -        if (!(mode & PrefillSingleWait) || base + count == n) cs_->wait_and_throw();
-+        if (!(mode & PrefillSingleWait) || base + count == n) prefill_queue_.finish(cs_);
++        if (!(mode & PrefillSingleWait) || base + count == n) common_queue_.finish(cs_);
      }
      pending_io.complete = true;
+@@ -918,10 +940,12 @@
+     for (int64_t r0 = 0; r0 < n; r0 += kRows) {
+         const int m = (int) std::min<int64_t>(kRows, n - r0);
++        CommonTransfer transfer(*this);
+         stage(m, pos0 + r0, 0, pos0 + r0 + m, 0);
+         log_stage(pos0 + r0, m);
+         if (!record_context(taps + (size_t) r0 * (size_t) tap_n, m, err)) return false;
+         log_fetch(m);
+-        cs_->wait();
++        common_queue_.common_wait(cs_);
+         log_flush();
++        transfer.complete = true;
+     }
+     have_ctx_ = std::max<int64_t>(have_ctx_, pos0 + n);
+@@ -935,4 +959,5 @@
+ bool Dflash2Drafter::draft(const float* taps, int n_new, int64_t pos0, int32_t anchor, int32_t* drafts, float* probs, std::string& err) try {
+     if (!bound_) { err = "dflash2: not bound"; return false; }
++    if (!common_queue_.usable()) { err = "inactive Qwen4 draft queue"; return false; }
+     if (n_new < 1 || n_new > kRows) { err = "dflash2: draft rows out of range"; return false; }
+     const OnDevice on_device(device_);
+@@ -944,4 +969,5 @@
+     }
+     const int64_t s = pos0 + n_new;
++    CommonTransfer transfer(*this);
+     stage(n_new, pos0, kRows, s, anchor);
+     log_stage(pos0, n_new);
+@@ -949,6 +975,7 @@
+     cs_->memcpy(h_out_, d_out_, 64 * 4);
+     log_fetch(n_new);
+-    cs_->wait();
++    common_queue_.common_wait(cs_);
+     log_flush();
++    transfer.complete = true;
+     for (int i = 0; i < kDrafts; ++i) {
+         const bool made = i < ndraft_;
 --- a/engine/sycl/include/strata/core/mtp.hpp
 +++ b/engine/sycl/include/strata/core/mtp.hpp
 @@ -22,4 +22,5 @@
@@ -275,7 +422,7 @@
              std::fprintf(stderr, "strata generate: Qwen4 DFlash2 prompt mode %u\n", df2_prefill);
          }
 -        if (!df2.load(o.draft_model, 0, err)) {
-+        if (!df2.load(o.draft_model, 0, err, df2_prefill != 0)) {
++        if (!df2.load(o.draft_model, 0, err, std::getenv("STRATA_QWEN4_DF2_PREFILL") != nullptr)) {
              std::fprintf(stderr, "strata generate: --draft dflash2: %s. DFlash2 needs about 1.2 GiB of VRAM; there is no MTP to draft instead, so the start ends here%s\n",
                           err.c_str(), vram_free_note().c_str());
 @@ -8390,5 +8390,5 @@
@@ -285,3 +432,13 @@
 +        if ((decode_budget.flags() & 8) && (mtp.kv_state().kv_mode != 0 || !mtp.decode_queue_ready() || !mtp.stream()->is_in_order())) {
              std::fprintf(stderr, "strata serve: decode context requires resident MTP and an ordered queue\n");
              return 2;
+@@ -11656,5 +11656,8 @@
+                 std::vector<int32_t> idv(ids.begin(), ids.end());
+                 bool cold = false;
+-                df2.begin_request(idv.data(), (int64_t) idv.size(), reread_to > 0 ? 0 : resume, &cold);
++                if (!df2.begin_request(idv.data(), (int64_t) idv.size(), reread_to > 0 ? 0 : resume, &cold)) {
++                    std::printf("ERR inactive Qwen4 draft queue\n");
++                    return 1;
++                }
+                 if (df2.last_rebuilt > 0)
+                     std::fprintf(stderr, "strata serve: DFlash2: %s%lld context rows of the window rebuilt from the drafter's log in %.1f ms%s\n",

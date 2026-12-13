@@ -94,7 +94,7 @@ def main():
         log = fixture(root, revision, "check", selector)
         require("MTP prefill upload PASS copy, full, early, exception" in log and
                 "terminal update PASS success, false, exception" in log and
-                "prefill queue PASS sticky error" in log and
+                "prefill queue PASS sticky error, context and decode blocked" in log and
                 "prefill quantization PASS ties and maxima" in log and
                 "prefill RMS PASS signed rows and zero blocks" in log and
                 "prefill projection PASS K=10240 scalar=26592" in log and

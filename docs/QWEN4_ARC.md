@@ -5059,6 +5059,27 @@ with a separate status slot. Only the first may leave the
 queue reusable. A synthetic host failure exercises cleanup.
 Hardware fault recovery and model qualification remain open.
 
+Explicit prompt modes, including control 0, select the same
+checked DFlash2 queue. Unset preserves the original selection.
+Both controls use the same callback arithmetic. Check queue
+health across capture preparation, ring rebuild and readback,
+legacy context and draft calls. Drain outstanding reads of
+staging buffers on a partial transfer. Block the next request
+if rebuild failed with a rejected queue. The original Niko
+destructor can skip frees if its wait throws. Its catch alone
+does not establish an attempted release of live buffers.
+
+For an interrupted prompt panel, invalidate the unpublished
+ring. A host cancellation with a successful checked drain may
+recover from the old log. Require all 257 rows. A queue error
+remains sticky and prevents prompt, request, context and
+draft publication. Require unchanged proposal sentinels and
+log ownership. An unfinished MTP terminal update still rejects
+its queue because its resident cells have no rollback log.
+No new queue, kernel or metadata layout. Compare clean prompt
+and decode against both the explicit control and unchanged
+default selection before adopting any path.
+
 ##### MTP prefill host records
 
 In the pinned Niko SYCL MTP prefill implementation the local
