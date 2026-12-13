@@ -17,7 +17,9 @@ CHECKS = ("tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_dflash2_check.py",
           "bench/sycl/q4_dflash2/screen.py", "bench/sycl/q4_dflash2/compare.py",
           "bench/sycl/q4_dflash2/panel.py", "bench/sycl/q4_dflash2/budget.py",
           "bench/sycl/q4_dflash2/layout.py", "bench/sycl/q4_dflash2/intervals.py",
-          "bench/sycl/q4_dflash2/scatter.py", "bench/sycl/q4_dflash2/short.py",
+          "bench/sycl/q4_dflash2/test_intervals.py",
+          "bench/sycl/q4_dflash2/indexer.py", "bench/sycl/q4_dflash2/test_indexer.py",
+          "bench/sycl/q4_dflash2/short.py", "bench/sycl/q4_dflash2/expert.py",
           "bench/sycl/q4_dflash2/test_short.py", "bench/sycl/q4_dflash2/score.py",
           "bench/sycl/q4_dflash2/methods.py", "bench/sycl/q4_dflash2/head.py",
           "bench/sycl/q4_dflash2/sweeps.py", "bench/sycl/q4_dflash2/test_sweeps.py",
@@ -67,7 +69,7 @@ def admit(state):
 def main(state, assets, action, terminal):
     admit(state)
     exe = state / "build/q4_dflash2_parity"
-    if action in ("mask", "scatter-trace", "scatter-check", "scatter-first", "scatter-second",
+    if action in ("mask",
                   "score-trace", "score-check", "score-first", "score-second"):
         os.execv(exe, [str(exe), action])
     if action == "prepare":
@@ -77,10 +79,17 @@ def main(state, assets, action, terminal):
             print(selector, prepare(assets, terminal, selector), flush=True)
         return
     decode_head = action in ("head-trace", "head-check", "head-first", "head-second")
-    require(decode_head or action in ("bf16", "q4"), "unknown fixture")
+    prefill_expert = action in ("expert-trace", "expert-check", "expert-first", "expert-second")
+    require(decode_head or prefill_expert or action in ("bf16", "q4"), "unknown fixture")
     trunk = assets / "Unbound-Q4_K_M/strata-v0229/trunk40.gguf"
     require(trunk.stat().st_size == 24792358656 and digest(trunk) == TRUNK, "Unbound target head source")
-    if decode_head:
+    if prefill_expert:
+        metadata = trunk.parent / "pack/native_experts.txt"
+        require(digest(metadata) == "db9b6fa613cc32d46824fa1718ecae83e87e47f8e76777d3f083179a68c3d7a8",
+                "expert locations")
+        require(metadata.read_text().splitlines()[11].split() ==
+                "10 12 12 7560232960 1769472 9354222848 9508437248 9202113792".split(), "expert layer")
+    if decode_head or prefill_expert:
         os.execv(exe, [str(exe), action, str(trunk)])
     pack = draft_model(assets, action)
     os.execv(exe, [str(exe), action, str(pack), str(trunk)])

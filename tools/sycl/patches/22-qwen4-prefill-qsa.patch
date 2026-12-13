@@ -553,7 +553,7 @@
 +}  // namespace strata::kernels::prefill_select
 --- /dev/null
 +++ b/engine/sycl/src/prefill/qwen4_qsa_trial.hpp
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,375 @@
 +#pragma once
 +
 +#include "strata/kernels/qsa_prompt_attn_esimd.hpp"
@@ -567,6 +567,7 @@
 +#include <algorithm>
 +#include <cmath>
 +#include <cstdint>
++#include <cstring>
 +#include <cstdio>
 +#include <cstdlib>
 +#include <limits>
@@ -583,6 +584,7 @@
 +    using Shapes = strata::kernels::QsaShapes;
 +    struct Options {
 +        unsigned mask{};
++        int ld{};
 +        bool check{}, report{};
 +    };
 +    static Options options() {
@@ -601,6 +603,11 @@
 +            if ((*p != '0' && *p != '1') || p[1]) throw std::invalid_argument("Qwen4 QSA check");
 +            opt.check = *p == '1';
 +        }
++        if (const char* p = std::getenv("STRATA_QWEN4_PREFILL_INDEX_LD")) {
++            if (std::strcmp(p, "4096") == 0) opt.ld = 4096;
++            else if (std::strcmp(p, "4259") == 0) opt.ld = 4259;
++            else throw std::invalid_argument("Qwen4 prefill index leading dimension");
++        }
 +        opt.report = opt.check || std::getenv("STRATA_QWEN4_QSA_REPORT");
 +        return opt;
 +    }
@@ -608,8 +615,15 @@
 +    sycl::queue& queue_;
 +    const Options opt_;
 +    I selected_{}, attended_{}, direct_{}, packed_{}, full_{}, retained_{};
++    I pruned_{}, removed_{}, exact_tiles_{}, pv_tiles_{};
 +    double worst_rel_{}, worst_peak_{};
-+    std::vector<int32_t> old_ids_, new_ids_;
++    std::vector<int32_t> old_ids_, new_ids_, pages_, steps_;
++    I mapped_{};
++    I batches_{}, full_batches_{}, gemms_{}, columns_{}, compared_{}, checked_scores_{};
++    I queries_{}, keys_{}, tiny_{}, seen_keys_[40]{};
++    float q_max_{}, k_max_{};
++    std::vector<int32_t> index_ids_;
++    std::vector<float> base_scores_, new_scores_, operands_;
 +    std::vector<float> status_, old_out_, new_out_;
 +
 +    // Diagnostic only. Drain before resizing any host vector used for readback.
@@ -624,17 +638,97 @@
 +public:
 +    QsaTrial(sycl::queue& q, const Shapes& s, I cap, I stride, I batch, I chunk, bool probe)
 +        : queue_(q), opt_(options()) {
-+        if (!opt_.mask && !opt_.check && !opt_.report) return;
++        if (!opt_.mask && !opt_.ld && !opt_.check && !opt_.report) return;
 +        if (!q.is_in_order() || s.n_head != 16 || s.n_head_kv != 2 || s.head_dim != 256 ||
 +            s.idx_top_k != 2048 || s.idx_block != 4 || s.page_size != 4 || cap != 2051 ||
 +            stride < 1 || stride > 262146 || batch != 256 || chunk < 1 || chunk > 4096 ||
-+            (opt_.check && (probe || !opt_.mask)) || std::getenv("STRATA_PROMPT_ATTN_OLD") ||
++            (opt_.ld && (s.idx_dim != 128 || s.idx_n_head != 4 || probe ||
++                         std::getenv("STRATA_SELECT_GEMM") || std::getenv("STRATA_SELECT_GEMM_MIN"))) ||
++            (opt_.check && (probe || (!opt_.mask && !opt_.ld))) || std::getenv("STRATA_PROMPT_ATTN_OLD") ||
 +            std::getenv("STRATA_SELECT_OLD") || std::getenv("STRATA_ESIMD_DBG") ||
 +            strata::intel_gpu_gen(q.get_device()) != strata::IntelGpuGen::Battlemage)
 +            throw std::invalid_argument("incompatible Qwen4 QSA prefill plan");
 +    }
 +    bool weighted() const { return opt_.mask & 4; }
 +    unsigned attention() const { return opt_.mask & 3; }
++
++    // Keep the FP32 score destination and decoder layouts unchanged. Only
++    // full prompt tiles that were already routed to oneMKL can opt in.
++    I index_tile(I rows, I active, I stride, I base, bool gemm) {
++        if (!opt_.ld) return base;
++        if (rows < 1 || rows > 256 || active < 1 || active > stride)
++            throw std::invalid_argument("Qwen4 prefill index shape");
++        ++batches_;
++        if (active < 2048 || rows != 256) return base;
++        if (base != 4259 || !gemm)
++            throw std::runtime_error("Qwen4 prefill index unexpected route");
++        ++full_batches_;
++        gemms_ += (active + opt_.ld - 1) / opt_.ld;
++        columns_ += active;
++        return opt_.ld;
++    }
++
++    bool index_requested() const { return opt_.ld != 0; }
++    bool compare_index(I tile, I base) const { return opt_.check && tile != base; }
++
++    // Diagnostic only. Take a same-input reference before the replacement
++    // GEMMs. Clear the live buffers between routes so no unwritten entry
++    // can pass through accidental reuse of reference data.
++    void index_reference(float* scores, const int32_t* steps, I stride, I cap,
++                         const Shapes& s, int32_t* ids, I active) {
++        namespace k = strata::kernels;
++        const size_t count = 256 * size_t(cap);
++        queue_.fill(ids, int32_t(-1), count);
++        k::qsa_block_topk(scores, steps, 256, stride, cap, s, ids, &queue_, active);
++        read(index_ids_, ids, count);
++        read(base_scores_, scores, 255 * size_t(stride) + active);
++        queue_.fill(ids, int32_t(-1), count);
++        queue_.fill(scores, std::numeric_limits<float>::quiet_NaN(), 256 * size_t(stride));
++    }
++
++    void index_check(const float* scores, const int32_t* host_steps, I stride, I cap,
++                     const int32_t* ids, I active, const float* q, const float* keys, I layer) {
++        namespace k = strata::kernels;
++        if (!scores || !host_steps || !ids || !q || !keys || layer < 0 || layer >= 40 ||
++            cap != 2051 || active <= 64 || active > stride)
++            throw std::invalid_argument("Qwen4 prefill index audit geometry");
++        read(new_ids_, ids, 256 * size_t(cap));
++        if (index_ids_ != new_ids_)
++            throw std::runtime_error("Qwen4 prefill index changed selected IDs");
++        read(new_scores_, scores, 255 * size_t(stride) + active);
++        for (I i = 0; i < 256; ++i) {
++            const auto* step = host_steps + i * k::kStepCount;
++            const I live = I(step[k::kStepNBid]) + 1;
++            if (live < 1 || live > active || step[k::kStepWidth] != cap)
++                throw std::runtime_error("Qwen4 prefill index invalid live width");
++            for (I j = 0; j < live; ++j) {
++                const I off = i * stride + j;
++                const float value = new_scores_[off];
++                if (!std::isfinite(value) || value < 0 || value != base_scores_[off])
++                    throw std::runtime_error("Qwen4 prefill index changed live FP32 score");
++            }
++            checked_scores_ += live;
++        }
++        // Cover all 1024 query-head rows and the completed key prefix on
++        // first use. The dead row is not a packed key. This is diagnostic
++        // range evidence for a possible later matrix kernel.
++        auto range = [&](const float* p, I n, float& largest, I& counted) {
++            if (!n) return;
++            read(operands_, p, size_t(n));
++            for (const float x : operands_) {
++                if (!std::isfinite(x)) throw std::runtime_error("nonfinite index input");
++                largest = std::max(largest, std::abs(x));
++                tiny_ += (x != 0.f && std::abs(x) < 0x1p-14f);
++            }
++            counted += n;
++        };
++        range(q, 256 * 4 * 128, q_max_, queries_);
++        I& seen = seen_keys_[layer];
++        if (active - 1 < seen) throw std::runtime_error("Qwen4 prefill index key order");
++        range(keys + seen * 128, (active - 1 - seen) * 128, k_max_, keys_);
++        seen = active - 1;
++        ++compared_;
++    }
 +
 +    void select(const float* scores, const int32_t* steps, const int32_t* host_steps, I rows,
 +                I stride, I cap, const Shapes& s, int32_t* ids, I active, float* scratch, size_t available) {
@@ -674,11 +768,17 @@
 +            const float n = status_[row];
 +            if (cells < 1 || cells > 1048576 || width < 1 || width > cap || width > cells ||
 +                !(n >= -1 && n <= 1536) || std::floor(n) != n || (n < 0) != (cells == width) ||
-+                (n > 0 && (!(opt_.mask & 8) || n * 4 < width)))
++                (n > 0 && (!(opt_.mask & 8) || n * 4 < width || n > (cells + 3) / 4)))
 +                throw std::runtime_error("invalid Qwen4 prefill selection receipt");
 +            if (n < 0) ++direct_;
 +            else if (n == 0) ++full_;
-+            else { ++packed_; retained_ += I(n); }
++            else {
++                ++packed_;
++                retained_ += I(n);
++                const I saved = (cells + 3) / 4 - I(n);
++                pruned_ += saved > 0;
++                removed_ += saved;
++            }
 +            for (int j = 0; j < width; ++j) {
 +                const I i = row * cap + j;
 +                if (new_ids_[i] != old_ids_[i] || new_ids_[i] < 0 || new_ids_[i] >= cells ||
@@ -686,6 +786,43 @@
 +                    throw std::runtime_error("Qwen4 prefill ordered selection differs");
 +            }
 +        }
++    }
++
++    // The resident layer-major comparison must have identity pages.
++    // A missing page may silently substitute another row in the ESIMD
++    // path, so comparing two attention results alone is insufficient.
++    bool checking() const { return opt_.check; }
++    void check_pages(const strata::kernels::QsaAttnPools& pools, const int32_t* ids,
++                     const int32_t* steps, const int32_t* host_steps, I cap, I start,
++                     I rows, int mode, I pages, I slots, I capacity) {
++        namespace k = strata::kernels;
++        if (mode != 0 || !ids || !steps || !host_steps || !pools.page_table ||
++            !k::qsa_pools_nvfp4(pools) || !pools.k_q || !pools.v_q || !pools.k_scale || !pools.v_scale ||
++            cap != 2051 || rows < 1 || rows > 4096 || start < 0 || capacity > 1048576 ||
++            capacity < rows || start > capacity - rows || pages != slots ||
++            pages != (capacity + 3) / 4 || pages > 262144)
++            throw std::runtime_error("Qwen4 prefill audit needs resident NVFP4");
++        read(pages_, pools.page_table, size_t((start + rows + 3) / 4));
++        for (size_t i = 0; i < pages_.size(); ++i)
++            if (pages_[i] != int32_t(i))
++                throw std::runtime_error("Qwen4 prefill audit requires mapped identity pages");
++        read(steps_, steps, size_t(rows) * k::kStepCount);
++        read(new_ids_, ids, size_t(rows) * cap);
++        for (I row = 0; row < rows; ++row) {
++            const auto* host = host_steps + row * k::kStepCount;
++            const int32_t* device = steps_.data() + row * k::kStepCount;
++            const I cells = start + row + 1;
++            const I width = std::min(cells, cap);
++            for (const auto* step : {host, device})
++                if (step[k::kStepNKv] != cells || step[k::kStepWidth] != width ||
++                    step[k::kStepNBid] != cells / 4 || step[k::kStepPos] != cells - 1)
++                    throw std::runtime_error("unexpected causal step in Qwen4 prefill audit");
++            const auto* list = new_ids_.data() + row * cap;
++            for (I j = 0; j < width; ++j)
++                if (list[j] < 0 || list[j] >= cells || (j && list[j] <= list[j - 1]))
++                    throw std::runtime_error("invalid live ID in Qwen4 prefill audit");
++        }
++        mapped_ += rows;
 +    }
 +
 +    void attend(const float* query, const strata::kernels::QsaAttnPools& pools,
@@ -698,42 +835,95 @@
 +        if (!output || rows < 1 || rows > 4096)
 +            throw std::invalid_argument("invalid Qwen4 prefill attention rows");
 +        const size_t n = size_t(rows) * 16 * 256;
-+        if (opt_.check) {
-+            submit(0);
-+            read(old_out_, output, n);
++        auto checked = [&](unsigned variant, std::vector<float>& result) {
 +            queue_.fill(output, std::numeric_limits<float>::quiet_NaN(), n);
++            submit(variant);
++            read(result, output, n);
++        };
++        if (!opt_.check) {
++            submit(attention());
++        } else {
++            // Identical query, ID list, steps and cache for every arm.
++            // One ESIMD workgroup owns one query by eight GQA heads.
++            auto compare = [&](bool exact) {
++                constexpr size_t tile = 8 * 256;
++                for (size_t start = 0; start < n; start += tile) {
++                    double norm = 0., err = 0., peak = 0., high = 0.;
++                    for (size_t i = start; i < start + tile; ++i) {
++                        const double x = old_out_[i], y = new_out_[i], d = std::abs(x - y);
++                        if (!std::isfinite(x) || !std::isfinite(y) || (exact && d != 0))
++                            throw std::runtime_error("nonfinite or unequal paired Qwen4 prefill result");
++                        if (exact) continue;
++                        err += d * d;
++                        norm += x * x;
++                        high = std::max(high, d);
++                        peak = std::max(peak, std::abs(x));
++                    }
++                    if (exact) {
++                        ++exact_tiles_;
++                    } else {
++                        ++pv_tiles_;
++                        if (err > .003 * .003 * norm || high > .006 * peak)
++                            throw std::runtime_error("Qwen4 prefill attention workgroup rounding bound");
++                        if (norm) worst_rel_ = std::max(worst_rel_, std::sqrt(err / norm));
++                        if (peak) worst_peak_ = std::max(worst_peak_, high / peak);
++                    }
++                }
++            };
++            checked(0, old_out_);
++            if (attention() & 1) {
++                checked(1, new_out_);
++                compare(true);
++            }
++            if (attention() & 2) {
++                checked(2, new_out_);
++                compare(false);
++                if (attention() & 1) {
++                    old_out_.swap(new_out_);
++                    checked(3, new_out_);
++                    compare(true);
++                }
++            }
++            // The last checked variant is the selected output on the device.
 +        }
-+        submit(attention());
 +        attended_ += rows;
-+        if (!opt_.check) return;
-+        read(new_out_, output, n);
-+        double norm = 0., err = 0., peak = 0., high = 0.;
-+        for (size_t i = 0; i < n; ++i) {
-+            const double x = old_out_[i], y = new_out_[i], d = std::abs(x - y);
-+            if (!std::isfinite(x) || !std::isfinite(y) || (attention() == 1 && d != 0))
-+                throw std::runtime_error("nonfinite or unequal paired Qwen4 prefill result");
-+            err += d * d;
-+            norm += x * x;
-+            high = std::max(high, d);
-+            peak = std::max(peak, std::abs(x));
-+        }
-+        if (err > .003 * .003 * norm || high > .006 * peak)
-+            throw std::runtime_error("Qwen4 prefill attention rounding bound");
-+        if (norm) worst_rel_ = std::max(worst_rel_, std::sqrt(err / norm));
-+        if (peak) worst_peak_ = std::max(worst_peak_, high / peak);
 +    }
 +
 +    void finish(I rows) {
++        if (opt_.ld) {
++            if (compared_ != (opt_.check && opt_.ld == 4096 ? full_batches_ : 0))
++                throw std::runtime_error("Qwen4 prefill index missing comparison");
++            std::fprintf(stderr, "Q4INDEX ld=%d rows=%lld batches=%lld full=%lld gemms=%lld cols=%lld "
++                         "compared=%lld scores=%lld q=%lld k=%lld tiny=%lld qmax=%.9g kmax=%.9g\n",
++                         opt_.ld, (long long) rows, (long long) batches_, (long long) full_batches_,
++                         (long long) gemms_, (long long) columns_, (long long) compared_,
++                         (long long) checked_scores_, (long long) queries_, (long long) keys_,
++                         (long long) tiny_, double(q_max_), double(k_max_));
++            batches_ = full_batches_ = gemms_ = columns_ = compared_ = 0;
++            checked_scores_ = queries_ = keys_ = tiny_ = 0;
++            q_max_ = k_max_ = 0;
++        }
 +        if (!opt_.mask && !opt_.report) return;
 +        if (selected_ != (weighted() ? 10 * rows : 0) || attended_ != (attention() ? 10 * rows : 0) ||
 +            (opt_.check && direct_ + full_ + packed_ != selected_))
 +            throw std::runtime_error("incomplete Qwen4 QSA prefill coverage");
++        if (opt_.check) {
++            const I groups = 2 * attended_;
++            if (mapped_ != 10 * rows ||
++                exact_tiles_ != ((attention() & 1) ? groups * (attention() == 3 ? 2 : 1) : 0) ||
++                pv_tiles_ != ((attention() & 2) ? groups : 0))
++                throw std::runtime_error("incomplete Qwen4 attention tile checks");
++        }
 +        if (opt_.report) std::fprintf(stderr, "Q4QSA mask=%u check=%d rows=%lld select=%lld attn=%lld direct=%lld "
-+                     "packed=%lld full=%lld retained=%lld rel=%.9g peak=%.9g\n",
++                     "packed=%lld full=%lld retained=%lld pruned=%lld removed=%lld "
++                     "mapped=%lld exact=%lld pv=%lld rel=%.9g peak=%.9g\n",
 +                     opt_.mask, int(opt_.check), (long long) rows, (long long) selected_, (long long) attended_,
 +                     (long long) direct_, (long long) packed_, (long long) full_, (long long) retained_,
-+                     worst_rel_, worst_peak_);
++                     (long long) pruned_, (long long) removed_, (long long) mapped_,
++                     (long long) exact_tiles_,
++                     (long long) pv_tiles_, worst_rel_, worst_peak_);
 +        selected_ = attended_ = direct_ = packed_ = full_ = retained_ = 0;
++        pruned_ = removed_ = mapped_ = exact_tiles_ = pv_tiles_ = 0;
 +        worst_rel_ = worst_peak_ = 0.;
 +    }
 +};
@@ -780,13 +970,12 @@
                  " gemm=%" PRIu64 " gpairs=%" PRIu64 " calls=%" PRIu64 " tile=%" PRIu64 " tc=%" PRIu64 " base=%" PRIu64
 --- a/engine/sycl/src/prefill/prefill.cpp
 +++ b/engine/sycl/src/prefill/prefill.cpp
-@@ -51,6 +51,7 @@
+@@ -51,5 +51,6 @@
  #include "strata/kernels/qsa_prompt_attn.hpp"
  #include "qsa_prefill_batch.hpp"
  #include "qwen4_prefill_probe.hpp"
 +#include "qwen4_qsa_trial.hpp"
  #include "strata/prefill/qwen4_prefill_transfer.hpp"
- #include "strata/prefill/qwen4_ordered_scatter.hpp"
  #include "strata/kernels/qsa_select.hpp"
 @@ -6930,6 +6931,7 @@
      }
@@ -796,7 +985,63 @@
      if (std::getenv("STRATA_QWEN4_PREFILL_PROBE") &&
          (copy_events || kv_prefetch || cs != m.cs || cs != qwen4::PrefillDispatch::observed_queue))
          throw std::runtime_error("Qwen4 prefill observer requires the shared in-order compute queue");
-@@ -7843,8 +7845,15 @@
+@@ -7806,28 +7808,42 @@
+                             const bool sel_gemm = sel_gemm_mode > 0 || (sel_gemm_mode < 0 && active >= sel_gemm_min &&
+                                                                         strata::intel_gpu_gen(m.cs->get_device()) == strata::IntelGpuGen::Battlemage);
+ #endif
+-                            const int64_t sel_tile = std::min<int64_t>(8192, (int64_t) ((uint64_t) m.attn_batch *
++                            const int64_t base_tile = std::min<int64_t>(8192, (int64_t) ((uint64_t) m.attn_batch *
+                                 strata::kernels::qsa_decode_attn_scratch_floats(m.cap, s) / (uint64_t) (nb * 4)));
++                            const bool eligible = sel_gemm && !old_sel && m.attn_scratch != nullptr &&
++                                                  s.idx_dim == 128 && s.idx_n_head == 4 && base_tile >= 256;
++                            const int64_t sel_tile = qsa_trial.index_tile(nb, active, m.max_blocks, base_tile, eligible);
++                            const bool audit_index = qsa_trial.compare_index(sel_tile, base_tile);
+                             bool gemm_error = false, scalar = false;
+                             bool sel_done = false;
+-                            if (sel_gemm && !old_sel && m.attn_scratch != nullptr && s.idx_dim == 128 && s.idx_n_head == 4 &&
+-                                sel_tile >= 256) {
++                            if (eligible) {
+                                 try {
+-                                    for (int64_t b0 = 0; b0 < active; b0 += sel_tile) {
+-                                        const int64_t nbk = std::min<int64_t>(sel_tile, active - b0);
++                                    auto score = [&](int64_t ld) {
++                                        for (int64_t b0 = 0; b0 < active; b0 += ld) {
++                                            const int64_t nbk = std::min<int64_t>(ld, active - b0);
+ #ifndef STRATA_SYCL_NO_ONEMKL
+-                                        oneapi::mkl::blas::column_major::gemm(*m.cs, oneapi::mkl::transpose::trans,
+-                                                                              oneapi::mkl::transpose::nontrans, nbk, nb * 4, 128,
+-                                                                              1.0f, st.idx_pooled + b0 * 128, 128,
+-                                                                              m.q_idx + q0 * kIdxQW, 128, 0.0f, m.attn_scratch,
+-                                                                              sel_tile);
++                                            oneapi::mkl::blas::column_major::gemm(*m.cs, oneapi::mkl::transpose::trans,
++                                                                                  oneapi::mkl::transpose::nontrans, nbk, nb * 4, 128,
++                                                                                  1.0f, st.idx_pooled + b0 * 128, 128,
++                                                                                  m.q_idx + q0 * kIdxQW, 128, 0.0f, m.attn_scratch,
++                                                                                  ld);
+ #endif
+-                                        strata::kernels::qsa_block_scores_reduce(m.attn_scratch, sel_tile, b0, nbk, st.idx_dead,
+-                                                                                 m.q_idx + q0 * kIdxQW, steps0, nb, m.max_blocks,
+-                                                                                 m.sel_scores, m.cs);
++                                            strata::kernels::qsa_block_scores_reduce(m.attn_scratch, ld, b0, nbk, st.idx_dead,
++                                                                                     m.q_idx + q0 * kIdxQW, steps0, nb, m.max_blocks,
++                                                                                     m.sel_scores, m.cs);
++                                        }
++                                    };
++                                    if (audit_index) {
++                                        m.cs->fill(m.sel_scores, std::numeric_limits<float>::quiet_NaN(),
++                                                   size_t(nb * m.max_blocks));
++                                        score(base_tile);
++                                        qsa_trial.index_reference(m.sel_scores, steps0, m.max_blocks, m.cap, s,
++                                                                  m.sel_ids + q0 * m.cap, active);
+                                     }
++                                    score(sel_tile);
+                                     sel_done = true;
+                                 } catch (const std::exception&) {
++                                    if (qsa_trial.index_requested()) throw;
+                                     sel_done = false;
+                                     gemm_error = true;
+                                 }
+@@ -7843,8 +7859,19 @@
                                  probe->scored(int(l), nb, active, sel_tile, sel_done, scalar, gemm_error);
                                  probe->expect();
                              }
@@ -811,10 +1056,14 @@
 +                                strata::kernels::qsa_block_topk(m.sel_scores, steps0, nb, m.max_blocks, m.cap, s,
 +                                                                m.sel_ids + q0 * m.cap, m.cs, active);
 +                            }
++                            if (audit_index)
++                                qsa_trial.index_check(m.sel_scores, steps_c + q0 * strata::kernels::kStepCount,
++                                                     m.max_blocks, m.cap, m.sel_ids + q0 * m.cap, active,
++                                                     m.q_idx + q0 * kIdxQW, st.idx_pooled, l);
                              if (probe) {
                                  probe->mark(int(l), Probe::select);
                                  probe->selected(int(l), nb);
-@@ -7870,10 +7879,18 @@
+@@ -7870,10 +7897,21 @@
  #endif
                          using Route = strata::kernels::QsaPrefillBatch;
                          if (probe) probe->expect();
@@ -823,6 +1072,9 @@
 -                                m.q, pools, m.sel_ids, m.steps_dev, m.cap, s, m.attn_scratch,
 -                                m.attn, T, m.attn_batch, m.cs);
 +                        Route route;
++                        if (qsa_trial.checking())
++                            qsa_trial.check_pages(pools, m.sel_ids, m.steps_dev, steps_c, m.cap, p0, T,
++                                                  st.kv_mode, st.n_pages, st.n_slots, st.max_cells);
 +                        if (qsa_trial.attention()) {
 +                            if (old_attn || prepared_tla || gated_tla)
 +                                throw std::runtime_error("Qwen4 prefill trial conflicts with attention override");
@@ -837,7 +1089,7 @@
                          if (probe) probe->attended(int(l), route != Route::batch, T);
                          if (route == Route::declined) {
                              for (int64_t t0_a = 0; t0_a < T; t0_a += m.attn_batch) {
-@@ -7954,6 +7971,7 @@
+@@ -7954,6 +7992,7 @@
              return false;
          }
          if (probe) probe->report(mw_pos0, W_mw);

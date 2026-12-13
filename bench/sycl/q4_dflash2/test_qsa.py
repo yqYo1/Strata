@@ -13,27 +13,38 @@ class QSAChecks(unittest.TestCase):
 
     def test_candidate_coverage_and_bounds(self):
         line = ("Q4QSA mask=15 check=1 rows=49018 select=490180 attn=490180 direct=20510 "
-                "packed=300000 full=169670 retained=200000000 rel=0.0002 peak=0.001")
+                "packed=300000 full=169670 retained=200000000 pruned=250000 removed=600000000 "
+                "mapped=490180 exact=1960720 pv=980360 rel=0.0002 peak=0.001")
         receipt(line, 15, True)
         for bad in (line + "\n" + line, "", line.replace("check=1", "check=0"),
                     line.replace("169670", "169669"), line.replace("200000000", "500000000"),
                     line.replace("20510", "20511"), line.replace("490180", "490179"),
+                    line.replace("250000", "0"), line.replace("250000", "300001"),
+                    line.replace("600000000", "249999"), line.replace("600000000", "9000000000"),
+                    line.replace("mapped=490180", "mapped=0"), line.replace("1960720", "980360"),
+                    line.replace("pv=980360", "pv=980359"), line.replace("pv=980360 ", ""),
                     line.replace("0.0002", "nan"), line.replace("0.001", "0.008")):
             with self.assertRaises(RuntimeError):
                 receipt(bad, 15, True)
         with self.assertRaises(RuntimeError):
             receipt(line, 15, False)
         baseline = ("Q4QSA mask=0 check=0 rows=49018 select=0 attn=0 direct=0 "
-                    "packed=0 full=0 retained=0 rel=0 peak=0")
+                    "packed=0 full=0 retained=0 pruned=0 removed=0 mapped=0 exact=0 pv=0 rel=0 peak=0")
         receipt(baseline, 0, True)
         for mask in (1, 2, 3):
-            receipt(baseline.replace("mask=0 check=0", f"mask={mask} check=1")
-                    .replace("attn=0", "attn=490180"), mask, True)
+            line = (baseline.replace("mask=0 check=0", f"mask={mask} check=1")
+                    .replace("attn=0", "attn=490180").replace("mapped=0", "mapped=490180")
+                    .replace("exact=0", f"exact={ {1: 980360, 2: 0, 3: 1960720}[mask] }")
+                    .replace("pv=0", f"pv={980360 if mask & 2 else 0}"))
+            receipt(line, mask, True)
+            with self.assertRaises(RuntimeError):
+                receipt(line.replace("mapped=490180", "mapped=490179"), mask, True)
 
     def test_causal_list_coverage(self):
         def sample(mask, packed, size=513, direct=20510):
             return (f"Q4QSA mask={mask} check=1 rows=49018 select=490180 attn=0 direct={direct} "
-                    f"packed={packed} full={490180-direct-packed} retained={size*packed} rel=0 peak=0")
+                    f"packed={packed} full={490180-direct-packed} retained={size*packed} "
+                    f"pruned={packed//2} removed={packed} mapped=490180 exact=0 pv=0 rel=0 peak=0")
         receipt(sample(4, 0), 4, True)
         receipt(sample(12, 40930), 12, True)
         receipt(sample(12, 469670, 1536), 12, True)

@@ -24,6 +24,16 @@ def sample(root, revision, action):
     require(re.findall(r"^head checked set=(\d+) mode=(\d+) values=(\d+)$", log, re.M) == expected,
             "incomplete parity")
     if trace:
+        rows = re.findall(r"^head control unequal=(\d+) first=(\d+) peak=(\S+) distinct=(\d+) "
+                          r"native=(\d+)/(\d+) unmasked=(\d+)/(\d+)$", log, re.M)
+        require(re.findall(r"^head partial mode=(\d+) dots=28672 scales=28672$", log, re.M)
+                == ["0", "2"], "head partial coverage")
+        require(len(rows) == 1, "head arithmetic control")
+        count, first, peak, tests, a, b, c, d = rows[0]
+        require(0 < int(count) <= 7 * 248320 and int(first) < 7 * 248320 and
+                0 < float(peak) < math.inf and 0 < int(tests) <= 4 * 16 * 7 and
+                int(a) + int(b) <= int(tests) and int(c) + int(d) <= int(tests), rows[0])
+        print("unmasked arithmetic", rows[0], flush=True)
         for mode in range(3):
             begin, end = f"head begin {mode}\n", f"head end {mode}\n"
             require(log.count(begin) == log.count(end) == 1, "head trace markers")

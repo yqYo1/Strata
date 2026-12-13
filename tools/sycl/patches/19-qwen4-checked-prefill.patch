@@ -240,11 +240,10 @@
          for (int r = 0; r < rows_; ++r) {
 --- a/engine/sycl/src/prefill/prefill.cpp
 +++ b/engine/sycl/src/prefill/prefill.cpp
-@@ -51,4 +51,5 @@
+@@ -51,3 +51,4 @@
  #include "qsa_prefill_batch.hpp"
  #include "qwen4_prefill_probe.hpp"
 +#include "strata/prefill/qwen4_prefill_transfer.hpp"
- #include "strata/prefill/qwen4_ordered_scatter.hpp"
  #include "strata/kernels/qsa_select.hpp"
 @@ -3435,4 +3436,10 @@
      // Single in-order queue (STRATA_SYCL_PREFILL_SAME_QUEUE=1) already orders transfers and reads strictly in FIFO order.

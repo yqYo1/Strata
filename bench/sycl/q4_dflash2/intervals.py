@@ -143,7 +143,25 @@ def parse_probe(log, mode, n, plan, context):
     return results
 
 
-def inspect(proc, size, streamed, mode, profile):
+def input_receipt(log, ids, rows, width, inner):
+    matches = re.findall(r"strata prefill: GDN_HASH (.+)$", log, re.M)
+    require(len(matches) == 1, "prefill GDN receipt")
+    prefill = matches[0]
+    require(len(prefill.split()) == 30 and all(re.fullmatch("[a-f0-9]{4}", f) for f in prefill.split()),
+            "individual prefill GDN states")
+    verified = [s for s in log.splitlines() if s.startswith("Q4 prefill ids ")]
+    expected = []
+    require(ids in range(4) and rows > 0 and width > 0 and inner > 0, "input dimensions")
+    if ids & 2:
+        for start in range(0, rows, width):
+            n = min(rows - start, width)
+            expected.append(f"Q4 prefill ids mode={ids} first={start} rows={n} "
+                            f"chunks={(n + inner - 1) // inner} verified")
+    require(verified == expected, ("input verification", verified, expected))
+    return prefill.split()
+
+
+def inspect(proc, size, streamed, mode, profile, ids):
     verify_worker(proc, size, streamed)
     p = Path("/proc") / str(proc.pid)
     argv = (p / "cmdline").read_bytes().decode().strip("\0").split("\0")
@@ -152,7 +170,8 @@ def inspect(proc, size, streamed, mode, profile):
     for key, name in (("--native", "trunk40.gguf"), ("--native-dense-gguf", "trunk40.gguf"), ("--pack", "pack")):
         require(argv.count(key) == 1 and argv[argv.index(key) + 1] == str(PACK / name), key)
     env = set((p / "environ").read_bytes().split(b"\0"))
-    require(f"STRATA_QWEN4_PREFILL_PROBE={mode}".encode() in env and
+    require(f"STRATA_QWEN4_PREFILL_ID_CHECK={ids}".encode() in env and
+            f"STRATA_QWEN4_PREFILL_PROBE={mode}".encode() in env and
             b"STRATA_QWEN4_LM_MAX_W=40960" in env and b"STRATA_QWEN4_PREFILL_REPORT=1" in env,
             "probe settings")
     for name in ("STRATA_KPROF", "STRATA_TRACE", "STRATA_QWEN4_LM_R_BF16", "STRATA_ATTN_BATCH",
@@ -163,7 +182,7 @@ def inspect(proc, size, streamed, mode, profile):
         require(not any(s.startswith((name + "=").encode()) for s in env), name)
 
 
-def exercise(proc, native, size, count, streamed, mode, profile):
+def exercise(proc, native, size, count, streamed, mode, profile, ids):
     def read(end):
         messages = {}
         for _ in range(4096):
@@ -180,7 +199,7 @@ def exercise(proc, native, size, count, streamed, mode, profile):
 
     ready, _ = read("READY")
     require(int(ready[1]) == size, ready)
-    inspect(proc, size, streamed, mode, profile)
+    inspect(proc, size, streamed, mode, profile, ids)
     boot = native.read_text(errors="replace")
     free, = re.findall(r"(\d+) MiB of VRAM free with everything loaded", boot)
     slots = re.findall(r"expert cache (\d+) slots", boot)
@@ -220,14 +239,16 @@ def exercise(proc, native, size, count, streamed, mode, profile):
     require(len(layers.split()) == 30 and all(re.fullmatch("[a-f0-9]{4}", f) for f in layers.split()),
             "individual recurrent states")
     logical = [fields[k] for k in ("gdn", "ple", "tail", "pooled", "kv", "ple_prev")] + layers.split()
+    logical.extend(input_receipt(log, ids, count - 1, *map(int, plan[4:6])))
     trace = parse_probe(log, mode, count - 1, plan, size)
     span_ms = sum(t["sweep"]["span_ns"] for t in trace) * 1e-6
     require(span_ms <= float(done[3]) + 0.1, ("span exceeds engine prompt time", span_ms, done[3]))
-    print("result", json.dumps(dict(mode=mode, token=token[0], pp_ms=float(done[3]), state=logical, live=info,
+    print("result", json.dumps(dict(ids=ids, mode=mode, token=token[0], pp_ms=float(done[3]),
+                                    state=logical, live=info,
                                     free=int(free), slots=int(slots[0]), plan=plan, trace=trace)), flush=True)
 
 
-def worker(case, root, mode):
+def worker(case, root, mode, ids):
     admit(STATE)
     verify_probe()
     profile = placement_profile()
@@ -246,7 +267,7 @@ def worker(case, root, mode):
     with native.open("x") as log:
         proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True)
         try:
-            exercise(proc, native, size, count, streamed, mode, profile)
+            exercise(proc, native, size, count, streamed, mode, profile, ids)
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -262,10 +283,13 @@ def main():
     parser.add_argument("case", choices=tuple(CASES))
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--mode", type=int, choices=(0, 1, 2), help=argparse.SUPPRESS)
+    parser.add_argument("--verify-ids", action="store_true", help="compare waited and windowed uploads")
+    parser.add_argument("--ids", type=int, choices=range(4), help=argparse.SUPPRESS)
     opt = parser.parse_args()
     require(digest(Path(sys.executable)) == PYTHON, "Python")
     if opt.worker:
-        worker(opt.case, opt.worker, opt.mode)
+        require(opt.ids is not None and opt.mode is not None, "worker settings")
+        worker(opt.case, opt.worker, opt.mode, opt.ids)
         return
     from compare import benchmark_path
     revision = git("rev-parse", "HEAD")
@@ -273,20 +297,24 @@ def main():
     root = Path(tempfile.mkdtemp(prefix="strata-q4-phases-"))
     print(root, flush=True)
     results = []
-    for i, mode in enumerate((0, 1, 2, 0)):
+    jobs = ((1, 3), (1, 2), (1, 1), (1, 0)) if opt.verify_ids else ((0, 0), (1, 0), (2, 0), (0, 0))
+    for i, (mode, ids) in enumerate(jobs):
         folder = root / str(i)
         folder.mkdir(mode=0o700)
         log = run(root, revision, f"interval-{i}", [sys.executable, "-B", __file__, opt.case, "--worker",
-                  folder, "--mode", str(mode)], CASES[opt.case][2], PATH=benchmark_path(),
+                  folder, "--mode", str(mode), "--ids", str(ids)], CASES[opt.case][2], PATH=benchmark_path(),
+                  STRATA_QWEN4_PREFILL_ID_CHECK=str(ids),
                   STRATA_QWEN4_PREFILL_PROBE=str(mode), STRATA_QWEN4_PREFILL_REPORT="1",
                   STRATA_QWEN4_LM_MAX_W="40960", STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0")
         result, = [json.loads(s[7:]) for s in log.splitlines() if s.startswith("result ")]
-        require(result["mode"] == mode, "observer mode")
+        require((result["mode"], result["ids"]) == (mode, ids), "observer mode")
         results.append(result)
         ref = results[0]
         for field in ("token", "state", "live", "slots", "plan"):
             require(result[field] == ref[field], ("observer perturbation", field))
-        print(i, mode, result["pp_ms"], result["slots"], result["free"], result["plan"], flush=True)
+        if opt.verify_ids:
+            require(result["trace"] == ref["trace"], "input transfer changed routing or work")
+        print(i, mode, ids, result["pp_ms"], result["slots"], result["free"], result["plan"], flush=True)
         if mode == 2:
             for a, b in zip(results[1]["trace"], result["trace"], strict=True):
                 require(a["experts"] == b["experts"], "expert membership or route changed")
@@ -294,6 +322,9 @@ def main():
                     require(all(x[k] == y[k] for k in x if k not in TIMES), "observer changed work")
                 print("sweep", b["sweep"], {k: sum(l[k] for l in b["layers"]) for k in
                       (*TIMES, "h2d", "copies", "calls", "gpairs", "ref", "reg33", "wide", "lv2")}, flush=True)
+    if opt.verify_ids:
+        print("input verification PASS", flush=True)
+        return
     mean = (ref["pp_ms"] + results[-1]["pp_ms"]) / 2
     ratios = [r["pp_ms"] / mean for r in results]
     require(all(abs(r - 1) <= 0.10 for r in ratios), ("observer or baseline drift", ratios))

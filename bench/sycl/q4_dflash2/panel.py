@@ -8,7 +8,7 @@ from pathlib import Path
 
 from screen import PYTHON, SHELL, STATE, digest, git, require, run
 
-MODES = (0, 1, 3, 5, 9, 17, 33, 65, 125, 123, 119, 111, 95, 63, 127)
+MODES = (0, 1, 3, 5, 7, 9, 17, 25, 33, 41, 49, 57, 59, 61, 63, 127)
 LENGTHS = (2046, 1254, 792)
 
 
@@ -47,7 +47,10 @@ def fixture(root, revision, action, selector="q4"):
 
 def trace(log):
     require("prefill panel TRACE PASS rows=129" in log, "trace result")
-    for mode, count in ((0, 221), (1, 221), (127, 26)):
+    for mode in MODES:
+        # 17 narrow groups vs 2 panels. Five layers each for K/V and ring writes.
+        count = 221 - sum(saved for bit, saved in ((2, 15), (4, 15), (8, 75), (16, 15), (32, 75))
+                          if mode & bit)
         begin = f"checked context begin {mode} rows 129"
         end = f"checked context end {mode} rows 129"
         require(log.count(begin) == log.count(end) == 1, "trace delimiters")
@@ -66,11 +69,18 @@ def times(log, reverse):
     results = {}
     expected = []
     for n in LENGTHS:
-        for r in range(-1, 4):
-            order = MODES[7:] + MODES[:7] if r >= 2 else MODES
-            if bool(reverse) != (r in (1, 3)):
-                order = order[::-1]
+        positions, edges = set(), set()
+        for r in range(-1, len(MODES)):
+            order = [MODES[(i + max(r, 0)) % len(MODES)] for i in
+                     (0, 1, 15, 2, 14, 3, 13, 4, 12, 5, 11, 6, 10, 7, 9, 8)]
+            if reverse:
+                order.reverse()
+            require(sorted(order) == list(MODES), "mode coverage")
+            if r >= 0:
+                positions.update(enumerate(order))
+                edges.update(zip(order, order[1:]))
             expected.extend((n, r, m) for m in order)
+        require(len(positions) == 256 and len(edges) == 240, "unbalanced schedule")
     require(len(rows) == len(expected), "incomplete batches")
     for row, key in zip(rows, expected):
         require(tuple(map(int, row[:3])) == key, "batch order")
@@ -101,12 +111,12 @@ def main():
                 "prefill RMS PASS signed rows and zero blocks" in log and
                 "prefill projection PASS K=10240 scalar=26592" in log and
                 "prefill projection PASS K=2048 scalar=13730" in log, "scalar projection checks")
-        require("prefill panel PASS comparisons=64 no-log=1 recovery=257" in log and
+        require("prefill panel PASS comparisons=300 no-log=15 recovery=257" in log and
                 "ring PASS rewind=59 swapped=2035 cold=2035" in log, "numerical comparison")
     runs = [times(fixture(root, revision, label), num) for num, label in enumerate(("first", "second"))]
     for n in LENGTHS:
         for mode in MODES:
-            medians = [statistics.median(row[n, r, mode] for r in range(4)) for row in runs]
+            medians = [statistics.median(row[n, r, mode] for r in range(len(MODES))) for row in runs]
             print(n, mode, "median us", *medians, flush=True)
 
 

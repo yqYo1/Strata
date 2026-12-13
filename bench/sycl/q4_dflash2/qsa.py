@@ -26,10 +26,12 @@ def receipt(server, mask, trace):
     require(len(lines) == 1, ("QSA receipt count", len(lines)))
     found = re.fullmatch(
         r"Q4QSA mask=(\d+) check=(\d+) rows=(\d+) select=(\d+) attn=(\d+) direct=(\d+) "
-        r"packed=(\d+) full=(\d+) retained=(\d+) rel=(\S+) peak=(\S+)", lines[0])
+        r"packed=(\d+) full=(\d+) retained=(\d+) pruned=(\d+) removed=(\d+) "
+        r"mapped=(\d+) exact=(\d+) pv=(\d+) rel=(\S+) peak=(\S+)", lines[0])
     require(found, lines[0])
     m, check, rows, select, attn, direct, packed, full, retained = map(int, found.groups()[:9])
-    rel, peak = map(float, found.groups()[9:])
+    pruned, removed, mapped, exact, pv = map(int, found.groups()[9:14])
+    rel, peak = map(float, found.groups()[14:])
     # The two fixed payloads start fresh. In each of ten layers, cells
     # 1..2051 are direct. From 2052 through 6144 the entire selection fits
     # the 1536-block list, whatever the coarse threshold. Above 6144 a
@@ -41,6 +43,14 @@ def receipt(server, mask, trace):
             direct == direct_rows and direct + packed + full == select and
             513 * packed <= retained <= 1536 * packed and
             (packed >= guaranteed if mask & 8 else packed == 0), "QSA coverage")
+    # Compaction must eliminate work on real rows. For 49018 cells
+    # the longest causal list has 12255 blocks and keeps at least 513.
+    require((0 < pruned <= packed and pruned <= removed <= (12255 - 513) * pruned)
+            if mask & 8 else pruned == removed == 0, "QSA compacted work")
+    groups = 2 * attn  # one group per query and KV head
+    require(mapped == (10 * rows if mask else 0) and
+            exact == (groups * (2 if mask & 2 else 1) if mask & 1 else 0) and
+            pv == (groups if mask & 2 else 0), "QSA page and tile coverage")
     require(math.isfinite(rel) and 0 <= rel <= .003 and math.isfinite(peak) and 0 <= peak <= .006 and
             (mask & 2 or rel == peak == 0), "QSA arithmetic")
     print(lines[0], flush=True)

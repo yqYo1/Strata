@@ -5932,7 +5932,7 @@ tree and generator output. Niko MIT base 3c18849d1e,
 oneAPI 2026.2, bmg-g21 AOT, znver3, Release/Ninja -j6.
 The three targets completed within the pinned build budget.
 Sizes and SHA-256 including dependency/patch manifests are
-in [the trial record](../tools/sycl/qwen4_dflash2_build.json).
+in [the trial record](https://github.com/yqYo1/Strata/blob/f4c117d0f6afcba9340876cd4c65d8fd276ea956/tools/sycl/qwen4_dflash2_build.json).
 Only the separate prefill receipt reader, host tests,
 shared frontend and documentation changed through
 `26576801ab199499ac1cfe4b8db40d0391cc4235` after compilation.
@@ -6795,3 +6795,294 @@ Recheck the original inputs before removing these paths.
   `368b3b4e06121cf481464537cd18bc5f6ee47d62d55d6c5739c83d8448727ed2`
 - ~/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel 9356 173996420
   `1a3927605e40c107cff94db9e28505aa36b6e96e8826ee307dcb94c80f850a52`
+
+#### Layer-major prefill recovery and component screens
+
+Use a fresh trial generation in the retired panel paths.
+The immediate consumers are the ID checks, interval
+attribution and independently gated component trials below.
+Keep B and unified for the established comparisons, hold
+all affected layer-major multi-chunk use on B pending the
+lifetime correction. Hold prior route qualification.
+Preserve API, model, drafter and NVFP4 formats, fixed clocks,
+the shared run environment and the prior AOT recipe. Check
+the full patch chain, host tests including input-receipt
+coverage, generated source and three products before
+screen.py qualify. Keep diagnostic launches and clean timing
+separate. Patch 16 and its fixtures have no remaining caller
+after rejection. Their sources and evidence remain in Git.
+The independent choices below remain opt-in in this trial.
+Retire diagnostics on closing each comparison and the build
+on replacement after source and identity review.
+
+Main authored these changes in the fork against the same
+Niko MIT SYCL sources, existing local patches, formats and
+fixtures. No external implementation or worker source.
+For queue completion semantics see the Khronos SYCL
+[queue](https://github.khronos.org/SYCL_Reference/iface/queue.html)
+and [event](https://github.khronos.org/SYCL_Reference/iface/event.html)
+references. A nonblocking copy does not own the host source.
+Do not treat the absence of a runtime error as proof that
+the device read the intended data.
+
+##### Layer-major input transfer lifetime and recovery
+
+The failed 33185 check at 96bfa156d5 prevents advancing
+the old observer. For the next coherent build Main adds
+local patch 23 to the same Niko MIT path and 03 layout.
+Keep an int32 buffer owned by the layer-major workspace
+for the entire sweep. Subchunk c writes only [t0,t0+T).
+A maximum-width 40960 sweep needs 160 KiB on the host.
+Every batched copy uses the in-order compute queue. The
+sweep wait precedes reuse, and unwind and relayout drain
+before any storage can be released or resized. Keep the
+existing T_c-sized device input. Reject invalid IDs on the
+batched path. The ordinary path and decode stay separate.
+
+STRATA_QWEN4_PREFILL_ID_CHECK defaults to zero. Bit 0 uses
+the original single host buffer with completion of each
+H2D before returning control to its producer. Bit 1 copies
+the device IDs back into disjoint ranges immediately before
+each embedding lookup and compares them against the original
+64-bit prompt at the existing layer-zero routing wait. Require
+exact coverage and equality. Neither choice allows an early
+overwrite. This is an independent lifetime fix. It cannot
+by itself establish what caused the old divergence.
+
+After the new host suite and basic same-build gates, run
+intervals.py small --verify-ids then 32k --verify-ids.
+Use the 8193 and 33185 cases and limits pinned above,
+mode 1 counters throughout, input modes 3 2 1 0 in
+independent processes. Verify every sweep in 3 and 2,
+including the final 416 rows at 33184. In every process
+also capture all 30 prefill-exit GDN suffixes in addition
+to the prior state evidence. Require exact work, routes,
+predicted ID, prefill and final state, placement and
+drafter history through all four. Treat times as diagnostics
+only. Stop on divergence or any previous hard failure.
+
+Only after the new ID checks, run fresh small and 32k
+interval attribution using the original modes 0 1 2 0
+with input mode zero. Include the prefill suffix check.
+Continue resident --verify-ids before resident, then
+streamed --verify-ids before streamed for the original
+262127 prompts. Review each comparison before advancing.
+Keep the original drift, control-cost, evidence and safety
+gates. This does not close the separate full-context fill
+or exact RESTORE obligations. Retire the raw output after
+preserving the individual times, ID/state comparison and
+decision. Keep confirmed shape evidence for MoE tuning.
+
+##### Unbound Q4_K prefill expansion and expert products
+
+At 8192 rows the verified panel counts give 4267 12/12
+slices out of 7025. Each needs 1769472 input bytes and
+6291456 output bytes before two matrix calls. This is
+34.396 GB of requested traffic for 12/12, or 90.5 ms at
+380 GB/s without cache. The 5.677 s inclusive MoE span
+also contains the matrix calls, copies and scatter. Neither
+the DQ share nor a measured saturation point is known.
+The earlier ordinary-prefill specialization kept the old
+work mapping. This trial changes the block mapping in
+the distinct layer-major path and measures the whole
+resident product chain before authorizing a model test.
+
+Main authored patch 24 and the fixture for this fork from
+the Q4_K packing at Niko MIT 3c18849d1e SYCL iq_kernels
+and the local 03 path. No other engine source. Keep the
+native 144-byte block, FP32 multiply/subtract and FP16
+rounding, interleaved gate/up and down orientation. Select
+only 2048×512 tail-free 12/12 slices in S with an explicit
+startup setting. Unset keeps the current generic kernel.
+No changes to decode, ordinary prefill or grouped dispatch.
+Isolate the new SG16 specialization with four quant bytes
+per work-item and WG32 (1 vs 0), then eight bytes (2 vs 1),
+WG128 (3 vs 1), their combination (4 vs 2, 3 and 0), and
+each arm against 0. Each work-item emits both nibble runs.
+The fixed mapping, input addressing and FP16 stores must
+operate together to preserve the tensor layout.
+
+In expert.py trace one real expert and require one successful
+UR kernel launch in each of five modes. Check all 32 real
+experts from layer 10 (first 32 indices in the pinned trunk),
+plus synthetic scale and sign extremes. Compare every expanded
+half bit with the existing native routine, poison unwritten
+regions and check guards. Check both ring slots, inputs and
+finite unpadded outputs, exact equality after gate/up, SwiGLU
+and down for the three 12/12 groups of 578, 4292 and 8132
+rows above. These are real slice heights with independent
+weights and synthetic FP16 activations. Use production
+individual f16 GEMMs and activation, two DQ slots. The
+component excludes gather, transfer, scatter and MoE routing.
+Validate all allocations and the 512 MiB reserve on B570.
+
+After trace and check, two fresh processes, each recheck
+experts 0 and 31 and the three chains. Warm each variant
+with 32 expansions or one chain. Ten rounds of five modes
+per shape, rotate and reverse as implemented, opposite
+initial direction in process two. Time 256 expansions
+cycling 32 blobs, or eight complete chains, through drain.
+Keep every batch. Require >=5 ms and 0–1000 ns exclusive
+mean timer overhead on 10000 ticks. Stop on failed check,
+450 s per worker, 64 MiB total logs, device error or
+incomplete evidence. For each contrast require lower
+median and at least 6/10 paired wins per process to label
+a shape improved. A mode can advance only if it improves
+isolated DQ and at least two of the three chains and
+reduces summed chain medians versus 0 in each process.
+Rank advancing modes by sum of all six chain medians then
+lower ID. Require a separate committed model plan with
+dispatch and handoff evidence. Keep independent safety
+fixes regardless of the result.
+
+##### FP32 leading dimension on real Unbound prefill
+
+Use the previously measured component arm 2 after actual
+route attribution from intervals.py. The 1M single-batch
+reduction in wall time of 37.5% and 38.6% concerns the
+indexed score path only. The score interval, not the whole
+prompt, bounds the direct gain. Do not extrapolate the last
+256 queries, periodically repeated keys or this improvement
+to the whole causal sweep. Keep the published component
+results and require matching call and selection evidence.
+
+Main changed the layer-major FP32 score dispatch in patch 22
+at the same committed Niko base and local ancestry as the
+paired QK trial. No other engine source. Only full batches
+of 256 queries with at least 2048 active columns use the
+new choice. The legacy 4259-column tile and the new 4096
+tile share the original padded scratch. Keep 128 coordinates,
+four heads, oneMKL FP32, the original reducer and top-k.
+Throw on a missing route or exception during the trial.
+Unset STRATA_QWEN4_PREFILL_INDEX_LD keeps existing selection
+and fallback. No change in decode, verification, storage
+or ordinary prefill. Do not combine with a new selector or
+attention kernel in this comparison.
+
+Use indexer.py one then multi in the pinned environment.
+Before model work run test_indexer.py and the QSA host
+checks. Follow the paired-QK worker settings, admission,
+receipt and stop rules, including a real warmup, two fresh
+requests on each untraced worker, resident KV, fixed placement
+and all required benchmark helpers. One uses the existing
+49019-token pair, context 65536 and FP32 cap 53248. Multi
+uses the sweeps.py 81920 minimum, context 131072, cap 40960
+and no balance. Match request hash, prompt size, slots,
+bank and placement within each position. Record the actual
+length and plan. Reject a missing eligible batch or counter.
+
+For each shape run audit A then B with tracing and one
+fresh request per process. A requests 4259 and B requests
+4096. In B replay the legacy score and selection on the
+same input for every changed batch. Poison the live
+destinations between runs and require finite nonnegative,
+identical live FP32 scores and identical ordered IDs. Check
+the pages and query ordinals independently, covering all
+ten layers. Check every GEMM tile count, active columns,
+actual eligible batches, per-query score coverage and
+all inspected query components. Count each completed key
+through its first active prefix per layer, excluding the
+dead row. Record maxima and nonzero magnitudes below
+2^-14. No evidence of headroom outside those observations.
+
+Only after that shape passes audit use timing with independent
+process orders AB BA BA AB. Verify actual batches and total
+tiles in every run. Keep the small dispatch receipt on both
+arms, omit the audit, tracing and diagnostic replay. Require
+lower median and at least 3/4 paired wins on each of native
+prompt ms and client TTFT at each request position for that
+shape. Retain misses. Any subsequent combination needs a new
+matched plan as well as handoff, decode and model gates.
+
+In the separately planned A through G QSA trial keep its
+original numerical bounds, timing gates and order. Require
+mapping agreement on all candidate queries and two groups
+per query for every changed attention path, including both
+paired-QK checks when combining half PV. For masked selection,
+count rows that actually reduced the candidate list and
+require at least one block removed on a real row with each
+compaction mode. Require the original numerical bounds at
+the level of an individual query and KV head. Preserve
+the original exact tests and reject nonfinite values.
+
+##### Q8_0 seven-row parity discriminator
+
+Keep both failed observations. On the next panel build
+execute head.py trace first. Inside the same process use
+the new mask-preserving computation in both candidate arms
+and keep the earlier unmasked arithmetic only as an explicit
+diagnostic launched outside the measured trace delimiters.
+Use the actual registered Unbound weights and unchanged Q8_1
+input. Require a finite unmasked mismatch, record the first
+position and peak absolute difference, and require at least
+one distinction between separate multiplication followed by
+addition and fused multiply-add among 448 sampled ordered
+host references. Record exact matches to each. Do not use a
+match on those positions as proof of compiler instructions.
+Check the integer products independently of that rounding
+comparison. In two unmeasured specializations using the same
+input layout and DPAS operation as the candidates, return
+the 32-value dot and product of the two scales instead of
+the accumulated output. Use the first, second, central and
+last 16-column tiles. Compare all 28672 signed products and
+all 28672 scales for raw and packed inputs separately against
+a host loop using the registered blocks. Check the poisoned
+remainder of the original output allocation. Agreement here
+supports the index mapping and leaves final native versus
+candidate logit equality as an independent requirement.
+
+Keep the original bitwise comparisons for all real logits,
+packed bytes and replay checks. Stop before timing if either
+candidate fails, the witness is absent, the graph comparison
+fails or a route or admission gate fails. Use the established
+head.py limits, selectors, two timing orders, minimum batch,
+nine win and median gates, including individual comparison
+of the activation pack. The control is a local test hook
+with no automatic selection. Remove on closing the decision.
+
+##### DFlash2 prompt panel interaction screen
+
+The first panel run missed its full gate. At 2046 rows 127
+saved more than 80 ms per callback over 0. Ring writes and
+K/V launch width passed as ablations in 127. Moving 1 to 9
+or 33 had mixed outcomes. In particular mode 1 changed rank
+in the reverse process. The native review flagged potential
+ordering bias. Do not infer GPU saturation from the launch
+count or assign the whole delta to either kernel.
+
+Repeat on the next pinned build without changing the mode
+implementations or service defaults. In panel.py require all
+16 modes at 129 rows under UR tracing. Check 221 kernels,
+minus 15 for each of 2, 4 and 16 if present and minus 75
+each for 8 and 32. Require exact agreement with 0 over all
+20 registered sizes and log-off with each nonzero mode in
+both selectors (300 logged plus 15 unlogged per selector).
+Keep the existing guard, scalar, queue, recovery and replay
+checks, per-process limits, order of gates and log budget.
+
+Use the same synchronous Q4 caller, inputs, three lengths
+in order, reset, ring log, duration and clock floor. In each
+of two processes discard one full warm circuit per length.
+Use the ordered set 0 1 3 5 7 9 17 25 33 41 49 57 59 61 63 127.
+Use offsets 0 1 15 2 14 3 13 4 12 5 11 6 10 7 9 8 with offset
+increment 0 for warmup, then 0 through 15 modulo 16. Reverse
+the offset sequence in process two. Check all 256 positions
+and 240 directed within-round pairs per length and process.
+The design balances position and the immediate predecessor
+within rounds. Longer history, frequency changes and pauses
+at round boundaries remain uncontrolled.
+
+Compare each of 3, 5, 9, 17 and 33 with 1. Check 7 versus
+3 and 5, 25 versus 9 and 17, 41 versus 9 and 33, 49 versus
+17 and 33, 57 versus 25, 41 and 49. Test 59 and 61 each
+against 57, 63 versus 59 and 61, 127 versus 63. Also check
+each candidate versus 0 and, above 1, versus 1. Require
+lower median and at least ten of sixteen within-round wins
+at 2046 rows in both processes and no higher median at either
+split length in either process. Require all direct edges of
+a proposed combination. A prerequisite that misses may be
+used only with a winning dependent combination. Among
+eligible arms choose the smallest maximum 2046-row median,
+breaking ties with the smaller mode. Record every sample
+and each edge decision. Any survivor still needs a committed
+standalone handoff plan and the existing service gates.

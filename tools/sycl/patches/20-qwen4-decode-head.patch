@@ -1,6 +1,6 @@
 --- /dev/null
 +++ b/engine/sycl/include/strata/kernels/qwen4_decode_head.hpp
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,22 @@
 +#pragma once
 +
 +// Qwen4 DFlash2 serial decode only. No prefill or target projection callers.
@@ -16,6 +16,12 @@
 +void prepare(Route route, const float* x, void* storage, int k, int t, void* stream);
 +void project(Route route, int type, const void* weights, const void* storage,
 +             float* logits, int k, int n, int t, void* stream);
++// Isolated arithmetic control for the parity target, outside runtime selection.
++void unmasked_control(const void* weights, const void* storage, float* logits, void* stream);
++// Component diagnostics only. Supply one full output buffer to inspect
++// four vocabulary tiles before accumulation and reduction.
++constexpr int product_samples = 4 * blocks * rows * 16;
++void partial_control(const void* weights, const void* storage, float* output, bool packed, void* stream);
 +} // namespace strata::kernels::qwen4_decode_head
 --- a/engine/sycl/src/kernels/cuda/native_mmvq.dp.cpp
 +++ b/engine/sycl/src/kernels/cuda/native_mmvq.dp.cpp
@@ -24,7 +30,7 @@
 +#include "strata/kernels/qwen4_decode_head.hpp"
  #include "b60_weight_cache.hpp"
  #include "b60_layout_state.hpp"
-@@ -6417,3 +6418,133 @@
+@@ -6417,3 +6418,164 @@
   else throw std::invalid_argument("MTP multi Q8 SoA columns");
  }
 +// The Q8_0 LM head is already in groups of 16 rows. Each group of
@@ -53,16 +59,20 @@
 +        });
 +}
 +
-+template<bool Packed> class DecodeHead7;
-+template<bool Packed>
-+void project_seven(const uint8_t* w, const uint8_t* storage, float* logits, sycl::queue* queue) {
++template<bool Packed, bool Mask, bool Sample> class DecodeHead7;
++template<bool Packed, bool Mask = true, bool Sample = false>
++void project_seven(const uint8_t* w, const uint8_t* storage, float* logits, int columns, sycl::queue* queue) {
 +#pragma clang fp contract(off)
 +    constexpr int jobs = 8, lanes = 16, pitch = 8;
-+    queue->parallel_for<DecodeHead7<Packed>>(sycl::nd_range<1>(vocab / lanes * jobs, jobs),
++    constexpr int groups = Sample ? 4 : vocab / lanes;
++    queue->parallel_for<DecodeHead7<Packed, Mask, Sample>>(sycl::nd_range<1>(groups * jobs, jobs),
 +        [=](sycl::nd_item<1> it) [[intel::sycl_explicit_simd]] {
 +            i4e::slm_init<jobs * pitch * lanes * sizeof(float)>();
 +            const int worker = it.get_local_linear_id();
-+            const int base = it.get_group_linear_id() * lanes;
++            const int group = it.get_group_linear_id();
++            const int base = Sample && group >= 2 ? (group == 2 ? vocab / 2 : vocab - lanes) : group * lanes;
++            i4e::simd<uint32_t, lanes> ids(base, 1);
++            const auto valid = ids < uint32_t(columns);
 +            i4e::simd<float, lanes> acc[rows];
 +#pragma unroll
 +            for (int r = 0; r < rows; ++r) acc[r] = 0.f;
@@ -99,9 +109,24 @@
 +                    i4e::simd<float, lanes> ds = scale * d;
 +                    i4e::simd<int32_t, lanes> ints = sums.template select<lanes, 1>(r * lanes);
 +                    i4e::simd<float, lanes> dot = ints;
-+                    acc[r] += ds * dot;
++                    if constexpr (Sample) {
++                        // Disjoint stores. A signed 32-byte dot fits exactly in float.
++                        const int off = ((group * blocks + b) * rows + r) * lanes;
++                        i4e::block_store<float, lanes>(logits + off, dot);
++                        i4e::block_store<float, lanes>(logits + product_samples + off, ds);
++                    } else if constexpr (Mask) {
++                        // Preserve the rounded, masked product used by the
++                        // registered multi-row head before the FP32 sum.
++                        i4e::simd<float, lanes> term = ds * dot;
++                        term.merge(0.f, !valid);
++                        const i4e::simd<float, lanes> next = acc[r] + term;
++                        acc[r].merge(next, valid);
++                    } else {
++                        acc[r] += ds * dot;
++                    }
 +                }
 +            }
++            if constexpr (Sample) return;  // uniform within the entire launch
 +#pragma unroll
 +            for (int r = 0; r < rows; ++r)
 +                i4e::slm_block_store<float, lanes>((worker * pitch + r) * 64, acc[r]);
@@ -116,13 +141,25 @@
 +#pragma unroll
 +                    for (int i = 0; i < step; ++i) parts[i] += parts[i + step];
 +                }
-+                i4e::simd<uint32_t, lanes> ids(base, 1);
 +                i4e::scatter<float, lanes>(logits, (ids + uint32_t(worker * vocab)) * 4u,
-+                                           parts[0], ids < uint32_t(vocab));
++                                           parts[0], valid);
 +            }
 +        });
 +}
 +} // namespace
++
++void partial_control(const void* weights, const void* storage, float* output, bool packed, void* stream) {
++    static_assert(2 * product_samples <= rows * vocab);
++    auto w = static_cast<const uint8_t*>(weights);
++    auto x = static_cast<const uint8_t*>(storage);
++    if (packed) project_seven<true, true, true>(w, x, output, vocab, strata::q_of(stream));
++    else project_seven<false, true, true>(w, x, output, vocab, strata::q_of(stream));
++}
++
++void unmasked_control(const void* weights, const void* storage, float* logits, void* stream) {
++    project_seven<false, false>(static_cast<const uint8_t*>(weights), static_cast<const uint8_t*>(storage),
++                                logits, vocab, strata::q_of(stream));
++}
 +
 +Route select(int requested, int type, const void* weights, int k, int n, int t,
 +             void* storage, int device, void* stream) {
@@ -147,13 +184,13 @@
 +             float* logits, int k, int n, int t, void* stream) {
 +    if (route == Route::native)
 +        return native_mmvq(type, weights, storage, logits, k, n, t, stream);
-+    if (!logits || uintptr_t(logits) % 16)
-+        throw std::invalid_argument("Qwen4 DFlash2 unaligned logits");
++    if (!logits || uintptr_t(logits) % 16 || n != vocab || k != hidden || t != rows || type != 8)
++        throw std::invalid_argument("Qwen4 DFlash2 fixed decode head geometry or alignment");
 +    auto* q = strata::q_of(stream);
 +    auto* w = static_cast<const uint8_t*>(weights);
 +    auto* x = static_cast<const uint8_t*>(storage);
-+    if (route == Route::packed) project_seven<true>(w, x, logits, q);
-+    else project_seven<false>(w, x, logits, q);
++    if (route == Route::packed) project_seven<true>(w, x, logits, n, q);
++    else project_seven<false>(w, x, logits, n, q);
 +}
 +} // namespace qwen4_decode_head
 +

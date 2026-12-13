@@ -15,6 +15,70 @@ void equal_pack(const std::vector<uint8_t>& raw, const std::vector<uint8_t>& pan
     }
 }
 
+// Characterize the failing arithmetic on a few complete vocabulary tiles.
+// The registered native output is still the bitwise gate for every logit.
+void rounding_control(sycl::queue& q, const void* weights, const std::vector<uint8_t>& raw,
+                      const std::vector<float>& native, const std::vector<float>& control,
+                      std::vector<float>& factors) {
+    factors.assign(2 * dh::product_samples, NAN);
+    auto half = [](const uint8_t* src) {
+        sycl::half h;
+        static_assert(sizeof(h) == 2);
+        std::memcpy(&h, src, 2);
+        return static_cast<float>(h);
+    };
+    auto signed_byte = [](uint8_t x) { return int(x) - 256 * int(x >= 128); };
+    int unequal = 0, first = -1;
+    float peak = 0;
+    for (size_t z = 0; z < native.size(); ++z) {
+        check(std::isfinite(control[z]), "incomplete unmasked control");
+        if (std::memcmp(&native[z], &control[z], sizeof(float))) {
+            if (first < 0) first = int(z);
+            ++unequal;
+            peak = std::max(peak, std::abs(native[z] - control[z]));
+        }
+    }
+    int distinct = 0, ref_split = 0, ref_fused = 0, old_split = 0, old_fused = 0;
+    int batch = -1;
+    for (int col : {0, 16, V / 2, V - 16}) {
+        ++batch;
+        constexpr int tile = dh::blocks * 544;
+        auto w = readback(q, static_cast<const uint8_t*>(weights) + (col / 16) * tile, tile);
+        for (int r = 0; r < dh::rows; ++r) for (int lane = 0; lane < 16; ++lane) {
+            float split[8]{}, fused[8]{};
+            for (int b = 0; b < dh::blocks; ++b) {
+                auto* a = raw.data() + size_t(r * dh::blocks + b) * 36;
+                auto* p = w.data() + b * 544;
+                int dot = 0;
+                for (int j = 0; j < 32; ++j)
+                    dot += signed_byte(a[4 + j]) * signed_byte(p[32 + 64 * (j / 4) + lane * 4 + j % 4]);
+                const float d = half(a) * half(p + 2 * lane);
+                const int offset = ((batch * dh::blocks + b) * dh::rows + r) * 16 + lane;
+                factors[offset] = float(dot);
+                factors[dh::product_samples + offset] = d;
+                // An explicit rounded temporary keeps the two host oracles distinct.
+                volatile float term = d * float(dot);
+                split[b % 8] += term;
+                fused[b % 8] = std::fma(d, float(dot), fused[b % 8]);
+            }
+            for (int step = 4; step; step /= 2) for (int i = 0; i < step; ++i) {
+                split[i] += split[i + step];
+                fused[i] += fused[i + step];
+            }
+            if (split[0] == fused[0]) continue;
+            const int z = r * V + col + lane;
+            ++distinct;
+            ref_split += native[z] == split[0];
+            ref_fused += native[z] == fused[0];
+            old_split += control[z] == split[0];
+            old_fused += control[z] == fused[0];
+        }
+    }
+    std::printf("head control unequal=%d first=%d peak=%.9g distinct=%d native=%d/%d unmasked=%d/%d\n",
+                unequal, first, peak, distinct, ref_split, ref_fused, old_split, old_fused);
+    check(unequal && distinct, "unmasked divergence or host distinction absent");
+}
+
 void run(const std::string& action, const char* trunk) {
     const bool trace = action == "head-trace", timed = action == "head-first" || action == "head-second";
     check(trace || timed || action == "head-check", "head action");
@@ -61,7 +125,7 @@ void run(const std::string& action, const char* trunk) {
         check(reached == runs && !dpct::strata_common_async_failed.load(), "unexpected decode dispatch");
         return ms;
     };
-    std::vector<float> expected;
+    std::vector<float> expected, factors;
     std::vector<uint8_t> raw;
     auto inspect = [&](int mode, bool reference) {
         auto bytes = a.read();
@@ -77,7 +141,15 @@ void run(const std::string& action, const char* trunk) {
         } else {
             if (mode == 2) equal_pack(raw, bytes);
             else check(bytes == raw, "Q8_1 input");
-            check(std::memcmp(expected.data(), result.data(), VN * sizeof(float)) == 0, "Q8_0 logits");
+            if (std::memcmp(expected.data(), result.data(), VN * sizeof(float))) {
+                for (int z = 0; z < VN; ++z) {
+                    if (!std::memcmp(&expected[z], &result[z], sizeof(float))) continue;
+                    std::fprintf(stderr, "head mismatch mode=%d row=%d column=%d native=%a actual=%a\n",
+                                 mode, z / V, z % V, expected[z], result[z]);
+                    break;
+                }
+                throw std::runtime_error("Q8_0 logits");
+            }
         }
         worker.drain();
     };
@@ -102,6 +174,33 @@ void run(const std::string& action, const char* trunk) {
             execute(mode, 1);
             if (trace) std::fprintf(stderr, "head end %d\n", mode);
             inspect(mode, mode == 0);
+            if (trace && mode == 0) {
+                q.memset(y.get(), 0xff, VN * sizeof(float));
+                dh::unmasked_control(head.weights(), a.get(), y.get(), &q);
+                worker.drain();
+                check(a.read() == raw, "unmasked input changed");
+                rounding_control(q, head.weights(), raw, expected, y.read(), factors);
+                worker.drain();
+            }
+            if (trace && mode != 1) {
+                const auto before = a.read();
+                q.memset(y.get(), 0xff, VN * sizeof(float));
+                dh::partial_control(head.weights(), a.get(), y.get(), mode == 2, &q);
+                worker.drain();
+                const auto partial = y.read();
+                check(a.read() == before && factors.size() == 2 * dh::product_samples &&
+                      std::all_of(partial.begin() + factors.size(), partial.end(),
+                                  [](float f) { return std::isnan(f); }), "head product bounds");
+                for (size_t j = 0; j < factors.size(); ++j) {
+                    if (std::isfinite(factors[j]) && factors[j] == partial[j]) continue;
+                    std::fprintf(stderr, "head product mode=%d index=%zu host=%a actual=%a\n",
+                                 mode, j, factors[j], partial[j]);
+                    throw std::runtime_error("Q8_0 signed dot or scale");
+                }
+                std::printf("head partial mode=%d dots=%d scales=%d\n", mode, dh::product_samples,
+                            dh::product_samples);
+                worker.drain();
+            }
             check(x.read() == v, "activation input changed");
             std::printf("head checked set=%d mode=%d values=%d\n", f, mode, VN);
         }

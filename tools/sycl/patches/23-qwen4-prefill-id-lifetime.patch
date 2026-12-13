@@ -1,0 +1,107 @@
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -1057,6 +1057,10 @@
+         std::vector<int32_t> ids_pageable, row_tok_pageable;
+         std::vector<float> w_pageable, row_w_pageable;
+         std::vector<int32_t> steps_host;
++        // One disjoint input span per layer-zero subchunk. Queued H2D
++        // reads can outlive submission of subsequent subchunks.
++        std::vector<int32_t> prefill_token_ids;
++        std::vector<int32_t> prefill_token_check;
+     } lm;
+ };
+
+@@ -3183,6 +3187,7 @@
+         m.lm.host_cap = want_rows;
+     }
+     m.lm.steps_host.resize((size_t) W * strata::kernels::kStepCount);
++    m.lm.prefill_token_ids.resize((size_t) W);
+     m.lm.T_c = T_c;
+     m.lm.W = W;
+     m.lm.active = true;
+@@ -6824,6 +6829,21 @@
+     const int64_t T_c = m.lm.T_c;
+     const int64_t W_cap = m.lm.W;
+     const int64_t max_exp_rows = m.lm.max_exp_rows;
++    // The normal path keeps every host subspan live through the sweep
++    // drain. Bit 0 is an independent blocking reference, bit 1 validates
++    // the IDs reaching the device on the same queue before embedding.
++    static const int prefill_id_mode = [] {
++        const char* v = std::getenv("STRATA_QWEN4_PREFILL_ID_CHECK");
++        if (!v) return 0;
++        return v[0] >= '0' && v[0] <= '3' && !v[1] ? int(v[0] - '0') : -1;
++    }();
++    if (prefill_id_mode < 0 || !cs->is_in_order() || W_cap <= 0 || T_c <= 0 ||
++        (size_t) W_cap > m.lm.prefill_token_ids.size() || (size_t) T_c > m.tok_host.size()) {
++        err = "prefill (qwen4 layer-major): invalid input transfer settings";
++        return false;
++    }
++    const bool audit_prefill_ids = prefill_id_mode & 2;
++    if (audit_prefill_ids) m.lm.prefill_token_check.resize((size_t) W_cap);
+
+     static const bool kv_prefetch_on = [] {
+         const char* e = std::getenv("STRATA_KV_PREFETCH");
+@@ -6941,6 +6961,7 @@
+         const int64_t W_mw = std::min(W_cap, n - mw_off);
+         const int64_t nc = (W_mw + T_c - 1) / T_c;
+         const int64_t* const mw_tokens = tokens + mw_off;
++        int64_t prefill_ids_submitted = 0;
+         if (probe) probe->begin();
+
+         const int64_t tap_s0 = tap_on ? std::min<int64_t>(W_mw, std::max<int64_t>(0, tap_first_ - mw_pos0)) : W_mw;
+@@ -7027,6 +7048,16 @@
+                 DPCT_CHECK_ERROR(m.cs->wait()) != 0) {
+                 err = "prefill (qwen4 layer-major): routing download failed";
+                 return false;
++            }
++            // The routing wait also completed all input copies on cs.
++            if (audit_prefill_ids && l == 0) {
++                if (prefill_ids_submitted != W_mw ||
++                    !std::equal(mw_tokens, mw_tokens + W_mw, m.lm.prefill_token_check.begin())) {
++                    err = "prefill (qwen4 layer-major): device token id mismatch";
++                    return false;
++                }
++                std::fprintf(stderr, "Q4 prefill ids mode=%d first=%lld rows=%lld chunks=%lld verified\n",
++                             prefill_id_mode, (long long) mw_off, (long long) W_mw, (long long) nc);
+             }
+             if (on_routes) on_routes(l, m.lm.ids_host, rows);
+
+@@ -7520,15 +7551,35 @@
+                         (wemb == nullptr || wemb->codebook_iq4nl || wemb->ne0 != g.n_embd || wemb->group_elems <= 0 ||
+                          (wemb->code_bits != 2 && wemb->code_bits != 4 && wemb->code_bits != 8)))
+                         batched = false;
++                    const bool blocking_ids = prefill_id_mode & 1;
++                    int32_t* const input = blocking_ids ? m.tok_host.data() : m.lm.prefill_token_ids.data() + t0;
+                     for (int64_t t = 0; batched && t < T; ++t) {
+                         const int64_t tok = mw_tokens[t0 + t];
+-                        if (tok < 0 || (wemb && tok >= wemb->ne1)) batched = false;
+-                        else m.tok_host[(size_t) t] = (int32_t) tok;
++                        if (tok < 0 || tok >= g.n_vocab) {
++                            err = "prefill (qwen4 layer-major): token id outside vocabulary";
++                            return false;
++                        }
++                        if (wemb && tok >= wemb->ne1) batched = false;
++                        else input[t] = (int32_t) tok;
+                     }
+                     if (batched) {
+-                        if (DPCT_CHECK_ERROR(m.cs->memcpy(m.tok_dev, m.tok_host.data(), (size_t) T * sizeof(int32_t))) != 0) {
++                        const size_t bytes = (size_t) T * sizeof(int32_t);
++                        if (blocking_ids) {
++                            if (DPCT_CHECK_ERROR(m.cs->memcpy(m.tok_dev, input, bytes).wait_and_throw()) != 0) {
++                                err = "prefill (qwen4 layer-major): blocking token id upload failed";
++                                return false;
++                            }
++                        } else if (DPCT_CHECK_ERROR(m.cs->memcpy(m.tok_dev, input, bytes)) != 0) {
+                             err = "prefill (qwen4 layer-major): token id upload failed";
+                             return false;
++                        }
++                        if (audit_prefill_ids) {
++                            if (DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.prefill_token_check.data() + t0,
++                                                             m.tok_dev, bytes)) != 0) {
++                                err = "prefill (qwen4 layer-major): token id readback failed";
++                                return false;
++                            }
++                            prefill_ids_submitted += T;
+                         }
+                         if (nemb) {
+                             nemb->gather_dev(m.tok_dev, T, m.emb, m.cs);

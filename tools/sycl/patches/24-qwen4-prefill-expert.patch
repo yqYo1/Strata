@@ -1,0 +1,149 @@
+--- /dev/null
++++ b/engine/sycl/include/strata/prefill/qwen4_prefill_expert.hpp
+@@ -0,0 +1,81 @@
++#pragma once
++
++// Unbound's layer-major prefill only. Both tensors use native Q4_K
++// blocks with separate gate and up planes. No projection or KV format change.
++#include <sycl/sycl.hpp>
++#include <cstdint>
++#include <stdexcept>
++
++namespace strata::prefill::qwen4 {
++
++namespace expert_detail {
++
++inline float load_prefill_scale(const uint8_t* src) {
++    const uint16_t bits = uint16_t(src[0]) | (uint16_t(src[1]) << 8);
++    return float(sycl::bit_cast<sycl::half>(bits));
++}
++
++struct PrefillScaleMin { float scale, bias; };
++
++inline PrefillScaleMin prefill_pair(const uint8_t* p, int j, float d, float m) {
++    // Eight scale and minimum pairs occupy twelve bytes. The high
++    // two bits of each of the first eight bytes serve pairs 4..7.
++    if (j < 4) return {d * (p[j] & 63), m * (p[j + 4] & 63)};
++    const int i = j - 4;
++    return {d * ((p[i + 8] & 15) + 16 * (p[i] >> 6)),
++            m * ((p[i + 8] >> 4) + 16 * (p[i + 4] >> 6))};
++}
++
++template<int Run, int WG> class UnboundPrefillDQ;
++
++template<int Run, int WG>
++inline void expand_prefill_q4k(sycl::queue& q, const uint8_t* gate, const uint8_t* up,
++                                const uint8_t* down, uint16_t* gu16, uint16_t* down16) {
++    constexpr int plane = 512 * 2048 / 256;
++    constexpr int lanes = 128 / Run;
++    static_assert((Run == 4 || Run == 8) && WG % lanes == 0 && plane * lanes % WG == 0);
++    q.parallel_for<UnboundPrefillDQ<Run, WG>>(
++        sycl::nd_range<1>{sycl::range<1>(3 * plane * lanes), sycl::range<1>(WG)},
++        [=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(16)]] {
++            const int id = int(item.get_global_linear_id());
++            const int b = id / lanes;
++            const int pair = (id % lanes) / (32 / Run);
++            const int x = (id % (32 / Run)) * Run;
++            // Blocks 0..7 of a GU row belong to the same plane.
++            // Write all 256 consecutive values of a block, interleaving
++            // the 2048-wide output rows in the order consumed by SwiGLU.
++            const bool gu = b < 2 * plane;
++            const int input = gu ? (b / 16) * 8 + b % 8 : b - 2 * plane;
++            const uint8_t* w = (gu ? ((b & 8) ? up : gate) : down) + 144 * input;
++            const float d = load_prefill_scale(w);
++            const float m = load_prefill_scale(w + 2);
++            const auto lo = prefill_pair(w + 4, 2 * pair, d, m);
++            const auto hi = prefill_pair(w + 4, 2 * pair + 1, d, m);
++            uint16_t* dst = (gu ? gu16 + b * 256 : down16 + input * 256) + pair * 64 + x;
++            const auto* quant = w + 16 + pair * 32 + x;
++#pragma unroll
++            for (int i = 0; i < Run; ++i) {
++                const uint8_t both = quant[i];
++                dst[i] = sycl::bit_cast<uint16_t>(sycl::half(lo.scale * (both & 15) - lo.bias));
++                dst[i + 32] = sycl::bit_cast<uint16_t>(sycl::half(hi.scale * (both >> 4) - hi.bias));
++            }
++        });
++}
++
++}  // namespace expert_detail
++
++// Keep the tile-width and work-group comparisons independent.
++inline void expand_prefill_expert(int mode, sycl::queue& q, const uint8_t* gate,
++                                  const uint8_t* up, const uint8_t* down,
++                                  uint16_t* gu16, uint16_t* down16) {
++    using expert_detail::expand_prefill_q4k;
++    switch (mode) {
++        case 1: return expand_prefill_q4k<4, 32>(q, gate, up, down, gu16, down16);
++        case 2: return expand_prefill_q4k<8, 32>(q, gate, up, down, gu16, down16);
++        case 3: return expand_prefill_q4k<4, 128>(q, gate, up, down, gu16, down16);
++        case 4: return expand_prefill_q4k<8, 128>(q, gate, up, down, gu16, down16);
++        default: throw std::invalid_argument("Qwen4 prefill Q4_K expansion mode");
++    }
++}
++
++}  // namespace strata::prefill::qwen4
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -14,6 +14,7 @@
+ #include "strata/platform/aux_cpus.hpp"
+ #include "strata/prefill/prefill.hpp"
+ #include "strata/prefill/qwen4_window.hpp"
++#include "strata/prefill/qwen4_prefill_expert.hpp"
+ #ifdef STRATA_Q4_SHORT_CPU
+ #include "short_cpu_batch.hpp"
+ #endif
+@@ -6930,6 +6931,15 @@
+         return false;
+     }
+     using Probe = qwen4::PrefillProbe;
++    static const int prefill_q4k_mode = [] {
++        const char* p = std::getenv("STRATA_QWEN4_PREFILL_DQ4K");
++        if (!p) return 0;
++        return p[0] >= '0' && p[0] <= '4' && !p[1] ? int(p[0] - '0') : -1;
++    }();
++    if (prefill_q4k_mode < 0) {
++        err = "prefill (qwen4 layer-major): invalid Q4_K expansion mode";
++        return false;
++    }
+     auto probe = Probe::open(*cs, int(L));
+     qwen4::QsaTrial qsa_trial(*m.cs, s, m.cap, m.max_blocks, m.sel_batch, T_c, bool(probe));
+     if (std::getenv("STRATA_QWEN4_PREFILL_PROBE") &&
+@@ -7259,6 +7269,7 @@
+             };
+
+             size_t staged_u = 0;
++            size_t prefill_expansions = 0;
+             const size_t lookahead = STAGE - 1;
+             const bool grouped_stage = xmx2 || (strata::prefill::xmx::mode() == 1 && dq_slots() >= strata::kernels::kXmxGroupMax);
+
+@@ -7454,9 +7465,16 @@
+                         if (lay.native) {
+                             const auto& f = lay.fmt[(size_t) l];
+                             const float* tail = f.tail_off ? reinterpret_cast<const float*>(bd + f.tail_off) : nullptr;
+-                            strata::kernels::iq_dequant_expert_f16(f.gu_type, f.d_type, bd, bd + f.up_off,
+-                                                                   bd + f.down_off, f.n_ff, f.n_embd, m.dq_gu[qd],
+-                                                                   m.dq_d[qd], m.cs, tail);
++                            if (prefill_q4k_mode && f.gu_type == 12 && f.d_type == 12 &&
++                                f.n_ff == 512 && f.n_embd == 2048 && !tail) {
++                                qwen4::expand_prefill_expert(prefill_q4k_mode, *m.cs, bd, bd + f.up_off,
++                                                            bd + f.down_off, m.dq_gu[qd], m.dq_d[qd]);
++                                ++prefill_expansions;
++                            } else {
++                                strata::kernels::iq_dequant_expert_f16(f.gu_type, f.d_type, bd, bd + f.up_off,
++                                                                       bd + f.down_off, f.n_ff, f.n_embd, m.dq_gu[qd],
++                                                                       m.dq_d[qd], m.cs, tail);
++                            }
+                         } else {
+                             blob_dequant_f16(bd, m.dq_gu[qd], m.dq_d[qd], m.cs);
+                         }
+@@ -7487,6 +7505,10 @@
+                     }
+                 }
+                 core::progress_beat();
++            }
++            if (probe && prefill_q4k_mode) {
++                std::fprintf(stderr, "Q4 prefill dq mode=%d layer=%d used=%zu slices=%zu\n",
++                             prefill_q4k_mode, int(l), prefill_expansions, slices.size());
+             }
+             return true;
+         };

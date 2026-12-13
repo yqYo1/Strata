@@ -68,7 +68,8 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                 require(item in env, item)
             require((b"STRATA_TRACE=1" in env) == trace, "observer")
             requested = sweep.settings(trace) if sweep is not None else {}
-            for name in ("STRATA_QWEN4_PREFILL_QSA", "STRATA_QWEN4_QSA_CHECK", "STRATA_QWEN4_QSA_REPORT"):
+            for name in ("STRATA_QWEN4_PREFILL_QSA", "STRATA_QWEN4_QSA_CHECK", "STRATA_QWEN4_QSA_REPORT",
+                         "STRATA_QWEN4_PREFILL_INDEX_LD"):
                 actual = [x for x in env if x.startswith((name + "=").encode())]
                 require(actual == ([f"{name}={requested[name]}".encode()] if name in requested else []), name)
             if arm != "M":

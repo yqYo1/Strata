@@ -17,8 +17,11 @@
 #include "strata/kernels/dflash2_prefill.hpp"
 #include "b60_mtp_q8_cache.hpp"
 #include "strata/prefill/kernels.hpp"
+#include "strata/prefill/gemm.hpp"
+#include "strata/prefill/qwen4_prefill_expert.hpp"
+#include "strata/kernels/iq_dequant_expert.hpp"
+#include <fstream>
 #include "strata/prefill/qwen4_window.hpp"
-#include "strata/prefill/qwen4_ordered_scatter.hpp"
 #include "strata/prefill/qwen4_prefill_transfer.hpp"
 #include "../q4_prefill_admission.hpp"
 #include <atomic>
@@ -148,7 +151,6 @@ void check_component_test_environment(bool trace) {
     setting("ZES_ENABLE_SYSMAN", "0");
 }
 
-#include "scatter.inc"
 #include "score.inc"
 
 std::vector<float> values(size_t n, uint32_t seed) {
@@ -163,6 +165,7 @@ std::vector<float> values(size_t n, uint32_t seed) {
 }
 
 #include "head.inc"
+#include "expert.inc"
 
 // Exercise the real block packer, but compute the reference directly
 // from GGML rows. Integer units of 1/16 make all orders of the FP32
@@ -581,8 +584,8 @@ struct Dflash2DecodeParity {
     using Drafter = Dflash2Drafter;
     using Clock = std::chrono::steady_clock;
 
-    static constexpr std::array<unsigned, 15> modes = {
-        0, 1, 3, 5, 9, 17, 33, 65, 125, 123, 119, 111, 95, 63, 127
+    static constexpr std::array<unsigned, 16> modes = {
+        0, 1, 3, 5, 7, 9, 17, 25, 33, 41, 49, 57, 59, 61, 63, 127
     };
 
     static void clear_prompt(Drafter& d) {
@@ -694,17 +697,18 @@ struct Dflash2DecodeParity {
             const int start = n == 2046 ? 1048576 - n - 9 : R - 125;
             auto ref = run_prompt(d, input, graph, n, start, 0);
             for (unsigned mode : modes) {
-                if (!mode || (mode != 127 && mode != 1 && n != 129 && n != 2046)) continue;
+                if (!mode) continue;
                 same_prompt(ref, run_prompt(d, input, graph, n, start, mode));
                 ++checked;
             }
         }
         d.log_on_ = false;
         auto ref = run_prompt(d, input, graph, 257, 239, 0);
-        same_prompt(ref, run_prompt(d, input, graph, 257, 239, 127));
+        for (unsigned mode : modes)
+            if (mode) same_prompt(ref, run_prompt(d, input, graph, 257, 239, mode));
         d.log_on_ = true;
-        check(checked == 64, "comparison count");
-        std::printf("prefill panel PASS comparisons=%d no-log=1 recovery=257\n", checked);
+        check(checked == 300, "comparison count");
+        std::printf("prefill panel PASS comparisons=%d no-log=15 recovery=257\n", checked);
     }
 
     static void prompt_benchmark(Drafter& d, const float* input, bool reverse) {
@@ -716,11 +720,13 @@ struct Dflash2DecodeParity {
         }
         std::printf("clock_us=%.6f reverse=%d\n", worst, int(reverse));
         for (int n : {2046, 1254, 792}) {
-            for (int round = -1; round < 4; ++round) {
+            for (int round = -1; round < int(modes.size()); ++round) {
                 for (size_t j = 0; j < modes.size(); ++j) {
-                    const bool backwards = reverse != (round == 1 || round == 3);
-                    const size_t k = backwards ? modes.size() - j - 1 : j;
-                    const unsigned mode = modes[(k + (round < 2 ? 0 : 7)) % modes.size()];
+                    // Each arm follows every other arm once within a circuit
+                    // of the timed rounds, at each ordinal exactly once.
+                    const size_t k = reverse ? modes.size() - j - 1 : j;
+                    const size_t offset = k % 2 ? (k + 1) / 2 : modes.size() - k / 2;
+                    const unsigned mode = modes[(offset + std::max(0, round)) % modes.size()];
                     clear_prompt(d);
                     const auto begin = Clock::now();
                     const bool ok = d.prefill_context(input, n, 33184 - 2047, mode, err);
@@ -990,8 +996,8 @@ struct Dflash2DecodeParity {
                 std::puts("prefill queue PASS sticky error, context and decode blocked");
             } else if (action == "trace") {
                 auto ref = run_prompt(d, context.get(), taps.get(), 129, 251, 0);
-                same_prompt(ref, run_prompt(d, context.get(), taps.get(), 129, 251, 1));
-                same_prompt(ref, run_prompt(d, context.get(), taps.get(), 129, 251, 127));
+                for (unsigned mode : modes)
+                    if (mode) same_prompt(ref, run_prompt(d, context.get(), taps.get(), 129, 251, mode));
                 std::printf("prefill panel TRACE PASS rows=129\n");
             } else {
                 check(action == "first" || action == "second", "panel action");
@@ -1039,10 +1045,10 @@ int main(int argc, char** argv) try {
     for (size_t w : {16u, 32u})
         check(std::find(widths.begin(), widths.end(), w) != widths.end(), "unsupported subgroup");
     std::printf("device=%s\n", device.c_str());
-    if (argc == 3 && std::string(argv[1]).starts_with("head-")) {
+    if (argc == 3 && std::string(argv[1]).starts_with("expert-")) {
+        prefill_expert_test::run(argv[1], argv[2]);
+    } else if (argc == 3 && std::string(argv[1]).starts_with("head-")) {
         decode_head_test::run(argv[1], argv[2]);
-    } else if (argc == 2 && std::string(argv[1]).starts_with("scatter-")) {
-        prefill_scatter_test::run(argv[1]);
     } else if (argc == 2 && std::string(argv[1]).starts_with("score-")) {
         prefill_score_test::run(argv[1]);
     } else if (argc == 2 && std::string(argv[1]) == "mask") {
@@ -1052,7 +1058,7 @@ int main(int argc, char** argv) try {
     } else if (argc == 4 && (std::string(argv[1]) == "q4" || std::string(argv[1]) == "bf16")) {
         strata::core::Dflash2DecodeParity::run(argv[2], argv[3], std::string(argv[1]) == "q4");
     } else {
-        throw std::runtime_error("expected mask, {scatter|score}-{trace|check|first|second} or head-ACTION TRUNK or {q4|bf16} PACK TRUNK");
+        throw std::runtime_error("expected mask, score-{trace|check|first|second} or {head|expert}-ACTION TRUNK or {q4|bf16} PACK TRUNK");
     }
     q.wait_and_throw();
     return 0;
