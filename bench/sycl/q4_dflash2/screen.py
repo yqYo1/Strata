@@ -21,7 +21,7 @@ from qwen4_dflash2_check import PYTHON, admit, digest, git, require  # noqa: E40
 def processes():
     for f in Path("/proc").glob("[0-9]*/comm"):
         try:
-            if f.read_text().strip() in ("strata", "q4_context_gate", "q4_tail_probe", "q4_dflash2_pari"):
+            if f.read_text().strip() in ("strata", "q4_context_gate", "q4_tail_probe", "q4_dflash2_pari", "q4_groups"):
                 yield f.parent
         except OSError:
             continue
@@ -74,6 +74,24 @@ def budget(root, session_limit):
     require(logs < 64 << 20 and data <= session_limit, ("output budget", logs, data))
 
 
+def check_driver(kernel):
+    # A CCS engine reset may be the only fault reported on worker exit.
+    kernel = kernel.lower()
+    for failure in ("gpu hang", "gpu reset", "devcoredump", "xe 0000:05:00.0: [drm] *error*"):
+        require(failure not in kernel, failure)
+    for line in kernel.splitlines():
+        if "xe 0000:05:00.0:" in line:
+            fault = re.search(r"\b(?:engine|gt\d*|tile\d*|device|guc) reset\b|\bwedged\b|\*error\*", line)
+            if fault:
+                raise RuntimeError("Arc driver event: " + fault[0])
+
+
+def check_journal(start):
+    kernel = subprocess.check_output(["journalctl", "-k", "--since", "@" + str(start), "--no-pager"],
+                                     text=True, timeout=20)
+    check_driver(kernel)
+
+
 def run(root, revision, label, cmd, seconds, selector=None, *, session_limit=1 << 30, **settings):
     require(git("rev-parse", "HEAD") == revision, "revision changed")
     require(not list(processes()), "another model process")
@@ -107,24 +125,18 @@ def run(root, revision, label, cmd, seconds, selector=None, *, session_limit=1 <
                 except subprocess.TimeoutExpired:
                     os.killpg(p.pid, signal.SIGKILL)
                     p.wait(timeout=10)
+            if label not in ("build", "prepare"):
+                check_journal(start)
     budget(root, session_limit)
     require(not list(processes()), "native process remains")
     require(git("rev-parse", "HEAD") == revision, "changed source")
-    if label not in ("build", "prepare"):
-        kernel = subprocess.check_output(["journalctl", "-k", "--since", "@" + str(start), "--no-pager"],
-                                         text=True).lower()
-        for failure in ("gpu hang", "gpu reset", "devcoredump", "xe 0000:05:00.0: [drm] *error*"):
-            require(failure not in kernel, failure)
     require(p.returncode == 0 and (not selector or seen), (label, p.returncode, seen))
     print("closed", label, flush=True)
     return path.read_text(errors="replace")
 
 
-def components(root, revision):
-    def test(name, timeout):
-        return run(root, revision, name, [SHELL, "check-draft", name], timeout)
-
-    mask = test("mask", 180)
+def mask_trace(root, revision):
+    mask = run(root, revision, "mask", [SHELL, "check-draft", "mask"], 180)
     require(mask.count("balanced prefill PASS 9 chunks") == 1, "prefill window boundaries")
     require("prefill taps PASS" in mask and "decode attention PASS masks=28" in mask and
             mask.count("mask pos=") == 28, "mask trace")
@@ -134,6 +146,14 @@ def components(root, revision):
             ("kernel submission trace", len(launches)))
     for text in ("UR_RESULT_ERROR", "parity failed", "SYCL exception"):
         require(text not in mask, text)
+    print("verified mask submissions", len(launches), flush=True)
+
+
+def components(root, revision):
+    def test(name, timeout):
+        return run(root, revision, name, [SHELL, "check-draft", name], timeout)
+
+    mask_trace(root, revision)
     test("prepare", 2700)
     outputs = []
     for kind in ("bf16", "q4"):
@@ -209,7 +229,7 @@ def service(root, revision, case, kind, mode=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("build", "qualify", "handoff"))
+    parser.add_argument("action", choices=("build", "qualify", "handoff", "mask"))
     action = parser.parse_args().action
     revision = git("rev-parse", "HEAD")
     require(digest(Path(sys.executable)) == PYTHON, "Python")
@@ -219,6 +239,9 @@ def main():
     if action == "build":
         require(not STATE.exists(), "generation exists")
         run(root, revision, "build", [SHELL, "build"], 3900)
+        return
+    if action == "mask":
+        mask_trace(root, revision)
         return
     if action == "handoff":
         evidence = []

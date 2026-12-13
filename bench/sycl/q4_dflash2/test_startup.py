@@ -12,6 +12,35 @@ from qwen4_dflash2 import PACKS
 import qwen4_arc as launch
 
 
+class ArcDriverChecks(unittest.TestCase):
+    def test_failed_screen_and_prior_faults(self):
+        from screen import check_driver
+        for msg in ("Tile0: GT0: Engine reset: engine_class=ccs, logical_mask: 0x1, guc_id=6, state=0x289",
+                    "GT reset", "Tile1: GT0 reset", "device wedged", "GuC reset", "*ERROR* failed"):
+            with self.subTest(msg=msg), self.assertRaises(RuntimeError):
+                check_driver("kernel: xe 0000:05:00.0: [drm] " + msg)
+        for msg in ("GPU hang", "GPU RESET", "devcoredump"):
+            with self.subTest(msg=msg), self.assertRaises(RuntimeError):
+                check_driver(msg)
+
+    def test_other_devices_and_normal_activity(self):
+        from screen import check_driver
+        check_driver("xe 0000:05:00.0: [drm] GT0: initialized\n"
+                     "xe 0000:09:00.0: [drm] Tile0: GT0: Engine reset: engine_class=ccs\n"
+                     "usb 6-2: device reset\n")
+
+    def test_mask_trace_coverage(self):
+        import screen
+        good = ("balanced prefill PASS 9 chunks\nprefill taps PASS\ndecode attention PASS masks=28\n"
+                + "mask pos=1\n" * 28 + "<--- urEnqueueKernelLaunch UR_RESULT_SUCCESS\n" * 145)
+        with mock.patch.object(screen, "run", return_value=good):
+            screen.mask_trace(None, "revision")
+        for invalid in (good.replace("mask pos=", "", 1), good.replace("<---", "", 1),
+                        good.replace("SUCCESS", "ERROR", 1), good + "SYCL exception"):
+            with mock.patch.object(screen, "run", return_value=invalid), self.assertRaises(RuntimeError):
+                screen.mask_trace(None, "revision")
+
+
 class AssetChecks(unittest.TestCase):
     def test_full_hash_and_receipt(self):
         with tempfile.TemporaryDirectory() as tmp:

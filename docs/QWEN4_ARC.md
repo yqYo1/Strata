@@ -7822,3 +7822,24 @@ closed raw logs, including the routine full API trace.
 
 - /tmp/strata-q4-groups-lqgqm3oa 4 1893740
   `bdcaf10ca6fe3c740c976c84b9e95a5d31c2bb228ecaca52ee1fdd4f5aca80ab`
+
+##### Driver gate and bounded mask check
+
+After ac73171819, Main added a controller-only check for
+the exact B570 reset line, other Xe engine and device
+faults, and cleanup on interrupted runs. Keep the prior
+GPU failure checks. Verify with captured spelling, prior
+generic errors, unrelated devices and mask coverage.
+Check the same build, patches and three executable hashes
+against a47553585a and the build record. No new native
+source. Use only screen.py mask with the same qualified
+environment and parameter validation plus full UR tracing
+for this first recovery check. No expert fixture or model.
+The same isolated input as the earlier 145-launch mask
+covers prefill boundaries and taps and 28 decode cases.
+Require all prior mask gates, 145 successful submissions,
+no fault, failed launch, driver event or live worker,
+180 s and 64 MiB. Stop on the first failure. Verify status
+again after worker exit. A pass only admits an independent
+small trace that avoids the suspended dispatch pattern.
+Keep the raw mask output until the decision is pushed.
