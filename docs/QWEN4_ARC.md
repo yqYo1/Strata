@@ -5353,11 +5353,17 @@ the CPU can reuse its output array. Drain the last pending
 upload before releasing host storage, also across skipped
 layers or cancellation. Finish the team before releasing job
 memory. At most one host upload buffer is live per batch.
-Trace the input copy and wait, team join including caller help,
-upload submission with or without its wait, and final drain
-as separate wall intervals. Their changes can include a shift
-of waiting to a later wrapper. No CPU-time or speed conclusion
-from the trace. Maximum removed host waits is 40 per prompt.
+Trace input submission, input event wait, team join including
+caller help, upload submission, upload event wait and final
+drain as separate wall intervals. Split at memcpy return.
+Each interval includes its host-side checks. Require a positive
+aggregate for each used region and zero in unused regions,
+including no immediate upload wait in 4 or final drain in 3.
+Waiting can shift to a later wrapper. These exclude the mode
+2 parity download and do not represent CPU time, DMA time or
+additive speed gains. At most 40 immediate waits can be removed.
+Mode 4 also has a final drain at report time even when intervening
+GPU work has already completed the last upload.
 
 Run the short host tests and pass the DFlash2 bounded-commit
 and prompt handoff gates first. Then `short.py trace` once

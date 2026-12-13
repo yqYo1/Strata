@@ -53,8 +53,10 @@ def short_prefill(log, mode, trace):
     events = numbers(detail, log)
     require([int(x[0]) for x in checks] == ([x[3] for x in events] if mode == 2 else []), "checked rows")
     require(all(0 <= float(x[1]) <= .002 and 0 <= float(x[2]) <= .006 for x in checks), "parity")
-    calls = re.findall(r"short prefill calls: uploads=(\d+) deferred=(\d+) input_ms=([\d.]+) "
-                       r"join_ms=([\d.]+) upload_ms=([\d.]+) drain_ms=([\d.]+)", log)
+    calls = re.findall(r"short prefill calls: uploads=(\d+) deferred=(\d+) "
+                       r"input_submit_ms=([\d.]+) input_wait_ms=([\d.]+) join_ms=([\d.]+) "
+                       r"upload_submit_ms=([\d.]+) upload_wait_ms=([\d.]+) drain_ms=([\d.]+)\b", log)
+    require(len(calls) == log.count("short prefill calls:"), "incomplete phase timing")
     if trace and mode:
         require(len(calls) == 4, "phase count")
         segments = log.split("strata short prefill totals:")
@@ -71,6 +73,8 @@ def short_prefill(log, mode, trace):
             require(int(call[0]) == (len(layer) if mode >= 3 else 0) and
                     int(call[1]) == (len(layer) if mode == 4 else 0) and
                     all(math.isfinite(float(v)) and float(v) >= 0 for v in call[2:]), call)
+            used = (mode >= 2, mode >= 2, mode >= 2, mode >= 3, mode == 3, mode == 4)
+            require(tuple(float(v) > 0 for v in call[2:]) == used, ("unexpected phase", call))
     else:
         require(not events and not calls and not checks, "unexpected observer")
     return [x[1:5] for x in totals], [x[1:] for x in events]

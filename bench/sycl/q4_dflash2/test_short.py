@@ -23,13 +23,20 @@ class ShortChecks(unittest.TestCase):
     def test_deferred(self):
         def segment(n):
             return (f"short prefill: mode=4 layer=12 experts=5 rows=30 total={(n - 1) * 8} bytes=12000000\n"
-                    "short prefill calls: uploads=1 deferred=1 input_ms=0.42 join_ms=1.3 upload_ms=0.01 drain_ms=0.220\n"
+                    "short prefill calls: uploads=1 deferred=1 input_submit_ms=0.12 input_wait_ms=0.3 "
+                    "join_ms=1.3 upload_submit_ms=0.01 upload_wait_ms=0.0 drain_ms=0.220\n"
                     "strata short prefill totals: mode=4 layers=40 experts=5 rows=30 weights=12000000 "
                     "d2h=122880 h2d=245760\n")
 
         log = "".join(segment(n) for n in FRESH)
         self.assertEqual(len(short_prefill(log, 4, True)[1]), 4)
+        sync = log.replace("mode=4", "mode=3").replace("deferred=1", "deferred=0").replace(
+            "upload_wait_ms=0.0 drain_ms=0.220", "upload_wait_ms=0.219 drain_ms=0.0")
+        self.assertEqual(len(short_prefill(sync, 3, True)[1]), 4)
         for bad in (log.replace("deferred=1", "deferred=0", 1), log.replace("rows=30", "rows=31", 1),
+                    log.replace("input_wait_ms", "input_ms", 1), log + "short prefill calls: bad",
+                    log.replace("upload_wait_ms=0.0", "upload_wait_ms=0.01", 1),
+                    log.replace("input_submit_ms=0.12", "input_submit_ms=0.0", 1),
                     log.replace("h2d=245760", "h2d=243760", 1), log + segment(5500)):
             with self.assertRaises(RuntimeError):
                 short_prefill(bad, 4, True)

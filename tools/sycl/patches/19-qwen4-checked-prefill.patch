@@ -20,7 +20,7 @@
      try {
 --- /dev/null
 +++ b/engine/sycl/include/strata/prefill/qwen4_prefill_transfer.hpp
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,103 @@
 +#pragma once
 +
 +#include <dpct/dpct.hpp>
@@ -72,10 +72,16 @@
 +    PromptTransfer& operator=(const PromptTransfer&) = delete;
 +
 +    void copy(void* dst, const void* src, size_t bytes, bool defer = false) {
++        copy(dst, src, bytes, defer, [] {});
++    }
++
++    template<class Submitted>
++    void copy(void* dst, const void* src, size_t bytes, bool defer, Submitted submitted) {
 +        check_prompt(failed_);
 +        pending_ = true;
 +        try {
 +            auto event = q_.memcpy(dst, src, bytes);
++            submitted();
 +            if (!defer) {
 +                event.wait_and_throw();
 +                pending_ = false;
@@ -132,7 +138,7 @@
 -    sycl::queue& queue_;
      core::ArenaExpertSource& source_;
      const int mode_;
-@@ -64,7 +64,4 @@
+@@ -64,10 +64,8 @@
      int layers_ = 0, groups_ = 0, total_rows_ = 0;
      uint64_t weight_bytes_ = 0;
 -    // The last transfer may outlive finish(), including across skipped
@@ -140,13 +146,18 @@
 -    bool pending_ = false;
      int uploads_ = 0, deferred_ = 0;
      using Clock = std::chrono::steady_clock;
-@@ -80,4 +77,5 @@
+-    double input_ms_ = 0, join_ms_ = 0, upload_ms_ = 0, drain_ms_ = 0;
++    double input_submit_ms_ = 0, input_wait_ms_ = 0, join_ms_ = 0;
++    double upload_submit_ms_ = 0, upload_wait_ms_ = 0, drain_ms_ = 0;
+     void observe(Clock::time_point& start, double& dest) const {
+         if (!trace_) return;
+@@ -80,4 +78,5 @@
      Buffer<uint16_t> input_;
      Buffer<float> output_, check_;
 +    qwen4::PromptTransfer transfer_;
      // The workers join before job data or host storage is destroyed, also on early return.
      std::unique_ptr<Team> team_;
-@@ -85,6 +83,6 @@
+@@ -85,6 +84,6 @@
  public:
      Batch(sycl::queue& queue, core::ArenaExpertSource& source, const std::vector<int>& cores, int tokens)
 -        : queue_(queue), source_(source), mode_(requested_mode()), trace_(std::getenv("STRATA_TRACE") != nullptr),
@@ -155,7 +166,7 @@
 +          input_(Host<uint16_t>(queue)), output_(Host<float>(queue)), check_(Host<float>(queue)), transfer_(queue) {
          if (!queue.is_in_order() || !queue.get_device().has(sycl::aspect::usm_host_allocations))
              throw std::runtime_error("short prefill requires an in-order host-USM queue");
-@@ -98,17 +96,9 @@
+@@ -98,21 +97,15 @@
      }
 
 -    ~Batch() {
@@ -177,7 +188,15 @@
 +        if (drain) observe(t, drain_ms_);
          if (trace_) {
              std::fprintf(stderr, "strata short prefill calls: uploads=%d deferred=%d "
-@@ -174,9 +164,6 @@
+-                         "input_ms=%.3f join_ms=%.3f upload_ms=%.3f drain_ms=%.3f\n",
+-                         uploads_, deferred_, input_ms_, join_ms_, upload_ms_, drain_ms_);
++                         "input_submit_ms=%.6f input_wait_ms=%.6f join_ms=%.6f "
++                         "upload_submit_ms=%.6f upload_wait_ms=%.6f drain_ms=%.6f\n",
++                         uploads_, deferred_, input_submit_ms_, input_wait_ms_, join_ms_,
++                         upload_submit_ms_, upload_wait_ms_, drain_ms_);
+         }
+         std::fprintf(stderr,
+@@ -174,10 +167,8 @@
          if (!rows_ || !team_) return;
          auto t = trace_ ? Clock::now() : Clock::time_point{};
 -        pending_ = true;
@@ -185,17 +204,21 @@
 -        // The preceding layer's copy to Dm is on this queue. No worker
 -        // can touch output_ again until this dependent event completes.
 -        pending_ = false;
+-        observe(t, input_ms_);
 +        // Also finishes the preceding upload before any worker reuses output_.
-+        transfer_.copy(input_.data(), gathered + base_ * width, size_t(rows_) * width * sizeof(uint16_t));
-         observe(t, input_ms_);
++        transfer_.copy(input_.data(), gathered + base_ * width, size_t(rows_) * width * sizeof(uint16_t), false,
++                       [&] { observe(t, input_submit_ms_); });
++        observe(t, input_wait_ms_);
          team_->start(jobs_.data(), count_);
-@@ -189,21 +176,12 @@
+     }
+@@ -189,21 +180,13 @@
          observe(t, join_ms_);
          const size_t bytes = size_t(rows_) * width * sizeof(float);
 -        pending_ = true;
          if (mode_ >= 3) {
 -            auto uploaded = queue_.memcpy(down + base_ * width, output_.data(), bytes);
-+            transfer_.copy(down + base_ * width, output_.data(), bytes, mode_ == 4);
++            transfer_.copy(down + base_ * width, output_.data(), bytes, mode_ == 4,
++                           [&] { observe(t, upload_submit_ms_); });
              ++uploads_;
 -            if (mode_ == 3) {
 -                uploaded.wait_and_throw();
@@ -205,8 +228,9 @@
 -                // same queue, even if the host continues immediately.
 -                ++deferred_;
 -            }
+-            observe(t, upload_ms_);
 +            if (mode_ == 4) ++deferred_;
-             observe(t, upload_ms_);
++            else observe(t, upload_wait_ms_);
              return;
          }
 -        queue_.memcpy(check_.data(), down + base_ * width, bytes).wait_and_throw();
