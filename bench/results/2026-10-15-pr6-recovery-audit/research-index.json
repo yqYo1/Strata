@@ -48614,5 +48614,120 @@
       "bytes": 13947854,
       "manifest_sha256": "200b10b5b52bbde22eb84776de3fc60ed5d8816ca16c5f92d2dca222c9956080"
     }
+  },
+  "q4-gdn-call-routing-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "3a46f58f4e811ac4c2754eb993826c41e400248e",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_4a60b1262ad0",
+    "dispatch": "ctx_dbe6826a0960",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-gdn-call-routing-20261213/report.md",
+    "report_sha256": "a5b7912435d0de88ac52f4979b9f18023fc21387068932e4c2e086435f7f093e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-gdn-call-routing-20261213-review.md",
+    "review_sha256": "a530af2592f172adb55eac2b9faea5d3eadf3567f4d89622113a851c635e8cc6",
+    "consumer": "Paired-register precedes column pipeline conditionally. Trace selected route and distinct SG32 normalization. Correct review's 48/16 using panel geometry_selected.hpp -> q4_lite.hpp and Unbound trunk40.gguf ssm.time_step_rank/group_count 32/16, VPK=2. 5247.885 ms is broad Other. schedulable_now=false until pinned plan and route/time/resource receipts.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 312,
+      "bytes": 14196762,
+      "manifest_sha256": "dfe161c91e198db3993bbb9938c85cde632fedf3575596eb7d3f1a7b4f6c5280"
+    }
+  },
+  "q4-hc-write-ledger-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "3a46f58f4e811ac4c2754eb993826c41e400248e",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_dddfe0c74a4c",
+    "dispatch": "ctx_01d14c4199de",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-hc-write-ledger-20261213/report.md",
+    "report_sha256": "6cf46bcc6cd2d9a11faee87bfc10d71d3480461c669d0a691e96ec71c4bfdf51",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-hc-write-ledger-20261213-review.md",
+    "review_sha256": "3c182aebef4a494f92425a94f4937ab4ac97899b9e5c332565e301add9c4b268",
+    "consumer": "N=2048 and HC=4 confirmed in selected q4_lite and geometry headers. D=8192, 256 MiB per 8192, 9.5 GiB for 38 layers. Tap mode depends on draft_tap_block. Two missing paths and broad supplied metadata reads. schedulable_now=false until measured operation cost, route and plan.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 312,
+      "bytes": 14196127,
+      "manifest_sha256": "c56cb969475be3b106af54686d773ae9143856a77d12bc3c8a07a7264dffd53a"
+    }
+  },
+  "q4-ple-batch-history-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "3a46f58f4e811ac4c2754eb993826c41e400248e",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_f6ffd4992396",
+    "dispatch": "ctx_dd764db6f4c3",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-ple-batch-history-20261213/report.md",
+    "report_sha256": "411faa913b5962756919a831c51f422bbb6c022e534a33421962831a8d243433",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-ple-batch-history-20261213-review.md",
+    "review_sha256": "964c082eed33142d34c27582a71bfa5fc63d174e50fb2f2bdbe054ea7ad4b990",
+    "consumer": "Pinned Niko engine/src/kernels/ngram.cpp includes both implementations. Batch needs exact token histories, shift boundary example back one row. schedulable_now=false until pinned candidate and plan.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 312,
+      "bytes": 14197299,
+      "manifest_sha256": "ecf9b08b7855d4f2d166453a947a70639d91db02f6bb6ceb81d9c4530954f793"
+    }
+  },
+  "q4-recurrence-row-scheduling-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "3a46f58f4e811ac4c2754eb993826c41e400248e",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_2c558067eb75",
+    "dispatch": "ctx_b6662a3c4f70",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-recurrence-row-scheduling-20261213/report.md",
+    "report_sha256": "fbb14e328f17a41fe91ab4994ed5d795cc64d0fcd2b9254795fd7a50c0a390f0",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-recurrence-row-scheduling-20261213-review.md",
+    "review_sha256": "80532649fc62cfe632fedfefe77d7d195114813db919d7bf2914795199402e04",
+    "consumer": "Per-head bytes and barriers useful. 2 KiB scratch is local memory. Panel selected header and Unbound GGUF verify 32 value heads, 16 key heads despite synthetic file comment. Broad source matches within inputs. schedulable_now=false until recurrence interval and route pinned.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 312,
+      "bytes": 14202540,
+      "manifest_sha256": "c5dff1780e0b8ca63fd807906deb030314d99d0089e087abb1ea1514758b6371"
+    }
+  },
+  "q4-reduction-lanes-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "3a46f58f4e811ac4c2754eb993826c41e400248e",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_e15a83e4ce01",
+    "dispatch": "ctx_7689f9290b50",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-reduction-lanes-20261213/report.md",
+    "report_sha256": "c518ba0fab4d0776789d5a0fb824ad475a0c66f684dec936e35738fb187b276e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-reduction-lanes-20261213-review.md",
+    "review_sha256": "e7a4c383dfd3f567fc6ca458e8b84976dbf4b4da3fc6558550268ca5408ec594",
+    "consumer": "Conditional store accounting. Add 2048 square updates to 255 cross-item tree additions. Selected header and Unbound GGUF verify width. 8192 interval outside supplied scope, adjacent input sections and missing path. schedulable_now=false until dispatch receipt and plan.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 312,
+      "bytes": 14196183,
+      "manifest_sha256": "b5111f2d8817026b1e222db97a817726cf22c19f34d7b1354cc7247576a02b17"
+    }
   }
 }
