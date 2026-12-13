@@ -6526,3 +6526,35 @@ and suffix checks. Retire the closed inputs and logs.
   `cf9838bcd4a73df157a764173d4598ff0545cf723055cc510195dad7eb3a851b`
 - ~/.local/state/strata-sycl/q4-budget-q4-length-7-74jd4eye 4 247641805
   `0162f81d0f18717674244dd9f91be09efd0a8aeee9779461ea235be9d630c929`
+
+##### DFlash2 matched EOS state
+
+Unbound budget.py q4 stop at `041352301b8056691794d1a9ab06e5202428a497`,
+same generation, context, 8192-token corpus, 8175-row
+prefix and SHA-256 as the corrected length gate. All
+workers again reported 1330 slots and 2186 MiB free,
+map 0 with 2049 pages and 2047 valid live draft rows.
+At limit eight each emitted 572 and 248044 at -4.996839
+and -11.888464, accepted 1/1 and stopped with no skip.
+Window one used 1/1. Window two forced the matched EOS.
+Mode 0 verified two and committed two, ending at 8178,
+one row over. Modes 2, 3 and 7 verified two, committed one
+and ended at 8177. This isolates bit 2 independently of
+the length limit. Matching 123800308-byte final snapshots,
+`d54b956c2084544e1a2b62d66d5a56142220c67182be01158b5e5f50c361fed8`.
+The corrected arms matched on logical state, all 30 GDN
+fingerprints, IDs, ring and both one-row replays. Each
+replay reused 8177, read one and returned ID 2 at -2.677032.
+No queue, device or exit failures. This artificial EOS does
+not establish natural stopping or session performance.
+Retire the closed snapshots and logs. Continue with suffix
+dispatch.
+
+- ~/.local/state/strata-sycl/q4-budget-q4-stop-0-29k__ae1 3 123782044
+  `986b521c5c18ac964676aeaf63ffe9e327c2376846b412bacfa0dc091808362e`
+- ~/.local/state/strata-sycl/q4-budget-q4-stop-2-b38c03oo 4 247588009
+  `13f7d4becaacfc65fa3657d96623a9499fe28f667f9ebbb74065a4af42a02ab7`
+- ~/.local/state/strata-sycl/q4-budget-q4-stop-3-mjridlxa 4 247588009
+  `7803cf4215534d483494bb6bc16588f41ed2343a878ee7359fe9c75868ab993e`
+- ~/.local/state/strata-sycl/q4-budget-q4-stop-7-3quto8v5 4 247588009
+  `ccdf2e160069fee2a30bf57b04bc8ee81abec82a5b44d71d25ba922aa3fb24f9`
