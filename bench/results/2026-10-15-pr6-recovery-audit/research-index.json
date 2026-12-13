@@ -48164,5 +48164,120 @@
       "bytes": 13320584,
       "manifest_sha256": "76224305051def0bcc5b4f680f48229ad4d35afb427a1b06d0d41255bd4a0308"
     }
+  },
+  "q4-head7-duplicate-failure-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "b69303b47a2a22f8055205959a89d62e5975dfd0",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_ca798e5c92c0",
+    "dispatch": "ctx_67643271db64",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-head7-duplicate-failure-20261213/report.md",
+    "report_sha256": "43feb4d8b3269ea1a72d2a1f9b8f83e7cc2f1aeb897b7e0972b74962971eeb6d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-head7-duplicate-failure-20261213-review.md",
+    "review_sha256": "b08d91335bcf50ba86285cb95c2c6835e0378fd9615db2bd4c40a5651142de1b",
+    "consumer": "No head root cause yet. Compare mode 2 with byte-transposed Q8_1, then test its packer independently. Supplied ARC 6409–6444 contains failure evidence, 041352 is a later budget result.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 264,
+      "bytes": 13340772,
+      "manifest_sha256": "2fa7c829d10e562f0fd109ddba7156a9a88afc67f0127b555e61b4c3f39492f1"
+    }
+  },
+  "q4-serial-live-resume-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "b69303b47a2a22f8055205959a89d62e5975dfd0",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_830c391582c3",
+    "dispatch": "ctx_a302e2073d57",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-serial-live-resume-20261213/report.md",
+    "report_sha256": "ebb283f0dd87a58af2e9884b833f4dfcaf7fa9ca2615ffd95499445a43950c9e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-serial-live-resume-20261213-review.md",
+    "review_sha256": "b8b969732aa294ce718c0a213906fbec15cad89616e917eddb253dd903566961",
+    "consumer": "SAVE/RESTORE boundaries are useful. Mode 3 can also reach MTP and CLI. Require ordinary-GEN corrected 262K and 1M replays plus Unsloth before enablement. Review listed filenames beyond inputs without reading contents.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 264,
+      "bytes": 13338228,
+      "manifest_sha256": "a3579111de76f2d92b922da06d15d3665f3d5c0e052bf2a48bd3c2fcd5427996"
+    }
+  },
+  "q4-scatter-owner-miss-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "b69303b47a2a22f8055205959a89d62e5975dfd0",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_6eb661fce081",
+    "dispatch": "ctx_aba01eebfe52",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-scatter-owner-miss-20261213/report.md",
+    "report_sha256": "bd53fe25dcebce8df0b7da5baf770cad2e5855f09da32732601d9183c8710f58",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-scatter-owner-miss-20261213-review.md",
+    "review_sha256": "1a8cd89d06668400314a9553b7e395f49205c8996664484ca2e6be7ca3efabc8",
+    "consumer": "The 40960 two-process rejection holds for mode 2. Mode 1 still built Links and tagged its gather IDs. That result cannot reject an isolated per-slice kernel with no link building or tagging. Use actual production group and route measurements first.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 264,
+      "bytes": 13338222,
+      "manifest_sha256": "ea613b505502e7ae45d77960fc1a65bf7feb6b4d4dba5583f8e9eee9e623f272"
+    }
+  },
+  "q4-fp32-contract-methods-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "b69303b47a2a22f8055205959a89d62e5975dfd0",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_67843c69e3d2",
+    "dispatch": "ctx_c98a7233f78b",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-fp32-contract-methods-20261213/report.md",
+    "report_sha256": "8ffa1ab60bcdb7aae9d93d1a3e5a848856bbb343174c7bc353ff073810278d4c",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-fp32-contract-methods-20261213-review.md",
+    "review_sha256": "9d3edcb2b9459d253fb4aedaed1e0d2b2226c00d1dce8a09abca13bd0d7aa1bc",
+    "consumer": "Use per-worker accumulator witnesses and denormal and rounding controls for exact comparisons. Only route 1 failures are in the supplied evidence. Pin the independent route 2 failure before drawing conclusions.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 264,
+      "bytes": 13339880,
+      "manifest_sha256": "cd835054bfbbc42483aed860457588d5245da688c0d28f158757fea7394871e7"
+    }
+  },
+  "q4-segmented-sum-costs-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "b69303b47a2a22f8055205959a89d62e5975dfd0",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_7188848ae28a",
+    "dispatch": "ctx_c1accd68cf09",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-segmented-sum-costs-20261213/report.md",
+    "report_sha256": "bcbe4a74395d5dfd4e211e76953270c9169f3827edf612f355268cc8fde116b9",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-segmented-sum-costs-20261213-review.md",
+    "review_sha256": "9df99206fce56c4a3a0fc24ca7cdf8c9169ced930fb19a0c221b5d904a5abd0c",
+    "consumer": "No change to ordered scatter rejection. Keep logical traffic distinct from measured bus cost. Confirm within-slice uniqueness and actual gather work-item counts. Review used broad read-only scan of pinned engine sources.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 264,
+      "bytes": 13338780,
+      "manifest_sha256": "ca9514396ef362a63d21acfa0a0ec7e69d639c8e33b469f3d65dd7e2a34f74c6"
+    }
   }
 }
