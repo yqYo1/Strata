@@ -9769,3 +9769,44 @@ layer. Use this in place of the unissued edge test.
 Leave both larger controls, checks, order and stopping
 rules intact. The change affects only the committed
 Python controller and host tests.
+
+##### Mixed expert and GDN launch checks
+
+Controller `b31e33ef2e235ea9bc44e9c5f4085a75b30d308f` with G6.
+44 host controller tests passed. Benchmark runner
+57 passed, one skip. CLI conflicting flags refused.
+Verified the installed Python, source replay,
+rendered context fixture and binary identities.
+Three separate workers on the B570. Each acquired
+the shared lock. All exited successfully with
+no new driver fault. No timed samples.
+
+Unbound layer 7 Q8_0 gate/up and Q6_K down,
+no tail. Actual 578-row trace, two independent
+unpacks and four complete projection chains.
+259 successful UR kernel launches. Per chain
+65, 64, 64, 64. No cooperative flag or failed
+launch. GDN 7 rows with 64 extra output columns,
+all three modes matched the state and output
+reference. Six successful launches. The second
+expert process checked every ID 0–31 with two
+initial patterns over 3145728 values per expert.
+All four slot and drain combinations matched on
+578, 4292 and 8132 rows including activation,
+gate/up, down and unused guards. No placement or
+whole-model conclusion follows.
+
+Each expert process admitted seven buffers,
+254021888 B total, largest 98828544. GDN admitted
+eight, 2624128 B total, largest 2098176. Max single
+allocation 10666115072. Reported free bytes after
+allocation in execution order 9632755712, 9865232384, 9632755712.
+Continue to the 4098-token diagnostic. Retire these
+three raw logs after push.
+
+- /tmp/strata-q4-expert-2msk3uvc 1 1142629
+  `7aa46b9c75eda2c712d0a835ea23256ed1417962143a29687b61df0774095f1f`
+- /tmp/strata-q4-gdn-lj66j596 1 66976
+  `10e33c28213bbe6d8fb963e58ae2691bace6e80e1e2e6ef59101ae5cd8edaf62`
+- /tmp/strata-q4-expert-ak_vu5x9 1 1696
+  `0cb345311f3fff8b15a815a7216faec445fb90cc0e6f4d4a577714a3e15f1205`
