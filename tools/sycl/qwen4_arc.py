@@ -353,7 +353,7 @@ def main(opt) -> None:
         mtp_hnorm=opt.mtp_hnorm,
     )
 
-    _, shard2 = check_launch_assets(assets, opt.model, recipe, parallel=False)
+    _, shard2 = check_launch_assets(assets, opt.model, recipe, parallel=opt.model == "unbound")
     if opt.mtp:
         check_mtp(mtp, opt.model, terminal)
     if opt.engram == "ram":

@@ -6735,3 +6735,34 @@ if it wins at least three pairs with lower medians pooled
 and separately by order. Leave Unsloth and prepare unchanged.
 Retire the temporary controller after saving the samples.
 This test does not exercise the affected token upload.
+
+##### Exact checks on the prepared Unbound launch
+
+At `91df4eecb45c29c781e4cd7151f1abf41fff6e23`, test_startup.py
+5/5. Pinned Python, ZFS, 14 files, 62880774016 B per run,
+Unbound recipe and prepared receipt checked before and
+after. No model or GPU launch. All eight independent workers
+closed under the same controller and exclusive lease.
+
+|Order|Mode|Wall ns|Process CPU ns|Read characters|Max tick ns|
+|---|---|---|---|---|---|
+|1|A|54808411795|38199161999|62880775429|551|
+|2|B|35592729551|50137790466|62881029488|351|
+|3|B|36183922320|50274411544|62881029488|281|
+|4|A|56816526008|38378343549|62880775429|901|
+|5|B|36324901442|50126204463|62881029488|371|
+|6|A|49799415215|38244751417|62880775429|290|
+|7|A|53731177534|38211101390|62880775429|401|
+|8|B|38636935702|50489587919|62881029488|912|
+
+Median wall 54.269795 to 36.254412 s, ratio 0.66804, all
+four pairs faster and order ratios 0.68389 and 0.68009.
+CPU 38.227926 to 50.206101 s. Logical file read rate
+1.159 to 1.734 GB/s. Cache and physical storage
+traffic were not isolated. Use the three independent
+checks on Unbound launches. Keep original shard order,
+full-file corruption checks and recipe validation. Retain
+the sequential Unsloth and preparation paths. Remove the
+timing controller, retaining original inputs in Git.
+This is a startup wall-time gain outside prompt and
+generation metrics. No inference CSV entry.
