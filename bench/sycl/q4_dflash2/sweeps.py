@@ -30,6 +30,8 @@ def expected_window(n, cap, balance):
 
 @dataclass(frozen=True)
 class Sweep:
+    exact = False
+
     context: int
     minimum: int
     balance: int
@@ -53,7 +55,9 @@ class Sweep:
             calls, begin, count, route, w, tc, slots, capacity, refilled = data
             n = row["read_tokens"] - 1
             require(row["read_tokens"] >= self.minimum and n + 25 <= self.context, "input length")
-            if self.context == 65536:
+            if self.exact:
+                require(n + 1 == self.minimum, "unexpected exact input count")
+            elif self.context == 65536:
                 expected = ("9de6f20fc632afc1d928695a32c9abffba2e2bb5971c6acf7c9c00584d44cc61",
                             "7a50cc499ffa554fb69176017949d37fcf06dcdd8b621d4166cd6a72b0f2c1bb")
                 require(n == 49018 and index < 2 and row["request_sha256"] == expected[index], "small case")

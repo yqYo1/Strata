@@ -72,7 +72,9 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                          "STRATA_QWEN4_PREFILL_INDEX_LD"):
                 actual = [x for x in env if x.startswith((name + "=").encode())]
                 require(actual == ([f"{name}={requested[name]}".encode()] if name in requested else []), name)
-            if arm != "M":
+            if sweep is not None and sweep.exact:
+                sweep.inspect_native(env, trace)
+            elif arm != "M":
                 require(b"STRATA_DF2_RING_LOG=1" in env, "draft log")
             for name in (b"STRATA_DF2_RING_STATS=", b"STRATA_DF2_TIMING=", b"STRATA_DECODE_TIMING=",
                          b"STRATA_QWEN4_LM_R_BF16="):
@@ -136,7 +138,7 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
     return False
 
 
-def measured(folder, case, count, *, pinned=None):
+def measured(folder, case, count, *, pinned=None, exact=None):
     files = list((folder / "results").rglob("requests.jsonl"))
     require(len(files) == 1, files)
     status = verify_request_journal(files[0].parent)
@@ -157,8 +159,9 @@ def measured(folder, case, count, *, pinned=None):
         require(all(math.isfinite(sample[k]) and sample[k] > 0 for k in
                     ("prompt_ms", "decode_ms", "ttft_s", "total_s", "prompt_tps", "decode_tps")), "time")
         if case == "prefill":
-            require(sample["eligible"] and sample["read_tokens"] >= 40960 and
-                    sample["reused_tokens"] == 0, "fresh prefill")
+            fresh = sample["read_tokens"]
+            require(sample["eligible"] and sample["reused_tokens"] == 0 and
+                    (fresh >= 40960 if exact is None else fresh == exact >= 32768), "fresh prefill")
         else:
             require(sample["finish_reason"] == "stop" and not sample["truncated"] and
                     sample["reasoning_chars"] and sample["output_chars"] and
@@ -189,6 +192,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
            "--model", "unbound", "--kv", "nvfp4", "--engram", "ram", "--profile", "calibrated",
            "--layer-major",
            "--spec", "8", "--expert-cache", "1420", "--suffix-draft", "0", "--runs", str(runs)]
+    exact = sweep.minimum if sweep is not None and sweep.exact else None
     extra = {}
     if sweep is None:
         cmd.append("--fast-prefill")
@@ -205,13 +209,15 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     if case == "prose":
         cmd.extend(["--long-generation-max-tokens", "24576"])
     if case == "prefill":
-        cmd.extend(["--prefill-tokens", str(sweep.minimum if sweep is not None else 40960)])
+        cmd.extend(["--prefill-exact-tokens" if exact else "--prefill-tokens",
+                    str(sweep.minimum if sweep is not None else 40960)])
     if trace:
         cmd.append("--trace-layer-major")
+    extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep),
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
-        STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_DF2_RING_LOG="1", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
+        STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
     server = (folder / "server.log").read_text(errors="replace")
     require("expert cache 2244 slots" in server and "prompt attention on the nvfp4 DPAS" in server,
             "placement or attention")
@@ -224,7 +230,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     for marker in ("FATAL ", "backend failed", "SYCL exception", "the ring starts over", "OVERFLOW",
                    "prompt chunk 4096 ->"):
         require(marker not in server, marker)
-    rows = measured(folder, case, 6 if case == "agent" else runs)
+    rows = measured(folder, case, 6 if case == "agent" else runs, exact=exact)
     if sweep is not None:
         sweep.validate(server, rows, window, trace)
     elif case == "prefill":

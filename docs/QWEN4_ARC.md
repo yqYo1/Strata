@@ -9145,3 +9145,155 @@ logs after push.
 
 - /tmp/strata-q4-phases-xq642tfl 8 633184
   `2051c8c5d18f671db0e71504e06c65f3dcbe251d9a5cb13efedd77cef0ab78c9`
+
+##### Matched real GDN prefill trials
+
+Use the component decision at
+`7e08b3d49af6ac161341f01a3ccad77053dc80ed`. Keep the same Unbound build
+`efcd552bc05c164e3049bf95ec05c7879cd829c4` and the recorded
+executable and fixtures. Only controller and host test
+changes are allowed here. Main wrote them from this fork's
+own Sweep and intervals experiments and the count-only
+benchmark support. No change to model or KV precision.
+
+First require the earlier small and 32k checks for the
+bounded control. Then run intervals.py 32k --gdn 1 and
+--gdn 2 separately. Use the existing 0/1/2/0 orders,
+dispatch, memory, attribution and drift checks. Require
+unchanged 33185-token prompt, predicted ID, state signatures,
+actual layout, expert routing and all previous work counts
+versus the new bounded controls. Require the specified
+per-layer mode and 30 × 33184 recurrence rows in both
+observed workers. No change in other switches or fence.
+Keep individual nested times. To advance, the recurrence
+interval in each new arm must beat the preceding arm and
+the total recurrence interval must improve against 0.
+This is an attribution gate. It does not qualify speed.
+
+On success run recurrence.py audit then timing using
+the verified first body SHA-256 in this document.
+Pass --prefill-exact-tokens through the existing pinned
+bench.sh runner and use the existing fork-only count
+API and exact prompt constructor. Use 33185 fresh tokens
+so all 30 recurrence layers handle exactly 16 chunks of
+2048 rows followed by 416. These are the two measured
+shapes in both possible output layouts. Use the existing
+Unbound Q4 DFlash2 Q run, thinking on, confidence 0.6,
+spec 8, initial 2244 slots, fixed calibrated placement,
+no prefix reuse or adaptive movement, RAM Engram, LV2
+NVFP4 resident, context 65536, outer 4096, W cap 40960,
+FP32 bank, 2048 subchunk, no balancing, mode 0 expansion
+and fence. Keep the validated runtime settings and no
+process environment changes after startup.
+
+Use the deployed service executable in all three arms.
+A uses the column pipeline. B alone changes to one-step
+register loading. C uses the two-step register path.
+Both explicit paths throw on unsupported dispatch.
+The control has no alternatives on the tested BMG
+with HV 32 and positive lengths when serial, keyhead,
+register and Xe overrides are absent. Validate this
+on every worker from the pinned dispatcher, live native
+flags and executed layer-major receipt. Require one
+complete layer-major window with all borrowed slots
+refilled for each measured request. Require the previous
+warmup, profile, reserve and placement checks, at least
+512 MiB initial free VRAM and matching placement and
+body at each position. Do not attach a profiling queue
+to the service. The interval build has the instrumented
+queue and supplies separate actual kernel counts.
+
+Audit ABC with native trace and one counted prompt per
+worker. Require the same first request body in all
+timings. Keep STRATA_DF2_RING_LOG=1 in every arm. This
+retains the default history for draft recovery. Reject a
+staging allocation failure or ring restart. Leave ring
+statistics and timing observers off. Omit trace for timing
+and check the fresh-input and observer settings. Collect two
+distinct counted bodies per worker after the 45-token
+chat warmup. Keep first measured and second request
+separate. Use independent process triples in this order.
+
+`ABC CBA BCA ACB CAB BAC`
+
+For B/A, C/B and C/A require smaller midpoint medians
+and at least 4/6 paired wins separately on native prompt
+ms and client TTFT at both positions. Require C/B and C/A
+for C. Also keep the B/A result. Distinguish small
+repeatable component gains from end-to-end eligibility.
+Stop the current comparison on a failed mandatory check,
+API error, incomplete response journal, dispatch or input
+mismatch, timeout (1200 s per process), 64 MiB combined
+logs, GPU fault or unclosed worker. Keep every sample
+and the original failed outcomes. No production adoption
+without independent long-generation, agent, RESTORE and
+physical-context checks. Retire temporary logs after
+publishing each decision.
+
+##### Preserve the ordinary MTP fallback
+
+The named consumers for the earlier independent generation
+were MTP and prompt recovery. Keep the earlier 01–05
+ordinary route through the following replacement check.
+No rerun of old unbounded launches or grouped stress.
+Compare the bounded build's explicit MTP capability with
+the service contract and the same 4889-token arithmetic
+input used for both DFlash2 selectors in this generation.
+This is a functional replacement check. Neither mixed
+drafter timings nor the older process can decide speed.
+
+After the bounded 33184 ID checks, run ordinary.py. The
+controller uses the same engine receipt and verified
+Unbound pack, pinned Python, shell and calibrated profile.
+Keep an independent fresh process, B570, NVFP4 LV2,
+65536 context, MTP 8, min p 0.8, draft projection Q4,
+stream norm, full vocabulary, 4096 prompt chunk, Engram
+in RAM, cache argument 1420 and 1024 MiB reserve. Check
+actual arguments, environment and trace. Require the
+same request body, zero reuse, thinking and answer 42,
+normal completion and actual accepted drafts. Check a
+non-layer dispatch with zero layer window, all slots
+returned and 4888 prefill rows. Ordinary and expert
+windows both use the non-layer dispatcher. Stop on any
+failure, driver event, worker not closed, 900 s or 64 MiB
+logs. Record actual dispatch and retire raw logs at push.
+Main wrote the host controller and tests using this fork's
+existing comparison tools. No engine source changes.
+No qualification for sustained MTP or layer prefill.
+
+##### Two bounded projection schedules
+
+Reconstruct the 442 periodic waits in 7326 sequential
+projections from the 33184-row control. At 8192 rows
+the same code waits 373 times in 6301 projections.
+At the boundary of each 16 products a complete wait
+can leave the GPU without ready work. Patch 25 mode 1
+instead marks every eight with an in-order barrier. At
+each marker after the first, wait for its predecessor
+before submitting the next marker. This bounds the number
+of products still outstanding to 16 on both arms. Queue,
+allocation, slot release, conversion, all mathematical
+operations and final drains stay the same. Check the
+additional event and queue costs in MoE and the whole
+prompt. An event count gives no bandwidth measurement.
+
+Keep the previous control settings. Use the bounded
+default 0 and change only fence to 1. First require the
+matched small and 32k interval checks on 0. Then run
+intervals.py small --fence 1 and intervals.py 32k
+--fence 1. Keep the entry and observer gates, four
+independent processes per length, existing modes, limits,
+ID, state, work and expert dispatch at the original
+control. In observed passes each S layer with n slices
+must submit floor(n/8) markers and complete that many
+waits less the first, with minimum zero. No extra waits
+on an empty tail. At each shape only advance with lower
+inclusive MoE and lower whole prompt midpoint over the
+two unobserved controls for that length. Do not promote
+a gain on just one shape to the other. Rejection keeps
+the current bounded schedule. Stop on failure of safety
+or numerical checks. Retain the independent attribution
+and ceiling limits. Timed model promotion for 32k needs
+a separate counted service comparison on the successful
+shape and a matched combined trial with every selected
+GDN or QSA change. Keep the old grouped fixture closed.
