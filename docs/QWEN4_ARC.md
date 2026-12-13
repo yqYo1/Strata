@@ -5679,3 +5679,25 @@ a winning combination. Record timings, execution evidence
 and decision before retiring captures. Require graph parity
 on actual DFlash2 and separate matched model, API, cache,
 handoff, physical and both-pack tests before adoption.
+
+##### OpenAI count and generation option agreement
+
+At `d74b4b7a40` the four short and four startup tests
+passed. Benchmark suite 57 passed, one optional pack test
+skipped. The temporary mock checkout first lacked
+terminal/tools/strata_tokenizer.py. Including the tracked file
+from the same staged Niko tree allowed all 14 MaxTokens tests
+to pass. The static count review found that validly encoded
+requests could still differ on capability checks.
+
+Keep the same post-load generation validation and reuse it
+in the count path with currently available engine metadata.
+Require identical errors for an unsupported bias, split and
+batched logprobs, and out-of-vocabulary logprob IDs. The
+count endpoint never starts an unloaded model to discover
+capabilities. Missing bias support therefore fails closed.
+Preserve completion-limit precedence, the single-token
+batch exception and forced-tool rendering in both thinking
+modes. Repeat the same suites with these additional checks.
+Patch 18 and tests authored here against the same MIT Niko
+server and fork contract. No inference kernel change.

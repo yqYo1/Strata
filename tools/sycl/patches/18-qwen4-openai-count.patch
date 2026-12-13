@@ -22,9 +22,10 @@
 +        def _openai_fields(self, req):
              req = svc.with_shared(req, "openai")
              bias_api.normalize(req.get("logit_bias"), len(getattr(svc.tok, "tokens", ())) or None)
-@@ -8890,4 +8893,25 @@
+@@ -8890,8 +8893,26 @@
              if validator is not None and req.get("strata_mcp"):
                  raise ValueError("structured response_format with MCP is not supported")
+-            svc.load()
 +            return req, messages, tools, kw, force, validator
 +
 +        def _count_openai(self, req):
@@ -32,8 +33,7 @@
 +            req, messages, tools, kw, force, _ = self._openai_fields(req)
 +            if req.get("strata_mcp") or images_of(messages):
 +                raise ValueError("count_tokens requires text and static tools")
-+            token_limit(req.get("max_completion_tokens"), "max_completion_tokens")
-+            token_limit(req.get("max_tokens"), "max_tokens")
++            self._openai_limits(req)
 +            svc.reasoning_budget(req)
 +            stop_strings(req)
 +            check_request_sampling(req)
@@ -44,13 +44,29 @@
 +                size += len(svc.tok.encode(force, parse_special=True))
 +            self._json(200, {"input_tokens": size})
 +
++        def _openai_limits(self, req):
+             limit_new = token_limit(req.get("max_completion_tokens"), "max_completion_tokens")
+             limit_old = token_limit(req.get("max_tokens"), "max_tokens")      # (both checked, whichever is used)
+-            max_req = max_new = limit_new or limit_old or 0                   # 0/-1: the rest
++            max_req = limit_new or limit_old or 0
+             # No cap of our own on the reply's length when logprobs are asked for: the reply is already bounded by
+             # max_tokens (by the rest of the context when it is not sent), which is the only bound OpenAI and vLLM
+@@ -8914,5 +8935,11 @@
+                     raise ValueError(f"allowed_token_ids: {bad[0]} is outside the vocabulary "
+                                      f"(0..{n_vocab - 1})")
+-            bias_api.validate_request(req, svc.engine, len(getattr(svc.tok, "tokens", ())) or None)
++            bias_api.validate_request(req, svc.engine, n_vocab)
++            return max_req
++
 +        def _openai(self, req):
 +            req, messages, tools, kw, force, validator = self._openai_fields(req)
-             svc.load()
-             limit_new = token_limit(req.get("max_completion_tokens"), "max_completion_tokens")
++            svc.load()
++            max_req = max_new = self._openai_limits(req)
+             use_mcp = req.get("strata_mcp") is True and svc.mcp is not None      # the web app's opt-in (serve/mcp.py)
+             own = {t.get("name") for t in tools or [] if isinstance(t, dict)}   # #592: a second line of defence
 --- a/terminal/serve/test_server.py
 +++ b/terminal/serve/test_server.py
-@@ -128,4 +128,29 @@
+@@ -128,4 +128,73 @@
          self.assertNotIn("enable_thinking", kw(output_config={"effort": "high"}))
          self.assertNotIn("enable_thinking", kw(reasoning_budget_tokens=30))
 +
@@ -78,5 +94,49 @@
 +                           dict(messages=[dict(role="user", content=[image])])):
 +                code, error = self.post("/v1/chat/completions/count_tokens", {**req, **fields})
 +                self.assertEqual(code, 400, error)
++
++    def test_count_obeys_openai_bias_and_logprob_limits(self):
++        path = "/v1/chat/completions"
++        req = dict(model="m", messages=[dict(role="user", content="hi")], max_tokens=2)
++        invalid = [
++            (dict(info={}), dict(logit_bias={"2": 1})),
++            (dict(split_engine=True), dict(logprobs=True)),
++            (dict(batch=2), dict(logprobs=True)),
++            (dict(), dict(logprobs=True, allowed_token_ids=[512])),
++        ]
++        with mock.patch.object(self.svc.tok, "tokens", range(512), create=True), \
++                mock.patch.object(self.engine, "generate", side_effect=AssertionError):
++            for attrs, changes in invalid:
++                with self.subTest(attrs=attrs, changes=changes), \
++                        mock.patch.multiple(self.engine, create=True, **attrs), \
++                        mock.patch.object(self.svc, "load") as load:
++                    counted = self.post(path + "/count_tokens", {**req, **changes})
++                    load.assert_not_called()
++                    sent = self.post(path, {**req, **changes})
++                    load.assert_called_once()
++                    self.assertEqual(sent[0], 400, sent)
++                    self.assertEqual(counted, sent)
++
++            with mock.patch.multiple(self.engine, batch=2, info={"logit_bias": 1}, create=True), \
++                    mock.patch.object(self.svc, "load", side_effect=AssertionError):
++                good = dict(req, logprobs=True, max_completion_tokens=1,
++                            logit_bias={"2": 1}, allowed_token_ids=[511])
++                code, data = self.post(path + "/count_tokens", good)
++                self.assertEqual(code, 200, data)
++                self.assertGreater(data["input_tokens"], 0)
++
++    def test_count_rendered_forced_tool(self):
++        path = "/v1/chat/completions"
++        tool = dict(type="function", function=dict(name="greet", parameters={"type": "object"}))
++        for thinking in (False, True):
++            req = dict(model="m", messages=[dict(role="user", content="hi")], max_tokens=2,
++                       tools=[tool], tool_choice=dict(type="function", function=dict(name="greet")),
++                       chat_template_kwargs={"enable_thinking": thinking})
++            with mock.patch.object(self.svc, "load", side_effect=AssertionError):
++                code, data = self.post(path + "/count_tokens", req)
++            self.assertEqual(code, 200, data)
++            code, reply = self.post(path, req)
++            self.assertEqual(code, 200, reply)
++            self.assertEqual(data, {"input_tokens": reply["usage"]["prompt_tokens"]})
 
      def test_count_tokens_is_the_prompt_messages_reads(self):
