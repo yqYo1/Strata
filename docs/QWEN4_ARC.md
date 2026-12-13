@@ -9102,3 +9102,46 @@ logs after push.
 
 - /tmp/strata-q4-phases-6i0q63lu 8 529046
   `4f452fb5a0ff8029fd13a4a548b5730f2ff43609069755682cb85b0f32725913`
+
+##### Bounded projection input check at 33184 rows, resident 65536
+
+Controller `d4fdc5592e882631174fe66783a2380dea783a8d`, four
+independent intervals.py workers with --verify-ids,
+mode 1, fixed profile, no reuse, 33185 fresh tokens.
+Prompt SHA-256 `11bb0e0ee6bc92f6d56137d21ce1f2a0bc8aa837a620dcd173653f850ba79a48`.
+Layer-major width 33184, chunk 2048, 970 borrowed
+and refilled, 2054930432 B capacity. Times are diagnostic.
+
+|Input mode|Native prompt ms|Slots|Free MiB|Audited sweeps|
+|---|---|---|---|---|
+|3|24594.6|2387|891|1|
+|2|25087.0|2387|891|1|
+|1|25345.9|2387|891|0|
+|0|24925.2|2387|891|0|
+
+Both readback runs checked all 33184 IDs before embedding.
+Every process returned 481, extent 33185, IDs digest
+61182a867ccd2e4b, draft rows 2047, ring 1e7bfc1172e8400e.
+All prefill and final recurrent suffixes (30 each),
+remaining state, plan, work and routing evidence match.
+Full comparison SHA-256 over the sorted compact JSON array
+of token, state including prefill suffixes, live, slots and
+plan `70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e`, and over
+interval records without timing fields
+`92a5bfaf5d68dcecf1f205272e167e6fc6728aa9d97c60f1537fb6220c9fab90`.
+Normal exits, completed queue waits and no reported device
+faults. This check covers the observed state signatures.
+It does not prove all intermediates equal or uniquely
+attribute the previous divergence. Across sweeps, the pipeline handled all GDN rows.
+Slices, drains, markers and split boundaries follow.
+
+- 33184 rows, 7326, 442, 0, 762
+
+The corrected signatures and workload from
+`732776af64581e6dca7a8b31da3659c61253905c`
+match at all four settings. Compare work after excluding
+the new nested detail and fence counters. Discard raw
+logs after push.
+
+- /tmp/strata-q4-phases-xq642tfl 8 633184
+  `2051c8c5d18f671db0e71504e06c65f3dcbe251d9a5cb13efedd77cef0ab78c9`
