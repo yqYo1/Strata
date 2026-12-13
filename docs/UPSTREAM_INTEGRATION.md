@@ -327,6 +327,32 @@ comparison used observers and the loan is still opt-in. See the [maintained SYCL
 results](SYCL_NATIVE16_PREFILL.md) and `current_sync` in the status file for
 scope and evidence.
 
+### Qwen4 chat template generation regions
+
+The pinned MIT Niko `terminal/serve/frontend.py` at
+`7db50583baa0cb355bcb156cd51651260c771546` supports Jinja
+generation regions. The Arc terminal server already had this
+behavior. The shared Python renderer raised TemplateSyntaxError
+at line 207 of the Unbound chat template in the real-tokenizer
+test at `5cdf031e000704b1ec92b52e525aed988ddf4ddf` (one error in
+94 host tests). Ported the extension and added independent
+tests for exact whitespace, message content, history and
+missing end tags at `c6a4d947cfa28b69ec66c3c5d14d047983e00c3c`.
+
+Ran `tools.test_strata_bench`, `tools.test_benchmark_evidence`,
+`tools.test_strata_bench_failfast` and `serve.test_frontend`
+with the pinned Unbound Q4_K_M v0229 tokenizer, five-file
+test identity
+`35d7400cb69f21bcb05e20b1076fb1ea44b590efd16826767cdc85bf8f76271b`.
+All 122 passed. The count-only mock server rendered 73729,
+73730, 81921, 81922 and 253919 tokens exactly. The regular
+code and varied prose requests both rendered 249857 tokens
+with the counted payload passed to the streaming boundary.
+This covers rendering and request accounting only. The
+remaining Qwen4 dialect and server ports, unmodified
+hardware-tuned comparison and native checks stay open.
+No new upstream observation or inference change.
+
 ## Remaining integration work
 
 The status file's `function_review`, `latest_interval_review`,
