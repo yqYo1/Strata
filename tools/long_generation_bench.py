@@ -47,9 +47,12 @@ COUNTED_INPUTS = {
 def validate_exact_body_hashes(hashes, input_case, workload, runs):
     if not hashes:
         return
-    workload_count = 1 if workload else len(WORKLOADS)
-    if input_case not in EXACT_INPUT_CASES or len(hashes) != runs * workload_count:
-        raise ValueError("supply one body SHA-256 per exact generation request")
+    # The dossier has a fixed payload per run, even when --long-generation-workload
+    # is omitted. It has a count range, so keep it out of EXACT_INPUT_CASES.
+    dossier = input_case == DOSSIER_INPUT_CASE
+    workload_count = 1 if workload or dossier else len(WORKLOADS)
+    if (input_case not in EXACT_INPUT_CASES and not dossier) or len(hashes) != runs * workload_count:
+        raise ValueError("supply one body SHA-256 per exact or dossier generation request")
     if any(not re.fullmatch(r"[0-9a-f]{64}", digest) for digest in hashes):
         raise ValueError("expected body SHA-256 must be 64 lowercase hexadecimal digits")
 
