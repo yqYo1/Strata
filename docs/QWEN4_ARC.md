@@ -9725,3 +9725,31 @@ recurrences for the preceding comparisons. Require
 separate matched 0/1, predecessor and combination plans
 before performance tests. Keep context, DFlash2 RESTORE,
 long generation, service/API and upstream holds open.
+
+##### Unbound layer and split diagnostic build
+
+Source and frozen plan `5ba9ace97d32d9b817c8cbf4e9d07614ac363f5e`.
+43 controller checks and 16 terminal MaxTokens tests passed.
+Built all three products from scratch in 144 steps with
+screen.py build on oneAPI 2026.2. The wrapper blob is
+`f328b9f897c735c115f4656ad399a0e17716fba8`. The independently replayed
+27 patches on 3c18849d1ec6a9d737c05a691b0f339f502da6e5
+matched both the fixture preflight and the actual tree
+`c0ad5b2a454731feb03afffa7efbb278229f4115`.
+Rechecked eight committed inputs plus the rendered probe,
+eleven compiler and runtime files, build environment,
+receipts and actual executable hashes and sizes. See
+tools/sycl/qwen4_dflash2_build.json for the identifiers.
+No live build or new driver fault. Keep this temporary
+third generation for the short trace, numerical and
+component checks, layer signatures and conditional
+GDN, split, fence and indexer comparisons. Keep the ordinary
+0178-opt and unified references for their existing
+consumers. Revisit retirement before a new generation.
+No performance or model decision from a build.
+
+Retire the completed compiler log after push, with
+the source and build record retained.
+
+- /tmp/strata-q4-dflash2-build-kjzow8c4 1 5545451
+  `fe7be781dfc908b422172c34948e9219bfc1b44e27e3eed643a10647aab2d801`
