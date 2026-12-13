@@ -4307,3 +4307,17 @@ such a winner. Retest uncertain subsets on a new pinned plan.
 Require actual model scores and dispatch, whole-prefill
 attribution and clean prefill, independent decode, RESTORE,
 physical and route qualification before adoption.
+
+##### Component memory admission
+
+Before the first trial of either component, check each shape
+on the in-order B570 queue. Require device USM, advertised
+[subgroup widths and single allocation limit](https://github.khronos.org/SYCL_Reference/iface/device.html)
+and [Intel free memory](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/supported/sycl_ext_intel_device_info.asciidoc)
+covering the actual arrays plus 512 MiB. Check each allocation
+and query the remaining margin again before dispatch. Record
+the requested bytes, largest request, limit and both readings.
+Free bytes are snapshots. These checks cannot prove permanent
+residency or measured bandwidth. The common check is host-only
+and outside both timers. Include its committed header in each
+build receipt. No workload, timing or performance gate change.

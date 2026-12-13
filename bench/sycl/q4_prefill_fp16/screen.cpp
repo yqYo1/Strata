@@ -1,5 +1,6 @@
 // Component only. The generator appends this driver after six Qwen4
 // production-dispatch specializations, with no decode implementation.
+#include "q4_prefill_admission.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -218,6 +219,12 @@ void exercise(sycl::queue& queue, int width, bool check, bool reverse, Probe pro
         coordinates(probe, queries, q, pages, ids, value);
     }
     const auto oracle = check ? reference(width, q, pages, ids, key, value) : std::vector<double>();
+    const q4_prefill_screen::AllocationPlan plan(queue, {
+        pages.size() * sizeof(int), key.codes.size(), value.codes.size(),
+        key.scale.size() * sizeof(uint16_t), value.scale.size() * sizeof(uint16_t),
+        q.size() * sizeof(float), ids.size() * sizeof(int), steps.size() * sizeof(int),
+        (q.size() + 2 * guard) * sizeof(float)}, {16});
+    dev.allocations.reserve(plan.buffers);
     k::QsaAttnPools pools{};
     pools.nvfp4 = true;
     pools.page_table = dev.upload(pages);
@@ -230,6 +237,7 @@ void exercise(sycl::queue& queue, int width, bool check, bool reverse, Probe pro
     const auto* counts = dev.upload(steps);
     std::vector<float> result(q.size() + 2 * guard, -6754.25f), original;
     float* out = dev.upload(result);
+    plan.confirm(dev.allocations.size());
     auto run = [&](int arm) {
         const auto start = Clock::now();
         const bool dispatched = variants[arm](query, pools, selected, counts, cap, shapes, out + guard, queries, &queue);

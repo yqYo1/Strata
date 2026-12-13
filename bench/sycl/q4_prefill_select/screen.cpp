@@ -2,6 +2,7 @@
 #include "qsa_select.dp.cpp"
 #include "strata/core/layout.hpp"
 #include "select.hpp"
+#include "q4_prefill_admission.hpp"
 
 #include <algorithm>
 #include <array>
@@ -135,10 +136,14 @@ void exercise(sycl::queue& q, Shape shape, bool check, bool reverse) {
     const int active = extent / 4 + 1;
     require(count >= 17 && count <= 256 && count <= extent && extent <= ctx && ctx <= million,
             "shape");
-    Buffer scores(q, size_t(stride) * count + guard, inf);
-    Buffer<int32_t> steps(q, k::kStepCount * count, 0);
-    Buffer<int32_t> ids(q, count * capacity + 2 * guard, poison);
-    Buffer<int32_t> packed(q, repeat * count + 2 * guard, poison);
+    const size_t ns = size_t(stride) * count + guard, nt = k::kStepCount * count;
+    const size_t ni = count * capacity + 2 * guard, np = repeat * count + 2 * guard;
+    const q4_prefill_screen::AllocationPlan plan(q, {
+        ns * sizeof(float), nt * sizeof(int32_t),
+        ni * sizeof(int32_t), np * sizeof(int32_t)}, {16, 32});
+    Buffer scores(q, ns, inf);
+    Buffer<int32_t> steps(q, nt, 0), ids(q, ni, poison), packed(q, np, poison);
+    plan.confirm(4);
     auto expected = ids.host;
     for (int row = 0; row < count; ++row) {
         const int n = extent - count + row + 1;
@@ -247,8 +252,7 @@ int main(int argc, char** argv) {
         const auto name = gpu.get_info<sycl::info::device::name>();
         require(q.is_in_order() && name.find("B570") != std::string::npos, "queue and device");
         require(gpu.get_info<sycl::info::device::max_work_group_size>() >= 1024 &&
-                gpu.get_info<sycl::info::device::local_mem_size>() >= 33000 &&
-                gpu.get_info<sycl::info::device::max_mem_alloc_size>() >= 269000000, "device limits");
+                gpu.get_info<sycl::info::device::local_mem_size>() >= 33000, "device limits");
         const auto start = Clock::now();
         auto end = start;
         for (int i = 0; i < 10000; ++i) end = Clock::now();

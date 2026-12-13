@@ -13,6 +13,7 @@ SOURCE = Path.home() / "ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-
 SYCL = SOURCE / "engine/sycl"
 KERNEL = SYCL / "src/kernels/cuda/qsa_select.dp.cpp"
 FIXTURE = Path(__file__).with_name("screen.cpp")
+ADMISSION = FIXTURE.parent.parent / "q4_prefill_admission.hpp"
 GEOMETRY = STATE / "build/strata_geometry"
 COMPILER = "/opt/intel/oneapi/compiler/2026.2/bin/icpx"
 
@@ -47,7 +48,7 @@ def check_inputs():
     folder = str(FIXTURE.parent.relative_to(ROOT))
     git("diff", "--exit-code", rev, "--", folder, "tools/sycl/patches")
     require(not git("ls-files", "--others", "--", folder), "unexpected fixture")
-    for fi in (Path(__file__), FIXTURE, FIXTURE.with_suffix(".sh"),
+    for fi in (Path(__file__), ADMISSION, FIXTURE, FIXTURE.with_suffix(".sh"),
                FIXTURE.with_name("select.hpp")):
         name = str(fi.relative_to(ROOT))
         require(git("hash-object", name) == git("rev-parse", rev + ":" + name), name)
@@ -77,9 +78,10 @@ def inputs(rev, source):
              "-fsycl-default-sub-group-size=32", "-fsycl-device-code-split=per_kernel",
              "-fp-model=precise", "-DSTRATA_XMX_SG16=1", "-DSTRATA_KV_NVFP4=1", "-DSTRATA_KV_FP8=1",
              "-Xsycl-target-backend=spir64_gen", "-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt"]
-    for path in (GEOMETRY, KERNEL.parent, FIXTURE.parent, SYCL / "include", SOURCE / "engine/include", SOURCE / "engine/third_party/ggml"):
+    for path in (ADMISSION.parent, GEOMETRY, KERNEL.parent, FIXTURE.parent, SYCL / "include", SOURCE / "engine/include", SOURCE / "engine/third_party/ggml"):
         flags.extend(["-I", str(path)])
     return dict(revision=rev, generated=digest(source), flags=flags,
+                admission=digest(ADMISSION.read_bytes()),
                 fixture=git("rev-parse", rev + ":" + str(FIXTURE.parent.relative_to(ROOT))))
 
 
@@ -146,6 +148,9 @@ def main():
     for bad in ("gpu hang", "gpu reset", "devcoredump", "xe 0000:05:00.0: [drm] *error*"):
         require(bad not in kernel, bad)
     require("UR_RESULT_ERROR" not in result and "SYCL exception" not in result, "runtime failure")
+    shapes = 7 if action == "check" else 4
+    require(result.count("admission buffers=") == result.count("allocated buffers=") == shapes,
+            "device admission")
     if action == "check":
         launches = [l for l in result.splitlines() if "<--- urEnqueueKernelLaunch" in l]
         require(len(launches) == 35 and all("UR_RESULT_SUCCESS" in l for l in launches), "trace")
