@@ -30,6 +30,18 @@ class QSAChecks(unittest.TestCase):
             receipt(baseline.replace("mask=0 check=0", f"mask={mask} check=1")
                     .replace("attn=0", "attn=490180"), mask, True)
 
+    def test_causal_list_coverage(self):
+        def sample(mask, packed, size=513, direct=20510):
+            return (f"Q4QSA mask={mask} check=1 rows=49018 select=490180 attn=0 direct={direct} "
+                    f"packed={packed} full={490180-direct-packed} retained={size*packed} rel=0 peak=0")
+        receipt(sample(4, 0), 4, True)
+        receipt(sample(12, 40930), 12, True)
+        receipt(sample(12, 469670, 1536), 12, True)
+        for mask, bad in ((4, sample(4, 1)), (12, sample(12, 0)), (12, sample(12, 40929)),
+                          (12, sample(12, 40930, 512)), (12, sample(12, 40930, direct=20511))):
+            with self.subTest(bad=bad), self.assertRaises(RuntimeError):
+                receipt(bad, mask, True)
+
     def test_audit_only_report_and_complete_orders(self):
         for order in ORDERS:
             self.assertEqual(sorted(order), sorted(ARMS))

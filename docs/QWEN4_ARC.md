@@ -5902,3 +5902,21 @@ the decisions and original samples. Promotion still needs
 sustained generation at the benefiting extent, agent and
 weak/strong acceptance, state/replay, physical contexts,
 Unsloth and unified qualification.
+
+###### Selection coverage before the first model audit
+
+In the two fixed zero-reuse requests the prompt worker
+batches rows 1 through 49018. For each of ten QSA layers,
+the first 2051 are the identity. Each other row needs
+at least ceil(2051/4) = 513 retained blocks when compacted.
+Through row 6144 even the unfiltered list fits. Require
+20510 direct rows for E/F/G, zero packed rows for E,
+and at least 40930 packed rows for F and G individually.
+These checks on the existing receipts close the possibility
+of passing with the compact path unused. Verify both edges
+and reject a balanced total with an incorrect partition.
+The native PV checks are per attention call on up to 2048
+rows in this plan. The printed relative and peak figures
+are maxima over those calls. Individual heads, device
+microtiles and entire requests have different error norms.
+The order, binary, arithmetic bounds and timing gates stand.

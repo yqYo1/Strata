@@ -30,10 +30,17 @@ def receipt(server, mask, trace):
     require(found, lines[0])
     m, check, rows, select, attn, direct, packed, full, retained = map(int, found.groups()[:9])
     rel, peak = map(float, found.groups()[9:])
+    # The two fixed payloads start fresh. In each of ten layers, cells
+    # 1..2051 are direct. From 2052 through 6144 the entire selection fits
+    # the 1536-block list, whatever the coarse threshold. Above 6144 a
+    # narrower band can still fit. Each non-direct row needs 513+ blocks.
+    direct_rows = 10 * 2051 if mask & 4 else 0
+    guaranteed = 10 * (4 * 1536 - 2051)
     require(m == mask and check == int(mask != 0) and rows == 49018 and
             select == (10 * rows if mask & 4 else 0) and attn == (10 * rows if mask & 3 else 0) and
-            direct + packed + full == select and 512 * packed <= retained <= 1536 * packed and
-            (mask & 8 or packed == 0), "QSA coverage")
+            direct == direct_rows and direct + packed + full == select and
+            513 * packed <= retained <= 1536 * packed and
+            (packed >= guaranteed if mask & 8 else packed == 0), "QSA coverage")
     require(math.isfinite(rel) and 0 <= rel <= .003 and math.isfinite(peak) and 0 <= peak <= .006 and
             (mask & 2 or rel == peak == 0), "QSA arithmetic")
     print(lines[0], flush=True)
