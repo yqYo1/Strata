@@ -29,7 +29,7 @@ def check_dispatch(server, trace, arm, rows):
         require(int(slots) == int(refilled) and (int(slots) > 0) == (layout == "borrow") and
                 (int(capacity) > 0) == (layout == "borrow"), ("loan not reproduced", data))
         active = layout == "borrow" and layer
-        require(route in ("ordinary", "expert", "layer") and (route == "layer") == active and
+        require(route == ("layer" if active else "ordinary") and
                 int(width) == (n if active else 0) and (int(chunk) >= 256 if active else int(chunk) == 2048),
                 ("admission", data))
         row["plan"] = data
@@ -116,7 +116,7 @@ def main():
             if i:
                 results[arm].append(rows)
         if not i:
-            require(plans["O"] == plans["D"] == plans["A"] and plans["A"][3] == plans["B"][3],
+            require(plans["O"] == plans["D"] == plans["A"] and plans["A"][:6] == plans["B"][:6],
                     ("unmatched owned or non-layer dispatch", plans))
     for before, after in ("AB", "AD", "BC", "DC", "AC"):
         passed = True

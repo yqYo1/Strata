@@ -1,3 +1,28 @@
+--- a/engine/include/strata/prefill/prefill.hpp
++++ b/engine/include/strata/prefill/prefill.hpp
+@@ -230,5 +230,5 @@
+     bool run_expert_window(const int64_t* tokens, int64_t n, int64_t pos0, std::string& err,
+                            int64_t next_checkpoint, int64_t checkpoint_interval, int64_t prompt_end,
+-                           int64_t short_read, bool save_tail);
++                           int64_t short_read, bool save_tail, bool* used_window = nullptr);
+     /// SYCL Qwen4 (n_embd == 2048, STRATA_QWEN4_LAYER_MAJOR=1): macro-window layer-major prefill.
+     static bool qwen4_layer_major_env();
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -6585,5 +6585,6 @@
+ bool Prefill::run_expert_window(const int64_t* tokens, int64_t n, int64_t pos0, std::string& err,
+                                 int64_t next_checkpoint, int64_t checkpoint_interval, int64_t prompt_end,
+-                                int64_t short_read, bool save_tail) {
++                                int64_t short_read, bool save_tail, bool* used_window) {
++    if (used_window) *used_window = false;
+     Impl& m = *impl_;
+     const bool layout_ok = window_layout(m.ss->bmg_window_device, m.src != nullptr);
+@@ -6688,4 +6689,5 @@
+         }
+         restore.complete = true;
++        if (used_window) *used_window = true;
+         return true;
+     }
 --- a/engine/sycl/src/program/generate.cpp
 +++ b/engine/sycl/src/program/generate.cpp
 @@ -11932,4 +11932,13 @@
@@ -20,14 +45,14 @@
 +                if (q4_report_plan) q4_plan.refilled += n_lent;
                  if (trace && n_parts > 0) {
                      std::fprintf(stderr, "strata trace: refilled %lld slots on %lld stage(s) in %.1f ms\n",
-@@ -12087,4 +12097,18 @@
+@@ -12087,4 +12097,19 @@
                                            (b0 - a0) > o.prefill_chunk && sp.lm_laid_out();
                      const bool window = !qwen4_lm && ss.bmg_window_device && !piped;
 +                    if (q4_report_plan) {
 +                        ++q4_plan.calls;
 +                        q4_plan.count += b0 - a0;
 +                        q4_plan.begin = a0;
-+                        q4_plan.route = qwen4_lm ? "layer" : window ? "expert" : "ordinary";
++                        q4_plan.route = qwen4_lm ? "layer" : "ordinary";
 +                        q4_plan.width = qwen4_lm ? sp.lm_window() : 0;
 +                        q4_plan.chunk = qwen4_lm ? sp.lm_subchunk() : sp.chunk();
 +                        for (const auto& part : pf_parts) {
@@ -37,9 +62,20 @@
 +                                q4_plan.capacity += part_bytes(part, part.first_now);
 +                        }
 +                    }
++                    bool used_window = false;
                      const bool ok = qwen4_lm
                          ? sp.run_qwen4_layer_major(ids.data() + a0, b0 - a0, a0, e, pp_next_check,
-@@ -13797,4 +13821,11 @@
+@@ -12095,6 +12120,8 @@
+                         ? sp.run_expert_window(ids.data() + a0, b0 - a0, a0, e, pp_next_check, o.prompt_cache_every,
+                                                pp_total, o.short_read,
+-                                               o.prompt_cache_tail && o.prompt_cache > 0 && o.prompt_cache_every > 0 && !pp_tail_saved)
++                                               o.prompt_cache_tail && o.prompt_cache > 0 && o.prompt_cache_every > 0 && !pp_tail_saved,
++                                               q4_report_plan ? &used_window : nullptr)
+                         : sp.run(ids.data() + a0, b0 - a0, a0, e);
++                    if (used_window) q4_plan.route = "expert";
+                     b60_layouts.packed(true);
+                     return ok;
+@@ -13797,4 +13824,11 @@
                          (long long) req_offload, chain_txt);
              std::fflush(stdout);
 +            if (q4_report_plan)

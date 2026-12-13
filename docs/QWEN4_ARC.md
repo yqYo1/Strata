@@ -4890,7 +4890,12 @@ for adoption.
 |D|owned|yes|
 
 Trace one process per arm OADBC. Require O, A and D to
-use the same plan. B must retain A's route. Require an
+use the same plan. B must retain A's route and chunk size.
+Require ordinary execution for all four. The SYCL expert
+window wrapper falls back to ordinary execution with 256
+experts and active taps. Patch 11 reports whether the
+window body actually ran through its SYCL-only method's
+optional output, including on untraced samples. Require an
 actual one-sweep FP32 plan for C and all loans to be
 refilled. Keep the dispatch receipt and remove trace for
 ABDC, BCAD, CDBA and DACB. One fresh process per arm in
