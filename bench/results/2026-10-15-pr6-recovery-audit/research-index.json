@@ -48049,5 +48049,120 @@
       "bytes": 13260943,
       "manifest_sha256": "1a6c8edecced23d404f5ee08c64114eced9092b20f5688c485294daea57a98f3"
     }
+  },
+  "q4-panel-crossover-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "8438d4ecd2f2e0cadb617f3d472c218fe637060d",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_7ac6cd70c35a",
+    "dispatch": "ctx_c25b769edd1a",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-panel-crossover-20261213/report.md",
+    "report_sha256": "e4b8a19ff1eb6141a6c278acd036d79bcc176d7d33ce99e6a0a2466aecd69c4a",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-panel-crossover-20261213-review.md",
+    "review_sha256": "c78d8fd7ab38fa7a175282bc133f0983d68c5cdbaa9f8bb303e4339009707c4e",
+    "consumer": "Use balanced position and predecessor comparisons. Compare 9 and 33 to 1. Rows 119, 95 and 111 compare 127 to a removal. A miss of 127 over 111 says nothing by itself about 111 versus 0.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 264,
+      "bytes": 13319052,
+      "manifest_sha256": "839d20ab31d8f674012bccbe6f85463d145d377955a822928cd3154bb4ae6086"
+    }
+  },
+  "q4-score-leading-model-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "8438d4ecd2f2e0cadb617f3d472c218fe637060d",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_af1113507467",
+    "dispatch": "ctx_d502e3453ca7",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-score-leading-model-20261213/report.md",
+    "report_sha256": "24844e408a04fdf0ab8e517fd6d876d9e27088d2c0eeda109c12d72e04230770",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-score-leading-model-20261213-review.md",
+    "review_sha256": "de894d0ecbcdb79f5415fc3e70bc9c9321edbb5fcba8ee4a1ba9b92f506fed9a",
+    "consumer": "Component medians and counts hold. Interpolations do not account for discrete tail tiles, residual query batches, real keys or overlap. Require actual oneMKL and selection dispatch evidence and equal scores and IDs before using timing.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 264,
+      "bytes": 13321214,
+      "manifest_sha256": "9970fef2d1655eb9162a610145a53799d429e5f5a75ac5ca3f816375923c04c0"
+    }
+  },
+  "q4-ring-restore-gap-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "8438d4ecd2f2e0cadb617f3d472c218fe637060d",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_97ecfc03993a",
+    "dispatch": "ctx_1f6a6e1e1023",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-ring-restore-gap-20261213/report.md",
+    "report_sha256": "acc5fcf74177fe74a57a4fa9ef92e3723525dc1c4288473ad65713d283416f5a",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-ring-restore-gap-20261213-review.md",
+    "review_sha256": "66b19e108dc708d88431a0def4681983f0bfc5f015e4d1217162799833dc81fa",
+    "consumer": "Separate-process recovery has a real coverage gap. Restore the active lineage and host slot metadata with K/V and tags. Compare serialization of the compact activation log against direct ring snapshots. Await identity and replay design.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 264,
+      "bytes": 13319510,
+      "manifest_sha256": "953ccb33419d494e8879101f1edc2d6fe62c34a189dcc92928b1235996958cd8"
+    }
+  },
+  "q4-ld-gemm-alignment-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "8438d4ecd2f2e0cadb617f3d472c218fe637060d",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_d6fc0dc5027e",
+    "dispatch": "ctx_cf67891ed0df",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-ld-gemm-alignment-20261213/report.md",
+    "report_sha256": "97c98241c9ccc9694fd80313b8afd509d36d8d9a68c2a9a6fafc34c7ebdd2115",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-ld-gemm-alignment-20261213-review.md",
+    "review_sha256": "8d2ab3f54949496204d156e77a6c6a49928bd32df1dbc17489f14b96130d3a25",
+    "consumer": "Correct active columns at 1048559 to 262140. Avoid claims about relative hardware speed or paired variation without a defined estimator. Same-build score and selection attribution through physical 1M remains pending.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 264,
+      "bytes": 13320076,
+      "manifest_sha256": "db38c0c8724184d975959ebc700c1324a83c8bc141f303dee4b07f95d0ef94dd"
+    }
+  },
+  "q4-small-submit-order-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "8438d4ecd2f2e0cadb617f3d472c218fe637060d",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_1c927fde7131",
+    "dispatch": "ctx_56a65aa08349",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-small-submit-order-20261213/report.md",
+    "report_sha256": "c530687434854c7daae2c8bfa65ca2678df5e8f29ba9d220c2b527212c36c53a",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-small-submit-order-20261213-review.md",
+    "review_sha256": "6150fa2a4f7b5a36ada022b8883d4fe03ff84a84925b75f325d26c16322f2bf9",
+    "consumer": "Panel samples and cost arithmetic check out. Correct the host timing decomposition and account for co-runners on any broader screen. oneMKL rebuts only a submission-count explanation. Await a bounded committed plan before another timing study.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 264,
+      "bytes": 13320584,
+      "manifest_sha256": "76224305051def0bcc5b4f680f48229ad4d35afb427a1b06d0d41255bd4a0308"
+    }
   }
 }
