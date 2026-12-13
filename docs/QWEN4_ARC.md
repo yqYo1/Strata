@@ -5920,3 +5920,36 @@ rows in this plan. The printed relative and peak figures
 are maxima over those calls. Individual heads, device
 microtiles and entire requests have different error norms.
 The order, binary, arithmetic bounds and timing gates stand.
+
+##### Arc panel build for Unbound component and service checks
+
+Engine, observer and fixture at `5ec2ef8e58876e38c1206b9b7fcbd6f154ec8b69`.
+The clean host suite reported 88 cases, including 16 via
+the patched terminal tree. One optional real tokenizer case
+was skipped in that invocation. The reconstructed 22-patch
+diff and generated observer match the actual Niko SYCL
+tree and generator output. Niko MIT base 3c18849d1e,
+oneAPI 2026.2, bmg-g21 AOT, znver3, Release/Ninja -j6.
+The three targets completed within the pinned build budget.
+Sizes and SHA-256 including dependency/patch manifests are
+in [the trial record](../tools/sycl/qwen4_dflash2_build.json).
+Only the separate prefill receipt reader, host tests,
+shared frontend and documentation changed through
+`26576801ab199499ac1cfe4b8db40d0391cc4235` after compilation.
+The post-build host tests passed all four QSA tests and
+all 122 benchmark and frontend tests with the actual pack.
+Rendered counts were 73729, 73730, 81921, 81922, 253919,
+249857 and 249857. These are template tests only.
+
+Keep B and the unified reference through the private panel
+component and service decisions. This build is unqualified.
+Verify the observer again before worker tests. Run screen.py
+qualify, panel.py and the independent score.py, scatter.py
+and head.py screens in the pinned venv. Review outcomes
+before dispatching dependent service trials. The default
+panel mode zero is independent of those performance gates.
+Retire the closed build log after checking the pushed
+identities. Recheck exact source and binaries at retirement.
+
+- /tmp/strata-q4-dflash2-build-9orsb5ha 1 5541082
+  `32dee45df208dad438d12bcf4ef7abc5ceb3e35b4a9eac287bacedfa1dd61a53`
