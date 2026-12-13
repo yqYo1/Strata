@@ -19,6 +19,19 @@ CASES = {"small": (65536, 8193, 600), "32k": (65536, 33185, 900),
 TIMES = ("other_ns", "score_ns", "select_ns", "attn_ns", "moe_ns")
 
 
+PACK = Path.home() / ".local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/strata-v0229"
+EXPERT_LAYOUT = "db9b6fa613cc32d46824fa1718ecae83e87e47f8e76777d3f083179a68c3d7a8"
+
+
+def expert_pack():
+    source = PACK / "pack/native_experts.txt"
+    require(digest(source) == EXPERT_LAYOUT, "Unbound expert layout")
+    values = [list(map(int, s.split())) for s in source.read_text().splitlines() if not s.startswith("#")]
+    require(len(values) == 40 and all(len(row) == 8 and row[0] == i for i, row in enumerate(values)),
+            "expert pack layer order")
+    return [(gu, down, blob) for _, gu, down, _, blob, *_ in values]
+
+
 def counters(sweep, chunk, context):
     pos, rows = sweep["first"], sweep["rows"]
     parts = [(pos + i, min(chunk, rows - i)) for i in range(0, rows, chunk)]
@@ -43,13 +56,53 @@ def counters(sweep, chunk, context):
                 tile=tile(256) if any(n == 256 for n, _ in gemm) else 0, attn=len(parts))
 
 
+def expert_shape(line, layer, width, fmt, transfers):
+    fields = line.split()[1:]
+    values = dict(s.split("=", 1) for s in fields)
+    require(len(fields) == len(values) == 13, "expert evidence")
+    counts = list(map(int, values.pop("m").split(",")))
+    routes = values.pop("groups").split(",")
+    meta = {k: int(v) for k, v in values.items()}
+    require(meta["l"] == layer and meta["n"] == 2048 and meta["ff"] == 512 and
+            meta["k"] == 8 and meta["cap"] == 8192 and meta["gu"] > 0 and meta["down"] > 0 and
+            all(meta[k] in (0, 1) for k in ("tail", "had_gu", "had_down")), ("expert format", meta))
+    gu, down, blob = fmt
+    require((meta["gu"], meta["down"]) == (gu, down) and not any(meta[k] for k in ("had_gu", "had_down", "tail")),
+            ("Unbound format", meta, fmt))
+    require(transfers["h2d"] == transfers["copies"] * blob and
+            transfers["copies"] <= sum(n > 0 for n in counts), "expert staging bytes")
+    cap = meta["cap"]
+    require(len(counts) == 256 and min(counts) >= 0 and max(counts) <= width and
+            sum(counts) == width * meta["k"], "expert assignment count")
+    slices = [min(n - offset, cap) for n in counts for offset in range(0, n, cap)]
+    require(len(slices) <= 320 and meta["members"] == 16, "expert capacity")
+    start = 0
+    for group in routes:
+        match = re.fullmatch(r"([INGMBS])(\d+)/(\d+)", group)
+        require(match is not None, ("failed or unknown expert call", group))
+        # Reconstruct each greedy group independently. Group M must never
+        # be interpreted as the M of an individual GEMM.
+        total = end = 0
+        while start + end < len(slices) and end < meta["members"] and total + slices[start + end] <= cap:
+            total += slices[start + end]
+            end += 1
+        members, rows = map(int, match.groups()[1:])
+        require((members, rows) == (end, total) and total > 0, "expert group coverage")
+        start += end
+    require(start == len(slices), "missing expert slices")
+    return dict(meta=meta, counts=counts, routes=routes)
+
+
 def parse_probe(log, mode, n, plan, context):
     _, _, length, route, width, chunk, slots, capacity, refilled = plan
     width, chunk = int(width), int(chunk)
     require(route == "layer" and int(length) == n and 0 < width <= 40960 and chunk == 2048 and
             slots == refilled and int(slots) > 0 and int(capacity) > 0, ("actual plan", plan))
     lines = [x for x in log.splitlines() if x.startswith("Q4PF ")]
+    experts = [x for x in log.splitlines() if x.startswith("Q4EX ")]
+    require(len(experts) * 42 == len(lines) * 40, "expert layer count")
     require(len(lines) == (42 * ((n + width - 1) // width) if mode else 0), ("records", len(lines)))
+    formats = expert_pack()
     results = []
     for i in range(0, len(lines), 42):
         data = []
@@ -82,7 +135,11 @@ def parse_probe(log, mode, n, plan, context):
                     ("tag overhead", sweep, tags))
         else:
             require(not sweep["control_ns"] and not sweep["tags"], "unexpected observer")
-        results.append(dict(sweep=sweep, layers=layers))
+        offset = 40 * (i // 42)
+        shapes = [expert_shape(experts[offset + j], j, sweep["rows"], formats[j], layers[j]) for j in range(40)]
+        if results:
+            require([s["meta"] for s in shapes] == [s["meta"] for s in results[0]["experts"]], "format drift")
+        results.append(dict(sweep=sweep, layers=layers, experts=shapes))
     return results
 
 
@@ -92,6 +149,8 @@ def inspect(proc, size, streamed, mode, profile):
     argv = (p / "cmdline").read_bytes().decode().strip("\0").split("\0")
     require(argv.count("--expert-profile") == 1 and argv[argv.index("--expert-profile") + 1] == str(profile)
             and "--expert-profile-save" not in argv, "initial placement")
+    for key, name in (("--native", "trunk40.gguf"), ("--native-dense-gguf", "trunk40.gguf"), ("--pack", "pack")):
+        require(argv.count(key) == 1 and argv[argv.index(key) + 1] == str(PACK / name), key)
     env = set((p / "environ").read_bytes().split(b"\0"))
     require(f"STRATA_QWEN4_PREFILL_PROBE={mode}".encode() in env and
             b"STRATA_QWEN4_LM_MAX_W=40960" in env and b"STRATA_QWEN4_PREFILL_REPORT=1" in env,
@@ -172,6 +231,7 @@ def worker(case, root, mode):
     admit(STATE)
     verify_probe()
     profile = placement_profile()
+    expert_pack()
     size, count, _ = CASES[case]
     available = int(re.search(r"MemAvailable:\s+(\d+) kB", Path("/proc/meminfo").read_text())[1])
     streamed = size == 1048576
@@ -229,6 +289,7 @@ def main():
         print(i, mode, result["pp_ms"], result["slots"], result["free"], result["plan"], flush=True)
         if mode == 2:
             for a, b in zip(results[1]["trace"], result["trace"], strict=True):
+                require(a["experts"] == b["experts"], "expert membership or route changed")
                 for x, y in zip(a["layers"], b["layers"], strict=True):
                     require(all(x[k] == y[k] for k in x if k not in TIMES), "observer changed work")
                 print("sweep", b["sweep"], {k: sum(l[k] for l in b["layers"]) for k in

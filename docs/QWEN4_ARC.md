@@ -5206,3 +5206,29 @@ advancing. Use the logs for stage selection only. Different
 context, placement and outer chunk preclude direct attribution
 of the resident versus streamed delta to KV copies. Retire
 each capture after recording its measurements and decision.
+
+Use the prepared Unbound pack for expert dimensions. The
+native_experts.txt SHA-256 is
+`db9b6fa613cc32d46824fa1718ecae83e87e47f8e76777d3f083179a68c3d7a8`.
+The packed gate/up and down type pairs and counts are
+12/12 × 27, 12/14 × 2, 8/12 × 5, 8/14 × 5 and 8/8 × 1.
+These are existing Unbound runtime formats. Check the actual
+trunk, pack, layer formats, dimensions 2048/512 and 256
+experts with eight routed choices. Match staging requests
+to the count of unique active experts and bytes per blob.
+
+For modes 1 and 2 keep exact per-expert M for every sweep,
+including zeros. Reconstruct the ordered 8192-row splits
+and greedy groups of up to 16 members. Require conservation
+of 8 × sweep rows and exact group sizes and route agreement.
+Count successful grouped INT8 (I), native grouped XMX (N),
+dequantized grouped FP16 (G), individual gate/up and grouped
+down (M), individual pairs with grouped staging (B) and
+individual staging (S). Reject an attempted failed INT8
+group or unknown dispatch. These are the layer-major entry
+points. Further evidence is needed for inner GEMM library
+kernels. The group sum is distinct from member M. Limit
+to 320 groups per layer and emit only after the sweep wait.
+Use the existing limits, matched profiles and no clean
+throughput claim. Retain useful shape distributions and
+route totals through the next kernel decision.

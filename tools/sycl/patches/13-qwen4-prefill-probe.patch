@@ -1,6 +1,6 @@
 --- /dev/null
 +++ b/engine/sycl/src/prefill/qwen4_prefill_probe.hpp
-@@ -0,0 +1,172 @@
+@@ -0,0 +1,220 @@
 +// Bounded queue attribution for Qwen4 layer-major prefill only.
 +#pragma once
 +#include <sycl/sycl.hpp>
@@ -13,6 +13,7 @@
 +#include <cstdlib>
 +#include <memory>
 +#include <stdexcept>
++#include <string>
 +#include <vector>
 +
 +namespace strata::prefill::qwen4 {
@@ -22,7 +23,12 @@
 +    enum Span { other, score, select, attention, experts, spans };
 +
 +private:
++    struct Group { char route; int members, rows; };
 +    struct Layer {
++        int n{}, ff{}, k{}, gu{}, down{}, cap{}, members{};
++        bool had_gu{}, had_down{}, tail{};
++        std::array<int, 256> m{};
++        std::vector<Group> groups;
 +        std::array<U, spans> ns{};
 +        U batches{}, queries{}, pairs{}, max_reach{}, gemm{}, gemm_pairs{}, calls{}, full_tile{};
 +        U simd{}, basic{}, faults{}, attn_batches{}, attn_fallbacks{};
@@ -130,6 +136,32 @@
 +        x.attn_fallbacks += fallback;
 +    }
 +
++    void routed(int l, const std::vector<std::int32_t>& counts, int n, int ff, int k,
++                int gu, int down, int cap, int members, bool had_gu, bool had_down, bool tail) {
++        auto& x = layers.at(l);
++        if (counts.size() != x.m.size() || cap != 8192 || k != 8 || n <= 0 || ff <= 0 || members <= 0)
++            throw std::runtime_error("unexpected Qwen4 prefill expert shape");
++        std::copy(counts.begin(), counts.end(), x.m.begin());
++        x.n = n;
++        x.ff = ff;
++        x.k = k;
++        x.gu = gu;
++        x.down = down;
++        x.cap = cap;
++        x.members = members;
++        x.had_gu = had_gu;
++        x.had_down = had_down;
++        x.tail = tail;
++        x.groups.reserve(320);
++    }
++
++    void dispatched(int l, char route, int members, int rows) {
++        auto& x = layers.at(l);
++        if (x.groups.size() >= 320 || members <= 0 || members > x.members || rows <= 0 || rows > x.cap)
++            throw std::runtime_error("invalid prefill expert group");
++        x.groups.push_back({route, members, rows});
++    }
++
 +    void copied(int l, U bytes) {
 +        auto& x = layers.at(l);
 +        ++x.transfers;
@@ -169,6 +201,22 @@
 +                x.transfers, x.requested,
 +                x.ns[other], x.ns[score], x.ns[select], x.ns[attention], x.ns[experts]);
 +        }
++        // Serialize exact routed counts and successful member group calls
++        // only after the existing wait and all device timestamps.
++        for (std::size_t l = 0; l + 1 < layers.size(); ++l) {
++            const auto& x = layers[l];
++            std::string m, groups;
++            for (auto v : x.m) m += (m.empty() ? "" : ",") + std::to_string(v);
++            for (auto g : x.groups) {
++                if (!groups.empty()) groups += ',';
++                groups += g.route;
++                groups += std::to_string(g.members) + "/" + std::to_string(g.rows);
++            }
++            std::fprintf(stderr, "Q4EX l=%zu n=%d ff=%d k=%d gu=%d down=%d cap=%d members=%d "
++                         "had_gu=%d had_down=%d tail=%d m=%s groups=%s\n",
++                         l, x.n, x.ff, x.k, x.gu, x.down, x.cap, x.members, int(x.had_gu),
++                         int(x.had_down), int(x.tail), m.c_str(), groups.c_str());
++        }
 +        events.clear();
 +    }
 +};
@@ -197,25 +245,81 @@
 +        if (probe) probe->begin();
 
          const int64_t tap_s0 = tap_on ? std::min<int64_t>(W_mw, std::max<int64_t>(0, tap_first_ - mw_pos0)) : W_mw;
-@@ -7125,4 +7132,5 @@
+@@ -6993,4 +7000,13 @@
+             const bool had_gu = lay.native && lay.fmt[(size_t) l].had_gu;
+             const bool had_d = lay.native && lay.fmt[(size_t) l].had_d;
++            if (probe) {
++                if (!lay.native || std::size_t(l) >= lay.fmt.size())
++                    throw std::runtime_error("Qwen4 prefill requires native expert metadata");
++                const auto& fmt = lay.fmt[std::size_t(l)];
++                if (fmt.n_embd != N || fmt.n_ff != kFF || g.n_expert_used != K)
++                    throw std::runtime_error("Qwen4 expert layout mismatch");
++                probe->routed(int(l), cnt, fmt.n_embd, fmt.n_ff, int(K), fmt.gu_type, fmt.d_type,
++                              int(max_exp_rows), strata::kernels::kXmxGroupMax, had_gu, had_d, fmt.tail_off != 0);
++            }
+             const int had_block = lay.native ? lay.fmt[(size_t) l].had_block : 0;
+             const float* had_sx = had_gu ? m.had_sx[(size_t) l] : nullptr;
+@@ -7125,4 +7141,5 @@
                      if (copy_events && !bmg_prefetch) dpct::sync_barrier(m.copied[sl], m.copy);
                  }
 +                if (probe) probe->copied(int(l), bytes);
                  m.stage_live[sl] = true;
                  stage_of[u] = sl;
-@@ -7661,4 +7669,5 @@
+@@ -7163,4 +7180,5 @@
+
+                 const int ngx = (int) (gp.j1 - gp.j0);
++                char expert_route = grouped_stage ? 'B' : 'S';
+                 if (grouped_stage) {
+                     const size_t u_need_end = (size_t) slices[gp.j1 - 1].u + 1;
+@@ -7215,4 +7233,5 @@
+                         if (use_i8) {
+                             wait_grp_copies();
++                            expert_route = 'U';
+                             try {
+                                 namespace i8 = strata::prefill::i8;
+@@ -7227,4 +7246,5 @@
+                                         done_grp = i8::down(f.d_type, xg_g, f.down_off, (int) N, lo8, f.n_ff, ws8.hq,
+                                                             ws8.dh, m.Dm, m.cs);
++                                        if (done_grp) expert_route = 'I';
+                                     }
+                                 }
+@@ -7250,4 +7270,5 @@
+                                                             (int) N, kFF, m.cs);
+                             done_grp = true;
++                            expert_route = 'N';
+                         }
+                     } else if (strata::prefill::xmx::mode() == 1 && dq_slots() >= ngx) {
+@@ -7267,4 +7288,5 @@
+                         if (gp.nr / ngx < strata::prefill::xmx::gu_max_mean()) {
+                             strata::prefill::xmx::grouped_f16(m.Xs, wg, xg_c, ngx, m.GU, kFF2, (int) N, m.cs);
++                            expert_route = 'G';
+                         } else {
+                             int64_t o = 0;
+@@ -7278,4 +7300,5 @@
+                         strata::prefill::xmx::grouped_f16(m.Hh, wd, xg_c, ngx, m.Dm, (int) N, kFF, m.cs);
+                         done_grp = true;
++                        if (expert_route != 'G') expert_route = 'M';
+                     }
+
+@@ -7349,4 +7372,5 @@
+                 }
+
++                if (probe) probe->dispatched(int(l), expert_route, ngx, gp.nr);
+                 // Zero-atomics sequential scatter-add per expert slice on the in-order queue m.cs.
+                 int64_t o = 0;
+@@ -7661,4 +7685,5 @@
                          } catch (const std::exception& e) { err = std::string("prefill indexer: ") + e.what(); return false; }
 
 +                        if (probe) probe->mark(int(l), Probe::other);
                          for (int64_t q0 = 0; q0 < T; q0 += m.sel_batch) {
                              const int64_t nb = std::min(m.sel_batch, T - q0);
-@@ -7679,4 +7688,5 @@
+@@ -7679,4 +7704,5 @@
                              const int64_t sel_tile = std::min<int64_t>(8192, (int64_t) ((uint64_t) m.attn_batch *
                                  strata::kernels::qsa_decode_attn_scratch_floats(m.cap, s) / (uint64_t) (nb * 4)));
 +                            bool gemm_error = false, scalar = false;
                              bool sel_done = false;
                              if (sel_gemm && !old_sel && m.attn_scratch != nullptr && s.idx_dim == 128 && s.idx_n_head == 4 &&
-@@ -7699,12 +7709,24 @@
+@@ -7699,12 +7725,24 @@
                                  } catch (const std::exception&) {
                                      sel_done = false;
 +                                    gemm_error = true;
@@ -241,7 +345,7 @@
 +                            }
                          }
                          const strata::kernels::QsaAttnPools pools = staged ?
-@@ -7726,7 +7748,12 @@
+@@ -7726,7 +7764,12 @@
                          }
  #endif
 -                        if (!gated_tla && (old_attn || strata::kernels::qsa_prefill_batch(
@@ -256,13 +360,13 @@
 +                        if (route == Route::declined) {
                              for (int64_t t0_a = 0; t0_a < T; t0_a += m.attn_batch) {
                                  const int64_t nb = std::min(m.attn_batch, T - t0_a);
-@@ -7743,4 +7770,5 @@
+@@ -7743,4 +7786,5 @@
                              }
                          }
 +                        if (probe) probe->mark(int(l), Probe::attention);
                          if (st.kv_rot || st.kv_hybrid) strata::kernels::fwht256_inplace_cuda(m.attn, T * kNHead, m.cs);
                          if (!gated_tla) gate_attn(m.attn, m.Qf, m.attn_h, T, m.cs, ld_a);
-@@ -7795,6 +7823,8 @@
+@@ -7795,6 +7839,8 @@
                  if (r_bf16) f32_to_bf16(m.R, m.lm.R_bank_bf16 + t0 * D, T * D, m.cs);
              }
 +            if (probe) probe->mark(int(l), Probe::other);
@@ -271,7 +375,7 @@
 +            if (probe) probe->mark(int(l), Probe::experts);
          }
 
-@@ -7803,4 +7833,5 @@
+@@ -7803,4 +7849,5 @@
              return false;
          }
 +        if (probe) probe->report(mw_pos0, W_mw);
