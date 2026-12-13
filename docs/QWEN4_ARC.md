@@ -10371,3 +10371,36 @@ Prospective G8 verification and Unbound NVFP4 prefill plan:
    - 8-slice projection fence (`intervals.py 32k --fence 1`),
    - Split expert scratch reuse (`intervals.py 32k --reuse 1`),
    - Combined (`--fence 1 --reuse 1 --gdn 2`) vs baseline control.
+
+##### G8 build verification, 32K GDN recurrence audit and `--fence 1` observation
+
+Built G8 (`47209e2402bac6bcaf00214537781fbb4960b928`, pinned at
+`e4e51e4bc4`) with `31-qwen4-prefill-no-root-sync.patch` (60 prefill-only
+`use_root_sync` launches removed; decode kernels untouched):
+- `strata` 164622024 B `870e2b3cdff58a2bec4d870fdbebb016a1d9867b7eefde545e66d45789559012`
+- `q4_dflash2_parity` 116911888 B `7acd94a5b2a033d1344c965707cffc15f46fd606fdf97139ad4155708ab01067`
+- `q4_context_gate` 164631496 B `6435d03c900e735484fbc35edcdffbbf248796f7e57101b033f08ba34875c451`
+
+1. **Bounded observer-free determinism & Layer 1 CCS reset closure** (`intervals.py --count-pair`, no ledger, no projection observer, `UR_LAYER_PARAMETER_VALIDATION`, zero Xe kernel events):
+   - `edge 4098`: `5306.3 / 5142.9 ms`, token `62`, both processes matched `b7ab29cf43` handoff `35e679c8303ef2ffc19d3f2b2d65341d44916ecd5ddc074b595069472a9bda7d` bitwise.
+   - `small 8193` (the exact Step 3B case that triggered Layer 1 `Engine reset: engine_class=ccs` on G7): `7285.3 / 7453.8 ms`, token `13`, both processes completed cleanly with zero driver faults and matched `b7ab29cf43` handoff `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6` bitwise.
+   - Retired the resolved G7 hang capture `/tmp/strata-q4-phases-o6helmt9` (`2` files, `8249` B, `f9c9206634e3ae3a7bb4d86d9abb5d0d08887960bdab8fad144c0b345eb96cd0`) and G8 count-pair logs.
+
+2. **32K Unbound NVFP4 GDN recurrence audit** (`recurrence.py audit`, `33185` fresh tokens, `65536` ctx, DFlash2 Q4, RAM Engram, NVFP4, `2244` initial slots, `1171` MiB free, `967` borrowed slots, `2054356992` B, zero Xe faults):
+   - Arm A (`STRATA_QWEN4_PREFILL_GDN=0`, baseline column pipeline): `21973.5 ms`, `1510.2 tok/s`, TTFT `22.016 s`
+   - Arm B (`STRATA_QWEN4_PREFILL_GDN=1`, 1-step register QK): `20986.5 ms`, `1581.3 tok/s`, TTFT `21.031 s` (`-987.0 ms` / `+4.7%` audit lead)
+   - Arm C (`STRATA_QWEN4_PREFILL_GDN=2`, 2-step register QK): `20944.7 ms`, `1584.4 tok/s`, TTFT `20.988 s` (`-1028.8 ms` / `+4.9%` audit lead)
+   - Audit passed; ready for balanced 6-order `recurrence.py timing` qualification (audit observations alone do not qualify speed adoption).
+
+Verified first counted GDN request d2bff7c04a557797dbe00c71e3316e5c510b00abd8cd02c3e55e875efeee6531
+
+3. **32K Unbound NVFP4 `--fence 1` observation** (`intervals.py 32k --fence 1`, `33185` fresh tokens, `65536` ctx, `2387` slots, `891` MiB free, `970` borrowed slots, zero Xe faults):
+   - All four independent intervals (`mode 0, 1, 2, 0`) matched `CONTROLS["32k"]` handoff `70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e` bitwise.
+   - `interval-0` (`mode 0` clean): `21814.8 ms` (`1521.2 tok/s`); `interval-1` (`mode 1` counters): `21915.3 ms` (`1514.2 tok/s`); `interval-2` (`mode 2` observer): `24345.7 ms`; `interval-3` (`mode 0` clean): `21400.7 ms` (`1550.6 tok/s`).
+   - Observer gate failed on `interval-2` (`+12.67%` > `10%` observer-overhead gate against clean mean `21607.8 ms`). Breakdown in `interval-2` (`23.62 s` span): MoE `8.71 s` (`36.9%`, `12.44 GB` H2D across `5571` copies), Other `7.39 s` (`31.3%`), Attention `6.22 s` (`26.3%`), Select `0.75 s` (`3.2%`), Score `0.56 s` (`2.4%`). No speed adoption from this observer run; run clean matched `fence=0` vs `fence=1` and `reuse=0` vs `reuse=1` service timing after `recurrence.py timing`.
+
+Retired verified diagnostic logs after recording digests:
+- `/tmp/strata-q4-phases-y_pjo5np` 4 254928 `75410b6f81fb26233d2dd279a691c37076f6aff559300152a186a0691f83cf42`
+- `/tmp/strata-q4-phases-fkrybsj7` 4 264670 `ca27aa404e18157f7610a7e77505dab11936a9367f8d7a9be04a0a2795ce92a8`
+- `/tmp/strata-q4-recurrence-audit-w2jnyvtn` 18 98202 `75f516605114a0057d88a8fb622819fa2b13220e90b811dd1989f3536064e2bb`
+- `/tmp/strata-q4-phases-jevo57vc` 8 336620 `ec801f5f6d38ca0ee90fa5357f146a3c7a352d68d60602e2d33d6ecf5ce2af9e`
