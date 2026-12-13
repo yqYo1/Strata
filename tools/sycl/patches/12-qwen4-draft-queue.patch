@@ -25,7 +25,7 @@
      static const bool kprof_on = [] { const char* v = std::getenv("STRATA_KPROF"); return v != nullptr && v[0] != '0'; }();
 --- /dev/null
 +++ b/engine/sycl/include/strata/core/qwen4_draft_queue.hpp
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,84 @@
 +#pragma once
 +
 +#include <dpct/dpct.hpp>
@@ -47,19 +47,53 @@
 +    sycl::queue* create_checked() {
 +        failed_ = std::make_shared<std::atomic<bool>>(false);
 +        return dpct::get_current_device().create_in_order_queue_with_handler(
-+            [status = failed_](sycl::exception_list errors) {
++            [status = failed_](sycl::exception_list errors) noexcept {
 +                if (errors.size() == 0) return;
 +                status->store(true);
-+                dpct::exception_handler(errors);
++                try {
++                    dpct::exception_handler(errors);
++                } catch (...) {
++                    std::fputs("Qwen4 draft queue asynchronous exception\n", stderr);
++                }
 +            });
 +    }
 +
-+    bool ready() const noexcept { return failed_ && !failed_->load(); }
++    bool checked() const noexcept { return bool(failed_); }
++    bool ready() const noexcept { return checked() && !failed_->load(); }
++
++    void reject(sycl::queue* queue) const noexcept {
++        if (checked()) failed_->store(true);
++        if (queue) drain(queue);
++    }
 +
 +    void finish(sycl::queue* queue) const {
 +        queue->wait_and_throw();
 +        if (!ready()) throw std::runtime_error("Qwen4 draft queue failed");
 +    }
++
++    // A false return after partial submission needs the same handling as
++    // an exception. The status also governs the synchronous reference arm.
++    class Update {
++        const Qwen4DraftQueue& owner_;
++        sycl::queue* queue_;
++        bool done_ = false;
++    public:
++        Update(const Qwen4DraftQueue& owner, sycl::queue* q) : owner_(owner), queue_(q) {
++            if (!q || !owner_.ready()) throw std::runtime_error("inactive Qwen4 draft queue");
++        }
++        Update(const Update&) = delete;
++        Update& operator=(const Update&) = delete;
++        ~Update() noexcept {
++            if (!done_) owner_.reject(queue_);
++        }
++        bool finish(bool ok) {
++            if (ok) {
++                owner_.finish(queue_);
++                done_ = true;
++            }
++            return ok;
++        }
++    };
 +
 +    // On a submission exception there may still be transfers from or into
 +    // the caller's staging buffers. Do not return or unwind past their owners
@@ -99,14 +133,24 @@
      std::vector<Tensor> tensors_;
 --- a/engine/sycl/src/core/dflash2.cpp
 +++ b/engine/sycl/src/core/dflash2.cpp
-@@ -80,5 +80,5 @@
+@@ -58,6 +58,7 @@
+ Dflash2Drafter::~Dflash2Drafter() try {
+     if (device_ < 0) return;
+-    const OnDevice on_device(device_);
+-    if (cs_) cs_->wait();
++    if (cs_ && prefill_queue_.checked()) Qwen4DraftQueue::drain(cs_);
++    const OnDevice on_device(device_);
++    if (cs_ && !prefill_queue_.checked()) cs_->wait();
+     for (auto& e : exec_)
+         if (e) delete e;
+@@ -80,5 +81,5 @@
  }
 
 -bool Dflash2Drafter::load(const std::string& path, int device, std::string& err) try {
 +bool Dflash2Drafter::load(const std::string& path, int device, std::string& err, bool checked_prefill) try {
      device_ = device;
      const OnDevice on_device(device_);
-@@ -151,5 +151,6 @@
+@@ -151,5 +152,6 @@
          return false;
      }
 -    if (cs_ == nullptr) cs_ = dpct::get_current_device().create_queue(true);
@@ -114,21 +158,21 @@
 +        cs_ = checked_prefill ? prefill_queue_.create_checked() : dpct::get_current_device().create_queue(true);
      blob_ = sycl::malloc_device<uint8_t>(total, *cs_);
      if (blob_ == nullptr) { err = "dflash2: the pack does not fit in VRAM (" + std::to_string(total >> 20) + " MiB)"; return false; }
-@@ -787,5 +788,5 @@
+@@ -787,5 +789,5 @@
      // safely and this process must not accept another request.
      owner.invalidate_ring();
 -    owner.cs_->wait();
-+    Qwen4DraftQueue::drain(owner.cs_);
++    owner.prefill_queue_.reject(owner.cs_);
  }
 
-@@ -797,5 +798,5 @@
+@@ -797,5 +799,5 @@
      using namespace kernels;
      if (mode == 0) return context(taps, n, pos0, err);
 -    if (!kQwen4Draft || !valid_prefill_mode(mode) ||
 +    if (!kQwen4Draft || !valid_prefill_mode(mode) || !prefill_queue_.ready() ||
          N_ != 2048 || NKV_ != 2 || L_ != 5 || HD_ != 128 || taps_.size() != 5 ||
          n < 1 || n > window_ || window_ != 2048 || pos0 < 0 || pos0 > 1048576 - n || !taps || !cs_ ||
-@@ -897,5 +898,5 @@
+@@ -897,5 +899,5 @@
              }
          }
 -        if (!(mode & PrefillSingleWait) || base + count == n) cs_->wait_and_throw();
@@ -150,13 +194,14 @@
 +              int64_t window = 32768, const MtpDrafter* shared = nullptr, bool checked_decode = false);
      static int64_t reserve_mib(const std::string& rt_dir, int64_t base_mib = 1000);
      bool native_experts() const { return native_experts_; }
-@@ -108,4 +109,5 @@
+@@ -108,4 +109,6 @@
      /// argmaxes: row t pairs R_{p+t} with the token at p+t+1), then the draft chain from row `a` (the last
      /// accepted row) for T-1 drafts at cells p+a+1 ...  `drafts` gets T-1 tokens.
 +    bool decode_queue_ready() const noexcept { return decode_queue_.ready(); }
++    Qwen4DraftQueue::Update begin_decode_update() const { return {decode_queue_, cs_}; }
      bool decode_context(int rows, const int32_t* next, int64_t p, std::string& err);
 
-@@ -243,4 +245,5 @@
+@@ -243,4 +246,5 @@
      int64_t n_vocab_ = 0;
      uint64_t vram_ = 0;
 +    Qwen4DraftQueue decode_queue_;
@@ -164,14 +209,28 @@
      dpct::experimental::command_graph_exec_ptr prefill_exec_[9] = {};
 --- a/engine/sycl/src/core/mtp.cpp
 +++ b/engine/sycl/src/core/mtp.cpp
-@@ -376,5 +376,5 @@
+@@ -233,6 +233,11 @@
+     // buffers first, then the buffers.  Each pointer goes null as it is freed, so release() can run and the
+     // destructor can run afterwards without either one touching a buffer the other has already given back.
+-    if (cs_) cs_->wait();
+-    if (side_) side_->wait();
++    if (decode_queue_.checked()) {
++        if (cs_) Qwen4DraftQueue::drain(cs_);
++        if (side_) Qwen4DraftQueue::drain(side_);
++    } else {
++        if (cs_) cs_->wait();
++        if (side_) side_->wait();
++    }
+     for (auto &e : prefill_exec_) if (e) { delete (e); e = nullptr; }
+     for (auto &e : prefill_dev_exec_) if (e) { delete (e); e = nullptr; }
+@@ -376,5 +381,5 @@
  bool MtpDrafter::load(const std::string &rt_dir, const ModelGeometry &g,
                        SessionState &ss, int max_t, std::string &err,
 -                      int64_t window, const MtpDrafter *shared) try {
 +                      int64_t window, const MtpDrafter *shared, bool checked_decode) try {
      device_ =
          dpct::get_current_device_id(); // a layer split's last stage on another
-@@ -714,6 +714,6 @@
+@@ -714,6 +719,6 @@
      options.
      */
 -    if (!prio && DPCT_CHECK_ERROR(cs_ = dpct::get_current_device().create_queue(
@@ -180,22 +239,27 @@
 +                                                       : dpct::get_current_device().create_queue(true)) != 0) {
        err = "mtp: stream"; return false;
      }
-@@ -1793,5 +1793,5 @@
+@@ -1793,5 +1798,5 @@
  // all reads from this queue have completed, including on errors.
  bool MtpDrafter::decode_context(int rows, const int32_t* next, int64_t p, std::string& err) {
 -    if (!cs_ || !next || !g_ || !window_R_ || rows <= 0 || rows > max_t_ ||
 +    if (!cs_ || !decode_queue_ready() || !next || !g_ || !window_R_ || rows <= 0 || rows > max_t_ ||
          chain_live_ || st_.kv_mode != 0 || p < 0 || p > st_.max_cells - rows) {
          err = "mtp: invalid resident decode context";
-@@ -1821,8 +1821,8 @@
+@@ -1802,4 +1807,5 @@
+         using namespace strata::kernels;
+         if (!cs_->is_in_order()) { err = "mtp: decode queue must be in order"; return false; }
++        auto update = begin_decode_update();
+         const int64_t heads = g_->n_head;
+         for (int t = 0; t < rows; ++t) {
+@@ -1821,8 +1827,6 @@
              ok = record_front(rows, 0, cs_, err);
          }
 -        cs_->wait_and_throw();
-+        decode_queue_.finish(cs_);
-         return ok;
+-        return ok;
++        return update.finish(ok);
      } catch (const std::exception& ex) {
 -        cs_->wait();
-+        Qwen4DraftQueue::drain(cs_);
          err = std::string("mtp: decode context: ") + ex.what();
          return false;
 --- a/engine/sycl/src/program/generate.cpp

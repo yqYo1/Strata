@@ -72,9 +72,13 @@ def render():
                     static const bool via_prefill = std::getenv("STRATA_Q4_MTP_REFERENCE") != nullptr;
                     bool ok_end = ver.wait_commit(err);
                     if (ok_end && via_prefill) {
-                        ok_end = mtp.prefill(ver.final_R_all(), outv.data(), a + 1, p, err, true);
-                        mtp.stream()->wait_and_throw();
-                        if (!mtp.decode_queue_ready()) { ok_end = false; err = "MTP reference queue failed"; }
+                        try {
+                            auto update = mtp.begin_decode_update();
+                            ok_end = update.finish(mtp.prefill(ver.final_R_all(), outv.data(), a + 1, p, err, true));
+                        } catch (const std::exception& failure) {
+                            ok_end = false;
+                            err = failure.what();
+                        }
                     } else if (ok_end) {
                         ok_end = mtp.decode_context(a + 1, outv.data(), p, err);
                     }

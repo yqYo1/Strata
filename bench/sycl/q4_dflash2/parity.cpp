@@ -678,6 +678,41 @@ struct Dflash2DecodeParity {
                 prefill_projection(*d.cs_, false);
                 prompt_checks(d, context.get(), taps.get());
                 ring(d, 127);
+                // Exercise the terminal update guard on its own error slot.
+                // No new queue or runtime failure. Unsuccessful returns and
+                // exceptions both have to wait for an actual outstanding copy.
+                for (int reason = 0; reason < 3; ++reason) {
+                    Qwen4DraftQueue status;
+                    status.failed_ = std::make_shared<std::atomic<bool>>(false);
+                    const int32_t ticket = 57 + reason;
+                    sycl::event issued;
+                    bool returned = false;
+                    try {
+                        Qwen4DraftQueue::Update update(status, d.cs_);
+                        issued = d.cs_->memcpy(d.rb_pos_, &ticket, sizeof(ticket));
+                        if (reason == 2) throw std::logic_error("simulated update failure");
+                        returned = update.finish(reason == 0);
+                    } catch (const std::logic_error& e) {
+                        check(reason == 2 && std::string(e.what()) == "simulated update failure", e.what());
+                    }
+                    check(issued.get_info<sycl::info::event::command_execution_status>() ==
+                              sycl::info::event_command_status::complete &&
+                          status.ready() == (reason == 0) && returned == status.ready(),
+                          "incomplete terminal update");
+                    int32_t result = 0;
+                    d.cs_->memcpy(&result, d.rb_pos_, sizeof(result)).wait_and_throw();
+                    check(result == ticket && d.prefill_queue_.ready(), "terminal update copy");
+                    if (reason) {
+                        bool blocked = false;
+                        try {
+                            Qwen4DraftQueue::Update again(status, d.cs_);
+                        } catch (const std::runtime_error& e) {
+                            blocked = std::string(e.what()) == "inactive Qwen4 draft queue";
+                        }
+                        check(blocked, "terminal update accepted on failed queue");
+                    }
+                }
+                std::puts("terminal update PASS success, false, exception");
                 // Inject the state set by the async callback after a real
                 // submission. No device error or reset is requested.
                 const auto saved = d.cur_.chunks;

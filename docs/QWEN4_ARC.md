@@ -5013,6 +5013,19 @@ chunks, epoch advance and refusal of another panel. Leave
 driver-failure behavior and clean performance as separate
 gates.
 
+Cover a partial terminal MTP update in both the resident
+implementation and its synchronous diagnostic reference.
+A false return after submitting work and exception unwinding
+each mark the queue unusable and drain it. Drain checked
+queues before releasing drafter buffers even on exceptional
+exit. This guard is local to the terminal front on cs_.
+The optional side branch in record_rest is outside the
+terminal operation. In the serialized parity fixture, require
+an actual copy to complete on success, failure and exception
+with a separate status slot. Only the first may leave the
+queue reusable. A synthetic host failure exercises cleanup.
+Hardware fault recovery and model qualification remain open.
+
 #### Layer-major prefill intervals
 
 At 262127 and 1048559 actual rows the fixed-placement tail
