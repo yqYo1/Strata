@@ -5164,3 +5164,452 @@ comparison. No production policy change.
   `4ad00744c8737329b3b1ff5e6f7d7afc0da02c499fca8fb666957397f16cf260`
 - /tmp/strata-q4-draft-window-gizo0khf 36 219355
   `9dafca087cb7d2f1e87c47ac9c4f2151ea31f690d31ef206686f223f22ce2a17`
+
+### Isolated Qwen4 prefill QK and PV on XMX
+
+Compare G=8, HD=256, page size four, 2048 and 2051 selected
+cells at LV2 on the Intel Arc B570. The paired integer trial at
+2722b16b65 reduced the service time for 2048 queries from about
+31 to 27 ms at 2048 cells, without establishing end-to-end decode
+preservation. At 32768 queries and ten QSA layers, 31 ms per 2048
+is 4.96 s if every slice costs the same. This is an extrapolation
+to bound the opportunity. Early rows are shorter and cache reuse,
+contention and layer time vary. The logical K/V payload is 11.25
+MiB per full query for ten layers. The 31 microsecond transfer
+minimum at nominal 380 GB/s excludes repeat reads, cache hits,
+intermediate traffic, reordering, synchronization, QSA selection
+and compute. Actual occupancy and achieved bandwidth are unknown.
+
+The reference uses the user's doubled E2M1 representation with
+the independent half-scale and two levels for Q and P. Per 16
+selected cells, 256 dimensions and one KV head, QK issues
+64 INT8 DPAS, paired 32, or 16 FP16 DPAS. The latter puts
+the eight Q heads in A, the 16 cells in B. E4M3 scales times
+the doubled E2M1 codes fit exactly in half, including subnormals
+of the source scale format. The Q conversion rounds. For PV,
+map sixteen cells at a time to K. Use P times the V half-scale
+times 256 as a half operand to avoid dividing by a local maximum
+and constructing two integer levels. Accumulate and rescale
+the numerator in FP32, keep the original online softmax and
+denominator. No persistent precision, KV layout, indexer,
+drafter, model, clock, or decode change.
+
+Local component code based on this fork's 2722b16b65 prefill
+fixture and the committed 01–05 patch set on MIT Niko SYCL
+3c18849d. Local half helpers and double oracle. Use oneAPI
+2026.2 ESIMD xmx/dpas.hpp interfaces. No other engine import.
+AOT bmg-g21. Generate just the measured LV2 NVFP4 variants,
+each under its own namespace. Include the production prefill
+entrypoint and dispatch. This fixture cannot qualify the worker.
+
+|Arm|QK|PV|
+|---|---|---|
+|0|B|B|
+|1|paired|B|
+|2|FP16|B|
+|3|B|FP16|
+|4|FP16|FP16|
+|5|paired|FP16|
+
+Run `bash bench/sycl/q4_prefill_fp16/screen.sh ACTION DIR`
+from the committed worktree, DIR a private
+`/tmp/q4-prefill-fp16-*/fixture`. After retirement of the
+DFlash2 trial generation or its replacement of B, verify
+current source and comparison consumers. Use one temporary
+component build only until this decision. Retain B and the
+unified fallback. Do not build concurrently with engine
+measurements. Order build (720 s), check, first and second
+(240 s each), 16 MiB per log. Require the exact generated
+source, script, dependency, geometry, binary hash and size.
+Stop on a mismatch, bound, timeout, failed check or driver
+fault. No timing from traced checks or warmup launches.
+
+Trace 36 dispatches on eight queries at widths 1, 127, 2048,
+2049, 2050 and 2051 with remapped pages, irregular cells and
+unused poisoned IDs. Check normal scales plus full scale-byte
+range at 1 and 2050, with smaller queries to avoid saturating
+softmax. Require finite outputs, intact guards, exact paired
+equality (1 vs 0 and 5 vs 3) and relative L2 <=0.003,
+max absolute error / peak magnitude <=0.006 vs double at
+each shape. These are component screens for a changed Q
+and P rounding contract. Full model and routing evidence
+is still necessary.
+
+Use two independent clean processes. At each width 2048 and
+2051 use 2048 queries, one untimed checked warmup per arm,
+then twelve rotations of the six arms. Reverse slots after
+six rotations and invert the starting direction across
+processes. Time successful production dispatch plus wait,
+timer mean below 1000 ns and at least 5 ms per measured
+dispatch. Require lower median and >=9/12 matched round
+wins at both widths in both processes for each contributing
+unit. Compare 1/0, 2/0 and 3/0. Compare combinations 4 and
+5 against 0 and both constituents, including 4/2, 4/3,
+5/1 and 5/3. Record interaction effects separately.
+Compare eligible half candidates with paired before choosing
+a development lead. Never mix the later model gates into a
+component decision. Require matched prefill, state handoff,
+decode, long generation, agent, physical extent and route
+gates on a separate plan before integration.
+
+#### Extra prefill layout and rounding checks before compilation
+
+The review of 0f9b0f0a4d raised a possible factor-of-four K
+addressing error. The installed oneAPI 2026.2 ESIMD memory.hpp
+at lines 276–322 specifies byte offsets for gather, including
+a uint32_t pointer. Keep 128 and 16 bytes per K and scale row
+and 8 bytes per 16 coordinates. Pin this dependency. No
+change to the math or dispatch from this review.
+
+The original integer / power-of-two queries all fit in half.
+Add two off-grid FP32 query cases at 129 and 2051 selected
+cells, over 90% changed on conversion before zeroing the
+first head. Keep the same error bounds and check all six arms.
+These are synthetic stress inputs. For arm 4, use sparse Q
+to probe all 256 dimensions of each KV head. Identity V
+makes log probability ratios expose score differences. Require
+positive probabilities and absolute log ratio error <=0.0012
+for 32 cells, allowing two half roundings of probabilities.
+For 3, 4 and 5 check exact binary fractions with Q=0, one
+nonzero V contributor per coordinate at most and all scale
+bytes. Exercise remapped contiguous and scattered IDs up
+to the last physical row. No extra code inside a timed kernel.
+Require the original 36 traced launches plus 12 and 4, total
+52, before collecting any timings. Same budgets and timing plan.
+
+### Independent Qwen4 prefill weighted selection screen
+
+Use the unchanged pinned B SYCL `qsa_block_topk` dispatcher
+from Niko1221/Strata (MIT, 3c18849d1e plus the B patches),
+including steps and active block bound. Main independently
+authored the fixture and candidate from that source contract.
+Keep the existing FP32 score order, four-cell blocks, versioned
+KV and weights, and all decode routes. No other engine code.
+
+At the 1M upper bound the wide selector can visit the whole
+score row in four digit passes and two output passes. For a
+triangular prefix over ten layers this extrapolates to about
+30 TiB of logical FP32 loads before subtracting small/direct
+cases. If all loads reached DRAM, 380 GB/s would imply about
+87 seconds. Cache, register reuse, compiler lowering, contention
+and actual bus utilization remain unknown. The 256-query terminal
+score tile alone occupies about 256 MiB at 1M. Isolate the
+selection dependency before attributing wall time to traffic.
+This excludes scoring, page resolution and attention.
+
+Arm 0 uses the production dispatcher with default policy.
+Confirm the unchanged B device guard, normal wide and register
+routes and absence of scan override. Arm 1 replaces the 1024-lane
+wide or register algorithm by a single group of 256 with SG16,
+one histogram per subgroup, weighted scan and ordered output.
+The team partitions, counter offsets and stable emission use the
+same work division. Treat this full selector as one alternative.
+Arm 2 adds ordered compaction at the high byte. Keep all blocks
+through the winning bin if they fit 1536 entries in local memory.
+Arm 3 changes that coarse pass to a monotone exponent and
+fraction bucket, including a full precise restart for clamped
+ends. Arm 4 isolates that bucket without compaction. The rank
+test uses the final partial block's true weight. In particular
+one high scoring tail cell can require up to 514 ranked blocks
+to fill 2051 cells. Keep original cell IDs in increasing order.
+
+Use `bench/sycl/q4_prefill_select/screen.sh` via bash after
+retiring the preceding component. One private fixture under a
+fresh /tmp/q4-prefill-select-* directory. Serialized build
+720 s, binary <=128 MiB. Then check, first and second with
+600 s each, logs <16 MiB each, all in separate processes. Pin
+compiler, geometry, source, manifests, executable and safety
+settings through the controller. Stop on mismatch, new faults,
+timeouts, trace errors, bad guards or failed correctness.
+Retire after the component decision, keeping the source,
+recipe, original outcomes, individual times and identity.
+
+Require 35 traced launches at seven shapes, exact equality
+against an independent host comparator for each ID, poisoned
+slack and both guards, coverage of NaNs, extrema, signed zero,
+ties, short rows, all partial tails, 1536/1537 candidates,
+large strides and the final 1M row. Observe actual list length
+or fallback per query and submission in every timed batch.
+The untimed checks precede each comparison and also test the
+last result of each batch. The distributions are synthetic.
+Time the dispatcher and queue drain without setup, reads or
+oracle work. Reuse a fixed tile to measure steady service,
+including any cache benefits. No model-level speed inference.
+
+In each clean process test 256 rows ending at 32768, 131072,
+262144 and 1048576 with 96/24/12/3 launches per batch. Require
+mean timer overhead below 1 us and every batch >=2 ms. Use ten
+rotations per shape with reversed slots after five and opposite
+initial direction across processes. At each shape separately,
+require lower median and at least eight paired wins out of ten
+per process. Compare 1/0, 2/1, 4/1, 3/2, 3/4 and each alternate
+against 0. A faster combination must beat its constituent
+alternatives. Keep a slower prerequisite only when needed by
+such a winner. Retest uncertain subsets on a new pinned plan.
+Require actual model scores and dispatch, whole-prefill
+attribution and clean prefill, independent decode, RESTORE,
+physical and route qualification before adoption.
+
+##### Component memory admission
+
+Before the first trial of either component, check each shape
+on the in-order B570 queue. Require device USM, advertised
+[subgroup widths and single allocation limit](https://github.khronos.org/SYCL_Reference/iface/device.html)
+and [Intel free memory](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/supported/sycl_ext_intel_device_info.asciidoc)
+covering the actual arrays plus 512 MiB. Check each allocation
+and query the remaining margin again before dispatch. Record
+the requested bytes, largest request, limit and both readings.
+Free bytes are snapshots. These checks cannot prove permanent
+residency or measured bandwidth. The common check is host-only
+and outside both timers. Include its committed header in each
+build receipt. No workload, timing or performance gate change.
+
+#### Qwen4 NVFP4 prefill QK and PV component results
+
+Ran the frozen 52-launch plan at
+`743447382b66bc5959a077d28ac87e58ffb20e3a` with B, 01–05,
+oneAPI 2026.2 bmg-g21, precise FP32, LV2, Intel Arc B570.
+Generated source SHA-256
+`4ee636beb16644f064ea628d42ee803594edf4c442de95274662a01666712350`.
+Executable 2181048 bytes, SHA-256
+`08e57dce636769dbab2b2bf9cc4c1d3680b0712515b6ba1d74d27ae15368ca81`.
+Checked every original file, generated input, receipt,
+admission and executable across the two clean processes.
+No traced launch, driver or numerical gate failed. No
+timings from the check process. Timers 26.574, 20.731 and
+19.985 ns respectively. Both timing shapes requested 9
+buffers, 102852096 bytes, largest 33555456, single
+allocation limit 10666115072. Free bytes before and
+after allocation at 2048 and 2051 respectively were
+9893478400/9769160704 and 9767518208/9767518208 in the
+first process and 9893478400/9769156608 and
+9767514112/9767514112 in the second.
+
+Both paired integer QK cases matched their unpaired
+outputs exactly. The off-grid probes changed 30740 and
+30717 Q coordinates on conversion. Layout log ratio error
+0.000908721068. All three PV probes exact. Worst errors
+against the double fixture follow.
+
+|Arm|Checks|Relative L2|Error / peak|Absolute|
+|---|---|---|---|---|
+|0|8|0.0000358884499|0.0000727249|0.000520227654|
+|1|8|0.0000358884499|0.0000727249|0.000520227654|
+|2|8|0.000145112373|0.000250931509|0.000483891094|
+|3|9|0.000209116173|0.000252093374|0.00452189206|
+|4|10|0.000244360508|0.000264117414|0.00476913212|
+|5|9|0.000209116173|0.000252093374|0.00452189206|
+
+Use arm 5 as the next prefill candidate. Arm 1 and arm
+3 both win individually and the combination beats both
+in all 48 rounds each. Arm 2 fails the repeated 9/12
+rule. Arm 4 also fails against 3. Hold FP16 QK out of
+model trials. The median time interaction 5 − 1 − 3 + 0
+is −0.316, −0.541, +0.338, −0.501 ms in table order.
+Do not infer a stable additional gain from that term.
+
+At width 2048 the layer reads a logical 2.25 GiB of NVFP4
+K and V for 2048 queries before cache reuse. Arm 5 covers
+about 106 GB/s of that logical payload. Its two matrix
+products represent 68.72 billion dense operations or
+about 3.0 trillion per second at the first median.
+Neither is a DRAM counter or an XMX utilization reading.
+At 32K, 160 equal full-width calls would save 1.34 to
+1.35 s versus arm 0. Actual early rows are shorter and
+other costs persist. Check routing after PV rounding, real
+selection, prefix continuation and independent decode on
+a fresh worker. No change to KV bytes, target weights,
+clocks, decode or the unified production route.
+
+Median milliseconds per dispatch, arms in plan order.
+
+|Process and extent|0|1|2|3|4|5|
+|---|---|---|---|---|---|---|
+|first 2048|31.0959|27.0099|31.0298|27.0804|26.9082|22.6782|
+|first 2051|33.1320|29.1960|33.0669|28.7417|28.6113|24.2651|
+|second 2048|31.2083|26.8226|30.8960|26.9015|26.9004|22.8533|
+|second 2051|33.1385|29.1175|32.9911|28.8259|28.7123|24.3041|
+
+Change in median time and paired wins. Negative is faster.
+
+|Trial vs reference|first2048|first2051|second2048|second2051|Pass all|
+|---|---|---|---|---|---|
+|1/0|-13.14% 12/12|-11.88% 12/12|-14.05% 12/12|-12.13% 12/12|yes|
+|2/0|-0.21% 7/12|-0.20% 8/12|-1.00% 9/12|-0.44% 7/12|no|
+|3/0|-12.91% 12/12|-13.25% 12/12|-13.80% 12/12|-13.01% 12/12|yes|
+|4/0|-13.47% 12/12|-13.64% 12/12|-13.80% 12/12|-13.36% 12/12|yes|
+|5/0|-27.07% 12/12|-26.76% 12/12|-26.77% 12/12|-26.66% 12/12|yes|
+|4/2|-13.28% 12/12|-13.47% 12/12|-12.93% 12/12|-12.97% 12/12|yes|
+|4/3|-0.64% 7/12|-0.45% 6/12|-0.00% 5/12|-0.39% 9/12|no|
+|5/1|-16.04% 12/12|-16.89% 12/12|-14.80% 12/12|-16.53% 12/12|yes|
+|5/3|-16.26% 12/12|-15.58% 12/12|-15.05% 12/12|-15.69% 12/12|yes|
+|2/1|14.88% 0/12|13.26% 0/12|15.19% 0/12|13.30% 0/12|no|
+|4/5|18.65% 0/12|17.91% 0/12|17.71% 0/12|18.14% 0/12|no|
+
+|Process and extent|Arm|ms per dispatch in round order|
+|---|---|---|
+|first 2048|0|30.914270 30.590120 31.182797 31.273919 31.824706 31.101523 31.084111 31.226890 31.175683 31.090322 30.796118 30.570774|
+|first 2048|1|27.022398 26.765513 26.968526 27.030292 27.501740 26.848129 26.789358 26.698807 26.997430 27.078092 27.211895 27.167780|
+|first 2048|2|31.179621 31.054295 31.266484 30.755872 31.095211 30.689146 30.603445 30.928366 31.098498 30.736806 31.095171 31.005292|
+|first 2048|3|27.355916 27.245518 27.077841 26.197814 26.380197 26.448085 26.075202 27.319577 26.910646 27.083021 27.714741 27.184953|
+|first 2048|4|26.458184 26.717703 27.162651 26.986329 27.286946 26.857496 26.945702 27.299219 26.852497 26.870621 27.158143 26.853509|
+|first 2048|5|22.613049 22.590386 22.522348 22.569767 22.906292 22.787918 22.495638 22.837001 22.743404 22.564517 23.021959 22.892325|
+|first 2051|0|32.921653 32.789964 33.471149 33.371921 32.956969 33.055775 32.904170 33.354548 33.406606 34.435675 32.941921 33.208163|
+|first 2051|1|28.862213 29.350284 28.944128 29.357958 29.371193 29.129578 28.797421 29.027686 29.262438 30.180217 28.995024 29.465991|
+|first 2051|2|33.410013 33.690943 32.889793 32.846210 33.729715 33.047810 32.835510 33.086012 33.200549 33.324612 32.964423 32.913467|
+|first 2051|3|28.519168 28.142238 28.600611 28.992910 28.731498 28.534767 28.642750 29.019089 28.809434 28.975417 29.013909 28.751866|
+|first 2051|4|28.704166 28.443074 28.848969 29.036341 28.518386 28.250742 28.356000 29.052042 28.317707 29.069214 28.915023 28.228259|
+|first 2051|5|24.111341 24.347226 24.278326 24.251917 24.235326 24.309856 24.200530 23.906186 24.452585 24.568824 24.420083 24.113266|
+|second 2048|0|31.190050 30.815755 30.568248 31.482070 31.346104 31.252567 31.313203 30.855860 31.199768 31.216921 29.783550 31.786944|
+|second 2048|1|26.534658 26.757938 26.937988 27.014862 26.667027 26.941945 27.159816 26.808073 27.041533 26.815627 26.829483 26.760664|
+|second 2048|2|31.022985 30.951811 30.402937 30.640535 30.916144 30.894022 30.897889 31.328731 30.785688 30.937113 30.825333 30.783524|
+|second 2048|3|26.898713 26.898744 25.939877 26.352845 27.036454 27.114401 26.852467 26.983744 27.204570 27.041422 26.429309 26.904284|
+|second 2048|4|27.291945 27.029871 26.744403 27.010023 26.918040 27.316551 26.767927 26.708686 26.618576 26.807061 26.882784 27.035392|
+|second 2048|5|22.977896 22.574426 22.853091 23.029884 22.848733 23.084847 22.853461 22.884820 22.520554 22.781867 22.555561 22.939624|
+|second 2051|0|32.903839 32.870957 32.890354 32.817216 33.147749 33.348948 32.876848 33.457503 33.939440 33.148781 33.287131 33.129304|
+|second 2051|1|29.265102 28.619577 28.935291 29.517969 29.967125 29.296772 28.756393 29.125219 29.447276 29.094300 29.087178 29.109690|
+|second 2051|2|33.211889 32.915051 33.097534 34.107477 32.783773 32.676140 33.375538 33.086333 32.907646 32.578686 33.067097 32.864375|
+|second 2051|3|28.725416 28.817129 29.111313 29.022726 28.797711 28.804805 28.880759 29.179402 28.834612 28.598486 28.816707 29.048675|
+|second 2051|4|28.710338 28.874687 28.400884 28.515350 28.170901 28.629696 29.002768 28.763437 28.714325 28.770300 28.579290 28.967973|
+|second 2051|5|24.517798 23.997027 24.389366 24.221520 24.261555 24.530081 24.494654 24.325375 24.053102 24.207663 24.282884 24.521315|
+
+The component decision closes this executable's consumer.
+Keep B and unified-arc. For the next stage use the committed
+sources. Recheck the recipe, inputs, generated source, logs
+and executable against Git before retiring this directory.
+
+- /tmp/q4-prefill-fp16-dOfPx2aq 10 3157337
+  `37d43f6f62d2071cba006c948a37a09e1dccd0da18655915df9ef72e06397dc2`
+
+#### Qwen4 weighted selector component results
+
+Ran the independent prefill screen at
+`f9cafac7c8723d318f148d503f54d65aa6c0e960` on B, patches 01–05,
+oneAPI 2026.2 bmg-g21, precise FP32, Intel Arc B570.
+Generated source SHA-256
+`3634937635cd0e14f95e7f68e729a48c46ecbedb2eb4075bd2612dbc96f7f69c`.
+Executable 1571280 bytes, SHA-256
+`0f4185030197f3f6437979e47359b79dd5343719ce56a1a0473833a629a5ea78`.
+Checked every committed dependency and the final executable
+across build, traced check and two clean processes. Timers
+21.688, 24.705, 21.361 ns. No launch, driver or guard failure.
+Four buffers per shape, maximum single allocation 10666115072.
+Measured free bytes before/after the clean allocations follow.
+
+|Extent|Bytes|Largest|First|Second|
+|---|---|---|---|---|
+|32768|10595200|8391040|9893478400/9862979584|9893478400/9862979584|
+|131072|35687296|33556864|9769992192/9736368128|9769996288/9736372224|
+|262144|69229440|67111296|9736368128/9669185536|9736372224/9669189632|
+|1048576|270546816|268437888|9669185536/9400680448|9669189632/9400684544|
+
+All 35 traced dispatches matched ordered IDs from the
+independent oracle. Of 64, 128, 256, 23, 32, 64 and 80
+rows in fixture order, arm 3 compacted 0, 61, 80, 5, 10,
+12 and 15 and emitted 64, 67, 0, 18, 0, 0 and 0 directly.
+The remainder used the exact wide path. All clean warmups
+and end-of-batch ID checks passed. Counts from every
+measured submission agree. Arm 3 compacted every clean
+row. Arm 2 compacted only at 1M and then just 128 of
+256 rows. Arms 1 and 4 always took the full path.
+
+Arm 3 beats B, 2 and 4 at every extent in both processes.
+Use 3 for the production-path experiment. Keep full restart
+on overflow and boundary bins. Arm 4 alone also passes
+against B and 1. The compaction in 2 alone loses against 1
+through 262144. At 262144, both 1 and 2 lose against B.
+Their code is useful only as the prerequisites of 3.
+No universal speedup follows from smaller groups or
+compaction by itself.
+
+At 1M the terminal tile time falls from 6.51–6.52 to
+2.85 ms. A single logical scan of 256 MiB in 2.85 ms
+implies 94 GB/s, before rereads, short lists and output.
+Synthetic positive scores favor the narrower first
+histogram. Real Qwen4 scores may force many full paths.
+The substantial change in B at the register/wide boundary
+also rules out a single linear extrapolation from 128K.
+Collect actual score and fallback counts alongside
+component attribution before evaluating whole-prompt time.
+Leave the stored index, all decode selection and KV intact.
+
+Each batch of 256-row dispatches uses 96, 24, 12 and 3
+launches respectively in increasing extent order. Report
+the batch samples and the median of per-dispatch times.
+
+Median milliseconds per dispatch, arms in plan order.
+
+|Process and extent|0|1|2|3|4|
+|---|---|---|---|---|---|
+|first 32768|0.653233|0.174857|0.272387|0.122528|0.136052|
+|first 131072|2.188735|0.708743|1.088305|0.385539|0.581652|
+|first 262144|1.481866|1.532574|2.108437|0.714325|1.278441|
+|first 1048576|6.507735|6.411264|6.171941|2.852884|5.405782|
+|second 32768|0.653014|0.174839|0.272343|0.122549|0.136128|
+|second 131072|2.188667|0.708080|1.088795|0.385438|0.582048|
+|second 262144|1.480482|1.535429|2.124815|0.723628|1.279708|
+|second 1048576|6.523867|6.419928|6.182092|2.852598|5.401843|
+
+Change in median time and paired wins. Negative is faster.
+
+|Trial vs reference|first32768|first131072|first262144|first1048576|second32768|second131072|second262144|second1048576|Pass all|
+|---|---|---|---|---|---|---|---|---|---|
+|1/0|-73.23% 10/10|-67.62% 10/10|3.42% 1/10|-1.48% 9/10|-73.23% 10/10|-67.65% 10/10|3.71% 0/10|-1.59% 9/10|no|
+|2/0|-58.30% 10/10|-50.28% 10/10|42.28% 0/10|-5.16% 10/10|-58.29% 10/10|-50.25% 10/10|43.52% 0/10|-5.24% 10/10|no|
+|3/0|-81.24% 10/10|-82.39% 10/10|-51.80% 10/10|-56.16% 10/10|-81.23% 10/10|-82.39% 10/10|-51.12% 10/10|-56.27% 10/10|yes|
+|4/0|-79.17% 10/10|-73.43% 10/10|-13.73% 10/10|-16.93% 10/10|-79.15% 10/10|-73.41% 10/10|-13.56% 10/10|-17.20% 10/10|yes|
+|2/1|55.78% 0/10|53.55% 0/10|37.57% 0/10|-3.73% 10/10|55.77% 0/10|53.77% 0/10|38.39% 0/10|-3.70% 10/10|no|
+|4/1|-22.19% 10/10|-17.93% 10/10|-16.58% 10/10|-15.68% 10/10|-22.14% 9/10|-17.80% 10/10|-16.65% 10/10|-15.86% 10/10|yes|
+|3/2|-55.02% 10/10|-64.57% 10/10|-66.12% 10/10|-53.78% 10/10|-55.00% 10/10|-64.60% 10/10|-65.94% 10/10|-53.86% 10/10|yes|
+|3/4|-9.94% 9/10|-33.72% 10/10|-44.13% 10/10|-47.23% 10/10|-9.98% 9/10|-33.78% 10/10|-43.45% 10/10|-47.19% 10/10|yes|
+
+|Process and extent|Arm|ms per batch in round order|
+|---|---|---|
+|first 32768|0|64.348566 62.683920 62.747791 62.600633 62.726159 62.658662 62.768379 62.694550 62.804056 62.630680|
+|first 32768|1|16.783102 16.780739 16.784586 16.781579 16.810033 16.795326 16.788022 16.782853 16.790377 16.788323|
+|first 32768|2|26.133441 26.176733 26.118563 26.178767 26.124314 26.206248 26.159510 26.138811 26.095389 26.197612|
+|first 32768|3|11.726234 11.758375 11.747164 11.772973 13.698561 11.771410 11.766982 11.758456 11.812427 11.737877|
+|first 32768|4|13.054518 13.054718 13.064255 13.049187 13.063053 13.055389 13.059036 13.067572 13.062892 13.066190|
+|first 131072|0|52.614327 52.547370 52.532132 52.493829 52.522463 52.493238 52.527143 52.547039 52.485924 52.533895|
+|first 131072|1|17.013838 16.986756 16.996464 17.012605 17.007215 17.024127 17.037743 16.964695 17.012445 17.005311|
+|first 131072|2|26.153609 26.116148 26.097664 26.103594 26.129394 26.122490 26.105418 26.111750 26.136967 26.179729|
+|first 131072|3|9.252193 9.241573 9.261240 9.245981 9.260058 9.250580 9.262032 9.253665 9.260619 9.245931|
+|first 131072|4|13.949764 13.962287 13.957689 13.956928 13.968119 13.961607 14.081833 13.950946 13.952610 13.966536|
+|first 262144|0|17.836989 17.777617 17.836017 17.715180 17.924653 17.787175 18.381134 17.634948 17.725569 17.651870|
+|first 262144|1|18.480021 18.403967 18.431128 18.375564 18.358391 18.356578 18.353251 18.441087 18.377818 18.409738|
+|first 262144|2|25.297996 25.172279 25.108860 25.470081 25.260176 25.500268 25.356978 25.226022 25.304489 25.438031|
+|first 262144|3|8.459790 8.690996 8.472384 8.581700 8.587962 8.485308 8.585046 8.493454 8.665989 8.562102|
+|first 262144|4|15.354591 15.345173 15.328883 15.340535 15.329725 15.350775 15.342047 15.331959 15.337760 15.356836|
+|first 1048576|0|19.364167 19.562520 19.666335 19.975418 19.580524 19.478711 19.592235 19.446061 19.316276 19.483892|
+|first 1048576|1|19.380627 19.246595 19.166183 19.188956 19.208433 19.219534 19.278604 19.231026 19.236555 19.405464|
+|first 1048576|2|18.468729 18.431199 18.676300 18.810422 18.227044 18.448632 18.660410 18.362930 18.812356 18.562916|
+|first 1048576|3|8.556262 8.554157 8.557655 8.555520 8.585968 8.559649 8.596587 8.555962 8.563636 8.561972|
+|first 1048576|4|16.210964 16.234168 16.209432 16.198551 16.230481 16.191548 16.223067 16.227747 16.211627 16.228569|
+|second 32768|0|62.697215 62.759030 62.684881 62.764111 62.573661 62.607525 62.585044 62.740426 62.667047 62.693788|
+|second 32768|1|16.783955 16.782191 16.775489 16.782291 16.785177 16.785127 16.789134 16.780057 16.818439 16.793021|
+|second 32768|2|26.196980 26.122400 26.092543 26.188585 26.211017 26.101590 26.088747 26.167414 26.069219 26.226275|
+|second 32768|3|14.702783 11.760810 11.752073 11.674047 11.720735 11.768544 11.743587 11.772401 15.104621 13.164385|
+|second 32768|4|17.751458 13.078914 13.059828 13.060609 13.071139 13.048606 13.065378 13.073524 15.309176 13.059377|
+|second 131072|0|52.533875 52.460437 52.507475 52.503738 52.544074 53.171867 52.545627 52.514378 52.522153 52.567157|
+|second 131072|1|16.993550 17.008748 16.992587 16.979502 16.994311 17.020360 16.998549 16.988290 17.027644 16.972840|
+|second 131072|2|26.140424 26.104737 26.113954 26.103825 26.133371 26.105508 26.130996 26.496895 26.131157 26.133651|
+|second 131072|3|9.251291 9.248947 9.265147 9.249618 9.249748 9.252955 9.256722 9.248616 9.238567 9.257203|
+|second 131072|4|15.985721 13.961727 13.954142 13.976574 14.326724 13.982716 13.961456 13.951738 13.957158 13.985612|
+|second 262144|0|17.811010 17.773669 17.690954 17.741018 17.757900 17.810098 17.897893 17.807763 17.734005 17.726130|
+|second 262144|1|18.450104 19.063340 18.424835 18.445745 18.336530 18.435326 18.368720 18.400601 18.425467 18.412413|
+|second 262144|2|25.402333 25.497062 25.410368 25.498495 25.359793 25.851690 25.886866 25.362829 25.591810 25.837493|
+|second 262144|3|8.676158 8.386582 8.690925 8.583874 8.588894 9.093744 9.073557 8.979509 9.056033 8.624391|
+|second 262144|4|15.319445 15.321790 15.336256 16.004647 16.460806 15.733546 15.354321 15.729217 15.335024 15.358669|
+|second 1048576|0|19.465597 19.548764 19.485003 19.530309 19.594440 19.721168 19.696382 19.524027 19.732159 19.716700|
+|second 1048576|1|19.214324 19.266852 19.295507 19.252716 19.195168 19.326034 19.367242 19.196110 19.926105 19.144101|
+|second 1048576|2|19.092945 18.100845 18.404247 18.482334 18.610215 19.163988 18.978870 18.190434 18.937442 18.385622|
+|second 1048576|3|8.560429 8.549840 8.559688 8.555901 8.549439 8.545512 8.545512 8.900340 8.570258 8.562864|
+|second 1048576|4|16.198271 16.202629 16.209352 16.199163 16.247664 16.235681 16.187951 16.178774 16.208430 16.222096|
+
+This ends the selector fixture comparison. Keep B and the
+unified reference. Reconcile generated input, recipe,
+log digests and final executable against the original Git
+inputs again before retiring the complete fixture.
+
+- /tmp/q4-prefill-select-zAtDxHtV 10 2605123
+  `a97ab8831e806c898d851fb1dd4dbaca4b365ac2ccef6796636f4ee07824b3dd`
