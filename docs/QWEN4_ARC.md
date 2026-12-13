@@ -9297,3 +9297,71 @@ and ceiling limits. Timed model promotion for 32k needs
 a separate counted service comparison on the successful
 shape and a matched combined trial with every selected
 GDN or QSA change. Keep the old grouped fixture closed.
+
+##### Bounded ordinary MTP handoff and build reconciliation
+
+At `5307d8612884a70fe714f0503d92807210d23cd0` the
+37 draft controller tests and 57 benchmark tests passed.
+One optional tokenizer test skipped. The CLI rejected
+conflicting counts and the unchanged probe passed admission.
+One traced Unbound request as planned, body SHA-256
+`b08d3665cd263c11e301a781af0332dd6aa57f7f7d13c55ea2bfd422be3a8354`.
+MTP loaded 548 MiB. Measured 2244 slots, 1001 MiB
+free, 4889 new tokens, no reuse. Actual ordinary call
+started at zero for 4888 rows with chunk 4096, no layer
+window, borrowed 605 slots with 1289330688 B capacity
+and returned 605 in 420.1 ms. Native prompt 8342.3 ms
+(586.0 tok/s), client TTFT 8.436 s, six tokens in
+393.8 ms with 6/6 drafts accepted. Thinking and exact
+42 answer, stop, no detected device or process error.
+Keep the explicit MTP and DFlash2 ordinary fallback on
+the bounded panel for the release handoff. No sustained
+decode result. Retire the logs after push.
+
+- /tmp/strata-q4-ordinary-hdlrahpp 2 8472
+  `c620997639beb93852298beb6b563ac492bfee9a0b1939629ecb4775e82bc688`
+
+The index fixture at
+`b3d2339ebd43bb897b0d44a887a71302a85f3d72`
+reconstructed its 226 B shape from the 01–05 source and
+matched both the reference and SHA-256
+`4d6a3045554541973c167945854e4ad8353bfcf47b43079ad02eacb2a4c81018`.
+Both tool and patch manifests passed. No consumer there
+for the old B executable. Keep the 01–05 source at
+/home/yayoi/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt
+for that fixture and pinned source audits until replaced.
+
+Recovered B from
+`b03f33e9fb0d5768a56073988c54b6c22a372cf9`,
+Niko `3c18849d1ec6a9d737c05a691b0f339f502da6e5`,
+recipe blob `55f7979173382f4b4f92d97fd8df73225d664392`,
+SHA-256 `affde659b871d1e4e7af42fc1787d6d8c94cae9df9317ff6eee2e421166fa10e`.
+Applied tree `4aa8c95e0aefac05061e514403e91129999816aa` and
+diff `407b354d7ff3a7c3e4d1966922ed68290a2c39d4d76a8ff99fbdda46957d74bc`
+matched a new private-index replay. Verified 11 actual
+tool inputs, Release BMG-G21 znver3 q4_lite configuration,
+generated geometry and 163011080 B executable
+`84278e3273d13193ac6b75082d93b0878824350d5107dada4d36e2c07bb53970`.
+The generation in
+/home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt
+has 165 files, 276428816 B. Sorted SHA-256 and relative
+path inventory SHA-256
+`892ab5994fc4958ea3bb3061d9fe009e436949e674beae3664352e2f6109482f`.
+MTP handoff passed on the corrected generation. The
+remaining B consumer is the primary ordinary launcher and
+its smoke and benchmark clients. Retire the build tree
+and generated configuration at that entrypoint handoff,
+after checking this recovery and ownership again, before
+creating another generation. Keep unified 108aa4c4 for
+Flash-Next and embedded Qwen4. No earlier multi-chunk
+hold is cleared by this replacement check.
+
+Run the optional RealPackExactCounts host test with
+the installed Unbound pack tokenizer, identity
+`35d7400cb69f21bcb05e20b1076fb1ea44b590efd16826767cdc85bf8f76271b`
+from the five files under tokenizer using the test's
+sorted JSON hash. Use the same interpreter with -B and
+a 300 s timeout, 1 MiB output limit, checked committed
+frontend, helpers, bench sources and workloads. No
+inference. Retain individual counts and body digests,
+with separate evidence required on the deployed server.
