@@ -160,28 +160,96 @@
  } // namespace strata::kernels
 --- a/engine/sycl/src/core/dflash2.cpp
 +++ b/engine/sycl/src/core/dflash2.cpp
-@@ -14,4 +14,5 @@
+@@ -14,4 +14,6 @@
  #include "strata/kernels/dflash2_prefill.hpp"
  #include "strata/kernels/native_mmvq.hpp"
 +#include "strata/kernels/qwen4_decode_head.hpp"
++#include "b60_mtp_q8_cache.hpp"
  #include "strata/kernels/verify_kernels.hpp"
 
-@@ -470,8 +471,16 @@
+@@ -436,5 +438,5 @@
+ }
+
+-bool Dflash2Drafter::record_block(std::string& err) {
++bool Dflash2Drafter::record_block(std::string& err, int* captured_head) {
+     using namespace kernels;
+     try {
+@@ -470,8 +472,11 @@
              df2_conv_rms_quant(mlp_, dyn_ + chalf, cstride, base_m + 2 * N_, h_, f32(next_gamma), l + 1 < L_ ? xn_ : fn_, B, N_, group_, eps_, xqp_, xdp_, cs_);
          }
 -        native_quantize_q8_1(fn_ + N_, xq_, N_, ndraft_, cs_);   // rows 1..ndraft, the head's format
-+        static const int head_mode = [] {
-+            const char* v = std::getenv("STRATA_QWEN4_DF2_HEAD");
-+            if (!kQwen4Draft || !v) return 0;
-+            if (v[0] >= '0' && v[0] <= '2' && !v[1]) return int(v[0] - '0');
-+            throw std::invalid_argument("invalid Qwen4 decode head route");
-+        }();
-+        const auto route = qwen4_decode_head::select(dvocab_ ? 0 : head_mode, head_type_, head_w_,
++        const auto route = qwen4_decode_head::select(decode_head_mode_, head_type_, head_w_,
 +                                                      N_, int(n_dvocab_), ndraft_, xq_, device_, cs_);
 +        qwen4_decode_head::prepare(route, fn_ + N_, xq_, N_, ndraft_, cs_);
          df2_quant_rows(fn_ + N_, N_, ndraft_, xqp_, xdp_, cs_);   // and the selector projection's
          gemm({"candidate_selector.hidden_projection.weight"}, {hsel_}, ndraft_, xqp_, xdp_);
 -        native_mmvq(head_type_, head_w_, xq_, logits_, N_, (int) n_dvocab_, ndraft_, cs_);
 +        qwen4_decode_head::project(route, head_type_, head_w_, xq_, logits_, N_, int(n_dvocab_), ndraft_, cs_);
++        if (captured_head) *captured_head = 1 + static_cast<int>(route);
          df2_topk(logits_, (int) n_dvocab_, dvocab_, ndraft_, topscratch_, topval_, toptok_, cs_);
          df2_select(hsel_, topval_, toptok_,
+@@ -490,5 +495,5 @@
+     if (DPCT_CHECK_ERROR(dpct::experimental::begin_recording(cs_)) != 0) { err = "dflash2: begin capture"; return false; }
+     bool ok = record_context(taps, n, err);
+-    if (ok) ok = record_block(err);
++    if (ok) ok = record_block(err, &captured_decode_head_[n]);
+     return finish_capture(cs_, ok, exec_[n], err);
+ }
+@@ -505,11 +510,41 @@
+ }
+
++bool Dflash2Drafter::prepare_decode_head(NativeHead& head, std::string& err) try {
++    if (!kQwen4Draft) return true;
++    using namespace strata::kernels;
++    if (!bound_ || !head_w_ || (!dvocab_ && head_w_ != head.weights()))
++        throw std::logic_error("missing or mismatched decode head");
++    for (auto* graph : exec_)
++        if (graph) throw std::logic_error("cannot change the decode head after capture");
++    // bind() has already gathered any draft subset in the original layout.
++    const char* option = std::getenv("STRATA_QWEN4_DF2_HEAD");
++    if (option && (*option < '0' || *option > '2' || option[1]))
++        throw std::invalid_argument("invalid Qwen4 decode head route");
++    const int request = !dvocab_ && option ? int(*option - '0') : 0;
++    if (dpct::strata_common_async_failed.load()) throw std::runtime_error("prior queue failure");
++    // Startup is serialized. An error after the first in-place copy is fatal.
++    const bool built = head.build_q8_soa_cache();
++    if (dpct::strata_common_async_failed.load()) throw std::runtime_error("head queue failure");
++    if (!built && head.type() == 8) {
++        if (b60_has_mtp_q8_cache(head.weights()))
++            throw std::logic_error("inconsistent Q8 head registration");
++        // A skipped build can leave a candidate pending. Do not let a later
++        // bulk repack invalidate a graph that reads this head in raw layout.
++        b60_unregister_dense_q8_cache(head.weights());
++        if (request && ndraft_ == qwen4_decode_head::rows && N_ == qwen4_decode_head::hidden &&
++            n_dvocab_ == qwen4_decode_head::vocab)
++            throw std::runtime_error("requested Qwen4 decode head requires registered Q8 weights");
++    }
++    decode_head_mode_ = request;
++    return true;
++} catch (const std::exception& e) {
++    err = std::string("dflash2: decode head: ") + e.what();
++    return false;
++}
++
+ bool Dflash2Drafter::bind_prepare_decode(const WeightTable& wt, NativeHead& head, const std::string& vocab_file,
+                                         const float* taps, std::string& err) {
+     if (!bind(wt, &head, vocab_file, err)) return false;
+-    // Subset heads gather GGUF rows in bind(). Full heads must capture the final
+-    // native_mmvq layout, including the raw fallback if the in-place repack fails.
+-    if (kQwen4Draft) head.build_q8_soa_cache();
+-    return prepare(taps, err);
++    return prepare_decode_head(head, err) && prepare(taps, err);
+ }
+
+--- a/engine/sycl/include/strata/core/dflash2.hpp
++++ b/engine/sycl/include/strata/core/dflash2.hpp
+@@ -136,5 +136,8 @@
+     bool record_context(const float* taps, int n, std::string& err);
+     bool record_kv(int n, const uint8_t* xq, const float* xd, const int32_t* pos, std::string& err);
+-    bool record_block(std::string& err);
++    bool prepare_decode_head(NativeHead& head, std::string& err);
++    int decode_head_mode_ = 0;
++    int captured_decode_head_[kRows + 1] = {};
++    bool record_block(std::string& err, int* captured_head = nullptr);
+     bool capture(int n, const float* taps, std::string& err);
+     bool alloc(std::string& err);

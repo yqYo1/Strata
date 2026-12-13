@@ -13,6 +13,7 @@
 #include "strata/core/qwen4_mtp_prefill_upload.hpp"
 #include "strata/kernels/dflash2.hpp"
 #include "strata/kernels/qwen4_decode_head.hpp"
+#include "strata/kernels/native_mmvq.hpp"
 #include "strata/kernels/dflash2_prefill.hpp"
 #include "b60_mtp_q8_cache.hpp"
 #include "strata/prefill/kernels.hpp"
@@ -516,6 +517,26 @@ struct Dflash2DecodeParity {
         return out;
     }
 
+    static void compare_decode_head(Dflash2Drafter& d, const Output& graph, int n) {
+        namespace dh = kernels::qwen4_decode_head;
+        const auto route = dh::select(d.decode_head_mode_, d.head_type_, d.head_w_,
+                                      H, V, d.ndraft_, d.xq_, d.device_, d.cs_);
+        const int mode = d.ndraft_ == dh::rows ? d.decode_head_mode_ : 0;
+        check(static_cast<int>(route) == mode && d.exec_[n] && d.captured_decode_head_[n] == 1 + mode,
+              "decode projection dispatch");
+        auto& q = *d.cs_;
+        const size_t count = size_t(d.ndraft_) * V;
+        // All graph outputs have been copied and the queue is drained.
+        // The reference consumes exactly the hidden rows just produced.
+        q.memset(d.logits_, 0xff, count * sizeof(float));
+        kernels::native_quantize_q8_1(d.fn_ + H, d.xq_, H, d.ndraft_, &q);
+        kernels::native_mmvq(d.head_type_, d.head_w_, d.xq_, d.logits_, H, V, d.ndraft_, &q);
+        const auto ref = readback(q, d.logits_, count);
+        check(!dpct::strata_common_async_failed.load() && ref.size() == graph.logits.size() &&
+              std::memcmp(ref.data(), graph.logits.data(), count * sizeof(float)) == 0, "head replay logits");
+        std::printf("head replay payload=%d width=%d route=%d values=%zu\n", n, d.ndraft_, mode, count);
+    }
+
     static void compare(const Output& eager, const Output& graph) {
         check(eager.hidden == graph.hidden, "graph hidden");
         check(eager.logits == graph.logits, "graph logits");
@@ -757,8 +778,32 @@ struct Dflash2DecodeParity {
         };
         check(d.bind_raw(embed, head.weights(), head.type(), V, {}, err), err);
         auto raw = block(d, taps.get(), 8, 0, false);
-        bool soa = head.build_q8_soa_cache();
-        check(head.type() == 8 && soa, "expected full Unbound Q8_0 SoA head");
+        const char* requested = std::getenv("STRATA_QWEN4_DF2_HEAD");
+        const char* skip = std::getenv("STRATA_B60_HEAD_Q8_SOA");
+        const bool raw_case = skip && std::strcmp(skip, "0") == 0;
+        check(!raw_case || requested, "raw head case without route");
+        if (raw_case) {
+            check(!panel && kernels::b60_mtp_q8_cache_requested() && !kernels::b60_head_q8_soa_requested(),
+                  "head skip settings");
+            // Exercise removal of a pending candidate without exhausting VRAM.
+            kernels::b60_register_dense_q8_candidate(head.weights(), V, H, 0);
+        }
+        const bool configured = d.prepare_decode_head(head, err);
+        if (raw_case) {
+            kernels::b60_build_dense_q8_caches();
+            check(!kernels::b60_has_mtp_q8_cache(head.weights()), "deferred repack after fallback");
+            if (std::strcmp(requested, "0")) {
+                check(!configured && err.find("requires registered Q8 weights") != std::string::npos,
+                      "unregistered candidate selected");
+                for (auto* graph : d.exec_) check(!graph, "graph before head validation");
+                std::puts("decode head refusal PASS");
+                return;
+            }
+        }
+        check(configured, err);
+        check(!requested || (requested[0] == '0' + d.decode_head_mode_ && requested[1] == 0), "head option");
+        const bool soa = kernels::b60_has_mtp_q8_cache(head.weights());
+        check(head.type() == 8 && soa == !raw_case, "unexpected full Unbound Q8_0 head layout");
         if (soa) for (int n = 1; n <= 7; ++n)
             check(kernels::b60_cached_mtp_q8_weight(head.weights(), V, H, n, 0) == head.weights(),
                   "missing in-place draft head registration");
@@ -936,6 +981,7 @@ struct Dflash2DecodeParity {
         for (int n = 1; n <= 8; ++n) {
             taps.set(values(B * T, 78 + n));
             auto graph = block(d, taps.get(), n, pos, true);
+            if (requested) compare_decode_head(d, graph, n);
             auto direct = block(d, taps.get(), n, pos, false);
             compare(direct, graph);
             pos += n;
@@ -943,12 +989,18 @@ struct Dflash2DecodeParity {
         for (int width = 6; width >= 1; --width) {
             d.set_max_drafts(width);
             auto graph = block(d, taps.get(), 1, pos, true);
+            if (requested) compare_decode_head(d, graph, 1);
             auto direct = block(d, taps.get(), 1, pos, false);
             compare(direct, graph);
             ++pos;
         }
         std::printf("decode graph PASS selector=%s payloads=8 widths=7 vocab=%d\n", q4 ? "q4" : "bf16", V);
         ring(d);
+        if (requested) {
+            check(!dpct::strata_common_async_failed.load(), "decode head queue");
+            check(!d.prepare_decode_head(head, err) && err.find("after capture") != std::string::npos,
+                  "head mutation after capture");
+        }
     }
 };
 }  // namespace strata::core

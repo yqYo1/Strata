@@ -5701,3 +5701,47 @@ batch exception and forced-tool rendering in both thinking
 modes. Repeat the same suites with these additional checks.
 Patch 18 and tests authored here against the same MIT Niko
 server and fork contract. No inference kernel change.
+
+##### Finalize and check Qwen4 decode head layout before capture
+
+In the pre-build review, DFlash2 could defer an unregistered
+head failure to the middle of graph recording. The cache
+builder can also leave an unconverted head pending for a
+later bulk build. Fix this before any head measurements.
+Use the same MIT Niko sources, patch 06 partial-write guard
+and patch 19 sticky DPCT handler. Set the option once at
+the serialized decode bind. Refuse reconfiguration while
+a graph exists. If repacking was skipped before conversion,
+discard a pending raw candidate. The default implementation
+keeps its raw fallback. An explicitly selected fixed-shape
+route requires registered weights. Stop before capture on
+a reported queue failure, failed in-place conversion or
+registration conflict. Keep subset gathering before the
+layout change. Full rebuild required for the drafter header.
+
+Between the existing eager checks and timed batches in
+`head.py`, run eight independent parity processes with
+the same limits. Use the actual full Unbound Q8 head, pack
+and DFlash2 block with deterministic embeddings and taps.
+First disable the head repack and exercise a pending entry
+with Q4. Require route 2 rejection without capture, then
+route 0 raw parity without a deferred repack. This tests
+the safe-skip path without provoking an allocation fault.
+Then use the in-place head with 0, 1 and 2 on Q4 followed
+by 0, 1 and 2 on BF16. Record the actual dispatch at graph
+construction. For each successful case check eight payload
+sizes at seven rows and recapture one payload at each width
+six through one on the normal path. Require bitwise logits
+against a fresh native Q8_1 projection of the same hidden
+rows after every replay. Preserve the existing direct vs
+graph, raw vs registered and lineage checks and require
+matching selector inputs across selector types. Compare
+selector outputs to route 0 within each type. Reject head
+changes after capture. No time from these checks counts
+as model or component performance.
+
+The HTTP run at `81cab5c44a` passed the forced-call case
+and failed before exercising one vocabulary limit because
+the mock required a named property. The serial setting in
+`3eb66ced7d` supplies it. Repeat the unchanged mock gates
+before the panel build.

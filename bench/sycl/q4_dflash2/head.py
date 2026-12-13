@@ -50,6 +50,48 @@ def sample(root, revision, action):
     return table
 
 
+def graph_case(root, revision, selector, mode, raw=False):
+    settings = {"STRATA_QWEN4_DF2_HEAD": str(mode)}
+    if raw:
+        settings["STRATA_B60_HEAD_Q8_SOA"] = "0"
+    label = f"replay-{selector}-{mode}-{'raw' if raw else 'soa'}"
+    log = run(root, revision, label, [SHELL, "check-draft", selector], 450, **settings)
+    for bad in ("UR_RESULT_ERROR", "parity failed", "SYCL exception", "device lost", "Exception caught"):
+        require(bad not in log, bad)
+    require("B570" in log and log.count("repacked_bytes=540344320 ") == int(not raw), "head setup")
+    rejected = raw and mode != 0
+    require(log.count("decode head refusal PASS") == int(rejected), "raw head guard")
+    if rejected:
+        require("head replay" not in log and "decode graph PASS" not in log, "invalid replay after refusal")
+        return None
+    for marker in (f"head type=8 soa={int(not raw)} rows=248320",
+                   f"decode graph PASS selector={selector} payloads=8 widths=7 vocab=248320",
+                   "ring PASS rewind=59 swapped=2035 cold=2035"):
+        require(log.count(marker) == 1, marker)
+    expected = [(n, 7, mode, 248320 * 7) for n in range(1, 9)]
+    expected += [(1, width, 0, 248320 * width) for width in range(6, 0, -1)]
+    rows = re.findall(r"^head replay payload=(\d+) width=(\d+) route=(\d+) values=(\d+)$", log, re.M)
+    require([tuple(map(int, row)) for row in rows] == expected, (label, rows))
+    results = [line.split()[1:] for line in log.splitlines() if line.startswith("selector input=")]
+    require(len(results) == 14 and all(len(row) == 8 for row in results), "selector results")
+    print(label, "passed", len(rows), "replays", flush=True)
+    return results
+
+
+def graph_checks(root, revision):
+    graph_case(root, revision, "q4", 2, raw=True)
+    graph_case(root, revision, "q4", 0, raw=True)
+    reference = None
+    for selector in ("q4", "bf16"):
+        baseline = graph_case(root, revision, selector, 0)
+        if reference is not None:
+            require([x[0] for x in baseline] == reference, "selector inputs differ")
+        reference = [x[0] for x in baseline]
+        for mode in (1, 2):
+            require(graph_case(root, revision, selector, mode) == baseline, "graph or token/probability drift")
+    print("head decode replay PASS", flush=True)
+
+
 def main():
     require(len(sys.argv) == 1 and digest(Path(sys.executable)) == PYTHON, "pinned Python only")
     revision = git("rev-parse", "HEAD")
@@ -57,6 +99,7 @@ def main():
     print(root, flush=True)
     for action in ("trace", "check"):
         sample(root, revision, action)
+    graph_checks(root, revision)
     tables = [sample(root, revision, action) for action in ("first", "second")]
     passed = {}
     for a, b in ((0, 1), (1, 2), (0, 2)):
