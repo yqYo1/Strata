@@ -353,6 +353,15 @@ remaining Qwen4 dialect and server ports, unmodified
 hardware-tuned comparison and native checks stay open.
 No new upstream observation or inference change.
 
+PR #347 at `4f91d87d82970ce8c5df2ee748bcc5388cf9a8dd`
+also passed all 122 tests before publication. Retire the
+eight local CPython 3.12 test caches (377678 bytes) under
+`.worktree/publish-q4-sweeps-qsa/tools/{,sycl/}__pycache__/`
+with the merged worktree. Sorted digest and relative path SHA-256
+`7c7512ab1874be80a625716164d1d1f79e9f72839eb21477106a2ce25e6834ea`.
+Sources verified against that commit. No test cache is
+needed by the shared renderer or Arc runtime.
+
 ## Remaining integration work
 
 The status file's `function_review`, `latest_interval_review`,
