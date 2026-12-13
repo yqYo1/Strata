@@ -8492,3 +8492,11 @@ score and layer validation.
   `08895c0d4373f353b155d428bdee37171a0db6b9897d22bab3bc16b8f07bc2a1`
 - /tmp/strata-q4-groups-_vwz71n2 4 1228786
   `93169d524452ce6b0df60735e6f2b616ce99c3143bfb65893af1b107211c8c17`
+
+The two standalone products and both log directories
+above have been retired. Verified four source and identity
+files, 37327 B, against the original revisions and rebuilt
+the argument lists before removal. The remaining process
+name in screen.py was an exclusion check. Retire the
+probe and its short progress timer with it. Keep the reset
+and exit checks. No new speed record.

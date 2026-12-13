@@ -21,7 +21,7 @@ from qwen4_dflash2_check import PYTHON, admit, digest, git, require  # noqa: E40
 def processes():
     for f in Path("/proc").glob("[0-9]*/comm"):
         try:
-            if f.read_text().strip() in ("strata", "q4_context_gate", "q4_tail_probe", "q4_dflash2_pari", "q4_groups"):
+            if f.read_text().strip() in ("strata", "q4_context_gate", "q4_tail_probe", "q4_dflash2_pari"):
                 yield f.parent
         except OSError:
             continue
@@ -92,8 +92,7 @@ def check_journal(start):
     check_driver(kernel)
 
 
-def run(root, revision, label, cmd, seconds, selector=None, *, session_limit=1 << 30,
-        progress_timeout=None, **settings):
+def run(root, revision, label, cmd, seconds, selector=None, *, session_limit=1 << 30, **settings):
     require(git("rev-parse", "HEAD") == revision, "revision changed")
     require(not list(processes()), "another model process")
     git("diff", "--exit-code", "HEAD", "--", "bench/sycl/q4_dflash2", "tools/sycl")
@@ -108,8 +107,6 @@ def run(root, revision, label, cmd, seconds, selector=None, *, session_limit=1 <
     print("begin", label, flush=True)
     deadline = time.monotonic() + seconds
     seen = False
-    size = 0
-    advanced = None
     with path.open("x") as log:
         p = subprocess.Popen(cmd, env=env, cwd=REPO, stdout=log, stderr=subprocess.STDOUT,
                              start_new_session=True)
@@ -117,16 +114,7 @@ def run(root, revision, label, cmd, seconds, selector=None, *, session_limit=1 <
             while p.poll() is None:
                 if selector and not seen:
                     seen = selector(p.pid) if callable(selector) else live_native(p.pid, selector)
-                now = time.monotonic()
-                require(now < deadline, "deadline")
-                if progress_timeout is not None:
-                    # Only for probes that flush after bounded work. Model
-                    # loading and a silent startup keep the overall deadline.
-                    current = path.stat().st_size
-                    if current > size:
-                        size, advanced = current, now
-                    if advanced is not None:
-                        require(now - advanced < progress_timeout, "no new probe output")
+                require(time.monotonic() < deadline, "deadline")
                 budget(root, session_limit)
                 time.sleep(0.5)
         finally:
