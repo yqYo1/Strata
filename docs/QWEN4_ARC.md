@@ -6703,3 +6703,35 @@ Close this capture. The failed samples remain diagnostic.
 
 - /tmp/strata-q4-phases-idt8od4k 4 156923
   `86d65a950970343206ddc29e26c712a0f4a66803a48d113d4fa188177a7772c4`
+
+##### CPU-only exact startup integrity checks
+
+The first worker of the stopped sweep spent about one minute
+before loading the engine. The Unbound launcher reads and hashes
+both shards and twelve prepared files (62880774016 B). At an
+aggregate 1.2 GB/s this can occupy 52 s outside prompt time.
+The Ryzen bandwidth references above show substantially more
+read bandwidth. Actual storage, cache and checksum limits
+remain to measure. Compare one thread with three independent
+digest chains using the existing Python file checks. Keep
+every byte, the original recipe, failure handling and order of
+returned paths. No cached verdict or process-environment edits.
+Main wrote the Python changes locally. No inference launch.
+
+Run test_startup.py including same-size corruption of every
+small test input and wrong recipe tests first. Use the pinned
+Python and -B, exclusive lease and asset_check.py. Eight fresh
+processes in AB BA BA AB order. A is current sequential,
+B runs one independent task per shard and one on the pack.
+The OS cache is left intact. Keep the first call visible.
+Require unchanged pinned assets, receipt, compiler generation,
+model recipe and byte count before/after, at least 62880774016
+read characters per measurement and positive process CPU.
+Bound each worker to 240 s, 1024 output bytes, require
+wall at least one second and 1000 maximum adjacent clock
+ticks from 256 pairs. Stop on any failure. Compare wall
+for this launch stage only. Keep B eligible for Unbound
+if it wins at least three pairs with lower medians pooled
+and separately by order. Leave Unsloth and prepare unchanged.
+Retire the temporary controller after saving the samples.
+This test does not exercise the affected token upload.
