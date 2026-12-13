@@ -15,7 +15,7 @@ RECORD = "tools/sycl/qwen4_dflash2_build.json"
 CHECKS = ("tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_dflash2_check.py",
           "bench/sycl/q4_dflash2/test_startup.py", "bench/sycl/q4_dflash2/extent.py",
           "bench/sycl/q4_dflash2/screen.py", "bench/sycl/q4_dflash2/compare.py",
-          "bench/sycl/q4_dflash2/panel.py", "tools/sycl/qwen4_arc.py")
+          "bench/sycl/q4_dflash2/panel.py", "bench/sycl/q4_dflash2/budget.py", "tools/sycl/qwen4_arc.py")
 PYTHON = "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
 NATIVE = "3c18849d1ec6a9d737c05a691b0f339f502da6e5"
 TRUNK = "2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd"

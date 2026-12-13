@@ -1,7 +1,7 @@
                 // Test-only. At RESTORE no later request may have touched the uploaded state.
                 // A streamed map is reset at restore. Look at all owned layers at every boundary.
-                if (L < 1 || L > ss.max_cells || ss.qsa_alloc != 10 || !live_ok || !use_df2 ||
-                    !df2.ring_log_on() || qs.page_size != 4 || qs.n_head_kv != 2 || qs.head_dim != 256) {
+                if (L < 1 || L > ss.max_cells || ss.qsa_alloc != 10 || !live_ok || (!use_df2 && !use_mtp) ||
+                    (use_df2 && !df2.ring_log_on()) || qs.page_size != 4 || qs.n_head_kv != 2 || qs.head_dim != 256) {
                     std::printf("ERR bad target shape or ownership\n");
                     return 1;
                 }
@@ -37,7 +37,7 @@
                 uint64_t ids_hash = fnv1a(live.data(), live.size() * sizeof(live[0]));
                 uint64_t ring = 1469598103934665603ull, suffix = ring;
                 int64_t count = 0, recent = 0;
-                if (!restoring) {
+                if (use_df2 && !restoring) {
                     constexpr int slots = strata::core::Dflash2Drafter::kRing;
                     constexpr int planes = 5 * 2 * 2, hd = 128;
                     std::vector<float> data;
@@ -68,5 +68,5 @@
                 std::fprintf(stderr, "Q4 extent restore=%d L=%lld ids=%016llx map=%d slots=%lld calls=%llu "
                                      "look=%llu miss=%llu bytes=%llu epoch=%d valid=%lld recent=%lld ring=%016llx suffix=%016llx\n",
                              int(restoring), (long long)L, (unsigned long long)ids_hash, int(streamed),
-                             (long long)primary.n_slots, calls, lookups, misses, misses * 2304ull, df2.epoch(),
+                             (long long)primary.n_slots, calls, lookups, misses, misses * 2304ull, use_df2 ? df2.epoch() : 0,
                              (long long)count, (long long)recent, (unsigned long long)ring, (unsigned long long)suffix);

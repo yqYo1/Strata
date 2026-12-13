@@ -1,0 +1,366 @@
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -89,4 +89,5 @@
+ #include "strata/core/dflash2.hpp"
+ #include "strata/spec/window_rule.hpp"
++#include "strata/spec/qwen4_decode_budget.hpp"
+ #include "strata/prefill/prefill.hpp"
+ namespace strata::prefill { bool set_ep_peer(Prefill& pf, int device, core::ExpertCache* cache, std::string& err); }   // SYCL port: prefill.cpp
+@@ -4667,4 +4668,13 @@
+     strata::core::Dflash2Drafter df2;
+     constexpr bool qwen4_draft = std::string_view(strata::core::kGeometryName) == "q4_lite";
++    strata::qwen4_decode::Budget decode_budget;
++    if (!decode_budget.configure(std::getenv("STRATA_QWEN4_DECODE_BUDGET")) ||
++        (decode_budget.flags() && (!qwen4_draft || multi_gpu || o.pipeline_windows > 0 || o.batch > 0)) ||
++        ((decode_budget.flags() & 8) && (o.mtp.empty() || !o.serve || o.kv_resident > 0)) ||
++        (o.serve && !o.mtp.empty() && (decode_budget.flags() & 4) && !(decode_budget.flags() & 8))) {
++        std::fprintf(stderr, "strata generate: invalid Qwen4 serial decode budget or configuration\n");
++        return 2;
++    }
++    if (decode_budget.flags()) std::fprintf(stderr, "strata: Qwen4 serial decode budget %u\n", decode_budget.flags());
+     bool use_df2 = false;
+     std::string df2_vocab_file;
+@@ -8379,4 +8389,8 @@
+             print_start_refusal("strata serve", err);
+             return 1;
++        }
++        if ((decode_budget.flags() & 8) && (mtp.kv_state().kv_mode != 0 || !mtp.stream()->is_in_order())) {
++            std::fprintf(stderr, "strata serve: decode context requires resident MTP and an ordered queue\n");
++            return 2;
+         }
+         if (pipe) mtp.set_source_R(ver.final_R_all());   // the serial decode's rows (the last stage's even verifier)
+@@ -13273,4 +13287,6 @@
+             };
+             while (!pl_ran && !cancelled && produced_n < max_new) {
++                const int64_t remaining = max_new - produced_n;
++                const bool head_only = decode_budget.head_only(remaining);
+                 bool dfr_lookup = false;
+                 int dfr_T = 0, dfr_match = 0;
+@@ -13293,15 +13309,15 @@
+                 {   // the window rule of this request's ACTIVE source (spec/window_rule.hpp)
+                     strata::spec::WindowRuleIn wr;
+-                    wr.use_mtp = draft_on; wr.draft_on = draft_on; wr.df2_active = use_df2; wr.spec_cost = false; wr.first_window = first_window;
++                    wr.use_mtp = draft_on; wr.draft_on = draft_on; wr.df2_active = use_df2; wr.spec_cost = false; wr.first_window = first_window || head_only;
+                     wr.chain_rows = 1; wr.cap = S_mtp; wr.start = T; wr.spec_min_p = req_spec_min_p;
+                     wr.draft_conf = o.draft_conf; wr.dprob = dprob.data();
+-                    T = strata::spec::choose_window(wr);
+-                }
+-                if (first_window) T = 1;
++                    T = head_only ? 1 : strata::spec::choose_window(wr);
++                }
++                if (first_window || head_only) T = 1;
+                 // a repeat of earlier context (prompt lookup) where the MTP's own first guess agrees: the policy takes it
+                 // when its expected tokens per ms, from the measured acceptance and window costs, beat the MTP window's
+                 bool from_sfx = false;
+                 int sfx_match = 0;
+-                if (o.suffix_draft > 0 && !first_window) {
++                if (o.suffix_draft > 0 && !head_only && !first_window) {
+                     const int k = sfx.propose(S - 1, sbuf.data());
+                     sfx_match = sfx.last_match();
+@@ -13317,5 +13333,5 @@
+                 // --lookup-chain: what followed an earlier occurrence of the context + the MTP's drafts, after them
+                 int chain_n = 0, cm = 0;
+-                if (o.lookup_chain > 0 && !first_window && !from_sfx && T < S) {
++                if (o.lookup_chain > 0 && !head_only && !first_window && !from_sfx && T < S) {
+                     int csrc = -1;
+                     const int nt = chain_tail(sfx, drafts.data(), T - 1, ctail);
+@@ -13330,4 +13346,5 @@
+                     }
+                 }
++                decode_budget.constrain(remaining, T, chain_n, from_sfx);
+                 const int T_mtp = T;
+                 T += chain_n;
+@@ -13398,11 +13415,13 @@
+                 int a = 0;
+                 while (a < T - 1 && window[(size_t) a + 1] == outv[(size_t) a]) ++a;
++                const auto prefix = decode_budget.prefix(a, outv.data(), o.eos_ids, true);
++                a = prefix.last;
+                 if (!fol.empty() && fol_lp != nullptr && !ver.window_logprobs(fol_tgt, a + 1, produced_n, -1, fol_lp, err)) {
+                     std::printf("ERR %s\n", err.c_str());
+                     return 1;
+                 }
+-                if (from_sfx) { ++sfx_windows; sfx_drafts += T - 1; sfx_ok += a; }
+-                if (chain_n > 0) { ++chain_windows; chain_drafts += chain_n; chain_ok += std::max(0, a - (T_mtp - 1)); }
+-                if (strata::core::MtpDrafter::top2_env() && !from_sfx && !first_window && a < T_mtp - 1 && a < 8) {
++                if (from_sfx) { ++sfx_windows; sfx_drafts += T - 1; sfx_ok += prefix.accepted; }
++                if (chain_n > 0) { ++chain_windows; chain_drafts += chain_n; chain_ok += std::max(0, prefix.accepted - (T_mtp - 1)); }
++                if (strata::core::MtpDrafter::top2_env() && prefix.accepted == a && !from_sfx && !first_window && a < T_mtp - 1 && a < 8) {
+                     ++t2_rej[a];
+                     if (mtp.top2(a) == outv[(size_t) a]) ++t2_hit[a];
+@@ -13469,5 +13488,5 @@
+                 if (use_df2) df2.note_rows(window.data(), a + 1, p);
+                 draft_offered += T - 1;
+-                draft_accepted += a;
++                draft_accepted += prefix.accepted;
+                 first_window = false;
+                 bool eos = false;
+@@ -13521,9 +13540,16 @@
+                 // coupled drafts with penalties: the next window's row-0 history (`consumed` holds this window's
+                 // commit, outv[a] is its row 0) - the drafts extend it on the device as the verify rows will
+-                if (use_mtp && hist_n > 0 && mtp.coupled() && !eos && produced_n < max_new)
++                const bool skip_next_draft = decode_budget.head_only(max_new - produced_n);
++                if (!skip_next_draft && use_mtp && hist_n > 0 && mtp.coupled() && !eos && produced_n < max_new)
+                     mtp.set_draft_history(consumed.data() + pen_gen0, (int64_t) (consumed.size() - pen_gen0), outv[(size_t) a]);
+-                // The request ends here, so no draft follows and the window's committed rows would never reach the drafter's ring or its log: every turn would
+-                // leave a hole of a + 1 positions behind it, which a later turn that resumes after this one finds blank (and cannot rebuild). Update them now.
+-                if (use_df2 && (eos || produced_n >= max_new)) {
++                if (use_mtp && (decode_budget.flags() & 8) && (skip_next_draft || eos || produced_n >= max_new)) {
++                    if (!ver.wait_commit(err) || !mtp.decode_context(a + 1, outv.data(), p, err)) {
++                        if (adapt_thr.joinable()) adapt_thr.join();
++                        std::printf("ERR %s\n", err.c_str());
++                        return 1;
++                    }
++                }
++                // Advance the DFlash2 ring whenever no draft will carry these taps.
++                if (use_df2 && (skip_next_draft || eos || produced_n >= max_new)) {
+                     const Clock::time_point tctx = Clock::now();
+                     if (!df2.context(ver.tap_dev(), a + 1, p, err)) { if (adapt_thr.joinable()) adapt_thr.join(); std::printf("ERR %s\n", err.c_str()); return 1; }
+@@ -13531,5 +13557,5 @@
+                     if (ctx_timing) std::fprintf(stderr, "strata serve: DFlash2: the request-end context update (%d rows) took %.1f ms\n", a + 1, std::chrono::duration<double, std::milli>(Clock::now() - tctx).count());
+                 }
+-                const bool drafted = !draft_on || eos || produced_n >= max_new ||
++                const bool drafted = !draft_on || skip_next_draft || eos || produced_n >= max_new ||
+                                      (use_df2 ? (defer_df2(a) || draft_df2(a)) : mtp.draft(T, outv.data(), p, a, drafts.data(), err, dprob.data(), (float) req_spec_min_p));
+                 draft_trace.finish();
+@@ -14693,4 +14719,6 @@
+         while ((int64_t) produced.size() < max_new) {
+             const Clock::time_point t0 = Clock::now();
++            const int64_t remaining = max_new - int64_t(produced.size());
++            const bool head_only = decode_budget.head_only(remaining);
+             bool dfr_lookup = false;
+             int dfr_T = 0, dfr_match = 0;
+@@ -14713,13 +14741,13 @@
+             {   // the window rule of the round's ACTIVE source (spec/window_rule.hpp)
+                 strata::spec::WindowRuleIn wr;
+-                wr.use_mtp = draft_on; wr.draft_on = draft_on; wr.df2_active = use_df2; wr.spec_cost = false; wr.first_window = first_window;
++                wr.use_mtp = draft_on; wr.draft_on = draft_on; wr.df2_active = use_df2; wr.spec_cost = false; wr.first_window = first_window || head_only;
+                 wr.chain_rows = 1; wr.cap = S_mtp; wr.start = T; wr.spec_min_p = o.spec_min_p;
+                 wr.draft_conf = o.draft_conf; wr.dprob = dprob.data();
+-                T = strata::spec::choose_window(wr);
+-            }
+-            if (first_window) T = 1;
++                T = head_only ? 1 : strata::spec::choose_window(wr);
++            }
++            if (first_window || head_only) T = 1;
+             bool from_sfx = false;
+             int sfx_match = 0;
+-            if (o.suffix_draft > 0 && !first_window) {
++            if (o.suffix_draft > 0 && !head_only && !first_window) {
+                 const int k = sfx.propose(o.spec - 1, sbuf.data());
+                 sfx_match = sfx.last_match();
+@@ -14735,5 +14763,5 @@
+             // --lookup-chain: what followed an earlier occurrence of the context + the MTP's drafts, after them
+             int chain_n = 0, cm = 0;
+-            if (o.lookup_chain > 0 && use_mtp && !first_window && !from_sfx && T < o.spec) {
++            if (o.lookup_chain > 0 && !head_only && use_mtp && !first_window && !from_sfx && T < o.spec) {
+                 int csrc = -1;
+                 const int nt = chain_tail(sfx, drafts.data(), T - 1, ctail);
+@@ -14747,4 +14775,5 @@
+                 }
+             }
++            decode_budget.constrain(remaining, T, chain_n, from_sfx);
+             const int T_mtp = T;
+             T += chain_n;
+@@ -14820,8 +14849,10 @@
+             int a = 0;
+             while (a < T - 1 && window[(size_t) a + 1] == outv[(size_t) a]) ++a;
++            const auto prefix = decode_budget.prefix(a, outv.data(), o.eos_ids, o.stop_eos);
++            a = prefix.last;
+             if (std::getenv("STRATA_DBG_DRAFT") != nullptr) {   // the window the drafter built and what the target said
+                 std::fprintf(stderr, "draftdbg: window"); for (int i = 0; i < T; ++i) std::fprintf(stderr, " %d", (int) window[(size_t) i]);
+                 std::fprintf(stderr, " | target"); for (int i = 0; i < T; ++i) std::fprintf(stderr, " %d", (int) outv[(size_t) i]);
+-                std::fprintf(stderr, " | accepted %d\n", a);
++                std::fprintf(stderr, " | accepted %d\n", prefix.accepted);
+             }
+             if (first_window) {
+@@ -14855,8 +14886,8 @@
+             ++rounds;
+             drafts_total += T - 1;
+-            drafts_ok += a;
+-            ++accepted_hist[(size_t) a];
+-            if (from_sfx) { ++sfx_windows; sfx_drafts += T - 1; sfx_ok += a; }
+-            if (chain_n > 0) { ++chain_windows; chain_drafts += chain_n; chain_ok += std::max(0, a - (T_mtp - 1)); }
++            drafts_ok += prefix.accepted;
++            ++accepted_hist[(size_t) prefix.accepted];
++            if (from_sfx) { ++sfx_windows; sfx_drafts += T - 1; sfx_ok += prefix.accepted; }
++            if (chain_n > 0) { ++chain_windows; chain_drafts += chain_n; chain_ok += std::max(0, prefix.accepted - (T_mtp - 1)); }
+             bool eos = false;
+             for (int i = 0; i <= a && (int64_t) produced.size() < max_new && !eos; ++i) {
+@@ -14874,4 +14905,5 @@
+             }
+             const bool drafted = !draft_on || (int64_t) produced.size() >= max_new ||
++                                 decode_budget.head_only(max_new - int64_t(produced.size())) ||
+                                  (use_df2 ? (defer_df2(a) || draft_df2(a)) : mtp.draft(T, outv.data(), p, a, drafts.data(), err, dprob.data(), (float) o.spec_min_p));
+             if (adapt_thr.joinable()) adapt_thr.join();
+@@ -14900,5 +14932,5 @@
+                     "speculation", (long long) rounds, o.spec, (long long) drafts_ok, (long long) drafts_total,
+                     drafts_total > 0 ? (double) drafts_ok / (double) drafts_total : 0.0,
+-                    rounds > 0 ? (double) (drafts_ok + rounds) / (double) rounds : 0.0);
++                    rounds > 0 ? (decode_budget.flags() ? (double) produced.size() : (double) (drafts_ok + rounds)) / (double) rounds : 0.0);
+         if (!follow.empty())
+             std::printf("%-24s %lld of %lld emitted tokens differ from the argmax\n", "follow",
+--- /dev/null
++++ b/engine/sycl/include/strata/spec/qwen4_decode_budget.hpp
+@@ -0,0 +1,104 @@
++#pragma once
++#include <algorithm>
++#include <cstdint>
++#include <span>
++
++// Serial Qwen4 decode only. The verifier consumes input heads. Its last
++// output is returned to the caller, not part of the reusable input prefix.
++namespace strata::qwen4_decode {
++
++struct Prefix {
++    int last;      // last verified output to emit, commit exactly last+1 input rows
++    int accepted;  // emitted draft matches, including a matched EOS
++};
++
++class Budget {
++    unsigned mode = 0;
++
++public:
++    constexpr bool configure(const char* value) {
++        if (!value) return true;
++        if (!*value) return false;
++        unsigned bits = 0;
++        for (const char* p = value; *p; ++p) {
++            if (*p < '0' || *p > '9' || (p != value && *value == '0')) return false;
++            bits = 10 * bits + unsigned(*p - '0');
++            if (bits > 15) return false;
++        }
++        if ((bits & 8) && (bits & 3) != 3) return false;
++        if ((bits & 4) && !(bits & 1)) return false;
++        mode = bits;
++        return true;
++    }
++    constexpr unsigned flags() const { return mode; }
++    constexpr bool head_only(int64_t remaining) const {
++        return (mode & 4) && remaining == 1;
++    }
++
++    // Called after deciding on lookup, neural draft and trailing chain.
++    // The head is already one of the width rows. remaining is positive.
++    constexpr void constrain(int64_t remaining, int& width, int& chain, bool& lookup) const {
++        if (!(mode & 1)) return;
++        if (remaining < width) width = int(remaining);
++        if (remaining - width < chain) chain = int(remaining - width);
++        if (width == 1 && !chain) lookup = false;
++    }
++
++    constexpr Prefix prefix(int matched, const int32_t* output, std::span<const int64_t> eos,
++                            bool stop) const {
++        if ((mode & 2) && stop) {
++            for (int i = 0; i < matched; ++i) {
++                if (std::find(eos.begin(), eos.end(), int64_t(output[i])) != eos.end())
++                    return {i, i + 1};
++            }
++        }
++        return {matched, matched};
++    }
++};
++
++#if defined(STRATA_Q4_CONTEXT_GATE)
++constexpr bool check_serial_prefix(const char* value) {
++    Budget rule;
++    if (!rule.configure(value)) return false;
++    const unsigned mode = rule.flags();
++    for (int left = 1; left <= 17; ++left) {
++        if (rule.head_only(left) != (left == 1 && (mode & 4))) return false;
++        for (int neural = 1; neural <= 16; ++neural) {
++            for (int extra = 0; neural + extra <= 16; ++extra) {
++                int t = neural, chain = extra;
++                bool lookup = !extra && neural > 1;
++                rule.constrain(left, t, chain, lookup);
++                const int width = mode & 1 ? std::min(neural + extra, left) : neural + extra;
++                if (t != std::min(neural, width) || t + chain != width ||
++                    lookup != (!extra && width > 1)) return false;
++            }
++        }
++    }
++    int32_t output[16]{};
++    for (int i = 0; i < 16; ++i) output[i] = 200 + i;
++    for (int matched = 0; matched < 16; ++matched) {
++        for (int at = 0; at <= 16; ++at) {
++            const int64_t stops[] = {199, 200 + at};
++            const int end = mode & 2 ? std::min(matched, at) : matched;
++            const auto p = rule.prefix(matched, output, stops, true);
++            const auto off = rule.prefix(matched, output, stops, false);
++            if (p.last != end || p.accepted != std::min(matched, end + 1) ||
++                off.last != matched || off.accepted != matched) return false;
++        }
++    }
++    return true;
++}
++static_assert(check_serial_prefix("0"));
++static_assert(check_serial_prefix("1"));
++static_assert(check_serial_prefix("2"));
++static_assert(check_serial_prefix("3"));
++static_assert(check_serial_prefix("5"));
++static_assert(check_serial_prefix("7"));
++static_assert(check_serial_prefix("11"));
++static_assert(check_serial_prefix("15"));
++static_assert(!Budget{}.configure("16") && !Budget{}.configure("9"));
++static_assert(!Budget{}.configure("4") && !Budget{}.configure("6") && !Budget{}.configure("08") &&
++              !Budget{}.configure("-1") && !Budget{}.configure("8") && !Budget{}.configure(""));
++#endif
++
++}  // namespace strata::qwen4_decode
+--- a/engine/sycl/include/strata/core/mtp.hpp
++++ b/engine/sycl/include/strata/core/mtp.hpp
+@@ -108,4 +108,6 @@
+     /// argmaxes: row t pairs R_{p+t} with the token at p+t+1), then the draft chain from row `a` (the last
+     /// accepted row) for T-1 drafts at cells p+a+1 ...  `drafts` gets T-1 tokens.
++    bool decode_context(int rows, const int32_t* next, int64_t p, std::string& err);
++
+     bool draft(int T, const int32_t* tokens, int64_t p, int a, int32_t* drafts, std::string& err,
+                float* probs = nullptr, float min_p = 0.0f, int* n_drafts = nullptr);
+--- a/engine/sycl/src/core/mtp.cpp
++++ b/engine/sycl/src/core/mtp.cpp
+@@ -1788,4 +1788,46 @@
+ }
+
++// Serial decode. Publish exactly the consumed cells when there will be
++// no next speculative round to run the front of the MTP layer. The
++// verifier has completed its commit. Do not reuse its residuals until
++// all reads from this queue have completed, including on errors.
++bool MtpDrafter::decode_context(int rows, const int32_t* next, int64_t p, std::string& err) {
++    if (!cs_ || !next || !g_ || !window_R_ || rows <= 0 || rows > max_t_ ||
++        chain_live_ || st_.kv_mode != 0 || p < 0 || p > st_.max_cells - rows) {
++        err = "mtp: invalid resident decode context";
++        return false;
++    }
++    const OnDevice on_device(device_);
++    try {
++        using namespace strata::kernels;
++        if (!cs_->is_in_order()) { err = "mtp: decode queue must be in order"; return false; }
++        const int64_t heads = g_->n_head;
++        for (int t = 0; t < rows; ++t) {
++            const int32_t cell = int32_t(p + t);
++            h_tok_[t] = next[t];
++            h_step_[4 * t] = cell;
++            h_step_[4 * t + 1] = cell + 1;
++            h_step_[4 * t + 2] = (cell + 1) / 4;
++            h_step_[4 * t + 3] = cell + 1;
++            for (int64_t h = 0; h < heads; ++h) h_pos_[t * heads + h] = cell;
++        }
++        std::atomic_thread_fence(std::memory_order_seq_cst);
++        bool ok = stage_source_R(rows, err);
++        if (ok) {
++            const MappedCopy inputs[] = {{tok_, m_tok_, rows}, {step_, m_step_, 4 * rows},
++                                         {pos_, m_pos_, rows * heads},
++                                         {Rin_, window_R_, rows * g_->hc * g_->n_embd}};
++            copy_from_mapped_multi(inputs, 4, cs_);
++            ok = record_front(rows, 0, cs_, err);
++        }
++        cs_->wait_and_throw();
++        return ok;
++    } catch (const std::exception& ex) {
++        cs_->wait();
++        err = std::string("mtp: decode context: ") + ex.what();
++        return false;
++    }
++}
++
+ bool MtpDrafter::draft(int T, const int32_t* tokens, int64_t p, int a, int32_t* drafts, std::string& err,
+                        float* probs, float min_p, int* n_drafts) {

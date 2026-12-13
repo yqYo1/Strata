@@ -500,9 +500,11 @@ if __name__ == "__main__":
         parser.error("--expert-cache must be between 0 and 10240")
     if opt.expert_cache is not None and opt.action != "serve":
         parser.error("--expert-cache requires serve")
-    if opt.check_context and not (opt.action == "serve" and opt.engine == "0178-opt" and opt.dflash2
+    if opt.check_context and not (opt.action == "serve" and opt.engine == "0178-opt"
+            and (opt.dflash2 or (opt.mtp and os.environ.get("STRATA_QWEN4_DECODE_BUDGET") is not None))
             and opt.kv == "nvfp4" and opt.engram == "ram" and opt.layer_major is True
-            and opt.slot_save_path is None and not opt.suffix_draft
+            and opt.slot_save_path is None
+            and (not opt.suffix_draft or os.environ.get("STRATA_QWEN4_DECODE_BUDGET") is not None)
             and os.environ.get("STRATA_QWEN4_BENCH_FRESH") != "1"
             and os.environ.get("STRATA_COPY_ENGINE") == "0" and os.environ.get("STRATA_ESIMD_LV") == "2"):
         parser.error("invalid physical context fixture configuration")

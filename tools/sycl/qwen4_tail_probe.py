@@ -43,6 +43,28 @@ def render():
     src = replace(src, committed, committed + """
                 std::fprintf(stderr, "Q4 verify pos=%lld width=%d commit=%d df2=%d\\n",
                              (long long)p, T, a + 1, int(use_df2 && draft_on && !from_sfx && !chain_n));""")
+    # Only the fixture can synthesize an accepted EOS. Feed the EOS to
+    # the verifier as an actual input, then force the preceding prediction.
+    bound = "                decode_budget.constrain(remaining, T, chain_n, from_sfx);"
+    src = replace(src, bound, """
+                static const bool force_stop = std::getenv("STRATA_Q4_FORCE_MATCHED_STOP") != nullptr;
+                const bool test_stop = force_stop && produced_n == 1;
+                if (test_stop) { T = 2; chain_n = 0; from_sfx = false; }
+""" + bound)
+    before = "                for (int i = 0; i < chain_n; ++i) window[(size_t) (T_mtp + i)] = cbuf[(size_t) i];"
+    src = replace(src, before, before + """
+                if (test_stop) window[1] = int32_t(o.eos_ids.at(0));""")
+    accept = "                const auto prefix = decode_budget.prefix(a, outv.data(), o.eos_ids, true);"
+    match = ("                int a = 0;\n"
+             "                while (a < T - 1 && window[(size_t) a + 1] == outv[(size_t) a]) ++a;\n")
+    src = replace(src, match + accept,
+                  "                if (test_stop) outv[0] = window[1];\n" + match +
+                  "                const int matches = a;\n" + accept)
+    marker = "                const bool skip_next_draft = decode_budget.head_only(max_new - produced_n);"
+    src = replace(src, marker, marker + """
+                std::fprintf(stderr, "Q4 budget matches=%d accepted=%d left=%lld skip=%d forced=%d lookup=%d chain=%d\\n",
+                             matches, prefix.accepted, (long long)remaining, int(skip_next_draft), int(test_stop),
+                             int(from_sfx), chain_n);""")
     return src
 
 

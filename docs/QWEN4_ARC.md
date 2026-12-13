@@ -4760,3 +4760,92 @@ tests, physical replay, repeated clean long-generation and
 agent benchmarks, unchanged decode and shared-state gates
 before any adoption. Keep ring and timing checks through the
 decision and retire rejected implementations to Git.
+
+### Serial Qwen4 decode output boundary
+
+At physical context 8192 and 262144 the old Unbound Q4 DFlash2
+worker emitted eight tokens and committed eleven and nine rows
+respectively. Reproduce the 8192 case at the same 8175-row saved
+prefix with adaptation disabled, eight-wide verification, a 0.6
+confidence gate and native NVFP4. An unused verification row may
+need an expert read and a recurrent update and can corrupt the
+prefix exposed to the next request. This is a correctness issue
+even without a speed win. Upper bound the work removed from
+verified row counts before measuring clean short generations
+and the unchanged long generation and agent workloads. Counts
+alone cannot establish a timing benefit.
+
+Main authored the serial policy from the Niko MIT SYCL
+`generate.cpp` call sites and the fork's observed state. The
+native review of the worker's source audit supplied the
+cross-caller and boundary checks. No worker implementation
+was used. Patch 10 in the isolated panel build adds startup-only
+`STRATA_QWEN4_DECODE_BUDGET`. Zero or absent keeps the baseline.
+Bit 1 caps composed lookup, neural and chain widths before
+verification. Bit 2 trims the commit and log probabilities at
+an accepted EOS. The matched EOS counts as an accepted proposal
+but only the rows through its prediction are consumed. Bit 4
+requires bit 1. It skips drafting before a final target-only
+step and preserves the DFlash2 context update. Bit 8 is a
+separate MTP-only dependency for skipping in serial serve.
+Require bits 1 and 2 and actual resident MTP. After the
+verifier's commit completes, update exactly the committed
+rows on the existing ordered MTP decode queue, using the
+decode front and four input copies without running the
+attention, head or any further draft. Drain the queue before
+the next window or any snapshot. Apply this also at normal
+completion to close the previous end-of-turn MTP gap. The
+CLI has no reusable session. The CLI respects
+its own stop-on-EOS setting. No speculative policy is applied to
+prefill. Refuse opt-in on another geometry, multi-GPU, pipeline
+or batch. The separate batch MTP path already bounds its second
+row by remaining count and EOS. Pipeline acceptance and commit
+have separate paths. Neither path is qualified here.
+
+The panel build compiles exhaustive small width, chain, match,
+stop-position and invalid-mode checks into the context gate.
+After the service prerequisites, run `budget.py` on q4 then
+mtp, each with length, stop and lookup in that order. Each
+mode has its own process, up to 1200 s, two private snapshots
+below 256 MiB each and <64 MiB of text. Stop on fault, failed
+admission, timeout, unclosed process or mismatch. Use the same
+calibrated profile and fixed cache in each pair, check effective
+settings, packed drafter and slot count. Use MTP spec 8 and
+min-p 0 for deterministic window pressure. This test setting
+is separate from the 0.8 clean comparison. Leave panel staging
+off. Retire these captures after recording the matrix results.
+
+For lengths 1 through 8 use 0/1/3/7 and the original 8192
+deterministic token generator. Require the old Q4 eight-output
+excess, offers in each arm and actual final-only skips under 7.
+For stop use 0/2/3/7 and force the second window to two rows
+with a real EOS as the second input and as the first prediction.
+This injection exists only in the state observer. Require old
+overcommit and one matched EOS, one consumed row for that window
+in corrected arms. For lookup use 3/7 and a repeated prompt tail.
+Record actual lookup dispatch. No lookup win leaves that path open.
+
+Require identical emitted IDs across the paired modes, finite
+log probabilities and exact offer/accept counts against all
+windows. Excepting the reproduced legacy excess, require the
+hash of prompt plus all returned tokens except the last, exact
+length, placement, draft coverage and immediate RESTORE equality
+over all live fields and 30 GDN fingerprints. Restore the final
+eligible snapshot twice and require full reuse and identical
+next-token, logprob, target and draft results. Require identical
+ordinary outputs, windows, logprobs and state for 1/3, forced
+stop for 2/3 and each 3/7 pair apart from skip counts. The
+standalone CLI, natural termination, chain dispatch, default
+adaptive placement, API and clean performance require their
+own evidence before adoption.
+
+For MTP also check the live MTP fingerprint on every restore.
+Replace final variants 3/7 with 3/11/15 for length and stop,
+and 11/15 for lookup. In 3/11 compare all target state and
+outputs, recording the changed MTP field separately. Compare
+the MTP field across processes only for 11/15, where all
+committed cells have been written. Require full state and
+output equality for that pair apart from the skip count.
+Do not change the MTP path on the basis of DFlash2 results.
+All generation units that include the MTP class must be
+rebuilt from the exact source, including the observer.
