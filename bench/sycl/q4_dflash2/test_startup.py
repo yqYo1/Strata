@@ -34,5 +34,43 @@ class Startup(unittest.TestCase):
                 check_dflash2_boot(log, "bf16", 0.6, 8)
 
 
+class PrefillDispatch(unittest.TestCase):
+    def test_actual_score_and_selection_boundaries(self):
+        from intervals import counters
+        for reach in (2047, 2048, 4607, 4608):
+            sweep = dict(first=4 * (reach - 1) - 256, rows=256)
+            for context in (65536, 262144, 1048576):
+                x = counters(sweep, 2048, context)
+                self.assertEqual((x["pairs"], x["reach"]), (256 * reach, reach))
+                self.assertEqual(x["tile"], 4259 if reach >= 2048 else 0)
+                self.assertEqual(x["calls"], 0 if reach < 2048 else 1 + int(reach > 4259))
+                route = "reg33" if context == 65536 else "wide" if reach >= 4608 else "ref"
+                self.assertEqual(x[route], 256)
+                self.assertEqual(x["reg33"] + x["wide"] + x["ref"], 256)
+        residue = counters(dict(first=40960, rows=2050), 2048, 262144)
+        self.assertEqual((residue["q"], residue["attn"], residue["batches"]), (2050, 2, 9))
+
+    def test_member_and_row_caps(self):
+        from intervals import expert_shape
+        fmt = (12, 12, 1769472)
+        transfers = dict(copies=2, h2d=2 * fmt[2])
+        header = "Q4EX l=9 n=2048 ff=512 k=8 gu=12 down=12 cap=8192 members=16 had_gu=0 had_down=0 tail=0 "
+        cases = [(8192, [256] * 256, ["N16/4096"] * 16),
+                 (8193, [8193] * 8 + [0] * 248, ["B1/8192", "B1/1"] * 8)]
+        for width, counts, groups in cases:
+            record = header + "m=" + ",".join(map(str, counts)) + " groups=" + ",".join(groups)
+            parsed = expert_shape(record, 9, width, fmt, transfers)
+            self.assertEqual((parsed["counts"], parsed["routes"]), (counts, groups))
+            for invalid in (record.rsplit(",", 1)[0], record + ",S1/1",
+                            record.replace(groups[0], "U1/1", 1), record.replace("gu=12", "gu=8"),
+                            record.replace(groups[0], "N1/4096", 1)):
+                with self.assertRaises(RuntimeError):
+                    expert_shape(invalid, 9, width, fmt, transfers)
+            with self.assertRaises(RuntimeError):
+                expert_shape(record, 9, width, fmt, dict(copies=2, h2d=fmt[2]))
+            with self.assertRaises(RuntimeError):
+                expert_shape(record, 9, width + 1, fmt, transfers)
+
+
 if __name__ == "__main__":
     unittest.main()
