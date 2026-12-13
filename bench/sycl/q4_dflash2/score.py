@@ -27,6 +27,8 @@ def sample(root, rev, action):
     require(log.count("prefill score PASS " + label) == 1 and "B570" in log, "score completion")
     for marker in ("admission buffers=7 ", "allocated buffers=7 "):
         require(log.count(marker) == len(shapes), "memory admission")
+    if trace:
+        require("UR_KERNEL_LAUNCH_FLAG_COOPERATIVE" not in log, "unexpected cooperative score launch")
     if timed:
         clocks = re.findall(r"^score timer_ns=([0-9.]+)$", log, re.M)
         require(len(clocks) == 1 and 0 < float(clocks[0]) < 1000, "timer")
@@ -69,12 +71,15 @@ def sample(root, rev, action):
 
 
 def main():
-    require(len(sys.argv) == 1 and digest(Path(sys.executable)) == PYTHON, "pinned Python only")
+    require(sys.argv[1:] in ([], ["trace"]) and digest(Path(sys.executable)) == PYTHON,
+            "usage: score.py [trace] with pinned Python")
     rev = git("rev-parse", "HEAD")
     root = Path(tempfile.mkdtemp(prefix="strata-q4-score-"))
     print(root, flush=True)
-    for stage in ("trace", "check"):
-        sample(root, rev, stage)
+    sample(root, rev, "trace")
+    if sys.argv[1:]:
+        return
+    sample(root, rev, "check")
     results = [sample(root, rev, action) for action in ("first", "second")]
     # Evaluate every unit separately, retaining interactions and comparison signs.
     for n, _, _ in SPEED:

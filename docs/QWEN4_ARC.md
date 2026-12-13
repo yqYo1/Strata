@@ -7861,3 +7861,37 @@ comparison stays closed. Retire the mask log after push.
 
 - /tmp/strata-q4-dflash2-mask-fkl5evz7 1 725340
   `e44284e1bbdb1aec6cbb7710e0a7d752ec4824fbbe110a42ef87f5b173c45d4d`
+
+##### Independent score trial on the corrected build
+
+At 33184 rows the corrected mode 2 score span is
+559.220 ms. It is a small fraction of this prompt
+but grows with the number of completed blocks.
+Test the earlier 4096-column result on a47553585a
+before using it as the real-workload candidate.
+No changes to model or kernel inputs, layout policy
+or the ten compared shapes and modes in score.inc.
+
+The component uses FP32 oneMKL followed by one of two
+plain range reductions. No grouped experts, DQ,
+SwiGLU, graph, host ID upload or concurrent queues.
+Each work item owns one score. Bounds include the
+special last block, the full and partial tiles and
+the original guarded result stride. In-order reuse,
+seven buffers retained to completion. At the timing
+shapes at most 192 pairs of calls between drains
+(64 passes of 3, or 3 passes of 64). Actual kernel
+counts depend on the library. Use the revised journal
+gate. Check score.py trace separately at 33343 cells.
+Require all original UR and score checks and zero
+cooperative launches. Only after verification proceed
+with score.py from a new trace, then all seven cases
+and both independent timing processes. Use the same
+round order, timers, at least 2 ms per measured batch,
+direct edge gates and budgets as the original score
+screen. Keep all samples and stop on any fault, drift
+or incomplete check. Check the controller change with
+synthetic logs including cooperative dispatch and a
+missing launch before the small trace. Retire raw
+logs after verification and push. No production or
+expert gate follows automatically.

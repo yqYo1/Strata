@@ -76,5 +76,26 @@ class TestIndex(unittest.TestCase):
         self.assertFalse(decision(groups))
 
 
+class ScoreTraceChecks(unittest.TestCase):
+    def test_trace_launch_gate(self):
+        import score
+        from unittest.mock import patch
+        launch = "<--- urEnqueueKernelLaunchWithArgsExp UR_RESULT_SUCCESS\n"
+        log = "B570\nadmission buffers=7 ok\nallocated buffers=7 ok\n"
+        for mode, ld in enumerate([4259, 4224, 4096, 4259, 8192] * 2):
+            full = 8272 // ld if mode >= 5 else 0
+            log += f"score begin {mode}\n" + launch * (6 if ld == 4096 else 4)
+            log += (f"score end {mode}\nscore cells=33343 queries=256 active=8336 stride=16386 ld={ld} "
+                    f"output={int(mode % 5 >= 3)} passes=1 full={full} round=0 mode={mode} us=4.5\n")
+        log += "prefill score PASS score-trace\n"
+        with contextlib.redirect_stdout(io.StringIO()):
+            with patch.object(score, "run", return_value=log):
+                score.sample(None, "revision", "trace")
+            for bad in (log + "UR_KERNEL_LAUNCH_FLAG_COOPERATIVE", log.replace(launch, "", 1),
+                        log.replace("UR_RESULT_SUCCESS", "UR_RESULT_ERROR", 1)):
+                with patch.object(score, "run", return_value=bad), self.assertRaises(RuntimeError):
+                    score.sample(None, "revision", "trace")
+
+
 if __name__ == "__main__":
     unittest.main()
