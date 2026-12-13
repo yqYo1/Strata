@@ -977,8 +977,8 @@
 +#include "qwen4_qsa_trial.hpp"
  #include "strata/prefill/qwen4_prefill_transfer.hpp"
  #include "strata/kernels/qsa_select.hpp"
-@@ -6930,6 +6931,7 @@
-     }
+@@ -6918,6 +6919,7 @@
+
      using Probe = qwen4::PrefillProbe;
      auto probe = Probe::open(*cs, int(L));
 +    qwen4::QsaTrial qsa_trial(*m.cs, s, m.cap, m.max_blocks, m.sel_batch, T_c, bool(probe));

@@ -92,9 +92,9 @@
  #ifdef STRATA_Q4_SHORT_CPU
  #include "short_cpu_batch.hpp"
  #endif
-@@ -6930,6 +6931,15 @@
-         return false;
-     }
+@@ -6938,6 +6939,15 @@
+                               strata::intel_gpu_gen(m.cs->get_device()) == strata::IntelGpuGen::Battlemage;
+
      using Probe = qwen4::PrefillProbe;
 +    static const int prefill_q4k_mode = [] {
 +        const char* p = std::getenv("STRATA_QWEN4_PREFILL_DQ4K");
