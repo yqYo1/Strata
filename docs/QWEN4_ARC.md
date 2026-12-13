@@ -5490,3 +5490,31 @@ placement control too. Require wins in both processes.
 Keep earlier outcomes, including losses, and require a
 separately committed matched plan and real score attribution
 before attempting a model comparison.
+
+##### Counted requests through the actual Arc server
+
+The 0178-opt launcher uses engine/sycl/serve/server_intel.py
+and Niko's terminal/serve/server.py. The fork root count
+extension alone cannot serve these requests. Patch 18 adds
+POST `/v1/chat/completions/count_tokens` to that server
+using the same OpenAI field conversion, tool choice, structured
+output, thinking and tokenizer as inference. Text requests
+only. Dynamic tools and image expansion are excluded. Do not
+load the model, reserve an inference slot or insert the prompt.
+The tokenizer can warm. Preserve the Anthropic count route.
+The benchmark extension at `9a542ea409` sends one set of
+serialized bytes to counting and generation and accepts an
+expected SHA-256 for each methods dossier.
+
+Fresh local changes and tests on MIT Niko 3c18849d1e and
+the existing fork count contract at 07f8c32176 and
+5db3ede7c8. No inference code change. Run the benchmark
+tests and the terminal MaxTokens HTTP tests with a temporary
+checkout of the exact staged patch stack. Use only loopback,
+the mock engine and the pinned interpreter. Require agreement
+with the ordinary OpenAI usage for thinking off and on,
+validation failures before load, unchanged Anthropic behavior
+and a rejected changed hash before streaming. Check the real
+Qwen4 bodies against the loaded engine separately. The count
+extension is a functional port and does not qualify a speed
+candidate.

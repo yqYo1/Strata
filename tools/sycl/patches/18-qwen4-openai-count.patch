@@ -1,0 +1,82 @@
+--- a/terminal/serve/server.py
++++ b/terminal/serve/server.py
+@@ -8482,5 +8482,6 @@
+                         self._json(503, {"error": {"type": "server_error", "message": str(e)}})
+                     return
+-                if path in ("/v1/chat/completions", "/v1/messages", "/v1/responses"):
++                if path in ("/v1/chat/completions", "/v1/messages", "/v1/responses",
++                            "/v1/chat/completions/count_tokens"):
+                     check_model = getattr(svc, "check_model", None)
+                     if callable(check_model):
+@@ -8506,4 +8507,6 @@
+                 elif path == "/completion":
+                     self._hy4_flash_completion(req)
++                elif path == "/v1/chat/completions/count_tokens":
++                    self._count_openai(req)
+                 elif path == "/v1/chat/completions":
+                     self._openai(req)
+@@ -8878,5 +8881,5 @@
+                              "timings": timings})
+
+-        def _openai(self, req):
++        def _openai_fields(self, req):
+             req = svc.with_shared(req, "openai")
+             bias_api.normalize(req.get("logit_bias"), len(getattr(svc.tok, "tokens", ())) or None)
+@@ -8890,4 +8893,25 @@
+             if validator is not None and req.get("strata_mcp"):
+                 raise ValueError("structured response_format with MCP is not supported")
++            return req, messages, tools, kw, force, validator
++
++        def _count_openai(self, req):
++            """Render a text request without loading the model or recording a new prompt."""
++            req, messages, tools, kw, force, _ = self._openai_fields(req)
++            if req.get("strata_mcp") or images_of(messages):
++                raise ValueError("count_tokens requires text and static tools")
++            token_limit(req.get("max_completion_tokens"), "max_completion_tokens")
++            token_limit(req.get("max_tokens"), "max_tokens")
++            svc.reasoning_budget(req)
++            stop_strings(req)
++            check_request_sampling(req)
++            svc.validate_loop_request(req)
++            ids = svc.encode_prompt(messages, tools, kw, store=False)
++            size = len(ids)
++            if force and (not thinking_enabled(kw) or svc.inkling):
++                size += len(svc.tok.encode(force, parse_special=True))
++            self._json(200, {"input_tokens": size})
++
++        def _openai(self, req):
++            req, messages, tools, kw, force, validator = self._openai_fields(req)
+             svc.load()
+             limit_new = token_limit(req.get("max_completion_tokens"), "max_completion_tokens")
+--- a/terminal/serve/test_server.py
++++ b/terminal/serve/test_server.py
+@@ -128,4 +128,29 @@
+         self.assertNotIn("enable_thinking", kw(output_config={"effort": "high"}))
+         self.assertNotIn("enable_thinking", kw(reasoning_budget_tokens=30))
++
++    def test_openai_counts_rendered_text_without_starting_the_model(self):
++        path = "/v1/chat/completions"
++        prompt = [{"role": "user", "content": "How long is <think> this? 計測"}]
++        for thinking in (False, True):
++            req = dict(model="m", messages=prompt, max_tokens=8,
++                       chat_template_kwargs={"enable_thinking": thinking})
++            with mock.patch.object(self.svc, "load", side_effect=AssertionError), \
++                    mock.patch.object(self.engine, "generate", side_effect=AssertionError), \
++                    mock.patch.object(self.svc, "encode_prompt", wraps=self.svc.encode_prompt) as encode:
++                status, data = self.post(path + "/count_tokens", req)
++            self.assertEqual(status, 200, data)
++            self.assertEqual(encode.call_args.kwargs, {"store": False})
++            status, reply = self.post(path, req)
++            self.assertEqual(status, 200, reply)
++            self.assertEqual(data, {"input_tokens": reply["usage"]["prompt_tokens"]})
++
++    def test_openai_count_requires_valid_text(self):
++        req = dict(model="m", messages=[dict(role="user", content="hello")])
++        image = dict(type="image_url", image_url=dict(url="https://example.invalid/f.png"))
++        with mock.patch.object(self.svc, "load", side_effect=AssertionError):
++            for fields in (dict(temperature="invalid"), dict(messages=[]), dict(strata_mcp=True),
++                           dict(messages=[dict(role="user", content=[image])])):
++                code, error = self.post("/v1/chat/completions/count_tokens", {**req, **fields})
++                self.assertEqual(code, 400, error)
+
+     def test_count_tokens_is_the_prompt_messages_reads(self):
