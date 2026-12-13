@@ -6585,3 +6585,67 @@ performance are still open. No policy default change.
   `9351ec1a330ea6f5c81967791376f60f29a376ac43399e56443ee36803588992`
 - ~/.local/state/strata-sycl/q4-budget-q4-lookup-7-h2k9b8lt 4 247616826
   `0206bdd4c92da2c2ba860a9cf23415a97970dd13feb65713ce03c858bc3b15d7`
+
+##### Unbound prefill intervals at 8192 rows, resident 65536
+
+At `2e1eb374d6407dda4ad0b63b433c07f18f89146a` using the
+pinned panel generation, intervals.py read 8193 new tokens
+with SHA-256 `492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`.
+Fresh modes 0 1 2 0 took 9492.9 9469.6 9836.8 9174.8 ms native
+prompt, deviations 1.70 1.45 5.39 -1.70% from the two-control
+mean. Slots 2387, free MiB 891 891 891 891, layer-major
+width 8192, inner 2048, 446 slots borrowed and refilled,
+926949376 B capacity. All four returned 447, same 30 GDN,
+remaining state, live extent including 2047 draft rows
+and plan (compact sorted JSON of token, state, live, slots,
+plan SHA-256 `a5d066b7f991f87e9d82324a4dc09b274f8fff48331a48bf84c4f205511f0e55`).
+Counts and shapes matched modes 1 and 2. All workers and
+queue drains completed without reported fault. Attribution
+gate passed. Keep these samples separate from speed trials.
+
+|First row|Rows|Span ms|MoE|Other|Score|Select|Attention|Tags|Control ns|Estimated %|
+|---|---|---|---|---|---|---|---|---|---|---|
+|0|8192|9192.975|5677.260|1925.139|113.770|134.891|1341.916|834|1202552|0.341|
+
+Across 10 QSA layers, 320 batches, 86589440 query and
+block pairs, 5245440 on oneMKL in 10 calls (full tile
+4259), 79360 base queries. Selection ref/reg33/wide
+0/81920/0, LV2 81920 rows, zero attention
+fallback or caught GEMM exceptions. All 550 expert groups
+took the S per-slice path, 7025 slices, 2621440 routed rows.
+5568 requested expert staging copies, 12280397824 B,
+1.559 s at x4 encoding limit or 1.894–1.952 s at the separate
+256 MiB host-USM rate in SYCL_NATIVE16_PREFILL. These are
+payload estimates. Exposure and bus utilization are unknown.
+GU and down product volume divided by the inclusive MoE
+interval gives 2.905 TFLOP/s. Expanding one complete FP16
+expert per slice requests 44.197 GB in stores alone.
+Compute, submission and transfer can overlap.
+
+Slices and routed rows by slice height, cap 8192.
+
+|Rows|Median|Max|1–32|33–128|129–512|513–2048|2049+|
+|---|---|---|---|---|---|---|---|
+|8192|31|8184|3560/31993|1400/97054|1107/287693|617/608152|341/1596548|
+
+First sweep. Keep these full 16-member groups for a
+per-slice versus grouped MoE test. Rank by total, layer,
+zero-based group. Take upper median for each format, also
+extremes for 12/12. IDs are GU/down GGML types.
+
+|Types|Layer|Group|Rows|Slice heights in execution order|
+|---|---|---|---|---|
+|12/12|29|11|578|23 1 234 3 1 1 1 43 1 39 21 69 1 104 34 2|
+|12/12|14|6|4292|200 382 661 441 107 159 58 1073 32 1 31 425 2 14 145 561|
+|12/12|17|9|8132|192 1 267 2 6590 1 1 1 1 2 1 1 11 1008 52 1|
+|12/14|35|6|3761|947 58 3 1130 1 8 2 183 7 596 1 2 11 187 606 19|
+|8/12|6|11|4122|67 17 15 28 290 55 360 14 4 4 65 52 87 2404 31 629|
+|8/14|7|9|3386|68 328 1 103 238 12 290 369 11 57 2 1401 37 145 8 316|
+|8/8|39|2|4004|3214 52 7 6 26 37 2 29 10 41 104 31 104 1 1 339|
+
+The 3560 slices of at most 32 rows serve only 1.22% of
+assignments. Check coverage and QSA scaling at 33185 next.
+Retire this capture after saving the fixture dimensions.
+
+- /tmp/strata-q4-phases-bbzklxo6 8 249457
+  `1a791af335995e0040c5dcbd84a33b1c076bfadc4d6cea64a5333902b7d66d03`
