@@ -46875,5 +46875,120 @@
       "bytes": 8339408,
       "manifest_sha256": "5ee9c8d2739ea07ffd2951a9918e2ecaf80963afadff3fd1edd22d2e77f86db7"
     }
+  },
+  "q4-verify-budget-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "62fa505a00595e7f373cd2b5c3acd9af930e2738",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_228bc8c8debc",
+    "dispatch": "ctx_850f96852e91",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-verify-budget-20261213/report.md",
+    "report_sha256": "a8f2f8b7bc86ab018ad3ea136a0094acd5aec4b7cfcf915e35f07f96339fccb9",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-verify-budget-20261213-review.md",
+    "review_sha256": "d94627597c5e26ffae56df86d3182689adacb7f521d6d4b7101a3581279c7964",
+    "consumer": "Serial serve and non-serve commit a+1 before capping emitted rows. The report used 9346 bytes, 346 above its working budget, within the collector envelope. Include the observed 8 outputs and 9 commits at context 262144. Require remaining-window and EOS checks, replay equality and separate pipeline and MTP batch coverage.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 108,
+      "bytes": 8909330,
+      "manifest_sha256": "30c108719863c728ece6a5b8070a0b8a6e3f2fa94bf11edd2775ddda6120d326"
+    }
+  },
+  "q4-borrow-32k-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "62fa505a00595e7f373cd2b5c3acd9af930e2738",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_e36f3bc700e9",
+    "dispatch": "ctx_1a89d26d2b75",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-borrow-32k-20261213/report.md",
+    "report_sha256": "e68662222a1621c31b99cf8e6a7b81d4e908d1f9649226c962e44d2fa0fd9c68",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-borrow-32k-20261213-review.md",
+    "review_sha256": "76f07a560d01e7a2da3c034f3434170d6620c716dd87a70cac83c9deb56a7286",
+    "consumer": "On the discrete B570 path the context cutoff follows UMA and Alchemist guards. Track effective loans and refill costs separately from sparse KV misses. Need a pinned launcher forwarding --prefill-borrow and matched 32K placement, Layer-Major admission, parity and clean TTFT checks.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 108,
+      "bytes": 8908704,
+      "manifest_sha256": "6c1dd319f81fb434dfed1ea0f927261c7ffbc7274f20998984321cc25d539fd6"
+    }
+  },
+  "q4-adaptive-restore-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "62fa505a00595e7f373cd2b5c3acd9af930e2738",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_e2ec0493127c",
+    "dispatch": "ctx_0eecaa6cf4e6",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-adaptive-restore-20261213/report.md",
+    "report_sha256": "91f026478e7059f214c03304bed5fbbf606fe6b4751e3d85483c727635e3c711",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-adaptive-restore-20261213-review.md",
+    "review_sha256": "fcfac7d6eed42a261e50f16cef57583e00c3a8c38a5b7d71b30353cefb2540c0",
+    "consumer": "Adaptive replay needs matched expert maps, operation counts and consistent scheduling. Observer perturbations can alter decisions. Existing physical replay with adaptation disabled covers fixed placement only. Revisit after a bounded map observer and restore contract are available.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 108,
+      "bytes": 8910083,
+      "manifest_sha256": "2d1b6e21a888834ca289e7af9a0190af69925083aa9a94d149ea35395f00dba0"
+    }
+  },
+  "q4-page-conflict-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "62fa505a00595e7f373cd2b5c3acd9af930e2738",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_24a4e76a4923",
+    "dispatch": "ctx_8ad1ea33e960",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-page-conflict-20261213/report.md",
+    "report_sha256": "72c63eacdc153b762931985ece9d8fdf29c9d09fba67755f7d743258bea14a57",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-page-conflict-20261213-review.md",
+    "review_sha256": "6765e46482f37e60d77eb774a952e653d573d46f52fd0800f1025dac757c4517",
+    "consumer": "32K page counts and payload verified. Live policy uses CLOCK with per-call pinning and write-through host KV. Claimed misses can be duplicates, so subtracting misses cannot establish hits. Obtain query widths, actual per-layer per-call pages and map/reset state before comparing alternatives.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 108,
+      "bytes": 8909371,
+      "manifest_sha256": "ce04b67b78579df1b10c914365e7d13cb1ee9654e90b196722aa7012dcf31a3b"
+    }
+  },
+  "q4-1m-select-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "62fa505a00595e7f373cd2b5c3acd9af930e2738",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_ddabe58eb0d5",
+    "dispatch": "ctx_47108a42a1ed",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-1m-select-20261213/report.md",
+    "report_sha256": "4ee6c6cf5243683ea4abb5c67c32a26ba60b92cd4a8ded1b47a2507a549dcb6a",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-1m-select-20261213-review.md",
+    "review_sha256": "fac1e2e781c3332c53ad70e2c1966815a2fe41bcd043e103cc39133de794006f",
+    "consumer": "QSA weighted selection. A tiled exact algorithm may need 514 candidates when a tail has partial weight. Need effective dispatch and full-prompt score/selection attribution plus an independently bounded plan before model use. Preserve ties and exact cell order.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 108,
+      "bytes": 8908570,
+      "manifest_sha256": "7068da836bd957748fe419b0330d26e8f4925eb11f5cce891985313ede79a0e2"
+    }
   }
 }
