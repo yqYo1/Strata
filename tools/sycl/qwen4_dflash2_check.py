@@ -17,6 +17,7 @@ CHECKS = ("tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_dflash2_check.py",
           "bench/sycl/q4_dflash2/screen.py", "bench/sycl/q4_dflash2/compare.py",
           "bench/sycl/q4_dflash2/panel.py", "bench/sycl/q4_dflash2/budget.py",
           "bench/sycl/q4_dflash2/layout.py", "bench/sycl/q4_dflash2/intervals.py",
+          "bench/sycl/q4_dflash2/scatter.py",
           "tools/sycl/qwen4_arc.py")
 PYTHON = "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
 NATIVE = "3c18849d1ec6a9d737c05a691b0f339f502da6e5"
@@ -35,7 +36,7 @@ def require(ok, what):
 def admit(state):
     revision = git("rev-parse", "HEAD")
     record = json.loads(git("show", revision + ":" + RECORD))
-    paths = ["bench/sycl/q4_dflash2", "tools/sycl"]
+    paths = ["bench/sycl/q4_dflash2", "bench/sycl/q4_prefill_admission.hpp", "tools/sycl"]
     require((state / "build-revision").read_text().strip() == record["build"], "build commit")
     git("merge-base", "--is-ancestor", record["build"], revision)
     git("diff", "--exit-code", revision, "--", *paths)
@@ -62,7 +63,7 @@ def admit(state):
 def main(state, assets, action, terminal):
     admit(state)
     exe = state / "build/q4_dflash2_parity"
-    if action == "mask":
+    if action in ("mask", "scatter-trace", "scatter-check", "scatter-first", "scatter-second"):
         os.execv(exe, [str(exe), action])
     if action == "prepare":
         import numpy

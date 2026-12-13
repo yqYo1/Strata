@@ -11,6 +11,10 @@
 #include "strata/kernels/dflash2.hpp"
 #include "strata/kernels/dflash2_prefill.hpp"
 #include "b60_mtp_q8_cache.hpp"
+#include "strata/prefill/kernels.hpp"
+#include "strata/prefill/qwen4_ordered_scatter.hpp"
+#include "../q4_prefill_admission.hpp"
+#include <atomic>
 
 #include <algorithm>
 #include <array>
@@ -71,6 +75,8 @@ public:
         return {all.begin() + border, all.end() - border};
     }
 };
+
+#include "scatter.inc"
 
 std::vector<float> values(size_t n, uint32_t seed) {
     std::vector<float> x(n);
@@ -852,13 +858,15 @@ int main(int argc, char** argv) try {
     for (size_t w : {16u, 32u})
         check(std::find(widths.begin(), widths.end(), w) != widths.end(), "unsupported subgroup");
     std::printf("device=%s\n", device.c_str());
-    if (argc == 2 && std::string(argv[1]) == "mask") {
+    if (argc == 2 && std::string(argv[1]).starts_with("scatter-")) {
+        prefill_scatter_test::run(argv[1]);
+    } else if (argc == 2 && std::string(argv[1]) == "mask") {
         prefill_taps(q);
         decode_attention(q);
     } else if (argc == 4 && (std::string(argv[1]) == "q4" || std::string(argv[1]) == "bf16")) {
         strata::core::Dflash2DecodeParity::run(argv[2], argv[3], std::string(argv[1]) == "q4");
     } else {
-        throw std::runtime_error("expected mask or {q4|bf16} PACK TRUNK");
+        throw std::runtime_error("expected mask, scatter-{trace|check|first|second} or {q4|bf16} PACK TRUNK");
     }
     q.wait_and_throw();
     return 0;

@@ -5232,3 +5232,92 @@ to 320 groups per layer and emit only after the sweep wait.
 Use the existing limits, matched profiles and no clean
 throughput claim. Retain useful shape distributions and
 route totals through the next kernel decision.
+
+##### Ordered results across Qwen4 prefill experts
+
+Unbound, layer-major only. A 33184-row sweep sends
+33184 × 8 × 40 = 10618880 routed rows through the down
+projection and scatter. B launches a scatter per slice
+after each group has produced its FP32 Dm buffer. Each
+2048-wide row requests 8192 bytes of Dm and 16384 bytes
+of accumulator loads and stores. The logical 260.97 GB
+would take 0.687 s at 380 GB/s without cache or overhead.
+This is a scale estimate. Cache hits, physical traffic and
+launch cost are unknown. Distinct rows per group determine
+how many accumulator round trips can be avoided. There
+are no savings on the reads of Dm itself.
+
+Patch 16 is authored here on the MIT Niko SYCL interfaces
+and our 01–15 series. The layout and kernels use only
+our layer-major row order, sizes and the in-order queue.
+No external implementation or report code. The private
+fixture shares the existing host admission helper from
+`743447382b66bc5959a077d28ac87e58ffb20e3a`.
+No decode, H2D byte count or GPU workspace change.
+Keep the FP32 bank and the original NVFP4 format.
+
+`STRATA_QWEN4_PREFILL_SCATTER` selects the test route.
+
+|Mode|Gather and metadata|Accumulation|
+|---|---|---|
+|0, default|Original 32-bit token IDs|Original per-slice submissions|
+|1|Packed IDs|Masked per-slice submissions|
+|2|Same packed IDs|One submission per group|
+
+Compare 1 vs 0 for the representation and its required
+readers, 2 vs 1 for grouped accumulation, and 2 vs 0 for
+the combination. A full token index occupies bits 0–15
+relative to the current window. Bits 16–28 are a forward
+distance within this group, zero at the last contribution.
+Bit 29 marks a follower. The encoder walks the existing
+sorted expert slices. It restarts chains at every group
+boundary because Dm is reused. Only a head writes a given
+token and column in mode 2. Traverse the links using an
+FP32 fused multiply-add in the original order. No atomics.
+The window limit is 65536, group limit 8192. Never extend
+these limits by truncating indices.
+
+Run `bench/sycl/q4_dflash2/scatter.py` via the pinned
+venv with -B after panel build admission. Use four fresh
+processes, 300 s each, 64 MiB combined logs. First trace
+one group, three identical 19-row slices on 67 tokens.
+Require 4, 4 and 2 successful launches. Check guard
+regions, inputs, every gathered FP16 bit and every FP32
+output bit against a CPU oracle in all cases. Include
+max hop 8191, token 65535, multi-group boundaries, invalid
+encodings at the host input, one row, 8 contributions to
+one token, disjoint rows, maximal group and an odd tail.
+Require the in-order B570 queue, sticky asynchronous error
+checks, host and device USM admission and 512 MiB margin.
+Stop on an error, failed check, timeout, fault or ownership
+conflict.
+
+Then time the three synthetic groups below twice. Reuse
+unchanged weights and expert outputs, with sorted unique
+indices per slice and no more than eight routes per token.
+These inputs cover possible shapes. They do not establish
+the distribution for real prompts. Compare the exact group
+receipts before a model screen.
+
+|Window rows|Slices|Rows per slice|
+|---|---|---|
+|8192|16|512|
+|33184|8|1024|
+|40960|6|1280|
+
+Within each shape warm each mode once and rotate 012,
+120, 201 twice, then in a new process run the mirrored
+orders 210, 102, 021 twice. Use six timed batches per
+mode per process. Each batch covers eight submissions
+of the group through the final wait, including both
+metadata copies, gather and scatter plus the construction
+of the links and even a fresh index table per group.
+The real engine shares this table across a layer. Exclude
+resets, reads for checking, the GEMMs and upstream routing.
+Require a mean clock read under 1000 ns, batches at least
+2 ms, identical work and all checks. Compare medians
+separately. Mode 2 must beat both other modes for every
+shape in both processes to advance. Check the smallest
+coherent units and their interactions on actual prefill,
+including handoff and unchanged decode, before adoption.
+Keep all other panel experiments at mode 0.
