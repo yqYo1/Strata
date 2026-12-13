@@ -5564,3 +5564,45 @@ failure information. The per-window trace rules out clean
 speed inference. Retire the logs after review. This adds
 a complementary diagnostic to the standard workloads,
 with no tuning or model quality claim.
+
+##### Check the compute queue at the prefill handoff
+
+Panel patch 19 is a failure-path prerequisite to the short
+handoff and layer-major observer screens. On this single-card
+worker the Qwen4 prompt stream passed by generate.cpp is a
+registered in-order DPCT queue. A handler can log an error
+and return normally. The
+[SYCL async handler](https://github.khronos.org/SYCL_Reference/iface/async_handler.html)
+then considers that error consumed. Calling
+[event wait_and_throw](https://github.khronos.org/SYCL_Reference/iface/event.html)
+again cannot recover the earlier signal.
+
+Keep a process-lifetime error bit in the existing handler,
+including events delivered before the current prompt. The
+dedicated process is discarded on failure. This conservative
+scope can invalidate evidence for an unrelated queue error.
+When the short or probe variable is present, including zero,
+require the same in-order compute and copy queue without KV
+prefetch. Check completion before publishing taps, chunks,
+probe intervals or returning a successful prompt. No decode
+queue replacement or extra successful handoff waits. Repeat
+all trial arms with this same prerequisite.
+
+Protect each pending short host-USM transaction starting
+before submission. Join the CPU team, then drain outstanding
+work, then release the arrays. A synchronous wait failure
+poisons the process status even if a second completion wait
+works. If that fallback also throws, exit 87 without running
+destructors over possibly live memory. This is an unqualified
+trial with no automatic server restart.
+
+Extend both selector correctness checks in panel.py with
+six guarded 8192-byte round trips on a real in-order queue.
+Require the transferred data, guards, completed download and
+expected status on synchronous and dependent copies, explicit
+drain, cancellation, exception and simulated sticky failure.
+Reject reuse after the latter. Inject a private flag only.
+No driver failure injection or speed conclusion. The check
+does not emulate an actual lost device. New local code on
+the existing Intel DPCT header and Niko SYCL worker. Rebuild
+the entire generation with these inputs.

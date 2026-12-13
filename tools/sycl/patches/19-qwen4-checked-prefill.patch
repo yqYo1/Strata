@@ -1,0 +1,290 @@
+--- a/engine/sycl/include/dpct/device.hpp
++++ b/engine/sycl/include/dpct/device.hpp
+@@ -13,4 +13,5 @@
+ #include <array>
+ #include <climits>
++#include <atomic>
+ #include <cstdlib>
+ #include <cstring>
+@@ -70,6 +71,11 @@
+ } // namespace detail
+
++// Strata extension. A consumed error must remain visible to checked
++// prefill trials even if another wait triggered its delivery.
++inline std::atomic<bool> strata_common_async_failed{false};
++
+ /// SYCL default exception handler
+ inline auto exception_handler = [](sycl::exception_list exceptions) {
++  if (exceptions.size()) strata_common_async_failed.store(true);
+   for (std::exception_ptr const &e : exceptions) {
+     try {
+--- /dev/null
++++ b/engine/sycl/include/strata/prefill/qwen4_prefill_transfer.hpp
+@@ -0,0 +1,97 @@
++#pragma once
++
++#include <dpct/dpct.hpp>
++#include <atomic>
++#include <cstdio>
++#include <cstdlib>
++#include <stdexcept>
++
++namespace strata::prefill::qwen4 {
++
++// The diagnostic process is dedicated to one worker. Never clear an
++// asynchronous failure, including one consumed by another DPCT wait.
++inline bool checked_prompt() {
++    static const bool enabled = std::getenv("STRATA_Q4_PREFILL_CPU") ||
++                                std::getenv("STRATA_QWEN4_PREFILL_PROBE");
++    return enabled;
++}
++
++inline void check_prompt(const std::atomic<bool>& failed = dpct::strata_common_async_failed) {
++    if (failed.load()) throw std::runtime_error("Qwen4 prefill queue failed");
++}
++
++// Replace existing completion points. No additional wait on the success path.
++inline void wait_prompt(sycl::queue* q) {
++    if (!checked_prompt()) return q->wait();
++    try {
++        q->wait_and_throw();
++    } catch (...) {
++        dpct::strata_common_async_failed.store(true);
++        throw;
++    }
++    check_prompt();
++}
++
++// One host staging allocation can be reused after the next blocking
++// download on this in-order queue. Submission itself can throw before
++// returning an event. Arm the cleanup before making the call.
++class PromptTransfer {
++    sycl::queue& q_;
++    std::atomic<bool>& failed_;
++    bool pending_ = false;
++public:
++    explicit PromptTransfer(sycl::queue& q, std::atomic<bool>& failed = dpct::strata_common_async_failed)
++        : q_(q), failed_(failed) {
++        if (!q_.is_in_order()) throw std::invalid_argument("unordered Qwen4 prefill transfer");
++        check_prompt(failed_);
++    }
++    PromptTransfer(const PromptTransfer&) = delete;
++    PromptTransfer& operator=(const PromptTransfer&) = delete;
++
++    void copy(void* dst, const void* src, size_t bytes, bool defer = false) {
++        check_prompt(failed_);
++        pending_ = true;
++        try {
++            auto event = q_.memcpy(dst, src, bytes);
++            if (!defer) {
++                event.wait_and_throw();
++                pending_ = false;
++            }
++        } catch (...) {
++            failed_.store(true);
++            throw;
++        }
++        check_prompt(failed_);
++    }
++
++    bool pending() const noexcept { return pending_; }
++    void finish() {
++        if (pending_) {
++            try {
++                q_.wait_and_throw();
++                pending_ = false;
++            } catch (...) {
++                failed_.store(true);
++                throw;
++            }
++        }
++        check_prompt(failed_);
++    }
++
++    ~PromptTransfer() noexcept {
++        if (!pending_) return;
++        try {
++            finish();
++        } catch (...) {
++            if (!pending_) return;
++            // A synchronous error gives no completion guarantee. If even
++            // the fallback wait fails, releasing host USM would be unsafe.
++            try { q_.wait(); }
++            catch (...) {
++                std::fputs("Qwen4 prefill transfer could not drain\n", stderr);
++                std::_Exit(87);
++            }
++        }
++    }
++};
++} // namespace strata::prefill::qwen4
+--- a/engine/sycl/src/prefill/short_cpu_batch.hpp
++++ b/engine/sycl/src/prefill/short_cpu_batch.hpp
+@@ -3,4 +3,5 @@
+
+ #include "short_cpu.hpp"
++#include "strata/prefill/qwen4_prefill_transfer.hpp"
+ #include "strata/core/expert_source.hpp"
+ #include "strata/kernels/cpu/expert_layout.hpp"
+@@ -57,5 +58,4 @@
+     template<class T> using Buffer = std::vector<T, Host<T>>;
+
+-    sycl::queue& queue_;
+     core::ArenaExpertSource& source_;
+     const int mode_;
+@@ -64,7 +64,4 @@
+     int layers_ = 0, groups_ = 0, total_rows_ = 0;
+     uint64_t weight_bytes_ = 0;
+-    // The last transfer may outlive finish(), including across skipped
+-    // layers. Never release or republish its USM buffers before completion.
+-    bool pending_ = false;
+     int uploads_ = 0, deferred_ = 0;
+     using Clock = std::chrono::steady_clock;
+@@ -80,4 +77,5 @@
+     Buffer<uint16_t> input_;
+     Buffer<float> output_, check_;
++    qwen4::PromptTransfer transfer_;
+     // The workers join before job data or host storage is destroyed, also on early return.
+     std::unique_ptr<Team> team_;
+@@ -85,6 +83,6 @@
+ public:
+     Batch(sycl::queue& queue, core::ArenaExpertSource& source, const std::vector<int>& cores, int tokens)
+-        : queue_(queue), source_(source), mode_(requested_mode()), trace_(std::getenv("STRATA_TRACE") != nullptr),
+-          input_(Host<uint16_t>(queue)), output_(Host<float>(queue)), check_(Host<float>(queue)) {
++        : source_(source), mode_(requested_mode()), trace_(std::getenv("STRATA_TRACE") != nullptr),
++          input_(Host<uint16_t>(queue)), output_(Host<float>(queue)), check_(Host<float>(queue)), transfer_(queue) {
+         if (!queue.is_in_order() || !queue.get_device().has(sycl::aspect::usm_host_allocations))
+             throw std::runtime_error("short prefill requires an in-order host-USM queue");
+@@ -98,17 +96,9 @@
+     }
+
+-    ~Batch() {
+-        // Usually report() or the next input download has already drained
+-        // the upload. An exception or cancellation can bypass both.
+-        if (pending_) queue_.wait();
+-    }
+-
+     void report() {
+-        if (pending_) {
+-            auto t = trace_ ? Clock::now() : Clock::time_point{};
+-            queue_.wait_and_throw();
+-            pending_ = false;
+-            observe(t, drain_ms_);
+-        }
++        const bool drain = transfer_.pending();
++        auto t = trace_ ? Clock::now() : Clock::time_point{};
++        transfer_.finish();
++        if (drain) observe(t, drain_ms_);
+         if (trace_) {
+             std::fprintf(stderr, "strata short prefill calls: uploads=%d deferred=%d "
+@@ -174,9 +164,6 @@
+         if (!rows_ || !team_) return;
+         auto t = trace_ ? Clock::now() : Clock::time_point{};
+-        pending_ = true;
+-        queue_.memcpy(input_.data(), gathered + base_ * width, size_t(rows_) * width * sizeof(uint16_t)).wait_and_throw();
+-        // The preceding layer's copy to Dm is on this queue. No worker
+-        // can touch output_ again until this dependent event completes.
+-        pending_ = false;
++        // Also finishes the preceding upload before any worker reuses output_.
++        transfer_.copy(input_.data(), gathered + base_ * width, size_t(rows_) * width * sizeof(uint16_t));
+         observe(t, input_ms_);
+         team_->start(jobs_.data(), count_);
+@@ -189,21 +176,12 @@
+         observe(t, join_ms_);
+         const size_t bytes = size_t(rows_) * width * sizeof(float);
+-        pending_ = true;
+         if (mode_ >= 3) {
+-            auto uploaded = queue_.memcpy(down + base_ * width, output_.data(), bytes);
++            transfer_.copy(down + base_ * width, output_.data(), bytes, mode_ == 4);
+             ++uploads_;
+-            if (mode_ == 3) {
+-                uploaded.wait_and_throw();
+-                pending_ = false;
+-            } else {
+-                // The combine kernel is submitted after this copy on the
+-                // same queue, even if the host continues immediately.
+-                ++deferred_;
+-            }
++            if (mode_ == 4) ++deferred_;
+             observe(t, upload_ms_);
+             return;
+         }
+-        queue_.memcpy(check_.data(), down + base_ * width, bytes).wait_and_throw();
+-        pending_ = false;
++        transfer_.copy(check_.data(), down + base_ * width, bytes);
+         double worst = 0, peak = 0;
+         for (int r = 0; r < rows_; ++r) {
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -51,4 +51,5 @@
+ #include "qsa_prefill_batch.hpp"
+ #include "qwen4_prefill_probe.hpp"
++#include "strata/prefill/qwen4_prefill_transfer.hpp"
+ #include "strata/prefill/qwen4_ordered_scatter.hpp"
+ #include "strata/kernels/qsa_select.hpp"
+@@ -3435,4 +3436,10 @@
+     // Single in-order queue (STRATA_SYCL_PREFILL_SAME_QUEUE=1) already orders transfers and reads strictly in FIFO order.
+     const bool copy_events = (m.copy != m.cs);
++    if (qwen4::checked_prompt() &&
++        (copy_events || kv_prefetch || cs != m.cs || !m.cs->is_in_order() ||
++         dpct::strata_common_async_failed.load())) {
++        err = "Qwen4 checked prefill requires a healthy single in-order queue";
++        return false;
++    }
+ #ifdef STRATA_Q4_SHORT_CPU
+     std::unique_ptr<short_cpu::Batch> short_batch;
+@@ -6400,10 +6407,13 @@
+         }
+         if (tap_rows > 0 && on_taps) {
+-            m.cs->wait();
++            if (DPCT_CHECK_ERROR(qwen4::wait_prompt(m.cs)) != 0) {
++                err = "prefill: tap queue wait failed";
++                return false;
++            }
+             if (!on_taps(tap_dev_, tap_rows, p0 + tap_t0, err)) return false;
+         }
+         if (on_chunk || on_stage_chunk) {
+             const auto toc = Clock::now();
+-            if (DPCT_CHECK_ERROR(m.cs->wait()) != 0) {
++            if (DPCT_CHECK_ERROR(qwen4::wait_prompt(m.cs)) != 0) {
+                 /*
+                 DPCT1009: SYCL reports errors using exceptions and does not
+@@ -6462,5 +6472,5 @@
+     if (internal_slice)
+         kv_drain.stream = nullptr;
+-    if (!internal_slice && DPCT_CHECK_ERROR(m.cs->wait()) != 0) {
++    if (!internal_slice && DPCT_CHECK_ERROR(qwen4::wait_prompt(m.cs)) != 0) {
+         /*
+         DPCT1009: SYCL reports errors using exceptions and does not use
+@@ -6891,4 +6901,10 @@
+     const core::GgufExpertSource* gsrc = plan_reads ? nullptr : dynamic_cast<const core::GgufExpertSource*>(m.src);
+     const bool copy_events = (m.copy != m.cs);
++    if (qwen4::checked_prompt() &&
++        (copy_events || kv_prefetch || cs != m.cs || !m.cs->is_in_order() ||
++         dpct::strata_common_async_failed.load())) {
++        err = "Qwen4 checked prefill requires a healthy single in-order queue";
++        return false;
++    }
+     const bool l0_direct = strata::direct_l0_copy_active();
+     const bool bmg_prefetch = copy_events && strata::bmg::experts_enabled() && !l0_direct && m.cs->is_in_order() &&
+@@ -7928,5 +7944,5 @@
+         }
+
+-        if (DPCT_CHECK_ERROR(m.cs->wait()) != 0) {
++        if (DPCT_CHECK_ERROR(qwen4::wait_prompt(m.cs)) != 0) {
+             err = "prefill (qwen4 layer-major): compute queue wait failed";
+             return false;
+@@ -7947,5 +7963,5 @@
+             if (r_bf16) {
+                 bf16_to_f32(m.lm.R_bank_bf16 + t0 * D, R_sub, T * D, m.cs);
+-                if (DPCT_CHECK_ERROR(m.cs->wait()) != 0) {
++                if (DPCT_CHECK_ERROR(qwen4::wait_prompt(m.cs)) != 0) {
+                     err = "prefill (qwen4 layer-major): BF16 residual unpack wait failed";
+                     return false;
+@@ -7972,5 +7988,5 @@
+     }
+
+-    if (DPCT_CHECK_ERROR(m.cs->wait()) != 0 ||
++    if (DPCT_CHECK_ERROR(qwen4::wait_prompt(m.cs)) != 0 ||
+         (m.copy && m.copy != m.cs && DPCT_CHECK_ERROR(m.copy->wait()) != 0) ||
+         (kv_prefetch && DPCT_CHECK_ERROR(m.kv_copy->wait()) != 0)) {

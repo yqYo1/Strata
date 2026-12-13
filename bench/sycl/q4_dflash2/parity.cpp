@@ -16,6 +16,7 @@
 #include "b60_mtp_q8_cache.hpp"
 #include "strata/prefill/kernels.hpp"
 #include "strata/prefill/qwen4_ordered_scatter.hpp"
+#include "strata/prefill/qwen4_prefill_transfer.hpp"
 #include "../q4_prefill_admission.hpp"
 #include <atomic>
 
@@ -287,6 +288,60 @@ void prefill_rms_boundaries(sycl::queue& q) {
             throw std::runtime_error("RMS normalized value or scale");
     }
     std::puts("prefill RMS PASS signed rows and zero blocks");
+}
+
+// Exercise the actual host-USM lifetime guard on an in-order queue.
+// A local status slot simulates a consumed error, without faulting the device.
+void prefill_transfer(sycl::queue& q) {
+    using Host = sycl::usm_allocator<uint32_t, sycl::usm::alloc::host>;
+    using Transfer = strata::prefill::qwen4::PromptTransfer;
+    constexpr size_t n = 2048;
+    constexpr size_t bytes = n * sizeof(uint32_t);
+    Buffer<uint32_t> dev(q, n);
+    std::vector<uint32_t, Host> src(n, 0u, Host(q)), dst(n, 0u, Host(q));
+    for (int mode = 0; mode < 6; ++mode) {
+        std::atomic<bool> failed{false};
+        for (size_t i = 0; i < n; ++i) src[i] = uint32_t(i + 13 + mode);
+        std::fill(dst.begin(), dst.end(), 0u);
+        sycl::event download;
+        bool caught = false;
+        try {
+            Transfer transfer(q, failed);
+            transfer.copy(dev.get(), src.data(), bytes, mode != 0);
+            check(transfer.pending() == (mode != 0), "prefill upload lifetime");
+            if (mode <= 1) {
+                transfer.copy(dst.data(), dev.get(), bytes);
+                check(!transfer.pending(), "dependent download did not complete");
+            } else {
+                download = q.memcpy(dst.data(), dev.get(), bytes);
+                if (mode == 2) transfer.finish();
+                // 3 cancels without an explicit finish, 4 unwinds, 5 rejects.
+                if (mode == 4) throw std::logic_error("simulated prefill cancellation");
+                if (mode == 5) {
+                    failed.store(true);
+                    transfer.finish();
+                }
+            }
+        } catch (const std::exception& e) {
+            caught = (mode == 4 && std::string(e.what()) == "simulated prefill cancellation") ||
+                     (mode == 5 && std::string(e.what()) == "Qwen4 prefill queue failed");
+            if (!caught) throw;
+        }
+        if (mode > 1)
+            check(download.get_info<sycl::info::event::command_execution_status>() ==
+                  sycl::info::event_command_status::complete, "prefill download incomplete");
+        check(caught == (mode >= 4) && failed.load() == (mode == 5) && src == dst, "prefill transfer");
+        if (failed.load()) {
+            bool rejected = false;
+            try { Transfer again(q, failed); }
+            catch (const std::runtime_error& e) {
+                rejected = std::string(e.what()) == "Qwen4 prefill queue failed";
+            }
+            check(rejected, "reused failed prefill queue");
+        }
+        check(dev.read() == std::vector<uint32_t>(src.begin(), src.end()), "prefill upload");
+    }
+    std::puts("short prefill transfer PASS sync, dependent, explicit, cancel, unwind, sticky");
 }
 
 void prefill_taps(sycl::queue& q) {
@@ -761,6 +816,7 @@ struct Dflash2DecodeParity {
                           "MTP prefill record lifetime");
                 }
                 std::puts("MTP prefill upload PASS copy, full, early, exception");
+                prefill_transfer(*d.cs_);
                 // Exercise the terminal update guard on its own error slot.
                 // No new queue or runtime failure. Unsuccessful returns and
                 // exceptions both have to wait for an actual outstanding copy.
