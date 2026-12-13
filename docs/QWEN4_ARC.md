@@ -7109,3 +7109,57 @@ the original source and products before generation removal.
 
 - /tmp/strata-q4-dflash2-build-q786u2u1 1 5546205
   `f5ae793736b66e70a0f688223ccbefa9d658a932cea8d91c791c9aa9bb6793d5`
+
+##### Input lifetime build service checks on Unbound
+
+screen.py qualify at `89db5b4a048a84f1fa4e964f9cbca94f52126dcd`.
+The trace saw 145 successful launches of 145. Mask 28,
+balanced chunks 9 and tap rows 1/7/8/2047/2048 passed.
+At 248320 rows the repacked 540344320 B head had relative
+L2 1.08043691e-7 and maximum absolute error 1.90734863e-6
+for each selector. Both passed eight graph payloads, seven
+widths, rewind 59, swapped and cold 2035. Between formats
+61/77 IDs agreed with maximum confidence drift 0.532179684.
+
+Six processes. Context 65536, outer chunk 4096, auto cache,
+RAM Engram, NVFP4 LV2 DPAS, DFlash2 8/8/8, confidence 0.6,
+mode 0 with timing, stats and ring log. All eight thinking
+streams succeeded without truncation. Single diagnostics.
+
+|Request|Read|Reused|Output|Accepted/offered|Prompt ms|pp|Client TTFT s|
+|---|---|---|---|---|---|---|---|
+|bf16-ordinary|4889|0|6|6/6|8361.9|584.7|8.495|
+|bf16-layer|4889|0|6|6/6|6715.9|728.0|6.787|
+|q4-ordinary|4889|0|6|6/6|8703.6|561.7|8.800|
+|q4-layer|4889|0|6|6/6|6401.0|763.8|6.467|
+|q4-save|5117|0|18|14/16|7036.8|727.2|7.156|
+|same, replacement|38|0|6|6/6|665.1|57.1|0.692|
+|same, restored|4|5113|18|14/15|349.3|11.5|0.382|
+|q4-restore|4|5113|18|13/14|283.2|14.1|0.388|
+
+Request SHA-256 in first-use order
+
+- `b08d3665cd263c11e301a781af0332dd6aa57f7f7d13c55ea2bfd422be3a8354`
+- `5a9e22480f91072fe906ba6a753098659c97f22b178cc0ed42d0febe367d4c2a`
+- `37ff04846ef5146898d3a1d440a958fceec84a1434784a22ee931ac28dad0489`
+
+Ordinary then layer. BF16 held 2318 slots, refilled 609 and
+372 in 336.0 and 327.4 ms. Draft updates took 178.0+88.5 and
+413.5 ms. Q4 held 2387 slots, refilled 615 and 377 in 393.0
+and 198.7 ms. Draft updates took 177.8+106.8 and 219.7 ms.
+These intervals are included in the prompt. The layer cases
+used one 4888-row sweep with 2048-row chunks.
+
+Save 5136 tokens, 168563132 B in 272.3 ms. Target RESTORE
+184.9 and 252.0 ms. Same-process draft swap recovered 2043
+rows in 163.85 ms with zero missing. Fresh process missed
+2043. The target reused 5113 in both. No detected fault.
+Proceed to input verification. Long generation, physical
+extent, draft recovery across processes and speed remain
+separate. The independent local Restore guard drains m.cs
+on early returns while the Impl storage is live. Revisit
+its swallowed wait error before production integration.
+Retire the raw session and logs after push.
+
+- /tmp/strata-q4-dflash2-qualify-hxgmqksy 18 169351435
+  `8cec696ce3704656fc358b9c04aec31e612dd17aabbd2a391017c05723b3ef95`
