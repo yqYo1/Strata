@@ -4972,3 +4972,195 @@ prefill-window work. No change to the qualified fallback.
 
 - /tmp/strata-q4-draft-agent-r2fpzpct 54 828090
   `f28babe8ebf4738d862fe6a234b724b72a1d64efa9bd2e219ee6b01c4929da52`
+
+#### Unbound drafter comparison on varied prose
+
+Matched MBQ, QMB, BQM per the code screen, same profile,
+FP32 window cap 40960, NVFP4 KV, thinking and measurement
+definitions. Inputs at `8076b14a57dc090b6df94d2b21a8509e9c29fe44`
+match the controller at
+`3da716b579ee8169827cff484d41dd541867ff30` and the
+same executable and fixtures as regular code. Here M denotes
+MTP, B denotes BF16 selector DFlash2 and Q its Q4 selector.
+Clean server measurements, no interval timing. Each process
+received one long measured request after the standard warm-up,
+calibration and prompt warm-up. Read 33254 tokens fresh, zero
+reused, allowance 24576. Body SHA-256
+`8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d`.
+Verified all nine request chains, client intervals, engine
+summaries, accepted and offered counts and cache counters.
+Warm reads 45, 265, 911 and 1028 in each. All passed the
+normal-stop, answer-length and thinking checks. No detected
+driver fault or change in worker settings. PP and TG in tok/s.
+Use the arithmetic mean of process rates and pool acceptance.
+
+|Process|Free MiB|Prompt ms|PP|First s|Out|Decode ms|TG|Draft|Wall s|Answer|
+|---|---|---|---|---|---|---|---|---|---|---|
+|0-M|1001|25434.7|1307.4|25.496|12850|361360.9|35.560|5344/8246|386.825|e1f1c7ce|
+|0-B|1041|25303.7|1314.2|25.366|13452|358766.6|37.495|4663/7138|384.101|61ac21cf|
+|0-Q|1171|25971.8|1280.4|26.028|12743|334639.0|38.080|4577/6710|360.638|1d1db397|
+|1-Q|1171|26082.3|1275.0|26.137|14559|379272.0|38.387|5079/7458|405.383|39546799|
+|1-M|1001|25225.1|1318.3|25.282|14238|391263.5|36.390|5704/8793|416.518|20d86666|
+|1-B|1040|25763.1|1290.8|25.822|11066|302976.7|36.524|3840/5513|328.772|2a8d4d6a|
+|2-B|1040|25814.3|1288.2|25.868|8046|216880.7|37.099|2624/3888|242.722|8b526a95|
+|2-Q|1171|25731.1|1292.4|25.790|13834|382611.1|36.157|4691/6642|408.371|10ac03a8|
+|2-M|1001|26066.4|1275.7|26.128|16469|450596.0|36.549|6873/10391|476.691|1882453f|
+
+|Arm|Mean TG|Mean prompt ms|Mean first s|Mean wall s|Accepted %|
+|---|---|---|---|---|---|
+|M|36.166|25575.4|25.635|426.678|65.33|
+|B|37.039|25627.0|25.685|318.532|67.28|
+|Q|37.541|25928.4|25.985|391.464|68.94|
+
+|Change|TG %|TG wins|Prompt %|First %|Wall %|Screen|
+|---|---|---|---|---|---|---|
+|M to B|2.41|3|0.20|0.20|-25.35|miss|
+|B to Q|1.35|2|1.18|1.17|22.90|miss|
+|M to Q|3.80|2|1.38|1.36|-8.25|miss|
+
+|Process|Hits|Lookups|Misses per output|Lookups / 320|Extra rows|Acceptance %|Reasoning / answer chars|
+|---|---|---|---|---|---|---|---|
+|0-M|4416657|5041280|48.609|15754|2|64.81|26202 / 5245|
+|0-B|4602691|5096640|36.719|15927|0|65.33|16025 / 5835|
+|0-Q|4263334|4760320|39.001|14876|0|68.21|14127 / 10909|
+|1-Q|4877672|5420160|37.261|16938|0|68.10|17178 / 7992|
+|1-M|4945280|5545600|42.163|17330|3|64.87|20380 / 9101|
+|1-B|3580242|4076480|44.843|12739|0|69.65|19550 / 5141|
+|2-B|2643894|2979200|41.674|9310|0|67.49|12707 / 5470|
+|2-Q|4440273|5051200|44.161|15785|0|70.63|28054 / 4177|
+|2-M|5671489|6395840|43.983|19987|0|66.14|29487 / 9353|
+
+Extra rows compares counted lookups / (40 layers × 8 selected)
+with output + offered − accepted. Two MTP processes differ
+by a few rows. The counters alone cannot assign the cause.
+Misses do not imply one PCIe transfer per miss. Cache contents
+after adaptation and active routes can change across samples.
+
+Even the lowest acceptance was 64.81%. This is a second
+strong workload. All three TG comparisons passed on means
+and wins. All missed prompt and first output. The difference
+in B vs M mean prompt time was 51.6 ms. The Q improvement in
+TG over M came with +353.0 ms in prompt time and about
++350 ms to first output. The distinct responses and
+8046–16469 output range preclude attributing shorter wall
+time to faster kernels. Wall is descriptive for prose.
+These baseline results do not promote a drafter or establish
+weak performance. Continue exact budget and terminal checks,
+weak-case classification and matched placement. Separate
+the long FP32 prefill window screen from this decision.
+
+Retire all nine closed prose captures after publication.
+Keep the executable and fixtures for the imminent window
+trace and comparison.
+
+- /tmp/strata-q4-draft-prose-ugdiitch 54 582693
+  `df42eb728515dcefadc34ebab73a3aa2d89123032af04da2c31b818f0a2573b9`
+
+#### Unbound FP32 prefill sweep count at 49019
+
+Ran `compare.py window-trace` and `compare.py window` with
+`994a4f2301f2d51efd256eec9e891c6970f22da4` on the
+`6e812a9261f0ffc3c325d1c0ff4e3f340f8ce997` generation.
+Inputs and gates at 3da716b579ee8169827cff484d41dd541867ff30 unchanged.
+MIT Niko SYCL 3c18849d1ec6a9d737c05a691b0f339f502da6e5,
+patches 01–07, worker 163015752 bytes SHA-256
+`76486982a9998bbef3fc32d583b245bd223b9ce9823abe04cfdf34c90507298c`.
+Intel B570, 0178-opt, RAM Engram, Unbound Q4_K_M, NVFP4,
+65536 context, DFlash2 Q4 selector, confidence 0.6, spec 8,
+no suffix, calibrated 2244 initial slots, adaptation on.
+Thinking on. Zero reuse, 45-token warm-up then bench.sh
+prefill-only minimum 40960. PP in tokens per second. First
+is client seconds to the first nonempty stream event with
+reasoning or content. Wall in seconds. Out counts short
+diagnostic generation. Free is the initial reported margin.
+
+Trace only. A caps at 40960 and B at 53248. With 49018
+batched rows, A made two sweeps at W40960 and B made one
+at W49018. Both dispatched NVFP4 ESIMD DPAS with FP32
+residuals, 4096 outer and 2048 inner chunks. The bank
+grows by 8058 × 45136 bytes (346.86 MiB). Reported
+borrowed MiB were 2292 and 2639. Lent and returned 1131
+and 1306 slots respectively. Lend 1.5/1.4 ms and refill
+793.6/999.3 ms are nested in prompt time. Refill
+completes before return in both processes.
+
+First long input 49019 tokens, request `9de6f20fc632afc1d928695a32c9abffba2e2bb5971c6acf7c9c00584d44cc61`.
+
+|Process|Free MiB|Prompt ms|PP|First s|Out|Wall s|
+|---|---|---|---|---|---|---|
+|0-40960|1171|39911.7|1228.2|39.972|24|40.570|
+|1-53248|1171|34975.4|1401.5|35.034|24|35.565|
+
+Clean AB BA AB. Same initial layout and workload per
+position. No loan trace in these six processes.
+
+First long input 49019 tokens, request `9de6f20fc632afc1d928695a32c9abffba2e2bb5971c6acf7c9c00584d44cc61`.
+
+|Process|Free MiB|Prompt ms|PP|First s|Out|Wall s|
+|---|---|---|---|---|---|---|
+|0-40960|1171|39533.2|1239.9|39.609|24|40.235|
+|1-53248|1171|35046.6|1398.7|35.170|24|35.762|
+|2-53248|1171|35153.6|1394.4|35.216|24|35.953|
+|3-40960|1171|39034.9|1255.8|39.107|24|39.810|
+|4-40960|1171|38845.0|1261.9|38.912|24|39.530|
+|5-53248|1171|35071.4|1397.7|35.203|24|35.740|
+
+Subsequent fresh input 49019 tokens, request `7a50cc499ffa554fb69176017949d37fcf06dcdd8b621d4166cd6a72b0f2c1bb`.
+
+|Process|Free MiB|Prompt ms|PP|First s|Out|Wall s|
+|---|---|---|---|---|---|---|
+|0-40960|1171|38847.4|1261.8|38.910|24|39.391|
+|1-53248|1171|34918.5|1403.8|34.978|24|35.476|
+|2-53248|1171|35312.3|1388.2|35.369|24|35.815|
+|3-40960|1171|39867.5|1229.5|39.936|24|40.405|
+|4-40960|1171|39162.5|1251.7|39.223|24|39.664|
+|5-53248|1171|34997.5|1400.6|35.058|24|35.594|
+
+|Process|First accepted/offered and reasoning hash prefix|Subsequent|
+|---|---|---|
+|0-40960|16/16 b72d3e2a2e97|16/19 3692a38d05ee|
+|1-53248|17/17 54e5ba83b238|18/19 54e5ba83b238|
+|2-53248|17/17 54e5ba83b238|14/15 54e5ba83b238|
+|3-40960|16/18 b72d3e2a2e97|17/19 54e5ba83b238|
+|4-40960|15/17 77b8e8e471cf|18/20 54e5ba83b238|
+|5-53248|17/18 54e5ba83b238|17/17 54e5ba83b238|
+
+|Means|A ms|B ms|Prompt Δ|B wins|A first s|B first s|First Δ|B wins|
+|---|---|---|---|---|---|---|---|---|
+|First long|39137.7|35090.5|-10.34%|3/3|39.209|35.196|-10.23%|3/3|
+|Subsequent fresh|39292.5|35076.1|-10.73%|3/3|39.356|35.135|-10.73%|3/3|
+
+Both positions pass the prompt and client time gates. The extra bank and measured refill cost fit
+within the observed benefit of avoiding a second sweep.
+No bus counters or attribution of the whole difference
+to transfers. Test a balanced partition at fixed sweep
+count separately. Keep the current cap until checking
+other lengths, real admission, sustained decode at the
+benefiting length, agent sessions, context, API and both model
+variants on the unified route. The 24 generated tokens
+end during thinking. Reasoning prefixes differ even within
+A. These samples establish neither state equivalence nor
+sustained TG.
+
+Retire the closed trace and clean captures after push.
+The last consumer of this development generation has
+finished. Before retiring, replay the Git patches and
+compare generated input, recipe, dependencies, original
+receipts and all final executable identities again.
+Private state `~/.local/state/strata-sycl/qwen4-arc-0178-opt-dflash2`
+has 174 files and 717617912 bytes. SHA-256 of ordered
+file digest and relative path lines
+`860121182f204a0e9f28406c0b4815c7f2fdbf1db8ad453073261e1dfa74c02a`. Its native
+`~/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-dflash2`
+worktree contains the 51 staged paths at tree
+`232e1dd1047901bbedc2976a04b045e875a4e796`. The recorded diff is
+`2f25e43b6971020d8f3527e91bab3d850a265ca7092672e657b15888175fbf1f`.
+Retain 0178-opt as the validated B reference and
+unified-arc for runtime-dispatch regression. Rebuild
+the panel worker from committed inputs for the next
+comparison. No production policy change.
+
+- /tmp/strata-q4-draft-window-trace-bzwo_4mj 12 60382
+  `4ad00744c8737329b3b1ff5e6f7d7afc0da02c499fca8fb666957397f16cf260`
+- /tmp/strata-q4-draft-window-gizo0khf 36 219355
+  `9dafca087cb7d2f1e87c47ac9c4f2151ea31f690d31ef206686f223f22ce2a17`
