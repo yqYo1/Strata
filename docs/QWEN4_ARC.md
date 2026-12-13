@@ -5613,3 +5613,2131 @@ inputs again before retiring the complete fixture.
 
 - /tmp/q4-prefill-select-zAtDxHtV 10 2605123
   `a97ab8831e806c898d851fb1dd4dbaca4b365ac2ccef6796636f4ee07824b3dd`
+
+### Unbound panel and serial boundary decisions
+
+The following measurements belong to the
+[panel trial at 5e7f0ea91b](https://github.com/yqYo1/Strata/tree/5e7f0ea91b3efa594eaf870831eda9e8641e735b).
+Their patches 06–22, test paths and generated-engine
+[build identity](https://github.com/yqYo1/Strata/blob/5e7f0ea91b3efa594eaf870831eda9e8641e735b/tools/sycl/qwen4_dflash2_build.json)
+refer to that revision. Integrate the independent Unbound
+startup checks and tests. Preserve the active B launcher
+and its working API. Keep panel, budget, QSA, balance,
+short CPU and decode head paths in the trial pending their
+separate decisions. The 33185 mismatch near the end of
+this section also holds earlier multi-chunk layer-major
+evidence on B and the panel trial, including the physical
+fills above. Repair and verify input lifetime before any
+new affected measurement. No inference default change.
+
+#### Isolated DFlash2 prompt panels
+
+Start from b9818b95d6, Niko MIT SYCL 3c18849d1 and the
+fork's patches 01–07. These new kernels, lifecycle checks,
+fixtures and controller are local. Use only the existing Niko
+SYCL weight layout, signed dot operations and ordered FP32
+reduction. No XeStrata or other backend implementation.
+This experiment is disjoint from the running physical baseline.
+
+At the service gate a 2046-row update took 253.0–439.5 ms.
+FC has 42907729920 MAC, five K/V pairs add 10726932480.
+The old prompt submits 256 groups of 13 kernels and waits
+after each group. With the log enabled, 256 metadata copies
+of 8320 bytes plus 4713984 bytes of return data imply only
+0.87 ms on a hypothetical fully utilized PCIe 4.0 x4 link.
+This is a payload floor. It excludes latency, all device-local
+traffic and host work. Neither attainable Q4 dot throughput
+nor device occupancy has been measured. Test submission and
+utilization separately, with the entire caller timed. Even
+saving all 439.5 ms cannot explain multi-second prompt stalls.
+
+Only the two prompt tap callbacks read STRATA_QWEN4_DF2_PREFILL
+(fixed at startup, default 0). Keep the captured verifier tap
+address, decode graph, rewind and decode selectors unchanged.
+Test the following units, first against the staging prerequisite
+and then by removing each unit from the full combination.
+
+|Mode bit|Scope|Matched control|
+|---|---|---|
+|1|Stage 128 prompt rows in mutually exclusive rebuild scratch, immutable metadata, row-log copies and publication at completion|0 original prompt|
+|2|One input quantization per panel|3 vs 1, 127 vs 125|
+|4|One hidden RMS and quantization per panel|5 vs 1, 127 vs 123|
+|8|One ring write per layer and panel|9 vs 1, 127 vs 119|
+|16|Wide FC launch|17 vs 1, 127 vs 111|
+|32|Wide K/V launch|33 vs 1, 127 vs 95|
+|64|One final wait for the whole callback|65 vs 1, 127 vs 63|
+
+Mode 1 supplies stable metadata and a device layout to support
+later kernels. The prior eight-row staging areas cannot outlive
+one pending use. Code and scale storage is reused in queue
+order after FC. Allocate no new persistent USM. Invalidate ring
+tags and drain partial submissions before returning an error.
+The eight-row microtile spans two SIMD16 groups. Keep each
+16-byte dot, weight scale, FMA and final xor reduction unchanged.
+Full tiles launch together on a second dimension. Residues
+use the legacy prefill arithmetic and include its dispatch cost.
+This is containment of a shared legacy path. It does not qualify
+sharing kernels with decode.
+
+Build only after closing the prior three-generation comparison
+and retiring a superseded generation. Retain the unified
+fallback and independent references through their validation.
+Use a fresh qwen4-arc-0178-opt-panel state and Niko worktree
+with the pinned venv, -B, screen.py build, 3900 s, 64 MiB
+log budget, oneAPI 2026.2, bmg-g21, znver3. Recompile every
+affected unit, including both program entrypoints. Check
+a reconstructed Git patch chain before admitting the build.
+Compile the existing test-only physical observer in CMake in
+place of separately relinking the same program. Pin the
+generator, inserted code, rendered source, controller, recipe,
+dependencies, all patches and the three binaries. Retire old
+identity files and the separate probe recipe on this branch
+only. Original inputs stay reachable at b9818b95d6 for the
+ongoing comparison. Patch 08 changes diagnostics only. Check
+requested miss bytes against the ten layer counters including
+a reset, and distinguish a disabled loan from an unavailable
+one. No new performance conclusion from either diagnostic.
+
+With new committed identities run panel.py in the same venv
+and -B, 600 s per worker, total 64 MiB logs. Stop on any
+identity, queue, environment, bounds, numerical, count, clock,
+exit or driver error. First trace 129 rows with UR validation.
+Require successful launches of 221, 221 and 26 kernels for
+0, 1 and 127. Then both Q4 and BF16 selectors, all 15 modes
+on 129 and 2046 rows, 0/1/127 on 18 more shapes including
+1–8, exact panels and the 2048-row limit. Require 64 matched
+comparisons per selector, exact live tags, byte-identical
+K/V, codes, scales and log masks, next captured draft hidden
+states, logits, IDs and probabilities, stable tap addresses
+and input guards. Test log-off separately. Include partial
+submission unwind with pending copies, recovery of 257 rows,
+copy on write, invalid inputs, final physical row, rewind,
+lineage swap and fresh lineage. This does not inject device loss.
+
+Only after these pass, measure Q4 on 2046, 1254 and 792 rows
+in two independent processes. No tracing or timing observer.
+For each length discard one warm circuit of all modes. Four
+timed rounds in panel.py order forward, reverse, rotate by
+seven then forward and reverse. Invert in process two.
+Reset outside the measured synchronous prefill_context call.
+Include staging, waits and logging. Each sample at least
+2000 us and 1000 times the largest of 256 consecutive clock
+pair costs. Keep every timed sample with its order.
+
+Require lower median and at least three of four paired wins
+in each process for the 2046-row comparison, no higher median
+on the two split sizes per process. Assess each individual
+unit and ablation. Check 127 against 0 and 1. A slower
+prerequisite is eligible only with a winning dependent
+combination. For mixed results require a newly pinned subset
+comparison before advancing. Require the normal service
+tests, physical replay, repeated clean long-generation and
+agent benchmarks, unchanged decode and shared-state gates
+before any adoption. Keep ring and timing checks through the
+decision and retire rejected implementations to Git.
+
+### Serial Qwen4 decode output boundary
+
+At physical context 8192 and 262144 the old Unbound Q4 DFlash2
+worker emitted eight tokens and committed eleven and nine rows
+respectively. Reproduce the 8192 case at the same 8175-row saved
+prefix with adaptation disabled, eight-wide verification, a 0.6
+confidence gate and native NVFP4. An unused verification row may
+need an expert read and a recurrent update and can corrupt the
+prefix exposed to the next request. This is a correctness issue
+even without a speed win. Upper bound the work removed from
+verified row counts before measuring clean short generations
+and the unchanged long generation and agent workloads. Counts
+alone cannot establish a timing benefit.
+
+Main authored the serial policy from the Niko MIT SYCL
+`generate.cpp` call sites and the fork's observed state. The
+native review of the worker's source audit supplied the
+cross-caller and boundary checks. No worker implementation
+was used. Patch 10 in the isolated panel build adds startup-only
+`STRATA_QWEN4_DECODE_BUDGET`. Zero or absent keeps the baseline.
+Bit 1 caps composed lookup, neural and chain widths before
+verification. Bit 2 trims the commit and log probabilities at
+an accepted EOS. The matched EOS counts as an accepted proposal
+but only the rows through its prediction are consumed. Bit 4
+requires bit 1. It skips drafting before a final target-only
+step and preserves the DFlash2 context update. Bit 8 is a
+separate MTP-only dependency for skipping in serial serve.
+Require bits 1 and 2 and actual resident MTP. After the
+verifier's commit completes, update exactly the committed
+rows on the existing ordered MTP decode queue, using the
+decode front and four input copies without running the
+attention, head or any further draft. Drain the queue before
+the next window or any snapshot. Apply this also at normal
+completion to close the previous end-of-turn MTP gap. The
+CLI has no reusable session. The CLI respects
+its own stop-on-EOS setting. No speculative policy is applied to
+prefill. Refuse opt-in on another geometry, multi-GPU, pipeline
+or batch. The separate batch MTP path already bounds its second
+row by remaining count and EOS. Pipeline acceptance and commit
+have separate paths. Neither path is qualified here.
+
+The panel build compiles exhaustive small width, chain, match,
+stop-position and invalid-mode checks into the context gate.
+After the service prerequisites, run `budget.py` on q4 then
+mtp, each with length, stop and lookup in that order. Each
+mode has its own process, up to 1200 s, two private snapshots
+below 256 MiB each and <64 MiB of text. Stop on fault, failed
+admission, timeout, unclosed process or mismatch. Use the same
+calibrated profile and fixed cache in each pair, check effective
+settings, packed drafter and slot count. Use MTP spec 8 and
+min-p 0 for deterministic window pressure. This test setting
+is separate from the 0.8 clean comparison. Leave panel staging
+off. Retire these captures after recording the matrix results.
+
+For lengths 1 through 8 use 0/1/3/7 and the original 8192
+deterministic token generator. Require the old Q4 eight-output
+excess, offers in each arm and actual final-only skips under 7.
+For stop use 0/2/3/7 and force the second window to two rows
+with a real EOS as the second input and as the first prediction.
+This injection exists only in the state observer. Require old
+overcommit and one matched EOS, one consumed row for that window
+in corrected arms. For lookup use 3/7 and a repeated prompt tail.
+Record actual lookup dispatch. No lookup win leaves that path open.
+
+Require identical emitted IDs across the paired modes, finite
+log probabilities and exact offer/accept counts against all
+windows. Excepting the reproduced legacy excess, require the
+hash of prompt plus all returned tokens except the last, exact
+length, placement, draft coverage and immediate RESTORE equality
+over all live fields and 30 GDN fingerprints. Restore the final
+eligible snapshot twice and require full reuse and identical
+next-token, logprob, target and draft results. Require identical
+ordinary outputs, windows, logprobs and state for 1/3, forced
+stop for 2/3 and each 3/7 pair apart from skip counts. The
+standalone CLI, natural termination, chain dispatch, default
+adaptive placement, API and clean performance require their
+own evidence before adoption.
+
+For MTP also check the live MTP fingerprint on every restore.
+Replace final variants 3/7 with 3/11/15 for length and stop,
+and 11/15 for lookup. In 3/11 compare all target state and
+outputs, recording the changed MTP field separately. Compare
+the MTP field across processes only for 11/15, where all
+committed cells have been written. Require full state and
+output equality for that pair apart from the skip count.
+Do not change the MTP path on the basis of DFlash2 results.
+All generation units that include the MTP class must be
+rebuilt from the exact source, including the observer.
+
+#### Prefill layout through 32768
+
+The 32751-row physical diagnostic took 64824.2 ms on owned
+buffers. The default B570 policy disables lending through
+32768, preventing layer-major even when requested. This
+matters before kernel tuning because ordinary 2048-row
+chunks may traverse streamed experts repeatedly. Count
+the layout and actual loan, sweep and refill behavior under
+both policies. Loan capacity and requested PCIe traffic are
+different. Hardware occupancy and link bytes remain unknown.
+
+Use the panel build with its other experiments off. Patch
+11 adds a gated per-request dispatch receipt after DONE.
+It observes selected layouts, uses no queue operations and
+includes counts from successful refill calls. Keep the same
+observer in all arms. Local launch controls enforce the B570
+and the existing qualified runtime settings. No production
+policy change. The controller, launcher, receipt and patch
+are independently authored for Niko 3c18849d1e SYCL.
+
+Run layout.py in the pinned venv, Unbound, NVFP4, 32768
+context, 20480 resident, calibrated profile with 1420
+requested and 2244 actual slots, fixed map, RAM Engram,
+Q4 DFlash2 spec 8 confidence 0.6, no suffix, chunk 2048.
+No warm-up. Use the existing seeded word list with 28500
+words and the arithmetic check. Require identical body,
+28000 to 32000 actual fresh tokens, zero reused, thinking
+and complete answer 42 with room for 512 generated.
+This is a context-policy diagnostic under the 32K minimum
+for adoption.
+
+|Arm|Buffers|Layer-major requested|
+|---|---|---|
+|O|native default|yes|
+|A|owned|no|
+|B|loan|no|
+|C|loan|yes|
+|D|owned|yes|
+
+Trace one process per arm OADBC. Require O, A and D to
+use the same plan. B must retain A's route and chunk size.
+Require ordinary execution for all four. The SYCL expert
+window wrapper falls back to ordinary execution with 256
+experts and active taps. Patch 11 reports whether the
+window body actually ran through its SYCL-only method's
+optional output, including on untraced samples. Require an
+actual one-sweep FP32 plan for C and all loans to be
+refilled. Keep the dispatch receipt and remove trace for
+ABDC, BCAD, CDBA and DACB. One fresh process per arm in
+each order, two fresh requests per process. Evaluate A to
+B, A to D, B to C, D to C and A to C. For each comparison
+require lower median engine prompt time and first output
+and three or more paired wins of four on both measures
+for first and repeated requests separately. Keep each
+comparison. Require C to beat A, B and D to advance the
+combined policy. Stop on drift, admission below 512 MiB,
+failure, fault, 1100 s per process or 64 MiB total logs.
+Require separate state, expert map, replay and decode
+checks before any selection. Do not extrapolate to other
+context sizes or credit this to a kernel.
+
+##### MTP end-state reference
+
+Each committed verifier residual R[p] pairs with the token
+at p+1. The existing MTP draft receives outv. Prompt
+processing uses cur[p+1]. The report suggesting window[p]
+would shift the tokens one row. Check the actual next ID
+against delivered tokens for each terminal update. Include
+a separate synchronous reference for each of 11 and 15
+in the observer build only. After optional 0/1/3 or 0/2/3,
+use 11, 27, 31, 15 in that order. The high bit 16 is a
+controller label. It selects the existing MTP prefill graph
+and its own residual and position staging in place of
+decode_context at the tested end boundaries. The native
+policy remains 11 or 15. Use STRATA_MTP_PREFILL_SYNC=1
+in all MTP cases in this fixture. Use the same residuals,
+cell range and output IDs, synchronizing before the next
+verification. Both routes use the native MTP front, so this
+tests the extra staging, call timing and state contract.
+
+Keep the one-token continuation. Additionally restore the
+final snapshot twice for a four-token continuation in all
+four end-update arms. Require real draft offers, full prefix
+reuse, equal IDs, logprobs, state including MTP KV and draft
+decisions on replay and against each route's reference.
+Compare 11 and 15 on this evidence too, except skip counts.
+Limit synthetic stops to the eight-output test. Continuation
+includes the last predicted ID. A changed or omitted final ID
+on a later request needs separate coverage before adoption.
+
+##### Independent DFlash2 prompt arithmetic
+
+Run these extra checks for both selectors in the existing
+untimed check action before timing. Require actual SG16 and
+SG32 support. In addition to the real trained weights, use
+generated signed activations and GGML Q4_0 blocks with signed
+dyadic scales. Read the two nibbles independently from each
+source byte in a scalar product. The reference never uses
+the packed tiled indices. For the largest FC each partial
+sum is an integer multiple of 1/16, with absolute numerator
+at most 10240 × 11 × 8 × 4 × 4 = 14417920, below 2^24.
+Require exact output and untouched guards in both launches.
+
+Compare all outputs against the legacy path for 9, 127 and
+128 columns. Include one and seven tail columns. For 9
+check every output against the scalar product. For 127/128
+check each segment's first and last eight rows plus row
+modulo 127 equal to column modulo 127. Require 26592 scalar
+FC comparisons and 13730 across K and V. Check all unused
+columns, source bytes, codes and scales. Also check 128
+rows of signed ties, near ties, zeros and changing maximum
+locations in the actual quantizer. For 127 signed unit RMS
+rows with zero epsilon and integer gamma, require exact
+codes including zero blocks and relative error at most
+2^-20 for the normalized values and scales, exact zeros.
+The trained-weight checks retain production epsilon.
+
+The fixture and scalar reference were authored locally from
+the Niko SYCL public drafter interface and its declared
+GGML Q4_0 layout. The independent oracle tests the indexing,
+signs, scale placement and arithmetic of both projection
+paths. The prior shared packing comparison alone could not
+detect a common error.
+
+##### Model handoff after a winning panel
+
+Only a component winner that satisfies the stated numerical,
+launch, timer and individual performance gates can advance.
+For a winning 127 run screen.py handoff in the pinned venv
+with -B. Check the same six actual HTTP processes as qualify,
+first with mode 0 then 127. For each selector in BF16 then
+Q4 order, require the ordinary and layer-major 4889-token
+chunk workload, verified answers, thinking and offers.
+Require matching request bodies and identical token counts
+read and reused. Repeat the Q4 save, replacement request,
+warm restore and separate-process restore. Use independent
+session folders per mode. Require actual ring swap, rebuild
+and cold misses where expected. Preserve answer, native
+dispatch and 1200-second process gates.
+
+Then use extent.py --panels with the existing paired worker
+limits. Run 8192 with 0, 1 and 127 including the staging
+control. For 32768, 262144 and 1048576 compare 0 and 127.
+Close and review each extent before advancing. Require actual
+2046 initial tap rows in order starting 2047 before the
+prompt end. Pin the profile and modes. Check all 22 warm
+and ten cold observations including full logical state and
+GDN fingerprints, draft lineage, each verifier window,
+generated IDs, cache hits, map counters and slot counts
+across modes. Keep the baseline length behavior here.
+Decode budget corrections have a separate test. These are
+diagnostics, including callback time and full physical
+coverage. Exclude these times from clean comparisons. Stop
+on any mismatch, fault, or earlier limit. Keep raw state
+only through the decision for its extent. Replan before
+trying a different subset.
+
+##### Draft queue error handling
+
+Patch 12 covers panel publication and terminal MTP KV. The
+[SYCL queue contract](https://github.khronos.org/SYCL_Reference/iface/queue.html#wait-and-throw)
+delivers asynchronous errors to a handler. Niko SYCL
+include/dpct/device.hpp at 73 logs SYCL exceptions and
+can return normally. In that case wait_and_throw alone
+does not establish a successful transfer. The new opt-in
+queues capture a per-queue error flag by shared ownership
+and preserve the diagnostic. The prompt guard checks it
+before publishing log chunks. The MTP update and reference
+check it before another verifier window or snapshot. A
+sticky failure rejects further updates on that queue.
+
+Use the same registered, in-order queue, context, profiling
+settings and copy-offload policy. No extra streams. The two
+new methods in the Niko tree's existing Intel device.hpp
+(Apache-2.0 WITH LLVM-exception) are marked Strata extensions.
+They select a handler before the existing allocation and
+registration body. No third-party implementation was imported.
+The other additions are original Strata code. Rebuild every
+affected unit in a fresh generation. Leave unchecked
+entry points and decode kernels available.
+
+[SYCL memcpy](https://github.khronos.org/SYCL_Reference/iface/command-group-handler.html#memcpy)
+allows ordinary host endpoints. Keep distinct staging and
+destination arrays alive to completion even on partial
+submission. A synchronous submission exception drains the
+same queue and invalidates the ring. If even the blocking
+drain cannot confirm completion, end the failing native
+worker before releasing storage still reachable by DMA.
+No fault injection on hardware. In the existing trace and
+panel checks use the new queue in both arms. Additionally
+inject just the sticky status after a real submission in
+the last check. Require rejection, unchanged published
+chunks, epoch advance and refusal of another panel. Leave
+driver-failure behavior and clean performance as separate
+gates.
+
+Cover a partial terminal MTP update in both the resident
+implementation and its synchronous diagnostic reference.
+A false return after submitting work and exception unwinding
+each mark the queue unusable and drain it. Drain checked
+queues before releasing drafter buffers even on exceptional
+exit. This guard is local to the terminal front on cs_.
+The optional side branch in record_rest is outside the
+terminal operation. In the serialized parity fixture, require
+an actual copy to complete on success, failure and exception
+with a separate status slot. Only the first may leave the
+queue reusable. A synthetic host failure exercises cleanup.
+Hardware fault recovery and model qualification remain open.
+
+Explicit prompt modes, including control 0, select the same
+checked DFlash2 queue. Unset preserves the original selection.
+Both controls use the same callback arithmetic. Check queue
+health across capture preparation, ring rebuild and readback,
+legacy context and draft calls. Drain outstanding reads of
+staging buffers on a partial transfer. Block the next request
+if rebuild failed with a rejected queue. The original Niko
+destructor can skip frees if its wait throws. Its catch alone
+does not establish an attempted release of live buffers.
+
+For an interrupted prompt panel, invalidate the unpublished
+ring. A host cancellation with a successful checked drain may
+recover from the old log. Require all 257 rows. A queue error
+remains sticky and prevents prompt, request, context and
+draft publication. Require unchanged proposal sentinels and
+log ownership. An unfinished MTP terminal update still rejects
+its queue because its resident cells have no rollback log.
+No new queue, kernel or metadata layout. Compare clean prompt
+and decode against both the explicit control and unchanged
+default selection before adopting any path.
+
+Patch 15 applies the same MTP queue status to the existing
+shared-expert stream during ordinary draft graphs on checked
+serial workers. Check both waits before releasing proposals
+and drain on partial return. Check the per-group and packed
+synchronous prefill waits before making a successful return.
+Keep unchecked selection and the multi-stage path available.
+Exercise the linked handler on an isolated in-order pair only
+in the untimed fixture, with separate scratch destinations.
+Require both writes visible after a successful round and
+after draining a synthetic error. The failed pair must stay
+unusable and leave the independent DFlash2 queue healthy.
+The original one-stream terminal front never runs the rest
+of the MTP layer. No extra streams in inference.
+
+##### MTP prefill host records
+
+In the pinned Niko SYCL MTP prefill implementation the local
+records vector feeds an asynchronous copy. The pipeline caller
+can return before completion and the synchronous reference
+can leave on a partial submission. An outer guard cannot keep
+this inner local alive. Patch 14 fences the copy before the
+nonblocking return and retains the existing full wait on a
+normal synchronous return. An unfinished submission drains
+before local destruction. Fence an earlier reader before
+growing the device array. Keep the mapped per-group path
+and the dedicated resident decode front independent.
+
+This is a lifetime fix. No speed claim. The panel check
+requires exact round trips of 21 signed 32-bit fields on
+the copy, full wait, early and exception exits. The pending
+readback must already be complete after a full wait or
+drain. No intentional invalid device access. Check the real
+synchronous MTP reference with the budget cases. The
+multi-stage caller is outside single-card validation.
+
+#### Layer-major prefill intervals
+
+At 262127 and 1048559 actual rows the fixed-placement tail
+trials above include target and draft diagnostics. Their
+1160.4 and 764.8 tok/s leave unanswered how much of the
+difference comes from expert copies and how much from QSA.
+The QSA score path visits floor(n/4)+1 rows for a prefix
+of n tokens in each of 10 layers. One 128-wide FP32 key
+serves all four indexer heads. Distinct key addresses alone
+are about 32 and 128 MiB per layer at those extents. They do
+not establish actual DRAM traffic. A full oneMKL 256-query
+batch at the default attention scratch size has a leading
+dimension of 4259. Measure effective selection before trying
+aligned tiles or a specialized reduction.
+
+Patch 13 and intervals.py are local diagnostic code for the
+Niko SYCL prefill path. Use only on the serialized private
+state worker with the same one-token request as the initial
+prefix of the physical test. Use the pinned venv and -B.
+Unbound, NVFP4, RAM, fixed calibrated placement, Q4 DFlash2,
+no suffix, FP32 bank capped at 40960, 2048 inner chunks.
+Keep panel, decode-budget, kernel profiler and trace off.
+Run in order after the basic worker tests.
+
+|Case|Context|Read|KV|Outer|Seconds per process|
+|---|---|---|---|---|---|
+|small|65536|8193|resident|4096|600|
+|32k|65536|33185|resident|4096|900|
+|resident|262144|262127|resident|4096|2400|
+|streamed|1048576|262127|20480|2048|3000|
+
+Use modes 0 1 2 0, one fresh process each. Mode 0 lacks
+the interval probe. Mode 1 counts actual requests, route
+and shapes. Mode 2 also places
+[oneAPI profiling tags](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_oneapi_profiling_tag.asciidoc)
+on the existing in-order compute queue. Require native
+tag support and an executing queue, at most 16384 tags
+per sweep. Read completion timestamps only after the existing
+wait. Use 32 adjacent empty intervals for an overhead estimate.
+Discard each sweep's tags after reading them. Require complete
+disjoint accounting through 40 layers and the final residual.
+An expert interval includes CPU submission gaps and exposed
+copies. Count the requested expert staging bytes separately.
+The score interval includes GEMM and reduction or the actual
+TC or base dispatcher. Check tile, pairs including padded
+work, oneMKL calls and fallback outcomes against all batches.
+Selection includes the production top-k dispatcher. Attention
+includes batch dispatch through its return, before the
+separate gate. Device saturation needs additional evidence.
+
+Require 64 MiB maximum total logs, exact worker identity,
+initial map and margin as for the physical fixture, a single
+fresh nonempty request, full refill and stable plan, state,
+draft history and predicted token. Require all expected
+intervals positive, no fallback from the attention batch
+route or caught GEMM exceptions, matching work in 1 and 2,
+tag overhead estimate <=5% of each sweep, and aggregate
+queue span within native prompt wall time at clock precision.
+
+Require the actual top-k and attention submissions per query.
+A host receipt lives only between the observer's dispatch
+and its immediate return. Count exactly one matching top-k
+submission per batch and one NVFP4 ESIMD LV2 launch per
+attention subchunk. Verify the default B570 capacity route
+with max_blocks = context / 4 + 2. At 65536 expect the
+33-key register kernel throughout. At 262144 and 1048576
+expect the reference below 4608 active blocks, then the wide
+kernel. Unexpected cluster, scan, alternate register width,
+attention fallback or extra submission fails attribution.
+
+In all four modes the private state fixture registers a
+sticky asynchronous error flag on the real main queue.
+Require that same queue for compute and expert copies, KV
+prefetch disabled, and successful checked completion before
+using the result. Preserve the ordinary production handler.
+Compare the live fields and 30 GDN fingerprints, excluding
+uncommitted padding, dead and stale cells. Check ring and
+map state separately. Queue intervals include possible
+submission gaps. A further CPU attribution needs disjoint
+host regions with waits and thread time before inferring
+starvation. These host-only diagnostics change no kernel
+arithmetic. Keep clean measurements free of interval tags
+and validate both phases before retaining common hooks.
+
+Require all four prompt times within 10% of the bracketing
+mean. Stop on failed admission, invalid evidence, device
+fault, incomplete drain or limit. Review each size before
+advancing. Use the logs for stage selection only. Different
+context, placement and outer chunk preclude direct attribution
+of the resident versus streamed delta to KV copies. Retire
+each capture after recording its measurements and decision.
+
+Use the prepared Unbound pack for expert dimensions. The
+native_experts.txt SHA-256 is
+`db9b6fa613cc32d46824fa1718ecae83e87e47f8e76777d3f083179a68c3d7a8`.
+The packed gate/up and down type pairs and counts are
+12/12 × 27, 12/14 × 2, 8/12 × 5, 8/14 × 5 and 8/8 × 1.
+These are existing Unbound runtime formats. Check the actual
+trunk, pack, layer formats, dimensions 2048/512 and 256
+experts with eight routed choices. Match staging requests
+to the count of unique active experts and bytes per blob.
+
+For modes 1 and 2 keep exact per-expert M for every sweep,
+including zeros. Reconstruct the ordered 8192-row splits
+and greedy groups of up to 16 members. Require conservation
+of 8 × sweep rows and exact group sizes and route agreement.
+Count successful grouped INT8 (I), native grouped XMX (N),
+dequantized grouped FP16 (G), individual gate/up and grouped
+down (M), individual pairs with grouped staging (B) and
+individual staging (S). Reject an attempted failed INT8
+group or unknown dispatch. These are the layer-major entry
+points. Further evidence is needed for inner GEMM library
+kernels. The group sum is distinct from member M. Limit
+to 320 groups per layer and emit only after the sweep wait.
+Use the existing limits, matched profiles and no clean
+throughput claim. Retain useful shape distributions and
+route totals through the next kernel decision.
+
+##### Ordered results across Qwen4 prefill experts
+
+Unbound, layer-major only. A 33184-row sweep sends
+33184 × 8 × 40 = 10618880 routed rows through the down
+projection and scatter. B launches a scatter per slice
+after each group has produced its FP32 Dm buffer. Each
+2048-wide row requests 8192 bytes of Dm and 16384 bytes
+of accumulator loads and stores. The logical 260.97 GB
+would take 0.687 s at 380 GB/s without cache or overhead.
+This is a scale estimate. Cache hits, physical traffic and
+launch cost are unknown. Distinct rows per group determine
+how many accumulator round trips can be avoided. There
+are no savings on the reads of Dm itself.
+
+Patch 16 is authored here on the MIT Niko SYCL interfaces
+and our 01–15 series. The layout and kernels use only
+our layer-major row order, sizes and the in-order queue.
+No external implementation or report code. The private
+fixture shares the existing host admission helper from
+`743447382b66bc5959a077d28ac87e58ffb20e3a`.
+No decode, H2D byte count or GPU workspace change.
+Keep the FP32 bank and the original NVFP4 format.
+
+`STRATA_QWEN4_PREFILL_SCATTER` selects the test route.
+
+|Mode|Gather and metadata|Accumulation|
+|---|---|---|
+|0, default|Original 32-bit token IDs|Original per-slice submissions|
+|1|Packed IDs|Masked per-slice submissions|
+|2|Same packed IDs|One submission per group|
+
+Compare 1 vs 0 for the representation and its required
+readers, 2 vs 1 for grouped accumulation, and 2 vs 0 for
+the combination. A full token index occupies bits 0–15
+relative to the current window. Bits 16–28 are a forward
+distance within this group, zero at the last contribution.
+Bit 29 marks a follower. The encoder walks the existing
+sorted expert slices. It restarts chains at every group
+boundary because Dm is reused. Only a head writes a given
+token and column in mode 2. Traverse the links using an
+FP32 fused multiply-add in the original order. No atomics.
+The window limit is 65536, group limit 8192. Never extend
+these limits by truncating indices.
+
+Run `bench/sycl/q4_dflash2/scatter.py` via the pinned
+venv with -B after panel build admission. Use four fresh
+processes, 300 s each, 64 MiB combined logs. First trace
+one group, three identical 19-row slices on 67 tokens.
+Require 4, 4 and 2 successful launches. Check guard
+regions, inputs, every gathered FP16 bit and every FP32
+output bit against a CPU oracle in all cases. Include
+max hop 8191, token 65535, multi-group boundaries, invalid
+encodings at the host input, one row, 8 contributions to
+one token, disjoint rows, maximal group and an odd tail.
+Require the in-order B570 queue, sticky asynchronous error
+checks, host and device USM admission and 512 MiB margin.
+Stop on an error, failed check, timeout, fault or ownership
+conflict.
+
+Then time the three synthetic groups below twice. Reuse
+unchanged weights and expert outputs, with sorted unique
+indices per slice and no more than eight routes per token.
+These inputs cover possible shapes. They do not establish
+the distribution for real prompts. Compare the exact group
+receipts before a model screen.
+
+|Window rows|Slices|Rows per slice|
+|---|---|---|
+|8192|16|512|
+|33184|8|1024|
+|40960|6|1280|
+
+Within each shape warm each mode once and rotate 012,
+120, 201 twice, then in a new process run the mirrored
+orders 210, 102, 021 twice. Use six timed batches per
+mode per process. Each batch covers eight submissions
+of the group through the final wait, including both
+metadata copies, gather and scatter plus the construction
+of the links and even a fresh index table per group.
+The real engine shares this table across a layer. Exclude
+resets, reads for checking, the GEMMs and upstream routing.
+Require a mean clock read under 1000 ns, batches at least
+2 ms, identical work and all checks. Compare medians
+separately. Mode 2 must beat both other modes for every
+shape in both processes to advance. Check the smallest
+coherent units and their interactions on actual prefill,
+including handoff and unchanged decode, before adoption.
+Keep all other panel experiments at mode 0.
+
+##### Ordinary prefill under DFlash2 and a fixed decode control
+
+The earlier Unbound CPU trial removed about 5.4 GB of requested
+weight copies per short prompt. At PCIe 4.0 x4 that represents
+about 0.69 s at the payload ceiling even before submission and
+dequantization. Its 41.38% lower subsequent prompt sum came with
+a 1.303% longer decode and different cache misses. Keep that
+failed result. The six-turn DFlash2 comparison now spends about
+60% of session wall in prompts with just 540–3601 fresh tokens.
+Separate that short path and its handoff from layer-major
+throughput. This trial does not change the long-prefill policy.
+
+Patch 17 restores our CPU team and products from
+`daa19e74f1fec83494e836f8b8f24d93b52bc921` patch 06,
+original AVX2 service `e9028da274` on Niko MIT B. New
+trial integration, replay checks, queue lifetime and wait
+scheduling authored here. Rebuild the whole panel including
+all Prefill class consumers. Use the previous guarded selection
+of 1–8 row nonresident experts over 256–4095 ordinary rows
+with host-resident native weights. Modes 0, 1, 2 and 3 retain
+the original GPU, reordered GPU, shadow numerical check and
+synchronous CPU choices. No change to decode arithmetic,
+expert placement, Q4_K_M weights, NVFP4 KV or Engram.
+
+`STRATA_Q4_PREFILL_CPU=4` differs from 3 only in the upload
+wait. Submit FP32 rows on the same in-order queue before
+combine. The next dependent FP16 input copy completes before
+the CPU can reuse its output array. Drain the last pending
+upload before releasing host storage, also across skipped
+layers or cancellation. Finish the team before releasing job
+memory. At most one host upload buffer is live per batch.
+Trace input submission, input event wait, team join including
+caller help, upload submission, upload event wait and final
+drain as separate wall intervals. Split at memcpy return.
+Each interval includes its host-side checks. Require a positive
+aggregate for each used region and zero in unused regions,
+including no immediate upload wait in 4 or final drain in 3.
+Waiting can shift to a later wrapper. These exclude the mode
+2 parity download and do not represent CPU time, DMA time or
+additive speed gains. At most 40 immediate waits can be removed.
+Mode 4 also has a final drain at report time even when intervening
+GPU work has already completed the last upload.
+
+Run the short host tests and pass the DFlash2 bounded-commit
+and prompt handoff gates first. Then `short.py trace` once
+in 01234 order. Use calibrated BF16 DFlash2 at 0.6, width 8,
+suffix off, decode budget 3, no adaptation or prompt cache,
+65,536 context, 4,096 outer/2,048 inner with 40,960 window,
+FP32 and expert budget 1420. Check 2244 initial slots, profile,
+free margin, actual worker options and fixed bodies.
+Each process reads 581/1739/3105/581 fresh tokens and one
+fresh 5000-word control above 4096 via layer-major. All use
+the identical forced 1026-token answer including reasoning.
+Require every loan and refill matched and all layouts identical.
+Check each trace window position, verified width, accepted prefix
+and numerical extent through the last commit. Match all draft,
+cache and trace counts within each arithmetic group 012 and 34,
+plus the independent control across all modes. Require mode 2
+per-row L2 <=0.002 and normalized peak <=0.006, full group
+counts, valid bytes and ordered layer traces. A difference in
+the control, layout, scheduling-only decisions, answer or
+handoff blocks advancement. No claim of identical tensor state
+from equal output or window counts.
+
+After inspection run `short.py clean` in 0134, 1403, 4310,
+3041 order, independent servers. Retain the ordinary replay
+log and one route receipt per request. Omit timing probes,
+per-layer and per-window trace. Stop either suite on a failed
+check, fault, restart, 1200 s per process or 64 MiB of logs.
+Use the first and later short prompts separately. Compare 1
+against 0 for order, 3 against 1 for the required CPU exchange,
+4 against 3 for waiting, both CPU modes against 0 and 4 against
+1 for interaction. For CPU selection require lower mean later
+prompt sum, wins in at least three of four rounds, no worse
+mean first TTFT, total client time or decode time on the
+four short requests and no worse mean decode in the independent
+control. Require these against each applicable reference.
+Treat mixed evidence as unresolved. Qualify any promising
+path separately on ordinary generation, sessions, repeated
+decode, handoff, RESTORE, long inputs and both model packs.
+Retire the raw logs after retaining per-request timings,
+work and decisions. Keep patch 17 only to this review point.
+
+##### Qwen4 prefill indexer scratch and full-tile reduction
+
+The 1M replay at 764.8 tok/s includes a growing QSA index
+scan. At a full 1,048,576 rows, 256-query batches, 2048-row
+chunks, 40960 windows and the B threshold of 2048 blocks,
+the oneMKL branch would issue 1,281,110 GEMMs over ten
+layers at leading dimension 4259, each followed by a
+reduction. There are 1.408 PFLOP of FP32 products, counting
+two operations per MAC. Each four-head score has 16 bytes
+of FP32 dot products. Writing then consuming all four would
+request about 43.99 TB over that triangle. This includes
+masked positions where the reduction skips the load.
+If all reached VRAM at the [rated B570 bandwidth](https://www.intel.com/content/www/us/en/products/sku/241676/intel-arc-b570-graphics/specifications.html)
+that would take 116 s. Cache reuse, attained rates,
+oneMKL service, launch overhead and effective dispatch remain
+unknown. At 32768 rows the same estimates give 1590 calls,
+1.302 TFLOP and 40.69 GB. Measure before assigning a cause.
+
+B has 32 × (33 × 16 × 258 + 64) floats of attention
+scratch, enough for 4259 columns across 4 × 256 head rows.
+The separate FP32 attention output in the layer-major carve
+is 2048 × 4096 floats. It is written only after scoring and
+selection of the subchunk on the ordered queue. Its full
+extent would cover 8192 columns and cut the 1M count to
+675850, with unchanged arithmetic and similar logical bytes.
+At the final 262145 active blocks that is 33 calls instead
+of 62. At 1048559 processed rows the final query sees
+262140 blocks and 32 calls would fit. A larger output may
+also cost more cache traffic. Verify the actual allocation,
+queue order and end of every reader before use in the engine.
+Restrict output reuse to a full subchunk initially.
+
+Private `score.py` component with `score.inc`, authored
+here against Niko MIT B's layer-major prefill.cpp and
+qsa_select.dp.cpp, our panel queue/test helpers and the
+[oneMKL 2026.2 GEMM interface](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-dpcpp/2026-2/gemm.html).
+Call the actual FP32 oneMKL overload and B reduction with
+in-order device USM. Independently vary one scratch or
+leading-dimension choice at a time. No new target dispatch,
+weights, KV, decode math, rank policy or graph changes.
+
+|Mode|Destination|Stride at 256 queries|
+|---|---|---|
+|0|Attention scratch|4259|
+|1|Attention scratch|4224|
+|2|Attention scratch|4096|
+|3|Output-sized storage|4259|
+|4|Output-sized storage|8192|
+
+Modes 5–9 repeat each choice with an independent full-tile
+reduction. If the last key is strictly below the first
+query's completed block count, sum four positive parts in
+head order directly. Use the original handling of the
+dead key and the 1e9 tail bonus on every other tile.
+Time includes planning the loop, submissions of GEMMs and
+reductions and the final wait. Exclude host data generation,
+resets and readback. This isolates the scoring component,
+including its queue gaps. Selection, other model work and
+actual layer-major allocation are outside the comparison.
+
+Use the panel build and pinned venv with -B after the build
+record. Trace 33343 cells through every arm and require
+successful matching UR activity of at least two launches
+per tile. One library call may launch multiple kernels.
+Test 1, 255 and 256 queries, exact and nearly full 4K/4224/
+4259 tiles, 33184 and 262127 non-dyadic cases and the full
+1M boundary. Compare every score and untouched location
+to a double host dot-product reference using 257 repeated
+keys, including exact zeros, a separate dead key, all four
+residues and guards. Require exact dyadic results. For
+non-dyadic inputs require <=0.0001 absolute error and equal
+reduced scores across arms. The design requires further
+numerical and top-ID checks on actual model data.
+
+Time the last 256 queries at 32768, 131072, 262144 and
+1048559 cells in two independent processes. One warm-up
+and ten measured cycles per shape, rotating the first mode
+and reversing order in process two. Use ceil(524288/active)
+repetitions per batch, >=2 ms and mean clock read below
+1000 ns. Stop on any failed check, memory admission,
+driver fault, unexpected dispatch, 900 s per process or
+64 MiB logs overall. Keep individual timings and execution
+checks, then retire raw output. For each shape compare
+medians against 0, and 4 against 3 to isolate increasing
+the tile after placement. For split reductions require
+improvement over the same unsplit arm and for combined
+changes over split baseline 5 and the applicable split
+placement control too. Require wins in both processes.
+Keep earlier outcomes, including losses, and require a
+separately committed matched plan and real score attribution
+before attempting a model comparison.
+
+##### Counted requests through the actual Arc server
+
+The 0178-opt launcher uses engine/sycl/serve/server_intel.py
+and Niko's terminal/serve/server.py. The fork root count
+extension alone cannot serve these requests. Patch 18 adds
+POST `/v1/chat/completions/count_tokens` to that server
+using the same OpenAI field conversion, tool choice, structured
+output, thinking and tokenizer as inference. Text requests
+only. Dynamic tools and image expansion are excluded. Do not
+load the model, reserve an inference slot or insert the prompt.
+The tokenizer can warm. Preserve the Anthropic count route.
+The benchmark extension at `9a542ea409` sends one set of
+serialized bytes to counting and generation and accepts an
+expected SHA-256 for each methods dossier.
+
+Fresh local changes and tests on MIT Niko 3c18849d1e and
+the existing fork count contract at 07f8c32176 and
+5db3ede7c8. No inference code change. Run the benchmark
+tests and the terminal MaxTokens HTTP tests with a temporary
+checkout of the exact staged patch stack. Use only loopback,
+the mock engine and the pinned interpreter. Require agreement
+with the ordinary OpenAI usage for thinking off and on,
+validation failures before load, unchanged Anthropic behavior
+and a rejected changed hash before streaming. Check the real
+Qwen4 bodies against the loaded engine separately. The count
+extension is a functional port and does not qualify a speed
+candidate.
+
+##### Counted DFlash2 agreement diagnostic
+
+The first 33254-token standard prose processes include
+4663/7138 accepted BF16 drafts, 4577/6710 Q4 and
+5344/8246 MTP. Each exceeds the 40% weak-case cutoff.
+Complete the original comparison as planned. Test the
+existing 24-site `methods-v1-33k` dossier separately if
+that comparison misses weak classification. Its workload
+label, nonce and sampling controls do not establish a
+weak case. The three variants share the same site records.
+
+After the bounded DFlash2 commit, endpoint and handoff
+checks, run `methods.py count` before any of its generation
+work. Require 32768–40960 rendered tokens, three bodies
+and no native inference. Record the counts and SHA-256
+digests in `PINS` and commit. Then run `methods.py sample`
+in order 0, 1, 2. Independent servers, single request
+after standard warm-up and a second count before that
+warm-up. For each use the same pinned `bench.sh`, individual
+tag `unbound_methods_v1_i` and seed 1701+i, dossier
+run zero, qwen-thinking sampler, thinking on, maximum
+24576 with at least 512 context positions in reserve.
+Count the exact frozen payload again before streaming.
+Unbound BF16 DFlash2 spec 8 confidence 0.6 full vocabulary,
+suffix off, initial calibrated 2244 slots with native
+adaptation, 65536 NVFP4, RAM, 4096/2048 layer-major, FP32,
+budget 3. Panel and CPU prefill trials off. Require the
+same worker settings, physical receipt of the entire read
+including the decode head, matched loan and refill, zero
+reuse, no restart, >=1024 generated including thinking,
+>=512 answer characters, >=256 drafts, valid eligibility
+and normal stop below the output cap. Verify prefix widths,
+committed extents including a possibly matched terminal EOS,
+usage and API/native acceptance. Summarize width and
+acceptance counts outside inference.
+
+Stop the classification on the first rate >40%. All three
+must pass to call this dossier weak for this configuration.
+Abort on failed checks, driver faults, 600 seconds for count,
+1500 seconds per sample process or 64 MiB of logs per suite.
+Preserve individual counts, rates, lengths, identities and
+failure information. The per-window trace rules out clean
+speed inference. Retire the logs after review. This adds
+a complementary diagnostic to the standard workloads,
+with no tuning or model quality claim.
+
+##### Check the compute queue at the prefill handoff
+
+Panel patch 19 is a failure-path prerequisite to the short
+handoff and layer-major observer screens. On this single-card
+worker the Qwen4 prompt stream passed by generate.cpp is a
+registered in-order DPCT queue. A handler can log an error
+and return normally. The
+[SYCL async handler](https://github.khronos.org/SYCL_Reference/iface/async_handler.html)
+then considers that error consumed. Calling
+[event wait_and_throw](https://github.khronos.org/SYCL_Reference/iface/event.html)
+again cannot recover the earlier signal.
+
+Keep a process-lifetime error bit in the existing handler,
+including events delivered before the current prompt. The
+dedicated process is discarded on failure. This conservative
+scope can invalidate evidence for an unrelated queue error.
+When the short or probe variable is present, including zero,
+require the same in-order compute and copy queue without KV
+prefetch. Check completion before publishing taps, chunks,
+probe intervals or returning a successful prompt. No decode
+queue replacement or extra successful handoff waits. Repeat
+all trial arms with this same prerequisite.
+
+Protect each pending short host-USM transaction starting
+before submission. Join the CPU team, then drain outstanding
+work, then release the arrays. A synchronous wait failure
+poisons the process status even if a second completion wait
+works. If that fallback also throws, exit 87 without running
+destructors over possibly live memory. This is an unqualified
+trial with no automatic server restart.
+
+Extend both selector correctness checks in panel.py with
+six guarded 8192-byte round trips on a real in-order queue.
+Require the transferred data, guards, completed download and
+expected status on synchronous and dependent copies, explicit
+drain, cancellation, exception and simulated sticky failure.
+Reject reuse after the latter. Inject a private flag only.
+No driver failure injection or speed conclusion. The check
+does not emulate an actual lost device. New local code on
+the existing Intel DPCT header and Niko SYCL worker. Rebuild
+the entire generation with these inputs.
+
+##### Qwen4 DFlash2 seven-row decode projection
+
+The Unbound worker binds a 248320 by 2048 Q8_0 head. Its
+540344320 weight bytes alone take 1.422 ms for one pass at
+380 GB/s. The existing ESIMD SoA path for seven rows uses
+15520 output tiles, each reading the same 64 activation
+blocks. By the source, each of 993280 iterations asks for
+seven 32-byte code vectors and seven half scales. The 236.4 MB
+of repeated input requests can hit in cache. Compiled load
+counts, DRAM bytes and time exposed on the critical path are
+unknown. The first question is whether reducing address and
+load work outweighs packing and padding at the same precision.
+
+New local patch 20 on the MIT Niko SYCL worker. Use the
+registered layout and DPAS reduction order of
+native_mmvq.dp.cpp in Niko 3c18849d1, whose multi-column
+kernel originated at cb436853ab2ee238fa579a3a4f42a0412b46c439.
+Preserve that source file's GGML attribution. Share no new
+projection processing with target decode or prefill. Keep
+the existing selector with its own FP32 scales and rint.
+Use the native Q8_1 scale rounding and clamped round for
+the head. Do not use candidate vocabulary subsets here.
+
+For full-vocabulary serial DFlash2 only, the startup option
+`STRATA_QWEN4_DF2_HEAD` selects the implementation while
+recording the draft graph. Absent or 0 uses the native path.
+1 fixes 7 active rows, 2048 columns and 248320 vocabulary,
+preserving Q8_1 input, DPAS 8x16, eight-way SLM pitch and
+tree, and scatter. 2 adds a matching producer and consumer
+for block-major activations. Pack eight scales and eight
+32-byte rows per block with a zero eighth row. The unused
+warp sum is omitted. Use 17408 of the 18432 bytes available
+before the extra staging margin. The code and scale panels
+are each read contiguously. This asks for 270.2 MB including
+padding. The new consumer needs the fixed layout and shape
+of 1, the comparison reference. No auxiliary allocation,
+weight duplication or reordering. Keep the native path for
+other widths and shapes. Refuse unregistered full heads
+before dereferencing packed weights.
+
+Run `bench/sycl/q4_dflash2/head.py` in the pinned venv after
+panel build admission. Explicit component scope includes
+the production selection, quantizer, projection and queue
+completion in eager mode. Exclude the intervening selector
+projection, top-16, graph capture and replay, and whole model
+effects until a separate plan. Trace all three routes first.
+Require two successful launches per route, actual repack
+and shape checks. Then test five activation sets including
+ties, zero, small and extreme scales and sparse inputs.
+Require all 1738240 logits bitwise equal to the registered
+native output, exact code and scale bits, zero padding,
+untouched guard regions and rejected unregistered weights.
+
+After correctness, run two independent processes, opposite
+slot orders, 12 rotations each, 8 calls per timed batch.
+One checked warmup per arm. Require actual route counts,
+>=5 ms per batch and mean clock read <1000 ns. Check the
+last outputs after each batch. Stop on mismatch, launch
+failure, incomplete evidence, driver fault, 450 seconds per
+process or 64 MiB of logs total. For 1 against 0 and 2
+against 1 and 0, require lower median and >=9/12 paired
+wins in each process. Keep a slower prerequisite only for
+a winning combination. Record timings, execution evidence
+and decision before retiring captures. Require graph parity
+on actual DFlash2 and separate matched model, API, cache,
+handoff, physical and both-pack tests before adoption.
+
+##### OpenAI count and generation option agreement
+
+At `d74b4b7a40` the four short and four startup tests
+passed. Benchmark suite 57 passed, one optional pack test
+skipped. The temporary mock checkout first lacked
+terminal/tools/strata_tokenizer.py. Including the tracked file
+from the same staged Niko tree allowed all 14 MaxTokens tests
+to pass. The static count review found that validly encoded
+requests could still differ on capability checks.
+
+Keep the same post-load generation validation and reuse it
+in the count path with currently available engine metadata.
+Require identical errors for an unsupported bias, split and
+batched logprobs, and out-of-vocabulary logprob IDs. The
+count endpoint never starts an unloaded model to discover
+capabilities. Missing bias support therefore fails closed.
+Preserve completion-limit precedence, the single-token
+batch exception and forced-tool rendering in both thinking
+modes. Repeat the same suites with these additional checks.
+Patch 18 and tests authored here against the same MIT Niko
+server and fork contract. No inference kernel change.
+
+##### Finalize and check Qwen4 decode head layout before capture
+
+In the pre-build review, DFlash2 could defer an unregistered
+head failure to the middle of graph recording. The cache
+builder can also leave an unconverted head pending for a
+later bulk build. Fix this before any head measurements.
+Use the same MIT Niko sources, patch 06 partial-write guard
+and patch 19 sticky DPCT handler. Set the option once at
+the serialized decode bind. Refuse reconfiguration while
+a graph exists. If repacking was skipped before conversion,
+discard a pending raw candidate. The default implementation
+keeps its raw fallback. An explicitly selected fixed-shape
+route requires registered weights. Stop before capture on
+a reported queue failure, failed in-place conversion or
+registration conflict. Keep subset gathering before the
+layout change. Full rebuild required for the drafter header.
+
+Between the existing eager checks and timed batches in
+`head.py`, run eight independent parity processes with
+the same limits. Use the actual full Unbound Q8 head, pack
+and DFlash2 block with deterministic embeddings and taps.
+First disable the head repack and exercise a pending entry
+with Q4. Require route 2 rejection without capture, then
+route 0 raw parity without a deferred repack. This tests
+the safe-skip path without provoking an allocation fault.
+Then use the in-place head with 0, 1 and 2 on Q4 followed
+by 0, 1 and 2 on BF16. Record the actual dispatch at graph
+construction. For each successful case check eight payload
+sizes at seven rows and recapture one payload at each width
+six through one on the normal path. Require bitwise logits
+against a fresh native Q8_1 projection of the same hidden
+rows after every replay. Preserve the existing direct vs
+graph, raw vs registered and lineage checks and require
+matching selector inputs across selector types. Compare
+selector outputs to route 0 within each type. Reject head
+changes after capture. No time from these checks counts
+as model or component performance.
+
+The HTTP run at `81cab5c44a` passed the forced-call case
+and failed before exercising one vocabulary limit because
+the mock required a named property. The serial setting in
+`3eb66ced7d` supplies it. Repeat the unchanged mock gates
+before the panel build.
+
+##### FP32 prefill windows with the same number of passes
+
+The Unbound 49018-row trace on the earlier generation showed
+1131 slots for W=40960. Its last pass uses only 8058 rows.
+Borrowing W=24576 should save 705.25 MiB of banks and leave
+24442 rows in the last pass. With 45136 bytes per row,
+splitting the work evenly can reduce refill bytes at fixed
+sweep count. More experts can be resident while the prompt
+runs. Different group sizes and copy overlap may offset this.
+At fixed width, making another full sweep can cost another
+traversal of streamed weights. Neither effect establishes
+actual PCIe bandwidth.
+
+Patch 21 uses the existing FP32 plan on Niko SYCL 3c18849d1e
+and the B patches. Original change in the Qwen4 layer-major
+prefill planner only. The opt-in `STRATA_QWEN4_LM_BALANCE=1`
+divides the input subchunk count by the original pass count
+with both divisions rounded up, at least two subchunks per
+full pass. Since the original aligned width already fits,
+this cannot increase it or change the number of passes.
+For one pass keep the exact input extent. Retain the same
+carve, final capacity check, placement, precision, router
+and decode. Recheck actual admission and handoff. Compare the
+maximum independently using `STRATA_QWEN4_LM_MAX_W`.
+No change to the default 40960-row cap or short path.
+
+Require the boundary, dispatch receipt and paired decision
+tests in test_sweeps.py. The mask fixture checks aligned
+limits, direct inputs, short tails and minimality across nine
+chunk sizes. After those and the existing panel worker gates,
+use the pinned venv and -B on `sweeps.py`. Same profile,
+hardware, build identity checks and bench.sh as compare.py.
+Unbound Q4 DFlash2 confidence 0.6, spec 8, no suffix, 1420
+requested, 2244 actual, 1024 MiB reserve, >=512 MiB free,
+resident NVFP4, RAM Engram. Explicit private benchmark
+control disables adaptation for all arms. No cache reuse.
+Chunk 4096, inner 2048, DPAS level 2. Recheck actual process
+settings and the receipt emitted after each request.
+
+First trace the known 49019-token input at context 65536
+with B. Then at context 131072 use the 81920-token minimum,
+45-token chat warm-up, thinking and 24 output tokens for
+prefill only. Require >81920 through 106496 batched rows
+so both budgets remain multi-pass. Check ABCD with trace,
+one request each. Require three passes at 40960 and two
+at 57344. The independent oracle searches aligned widths.
+Reject wrong plan, unrecovered slots, unpaired bodies,
+mismatched admission for the same arm or ineffective loan
+reduction. Require matching width, slots and capacity across
+the first long requests and across all subsequent requests.
+Stop on mismatch, fault, 1200 s per process or 64 MiB logs.
+Retire captures after the decision and individual evidence.
+
+|Arm|Upper bound|Balance|
+|---|---|---|
+|A|40960|off|
+|B|40960|on|
+|C|57344|off|
+|D|57344|on|
+
+Compare clean ABDC, BCAD, CDBA and DACB. Separate processes,
+two fresh requests per process. Compare B/A, C/A, D/B,
+D/C and D/A separately. For each comparison require lower
+median and at least three paired wins of four for both
+prompt time and client TTFT, first and subsequent separately.
+D must beat A, B and C. This prefill screen does not establish
+adoption. Require independent long generation and agent gates,
+state, replay, physical limits, other lengths, Unsloth and
+unified dispatch before selecting any policy.
+
+##### Unbound model check for paired QK, half PV and exact QSA selection
+
+Use 0178-opt-panel after its smoke, ordinary/long handoff,
+fixed placement and RESTORE checks. Keep validated B and the
+unified reference. Rebuild all translation units after the
+new declarations. One temporary panel generation for the
+named component, placement, replay and model comparisons.
+Do not change target or KV storage, clocks, the draft,
+decode selection, the short route or production defaults.
+
+Patch 22 is local SYCL work against MIT Niko 3c18849d1e
+and patches 01–21. Use the successful prefill QK and PV
+units from `743447382b66bc5959a077d28ac87e58ffb20e3a`
+and the ordered selector at
+`f9cafac7c8723d318f148d503f54d65aa6c0e960`.
+Controls and reports are local. The selectors share only
+the prefill candidate template. The existing selection
+entrypoints remain available to decode and verification.
+The ESIMD prompt kernel is called from the prompt batch
+path. Its new nonzero argument is supplied only at the
+layer-major prefill site, with distinct kernels for each
+combination. The default, ordinary and verification
+callers request no change. No FP16 QK model trial.
+
+On the B570 the isolated combination cut 2048-query time
+from 31.10 to 22.68 ms at width 2048. A 49018-row run has
+240 attention batches at 2048 rows over ten layers.
+Similar service savings could recover about 2 s. For
+256-row selection at 32K, 0.653 to 0.123 ms would save
+roughly 1 s if all 1920 selection calls cost as much.
+Early rows, actual score bands, launch and memory overlap
+can change both estimates. Validate the real distribution
+and choose the components independently.
+
+Use the pinned venv with `-B bench/sycl/q4_dflash2/qsa.py`,
+first `audit`, then `timing` after Main checks every audit.
+Before GPU work require the matching engine, benchmark,
+preflight, receipt and controller identities, nine patch
+targets, the prior host gates and test_qsa.py. Hold
+65536 context, 4096/2048 layer-major FP32, cap 53248,
+balance off, 49019 actual fresh tokens, Unbound Q4_K_M
+NVFP4, resident KV, Engram RAM, calibrated 2244 initial
+slots, adaptation off, DFlash2 Q4 selector at 0.6,
+spec 8, no suffix. Retain the normal DFlash2 history for
+resume and leave ring statistics off. Same 45-token
+warm-up, minimum 40960 prefill-only, thinking enabled,
+24 output tokens. Check the actual loan, refill and
+initial margin >=512 MiB. Require the two known body
+hashes in position order, the first alone in audit.
+
+|Arm|STRATA_QWEN4_PREFILL_QSA|QK|PV|Selection|
+|---|---|---|---|---|
+|A|0|B|B|B|
+|B|1|paired|B|B|
+|C|2|B|half|B|
+|D|3|paired|half|B|
+|E|4|B|B|narrow histogram|
+|F|12|B|B|narrow plus compact|
+|G|15|paired|half|narrow plus compact|
+
+Audit ABCDEFG with layer trace, dispatch report and candidate
+checks. Reuse the score GEMM scratch only after reduction on
+the same in-order queue. Require all selected ID sequences
+to match the production dispatcher on the same scores.
+Count direct, compacted, fully scanned and retained blocks
+separately. The comparison reads only the active ID prefix.
+With the same Q, IDs and KV, require finite output, paired
+equality, and for PV relative L2 <=0.003 and peak-normalized
+error <=0.006 on every tile versus current LV2. This local
+gate does not establish unchanged routing on later inputs.
+No audit times enter the clean comparison.
+
+Clean timing orders ABCDEFG, GFEDCBA, DGBEAFC, CFAEBGD.
+Use two fresh requests per independent process. Check client TTFT
+and engine prompt time independently at
+each request position. Require lower median and at least
+3/4 paired wins per metric and position. Test B/A, C/A,
+D/A, D/B, D/C, E/A, F/A, F/E, G/A, G/D and G/F. Each
+constituent needs its own relevant gates and the combined
+route needs all eleven. Keep individual outcomes. Stop on
+fault, incomplete coverage, receipt mismatch, >1200 s per
+process or 64 MiB logs. Retire captures after publishing
+the decisions and original samples. Promotion still needs
+sustained generation at the benefiting extent, agent and
+weak/strong acceptance, state/replay, physical contexts,
+Unsloth and unified qualification.
+
+###### Selection coverage before the first model audit
+
+In the two fixed zero-reuse requests the prompt worker
+batches rows 1 through 49018. For each of ten QSA layers,
+the first 2051 are the identity. Each other row needs
+at least ceil(2051/4) = 513 retained blocks when compacted.
+Through row 6144 even the unfiltered list fits. Require
+20510 direct rows for E/F/G, zero packed rows for E,
+and at least 40930 packed rows for F and G individually.
+These checks on the existing receipts close the possibility
+of passing with the compact path unused. Verify both edges
+and reject a balanced total with an incorrect partition.
+The native PV checks are per attention call on up to 2048
+rows in this plan. The printed relative and peak figures
+are maxima over those calls. Individual heads, device
+microtiles and entire requests have different error norms.
+The order, binary, arithmetic bounds and timing gates stand.
+
+##### Arc panel build for Unbound component and service checks
+
+Engine, observer and fixture at `5ec2ef8e58876e38c1206b9b7fcbd6f154ec8b69`.
+The clean host suite reported 88 cases, including 16 via
+the patched terminal tree. One optional real tokenizer case
+was skipped in that invocation. The reconstructed 22-patch
+diff and generated observer match the actual Niko SYCL
+tree and generator output. Niko MIT base 3c18849d1e,
+oneAPI 2026.2, bmg-g21 AOT, znver3, Release/Ninja -j6.
+The three targets completed within the pinned build budget.
+Sizes and SHA-256 including dependency/patch manifests are
+in [the trial record](https://github.com/yqYo1/Strata/blob/5e7f0ea91b3efa594eaf870831eda9e8641e735b/tools/sycl/qwen4_dflash2_build.json).
+Only the separate prefill receipt reader, host tests,
+shared frontend and documentation changed through
+`26576801ab199499ac1cfe4b8db40d0391cc4235` after compilation.
+The post-build host tests passed all four QSA tests and
+all 122 benchmark and frontend tests with the actual pack.
+Rendered counts were 73729, 73730, 81921, 81922, 253919,
+249857 and 249857. These are template tests only.
+
+Keep B and the unified reference through the private panel
+component and service decisions. This build is unqualified.
+Verify the observer again before worker tests. Run screen.py
+qualify, panel.py and the independent score.py, scatter.py
+and head.py screens in the pinned venv. Review outcomes
+before dispatching dependent service trials. The default
+panel mode zero is independent of those performance gates.
+Retire the closed build log after checking the pushed
+identities. Recheck exact source and binaries at retirement.
+
+- /tmp/strata-q4-dflash2-build-9orsb5ha 1 5541082
+  `32dee45df208dad438d12bcf4ef7abc5ceb3e35b4a9eac287bacedfa1dd61a53`
+
+##### Panel generation, default Unbound handoff and RESTORE
+
+Run screen.py qualify at `f4c117d0f6afcba9340876cd4c65d8fd276ea956`
+with the recorded panel build above, pinned venv and -B.
+The mask observer saw 145 successful kernel launches,
+28 decode masks, nine balanced chunks and correct prompt
+taps at 1, 7, 8, 2047 and 2048 rows. The real 248320-row
+head repacked 540344320 bytes. For both selectors relative
+L2 was 1.08043691e-7, maximum absolute error 1.90734863e-6.
+Each passed eight graph payloads, seven widths, rewind 59,
+swapped 2035 and cold 2035. Between selector formats 61/77
+IDs agreed, maximum confidence difference 0.532179684.
+Do not infer interchangeable draft choices.
+
+Six independent server processes, 65536 context, 4096 chunk,
+auto cache, NVFP4 LV2 DPAS, RAM Engram, DFlash2 block input,
+spec and cap 8, confidence 0.6, mode 0. Ring log, stats and
+timing enabled. Thinking on. Prompt cache and conversation
+cache off for save and restore. All eight streams completed
+with stop. Diagnostic single observations only.
+
+|Process and request|read|reused|output|accepted/offered|prompt ms|pp|client TTFT s|
+|---|---|---|---|---|---|---|---|
+|BF16 ordinary|4889|0|6|6/6|8792.6|556.0|8.950|
+|BF16 layer|4889|0|6|6/6|6710.9|728.5|6.796|
+|Q4 ordinary|4889|0|6|6/6|8516.6|574.1|8.590|
+|Q4 layer|4889|0|6|6/6|6097.7|801.8|6.175|
+|Q4 save|5117|0|18|14/16|7063.1|724.5|7.134|
+|same, replacement|38|0|6|6/6|719.6|52.8|0.752|
+|same, restored|4|5113|18|14/15|363.6|11.0|0.400|
+|Q4 fresh restore|4|5113|18|13/14|242.3|16.5|0.310|
+
+Request SHA-256 for 4889, 5117 and 38 respectively
+
+- `b08d3665cd263c11e301a781af0332dd6aa57f7f7d13c55ea2bfd422be3a8354`
+- `5a9e22480f91072fe906ba6a753098659c97f22b178cc0ed42d0febe367d4c2a`
+- `37ff04846ef5146898d3a1d440a958fceec84a1434784a22ee931ac28dad0489`
+
+BF16 held 2318 slots, borrowed 609 and refilled 609 in
+388.2 ms or 372 in 233.3 ms. Q4 held 2387, borrowed 615
+and refilled 615 in 408.2 ms or 377 in 241.8 ms. In the
+ordinary route the 1254 rows from 2842 and 792 from 4096
+took 161.8 and 164.9 ms for BF16, 121.8 and 113.7 for Q4.
+The layer route packed 2046 from 2842 in 250.4 and 229.5 ms.
+These intervals are part of the prompt. Retain the difference
+in outstanding refills when interpreting decode after handoff.
+
+The target saved 5136 tokens, 168563132 bytes in 298.1 ms.
+RESTORE took 178.8 and 185.4 ms. In the same process the
+draft swapped back, rebuilt 2043 rows in 170.75 ms and missed
+none. The other process rebuilt zero and missed 2043.
+Target reuse passed both ways, with different draft behavior.
+No new fault in the gate. Long responses, full extent, clean
+speed and promotion remain open. Retire the session and
+temporary logs after publication.
+
+- /tmp/strata-q4-dflash2-qualify-flqezm8e 18 169351522
+  `bfe497024a09727ceb544dc2699e524a644e9a7301aa990ee4ce015b6dbce283`
+
+##### Qwen4 DFlash2 panel component results
+
+Same build, service revision and venv. The original panel.py
+plan completed. UR at 129 rows confirmed 221/221/26 successful
+kernel submissions in 0/1/127. Each selector passed 64 exact
+comparisons, log disabled, partial submission and 257-row
+recovery, ring rewind, swap and cold restore, boundary
+quantization, RMS and scalar FC and K/V checks of 26592 and
+13730 elements. Both passed the MTP upload, short transfer,
+terminal update, linked MTP and prefill queue error cases.
+The tests did not induce a GPU reset or qualify long decode.
+
+Two independent Q4 processes, real matrices, deterministic
+fixture activations. Timed the synchronous prompt-context call
+including log publication. Clock maxima 0.031 and 0.271 us.
+Shortest of 360 timed rows was 6785.395 us. Exclude each
+warm circuit. The sequences below are rounds 0 through 3.
+For every size use the displayed mode order, its reverse,
+left rotate by seven, then reverse the rotation. In process
+two reverse each of those individual orders. Use the unrounded
+median of the middle two observations.
+
+Percentage change of median interval by 2046 / 1254 / 792 rows,
+wins in parentheses for 2046. A miss identifies the process
+(f first, s second) and length.
+
+|Control|Mode|First %|Second %|Decision|
+|---|---|---|---|---|
+|0|1|-18.40 (4) / -25.10 / -22.49|-34.00 (3) / -49.42 / -29.15|pass|
+|1|3|-11.73 (3) / -7.30 / -4.70|17.62 (1) / -0.34 / -7.62|miss s2046|
+|1|5|-22.81 (3) / -4.04 / -11.81|56.42 (1) / -8.31 / -14.46|miss s2046|
+|1|9|-34.51 (4) / -27.37 / -32.74|22.91 (2) / -21.84 / -19.93|miss s2046|
+|1|17|-21.41 (3) / -15.58 / -10.76|29.15 (2) / 1.93 / -20.40|miss s2046 s1254|
+|1|33|-30.76 (4) / -29.40 / -25.32|10.19 (2) / -3.60 / -34.58|miss s2046|
+|1|65|-12.39 (3) / 4.21 / -0.04|30.59 (1) / 67.97 / 9.94|miss f1254 s2046 s1254 s792|
+|125|127|3.60 (1) / -15.60 / -7.36|-12.57 (4) / -23.71 / -3.05|miss f2046|
+|123|127|25.75 (2) / -12.66 / 10.42|-8.04 (3) / -5.80 / -2.97|miss f2046 f792|
+|119|127|-38.34 (4) / -38.51 / -28.32|-32.80 (4) / -46.16 / -30.48|pass|
+|111|127|-29.10 (4) / -12.54 / -7.88|-11.46 (4) / -28.91 / 35.98|miss s792|
+|95|127|-46.55 (4) / -44.08 / -37.15|-38.36 (4) / -42.45 / -27.44|pass|
+|63|127|-0.29 (2) / -2.08 / 2.03|22.18 (1) / -5.93 / 27.81|miss f2046 f792 s2046 s792|
+|0|127|-70.61 (4) / -78.03 / -72.17|-75.11 (4) / -78.09 / -72.39|pass|
+|1|127|-63.98 (4) / -70.67 / -64.09|-62.28 (4) / -56.68 / -61.03|pass|
+
+Staging passed. 127 beat both controls at all sizes, reducing
+2046-row time by 70.61% and 75.11%. The full plan still
+failed. None of the six single changes beat 1 consistently.
+In combination only the ring and wide K/V increments passed
+both processes and all three lengths. Single-wait and the
+extra FC, norm and input changes are unresolved or mixed.
+Mode 127 cannot enter its service or extent comparisons.
+The variability is large. Process two at 2046 had mode 1
+varying from 72.800 to 146.944 ms. Changing the number of
+submissions alone does not determine wall time.
+
+Recheck staging and the ring plus wide K/V subset against
+both of its parents in a new balanced test. Keep an explicit
+comparison to the remaining broad FC contribution because
+the 2046-row ablation had eight wins of eight. Keep 0 for
+independent service work. No production change. This resolves
+the first subset screen. Retire the captures after publication.
+
+|Process|Rows|Mode|Four samples us|Median us|
+|---|---|---|---|---|
+|first|2046|0|112310.097 108687.236 121231.125 196260.690|116770.6110|
+|first|2046|1|105450.332 74354.886 85124.402 134795.093|95287.3670|
+|first|2046|3|98680.616 85473.309 78014.516 82746.455|84109.8820|
+|first|2046|5|73320.539 78181.210 72358.797 73789.130|73554.8345|
+|first|2046|9|60343.846 64046.697 66631.023 60762.573|62404.6350|
+|first|2046|17|68200.888 81715.754 77086.108 72688.228|74887.1680|
+|first|2046|33|62113.878 69839.474 70851.239 59721.884|65976.6760|
+|first|2046|65|90113.336 87538.077 74059.840 79420.683|83479.3800|
+|first|2046|125|33239.934 33009.701 33623.095 30458.878|33124.8175|
+|first|2046|123|24826.323 38918.015 29754.191 24235.591|27290.2570|
+|first|2046|119|52564.188 69282.345 51936.807 58745.936|55655.0620|
+|first|2046|111|48045.189 49796.567 30853.832 48764.413|48404.8010|
+|first|2046|95|66325.568 67466.916 45268.913 62082.148|64203.8580|
+|first|2046|63|34121.775 34715.102 22655.004 36357.854|34418.4385|
+|first|2046|127|45564.178 34367.367 26935.744 34270.314|34318.8405|
+|first|1254|0|77419.365 66897.254 119089.141 54663.250|72158.3095|
+|first|1254|1|57213.972 49503.384 84146.370 50878.684|54046.3280|
+|first|1254|3|49725.523 50481.206 81295.433 46482.167|50103.3645|
+|first|1254|5|49376.626 52453.670 82811.758 51267.537|51860.6035|
+|first|1254|9|42369.473 36141.567 52760.938 36085.411|39255.5200|
+|first|1254|17|41248.182 47508.279 79366.320 43746.376|45627.3275|
+|first|1254|33|43132.821 41456.324 33425.774 34856.046|38156.1850|
+|first|1254|65|42217.898 68039.795 63034.651 49611.759|56323.2050|
+|first|1254|125|26140.748 18272.343 19284.720 17348.113|18778.5315|
+|first|1254|123|18245.573 16829.657 18046.969 18751.195|18146.2710|
+|first|1254|119|28480.483 21021.770 32084.979 23067.802|25774.1425|
+|first|1254|111|19702.306 15238.090 18758.178 17487.566|18122.8720|
+|first|1254|95|21531.540 28915.642 29294.135 27766.609|28341.1255|
+|first|1254|63|15921.267 17469.372 16449.882 15619.518|16185.5745|
+|first|1254|127|14998.308 15921.046 15778.348 17021.848|15849.6970|
+|first|792|0|50224.963 37546.131 37642.944 79504.772|43933.9535|
+|first|792|1|32936.944 35170.840 31930.960 52331.930|34053.8920|
+|first|792|3|34808.527 26427.177 30096.616 40349.821|32452.5715|
+|first|792|5|34220.850 30117.766 25863.756 29943.277|30030.5215|
+|first|792|9|20224.570 19987.482 25582.466 30291.382|22903.5180|
+|first|792|17|29960.219 30817.413 22780.471 31051.043|30388.8160|
+|first|792|33|28122.228 26130.749 24729.120 22349.860|25429.9345|
+|first|792|65|25606.121 35797.059 32281.831 64819.292|34039.4450|
+|first|792|125|13183.732 8158.941 13217.195 17657.726|13200.4635|
+|first|792|123|13347.781 8802.703 7697.172 16685.015|11075.2420|
+|first|792|119|17808.490 15569.234 16313.585 21082.304|17061.0375|
+|first|792|111|13217.476 13052.295 13332.943 23966.904|13275.2095|
+|first|792|95|9773.431 19437.056 19479.095 20178.342|19458.0755|
+|first|792|63|11709.176 12079.624 11890.788 16251.017|11985.2060|
+|first|792|127|11813.263 6785.395 12644.207 16668.855|12228.7350|
+|second|2046|0|105707.375 101477.270 117192.127 116201.673|110954.5240|
+|second|2046|1|72799.766 73306.741 146944.315 73143.805|73225.2730|
+|second|2046|3|69448.346 77137.133 166783.167 95123.818|86130.4755|
+|second|2046|5|75125.005 117159.005 111921.734 122302.800|114540.3695|
+|second|2046|9|52643.356 119650.046 60350.347 132696.659|90000.1965|
+|second|2046|17|69855.493 148788.187 71128.630 118007.523|94568.0765|
+|second|2046|33|61795.358 117342.270 52640.221 99576.211|80685.7845|
+|second|2046|65|102677.280 107398.228 88578.074 79358.585|95627.6770|
+|second|2046|125|32106.019 24819.419 32085.881 31098.372|31592.1265|
+|second|2046|123|29642.370 30566.751 30426.827 27690.144|30034.5985|
+|second|2046|119|41334.834 44537.334 37797.234 40864.579|41099.7065|
+|second|2046|111|31419.626 25476.667 30973.877 35143.568|31196.7515|
+|second|2046|95|44485.497 47092.194 45133.236 42814.590|44809.3665|
+|second|2046|63|21773.505 24028.200 22310.937 22900.987|22605.9620|
+|second|2046|127|27517.159 20921.109 27724.930 27928.754|27621.0445|
+|second|1254|0|57234.150 66568.524 111469.954 92535.464|79551.9940|
+|second|1254|1|42477.476 45243.103 38004.764 37276.313|40241.1200|
+|second|1254|3|38264.334 52947.269 28846.001 41948.190|40106.2620|
+|second|1254|5|36764.470 51609.269 28239.379 37030.160|36897.3150|
+|second|1254|9|31130.202 30033.757 31778.402 32049.032|31454.3020|
+|second|1254|17|36771.283 38233.747 43802.701 74639.951|41018.2240|
+|second|1254|33|29977.381 38957.178 38624.823 69810.027|38791.0005|
+|second|1254|65|43656.797 48918.964 86267.002 113002.450|67592.9830|
+|second|1254|125|17197.409 16229.016 28500.981 32142.958|22849.1950|
+|second|1254|123|15585.885 15760.264 21251.532 22670.624|18505.8980|
+|second|1254|119|22498.991 21697.702 48097.256 42256.049|32377.5200|
+|second|1254|111|17605.387 16420.947 31914.217 31436.257|24520.8220|
+|second|1254|95|23935.886 19508.931 42004.305 36646.247|30291.0665|
+|second|1254|63|10741.995 14171.202 22890.789 26910.065|18530.9955|
+|second|1254|127|14331.613 14324.109 28852.654 20531.667|17431.6400|
+|second|792|0|42153.796 37725.319 36286.079 43651.697|39939.5575|
+|second|792|1|32738.840 23953.499 32642.378 23163.331|28297.9385|
+|second|792|3|32044.543 26002.177 22871.472 26279.379|26140.7780|
+|second|792|5|22164.410 23776.726 24895.092 24633.300|24205.0130|
+|second|792|9|18728.572 22760.102 27397.424 22556.429|22658.2655|
+|second|792|17|23122.474 20979.700 24571.974 21929.499|22525.9865|
+|second|792|33|17870.297 18187.493 19941.034 18834.732|18511.1125|
+|second|792|65|32991.777 29228.661 24704.734 34785.794|31110.2190|
+|second|792|125|12022.646 7953.946 10723.139 12212.944|11372.8925|
+|second|792|123|7624.956 11172.876 11554.996 13113.991|11363.9360|
+|second|792|119|15801.310 14018.153 16860.024 15919.423|15860.3665|
+|second|792|111|11774.278 8007.196 8210.228 7928.848|8108.7120|
+|second|792|95|15558.433 20446.876 12293.146 14834.961|15196.6970|
+|second|792|63|6854.766 6875.946 13196.886 10379.342|8627.6440|
+|second|792|127|11968.354 10084.817 13113.240 6838.926|11026.5855|
+
+- /tmp/strata-q4-df2-panel-ob7rftld 5 4408639
+  `bbd2600ff0b027a5c2d2b6c0dad5640f8a84a99532fa4e1bcb4e5a2e716f9478`
+
+##### Qwen4 prefill score component results
+
+Pinned panel build, score.py at `f4c117d0f6afcba9340876cd4c65d8fd276ea956`.
+The actual oneMKL GEMM and B570 reduction ran on a dedicated
+in-order queue. UR for 33343 cells saw 5, 4, 6, 4, 4, 4,
+4, 6, 4, 4 successful launches for 2, 2, 3, 2, 2, 2, 2,
+3, 2, 2 tiles. Seven correctness shapes passed, including
+1 and 255 queries, 33184 and 262127 non-dyadic cells with
+equal scores across all arms and at most 0.0001 absolute
+error, and 1048576 exact. All seven buffers admitted, 454191104
+bytes at 1048576, largest 268438528 within the reported
+10666115072. Repeating the 257 base keys cannot establish
+real threshold behavior or equivalence of model IDs.
+
+The 4096-column tile on the original scratch (2) lowered
+median time at every extent in both processes. At 1048559,
+25.123/25.110 ms became 15.705/15.416 ms. For 262140 active
+columns, 1024 head rows and K=128 that is 2.74 to 4.38/4.46
+effective TFLOP/s counting only the products and two FLOPs
+per multiply-add. Writing and reading four FP32 values per
+pair would correspond to 85.5 vs 136.7/139.3 GB/s including
+the final wait. This logical upper byte count includes
+masked reads. No physical traffic or occupancy measurement.
+The gain persists despite 64 calls versus 62. A reduction
+in launch count cannot explain it.
+
+Output-sized storage at the old stride (3) also helped. The
+8192 arm (4) won both processes over 3 but beat 2 consistently
+only at the smallest extent. Full-tile reduction at the old
+stride (5) passed. Adding it to 2 (7) missed three extents.
+Prefer the isolated 2 as the first model candidate. Require
+actual long-route interval evidence, live selection checks,
+a new committed comparison and unchanged short, decode and
+API behavior. This screen leaves the B defaults in place.
+
+Median change in percent for first/second process against
+each required mode in the committed score.py gate.
+
+|Cells|Mode|Against baseline|Additional controls|Component|
+|---|---|---|---|---|
+|32768|1|0 (-11.28/-11.05)||pass|
+|32768|2|0 (-21.32/-25.66)||pass|
+|32768|3|0 (-12.93/-13.25)||pass|
+|32768|4|0 (-26.85/-26.62)|3 (-15.99/-15.41)|pass|
+|32768|5|0 (-2.46/-2.59)||pass|
+|32768|6|0 (-11.33/-11.24)|5 (-9.09/-8.88) 1 (-0.05/-0.21)|pass|
+|32768|7|0 (-22.31/-26.98)|5 (-20.35/-25.03) 2 (-1.26/-1.78)|pass|
+|32768|8|0 (-13.53/-13.68)|5 (-11.35/-11.38) 3 (-0.68/-0.50)|pass|
+|32768|9|0 (-26.75/-24.62)|5 (-24.90/-22.61) 4 (0.14/2.72) 8 (-15.29/-12.68)|miss|
+|131072|1|0 (-28.57/-30.80)||pass|
+|131072|2|0 (-37.83/-34.55)||pass|
+|131072|3|0 (-12.98/-13.11)||pass|
+|131072|4|0 (-30.92/-30.73)|3 (-20.61/-20.28)|pass|
+|131072|5|0 (-2.69/-3.24)||pass|
+|131072|6|0 (-24.86/-30.34)|5 (-22.79/-28.00) 1 (5.19/0.67)|miss|
+|131072|7|0 (-29.47/-34.34)|5 (-27.53/-32.14) 2 (13.43/0.32)|miss|
+|131072|8|0 (-13.02/-13.28)|5 (-10.62/-10.38) 3 (-0.04/-0.21)|pass|
+|131072|9|0 (-30.89/-31.25)|5 (-28.98/-28.94) 4 (0.04/-0.76) 8 (-20.54/-20.72)|miss|
+|262144|1|0 (-33.35/-33.99)||pass|
+|262144|2|0 (-36.49/-37.40)||pass|
+|262144|3|0 (-13.08/-14.12)||pass|
+|262144|4|0 (-34.39/-33.81)|3 (-24.52/-22.93)|pass|
+|262144|5|0 (-3.06/-3.75)||pass|
+|262144|6|0 (-32.36/-31.67)|5 (-30.23/-29.01) 1 (1.49/3.51)|miss|
+|262144|7|0 (-37.17/-33.32)|5 (-35.18/-30.72) 2 (-1.07/6.51)|miss|
+|262144|8|0 (-12.82/-13.29)|5 (-10.07/-9.91) 3 (0.31/0.97)|miss|
+|262144|9|0 (-33.40/-33.78)|5 (-31.30/-31.20) 4 (1.50/0.06) 8 (-23.61/-23.63)|miss|
+|1048559|1|0 (-35.29/-35.14)||pass|
+|1048559|2|0 (-37.49/-38.61)||pass|
+|1048559|3|0 (-12.89/-12.84)||pass|
+|1048559|4|0 (-33.72/-33.66)|3 (-23.91/-23.88)|pass|
+|1048559|5|0 (-4.72/-4.80)||pass|
+|1048559|6|0 (-35.56/-35.57)|5 (-32.37/-32.32) 1 (-0.41/-0.68)|pass|
+|1048559|7|0 (-36.46/-37.63)|5 (-33.31/-34.49) 2 (1.65/1.59)|miss|
+|1048559|8|0 (-13.62/-13.54)|5 (-9.34/-9.18) 3 (-0.83/-0.80)|pass|
+|1048559|9|0 (-33.89/-33.86)|5 (-30.62/-30.53) 4 (-0.26/-0.30) 8 (-23.47/-23.50)|pass|
+
+Two independent Q4 parity workers. Clock means 20.155 and
+23.374 ns, shortest timed batch 30567.802 us. Omit warm
+circuit. For round r=0..9 and j=0..9 the first worker ran
+(j+r) modulo 10, the second ran 9 minus that mode. Times
+include all calls for the last 256 queries and the final
+drain. Last column divides the median by the pass count.
+
+|Process|Cells|Mode|Passes|Ten batches us|Median us per pass|
+|---|---|---|---|---|---|
+|first|32768|0|64|46678.174 46585.200 46575.721 46675.570 46754.788 46922.324 46726.295 46782.260 46592.432 46609.585|729.326125|
+|first|32768|1|64|41340.193 47821.036 41289.388 41567.462 41456.493 41732.904 41364.279 41965.892 41338.971 41329.254|647.037281|
+|first|32768|2|64|36890.426 36561.657 36204.766 50748.017 31946.017 43360.227 36064.331 41408.993 40550.847 36261.862|573.844398|
+|first|32768|3|64|41992.813 40953.926 40324.451 40470.476 40411.296 40892.281 40358.004 41140.659 40554.855 40724.514|634.995070|
+|first|32768|4|64|37907.050 34159.494 34155.607 34127.995 34897.634 37632.624 34081.488 34128.696 34057.933 34110.932|533.471117|
+|first|32768|5|64|45540.984 45513.752 45340.626 45845.627 45572.172 47150.323 45433.019 45344.042 45575.127 45456.064|711.365125|
+|first|32768|6|64|41610.122 41357.637 41308.875 41386.381 41387.443 41304.236 41715.000 41389.657 41405.046 41459.709|646.696094|
+|first|32768|7|64|50009.837 31725.101 33410.094 37716.722 32151.242 32763.736 38470.801 39280.346 35893.439 36631.899|566.604203|
+|first|32768|8|64|41003.028 40299.395 40330.964 40269.558 40282.773 40452.663 40548.554 41450.251 40355.901 40368.585|630.660047|
+|first|32768|9|64|35044.400 38257.840 34109.790 34194.700 34183.169 37834.945 34168.091 37257.467 34022.476 34107.196|534.202102|
+|first|131072|0|16|50383.521 49783.291 51012.183 49749.536 52626.924 52025.302 50565.172 50715.475 51751.656 50573.287|3165.273812|
+|first|131072|1|16|34695.263 35213.689 37320.266 35282.879 36255.852 39527.501 36047.789 36099.717 40047.279 45003.140|2261.111531|
+|first|131072|2|16|31169.114 30977.133 33335.433 30840.275 30820.538 35111.426 42390.301 31806.294 31070.809 39217.237|1967.981500|
+|first|131072|3|16|44537.683 44795.188 43925.351 43604.718 44098.838 45767.009 43392.418 44039.436 43309.081 44241.897|2754.321063|
+|first|131072|4|16|35183.823 35692.590 33764.431 33731.709 34735.639 35785.896 35436.428 34789.680 36587.224 33656.598|2186.671969|
+|first|131072|5|16|49434.955 48666.417 50245.881 49192.117 49375.572 48428.880 49705.163 50574.560 48427.066 48619.539|3080.240281|
+|first|131072|6|16|40698.996 35142.765 36697.803 35058.807 38080.296 38028.729 37299.646 48612.546 39210.344 38842.251|2378.407031|
+|first|131072|7|16|37356.234 30938.130 32036.307 31034.200 34079.814 49345.016 37760.343 38580.047 31967.868 44994.494|2232.376500|
+|first|131072|8|16|46692.862 44119.867 45854.484 46471.866 43836.864 43079.268 43984.512 43384.633 45327.631 43167.164|2753.261844|
+|first|131072|9|16|33865.401 35517.060 35608.022 34964.510 36792.030 33531.892 34999.676 40332.206 35004.124 34577.882|2187.618750|
+|first|262144|0|8|52401.029 51499.621 51297.000 51828.361 52175.313 53828.376 51320.043 51650.666 53882.257 51946.272|6485.914563|
+|first|262144|1|8|33141.117 34692.768 33588.348 46773.975 34456.493 34632.124 34764.904 34531.966 33928.509 38429.573|4322.755625|
+|first|262144|2|8|35905.291 40145.224 31401.071 30662.690 32952.501 31401.782 47167.886 36760.391 32452.230 32959.144|4119.477812|
+|first|262144|3|8|43872.262 44854.019 44925.364 45524.652 45903.685 45860.244 43334.859 44592.527 45274.030 45791.614|5637.462125|
+|first|262144|4|8|33929.722 35173.644 33997.959 34088.100 33568.011 35847.472 33527.064 35310.100 35363.982 33540.528|4255.378688|
+|first|262144|5|8|49495.398 48753.140 50107.841 51988.212 49076.910 51963.194 50517.903 49247.081 54498.818 50493.387|6287.576750|
+|first|262144|6|8|35726.254 33829.954 35760.749 35907.465 34466.172 33536.962 33062.659 35788.050 36181.982 33746.367|4387.026625|
+|first|262144|7|8|34476.902 33940.542 37750.705 30872.836 31265.635 36249.398 31098.621 34805.791 30938.179 31145.649|4075.386062|
+|first|262144|8|8|44560.506 47551.338 44791.361 43541.999 45683.832 46559.941 45918.343 44146.177 46134.310 44518.527|5654.699562|
+|first|262144|9|8|34219.007 33418.769 34900.138 33748.771 36289.965 33558.171 34890.581 35036.325 35558.739 33819.865|4319.349250|
+|first|1048559|0|3|75827.304 75349.655 74319.135 75302.466 75410.038 75439.834 75358.962 75207.326 75376.415 75562.104|25122.562833|
+|first|1048559|1|3|49646.291 49561.632 48642.281 48716.231 48820.156 48700.100 54035.065 52452.586 48686.455 48702.354|16256.064500|
+|first|1048559|2|3|47187.954 47039.995 45536.574 48310.015 58321.485 65263.915 49026.836 45715.591 45794.119 45408.713|15704.658167|
+|first|1048559|3|3|65641.046 65665.953 65715.477 65630.466 65610.068 66121.440 65666.925 65633.601 65590.480 65694.015|21884.499833|
+|first|1048559|4|3|52239.975 51269.478 49892.395 49894.158 49876.856 49987.364 49922.922 49913.795 50016.679 54693.464|16651.714333|
+|first|1048559|5|3|71817.595 71807.015 71789.162 72662.966 71696.486 71802.637 71839.907 71818.326 71881.134 71761.629|23937.435000|
+|first|1048559|6|3|49654.598 48570.827 48335.544 48654.724 48561.700 48576.558 48548.425 50194.413 48430.593 48563.613|16189.073333|
+|first|1048559|7|3|46355.857 46882.608 48899.776 45405.748 45270.092 51345.090 63752.140 60959.412 54419.749 45366.173|15963.730667|
+|first|1048559|8|3|65087.995 63819.587 65123.011 63877.646 63850.084 63809.537 65787.180 65150.031 69743.368 65138.570|21701.834333|
+|first|1048559|9|3|49822.233 49801.364 49803.708 49749.466 50175.377 49805.562 49900.540 49824.918 49843.333 49857.920|16607.858500|
+|second|32768|0|64|46516.639 46672.653 46645.682 46583.745 46748.475 46634.230 50842.363 47697.172 46593.383 46555.692|728.749313|
+|second|32768|1|64|41370.180 41485.627 41447.906 41484.615 41551.792 41483.173 41415.414 45329.564 41745.766 41557.723|648.205016|
+|second|32768|2|64|34277.406 32032.759 34106.233 50332.713 31820.921 51735.925 37910.236 50155.560 33535.780 35070.338|541.779250|
+|second|32768|3|64|42063.515 40366.871 40470.997 41381.040 40411.094 40668.228 40453.814 40674.469 40389.453 40423.146|632.225086|
+|second|32768|4|64|34251.687 34130.709 34181.875 35848.223 34226.119 34224.856 37225.887 34237.791 34225.879 34165.014|534.781234|
+|second|32768|5|64|45394.256 45368.287 45428.851 45431.737 46046.674 45809.737 45465.099 45417.690 45428.680 45479.786|709.848344|
+|second|32768|6|64|41597.558 41393.754 41398.172 41365.681 41202.554 41430.994 41399.545 41243.641 41431.825 41353.207|646.811922|
+|second|32768|7|64|51375.517 31605.505 32993.858 37458.424 31599.854 34307.522 51470.536 33806.279 36761.182 32655.322|532.139070|
+|second|32768|8|64|40724.293 40271.110 40342.143 40271.551 40251.243 40150.303 40492.066 40216.246 40247.746 40165.040|629.080883|
+|second|32768|9|64|35192.047 34217.613 34216.791 35122.928 34284.108 35615.134 36789.295 35911.532 34195.251 35776.538|549.335742|
+|second|131072|0|16|50549.672 51393.711 50467.237 50468.379 50607.411 49730.590 52657.280 50715.303 50329.728 51311.936|3161.158844|
+|second|131072|1|16|35520.516 36718.050 34168.851 34360.262 34703.858 35032.998 35136.523 35413.564 34966.072 34724.677|2187.470938|
+|second|131072|2|16|32604.856 33187.113 40744.421 33020.509 32310.282 33797.752 48515.792 31419.104 32644.611 36718.011|2068.988188|
+|second|131072|3|16|45527.736 43680.659 43757.404 48878.085 43513.675 43984.301 43915.511 45748.603 43422.263 47129.723|2746.869125|
+|second|131072|4|16|40557.379 33730.395 34926.909 34273.128 33959.086 34167.188 35149.447 35739.819 35354.684 35952.820|2189.886125|
+|second|131072|5|16|49094.683 48340.783 48913.962 48337.978 49311.220 49075.456 48542.133 49292.956 48962.523 48403.731|3058.640156|
+|second|131072|6|16|35219.529 34130.740 36743.559 39912.505 35250.608 34561.741 35338.553 34739.866 34746.038 39677.934|2202.191781|
+|second|131072|7|16|35912.384 33542.962 30810.829 33270.540 36723.781 32945.597 30896.169 33149.131 30831.017 37890.698|2075.614719|
+|second|131072|8|16|43975.234 42439.673 43209.913 43744.119 46723.368 43199.483 44630.277 44219.574 43071.612 45276.193|2741.229781|
+|second|131072|9|16|34526.184 35020.484 34058.303 33855.181 38009.372 34209.668 35121.023 35932.912 33682.335 40002.715|2173.333375|
+|second|262144|0|8|52187.576 51878.814 51440.519 51849.128 54384.782 52628.526 51323.048 51916.686 51835.192 51901.657|6486.279437|
+|second|262144|1|8|33110.950 33249.560 38826.030 36628.852 33724.174 44604.458 34253.711 33839.561 39603.042 34248.100|4281.363188|
+|second|262144|2|8|32641.094 32406.693 33813.182 32511.400 32121.546 39956.237 33009.518 30911.618 32459.643 30567.802|4060.690188|
+|second|262144|3|8|44109.527 44604.058 44587.717 44539.997 44033.694 44129.444 44143.230 44826.957 44928.669 46626.044|5570.482125|
+|second|262144|4|8|34794.249 33495.744 39505.789 34764.793 33578.660 33922.908 33529.787 33348.767 34786.093 35483.055|4292.981313|
+|second|262144|5|8|52866.403 49494.927 49768.200 49639.398 56094.120 51570.073 50491.522 48383.293 50124.612 49175.134|6243.300750|
+|second|262144|6|8|39254.646 34717.524 35888.448 35021.005 33420.933 38531.545 37241.757 33331.414 33501.414 46217.375|4431.840812|
+|second|262144|7|8|39065.079 32854.928 30828.843 36988.429 34505.195 35183.481 47831.154 34698.058 34384.587 33980.186|4325.203312|
+|second|262144|8|8|46641.023 45455.040 44148.600 51354.077 45363.167 43176.360 46544.601 43759.087 42776.477 44626.699|5624.366625|
+|second|262144|9|8|35059.678 34432.537 34117.945 35248.965 33668.218 33400.645 38069.455 34057.010 34385.329 34341.045|4295.398375|
+|second|1048559|0|3|75307.293 75377.545 75276.946 75419.444 75398.726 75287.767 75329.615 75328.483 75306.030 79070.288|25109.683000|
+|second|1048559|1|3|48677.657 48739.814 55843.849 49211.923 54533.080 56390.137 48983.443 48665.022 48657.969 48654.964|16287.209500|
+|second|1048559|2|3|45604.572 46729.359 45764.212 45555.509 45412.189 46840.157 53054.378 50385.060 50892.086 45556.971|15415.595167|
+|second|1048559|3|3|68169.195 66656.607 65629.933 64390.790 65624.415 65602.862 65712.028 67538.025 65677.744 64447.316|21884.612833|
+|second|1048559|4|3|49940.865 50006.108 49920.517 49973.416 49973.938 49895.941 49934.853 49986.140 50211.875 49997.892|16657.892333|
+|second|1048559|5|3|71745.217 70668.731 70669.101 71802.815 70647.059 71818.946 70697.283 71770.394 71679.673 71816.441|23904.148333|
+|second|1048559|6|3|48461.140 48622.042 48546.470 51308.340 48514.630 48506.564 48489.172 49010.323 49183.348 48516.584|16177.175667|
+|second|1048559|7|3|47030.245 56369.619 46242.512 45077.138 49612.227 49401.428 46932.792 48568.041 45384.277 46013.421|15660.506167|
+|second|1048559|8|3|65647.998 73464.704 65243.326 65114.393 65148.377 63837.438 65114.804 63875.831 65104.203 65137.817|21708.770167|
+|second|1048559|9|3|49861.186 49818.725 49743.754 49817.012 49830.467 49779.120 49826.741 49821.680 49822.001 49853.561|16607.280167|
+
+Keep B, unified fallback and private panel generation
+through scatter, output projection and the fixed worker
+screens. Retire the four temporary score captures once
+the exact results are pushed.
+
+- /tmp/strata-q4-score-wu0xeg8y 4 434805
+  `bc928e27cbcf4e218930dbea416d928fb65789c56577071bc54e88d0c61a9271`
+
+##### Ordered prefill expert output decision
+
+Run scatter.py at `ef7e7515dce7ebec57fe5618ce9b4140809e7977`
+with the panel build. Four independent workers, no fault
+observed. UR saw 4/4/2 successful launches. All five shapes
+passed checks including token 65535, hop 8191, eight-way
+overlap, multi-group boundaries, disjoint and ragged
+inputs. The trace and checks covered the CPU gather and
+ordered accumulation oracle, guards and memory admission.
+Clock means 22.089 and 28.954 ns. Shortest measured
+batch 6848.374 us. Use the original balanced rounds above
+for six batches of eight groups, each including encoding,
+index table, both metadata copies, gather and updates
+through the final wait. Exclude GEMMs, resets and readbacks.
+
+|Process|Slots|1 vs 0 %|2 vs 1 %|2 vs 0 %|
+|---|---|---|---|---|
+|first|8192|-1.03|-13.50|-14.39|
+|first|33184|4.12|-25.82|-22.76|
+|first|40960|-14.53|17.34|0.29|
+|second|8192|26.25|-5.55|19.24|
+|second|33184|8.49|-13.41|-6.05|
+|second|40960|25.77|-9.72|13.55|
+
+Negative is faster. At 33184 the combination removed 22.76%
+and 6.05% of interval time. At 40960 it lost against 0
+in both processes. At 8192 the sign reversed. The full
+gate fails. Distribution, workspace lifetime and effective
+contention are unmeasured in real group order. Reject the
+route. Keep per-slice 32-bit IDs. Remove patch 16 and the
+unused fixture and commands on retirement of this build.
+Rebase only the downstream working patch context in a new
+commit. Verify that all other paths still reconstruct
+identically from the original chain. Retire logs after
+publication. No new component best across required groups.
+
+|Process|Slots|Duplicate rows|Mode|Six batches us|Median us|
+|---|---|---|---|---|---|
+|first|8192|2939|0|11700.698 10967.758 10494.208 11876.220 11259.117 12120.410|11479.9075|
+|first|8192|2939|1|10975.112 11172.945 13517.730 9260.345 11549.505 11846.203|11361.2250|
+|first|8192|2939|2|10229.910 9082.881 9426.026 10558.478 10271.418 9363.869|9827.9680|
+|first|33184|850|0|14102.231 8115.218 7375.466 11923.539 15068.419 7426.622|10019.3785|
+|first|33184|850|1|10821.062 13259.604 10044.160 9813.136 10974.482 9770.264|10432.6110|
+|first|33184|850|2|10021.638 7750.251 7727.429 7699.266 10131.184 7717.389|7738.8400|
+|first|40960|570|0|6858.313 12465.378 9662.060 6848.374 9723.376 9678.082|9670.0710|
+|first|40960|570|1|11672.265 8377.592 7758.267 7824.812 8152.488 10666.322|8265.0400|
+|first|40960|570|2|9550.040 7371.358 10195.394 8849.721 10161.401 9846.909|9698.4745|
+|second|8192|2939|0|7599.738 7575.873 13047.905 7691.621 7636.527 7659.661|7648.0940|
+|second|8192|2939|1|8416.335 8868.767 15330.212 11728.241 10014.254 9296.583|9655.4185|
+|second|8192|2939|2|8413.571 9825.758 9960.152 9977.775 7542.130 8195.810|9119.6645|
+|second|33184|850|0|11280.367 9331.719 8146.467 9281.114 9555.210 9204.059|9306.4165|
+|second|33184|850|1|8245.464 8264.770 12194.599 10280.565 9913.203 10920.009|10096.8840|
+|second|33184|850|2|7633.161 7682.373 11350.841 9195.743 9101.205 8385.578|8743.3915|
+|second|40960|570|0|11872.512 9259.483 7206.829 7656.285 6855.076 10621.276|8457.8840|
+|second|40960|570|1|10514.455 9070.087 9760.516 10978.900 10872.720 10759.827|10637.1410|
+|second|40960|570|2|10024.594 9033.948 9555.089 7325.242 9867.988 9652.072|9603.5805|
+
+- /tmp/strata-q4-scatter-hehct1zm 4 85267
+  `5ff07b51e33d12f831d95a21f0757c22ab71770048e8c1e8e35e1700427eda04`
+
+##### Initial seven-row decode check and isolated reproduction
+
+The head.py trace at `ef7e7515dce7ebec57fe5618ce9b4140809e7977`
+exited 1. Allocation 547375360 bytes, largest 540344320,
+four buffers, actual Q8_0 repack 540344320. Set 0 mode 0
+passed 1738240 logits. UR showed two successful kernel
+submissions for each of 0 and 1. Mode 1 reached its output
+comparison after unchanged Q8_1 input bytes and failed with
+`DFlash2 parity failed: Q8_0 logits`. The trace did not test
+2. No new driver fault found. No checks, graph trials or
+timing after that failure. The optimized output routes are
+blocked. Default head service remains independent.
+
+Run only the same trace once in a fresh process with
+`head.py trace`, same interpreter, build, safety settings,
+450 s and 64 MiB limits. The controller ends after the trace
+even on success. Keep the failed evidence. No timed retry
+or tolerance relaxation. Locate the first divergent operation
+in source and retain the parity and actual replay gates in
+a new build. Retire the original trace after publication.
+
+- /tmp/strata-q4-df2-head-nxzvk4we 1 129880
+  `382f75bb6705d3c8abf8d4469a9235d638c773a4eb4a7a6ebc97bbbb683a4ed9`
+
+##### Serial decode length and head trace controls
+
+At `3f9b900e0b49157b51503a9c9f51f4da7c8382c1`, head.py trace reproduced
+the Q8_0 logits failure in a second independent process
+after two successful launches each in 0 and 1. No timing
+or deployment. Registered baseline and candidate agree on
+the source addresses, eight-way strided blocks and reduction
+tree. Check the masked FP32 term and accumulation as one
+numerical unit in a new build. Keep the same bitwise gate.
+
+- /tmp/strata-q4-df2-head-qbstfgjt 1 129880
+  `2410802cf432ceb2291b7789abd014adcac1f83be9ace87dde6e696fdf59b8ae`
+
+At the same revision budget.py q4 length stopped at mode 1.
+8192 context, Q4 DFlash2, original 8175 saved rows, 1330
+slots, 2186 MiB free in both processes. Corpus SHA-256
+`398ca92153ff4d6dde6892c7ccc23093d65cda808c822395bfcdfd02af5f014c`.
+Both prefix snapshots were 123772140 bytes with SHA-256
+`03cefc1d6da73a0d5b06cfaffb0f833f55ecf3ebd53fb837c1cae836d6b5a307`.
+The first four limits consumed and committed one row at
+a time. The next four did the same on their first four
+windows. Mode 0 then verified and committed 7 rows with
+6/6 accepted each time. Mode 1 instead verified and
+committed 1, 2, 3, 4 with 0/0, 1/1, 2/2, 3/3 accepted.
+Thus excess state at limits 1 through 8 was 0 0 0 0 6 5 4 3
+for 0 and all zero for 1. All returned tokens and logprobs
+agreed. SHA-256 of Python json.dumps with sort_keys=True on
+the ordered [tokens, lp] pairs including the initial request
+`842fcba277d95349a72962731a3d34ecea95e50540234d522410598c09640ef5`.
+
+Mode 1 restored its 8183-row snapshot, 123828492 bytes,
+then the new GEN with 8184 prompt tokens and one output
+was rejected before execution. The normal serial server
+reserves eight rows in addition to max_new. This failed
+the controller's continuation gate. No modes 3 or 7.
+Keep this original receipt, retire both snapshot folders
+and logs after publication.
+
+- ~/.local/state/strata-sycl/q4-budget-q4-length-0-x49y41us 3 123807521
+  `74d527a7d5f0d917b4d32a676e88ee04c0ea6bd1b26c7110ec6489d47938580e`
+- ~/.local/state/strata-sycl/q4-budget-q4-length-1-0n37d3p9 4 247633211
+  `a1bd3e4cd82fe5b5aa3a57e654b351b3c803749491c148b37b090774ea282f07`
+
+For the new comparison hold corpus(8192), CUT=8175,
+all generation requests and the server admission rule
+fixed. Supply context 8196 to every worker, enough for
+8184 + 4 MTP continuation rows + 8 reserved. Check the
+admission inequality before every ordinary GEN. Repeat
+the entire serial decode plan above starting with Q4
+length. Recheck the effective 2049 target pages and exact
+placement per comparison. Keep prior limits, process
+order, stop rules and state equality criteria. Treat the
+new context as separate evidence. No physical-capacity
+claim from an admission decision.
+
+##### Q4 DFlash2 serial length gate
+
+Unbound, budget.py q4 length at `df166d695d04fcf61a560367275d8ed0bebd622f`.
+Pinned panel generation, unchanged corpus and profile.
+All four workers used 1330 expert slots and reported 2186 MiB
+free. Map 0, 2049 target pages and 2047 valid live draft rows.
+All emitted ID and log-probability pairs matched across the
+eight trials in 0, 1, 3 and 7. SHA-256 of compact JSON of
+the eight [tokens, lp] pairs in limit order
+`48d8170aefb0243df39cb41668d11154535b9aa3043a833c6fe1c6b04c2bd602`.
+All began with 572 and completed with repeated 96010.
+
+Up to four tokens all windows were singletons. At limits
+5–8 the first four windows remained singletons. Mode 0
+then committed 7/7 rows with 6/6 drafted tokens accepted,
+ending at 8186, an excess of 6, 5, 4 and 3. Each corrected
+mode ended at 8180, 8181, 8182 and 8183 with last windows
+1/1, 2/2, 3/3 and 4/4 and draft counts 0/0 through 3/3.
+That removed 18 verified rows across those four trials.
+Only 7 skipped drafts, exactly once at limits 2–5.
+No speed measurement. No replay on the invalid old state.
+
+All four prefix snapshots were 123772140 bytes, SHA-256
+`c6a19b009513cd001e0cabd14328ba96a1e5be77969981a1ca5738002c7db498`.
+The three corrected final snapshots were 123828492 bytes,
+`eaeb892dfaf573cdf567fa490bfc4d7c8137e2c687aff0f7fa10f64de557a7e9`.
+Every immediate restore matched, including all 30 GDN fields.
+All six corrected continuations reused 8183 rows, read one,
+gave 96010 at log probability -0.046981, ended at 8184
+and agreed on target and ring. Passed this bounded gate
+without worker or driver errors. Continue the matched EOS
+and suffix checks. Retire the closed inputs and logs.
+
+- ~/.local/state/strata-sycl/q4-budget-q4-length-0-_em42xwt 3 123807520
+  `55b4631649d295586b5e8eb9921102647472f821cc88296392e0c1fb86edafea`
+- ~/.local/state/strata-sycl/q4-budget-q4-length-1-pb35ywl8 4 247641805
+  `cc7792db7c32273f797b8fce7244ed30384e9ddb79d2a8220a50cc1fc32e475e`
+- ~/.local/state/strata-sycl/q4-budget-q4-length-3-oo34gqel 4 247641804
+  `cf9838bcd4a73df157a764173d4598ff0545cf723055cc510195dad7eb3a851b`
+- ~/.local/state/strata-sycl/q4-budget-q4-length-7-74jd4eye 4 247641805
+  `0162f81d0f18717674244dd9f91be09efd0a8aeee9779461ea235be9d630c929`
+
+##### DFlash2 matched EOS state
+
+Unbound budget.py q4 stop at `041352301b8056691794d1a9ab06e5202428a497`,
+same generation, context, 8192-token corpus, 8175-row
+prefix and SHA-256 as the corrected length gate. All
+workers again reported 1330 slots and 2186 MiB free,
+map 0 with 2049 pages and 2047 valid live draft rows.
+At limit eight each emitted 572 and 248044 at -4.996839
+and -11.888464, accepted 1/1 and stopped with no skip.
+Window one used 1/1. Window two forced the matched EOS.
+Mode 0 verified two and committed two, ending at 8178,
+one row over. Modes 2, 3 and 7 verified two, committed one
+and ended at 8177. This isolates bit 2 independently of
+the length limit. Matching 123800308-byte final snapshots,
+`d54b956c2084544e1a2b62d66d5a56142220c67182be01158b5e5f50c361fed8`.
+The corrected arms matched on logical state, all 30 GDN
+fingerprints, IDs, ring and both one-row replays. Each
+replay reused 8177, read one and returned ID 2 at -2.677032.
+No queue, device or exit failures. This artificial EOS does
+not establish natural stopping or session performance.
+Retire the closed snapshots and logs. Continue with suffix
+dispatch.
+
+- ~/.local/state/strata-sycl/q4-budget-q4-stop-0-29k__ae1 3 123782044
+  `986b521c5c18ac964676aeaf63ffe9e327c2376846b412bacfa0dc091808362e`
+- ~/.local/state/strata-sycl/q4-budget-q4-stop-2-b38c03oo 4 247588009
+  `13f7d4becaacfc65fa3657d96623a9499fe28f667f9ebbb74065a4af42a02ab7`
+- ~/.local/state/strata-sycl/q4-budget-q4-stop-3-mjridlxa 4 247588009
+  `7803cf4215534d483494bb6bc16588f41ed2343a878ee7359fe9c75868ab993e`
+- ~/.local/state/strata-sycl/q4-budget-q4-stop-7-3quto8v5 4 247588009
+  `ccdf2e160069fee2a30bf57b04bc8ee81abec82a5b44d71d25ba922aa3fb24f9`
+
+##### DFlash2 suffix dispatch
+
+Unbound budget.py q4 lookup at `aabbe2beeae455cf080319d766c4aeebe355cd81`.
+Same 8196 context and placement as length, 1330 slots,
+2186 MiB free, 2049 target pages and 2047 live draft rows.
+Replace the last 2048 prefix IDs with the planned period 11.
+Both 3 and 7 produced 1003 through 1010 with reported log
+probabilities -0.000014 -0.000102 -0.000082 -0.000028
+-0.000176 -0.000107 -0.000010 -0.000058. Both exercised
+one real suffix lookup, 6/6 accepted, windows 1/1 then
+7/7, zero skip or excess, no chain. Equal snapshots of
+8175 and 8183 rows respectively with SHA-256
+`dbf8a9fcc984dae86e84c5ef22910ecb2057bccb263a99f6cc81f43dc22e6aa5` and
+`7d8e308387a5000105045a55efd27568b59cc362e3dfce8e8ca23fe980b2f180`.
+All four replays reused 8183 and returned 1000 at -0.000050
+with matching log, ring, target and 30 GDN fingerprints.
+Closed without queue, device or worker error. Retire the
+two capture directories. Preserve the separate MTP matrix
+before any change to that route. Natural EOS, chained
+or divergent reuse, production entrypoint and sustained
+performance are still open. No policy default change.
+
+- ~/.local/state/strata-sycl/q4-budget-q4-lookup-3-ctk6e57w 4 247616827
+  `9351ec1a330ea6f5c81967791376f60f29a376ac43399e56443ee36803588992`
+- ~/.local/state/strata-sycl/q4-budget-q4-lookup-7-h2k9b8lt 4 247616826
+  `0206bdd4c92da2c2ba860a9cf23415a97970dd13feb65713ce03c858bc3b15d7`
+
+##### Unbound prefill intervals at 8192 rows, resident 65536
+
+At `2e1eb374d6407dda4ad0b63b433c07f18f89146a` using the
+pinned panel generation, intervals.py read 8193 new tokens
+with SHA-256 `492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`.
+Fresh modes 0 1 2 0 took 9492.9 9469.6 9836.8 9174.8 ms native
+prompt, deviations 1.70 1.45 5.39 -1.70% from the two-control
+mean. Slots 2387, free MiB 891 891 891 891, layer-major
+width 8192, inner 2048, 446 slots borrowed and refilled,
+926949376 B capacity. All four returned 447, same 30 GDN,
+remaining state, live extent including 2047 draft rows
+and plan (compact sorted JSON of token, state, live, slots,
+plan SHA-256 `a5d066b7f991f87e9d82324a4dc09b274f8fff48331a48bf84c4f205511f0e55`).
+Counts and shapes matched modes 1 and 2. All workers and
+queue drains completed without reported fault. Attribution
+gate passed. Keep these samples separate from speed trials.
+
+|First row|Rows|Span ms|MoE|Other|Score|Select|Attention|Tags|Control ns|Estimated %|
+|---|---|---|---|---|---|---|---|---|---|---|
+|0|8192|9192.975|5677.260|1925.139|113.770|134.891|1341.916|834|1202552|0.341|
+
+Across 10 QSA layers, 320 batches, 86589440 query and
+block pairs, 5245440 on oneMKL in 10 calls (full tile
+4259), 79360 base queries. Selection ref/reg33/wide
+0/81920/0, LV2 81920 rows, zero attention
+fallback or caught GEMM exceptions. All 550 expert groups
+took the S per-slice path, 7025 slices, 2621440 routed rows.
+5568 requested expert staging copies, 12280397824 B,
+1.559 s at x4 encoding limit or 1.894–1.952 s at the separate
+256 MiB host-USM rate in SYCL_NATIVE16_PREFILL. These are
+payload estimates. Exposure and bus utilization are unknown.
+GU and down product volume divided by the inclusive MoE
+interval gives 2.905 TFLOP/s. Expanding one complete FP16
+expert per slice requests 44.197 GB in stores alone.
+Compute, submission and transfer can overlap.
+
+Slices and routed rows by slice height, cap 8192.
+
+|Rows|Median|Max|1–32|33–128|129–512|513–2048|2049+|
+|---|---|---|---|---|---|---|---|
+|8192|31|8184|3560/31993|1400/97054|1107/287693|617/608152|341/1596548|
+
+First sweep. Keep these full 16-member groups for a
+per-slice versus grouped MoE test. Rank by total, layer,
+zero-based group. Take upper median for each format, also
+extremes for 12/12. IDs are GU/down GGML types.
+
+|Types|Layer|Group|Rows|Slice heights in execution order|
+|---|---|---|---|---|
+|12/12|29|11|578|23 1 234 3 1 1 1 43 1 39 21 69 1 104 34 2|
+|12/12|14|6|4292|200 382 661 441 107 159 58 1073 32 1 31 425 2 14 145 561|
+|12/12|17|9|8132|192 1 267 2 6590 1 1 1 1 2 1 1 11 1008 52 1|
+|12/14|35|6|3761|947 58 3 1130 1 8 2 183 7 596 1 2 11 187 606 19|
+|8/12|6|11|4122|67 17 15 28 290 55 360 14 4 4 65 52 87 2404 31 629|
+|8/14|7|9|3386|68 328 1 103 238 12 290 369 11 57 2 1401 37 145 8 316|
+|8/8|39|2|4004|3214 52 7 6 26 37 2 29 10 41 104 31 104 1 1 339|
+
+The 3560 slices of at most 32 rows serve only 1.22% of
+assignments. Check coverage and QSA scaling at 33185 next.
+Retire this capture after saving the fixture dimensions.
+
+- /tmp/strata-q4-phases-bbzklxo6 8 249457
+  `1a791af335995e0040c5dcbd84a33b1c076bfadc4d6cea64a5333902b7d66d03`
+
+##### Unbound prefill intervals at 33184 rows stopped on different tokens
+
+At `265ab8d116629ec4bc3f6825961a3004d377af33`, intervals.py 32k
+with fixed placement, no reuse, prompt 33185 SHA-256
+`11bb0e0ee6bc92f6d56137d21ce1f2a0bc8aa837a620dcd173653f850ba79a48`.
+Both had 2387 slots, 891 MiB margin, W 33184, chunks of
+2048, 970 borrowed and refilled, 2054930432 B. Prompt ID
+digest 61182a867ccd2e4b. No reported queue or device
+failure. Modes 0 and 1 took 25829.2 and 25986.3 ms and
+returned 3167 and 481. Both had 2047 draft rows, rings
+e1f6026f97c4ad81 and df42aa7a80da4755. Combined digests
+as above `397454271003e7ead731c3507bd1d6148c56f56e6a61e12e3bd239e0358fd853`
+and `3060fd4b93fd35c8e819dd63b55fe73f34a92850219336655715d9cda7772e64`.
+All 30 GDN suffixes already differ at prefill exit
+(first 6e13 vs af59), also all 30 after consuming the
+last input (c077 vs ab18). Stop before profiling tags,
+last control, resident or streamed. Neither attribution
+nor a claim of observer causality or clean speed qualifies.
+
+Use mode 1 shapes only as a stress fixture. Routing may
+itself be wrong. There were 7047 staging requests totaling
+15219326976 B, 8320 active experts, 8748 slices in 1642 S
+groups, 10618880 assignments. Median 192.5, range 1–8192,
+2519 slices of 1–32 for 24618 rows. For 12/12 only, 5677
+slices in 1122 groups, 7167744 assignments. Same sampling
+rule as 8192. Replace with verified shapes after recovery.
+
+|Types|Layer|Group|Rows|Slice heights in execution order|
+|---|---|---|---|---|
+|12/12|26|41|1498|406 208 1 44 1 41 3 33 111 215 23 373 15 1 15 8|
+|12/12|38|13|6071|2820 1 25 280 39 145 120 526 389 1060 472 2 52 3 92 45|
+|12/12|13|18|8113|1929 1 78 68 78 563 3 4060 1 263 8 2 767 37 254 1|
+
+The layer-major path in local patch 03 rewrites the same
+m.tok_host prefix before establishing completion of the
+previous H2D. In-order [SYCL queue](https://github.khronos.org/SYCL_Reference/iface/queue.html)
+dependencies order commands. A host vector write outside
+the queue can precede consumption. Test against explicit
+[event completion](https://github.khronos.org/SYCL_Reference/iface/event.html)
+with device ID readbacks. This is a source-level defect.
+It has not yet been isolated as the cause of this failure.
+
+Hold earlier multi-chunk Qwen4 layer-major evidence,
+including physical fills, for revalidation. Preserve each
+original result. Do not run that upload again. Supersede
+the panel build after the independent CPU-only checks.
+Move MTP budget, layout, balance, panel, QSA and interval
+work to the corrected generation. The B engine also needs
+the independent fix before any affected measurement.
+Close this capture. The failed samples remain diagnostic.
+
+- /tmp/strata-q4-phases-idt8od4k 4 156923
+  `86d65a950970343206ddc29e26c712a0f4a66803a48d113d4fa188177a7772c4`
+
+##### CPU-only exact startup integrity checks
+
+The first worker of the stopped sweep spent about one minute
+before loading the engine. The Unbound launcher reads and hashes
+both shards and twelve prepared files (62880774016 B). At an
+aggregate 1.2 GB/s this can occupy 52 s outside prompt time.
+The Ryzen bandwidth references above show substantially more
+read bandwidth. Actual storage, cache and checksum limits
+remain to measure. Compare one thread with three independent
+digest chains using the existing Python file checks. Keep
+every byte, the original recipe, failure handling and order of
+returned paths. No cached verdict or process-environment edits.
+Main wrote the Python changes locally. No inference launch.
+
+Run test_startup.py including same-size corruption of every
+small test input and wrong recipe tests first. Use the pinned
+Python and -B, exclusive lease and asset_check.py. Eight fresh
+processes in AB BA BA AB order. A is current sequential,
+B runs one independent task per shard and one on the pack.
+The OS cache is left intact. Keep the first call visible.
+Require unchanged pinned assets, receipt, compiler generation,
+model recipe and byte count before/after, at least 62880774016
+read characters per measurement and positive process CPU.
+Bound each worker to 240 s, 1024 output bytes, require
+wall at least one second and 1000 maximum adjacent clock
+ticks from 256 pairs. Stop on any failure. Compare wall
+for this launch stage only. Keep B eligible for Unbound
+if it wins at least three pairs with lower medians pooled
+and separately by order. Leave Unsloth and prepare unchanged.
+Retire the temporary controller after saving the samples.
+This test does not exercise the affected token upload.
+
+##### Exact checks on the prepared Unbound launch
+
+At `91df4eecb45c29c781e4cd7151f1abf41fff6e23`, test_startup.py
+5/5. Pinned Python, ZFS, 14 files, 62880774016 B per run,
+Unbound recipe and prepared receipt checked before and
+after. No model or GPU launch. All eight independent workers
+closed under the same controller and exclusive lease.
+
+|Order|Mode|Wall ns|Process CPU ns|Read characters|Max tick ns|
+|---|---|---|---|---|---|
+|1|A|54808411795|38199161999|62880775429|551|
+|2|B|35592729551|50137790466|62881029488|351|
+|3|B|36183922320|50274411544|62881029488|281|
+|4|A|56816526008|38378343549|62880775429|901|
+|5|B|36324901442|50126204463|62881029488|371|
+|6|A|49799415215|38244751417|62880775429|290|
+|7|A|53731177534|38211101390|62880775429|401|
+|8|B|38636935702|50489587919|62881029488|912|
+
+Median wall 54.269795 to 36.254412 s, ratio 0.66804, all
+four pairs faster and order ratios 0.68389 and 0.68009.
+CPU 38.227926 to 50.206101 s. Logical file read rate
+1.159 to 1.734 GB/s. Cache and physical storage
+traffic were not isolated. Use the three independent
+checks on Unbound launches. Keep original shard order,
+full-file corruption checks and recipe validation. Retain
+the sequential Unsloth and preparation paths. Remove the
+timing controller, retaining original inputs in Git.
+This is a startup wall-time gain outside prompt and
+generation metrics. No inference CSV entry.
