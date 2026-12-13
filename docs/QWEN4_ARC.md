@@ -4234,3 +4234,76 @@ bytes. Exercise remapped contiguous and scattered IDs up
 to the last physical row. No extra code inside a timed kernel.
 Require the original 36 traced launches plus 12 and 4, total
 52, before collecting any timings. Same budgets and timing plan.
+
+### Independent Qwen4 prefill weighted selection screen
+
+Use the unchanged pinned B SYCL `qsa_block_topk` dispatcher
+from Niko1221/Strata (MIT, 3c18849d1e plus the B patches),
+including steps and active block bound. Main independently
+authored the fixture and candidate from that source contract.
+Keep the existing FP32 score order, four-cell blocks, versioned
+KV and weights, and all decode routes. No other engine code.
+
+At the 1M upper bound the wide selector can visit the whole
+score row in four digit passes and two output passes. For a
+triangular prefix over ten layers this extrapolates to about
+30 TiB of logical FP32 loads before subtracting small/direct
+cases. If all loads reached DRAM, 380 GB/s would imply about
+87 seconds. Cache, register reuse, compiler lowering, contention
+and actual bus utilization remain unknown. The 256-query terminal
+score tile alone occupies about 256 MiB at 1M. Isolate the
+selection dependency before attributing wall time to traffic.
+This excludes scoring, page resolution and attention.
+
+Arm 0 uses the production dispatcher with default policy.
+Confirm the unchanged B device guard, normal wide and register
+routes and absence of scan override. Arm 1 replaces the 1024-lane
+wide or register algorithm by a single group of 256 with SG16,
+one histogram per subgroup, weighted scan and ordered output.
+The team partitions, counter offsets and stable emission use the
+same work division. Treat this full selector as one alternative.
+Arm 2 adds ordered compaction at the high byte. Keep all blocks
+through the winning bin if they fit 1536 entries in local memory.
+Arm 3 changes that coarse pass to a monotone exponent and
+fraction bucket, including a full precise restart for clamped
+ends. Arm 4 isolates that bucket without compaction. The rank
+test uses the final partial block's true weight. In particular
+one high scoring tail cell can require up to 514 ranked blocks
+to fill 2051 cells. Keep original cell IDs in increasing order.
+
+Use `bench/sycl/q4_prefill_select/screen.sh` via bash after
+retiring the preceding component. One private fixture under a
+fresh /tmp/q4-prefill-select-* directory. Serialized build
+720 s, binary <=128 MiB. Then check, first and second with
+600 s each, logs <16 MiB each, all in separate processes. Pin
+compiler, geometry, source, manifests, executable and safety
+settings through the controller. Stop on mismatch, new faults,
+timeouts, trace errors, bad guards or failed correctness.
+Retire after the component decision, keeping the source,
+recipe, original outcomes, individual times and identity.
+
+Require 35 traced launches at seven shapes, exact equality
+against an independent host comparator for each ID, poisoned
+slack and both guards, coverage of NaNs, extrema, signed zero,
+ties, short rows, all partial tails, 1536/1537 candidates,
+large strides and the final 1M row. Observe actual list length
+or fallback per query and submission in every timed batch.
+The untimed checks precede each comparison and also test the
+last result of each batch. The distributions are synthetic.
+Time the dispatcher and queue drain without setup, reads or
+oracle work. Reuse a fixed tile to measure steady service,
+including any cache benefits. No model-level speed inference.
+
+In each clean process test 256 rows ending at 32768, 131072,
+262144 and 1048576 with 96/24/12/3 launches per batch. Require
+mean timer overhead below 1 us and every batch >=2 ms. Use ten
+rotations per shape with reversed slots after five and opposite
+initial direction across processes. At each shape separately,
+require lower median and at least eight paired wins out of ten
+per process. Compare 1/0, 2/1, 4/1, 3/2, 3/4 and each alternate
+against 0. A faster combination must beat its constituent
+alternatives. Keep a slower prerequisite only when needed by
+such a winner. Retest uncertain subsets on a new pinned plan.
+Require actual model scores and dispatch, whole-prefill
+attribution and clean prefill, independent decode, RESTORE,
+physical and route qualification before adoption.
