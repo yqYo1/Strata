@@ -47474,5 +47474,120 @@
       "bytes": 10896631,
       "manifest_sha256": "4c7bb95775764b73c15f22c57be2a30fa0291c05db7cdc5eb0692c3c5248785c"
     }
+  },
+  "q4-short-rounding-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "77c2d65ef513b9336eb8b455e567da7eefa6f952",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_688c3ab21bd5",
+    "dispatch": "ctx_4ae60e3df9a3",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-short-rounding-20261213/report.md",
+    "report_sha256": "59202b8123a84bf57215deba42bc7934a80c551bf650d4ecb73d870d0e284942",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-short-rounding-20261213-review.md",
+    "review_sha256": "954c3f44d71c997cc79c63b52ad4c2cc7b99a975cf38b247906949aad9b40e64",
+    "consumer": "No exponential discrepancy was measured and only 21 mixed gate/up tensors were normalized to Q8_0. Compare per-operation products on verified actual formats and dispatch after a pinned build and plan. Reviewer read status, policies and prior macro material on context recovery before returning to the pinned scope. No product edits.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 206,
+      "bytes": 11048242,
+      "manifest_sha256": "3fef023d33d42e2b8eed2d0c8c0986d6204d5dca8aab16254231e7a02a8e71ad"
+    }
+  },
+  "q4-short-usm-lifetime-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "77c2d65ef513b9336eb8b455e567da7eefa6f952",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_5e33655cc403",
+    "dispatch": "ctx_9a35dc94c002",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-short-usm-lifetime-20261213/report.md",
+    "report_sha256": "c42458f5beffd27abba0b7391def2253c994e5bcc489e80b874bde3d4cd3d89a",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-short-usm-lifetime-20261213-review.md",
+    "review_sha256": "4dbdd9b7b74dbe32c373da5675c7cb0a3f057c71b97f61d5f5b2189f0d2b7c7e",
+    "consumer": "Normal same-queue transfer order supported. A team join exception precedes upload arming. Split submission and wait, check consumed errors and ensure cancellation drains before releasing USM. Panel 19 addresses those in source. Await actual checks. Reviewer read extra CPU math and service passages within the inputs and excluded them.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 206,
+      "bytes": 11049753,
+      "manifest_sha256": "11b61572783cb883634cab185809d73e799f427873c02e8e82384762347e7c0f"
+    }
+  },
+  "q4-index-batch-stride-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "77c2d65ef513b9336eb8b455e567da7eefa6f952",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_9b014a085a7b",
+    "dispatch": "ctx_e6d16d8ca0c6",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-index-batch-stride-20261213/report.md",
+    "report_sha256": "5b11b2cbe0c7530f5f3b73796e0df7449dfe128003dff0e057de10ac181740fe",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-index-batch-stride-20261213-review.md",
+    "review_sha256": "6eed1390bd01ce457c9e835115cec2c5a5255d8a51dc570577374f5e35522046",
+    "consumer": "Stride and scratch arithmetic supported. Count work masked within a GEMM batch. Clarify wins and alignment. Await actual Unbound score and selection attribution. On context recovery the native reviewer read main status, policies and results. No product edits. Startup IPC is for the original collector only.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 206,
+      "bytes": 11049787,
+      "manifest_sha256": "8092ebe74bf14573106225f2952dd0be1bb684895ea3ba58d45d81e7f21ea989"
+    }
+  },
+  "q4-df2-width-decision-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "77c2d65ef513b9336eb8b455e567da7eefa6f952",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_9babde8866d0",
+    "dispatch": "ctx_d6c9c0685294",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-df2-width-decision-20261213/report.md",
+    "report_sha256": "0437ef0c8d1d39becff21cc69fb35a6df6f52d7a1aa2803e9945ae326074f97f",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-df2-width-decision-20261213-review.md",
+    "review_sha256": "14db45af06a611b0c315bda2371a36d33aad42fa6fdd7f1e44c40940a5865613",
+    "consumer": "The cap changes head and selector rows and verifier width. record_block keeps eight rows. Require corrected comparison and graph evidence before timing. Prior to restored contract the reviewer checked workspace files and Git status, read-only.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 206,
+      "bytes": 11049891,
+      "manifest_sha256": "3b755dca5a354b59c93436f2b863eda7f3fd7573eb1a02dd3a01181fa5ba6f85"
+    }
+  },
+  "q4-matrix-vector-grouping-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "77c2d65ef513b9336eb8b455e567da7eefa6f952",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_f90926d3ebb0",
+    "dispatch": "ctx_acac18ebf4b4",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-matrix-vector-grouping-20261213/report.md",
+    "report_sha256": "c419660b5b7bc1f0ed13906651493ce9d2c46658f9b46dbaf4651f8b0c650794",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-matrix-vector-grouping-20261213-review.md",
+    "review_sha256": "14545c013420e17bea5b6204b46915d89d8d9f6d213259628634f31fffb4876d",
+    "consumer": "Confirm actual grouped dispatch and cost. Patch 17 tests CPU exchange, not alternative GEMM grouping. Ordered FMA matters. The reviewer's CUB reference search returned an unrelated CUDA snippet. No use of the snippet. No implementation adopted from external sources.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 206,
+      "bytes": 11051761,
+      "manifest_sha256": "05f8a37381d384dec190f4e318e73c99282d82a5663ed69922abf5f23596173a"
+    }
   }
 }
