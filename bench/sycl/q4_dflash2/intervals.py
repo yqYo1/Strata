@@ -15,7 +15,9 @@ from qwen4_tail_probe import verify_probe
 from screen import PYTHON, SHELL, STATE, admit, digest, git, require, run
 
 # Configured context, actual fresh tokens, per-process deadline.
-CASES = {"edge": (65536, 4097, 600), "small": (65536, 8193, 600), "32k": (65536, 33185, 900),
+# GEN retains the last prompt token. The layer-major route needs
+# count - 1 strictly above --prefill 4096.
+CASES = {"edge": (65536, 4098, 600), "small": (65536, 8193, 600), "32k": (65536, 33185, 900),
          "resident": (262144, 262127, 2400), "streamed": (1048576, 262127, 3000)}
 TIMES = ("other_ns", "score_ns", "select_ns", "attn_ns", "moe_ns")
 
@@ -387,6 +389,7 @@ def worker(case, root, mode, ids):
     profile = placement_profile()
     expert_pack()
     size, count, _ = CASES[case]
+    require(count - 1 > (2048 if size == 1048576 else 4096), "ordinary prefill below layer threshold")
     available = int(re.search(r"MemAvailable:\s+(\d+) kB", Path("/proc/meminfo").read_text())[1])
     streamed = size == 1048576
     require(available >= (62 if streamed else 48) << 20, "RAM budget")

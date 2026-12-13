@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 import unittest
 
-from intervals import (BOUNDARIES, DETAIL, GDN, check_expansions, detail_receipt, input_receipt,
+from intervals import (BOUNDARIES, CASES, DETAIL, GDN, check_expansions, detail_receipt, input_receipt,
                        ledger_receipt, match_ledger, projection_window, schedule)
 
 
@@ -94,6 +94,11 @@ class LedgerTests(unittest.TestCase):
             altered[7] = dict(altered[7], **{name: "1" * 16})
             with self.assertRaisesRegex(RuntimeError, "layer.*7.*" + name):
                 match_ledger(values, altered)
+
+    def test_first_layer_major_request(self):
+        self.assertEqual(CASES["edge"][1] - 1, 4096 + 1)
+        for context, count, _ in CASES.values():
+            self.assertGreater(count - 1, 2048 if context == 1048576 else 4096)
 
     def test_schedule(self):
         a = SimpleNamespace(verify_ids=False, focus=False, ledger="reverse", case="small", fence=0, gdn=0)

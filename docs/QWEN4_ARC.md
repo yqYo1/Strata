@@ -9753,3 +9753,19 @@ the source and build record retained.
 
 - /tmp/strata-q4-dflash2-build-kjzow8c4 1 5545451
   `fe7be781dfc908b422172c34948e9219bfc1b44e27e3eed643a10647aab2d801`
+
+##### First eligible diagnostic length
+
+Correct the edge workload prospectively, before the
+first diagnostic. The G6 plan at `5ba9ace97d32d9b817c8cbf4e9d07614ac363f5e`
+specified 4097 prompt tokens. The pinned generate.cpp
+lm_plan_for rejects tokens at or below o.prefill_chunk
+and the active read requires b0 minus a0 strictly above
+it. GEN keeps one token for handoff. With --prefill 4096
+use 4098 fresh tokens, 4097 processed rows and chunks
+2048, 2048, 1. Require layer dispatch and all prior
+checks including all 4097 LV2 rows on each attention
+layer. Use this in place of the unissued edge test.
+Leave both larger controls, checks, order and stopping
+rules intact. The change affects only the committed
+Python controller and host tests.
