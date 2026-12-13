@@ -7163,3 +7163,45 @@ Retire the raw session and logs after push.
 
 - /tmp/strata-q4-dflash2-qualify-hxgmqksy 18 169351435
   `8cec696ce3704656fc358b9c04aec31e612dd17aabbd2a391017c05723b3ef95`
+
+##### Input lifetime check at 8192 rows, resident 65536
+
+Controller `3e43ade83cf8cc0837a13d53279be3d3fde686bc`, four
+independent intervals.py workers with --verify-ids,
+mode 1, fixed profile, no reuse, 8193 fresh tokens.
+Prompt SHA-256 `492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`.
+Layer-major width 8192, chunk 2048, 446 borrowed
+and refilled, 926949376 B capacity. Times are diagnostic.
+
+|Input mode|Native prompt ms|Slots|Free MiB|Audited sweeps|
+|---|---|---|---|---|
+|3|8940.9|2387|891|1|
+|2|9051.9|2387|891|1|
+|1|8892.2|2387|891|0|
+|0|9090.6|2387|891|0|
+
+Both readback runs checked all 8192 IDs before embedding.
+Every process returned 13, extent 8193, IDs digest
+53e6cb51d1382fe6, draft rows 2047, ring dfe676411c064ac8.
+All prefill and final recurrent suffixes (30 each),
+remaining state, plan, work and routing evidence match.
+Full comparison SHA-256 over the sorted compact JSON array
+of token, state including prefill suffixes, live, slots and
+plan `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6`, and over
+interval records without timing fields
+`8c59fa7cc7669d12108d6792acfb643efe17baef74a5b3974a08b54f1719974a`.
+Normal exits, completed queue waits and no reported device
+faults. This check covers the observed state signatures.
+It does not prove all intermediates equal or uniquely
+attribute the previous divergence. The four legacy checks of this prompt
+at 265ab8d116 returned 447.
+No legacy state signature matches.
+Comparable SHA-256 excluding the added prefill suffixes
+`7a9074663ce1904d099401a0786c1065ccaeea9c91e31bf264851e98fc006fa5`.
+Each per-layer GDN value retained for comparison is a 16-bit
+suffix. The first at prefill exit is 641e, with final
+aggregate 4f75f42868486d47. Use the old group counts only as
+stress data. Retire these captures after push.
+
+- /tmp/strata-q4-phases-5_gdlqdh 8 460008
+  `b6038b8a52bcdfeeea0015ed3cbb58e84e608c5a92db7ca2cd95c4c0be455269`
