@@ -5518,3 +5518,49 @@ and a rejected changed hash before streaming. Check the real
 Qwen4 bodies against the loaded engine separately. The count
 extension is a functional port and does not qualify a speed
 candidate.
+
+##### Counted DFlash2 agreement diagnostic
+
+The first 33254-token standard prose processes include
+4663/7138 accepted BF16 drafts, 4577/6710 Q4 and
+5344/8246 MTP. Each exceeds the 40% weak-case cutoff.
+Complete the original comparison as planned. Test the
+existing 24-site `methods-v1-33k` dossier separately if
+that comparison misses weak classification. Its workload
+label, nonce and sampling controls do not establish a
+weak case. The three variants share the same site records.
+
+After the bounded DFlash2 commit, endpoint and handoff
+checks, run `methods.py count` before any of its generation
+work. Require 32768–40960 rendered tokens, three bodies
+and no native inference. Record the counts and SHA-256
+digests in `PINS` and commit. Then run `methods.py sample`
+in order 0, 1, 2. Independent servers, single request
+after standard warm-up and a second count before that
+warm-up. For each use the same pinned `bench.sh`, individual
+tag `unbound_methods_v1_i` and seed 1701+i, dossier
+run zero, qwen-thinking sampler, thinking on, maximum
+24576 with at least 512 context positions in reserve.
+Count the exact frozen payload again before streaming.
+Unbound BF16 DFlash2 spec 8 confidence 0.6 full vocabulary,
+suffix off, initial calibrated 2244 slots with native
+adaptation, 65536 NVFP4, RAM, 4096/2048 layer-major, FP32,
+budget 3. Panel and CPU prefill trials off. Require the
+same worker settings, physical receipt of the entire read
+including the decode head, matched loan and refill, zero
+reuse, no restart, >=1024 generated including thinking,
+>=512 answer characters, >=256 drafts, valid eligibility
+and normal stop below the output cap. Verify prefix widths,
+committed extents including a possibly matched terminal EOS,
+usage and API/native acceptance. Summarize width and
+acceptance counts outside inference.
+
+Stop the classification on the first rate >40%. All three
+must pass to call this dossier weak for this configuration.
+Abort on failed checks, driver faults, 600 seconds for count,
+1500 seconds per sample process or 64 MiB of logs per suite.
+Preserve individual counts, rates, lengths, identities and
+failure information. The per-window trace rules out clean
+speed inference. Retire the logs after review. This adds
+a complementary diagnostic to the standard workloads,
+with no tuning or model quality claim.

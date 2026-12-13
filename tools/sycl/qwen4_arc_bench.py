@@ -28,7 +28,17 @@ AGENT_FILES = ("README.md", "docs/HOW_IT_WORKS.md", "docs/DETAILS.md", "docs/INS
                "docs/MODELS.md", "docs/COMMUNITY_BENCHMARKS.md")
 sys.path.insert(0, str(ROOT / "tools"))
 import long_generation_bench as lg  # noqa: E402
-from strata_bench import chat, digest, long_prompt, prefill_token_argument  # noqa: E402
+from strata_bench import (chat, chat_body, count_chat_body_tokens, digest, long_prompt,
+                          prefill_token_argument)  # noqa: E402
+
+
+def dossier(index):
+    # One request per independent process. Keep the site records unchanged.
+    tag, seed = f"unbound_methods_v1_{index}", 1701 + index
+    sampling = lg.sampling_request(lg.sampling_plan("qwen-thinking", seed), 0)
+    options = dict(chat_template_kwargs={"enable_thinking": True}, reasoning_budget_tokens=0, **sampling)
+    body = chat_body(lg.methods_dossier_messages(0, tag), 24576, True, request_overrides=options)
+    return tag, seed, json.dumps(body).encode()
 
 
 def check_inputs(case):
@@ -181,6 +191,9 @@ def main():
     parser.add_argument("--long-generation-max-tokens", type=int, choices=lg.OUTPUT_TOKEN_CHOICES,
                         help="Output budget including thinking for long, code or prose")
     parser.add_argument("--check-layout", choices=("auto", "own", "borrow"), help=argparse.SUPPRESS)
+    parser.add_argument("--dossier", choices=("count", "0", "1", "2"), help=argparse.SUPPRESS)
+    parser.add_argument("--dossier-hash", help=argparse.SUPPRESS)
+    parser.add_argument("--dossier-count", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--fixed-short", choices=("trace", "clean"), help=argparse.SUPPRESS)
     parser.add_argument("--trace-layout", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--trace-layer-major", action="store_true",
@@ -200,6 +213,14 @@ def main():
     if session and not (opt.model == "unbound" and opt.dflash2 and opt.fast_prefill
                         and opt.kv == "nvfp4" and opt.runs in (None, 1)):
         parser.error("disk sessions require Unbound, DFlash2, fast prefill and NVFP4")
+    if opt.dossier is not None:
+        if (opt.case != "prose" or opt.runs != 1 or opt.long_generation_max_tokens != 24576 or
+                opt.context != 65536 or not opt.dflash2 or opt.draft_selector != "bf16"):
+            parser.error("dossier requires one BF16 DFlash2 prose request with 65536 context and 24576 budget")
+        if opt.dossier != "count" and (not opt.dossier_hash or not opt.dossier_count):
+            parser.error("dossier streaming requires a pinned body digest and token count")
+    elif opt.dossier_hash is not None or opt.dossier_count is not None:
+        parser.error("dossier receipt without a dossier")
     if opt.fixed_short and (opt.case != "fixed" or not opt.dflash2 or opt.draft_selector != "bf16"
                             or os.getenv("STRATA_Q4_PREFILL_CPU") not in ("0", "1", "2", "3", "4")):
         parser.error("short replay requires fixed with BF16 DFlash2 and the CPU trial controller")
@@ -297,6 +318,9 @@ def main():
     env.setdefault("STRATA_COPY_ENGINE", "0")
     env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" or session else "1"
     env.pop("STRATA_TRACE", None)
+    if opt.dossier and opt.dossier != "count":
+        env["STRATA_QWEN4_DECODE_WINDOWS"] = "1"
+        env["STRATA_TRACE"] = "1"
     if opt.case == "chunk" or opt.trace_layer_major or opt.fixed_short == "trace" or opt.trace_layout:
         env["STRATA_TRACE"] = "1"
     log = opt.out / "server.log"
@@ -378,7 +402,20 @@ def main():
                         and raw["reasoning_text"] and "42" in raw["text"]):
                     raise RuntimeError("chunk-path correctness check failed")
                 return
-            cli = ["sh", "bench.sh", "--url", BASE, "--think", "--workload-id", "unbound_arc_v1",
+            workload_id = "unbound_arc_v1"
+            if opt.dossier == "count":
+                for index in range(3):
+                    tag, seed, body = dossier(index)
+                    tokens = count_chat_body_tokens(BASE, "", body, 30)
+                    print("counted", tag, seed, hashlib.sha256(body).hexdigest(), tokens, flush=True)
+                return
+            if opt.dossier:
+                workload_id, seed, body = dossier(int(opt.dossier))
+                if hashlib.sha256(body).hexdigest() != opt.dossier_hash:
+                    raise RuntimeError("dossier payload changed")
+                if count_chat_body_tokens(BASE, "", body, 30) != opt.dossier_count:
+                    raise RuntimeError("dossier count changed")
+            cli = ["sh", "bench.sh", "--url", BASE, "--think", "--workload-id", workload_id,
                    "--fail-fast-engine-error", "--out", str(opt.out.resolve() / "results")]
             runs = opt.runs if opt.runs is not None else (1 if opt.case == "agent" else 2)
             if opt.case == "prefill":
@@ -391,6 +428,10 @@ def main():
                     cli += ["--long-generation-workload", "regular-code"]
                 elif opt.case == "prose":
                     cli += ["--long-generation-workload", "varied-prose"]
+                    if opt.dossier:
+                        cli += ["--long-generation-input-case", lg.DOSSIER_INPUT_CASE,
+                                "--long-generation-sampling", "qwen-thinking", "--long-generation-seed", str(seed),
+                                "--long-generation-body-sha256", opt.dossier_hash]
             else:
                 cli += ["--long", "--runs", str(runs)]
             subprocess.run(cli, cwd=ROOT, env=env, check=True, timeout=3600)

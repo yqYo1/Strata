@@ -48,7 +48,7 @@ def placement_profile():
     return profile
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -87,6 +87,12 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                         "--expert-cache": "1420", "--expert-profile": str(profile),
                         "--ple-io": "ram", "--prefill": "4096",
                         "--max-context": "65536", "--vram-reserve-mib": "1024"}
+            if dossier:
+                expected.update({"--prompt-cache": "0", "--conversation-cache-mib": "0"})
+                require("--adapt-every" not in args or args[args.index("--adapt-every") + 1] != "0", "adaptation")
+                require(b"STRATA_QWEN4_DECODE_BUDGET=3" in env and
+                        b"STRATA_QWEN4_PREFILL_REPORT=1" in env and
+                        (b"STRATA_QWEN4_DECODE_WINDOWS=1" in env) == trace, "dossier configuration")
             if short is not None:
                 expected.update({"--adapt-every": "0", "--prompt-cache": "0", "--conversation-cache-mib": "0"})
             if layout:
@@ -114,7 +120,7 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
     return False
 
 
-def measured(folder, case, count):
+def measured(folder, case, count, *, pinned=None):
     files = list((folder / "results").rglob("requests.jsonl"))
     require(len(files) == 1, files)
     status = verify_request_journal(files[0].parent)
@@ -142,7 +148,7 @@ def measured(folder, case, count):
                     sample["reasoning_chars"] and sample["output_chars"] and
                     0 <= sample["drafts_accepted"] <= sample["drafts_offered"], "generation")
         if case in GENERATIONS:
-            prefix, tokens = GENERATIONS[case]
+            prefix, tokens = GENERATIONS[case] if pinned is None else pinned
             require(sample["request_sha256"].startswith(prefix) and sample["read_tokens"] == tokens and
                     sample["reused_tokens"] == 0 and sample["eligible"] and sample["speed_eligible"] and
                     sample["generated_tokens"] >= 1024 and sample["output_chars"] >= 512 and

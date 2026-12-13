@@ -1,6 +1,7 @@
 """Host-only checks for the short prefill trial's execution evidence."""
 import unittest
 
+from methods import verify_windows
 from short import FRESH, TOKENS, placement, short_prefill, windows
 
 
@@ -32,6 +33,17 @@ class ShortChecks(unittest.TestCase):
                     log.replace("h2d=245760", "h2d=243760", 1), log + segment(5500)):
             with self.assertRaises(RuntimeError):
                 short_prefill(bad, 4, True)
+
+    def test_matching_eos_can_commit_one_fewer_rows(self):
+        row = dict(read_tokens=33600, generated_tokens=4, drafts_accepted=3, drafts_offered=4)
+        prompt = "qwen4 decode window: position=10 generated=0 width=1 accepted=0 committed=1\n"
+        first = "qwen4 decode window: position=33599 generated=0 width=1 accepted=0 committed=1\n"
+        end = "qwen4 decode window: position=33600 generated=1 width=5 accepted=3 committed=3\n"
+        self.assertEqual(verify_windows(prompt + first + end, row), {(1, 0, 1): 1, (5, 3, 3): 1})
+        for bad in (end, first + first + end, first + end.replace("committed=3", "committed=4"),
+                    first + end + prompt, first + end.replace("width=5", "width=9")):
+            with self.assertRaises(RuntimeError):
+                verify_windows(bad, row)
 
     def test_decode_extent(self):
         def line(i, w):
