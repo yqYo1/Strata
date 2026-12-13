@@ -47261,10 +47261,11 @@
     "consumer": "Verify natural-wait profiling tags on the real main queue, including async errors and effective score/top-k/attention dispatch. Exposed gaps are not device service. The reviewer also read Git status, HEAD and log during lost-context recovery before the contract was restored. No edits.",
     "schedulable_now": false,
     "retire_after_review": {
-      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete), research/q4-sycl-tag-bounds-20261213/test.tmp",
       "files": 170,
       "bytes": 10461315,
-      "manifest_sha256": "49ae6c0addadd06a4c5f814ebd9ea7ba5d27604c1c5651357ce18225b6ff1215"
+      "manifest_sha256": "49ae6c0addadd06a4c5f814ebd9ea7ba5d27604c1c5651357ce18225b6ff1215",
+      "extra": "The isolated worker folder contained one unrequested 1-byte temporary file, SHA-256 2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881. Included in the original inventory. No consumer after closure. Enforce no scratch files in future report tasks."
     }
   },
   "q4-async-queue-check-20261213": {
