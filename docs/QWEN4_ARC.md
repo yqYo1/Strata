@@ -4560,3 +4560,241 @@ native adaptation separate from initial placement. Pin ghq
 for the launcher. Keep bench.sh on the pinned venv. Retain
 the comparison order, workload and gates above. No inference
 inputs or native build change.
+
+#### Unbound drafter comparison on regular code
+
+Use the matched draft and placement plans above at
+`3da716b579ee8169827cff484d41dd541867ff30`.
+The native binary identities and build inputs from
+`6e812a9261f0ffc3c325d1c0ff4e3f340f8ce997`
+were rechecked before launch. Native strata 163015752 bytes,
+SHA-256 `76486982a9998bbef3fc32d583b245bd223b9ce9823abe04cfdf34c90507298c`.
+The committed clean harness verifies the initial map, process
+ownership, journal and actual server options. The per-request
+engine numbers include the production prompt and verification
+work. No per-kernel timing is enabled. Device saturation and
+link traffic cannot be inferred from these samples.
+
+Each fresh worker completed the standard warm-up, calibration
+and prompt warm-up before one measured request. The order
+below is chronological, starting at triple zero. Each read
+33184 fresh tokens, zero reused, with thinking on. PP and TG
+are tokens per second. First is client time to the first
+nonempty reasoning or content. Wall covers request to final
+event. Draft is accepted/offered. Use the full output hash
+for comparison and show its prefix here. The aggregate uses
+unweighted process means and pooled acceptance. Lower prompt,
+first output and wall times are preferable.
+
+Request SHA-256
+`89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32`.
+All nine hash-chain journals passed verification after
+closure. Warm-up reads were 45, 265, 911 and 1028. Every
+request returned 5578 answer characters with a normal stop,
+SHA-256
+`99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf`.
+Reasoning length was 351 characters except 361 for 1-B
+and 447 for 2-Q. Output length includes reasoning.
+
+|Process|Free MiB|Prompt ms|PP|First s|Out|Decode ms|TG|Draft|Wall s|Answer|
+|---|---|---|---|---|---|---|---|---|---|---|
+|0-M|1001|27298.8|1215.6|27.352|1952|28958.6|67.407|1694/1700|56.281|99ceca67|
+|0-B|1041|25989.3|1276.8|26.049|1952|26299.4|74.222|1689/1736|52.317|99ceca67|
+|0-Q|1171|27690.1|1198.4|27.739|1952|26671.8|73.186|1688/1736|54.384|99ceca67|
+|1-Q|1171|26508.4|1251.8|26.557|1952|25334.7|77.048|1690/1734|51.867|99ceca67|
+|1-M|1001|26141.9|1269.4|26.236|1952|29323.4|66.568|1697/1705|55.530|99ceca67|
+|1-B|1041|26538.3|1250.4|26.586|1955|24926.6|78.430|1690/1732|51.486|99ceca67|
+|2-B|1041|25585.5|1297.0|25.634|1952|25164.7|77.569|1694/1723|50.771|99ceca67|
+|2-Q|1171|25963.9|1278.1|26.014|1971|26291.1|74.968|1694/1758|52.279|99ceca67|
+|2-M|1001|26669.3|1244.3|26.720|1952|27839.5|70.116|1694/1700|54.534|99ceca67|
+
+|Arm|Mean TG|Mean prompt ms|Mean first s|Mean wall s|Accepted %|
+|---|---|---|---|---|---|
+|M|68.030|26703.3|26.769|55.448|99.61|
+|B|76.740|26037.7|26.090|51.525|97.73|
+|Q|75.068|26720.8|26.770|52.843|97.02|
+
+|Change|TG %|TG wins|Prompt %|First %|Wall %|Screen|
+|---|---|---|---|---|---|---|
+|M to B|12.80|3|-2.49|-2.54|-7.08|pass|
+|B to Q|-2.18|0|2.62|2.61|2.56|miss|
+|M to Q|10.34|3|0.07|0.00|-4.70|miss|
+
+All three qualify as strong-acceptance here. Only the
+BF16-selector DFlash2 passed this workload against MTP.
+All three B runs generated faster with lower total client
+time. TTFT and prefill improved on average with two paired
+wins each. Q4 freed 130 MiB more than BF16 at equal initial
+slots. Its TG lost every pair to BF16. Against MTP the Q
+prompt mean rose 17.47 ms and mean first output rose about
+0.67 ms at journal precision. The small misses do not
+establish a repeatable slowdown, and the original gate
+still failed. No promotion. Adaptive cache activity and
+the two changed generation lengths limit attribution.
+Unresolved checks include agent and low acceptance, active
+placement changes, exact output budget and termination,
+handoff, default settings, Unsloth and unified delivery.
+
+Retire the closed regular-code logs after publication.
+Keep the generation for the other independent comparisons.
+
+- /tmp/strata-q4-draft-code-843sqv7m 54 371867
+  `75526dfa175ce9756fa1b9b87369a2f9653f37a72ea5efa49887e97617749f12`
+
+#### Unbound drafter comparison on agent sessions
+
+Same build, native hashes, 65536 context, initial map,
+RAM Engram, 4096 layer-major prefill, drafter settings
+and pinned bench.sh as the regular code comparison.
+Enable prefix caching and keep the normal adaptive cache.
+All nine independent processes use the warm-up and
+calibration workload before six measured turns. The 32K
+long-input check after the session is separate. Verify
+the complete journals after closure. Require thinking and
+a visible answer for every turn. Initial request SHA-256
+`68481bc3ca4f1b8bb8a6e7b19e91d7299f4d157e86458e46479441a8f8a31cf7`.
+The number of distinct request bodies by turn was
+1, 4, 5, 5, 5, 5.
+
+DFlash2 retains the normal ring log, the per-row history
+used for replay. Timing and ring stats are disabled.
+The ring setting also exists in the M process environment,
+where no DFlash2 network is loaded. This comparison covers
+that functional configuration. Turning off the log would
+change reconstruction behavior. Initial placement equality
+does not fix later adaptation. Read and reuse count actual
+tokens. First sum adds the six client first-output times.
+Use total generated tokens over the sum of engine decode
+intervals. Wall spans the first request to the last reply
+including client gaps. Compare the process means and paired
+TG wins. The prompt and first-time gates apply only to the
+fixed long inputs.
+
+|Process|Free MiB|Read|Reuse|Prompt ms|First sum s|Out|Decode ms|TG|Draft|Wall s|
+|---|---|---|---|---|---|---|---|---|---|---|
+|0-M|1001|14398|30151|42689.9|42.940|1087|27544.5|39.463|711/915|70.283|
+|0-B|1040|13666|30830|42203.6|42.454|1146|29626.9|38.681|659/794|71.879|
+|0-Q|1171|13667|30577|40843.4|41.078|983|24612.4|39.939|568/702|65.507|
+|1-Q|1171|13667|30858|44360.1|44.627|1122|28759.1|39.014|638/776|73.173|
+|1-M|1001|14398|30151|41498.3|41.737|1087|26777.8|40.593|711/915|68.325|
+|1-B|1041|13666|30830|41569.8|41.841|1146|29869.8|38.367|659/794|71.506|
+|2-B|1041|13666|30639|42250.0|42.484|1042|25745.5|40.473|619/753|68.039|
+|2-Q|1171|13667|30577|42391.1|42.627|983|24420.5|40.253|568/702|66.858|
+|2-M|1001|14398|30151|43163.3|43.437|1087|26845.7|40.491|711/915|70.064|
+
+|Arm|Mean TG|Mean prompt ms|Mean first sum s|Mean wall s|Accepted %|
+|---|---|---|---|---|---|
+|M|40.182|42450.5|42.705|69.557|77.70|
+|B|39.174|42007.8|42.260|70.475|82.74|
+|Q|39.735|42531.5|42.777|68.513|81.38|
+
+|Change|TG %|TG wins|Prompt %|First %|Wall %|Screen|
+|---|---|---|---|---|---|---|
+|M to B|-2.51|0|-1.04|-1.04|1.32|miss|
+|B to Q|1.43|2|1.25|1.22|-2.78|pass|
+|M to Q|-1.11|1|0.19|0.17|-1.50|miss|
+
+Per-turn journal values in the same process order. The
+body prefix identifies the request. First and wall are
+client seconds, prompt and decode are engine milliseconds.
+
+|Turn|Process|Body|Read|Reuse|Prompt|First|Out|Decode|Draft|Wall|
+|---|---|---|---|---|---|---|---|---|---|---|
+|1|0-M|68481bc3|540|0|4634.3|4.667|92|1865.0|68/82|6.502|
+|1|0-B|68481bc3|540|0|4767.3|4.799|95|1720.0|69/75|6.490|
+|1|0-Q|68481bc3|540|0|4421.9|4.450|91|1514.6|63/68|5.941|
+|1|1-Q|68481bc3|540|0|4393.5|4.422|91|1417.7|62/69|5.815|
+|1|1-M|68481bc3|540|0|4834.6|4.867|92|1789.3|68/82|6.628|
+|1|1-B|68481bc3|540|0|4680.6|4.714|95|1478.9|69/75|6.163|
+|1|2-B|68481bc3|540|0|4398.9|4.427|92|1525.2|66/72|5.928|
+|1|2-Q|68481bc3|540|0|4450.9|4.478|91|1491.1|63/68|5.945|
+|1|2-M|68481bc3|540|0|4550.6|4.578|92|2014.4|68/82|6.569|
+|2|0-M|a00aa523|3043|536|8428.5|8.462|193|5182.6|110/143|13.618|
+|2|0-B|18dc141d|2946|636|8005.3|8.043|178|5472.2|94/139|13.484|
+|2|0-Q|91b51505|2946|632|7702.2|7.741|170|5130.6|91/127|12.841|
+|2|1-Q|91b51505|2946|632|8535.6|8.572|181|5242.6|97/118|13.784|
+|2|1-M|a00aa523|3043|536|7137.1|7.165|193|5157.5|110/143|12.301|
+|2|1-B|18dc141d|2946|636|7142.2|7.174|178|5877.3|94/139|13.027|
+|2|2-B|62788c64|2946|633|7878.6|7.915|157|4319.7|85/108|12.205|
+|2|2-Q|91b51505|2946|632|8293.8|8.328|170|4734.0|91/127|13.035|
+|2|2-M|a00aa523|3043|536|7896.3|7.935|193|5499.9|110/143|13.405|
+|3|0-M|3faa8ffb|1662|3575|5910.2|5.950|223|5624.4|144/189|11.541|
+|3|0-B|e3e301fe|1464|3761|6006.5|6.049|188|4842.3|97/126|10.854|
+|3|0-Q|ad2690e1|1464|3749|5735.9|5.774|160|3820.9|93/116|9.563|
+|3|1-Q|1e728710|1464|3760|6379.1|6.428|205|5743.0|114/146|12.128|
+|3|1-M|3faa8ffb|1662|3575|6340.5|6.385|223|5839.6|144/189|12.187|
+|3|1-B|e3e301fe|1464|3761|6114.6|6.175|188|4809.0|97/126|10.944|
+|3|2-B|e5c4ee7d|1464|3737|6809.4|6.848|186|4277.8|109/139|11.093|
+|3|2-Q|ad2690e1|1464|3749|5707.5|5.753|160|4186.0|93/116|9.900|
+|3|2-M|3faa8ffb|1662|3575|6192.0|6.246|223|5640.9|144/189|11.839|
+|4|0-M|75735d46|3601|5233|8510.7|8.555|203|5247.1|130/164|13.767|
+|4|0-B|09bfe277|3373|5414|8604.3|8.653|225|6505.5|116/134|15.121|
+|4|0-Q|00e8e91d|3373|5374|8248.5|8.290|188|5393.2|90/109|13.649|
+|4|1-Q|62bca85c|3373|5430|8851.9|8.903|219|5870.8|115/141|14.732|
+|4|1-M|75735d46|3601|5233|8565.5|8.608|203|5190.3|130/164|13.763|
+|4|1-B|09bfe277|3373|5414|8490.8|8.543|225|6014.4|116/134|14.513|
+|4|2-B|71ac72be|3373|5388|8314.8|8.358|197|5317.8|107/120|13.639|
+|4|2-Q|00e8e91d|3373|5374|8559.3|8.601|188|5145.4|90/109|13.712|
+|4|2-M|75735d46|3601|5233|8369.5|8.423|203|4984.4|130/164|13.365|
+|5|0-M|75ad2e7e|3002|8830|7435.0|7.485|145|4137.4|88/122|11.582|
+|5|0-B|dc1123e3|2794|9013|7157.5|7.205|198|5090.9|117/139|12.258|
+|5|0-Q|6c348856|2794|8936|7397.3|7.441|156|3843.9|89/114|11.252|
+|5|1-Q|b89db7ac|2794|9023|8420.6|8.477|196|4977.3|111/129|13.413|
+|5|1-M|75ad2e7e|3002|8830|7829.4|7.869|145|3634.3|88/122|11.473|
+|5|1-B|dc1123e3|2794|9013|7397.7|7.446|198|5186.0|117/139|12.592|
+|5|2-B|ed06b38d|2794|8959|7083.0|7.128|168|4626.5|95/126|11.717|
+|5|2-Q|6c348856|2794|8936|7799.9|7.843|156|4080.7|89/114|11.888|
+|5|2-M|75ad2e7e|3002|8830|8369.2|8.416|145|3796.4|88/122|12.175|
+|6|0-M|50b37609|2550|11977|7771.2|7.821|231|5488.0|171/215|13.267|
+|6|0-B|25004bbc|2549|12006|7662.7|7.705|262|5996.0|166/181|13.666|
+|6|0-Q|a7e09130|2550|11886|7337.6|7.382|218|4909.2|142/168|12.255|
+|6|1-Q|a06b115d|2550|12013|7779.4|7.825|230|5507.7|139/173|13.295|
+|6|1-M|50b37609|2550|11977|6791.2|6.843|231|5166.8|171/215|11.965|
+|6|1-B|25004bbc|2549|12006|7743.9|7.789|262|6504.2|166/181|14.257|
+|6|2-B|dcaf80f4|2549|11922|7765.3|7.808|242|5678.5|157/188|13.451|
+|6|2-Q|a7e09130|2550|11886|7579.7|7.624|218|4783.3|142/168|12.372|
+|6|2-M|50b37609|2550|11977|7785.7|7.839|231|4909.7|171/215|12.705|
+
+All processes also ran three chat requests and the same
+4K and 16K checks before the measured turns, then the same
+32K check after the session. Each prompt probe generated
+24 tokens with zero reuse. They occur at different points
+in the worker lifetime. These engine milliseconds and
+client first-output seconds are diagnostics for future
+placement and length comparisons. They cannot establish a
+single time law or sustained generation speed.
+
+|Process|4020 ms/s|16058 ms/s|32049 ms/s|
+|---|---|---|---|
+|0-M|5769.1/5.804|14834.6/14.880|25780.2/25.856|
+|0-B|6354.9/6.386|15014.1/15.064|25317.7/25.401|
+|0-Q|6328.1/6.359|15213.2/15.253|25841.5/25.894|
+|1-Q|6385.6/6.415|14222.6/14.261|26028.2/26.095|
+|1-M|6397.0/6.428|15303.8/15.346|25860.5/25.922|
+|1-B|6966.9/6.998|14470.7/14.507|25495.1/25.558|
+|2-B|5875.8/5.910|15554.5/15.594|26187.4/26.254|
+|2-Q|6613.9/6.649|14796.0/14.836|25696.7/25.759|
+|2-M|5963.1/5.993|15244.1/15.283|26257.6/26.332|
+
+All 54 turns stopped normally. Only the opening prompt
+is common to all nine workers. Mean first-turn client wall
+was 6.566, 6.194 and 5.900 s in M, B and Q order with 91
+to 95 generated tokens. The session verdict uses all six
+turns. MTP led TG in the mean and beat B in all pairs.
+Q passed the selector change against B, with two TG wins
+and lower wall time. It missed the combination against M.
+Neither DFlash2 arm advances. Draft acceptance alone was
+a poor predictor of session throughput. On M, B and Q the
+engine prompt totals averaged 61.0%, 59.6% and 62.1% of
+mean session wall. Several turns read just 1.6K to 3.6K
+tokens. That makes repeated short prefill and prefix
+extension important to a separate placement experiment.
+Different responses, cached prefixes and draft lengths
+prevent attributing session deltas to a single kernel.
+
+Retire the nine complete session folders with the code
+logs. Keep this build for independent varied prose and
+prefill-window work. No change to the qualified fallback.
+
+- /tmp/strata-q4-draft-agent-r2fpzpct 54 828090
+  `f28babe8ebf4738d862fe6a234b724b72a1d64efa9bd2e219ee6b01c4929da52`
