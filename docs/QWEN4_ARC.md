@@ -9385,3 +9385,67 @@ The continuation checks emit only the body digest.
 |prefill|253919|21|5e0d72b2d5d8a5f4ac82444adf09c3e31570c55a4672122314207ca5f5f7d10a|ca48c1cbbf0b6c6c41a4a4374ef324f01025778374b52ad2f96e492c631462f2|
 |regular-code|249857|13|392a48af96073bcd8ef2be7d79361f10d28f00dd7439a952a9d86033299e929e|—|
 |varied-prose|249857|17|438c17b2b688f504e2ad8b89f0ba43af7cef1e1961465757147317505b05aa4e|—|
+
+##### High timing overhead at 8192 rows
+
+Controller `b0991f3b6f04d374b1e4cd057951043560fcdde8` and
+the same build from `efcd552bc05c164e3049bf95ec05c7879cd829c4`.
+The default small run failed the observer drift gate.
+Native prompt ms in mode order 0 1 2 0 were
+9582.0 9770.1 10716.0 9480.0. The control mean was
+9531.0 ms. Relative changes were +0.535%, +2.509%,
++12.433%, −0.535%. The third exceeds 10%. All processes
+closed and the 8193-token body, 13 prediction, signatures,
+slots, routing and instrumented work matched
+`d4fdc5592e882631174fe66783a2380dea783a8d`.
+891 MiB free, 2387 slots, 446 borrowed and returned.
+
+Mode 2 only, rejected as attribution. Span 10011014062 ns,
+2646 tags, 1360990 ns for 32 controls,
+estimate 1.124%. This bound alone does not constrain
+extra gaps and contention. 5001 requested copies,
+11144241152 B. 539 S groups. 6301 slices, 373 waits, no
+markers. MoE, Other, score, selection and attention in ns
+
+6421634895 1982944063 120274845 146095365 1340064894
+
+Nested Other in ns
+
+- input 162884380
+- ple 76904687
+- mix 452759271
+- gd_in 349325627
+- gd_conv 54374427
+- gd_rec 370317966
+- gd_out 126254117
+- residual 89300155
+- router 13631357
+- shared 90953806
+- unattributed 196238270
+
+Retire raw files after push.
+
+- /tmp/strata-q4-phases-qe5ujf9d 8 283736
+  `81042178fa82d8c8b64b38a67575d6ab7041c9870a3c0e94e7698b785b01c04d`
+
+##### Independent repeat and long control after observer drift
+
+Keep that failed screen. No change to the engine or the
+four-mode interval controller. Run the 32k control next
+for an independent long shape. Its two input checks are
+complete. Use intervals.py 32k with the same 0 1 2 0,
+safety, workload and observer requirements. Keep outcome
+independent of 8k. Then repeat intervals.py small twice
+in independent four-process sequences using the same
+controls. Require each sequence to pass the original
+10% drift, 5% tag cost and all prior checks before using
+that length in a comparison. Close either failed screen.
+Require both new small sets to pass for short attribution,
+retaining both and using the later as the matched control
+if eligible. If observer drift alone repeats, retain
+the failed result and scope GDN to the covered 32k rows
+only under its original 32k gates. Defer any dependent
+short attribution until a new observation design. Never
+advance a failed length. Stop all dependent work on
+numerical, driver, timeout or process failure. No change
+to any production promotion criteria.
