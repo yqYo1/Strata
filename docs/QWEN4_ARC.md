@@ -7247,3 +7247,104 @@ stress data. Retire these captures after push.
 
 - /tmp/strata-q4-phases-yazufytm 8 563788
   `5b90d81b9cfd57b2cedae12dabd05da899d22570be91d5058c9766db810cc87e`
+
+##### Measure grouped products with the same prefill objects
+
+At 265ab8d116 the diagnostic 8192-row case contained 7025
+slices, 550 groups and 5568 expert transfers. The 5677.260 ms
+inclusive MoE span includes transfer time, with isolated
+kernel saturation unknown. Reconfirm this distribution with
+the corrected intervals before extrapolation. Carry the three
+12/12 groups of 578, 4292 and 8132 rows forward as stress
+shapes regardless of whether the new distribution changes.
+They expose different waste from the fixed SG16 geometry.
+Small16 at mean <96 covers 1344 rows in the first group,
+Big16 covers 5632 and 9856 in the others. This is requested
+tile arithmetic. Using one product for a whole group also
+reduces 16 product launches to one and avoids the explicitly
+expanded array. It can repeat weight decoding per M tile.
+Test both directions separately.
+
+The native layer-major STRATA_PF_XMX=1 path with MMQ off
+currently uses eight stage slots, even when grouped staging
+holds all missing weights until a product finishes. The
+observed 5568 exceeds 550 times eight. A stage exhaustion
+failure is possible. Do not try mode 1 as a model arm before
+sizing allocation and planning consistently. Mode 2 reserves
+24, sufficient for 16 members and seven lookahead. Neither
+the group size nor a B570 flag proves the grouped path ran.
+
+Main authored a temporary prefill-only fixture with the
+local panel guard, queue, weights and activations from
+a47553585a. It links that generation's seven pinned archives,
+geometry and existing B570 SG16 SYCL functions from MIT Niko
+3c18849d1e. No other implementation source, model change or
+engine rebuild. This is the same panel generation, no fourth
+engine. Run test_groups.py and check the pinned commands.
+Use groups.py build then commit the linked identity before
+groups.py screen. Check all build inputs and native diff on
+each worker. Use the parity target's exact compile/link options
+and shared safety controls. Keep the object and q4_groups only
+through the comparison, then retire with the logs after
+source review. Build budget 1320 s, each subsequent worker 600 s,
+64 MiB of logs per controller, one private object and executable
+within 512 MiB. Require clean queue drains and no device error.
+
+Use only the first 16 real Unbound layer 10 experts. One
+in-order queue with resident inputs, two FP16 DQ slots, actual
+FP16 GEMMs into FP32 and the production interleaved SwiGLU
+with FP16 output. Replay the producer and consumer chain for
+every group. Omit routing, transfers, gather and scatter.
+Use the same GEMM entry as the per-slice caller for every
+unfused product. Keep the two direction-specific IQ XMX calls
+distinct. Each consumes packed weights and does the matching
+half expansion internally as part of its product. The gate/up
+projection has 1024 interleaved columns and K=2048, down has
+2048 columns and K=512. No change in decode.
+
+- 0 is the single expansion per slice, both matrix calls
+  and one activation. 1 splits GU and down expansion, still
+  before GU. 2 defers down expansion to immediately before
+  its product. 3 orders the blocks of work by phase, all
+  GU, then all individual activations, then all down products.
+- For 3 through 10 use mode minus three as a mask. Bit 0
+  batches activations across contiguous rows. Bit 1 fuses
+  GU expansion and the grouped product. Bit 2 does the same
+  for down. Compare 1/0, 2/1, 3/2 and every single-bit edge
+  including all interactions. Compare every arm to 0. Mode 10
+  runs the native grouped sequence for these resident weights.
+
+In a traced process run 0, 3, 5, 7 and 10 on the first
+two groups to cover both tile sizes. Check each fused call
+is a single successful UR kernel and activation counts are
+16 or one. A second process checks all modes and shapes.
+Repeat those checks in each of two separate timing processes.
+Poison outputs, verify USM guards, finite values per stage,
+untouched outer rows and unchanged inputs. Require exact
+reference intermediates through mode 4 and exact GU and
+activation whenever GU remains unfused. For affected stages
+require both relative L2 and maximum absolute difference over
+reference peak <=0.002 for every individual live row, no
+empty reference row. The latter bound starts from Niko's
+xmx_group_parity peak test, now per row, with separate
+coverage and L2 limits. This is component eligibility only.
+
+For timing use 10000 host clock ticks, mean strictly between
+0 and 1000 ns. Warm one group per mode. For each shape take
+22 rounds of all 11 modes. Use the rotating order and its
+reverse in groups.py, with each position and directed
+within-round pair visited twice. Reverse round order for
+the second process. Time 160, 24 and 16 chains to completion per
+batch in shape order, minimum 5 ms. This gives at least
+581 GFLOP of useful product work per batch, before tile
+waste, so even 100 TFLOP/s would take over 5 ms. Keep every batch. Stop on any
+failed check, short batch, device fault or incomplete record.
+On each shape and edge require lower median and at least
+14/22 paired wins in both processes. Require all direct
+changes of a proposed mask to beat the matching parent and
+the mask to beat 0, per shape. Preparatory changes remain
+eligible only inside a winning combination that needs them.
+Use the smaller worst process median then lower mode if
+multiple masks pass. Do not infer a model win. Any model
+comparison requires its own placement, dispatch, attribution,
+handoff and decode plan.
