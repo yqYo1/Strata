@@ -4456,3 +4456,39 @@ native build. Keep all four executable identities for the
   `ec222410ee43b0b1d0e001804f84071b956db0c92d9602f4a342f94c10ca11b8`
 - ~/.local/state/strata-sycl/q4-context-32768-v2mzytu3 4 363199752
   `8fd82f0d8b4f75dd7263a708e6fa394504db321a5d9716af507ef783d10cb5f1`
+
+#### Resident replay at physical 262144
+
+Input revision 7167091762, unchanged 367206ee00 controller,
+0d71136ccd observer identities, 6e812a9261 build. Same
+fixed Q4 selector, NVFP4, RAM, spec 8, adaptive swaps off.
+At 262127 the diagnostic prompt interval was 225887.3 ms.
+Corpus `8e03ab27d45df0e798d21ed486911ad5440b1e33cc3e19e90b5017ef29ef960b`.
+Snapshot 1979772244 bytes, SHA-256
+`48766587e8089e6dc9057cd899827e460287216fc6d8fdbab980daa62c83eccf`.
+The native process reported 1704 expert slots, 604 initial
+loan slots, 890 MiB free, 65536 resident pages per layer
+and no streaming.
+No hardware usage ceiling follows from this diagnostic time.
+
+Both workers refused full input plus one output. All 22 warm
+and 10 fresh observations passed. Three immediate RESTOREs
+at 262127. The native test-only FILL path consumed through
+the final physical row at 262144 on all three passes.
+At each of 262136 through 262144, all live target fields,
+IDs, 30 GDN fingerprints and new draft K/V agreed, including
+the last two full-page boundaries. The entire 2047-row
+ring agreed on warm replay. The fresh worker lacks prior
+lineage by design, missing 2038 through 2030 positions.
+Each suffix pass had 60/55/41/51/48/46/48/47/53 expert
+hits per 320. No driver faults, overflow or leaked worker.
+Final IDs d1f9d3715c0d4766, KV ce383457c55be2ee,
+suffix 52ddef893a3cc9fc and warm ring da8227562da140de.
+At 262128 the normal eight-output GEN committed nine rows,
+widths 1/1/3/2/2, accepted four of four offers. Verify the
+length mismatch separately. Keep adaptive, API, deployment
+and clean speed gates open. Continue with the 1M streamed
+check and retire the spent resident fixture.
+
+- ~/.local/state/strata-sycl/q4-context-262144-lan9od79 4 1979838316
+  `e417c205397ffc9145ee57c9898f28e453ffcd72291e49c9a7339447512b7b33`
