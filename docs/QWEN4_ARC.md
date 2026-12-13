@@ -8740,3 +8740,37 @@ the source and build record retained.
 
 - /tmp/strata-q4-dflash2-build-pdw4yuq9 1 5545955
   `5fce6fdf2643b3216ebfe7587887a417a47abea58a8e7558b3c789a57a0b53e1`
+
+##### Bounded prefill launch checks
+
+B570 checks at `1fa02d24949134049caee6b10626b261dd8c2fce` using
+q4_dflash2_parity
+`df6f72f75300c1fbfaaf41b5637363a26c9b0940f36c08a9dcb256e70401a691`.
+Two isolated trace processes, both completed with validation,
+no new driver event and no cooperative launch flags.
+Verified the named kernel creations and all UR submissions.
+In expert.py trace the five isolated modes produced
+1/1/1/1/1 calls on expert 0 and
+the complete 16-expert chains produced
+65/64/64/64/64 calls at 578 rows.
+All 326 launches succeeded, with exact FP16
+expansions and projections. In gdn.py trace the
+seven-row padded case issued 2/2/2 calls
+(6 total), matching all output and state checks.
+Memory receipts follow.
+
+```text
+admission buffers=7 bytes=213586176 largest=67109888 limit=10666115072 free=9891905536
+allocated buffers=7 free=9673191424
+admission buffers=8 bytes=2624128 largest=2098176 limit=10666115072 free=9891905536
+allocated buffers=8 free=9865232384
+```
+
+Proceed to both component screens. No throughput
+or model decision. Retire both trace directories after
+push at the recorded identities.
+
+- /tmp/strata-q4-expert-qsznzitp 1 1350094
+  `763e372f57fdc88154a404c6f9cad4892c78438b0fc616bde0d82b681310e400`
+- /tmp/strata-q4-gdn-2y7_nno3 1 66976
+  `808082d4333ab05e04064c2b9581d059e4d15f201e7ba2de4716ef332d4a6e26`
