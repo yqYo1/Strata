@@ -151,16 +151,19 @@ def sha(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def check_shard(assets: Path, item: tuple[str, int, str]) -> Path:
+    name, size, digest = item
+    p = assets / name
+    if not p.is_file() or p.stat().st_size != size:
+        raise ValueError(f"missing or incomplete model shard: {p}")
+    if sha(p) != digest:
+        raise ValueError(f"unexpected model bytes: {p}")
+    return p
+
+
 def check_shards(assets: Path, model: str) -> tuple[Path, Path]:
-    paths = []
-    for name, size, digest in SHARDS[model]:
-        p = assets / name
-        if not p.is_file() or p.stat().st_size != size:
-            raise ValueError(f"missing or incomplete model shard: {p}")
-        if sha(p) != digest:
-            raise ValueError(f"unexpected model bytes: {p}")
-        paths.append(p)
-    return tuple(paths)
+    first, second = SHARDS[model]
+    return check_shard(assets, first), check_shard(assets, second)
 
 
 def prepared_hashes(root: Path) -> dict[str, str]:
@@ -205,6 +208,26 @@ def check_prepared(root: Path, recipe: str) -> None:
     receipt = json.loads((root / "ready.json").read_text())
     if receipt.get("recipe") != recipe or receipt.get("sha256") != prepared_hashes(root):
         raise ValueError(f"prepared files or recipe changed under {root}")
+
+def check_launch_assets(assets: Path, model: str, recipe: str, *, parallel: bool) -> tuple[Path, Path]:
+    root = assets / "strata-v0229"
+    if not parallel:
+        paths = check_shards(assets, model)
+        check_prepared(root, recipe)
+        return paths
+
+    # Independent full-file digests. No cached approval. Close all files
+    # and join even on the first failure, before model loading or exec.
+    from concurrent.futures import ThreadPoolExecutor
+    first, second = SHARDS[model]
+    with ThreadPoolExecutor(max_workers=3) as workers:
+        one = workers.submit(check_shard, assets, first)
+        two = workers.submit(check_shard, assets, second)
+        pack = workers.submit(check_prepared, root, recipe)
+        paths = one.result(), two.result()
+        pack.result()
+    return paths
+
 
 MTP_FILES = ("dense.bin", "dense.txt", "experts.bin", "experts.txt")
 
@@ -262,12 +285,12 @@ def main(opt) -> None:
     sys.path.insert(0, str(terminal))
     from strata_control import qwen4_family as qwen4
 
-    shard1, shard2 = check_shards(assets, opt.model)
     converter = Path(__file__).with_name("qwen4_unbound_trunk.py") if opt.model == "unbound" else None
     recipe = STOCK_PREPARE_RECIPE if converter is None else "qwen4-trunk-pack-v2:" + sha(converter)
     root = assets / "strata-v0229"
     mtp = assets / "mtp-v0229"
     if action == "prepare":
+        shard1, _ = check_shards(assets, opt.model)
         prepare(terminal, assets, shard1, qwen4, recipe, converter)
         if opt.mtp:
             prepare_mtp(mtp, opt.model, terminal, shard1)
@@ -295,7 +318,7 @@ def main(opt) -> None:
         mtp_hnorm=opt.mtp_hnorm,
     )
 
-    check_prepared(root, recipe)
+    _, shard2 = check_launch_assets(assets, opt.model, recipe, parallel=opt.model == "unbound")
     if opt.mtp:
         check_mtp(mtp, opt.model, terminal)
     if opt.engram == "ram":
