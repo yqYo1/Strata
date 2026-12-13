@@ -237,6 +237,59 @@ def ledger_receipt(log, trace, rows, enabled):
     return entries
 
 
+PROJECT_PARTS = ("packed", "gu16", "down16", "gather", "gate_up", "activation", "down")
+
+
+def projection_receipt(log, shapes, ledger, rows, policy):
+    records = [s for s in log.splitlines() if s.startswith("Q4PROJ")]
+    if not policy:
+        require(not records, "unexpected projection signatures")
+        return []
+    require(policy in (1, 2) and len(shapes) == len(ledger) in (1, 40) and 0 < rows <= 8192,
+            "projection scope")
+    out = []
+    for layer, (shape, header) in enumerate(zip(shapes, ledger, strict=True)):
+        first = resident = copied = 0
+        require(len(shape["counts"]) == 256, "projection counts")
+        for e, n in enumerate(shape["counts"]):
+            if not n:
+                continue
+            require(0 < n <= rows and len(out) < len(records), ("projection slice", layer, e))
+            fields = records[len(out)].split()
+            require(fields[:5] == ["Q4PROJ", str(layer), str(e), str(first), str(n)] and
+                    len(fields) == 6 + len(PROJECT_PARTS) and fields[5] in ("0", "1") and
+                    all(re.fullmatch("[0-9a-f]{16}", f) for f in fields[6:]), ("projection fields", fields))
+            resident += int(fields[5])
+            copied += 1 - int(fields[5])
+            out.append(fields[1:])
+            first += n
+        require(first == rows * 8 and copied == int(header["direct"]) and
+                not int(header["staged"]) and resident == int(header["resident"]), "projection coverage")
+    mirrored = 2 * len(shapes) * rows * 8 * 4
+    capacity = (40 * 256 * len(PROJECT_PARTS) * 32 + 2 * 40 * rows * 8) * 4
+    drains = len(out) if policy == 2 else 0
+    require(len(records) == len(out) + 1 and
+            records[-1] == f"Q4PROJ_OK {len(out)} {capacity} {mirrored} {drains}", "projection completion")
+    return out
+
+
+def check_edge_projection(ledger):
+    expected = dict(direct="130", staged="0", resident="42", ids="d2096824d21b4013",
+                    w="6996600f77a7079a", r="672dad0b503ece75", inj="9125af10373ea9f2",
+                    x="c664917eea10a79a", shared="7fe0ea4e291153d1")
+    require(len(ledger) == 40 and all(ledger[19].get(k) == v for k, v in expected.items()),
+            "changed L19 input on edge")
+
+
+def match_projections(ref, actual):
+    for a, b in zip(ref, actual):
+        if a != b:
+            names = ("layer", "expert", "first", "rows", "resident", *PROJECT_PARTS)
+            changed = [k for k, x, y in zip(names, a, b, strict=True) if x != y]
+            raise RuntimeError(("first differing projection", a[:2], b[:2], changed))
+    require(len(ref) == len(actual), "changed projection count")
+
+
 def match_ledger(a, b):
     for idx, (ref, actual) in enumerate(zip(a, b, strict=True)):
         changed = [k for k in (*STORAGE, *BOUNDARIES) if ref[k] != actual[k]]
@@ -245,6 +298,10 @@ def match_ledger(a, b):
 
 def schedule(opt):
     require(sum(bool(s) for s in (opt.verify_ids, opt.focus, opt.ledger)) <= 1, "choose one observer")
+    if getattr(opt, "project", 0):
+        require(opt.ledger == "forward" and not opt.reuse and not opt.fence and not opt.gdn and
+                opt.case in ("edge", "small"), "projection checks require the default forward ledger")
+        return ((1, 2), (1, 0))
     if opt.ledger:
         require(opt.case in ("edge", "small") and not opt.fence and not opt.gdn, "ledger scope")
         order = (2, 3) if opt.ledger == "forward" else (3, 2)
@@ -300,10 +357,11 @@ def inspect(proc, size, streamed, mode, profile, ids):
             f"STRATA_QWEN4_PREFILL_PROBE={mode}".encode() in env and
             all(f"{k}={os.environ[k]}".encode() in env for k in
                 ("STRATA_QWEN4_PREFILL_FENCE", "STRATA_QWEN4_PREFILL_GDN",
-                 "STRATA_QWEN4_PREFILL_LEDGER", "STRATA_QWEN4_PREFILL_REUSE")) and
+                 "STRATA_QWEN4_PREFILL_LEDGER", "STRATA_QWEN4_PREFILL_REUSE", "STRATA_QWEN4_PREFILL_PROJECT")) and
             b"STRATA_QWEN4_LM_MAX_W=40960" in env and b"STRATA_QWEN4_PREFILL_REPORT=1" in env,
             "probe settings")
-    for name in ("STRATA_KPROF", "STRATA_TRACE", "STRATA_QWEN4_LM_R_BF16", "STRATA_ATTN_BATCH",
+    for name in ("STRATA_DENSE_XMX", "STRATA_SYCL_GEMM_STAGE", "STRATA_SYCL_GEMM_NO_STAGE",
+                 "STRATA_KPROF", "STRATA_TRACE", "STRATA_QWEN4_LM_R_BF16", "STRATA_ATTN_BATCH",
                  "STRATA_SELECT_OLD", "STRATA_SELECT_GEMM", "STRATA_SELECT_GEMM_MIN", "STRATA_QSA_WARP",
                  "STRATA_QWEN4_DF2_PREFILL", "STRATA_QWEN4_DECODE_BUDGET", "STRATA_ESIMD_DBG",
                  "STRATA_TOPK_OLD", "STRATA_TOPK_CAPACITY_GUARD", "STRATA_TOPK_STREAM",
@@ -376,9 +434,12 @@ def exercise(proc, native, size, count, streamed, mode, profile, ids):
     reuse = int(os.environ["STRATA_QWEN4_PREFILL_REUSE"])
     trace = parse_probe(log, mode, count - 1, plan, size, fence, gdn, reuse)
     ledger = ledger_receipt(log, trace, count - 1, os.environ["STRATA_QWEN4_PREFILL_LEDGER"] == "1")
+    project = int(os.environ["STRATA_QWEN4_PREFILL_PROJECT"])
+    projections = projection_receipt(log, trace[0]["experts"] if trace else [], ledger, count - 1, project)
     span_ms = sum(t["sweep"]["span_ns"] for t in trace) * 1e-6
     require(span_ms <= float(done[3]) + 0.1, ("span exceeds engine prompt time", span_ms, done[3]))
-    print("result", json.dumps(dict(ids=ids, mode=mode, fence=fence, gdn_mode=gdn, token=token[0], pp_ms=float(done[3]),
+    print("result", json.dumps(dict(project=project, projections=projections,
+                                    ids=ids, mode=mode, fence=fence, gdn_mode=gdn, token=token[0], pp_ms=float(done[3]),
                                     state=logical, live=info, ledger=ledger, reuse=reuse,
                                     free=int(free), slots=int(slots[0]), plan=plan, trace=trace)), flush=True)
 
@@ -420,6 +481,8 @@ def main():
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--mode", type=int, choices=(0, 1, 2, 3), help=argparse.SUPPRESS)
     parser.add_argument("--ledger", choices=("forward", "reverse"), help="diagnose a single prefill sweep")
+    parser.add_argument("--project", type=int, default=0, choices=(0, 1, 2),
+                        help="compare expert checkpoints, optionally wait after each product pair")
     parser.add_argument("--focus", action="store_true", help="keep only layer, expert and GDN cuts")
     parser.add_argument("--verify-ids", action="store_true", help="compare waited and windowed uploads")
     parser.add_argument("--ids", type=int, choices=range(4), help=argparse.SUPPRESS)
@@ -446,7 +509,7 @@ def main():
         log = run(root, revision, f"interval-{i}", [sys.executable, "-B", __file__, opt.case, "--worker",
                   folder, "--mode", str(mode), "--ids", str(ids)], CASES[opt.case][2], PATH=benchmark_path(),
                   STRATA_QWEN4_PREFILL_ID_CHECK=str(ids), STRATA_QWEN4_PREFILL_LEDGER="1" if opt.ledger else "0",
-                  STRATA_QWEN4_PREFILL_REUSE=str(opt.reuse),
+                  STRATA_QWEN4_PREFILL_REUSE=str(opt.reuse), STRATA_QWEN4_PREFILL_PROJECT=str(opt.project),
                   STRATA_QWEN4_PREFILL_FENCE=str(opt.fence), STRATA_QWEN4_PREFILL_GDN=str(opt.gdn),
                   STRATA_QWEN4_PREFILL_PROBE=str(mode), STRATA_QWEN4_PREFILL_REPORT="1",
                   STRATA_QWEN4_LM_MAX_W="40960", STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0")
@@ -454,11 +517,16 @@ def main():
         require((result["mode"], result["ids"]) == (mode, ids), "observer mode")
         require((result["fence"], result["gdn_mode"]) == (opt.fence, opt.gdn), "prefill settings")
         require(result["reuse"] == opt.reuse, "split reuse")
+        require(result["project"] == opt.project and bool(result["projections"]) == bool(opt.project),
+                "projection selection")
         results.append(result)
         ref = results[0]
         require(len(result["ledger"]) == (40 if opt.ledger else 0), "ledger selection")
         if opt.ledger:
+            match_projections(ref["projections"], result["projections"])
             match_ledger(ref["ledger"], result["ledger"])
+        if opt.project and opt.case == "edge":
+            check_edge_projection(result["ledger"])
         check_control(opt.case, result)
         for field in ("token", "state", "live", "slots", "plan"):
             require(result[field] == ref[field], ("observer perturbation", field))

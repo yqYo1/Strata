@@ -19,6 +19,7 @@
 #include "strata/prefill/kernels.hpp"
 #include "strata/prefill/gemm.hpp"
 #include "strata/prefill/qwen4_prefill_gdn.hpp"
+#include "strata/prefill/qwen4_prefill_projection.hpp"
 #include "strata/kernels/qwen4_prefill_dispatch.hpp"
 #include "strata/kernels/iq_dequant_expert.hpp"
 #include <fstream>

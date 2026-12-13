@@ -1,4 +1,4 @@
-"""Unbound layer 7 mixed-type prefill projections and slot lifetime."""
+"""Unbound mixed L7 and Q4_K L19 prefill projections and slot lifetime."""
 from pathlib import Path
 import re
 import sys
@@ -42,13 +42,61 @@ def test(root, revision, action):
     print(label, "PASS", expected, flush=True)
 
 
+def replay(root, revision, action):
+    from intervals import projection_receipt
+
+    label = "expert-" + action
+    trace = action == "trace"
+    # Cross-check against the committed histogram, independent of the
+    # fixture's table. An unrelated edit to the document cannot change it.
+    contents = git("show", "65e9b1f2dc7015a08ad3d6867567db61a8feb638:docs/QWEN4_ARC.md")
+    text = contents.rsplit("Entries are in expert ID order, including zeros.", 1)[1].split("```")[1]
+    counts = [int(v) for row in text.splitlines()[1:] for v in row.split(",")]
+    require(len(counts) == 256 and sum(counts) == 32776, "L19 reference")
+    if trace:
+        ids = [i for i, v in enumerate(counts) if v][:8]
+        counts = [int(i in ids) for i in range(256)]
+    groups = [(8, 8)] if trace else [(16, n) for n in (6880, 3092, 2050, 6519, 2347, 1944, 1274,
+                                                       2240, 1163, 4863)] + [(12, 404)]
+    log = run(root, revision, "l19-" + action, [SHELL, "check-draft", label], 450,
+              STRATA_Q4_EXPERT_LAYER="19", STRATA_QWEN4_PREFILL_PROJECT="1")
+    for key in ("admission buffers=10 ", "allocated buffers=10 ", "B570"):
+        require(key in log, key)
+    for error in ("UR_RESULT_ERROR", "parity failed", "SYCL exception", "Exception caught",
+                  "device lost", "UR_KERNEL_LAUNCH_FLAG_COOPERATIVE", "prefill expert PASS"):
+        require(error not in log, error)
+    data = re.findall(r"^L19 group=(\d+) members=(\d+) rows=(\d+) modes=4$", log, re.M)
+    require([tuple(map(int, row)) for row in data] == [(i, *v) for i, v in enumerate(groups)], "L19 groups")
+    entries = sum(m for m, _ in groups)
+    rows = sum(counts)
+    summary = f"L19 PASS groups={len(groups)} active={entries} rows={rows}"
+    require(log.count(summary) == 1, "L19 result")
+    projection_receipt(log, [dict(counts=counts)], [dict(direct=entries, staged=0, resident=0)], rows // 8, 1)
+    launches = [s for s in log.splitlines() if "<--- urEnqueueKernelLaunch" in s]
+    require(trace == bool(launches) and all("UR_RESULT_SUCCESS" in s for s in launches), "L19 submissions")
+    if trace:
+        calls = []
+        for mode in range(4):
+            begin, end = f"L19 begin {mode}\n", f"L19 end {mode}\n"
+            require(log.count(begin) == log.count(end) == 1, "L19 trace")
+            block = log.split(begin)[1].split(end)[0]
+            calls.append(block.count("<--- urEnqueueKernelLaunch"))
+            require(calls[-1] >= 32 + 8 * (mode == 3), ("L19 missing calls", mode, calls))
+        require(calls[1] == calls[2] == calls[3] - 8 and sum(calls) == len(launches), ("L19 trace", calls))
+        print("L19 submissions", calls, flush=True)
+    print(summary, flush=True)
+
+
 def main():
-    require(sys.argv[1:] in (["trace"], ["check"]) and digest(Path(sys.executable)) == PYTHON, "usage or Python")
+    require(sys.argv[1:] in (["trace"], ["check"], ["l19-trace"], ["l19-check"]) and digest(Path(sys.executable)) == PYTHON, "usage or Python")
     revision = git("rev-parse", "HEAD")
     admit(STATE)
     root = Path(tempfile.mkdtemp(prefix="strata-q4-expert-"))
     print(root, flush=True)
-    test(root, revision, sys.argv[1])
+    if sys.argv[1].startswith("l19-"):
+        replay(root, revision, sys.argv[1][4:])
+    else:
+        test(root, revision, sys.argv[1])
 
 
 if __name__ == "__main__":

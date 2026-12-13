@@ -90,6 +90,8 @@ def main(state, assets, action, terminal):
         metadata = trunk.parent / "pack/native_experts.txt"
         require(digest(metadata) == "db9b6fa613cc32d46824fa1718ecae83e87e47f8e76777d3f083179a68c3d7a8",
                 "expert locations")
+        require(metadata.read_text().splitlines()[20].split() ==
+                "19 12 12 11637096448 1769472 13881115136 14035329536 13729006080".split(), "L19 expert layout")
         require(metadata.read_text().splitlines()[8].split() ==
                 "7 8 14 5326766080 3088384 7044498176 7332930304 6823183104".split(), "expert layer")
     if decode_head or prefill_expert:

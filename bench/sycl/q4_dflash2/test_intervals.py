@@ -3,7 +3,8 @@ from types import SimpleNamespace
 import unittest
 
 from intervals import (BOUNDARIES, CASES, DETAIL, GDN, check_expansions, detail_receipt, input_receipt,
-                       ledger_receipt, match_ledger, projection_window, schedule)
+                       ledger_receipt, match_ledger, match_projections, projection_receipt,
+                       projection_window, schedule)
 
 
 SUFFIXES = [f"{x:04x}" for x in range(30)]
@@ -131,6 +132,49 @@ class LedgerTests(unittest.TestCase):
                            ([lines[0].replace("kept=4", "kept=3")], True)):
             with self.assertRaises(RuntimeError):
                 check_expansions(data, shapes, mode)
+
+
+class ProjectionChecks(unittest.TestCase):
+    def setUp(self):
+        self.shape = [dict(counts=[1] * 8 + [0] * 248)]
+        self.ledger = [dict(resident=0, direct=8, staged=0)]
+        self.lines = [f"Q4PROJ 0 {i} {i} 1 0" + " 1122334455667788" * 7 for i in range(8)]
+        self.lines.append("Q4PROJ_OK 8 9177600 64 0")
+
+    def read(self, lines, mode=1):
+        return projection_receipt("\n".join(lines), self.shape, self.ledger, 1, mode)
+
+    def test_coverage(self):
+        ref = self.read(self.lines)
+        self.assertEqual(len(ref), 8)
+        self.assertEqual(self.read([], 0), [])
+        serial = self.lines[:-1] + [self.lines[-1][:-1] + "8"]
+        match_projections(ref, self.read(serial, 2))
+        self.assertRaises(RuntimeError, self.read, serial, 1)
+        self.assertRaises(RuntimeError, self.read, self.lines, 2)
+        for data in (self.lines[:-1], self.lines[1:], self.lines[::-1], self.lines * 2):
+            self.assertRaises(RuntimeError, self.read, data)
+        self.assertRaises(RuntimeError, self.read, self.lines, 0)
+
+    def test_invalid_component(self):
+        ref = self.read(self.lines)
+        for new in ("Q4PROJ 0 1 1 1 1", "Q4PROJ 0 1 0 1 0", "Q4PROJ 0 1 1 1 0 x"):
+            lines = self.lines.copy()
+            lines[1] = lines[1].replace("Q4PROJ 0 1 1 1 0", new)
+            self.assertRaises(RuntimeError, self.read, lines)
+        lines = self.lines.copy()
+        lines[2] = lines[2][:-1] + "f"
+        with self.assertRaisesRegex(RuntimeError, "down"):
+            match_projections(ref, self.read(lines))
+        self.assertRaises(RuntimeError, match_projections, ref, ref[:-1])
+
+    def test_schedule(self):
+        cfg = dict(ledger="forward", project=1, focus=False, verify_ids=False,
+                   reuse=0, gdn=0, case="edge", fence=0)
+        self.assertEqual(schedule(SimpleNamespace(**cfg)), ((1, 2), (1, 0)))
+        for bad in (dict(focus=True), dict(ledger="reverse"), dict(case="32k"),
+                    dict(ledger=None), dict(gdn=1), dict(reuse=1), dict(fence=1)):
+            self.assertRaises(RuntimeError, schedule, SimpleNamespace(**(cfg | bad)))
 
 
 if __name__ == "__main__":

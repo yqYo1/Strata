@@ -1,0 +1,287 @@
+--- /dev/null
++++ b/engine/sycl/include/strata/prefill/qwen4_prefill_projection.hpp
+@@ -0,0 +1,224 @@
++// Diagnostic for sequential Qwen4 layer-major expert projections.
++#pragma once
++
++#include "strata/prefill/qwen4_prefill_queues.hpp"
++#include <dpct/dpct.hpp>
++#include <algorithm>
++#include <array>
++#include <bit>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <memory>
++#include <stdexcept>
++#include <vector>
++
++namespace strata::prefill::qwen4 {
++
++// Capture each slice after its second GEMM on the compute queue, while
++// its gather, compressed weights, both expanded planes and all three
++// outputs are still live. The source arena is immutable for the sweep.
++// Per-group signatures leave the comparison off the submission path.
++class PrefillProjections {
++    using U = std::uint32_t;
++    using H = std::uint64_t;
++    static constexpr int lanes = 128, tiles = 32, step = lanes * tiles;
++    static constexpr int layers = 40, experts = 256, width = 2048, ff = 512;
++    enum Part { raw, gate_up, down, gather, product, activation, result, parts };
++    static constexpr int stride = parts * tiles;
++    static constexpr int total = layers * experts * stride;
++    static constexpr int weights = ff * width;
++    static constexpr U seed = 2166136261u;
++    static constexpr U prime = 16777619u;
++
++    struct Entry {
++        const std::uint8_t* host;
++        int layer, expert, first, size, words, resident;
++    };
++    sycl::queue& q_;
++    const int rows_;
++    const bool serial_;
++    int next_ = 0, layer_ = -1, expert_ = -1;
++    std::vector<Entry> entries_;
++    std::vector<U> reference_, data_;
++    U* device_;
++    PrefillQueues<sycl::queue> owner_;
++
++    static U word(const std::uint8_t* p) {
++        return U(p[0]) | U(p[1]) << 8 | U(p[2]) << 16 | U(p[3]) << 24;
++    }
++
++    // Match every payload word to its host source through the same
++    // position-sensitive digest. Walk contiguous blocks on the CPU.
++    static bool same_payload(const Entry& e, const U* sums) {
++        std::array<U, step> hashes;
++        for (int j = 0; j < step; ++j) hashes[j] = seed ^ U(j);
++        for (int base = 0; base < e.words; base += step) {
++            const int end = std::min(step, e.words - base);
++            for (int j = 0; j < end; ++j)
++                hashes[j] = (hashes[j] ^ word(e.host + 4 * (base + j))) * prime;
++        }
++        for (int g = 0; g < tiles; ++g) {
++            U sum = 0;
++            for (int j = g * lanes; j < (g + 1) * lanes; ++j) {
++                U v = hashes[j];
++                sum += (v ^ (v >> 16)) * 0x85ebca6bu;
++            }
++            if (sums[g] != (sum ? sum : 1u)) return false;
++        }
++        return true;
++    }
++
++    PrefillProjections(sycl::queue& q, int rows, bool serial)
++        : q_(q), rows_(rows), serial_(serial), reference_(2 * layers * rows * 8), data_(total + 2 * layers * rows * 8),
++          device_(sycl::malloc_device<U>(data_.size(), q_)),
++          owner_(&q_, nullptr, nullptr, dpct::strata_common_async_failed) {
++        if (!device_) throw std::runtime_error("Qwen4 projection allocation");
++    }
++
++public:
++    ~PrefillProjections() {
++        owner_.finish();
++        sycl::free(device_, q_);
++    }
++
++    static std::unique_ptr<PrefillProjections> open(sycl::queue& q, int64_t rows, bool valid) {
++        const char* v = std::getenv("STRATA_QWEN4_PREFILL_PROJECT");
++        if (!v || (v[0] == '0' && !v[1])) return {};
++        if ((v[0] != '1' && v[0] != '2') || v[1] || !valid || !q.is_in_order() || rows <= 0 || rows > 8192)
++            throw std::runtime_error("Qwen4 projection check scope");
++        const auto d = q.get_device();
++        const H bytes = (total + 2 * layers * rows * 8) * sizeof(U);
++        if (!d.has(sycl::aspect::ext_intel_free_memory) ||
++            !d.has(sycl::aspect::usm_device_allocations) ||
++            d.get_info<sycl::info::device::max_mem_alloc_size>() < bytes ||
++            d.get_info<sycl::info::device::max_work_group_size>() < lanes ||
++            d.get_info<sycl::ext::intel::info::device::free_memory>() < bytes + (256ull << 20))
++            throw std::runtime_error("Qwen4 projection limits");
++        return std::unique_ptr<PrefillProjections>(new PrefillProjections(q, int(rows), v[0] == '2'));
++    }
++
++    // The host routing tables are rebuilt at the next layer. Keep a
++    // separate ordered reference through the final queue completion.
++    void rows(int l, const int32_t* indices, const float* weights_host) {
++        if (!indices || !weights_host || l != layer_ + 1 || l >= layers || (l && next_ != rows_ * 8))
++            throw std::runtime_error("Qwen4 projection row ownership");
++        layer_ = l;
++        next_ = 0;
++        expert_ = -1;
++        const int first = 2 * l * rows_ * 8;
++        for (int i = 0; i < rows_ * 8; ++i) {
++            if (indices[i] < 0 || indices[i] >= rows_) throw std::runtime_error("Qwen4 projection token range");
++            reference_[first + 2 * i] = U(indices[i]);
++            reference_[first + 2 * i + 1] = std::bit_cast<U>(weights_host[i]);
++        }
++    }
++
++    void inspect(int l, int e, int first, int nr, bool resident, std::size_t bytes,
++                 const std::uint8_t* host, const std::uint8_t* blob,
++                 const std::uint16_t* gu, const std::uint16_t* dn,
++                 const int32_t* tok, const float* w, const std::uint16_t* bank,
++                 const std::uint16_t* x, const float* y, const std::uint16_t* act, const float* out) {
++        if (l != layer_ || l < 0 || e <= expert_ || e >= experts || first != next_ ||
++            nr <= 0 || nr > rows_ || nr > 8 * rows_ - first || !bytes || bytes > 4 * weights || bytes % 4 ||
++            !host || !blob || !gu || !dn || !tok || !w || !bank || !x || !y || !act || !out)
++            throw std::runtime_error("Qwen4 projection bounds");
++        if (serial_ && !owner_.compute_ready())
++            throw std::runtime_error("Qwen4 projection serial completion");
++        expert_ = e;
++        next_ += nr;
++        const int words = int(bytes / 4);
++        U* sums = device_ + entries_.size() * stride;
++        U* routes = device_ + total + 2 * (l * rows_ * 8 + first);
++        const int limit = rows_;
++        entries_.push_back({host, l, e, first, nr, words, int(resident)});
++        q_.parallel_for(sycl::nd_range<1>(sycl::range<1>(parts * step), sycl::range<1>(lanes)),
++            [=](sycl::nd_item<1> it) {
++                const int g = int(it.get_group(0)), part = g / tiles;
++                const int i = (g % tiles) * lanes + int(it.get_local_id(0));
++                U h = seed ^ U(i);
++                bool bad = false;
++                if (part == raw) {
++                    for (int j = i; j < words; j += step)
++                        h = (h ^ word(blob + 4 * j)) * prime;
++                } else if (part == product || part == result) {
++                    const float* p = part == result ? out : y;
++                    const int n = nr * (part == result ? width : 2 * ff);
++                    for (int j = i; j < n; j += step) {
++                        const U b = sycl::bit_cast<U>(p[j]);
++                        bad |= (b & 0x7f800000u) == 0x7f800000u;
++                        h = (h ^ b) * prime;
++                    }
++                } else {
++                    const auto* p = part == gate_up ? gu : part == down ? dn : part == gather ? x : act;
++                    const int n = part == gate_up ? 2 * weights : part == down ? weights :
++                                  nr * (part == gather ? width : ff);
++                    if (part == gather) {
++                        for (int j = i; j < nr; j += step) {
++                            routes[2 * j] = U(tok[j]);
++                            routes[2 * j + 1] = sycl::bit_cast<U>(w[j]);
++                        }
++                    }
++                    for (int j = i; j < n; j += step) {
++                        const U b = U(p[j]);
++                        bad |= (b & 0x7c00u) == 0x7c00u;
++                        if (part == gather) {
++                            const int r = tok[j / width];
++                            if (r < 0 || r >= limit || b != U(bank[r * width + j % width])) bad = true;
++                        }
++                        h = (h ^ b) * prime;
++                    }
++                }
++                h = (h ^ (h >> 16)) * 0x85ebca6bu;
++                const U v = sycl::reduce_over_group(it.get_group(), h, sycl::plus<U>());
++                const bool failed = sycl::any_of_group(it.get_group(), bad);
++                if (it.get_local_id(0) == 0) sums[g] = failed ? 0u : (v ? v : 1u);
++            });
++    }
++
++    void report() { finish(layers); }
++    void check_fixture_layer() { finish(1); }
++
++private:
++    void finish(int expected_layers) {
++        const int words = 2 * expected_layers * rows_ * 8;
++        if (layer_ != expected_layers - 1 || next_ != rows_ * 8 || words > int(reference_.size()))
++            throw std::runtime_error("Qwen4 projection coverage");
++        q_.memcpy(data_.data(), device_, entries_.size() * stride * sizeof(U));
++        q_.memcpy(data_.data() + total, device_ + total, words * sizeof(U));
++        if (!owner_.finish()) throw std::runtime_error("Qwen4 projection completion");
++        const U* p = data_.data();
++        for (const Entry& e : entries_) {
++            if (!same_payload(e, p)) {
++                std::fprintf(stderr, "Qwen4 projection payload mismatch l=%d e=%d\n", e.layer, e.expert);
++                throw std::runtime_error("Qwen4 projection upload");
++            }
++            const int i = 2 * (e.layer * rows_ * 8 + e.first);
++            if (std::memcmp(reference_.data() + i, data_.data() + total + i, 2 * e.size * sizeof(U))) {
++                std::fprintf(stderr, "Qwen4 projection row mismatch l=%d e=%d\n", e.layer, e.expert);
++                throw std::runtime_error("Qwen4 projection route");
++            }
++            H hashes[parts];
++            for (int m = 0; m < parts; ++m) {
++                H h = 14695981039346656037ull;
++                for (int j = 0; j < tiles; ++j) {
++                    if (!*p) {
++                        std::fprintf(stderr, "Qwen4 projection invalid l=%d e=%d part=%d tile=%d\n",
++                                     e.layer, e.expert, m, j);
++                        throw std::runtime_error("Qwen4 projection nonfinite or wrong gather");
++                    }
++                    h = (h ^ *p++) * 1099511628211ull;
++                }
++                hashes[m] = h;
++            }
++            std::fprintf(stderr, "Q4PROJ %d %d %d %d %d", e.layer, e.expert, e.first, e.size, e.resident);
++            for (H hash : hashes) std::fprintf(stderr, " %016llx", (unsigned long long)hash);
++            std::fputc('\n', stderr);
++        }
++        std::fprintf(stderr, "Q4PROJ_OK %zu %zu %zu %zu\n", entries_.size(), data_.size() * sizeof(U),
++                     words * sizeof(U), serial_ ? entries_.size() : std::size_t(0));
++    }
++};
++
++}  // namespace strata::prefill::qwen4
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -52,6 +52,7 @@
+ #include "strata/kernels/qsa_prompt_attn.hpp"
+ #include "qsa_prefill_batch.hpp"
+ #include "qwen4_prefill_ledger.hpp"
++#include "strata/prefill/qwen4_prefill_projection.hpp"
+ #include "qwen4_prefill_probe.hpp"
+ #include "qwen4_qsa_trial.hpp"
+ #include "strata/prefill/qwen4_prefill_transfer.hpp"
+@@ -6967,6 +6968,11 @@
+         throw std::runtime_error("Qwen4 prefill observer requires the shared in-order compute queue");
+     auto ledger = qwen4::PrefillLedger::open(*cs, n, probe && !r_bf16 && !l0_direct && n <= W_cap &&
+         L == 40 && NEr == 256 && N == 2048 && K == 8 && HC == 4 && T_c == 2048);
++    auto* arena = dynamic_cast<core::ArenaExpertSource*>(m.src);
++    auto projections = qwen4::PrefillProjections::open(*cs, n,
++        ledger && !prefill_reuse && !prefill_fence && !prefill_gdn_mode &&
++        !copy_events && arena && arena->blobs() == 40 * 256 && lay.native &&
++        kFF == 512 && kFF2 == 1024 && max_exp_rows == 8192);
+     for (int64_t mw_off = 0; mw_off < n;) {
+         if (should_stop && should_stop()) { err = "cancelled"; return false; }
+         const int64_t mw_pos0 = pos0 + mw_off;
+@@ -7315,6 +7321,12 @@
+                 return false;
+             }
+
++            if (projections) {
++                if (grouped_stage || had_gu || had_d || lay.fmt[(size_t) l].tail_off ||
++                    m.Xs == reinterpret_cast<uint16_t*>(m.Dm))
++                    throw std::runtime_error("Qwen4 unsupported projection source");
++                projections->rows(int(l), m.lm.row_tok_host, m.lm.row_w_host);
++            }
+             for (const Grp& gp : grps) {
+                 if (DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.dev_tok, m.lm.row_tok_host + gp.r0,
+                                                   (size_t) gp.nr * sizeof(int32_t))) != 0 ||
+@@ -7527,6 +7539,14 @@
+                         swiglu_interleaved(m.GU + o * kFF2, m.Hh + o * kFF, sl.nr, m.cs);
+                         had_h(o, sl.nr);
+                         m.gemm.f16(m.Hh + o * kFF, m.dq_d[qd], m.Dm + o * N, sl.nr, N, kFF);
++                        if (projections) {
++                            if (!sl.is_last || !arena->pinned(l, sl.e))
++                                throw std::runtime_error("Qwen4 noncontiguous projection source");
++                            projections->inspect(int(l), sl.e, sl.r0, sl.nr, resident(sl.e), lay.blob_bytes(l),
++                                arena->blob(l, sl.e), bd, m.dq_gu[qd], m.dq_d[qd],
++                                m.lm.dev_tok + o, m.lm.dev_w + o, m.lm.x_ffn_h, m.Xs + o * N,
++                                m.GU + o * kFF2, m.Hh + o * kFF, m.Dm + o * N);
++                        }
+                         ++projected;
+                         if (prefill_fence && projected % 8 == 0) {
+                             if (previous) {
+@@ -8109,7 +8129,8 @@
+             err = "prefill (qwen4 layer-major): compute queue wait failed";
+             return false;
+         }
+-        if (ledger) ledger->report();
++        if (ledger) ledger->report();
++        if (projections) projections->report();
+         if (probe) probe->report(mw_pos0, W_mw);
+         qsa_trial.finish(W_mw);
+         if (ple_next.valid()) ple_next.wait();

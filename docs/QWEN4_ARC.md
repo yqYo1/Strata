@@ -9937,3 +9937,98 @@ its generated Niko worktree only
 Require the identical replay, no active owner and an
 unchanged worktree again before reversing the staged
 diff and removing the two paths.
+
+##### Distinguish expert inputs and matrix outputs
+
+The preceding G6 retirement completed for all 173 files,
+564860890 bytes, and the generated Niko worktree. Keep
+ordinary B and unified for their respective ordinary and
+embedded regression gates. Build a temporary third
+generation G7 for the failed 4098 reproduction and the
+conditional 8193 check. End this build at a numerical
+or safety rejection or after the bounded investigation,
+after proof of exact recovery and before a replacement.
+No change to quantization, clocks, installed defaults
+or the separate decode engine.
+
+Main authored patch 30, tests and controls using the
+fork's own G6 source and Niko MIT
+`3c18849d1ec6a9d737c05a691b0f339f502da6e5`.
+No other implementation source or collector code.
+Apply 28 patches and build all translation units.
+Same recipe blob `f328b9f897c735c115f4656ad399a0e17716fba8`,
+11 pinned external inputs, Release icpx oneAPI 2026.2,
+BMG-G21 AOT, znver3. No stale fixture. Recheck the
+applied tree, host suite, generated source, all inputs,
+toolchain, configuration, binary sizes and hashes.
+Commit the build record before launching. Use the same
+qualified immutable environment, one shared in-order
+compute queue, serialized execution, no copy offload or
+direct submission. Stop on driver, queue, lifetime,
+admission, bound, dispatch or numerical failure. No
+grouped path or grouped stress. Use private 64 MiB
+log budgets and current controller deadlines. Retire
+raw diagnostics after preserving evidence and pushing.
+
+**L19 reproduction.** Expert trace and GDN trace as in
+G6. Then expert.py l19-trace and l19-check. The launch
+checks concern only the sequential route, no timing.
+Use the exact 12/12 plane metadata, real layer 19
+weights and the 172 slice heights recorded at
+`65e9b1f2dc7015a08ad3d6867567db61a8feb638`.
+Trace eight distinct experts with one row each. Check
+32 or more successful launches per pass and exactly
+eight extra for the diagnostic versus the same lookahead.
+No cooperative flag. Check full 32776 assignments and
+the 11 original group shapes independently. Synthetic
+token indices, ordered probabilities and FP16 inputs.
+Host-filled gather and all weights streamed from host
+USM. This excludes production scatter and residency.
+
+Compare a single stage slot drained after each expert
+to the same slot drained after each group. Then use
+eight stage slots with seven-expert lookahead within
+each group. Last add the same projection checks as
+the model. Preserve alternating dequant buffers, both
+production FP16 GEMMs, FP32 outputs and SwiGLU. Require
+bitwise agreement, finite outputs, unused suffixes and
+guards intact, unchanged inputs and complete receipts.
+
+**Production attribution.** Use intervals.py edge
+--ledger forward --project 1. Independent processes
+with IDs 2 then 0. Match G6 counter mode 1, Unbound
+DFlash2 Q4, fixed profile, RAM Engram, NVFP4, 65536,
+fresh 4098 and 4097 processed rows, one handoff token.
+Require earlier dispatch and G6 ledger checks, including
+all L19 routing and pre-projection signatures from the
+failed pair. Neither failed token is a reference.
+Stop the pair at the first discrepancy. If the pair
+has a numerical difference with complete safety and
+work records, record the first changed operand. A
+separate diagnostic control with --project 2 is
+permitted only after that review and a separate
+committed decision. That control waits for each second
+GEMM before reading the same buffers. No retries to
+manufacture a pass. With identical signatures run
+the same pair once more then small with --project 1
+once, preserving the G5 handoff gate. If the extra
+observer hides the failure, require a new committed
+plan for its removal. No dependent performance trial.
+
+The device inspects one completed sequence per slice
+before any staged blob or scratch reuse. Ordered IDs
+and weights read back in full against the host copy.
+Gather checked elementwise against the indexed bank.
+Every packed word checked by comparing lane and tile
+hashes with the immutable arena after completion. Seven
+ordered signatures per expert include both expanded
+planes, gather, gate/up, activation and down. Validate
+all FP16 and FP32 values, group participation, bounds
+and all 40 layers. In addition to the G6 ledger, reserve
+40 × 256 × 7 × 32 unsigned words and two per assignment
+for readback on each side, plus a host route reference.
+Check single allocation, 256 MiB margin and allocation
+success. The upper bound at 8192 is 30146560 bytes
+per side before the separate host reference. Hashes
+can collide. The new reads and waits can affect timing.
+No speed claim or model qualification from these runs.
