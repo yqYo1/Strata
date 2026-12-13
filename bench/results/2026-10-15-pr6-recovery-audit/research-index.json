@@ -49289,5 +49289,120 @@
       "bytes": 15234484,
       "manifest_sha256": "e14e3d1b9ca90da90f7fd001a6eedd6b5c9ce3bcfb629864a80fd94f1ed2a99b"
     }
+  },
+  "q4-h19-payload-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "3db0900467e8c9581ada8ef2b56bc47616a7f452",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_83a2d7090988",
+    "dispatch": "ctx_265d85f51f9a",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-h19-payload-20261213/report.md",
+    "report_sha256": "fe56f50c6b18127b97f4b987e7e5e26376505e7a502c90d375eaee8ee14cd3dd",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-h19-payload-20261213-review.md",
+    "review_sha256": "e3976dc27bb0e43dd329e14fa1f738d098f927fda802ef6cb61880afc7954c47",
+    "consumer": "Decision. G6 project=0, G7 project=1. Hashes are limited checkpoints. Need group-slot schedule proof and fresh evidence. Truncated broad source/index output and ENOENT typo corrected by reviewer.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 372,
+      "bytes": 15798001,
+      "manifest_sha256": "12be9a2febe2cd77b983a1cbf62903d64a8de9743663ebb71cdd0a564c812fe1"
+    }
+  },
+  "q4-h19-matrix-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "3db0900467e8c9581ada8ef2b56bc47616a7f452",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_6e0b91350a3b",
+    "dispatch": "ctx_d2924aed4d19",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-h19-matrix-20261213/report.md",
+    "report_sha256": "5ae42bfba82c70c035d854fc1a4f6a01a72a988988a99c0e891b2acd4585e72b",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-h19-matrix-20261213-review.md",
+    "review_sha256": "d261c7b5cffdcd4258c1a501fc138010f14a3951e1f6a1e19ca95eae1e420397",
+    "consumer": "Decision. Correct histogram maxima and differing ID modes. Signature divergence only. Battlemage high offset nonreproduction, FP32 claim narrower than report. Need actual operand test. Broad search returned unrelated pinned matches.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 372,
+      "bytes": 15797374,
+      "manifest_sha256": "6e495fe3a269badbd2a6aa348266dabab2390963c34660f56ff5ce43042a231b"
+    }
+  },
+  "q4-h19-input-map-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "3db0900467e8c9581ada8ef2b56bc47616a7f452",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_c6ea8a073866",
+    "dispatch": "ctx_1745244c306b",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-h19-input-map-20261213/report.md",
+    "report_sha256": "fbb72f12e12180bceb99137a33a6d36319cc2fc51a5bac9e6a8c7c2d5e91b17b",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-h19-input-map-20261213-review.md",
+    "review_sha256": "c1e54129e48b39508786be954fc518745b0b3db8751f3f84d09157493c8ec806",
+    "consumer": "Decision. Correct G6 input mapping to row_tok_host/row_w_host. G7 checks arms, no independent oracle. Need reproduction before isolation. Reviewer ENOENT for mistyped state-root path.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 372,
+      "bytes": 15799529,
+      "manifest_sha256": "e4933e79c4b4f299658e011fc412f4819a33b093b66b5bcb4bfa94343e3cb3af"
+    }
+  },
+  "q4-deterministic-contracts-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "3db0900467e8c9581ada8ef2b56bc47616a7f452",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_00f8b81d046d",
+    "dispatch": "ctx_240d83c74132",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-deterministic-contracts-20261213/report.md",
+    "report_sha256": "1908263488839b4a3ecb14860fc1990f984ba6cf9edb1472c07c757d0f1e8741",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-deterministic-contracts-20261213-review.md",
+    "review_sha256": "2885bbf5176ed21275722da8a98817810e086d03b9d7b99020046cca5480dcbf",
+    "consumer": "Knowledge. G5 token alone matched. Correct G6/G7 control distinction and missing seven-hash limitations. Need equation and ASIC evidence. 1% cost is unmeasured, follow-up gated on result. ENOENT spec guess and two broad truncated inputs.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 372,
+      "bytes": 15807060,
+      "manifest_sha256": "86f1bc45b9d35d8e630a1e469e2b63eac941e571c6af087cdd8e42d977a67e1c"
+    }
+  },
+  "q4-expert-queue-throughput-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "3db0900467e8c9581ada8ef2b56bc47616a7f452",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_634c7db7b341",
+    "dispatch": "ctx_05dc66355dbf",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-expert-queue-throughput-20261213/report.md",
+    "report_sha256": "bd9f73dbb7723eb80c209632fb9edb03b69f7d93ed76bfb3e63e6da2179fa55a",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-expert-queue-throughput-20261213-review.md",
+    "review_sha256": "dc0b0bcd231254ff041b0e1262b59a9faca76f99464fa0131e054010ca56fa65",
+    "consumer": "Knowledge. Keep submission, exposure and resource limits separate. Need actual expert matrix dispatch incl staging and XMX and a corrected handoff before speed comparison. Missing include and unmatched glob returned no contents.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 372,
+      "bytes": 15807153,
+      "manifest_sha256": "6a4b6686bd2cf70c047357b5b42974041b9bcb39165748dd29b208573dc6fc98"
+    }
   }
 }
