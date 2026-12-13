@@ -4934,3 +4934,37 @@ Compare 11 and 15 on this evidence too, except skip counts.
 Limit synthetic stops to the eight-output test. Continuation
 includes the last predicted ID. A changed or omitted final ID
 on a later request needs separate coverage before adoption.
+
+##### Independent DFlash2 prompt arithmetic
+
+Run these extra checks for both selectors in the existing
+untimed check action before timing. Require actual SG16 and
+SG32 support. In addition to the real trained weights, use
+generated signed activations and GGML Q4_0 blocks with signed
+dyadic scales. Read the two nibbles independently from each
+source byte in a scalar product. The reference never uses
+the packed tiled indices. For the largest FC each partial
+sum is an integer multiple of 1/16, with absolute numerator
+at most 10240 × 11 × 8 × 4 × 4 = 14417920, below 2^24.
+Require exact output and untouched guards in both launches.
+
+Compare all outputs against the legacy path for 9, 127 and
+128 columns. Include one and seven tail columns. For 9
+check every output against the scalar product. For 127/128
+check each segment's first and last eight rows plus row
+modulo 127 equal to column modulo 127. Require 26592 scalar
+FC comparisons and 13730 across K and V. Check all unused
+columns, source bytes, codes and scales. Also check 128
+rows of signed ties, near ties, zeros and changing maximum
+locations in the actual quantizer. For 127 signed unit RMS
+rows with zero epsilon and integer gamma, require exact
+codes including zero blocks and relative error at most
+2^-20 for the normalized values and scales, exact zeros.
+The trained-weight checks retain production epsilon.
+
+The fixture and scalar reference were authored locally from
+the Niko SYCL public drafter interface and its declared
+GGML Q4_0 layout. The independent oracle tests the indexing,
+signs, scale placement and arithmetic of both projection
+paths. The prior shared packing comparison alone could not
+detect a common error.

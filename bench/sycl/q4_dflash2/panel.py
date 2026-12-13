@@ -92,6 +92,10 @@ def main():
     trace(fixture(root, revision, "trace"))
     for selector in ("q4", "bf16"):
         log = fixture(root, revision, "check", selector)
+        require("prefill quantization PASS ties and maxima" in log and
+                "prefill RMS PASS signed rows and zero blocks" in log and
+                "prefill projection PASS K=10240 scalar=26592" in log and
+                "prefill projection PASS K=2048 scalar=13730" in log, "scalar projection checks")
         require("prefill panel PASS comparisons=64 no-log=1 recovery=257" in log and
                 "ring PASS rewind=59 swapped=2035 cold=2035" in log, "numerical comparison")
     runs = [times(fixture(root, revision, label), num) for num, label in enumerate(("first", "second"))]

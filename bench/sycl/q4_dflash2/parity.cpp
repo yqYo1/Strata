@@ -8,6 +8,7 @@
 #include "strata/core/geometry.hpp"
 #include "strata/core/native_head.hpp"
 #include "strata/kernels/dflash2.hpp"
+#include "strata/kernels/dflash2_prefill.hpp"
 #include "b60_mtp_q8_cache.hpp"
 
 #include <algorithm>
@@ -79,6 +80,161 @@ std::vector<float> values(size_t n, uint32_t seed) {
         v = (static_cast<int>(seed & 1023) - 512) / 512.f;
     }
     return x;
+}
+
+// Exercise the real block packer, but compute the reference directly
+// from GGML rows. Integer units of 1/16 make all orders of the FP32
+// reduction exact, including the two halves of a packed Q4_0 block.
+void prefill_projection(sycl::queue& q, bool fc) {
+    constexpr int cols = 128;
+    const int k = fc ? T : H, rows = fc ? H : 256, matrices = fc ? 1 : 2;
+    const int blocks = k / 32, per_matrix = rows * blocks;
+    constexpr uint16_t bits[] = {0, 0x3400, 0xb400, 0x3800, 0xb800, 0x3c00, 0xbc00, 0x3400};
+    constexpr int factors[] = {0, 1, -1, 2, -2, 4, -4, 1};
+    static_assert(T * 11 * 8 * 4 * 4 < (1 << 24));
+    uint32_t state = fc ? 251u : 1234567u;
+    auto next = [&] {
+        state ^= state << 13;
+        state ^= state >> 17;
+        return state ^= state << 5;
+    };
+    std::vector<uint8_t> ggml(size_t(matrices) * per_matrix * 18);
+    std::vector<int> scale(matrices * per_matrix);
+    for (int b = 0; b < matrices * per_matrix; ++b) {
+        const unsigned s = next() & 7;
+        auto* p = &ggml[size_t(b) * 18];
+        p[0] = uint8_t(bits[s]);
+        p[1] = uint8_t(bits[s] >> 8);
+        scale[b] = factors[s];
+        for (int i = 0; i < 16; ++i) p[2 + i] = uint8_t(next());
+    }
+    std::vector<int8_t> codes(cols * k);
+    std::vector<float> d(cols * blocks);
+    for (auto& v : codes) v = int8_t(int(next() % 23) - 11);
+    for (auto& v : d) v = float(1 << (next() % 3)) * 0.25f;
+    Buffer<uint8_t> raw(q, ggml.size()), tiled(q, ggml.size());
+    Buffer<int8_t> x(q, codes.size());
+    Buffer<float> xd(q, d.size());
+    Buffer<float> y(q, size_t(matrices) * cols * rows);
+    raw.set(ggml);
+    x.set(codes);
+    xd.set(d);
+    kernels::Df2Mat args[2]{};
+    for (int i = 0; i < matrices; ++i) {
+        const size_t off = size_t(i) * per_matrix * 18;
+        auto* pack = tiled.get() + off;
+        kernels::df2_q4_tile(raw.get() + off, pack, pack + per_matrix * 16, k, per_matrix, &q);
+        args[i] = {pack, y.get() + size_t(i) * rows * cols, rows, true};
+    }
+    q.wait_and_throw();
+    auto reference = [&](int row, int c) {
+        int sum = 0;
+        for (int b = 0; b < blocks; ++b) {
+            const auto* nibble = &ggml[size_t(row * blocks + b) * 18 + 2];
+            const auto* a = &codes[c * k + b * 32];
+            int dot = 0;
+            for (int j = 0; j < 16; ++j) {
+                dot += (int(nibble[j] & 15) - 8) * a[j];
+                dot += (int(nibble[j] >> 4) - 8) * a[j + 16];
+            }
+            sum += dot * scale[row * blocks + b] * int(4 * d[c * blocks + b]);
+        }
+        return float(sum) * 0.0625f;
+    };
+    const std::vector<float> sentinel(size_t(matrices) * rows * cols, 0x1p24f);
+    int checked = 0;
+    for (int n : {9, 127, 128}) {
+        y.set(sentinel);
+        kernels::df2_gemm(args, matrices, x.get(), xd.get(), k, n, &q);
+        q.wait_and_throw();
+        auto legacy = y.read();
+        y.set(sentinel);
+        kernels::df2_prefill_gemm(args, matrices, x.get(), xd.get(), k, n, &q);
+        q.wait_and_throw();
+        auto result = y.read();
+        check(result == legacy, "panel raw projection differs");
+        for (int i = 0; i < matrices; ++i)
+            for (int c = 0; c < cols; ++c)
+                for (int r = 0; r < rows; ++r) {
+                    const size_t at = (size_t(i) * cols + c) * rows + r;
+                    if (c >= n) {
+                        if (result[at] != sentinel[at]) throw std::runtime_error("panel column overwrite");
+                        continue;
+                    }
+                    if (result[at] == sentinel[at]) throw std::runtime_error("missing projection output");
+                    if (n != 9 && r >= 8 && r < rows - 8 && (r % 127) != c % 127) continue;
+                    if (result[at] != reference(i * rows + r, c))
+                        throw std::runtime_error("raw Q4_0 mismatch " + std::to_string(i) + "/" +
+                                                 std::to_string(c) + "/" + std::to_string(r));
+                    ++checked;
+                }
+    }
+    check(raw.read() == ggml && x.read() == codes && xd.read() == d, "input mutation");
+    tiled.read();
+    std::printf("prefill projection PASS K=%d scalar=%d\n", k, checked);
+}
+
+// Use exact powers of two as the quantization step. Each lane takes
+// a turn owning the block maximum. Include both sides of even ties.
+void prefill_quant_boundaries(sycl::queue& q) {
+    constexpr int n = 128;
+    const float units[] = {0, -0.f, 0.5f, -0.5f, 1.5f, -1.5f, 2.5f, -2.5f, -3.5f, 3.5f,
+                           -126.5f, 126.5f, 0.499f, 0.501f, -0.499f, -0.501f};
+    const int expected[] = {0, 0, 0, 0, 2, -2, 2, -2, -4, 4, -126, 126, 0, 1, 0, -1};
+    std::vector<float> data(n * T), scales(n * T / 32);
+    std::vector<int8_t> codes(n * T);
+    for (int b = 0; b < n * T / 32; ++b) {
+        if (b % 37 == 0) continue;
+        const int sign = (b / 32) % 2 ? 1 : -1;
+        scales[b] = float(1 << (b % 7)) / 8;
+        for (int j = 0; j < 32; ++j) {
+            const int u = (b / 32 + j) % 16;
+            bool peak = j == (b % 32);
+            data[32 * b + j] = scales[b] * (peak ? 127 * sign : units[u]);
+            codes[32 * b + j] = int8_t(peak ? 127 * sign : expected[u]);
+        }
+    }
+    Buffer<float> x(q, data.size()), xd(q, scales.size());
+    Buffer<int8_t> xq(q, codes.size());
+    x.set(data);
+    kernels::df2_quant_rows(x.get(), T, n, xq.get(), xd.get(), &q);
+    q.wait_and_throw();
+    check(xd.read() == scales && xq.read() == codes && x.read() == data, "quantization boundaries");
+    std::puts("prefill quantization PASS ties and maxima");
+}
+
+// Keep a nonzero RMS with a known result and use a different signed
+// activation on each row. Quantize the independently specified output.
+void prefill_rms_boundaries(sycl::queue& q) {
+    constexpr int n = 127;
+    std::vector<float> h(n * H), gamma(H);
+    std::vector<int8_t> expected(n * H);
+    for (int i = 0; i < H; ++i) {
+        int block = i / 32;
+        int unit = i % 32 == block % 32 ? 127 : (i * 17 + 3) % 251 - 125;
+        gamma[i] = block % 19 ? float(unit) : 0.f;
+        for (int r = 0; r < n; ++r) {
+            const int at = r * H + i;
+            h[at] = (i * (1 + r) + r) % 7 < 3 ? 1.f : -1.f;
+            expected[at] = int8_t(h[at] * gamma[i]);
+        }
+    }
+    Buffer<float> x(q, h.size()), g(q, H), norm(q, h.size()), xd(q, h.size() / 32);
+    Buffer<int8_t> xq(q, h.size());
+    x.set(h);
+    g.set(gamma);
+    kernels::df2_rms_quant(x.get(), g.get(), norm.get(), n, H, 0.f, xq.get(), xd.get(), &q);
+    q.wait_and_throw();
+    auto y = norm.read(), scales = xd.read();
+    check(xq.read() == expected && x.read() == h && g.read() == gamma, "RMS codes");
+    for (size_t i = 0; i < y.size(); ++i) {
+        const float value = float(expected[i]);
+        const float step = (i % H) / 32 % 19 ? 1.f : 0.f;
+        if (!(std::abs(y[i] - value) <= std::abs(value) * 0x1p-20f &&
+              std::abs(scales[i / 32] - step) <= step * 0x1p-20f))
+            throw std::runtime_error("RMS normalized value or scale");
+    }
+    std::puts("prefill RMS PASS signed rows and zero blocks");
 }
 
 void prefill_taps(sycl::queue& q) {
@@ -514,6 +670,10 @@ struct Dflash2DecodeParity {
             auto baseline = values(W * T, 314);
             context.set(baseline);
             if (action == "check") {
+                prefill_quant_boundaries(*d.cs_);
+                prefill_rms_boundaries(*d.cs_);
+                prefill_projection(*d.cs_, true);
+                prefill_projection(*d.cs_, false);
                 prompt_checks(d, context.get(), taps.get());
                 ring(d, 127);
             } else if (action == "trace") {
@@ -556,6 +716,9 @@ int main(int argc, char** argv) try {
     auto& q = dpct::get_in_order_queue();
     const auto device = q.get_device().get_info<sycl::info::device::name>();
     check(device.find("B570") != std::string::npos && q.is_in_order(), "expected in-order B570");
+    auto widths = q.get_device().get_info<sycl::info::device::sub_group_sizes>();
+    for (size_t w : {16u, 32u})
+        check(std::find(widths.begin(), widths.end(), w) != widths.end(), "unsupported subgroup");
     std::printf("device=%s\n", device.c_str());
     if (argc == 2 && std::string(argv[1]) == "mask") {
         prefill_taps(q);
