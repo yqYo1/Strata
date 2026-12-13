@@ -23,7 +23,10 @@ MODES = {"length": (0, 1, 3, 7), "stop": (0, 2, 3, 7), "lookup": (3, 7)}
 
 def variants(opt):
     if opt.draft == "mtp":
-        return {"length": (0, 1, 3, 11, 15), "stop": (0, 2, 3, 11, 15), "lookup": (11, 15)}[opt.case]
+        # Bit 16 belongs only to this controller. Repeat 11/15 with the
+        # test-only reference in a fresh process. The native policy stays fixed.
+        base = {"length": (0, 1, 3), "stop": (0, 2, 3), "lookup": ()}[opt.case]
+        return base + (11, 27, 31, 15)
     return MODES[opt.case]
 
 
@@ -65,10 +68,12 @@ def inspect(proc, boot, draft, case, mode):
                  "STRATA_COPY_ENGINE=0", "STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0", "STRATA_ESIMD_LV=2",
                  "STRATA_QWEN4_LAYER_MAJOR=1", "STRATA_STATE_HASH=1", "STRATA_STATE_HASH_GDN=1",
                  "STRATA_DF2_RING_LOG=1", "STRATA_PREFILL_MMQ=0", "SYCL_CACHE_PERSISTENT=0",
-                 "ZES_ENABLE_SYSMAN=0", f"STRATA_QWEN4_DECODE_BUDGET={mode}"):
+                 "ZES_ENABLE_SYSMAN=0", f"STRATA_QWEN4_DECODE_BUDGET={mode & 15}"):
         require(item.encode() in env, item)
     require((b"STRATA_Q4_FORCE_MATCHED_STOP=1" in env) == (case == "stop"), "EOS trigger")
-    require((f"Qwen4 serial decode budget {mode}" in boot) == bool(mode), "native policy")
+    require((b"STRATA_Q4_MTP_REFERENCE=1" in env) == bool(mode & 16), "MTP reference")
+    require((b"STRATA_MTP_PREFILL_SYNC=1" in env) == (draft == "mtp"), "MTP sync")
+    require((f"Qwen4 serial decode budget {mode & 15}" in boot) == bool(mode), "native policy")
     free = re.findall(r"(\d+) MiB of VRAM free with everything loaded", boot)
     require(free and int(free[-1]) >= 512 and "PLE table locked in RAM" in boot, "memory margin")
     slots = re.findall(r"expert cache (\d+) slots", boot)
@@ -103,6 +108,7 @@ def exercise(proc, native, root, draft, case, mode):
     require(int(ready[1]) == CONTEXT, "context")
     inspect(proc, native.read_text(errors="replace"), draft, case, mode)
     seen = windows = 0
+    endings = []
     is_df2 = draft == "q4"
     prompt = list(map(int, corpus(CONTEXT)[:CUT]))
     if case == "lookup":
@@ -170,8 +176,11 @@ def exercise(proc, native, root, draft, case, mode):
             trim = stop and mode & 2
             require(committed == (1 if trim else matched + 1) and kept == (1 if trim else matched),
                     "accepted prefix")
-            pos += committed
+            before = left
             left -= 1 if stop else min(committed, left)
+            if mode & 8 and (stop or left == 0 or skip):
+                endings.append((pos, committed, int(bool(mode & 16)), tokens[limit - before + committed - 1]))
+            pos += committed
             require(skip == int(bool(mode & 4) and left == 1), "skip policy")
             accepted += kept
             offered += width - 1
@@ -180,6 +189,8 @@ def exercise(proc, native, root, draft, case, mode):
             lookup_count += lookup
             widths.append((width, committed))
         windows = len(steps)
+        ends = re.findall(r"Q4 MTP end pos=(\d+) rows=(\d+) reference=(\d+) next=(\d+)", log)
+        require([tuple(map(int, x)) for x in ends] == endings, ("MTP end cells", ends, endings))
         require(stops == int(forced) and int(reply[6]) == accepted and int(reply[7]) == offered,
                 "draft accounting")
         expected = ids + tokens[:-1]
@@ -219,6 +230,7 @@ def exercise(proc, native, root, draft, case, mode):
         restore(prefix)
         samples.append(generate(seed, limit, CUT, case == "stop"))
     result = samples[-1]
+    resumed = []
     if result["excess"] == 0:
         final = save("generated", result["target"])
         follow = seed + result["tokens"]
@@ -227,6 +239,15 @@ def exercise(proc, native, root, draft, case, mode):
         restore(final)
         two = generate(follow, 1, len(follow) - 1)
         require(one == two, "continued replay")
+        resumed.append(one)
+        if mode & 8:
+            # Exercise an actual draft after a restore, with no forced stop.
+            restore(final)
+            one = generate(follow, 4, len(follow) - 1)
+            restore(final)
+            two = generate(follow, 4, len(follow) - 1)
+            require(one == two and one["offered"] > 0, "MTP continuation not exercised")
+            resumed.append(one)
     proc.stdin.close()
     require(proc.wait(timeout=90) == 0, "worker exit")
     log = native.read_text(errors="replace")
@@ -240,6 +261,7 @@ def exercise(proc, native, root, draft, case, mode):
             require(sum(x["skip"] for x in samples) > 0, "missing final-only transition")
     if case == "stop" and not mode:
         require(result["excess"] > 0, "legacy EOS issue not reproduced")
+    print("resumed", json.dumps(resumed), flush=True)
     print("results", json.dumps(samples), flush=True)
 
 
@@ -285,11 +307,16 @@ def main():
         return
     require(shutil.disk_usage(STATE.parent).free > 4 << 30, "disk")
     results = {}
+    resumes = {}
     slots = set()
     for mode in variants(opt):
         root = Path(tempfile.mkdtemp(prefix=f"q4-budget-{opt.draft}-{opt.case}-{mode}-", dir=STATE.parent))
         print(root, flush=True)
-        settings = dict(STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_DECODE_BUDGET=str(mode))
+        settings = dict(STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_DECODE_BUDGET=str(mode & 15))
+        if opt.draft == "mtp":
+            settings.update(STRATA_MTP_PREFILL_SYNC="1")
+        if mode & 16:
+            settings.update(STRATA_Q4_MTP_REFERENCE="1")
         if opt.case == "stop":
             settings.update(STRATA_Q4_FORCE_MATCHED_STOP="1")
         log = run(root, revision, "boundary", [sys.executable, "-B", __file__, opt.draft, opt.case,
@@ -299,6 +326,9 @@ def main():
         records = [json.loads(line[8:]) for line in log.splitlines() if line.startswith("results ")]
         require(len(records) == 1, "missing results")
         results[mode] = records[0]
+        replay = [json.loads(line[8:]) for line in log.splitlines() if line.startswith("resumed ")]
+        require(len(replay) == 1 and (not mode & 8 or len(replay[0]) == 2), "missing replay")
+        resumes[mode] = replay[0]
         for row in results[mode]:
             print(mode, row["limit"], row["tokens"], row["windows"], row["excess"], row["skip"], row["lookup"])
     def without_draft_kv(rows):
@@ -313,6 +343,13 @@ def main():
         require(without_draft_kv(results[2]) == without_draft_kv(results[3]), "cap changed matched EOS")
     reference = 11 if opt.draft == "mtp" else 3
     skip = reference | 4
+    if reference == 3:
+        require(resumes[3] == resumes[7], "DFlash2 continuation changed")
+    if reference == 11:
+        for mode in (11, 15):
+            require(results[mode] == results[mode | 16] and resumes[mode] == resumes[mode | 16],
+                    ("MTP prefill reference", mode))
+        require([{**row, "skip": 0} for row in resumes[15]] == resumes[11], "MTP draft after restore")
     if reference == 11 and 3 in results:
         require(without_draft_kv(results[3]) == without_draft_kv(results[11]),
                 "MTP context update changed target")

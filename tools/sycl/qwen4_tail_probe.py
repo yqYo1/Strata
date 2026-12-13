@@ -48,7 +48,7 @@ def render():
     bound = "                decode_budget.constrain(remaining, T, chain_n, from_sfx);"
     src = replace(src, bound, """
                 static const bool force_stop = std::getenv("STRATA_Q4_FORCE_MATCHED_STOP") != nullptr;
-                const bool test_stop = force_stop && produced_n == 1;
+                const bool test_stop = force_stop && max_new == 8 && produced_n == 1;
                 if (test_stop) { T = 2; chain_n = 0; from_sfx = false; }
 """ + bound)
     before = "                for (int i = 0; i < chain_n; ++i) window[(size_t) (T_mtp + i)] = cbuf[(size_t) i];"
@@ -65,6 +65,22 @@ def render():
                 std::fprintf(stderr, "Q4 budget matches=%d accepted=%d left=%lld skip=%d forced=%d lookup=%d chain=%d\\n",
                              matches, prefix.accepted, (long long)remaining, int(skip_next_draft), int(test_stop),
                              int(from_sfx), chain_n);""")
+    # Independently stage the verifier's rows through the original
+    # synchronous MTP prefill interface, only in a separate reference run.
+    call = "                    if (!ver.wait_commit(err) || !mtp.decode_context(a + 1, outv.data(), p, err)) {"
+    src = replace(src, call, """
+                    static const bool via_prefill = std::getenv("STRATA_Q4_MTP_REFERENCE") != nullptr;
+                    bool ok_end = ver.wait_commit(err);
+                    if (ok_end && via_prefill) {
+                        ok_end = mtp.prefill(ver.final_R_all(), outv.data(), a + 1, p, err, true);
+                        mtp.stream()->wait_and_throw();
+                    } else if (ok_end) {
+                        ok_end = mtp.decode_context(a + 1, outv.data(), p, err);
+                    }
+                    if (ok_end)
+                        std::fprintf(stderr, "Q4 MTP end pos=%lld rows=%d reference=%d next=%d\\n",
+                                     (long long)p, a + 1, int(via_prefill), int(outv[size_t(a)]));
+                    if (!ok_end) {""")
     return src
 
 

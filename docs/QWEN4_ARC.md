@@ -4905,3 +4905,32 @@ failure, fault, 1100 s per process or 64 MiB total logs.
 Require separate state, expert map, replay and decode
 checks before any selection. Do not extrapolate to other
 context sizes or credit this to a kernel.
+
+##### MTP end-state reference
+
+Each committed verifier residual R[p] pairs with the token
+at p+1. The existing MTP draft receives outv. Prompt
+processing uses cur[p+1]. The report suggesting window[p]
+would shift the tokens one row. Check the actual next ID
+against delivered tokens for each terminal update. Include
+a separate synchronous reference for each of 11 and 15
+in the observer build only. After optional 0/1/3 or 0/2/3,
+use 11, 27, 31, 15 in that order. The high bit 16 is a
+controller label. It selects the existing MTP prefill graph
+and its own residual and position staging in place of
+decode_context at the tested end boundaries. The native
+policy remains 11 or 15. Use STRATA_MTP_PREFILL_SYNC=1
+in all MTP cases in this fixture. Use the same residuals,
+cell range and output IDs, synchronizing before the next
+verification. Both routes use the native MTP front, so this
+tests the extra staging, call timing and state contract.
+
+Keep the one-token continuation. Additionally restore the
+final snapshot twice for a four-token continuation in all
+four end-update arms. Require real draft offers, full prefix
+reuse, equal IDs, logprobs, state including MTP KV and draft
+decisions on replay and against each route's reference.
+Compare 11 and 15 on this evidence too, except skip counts.
+Limit synthetic stops to the eight-output test. Continuation
+includes the last predicted ID. A changed or omitted final ID
+on a later request needs separate coverage before adoption.
