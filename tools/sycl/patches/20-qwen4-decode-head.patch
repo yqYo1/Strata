@@ -1,0 +1,187 @@
+--- /dev/null
++++ b/engine/sycl/include/strata/kernels/qwen4_decode_head.hpp
+@@ -0,0 +1,16 @@
++#pragma once
++
++// Qwen4 DFlash2 serial decode only. No prefill or target projection callers.
++namespace strata::kernels::qwen4_decode_head {
++enum class Route { native, seven, packed };
++constexpr int hidden = 2048, vocab = 248320, rows = 7, blocks = hidden / 32;
++constexpr int code_bytes = blocks * 8 * 32;
++constexpr int packed_bytes = code_bytes + blocks * 8 * 2;
++constexpr int raw_bytes = rows * blocks * 36;
++
++Route select(int requested, int type, const void* weights, int k, int n, int t,
++             void* storage, int device, void* stream);
++void prepare(Route route, const float* x, void* storage, int k, int t, void* stream);
++void project(Route route, int type, const void* weights, const void* storage,
++             float* logits, int k, int n, int t, void* stream);
++} // namespace strata::kernels::qwen4_decode_head
+--- a/engine/sycl/src/kernels/cuda/native_mmvq.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/native_mmvq.dp.cpp
+@@ -1,3 +1,4 @@
+ #include "b60_mtp_q8_cache.hpp"
++#include "strata/kernels/qwen4_decode_head.hpp"
+ #include "b60_weight_cache.hpp"
+ #include "b60_layout_state.hpp"
+@@ -6417,3 +6418,133 @@
+  else throw std::invalid_argument("MTP multi Q8 SoA columns");
+ }
++// The Q8_0 LM head is already in groups of 16 rows. Each group of
++// eight work-items owns one such tile. Preserve the existing strided
++// sum and binary reduction exactly. There are no partial vocabulary tiles.
++namespace qwen4_decode_head {
++namespace {
++static_assert(sizeof(Q81Block) == 36 && vocab % 16 == 0 && blocks == 64);
++static_assert(packed_bytes <= 8 * blocks * 36);
++
++void pack_q8(const float* x, uint8_t* storage, sycl::queue* queue) {
++    // A subgroup produces the 32 activation bytes for one row and block.
++    // The eighth row is zero. Every byte read by DPAS has a producer.
++    queue->parallel_for(sycl::nd_range<1>(blocks * 256, 256),
++        [=](sycl::nd_item<1> it) [[sycl::reqd_sub_group_size(32)]] {
++            const auto sg = it.get_sub_group();
++            const int b = int(it.get_group_linear_id());
++            const int r = int(sg.get_group_linear_id()), lane = int(sg.get_local_linear_id());
++            const float v = r < rows ? x[r * hidden + b * 32 + lane] : 0.f;
++            const float peak = warp_max(sycl::fabs(v));
++            const float d = q8_1_finite(peak / 127.f);
++            auto* codes = reinterpret_cast<int8_t*>(storage);
++            auto* scales = reinterpret_cast<sycl::half*>(storage + code_bytes);
++            codes[b * 256 + r * 32 + lane] = q8_1_quant(v, d, peak);
++            if (lane == 0) scales[b * 8 + r] = q8_1_ds(d, 0.f)[0];
++        });
++}
++
++template<bool Packed> class DecodeHead7;
++template<bool Packed>
++void project_seven(const uint8_t* w, const uint8_t* storage, float* logits, sycl::queue* queue) {
++#pragma clang fp contract(off)
++    constexpr int jobs = 8, lanes = 16, pitch = 8;
++    queue->parallel_for<DecodeHead7<Packed>>(sycl::nd_range<1>(vocab / lanes * jobs, jobs),
++        [=](sycl::nd_item<1> it) [[intel::sycl_explicit_simd]] {
++            i4e::slm_init<jobs * pitch * lanes * sizeof(float)>();
++            const int worker = it.get_local_linear_id();
++            const int base = it.get_group_linear_id() * lanes;
++            i4e::simd<float, lanes> acc[rows];
++#pragma unroll
++            for (int r = 0; r < rows; ++r) acc[r] = 0.f;
++            for (int b = worker; b < blocks; b += jobs) {
++                const auto* tile = w + (size_t(base) * blocks + b * lanes) * 34;
++                auto scale_words = i4e::block_load<uint16_t, lanes>(reinterpret_cast<const uint16_t*>(tile));
++                i4e::simd<float, lanes> scale = scale_words.template bit_cast_view<sycl::half>().read();
++                auto weights = i4e::block_load<uint64_t, 64>(reinterpret_cast<const uint64_t*>(tile + 32));
++                i4e::simd<int8_t, 512> rhs = weights.template bit_cast_view<int8_t>();
++                i4e::simd<uint32_t, 64> words = 0;
++                i4e::simd<float, 8> factors = 0.f;
++                if constexpr (Packed) {
++                    words = i4e::block_load<uint32_t, 64>(reinterpret_cast<const uint32_t*>(storage + b * 256));
++                    auto s = i4e::block_load<uint16_t, 8>(reinterpret_cast<const uint16_t*>(storage + code_bytes + b * 16));
++                    i4e::simd<float, 8> decoded = s.template bit_cast_view<sycl::half>().read();
++                    factors = decoded;
++                } else {
++#pragma unroll
++                    for (int r = 0; r < rows; ++r) {
++                        const auto* block = storage + (r * blocks + b) * sizeof(Q81Block);
++                        words.template select<8, 1>(r * 8) =
++                            i4e::block_load<uint32_t, 8>(reinterpret_cast<const uint32_t*>(block + 4));
++                        i4e::simd<uint16_t, 1> word = *reinterpret_cast<const uint16_t*>(block);
++                        i4e::simd<float, 1> factor = word.template bit_cast_view<sycl::half>().read();
++                        factors[r] = factor[0];
++                    }
++                }
++                i4e::simd<int8_t, 256> lhs = words.template bit_cast_view<int8_t>();
++                i4e::simd<int32_t, 128> zero = 0;
++                auto sums = i4e::xmx::dpas<8, 8, int32_t>(zero, rhs, lhs);
++#pragma unroll
++                for (int r = 0; r < rows; ++r) {
++                    const float d = factors[r];
++                    i4e::simd<float, lanes> ds = scale * d;
++                    i4e::simd<int32_t, lanes> ints = sums.template select<lanes, 1>(r * lanes);
++                    i4e::simd<float, lanes> dot = ints;
++                    acc[r] += ds * dot;
++                }
++            }
++#pragma unroll
++            for (int r = 0; r < rows; ++r)
++                i4e::slm_block_store<float, lanes>((worker * pitch + r) * 64, acc[r]);
++            i4e::barrier();
++            if (worker < rows) {
++                i4e::simd<float, lanes> parts[jobs];
++#pragma unroll
++                for (int i = 0; i < jobs; ++i)
++                    parts[i] = i4e::slm_block_load<float, lanes>((i * pitch + worker) * 64);
++#pragma unroll
++                for (int step = 4; step; step >>= 1) {
++#pragma unroll
++                    for (int i = 0; i < step; ++i) parts[i] += parts[i + step];
++                }
++                i4e::simd<uint32_t, lanes> ids(base, 1);
++                i4e::scatter<float, lanes>(logits, (ids + uint32_t(worker * vocab)) * 4u,
++                                           parts[0], ids < uint32_t(vocab));
++            }
++        });
++}
++} // namespace
++
++Route select(int requested, int type, const void* weights, int k, int n, int t,
++             void* storage, int device, void* stream) {
++    if (requested == 0 || t != rows || n != vocab || k != hidden || type != 8) return Route::native;
++    auto* q = strata::q_of(stream);
++    if ((requested != 1 && requested != 2) || !storage || !weights || !q || !q->is_in_order() ||
++        uintptr_t(storage) % 16 || uintptr_t(weights) % 16 || device != int(dpct::get_device_id(q->get_device())) ||
++        !b60_mtp_q8_cache_requested() || !b60_head_q8_soa_requested() ||
++        b60_cached_mtp_q8_weight(weights, n, k, t, device) != weights)
++        throw std::invalid_argument("Qwen4 DFlash2 decode requires the registered in-place Q8 head");
++    return requested == 1 ? Route::seven : Route::packed;
++}
++
++void prepare(Route route, const float* x, void* storage, int k, int t, void* stream) {
++    if (route == Route::packed)
++        pack_q8(x, static_cast<uint8_t*>(storage), strata::q_of(stream));
++    else
++        native_quantize_q8_1(x, storage, k, t, stream);
++}
++
++void project(Route route, int type, const void* weights, const void* storage,
++             float* logits, int k, int n, int t, void* stream) {
++    if (route == Route::native)
++        return native_mmvq(type, weights, storage, logits, k, n, t, stream);
++    if (!logits || uintptr_t(logits) % 16)
++        throw std::invalid_argument("Qwen4 DFlash2 unaligned logits");
++    auto* q = strata::q_of(stream);
++    auto* w = static_cast<const uint8_t*>(weights);
++    auto* x = static_cast<const uint8_t*>(storage);
++    if (route == Route::packed) project_seven<true>(w, x, logits, q);
++    else project_seven<false>(w, x, logits, q);
++}
++} // namespace qwen4_decode_head
++
+ } // namespace strata::kernels
+--- a/engine/sycl/src/core/dflash2.cpp
++++ b/engine/sycl/src/core/dflash2.cpp
+@@ -14,4 +14,5 @@
+ #include "strata/kernels/dflash2_prefill.hpp"
+ #include "strata/kernels/native_mmvq.hpp"
++#include "strata/kernels/qwen4_decode_head.hpp"
+ #include "strata/kernels/verify_kernels.hpp"
+
+@@ -470,8 +471,16 @@
+             df2_conv_rms_quant(mlp_, dyn_ + chalf, cstride, base_m + 2 * N_, h_, f32(next_gamma), l + 1 < L_ ? xn_ : fn_, B, N_, group_, eps_, xqp_, xdp_, cs_);
+         }
+-        native_quantize_q8_1(fn_ + N_, xq_, N_, ndraft_, cs_);   // rows 1..ndraft, the head's format
++        static const int head_mode = [] {
++            const char* v = std::getenv("STRATA_QWEN4_DF2_HEAD");
++            if (!kQwen4Draft || !v) return 0;
++            if (v[0] >= '0' && v[0] <= '2' && !v[1]) return int(v[0] - '0');
++            throw std::invalid_argument("invalid Qwen4 decode head route");
++        }();
++        const auto route = qwen4_decode_head::select(dvocab_ ? 0 : head_mode, head_type_, head_w_,
++                                                      N_, int(n_dvocab_), ndraft_, xq_, device_, cs_);
++        qwen4_decode_head::prepare(route, fn_ + N_, xq_, N_, ndraft_, cs_);
+         df2_quant_rows(fn_ + N_, N_, ndraft_, xqp_, xdp_, cs_);   // and the selector projection's
+         gemm({"candidate_selector.hidden_projection.weight"}, {hsel_}, ndraft_, xqp_, xdp_);
+-        native_mmvq(head_type_, head_w_, xq_, logits_, N_, (int) n_dvocab_, ndraft_, cs_);
++        qwen4_decode_head::project(route, head_type_, head_w_, xq_, logits_, N_, int(n_dvocab_), ndraft_, cs_);
+         df2_topk(logits_, (int) n_dvocab_, dvocab_, ndraft_, topscratch_, topval_, toptok_, cs_);
+         df2_select(hsel_, topval_, toptok_,

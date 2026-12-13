@@ -53,6 +53,7 @@ patches=()
 fixture=bench/sycl/q4_dflash2/parity.cpp
 scatter=bench/sycl/q4_dflash2/scatter.inc
 score=bench/sycl/q4_dflash2/score.inc
+decode_head=bench/sycl/q4_dflash2/head.inc
 allocation=bench/sycl/q4_prefill_admission.hpp
 observer=bench/sycl/q4_dflash2/observe.inc
 renderer=tools/sycl/qwen4_tail_probe.py
@@ -60,6 +61,7 @@ if [[ $engine == 0178-opt ]]; then
     check_repo_file "$fixture"
     check_repo_file "$scatter"
     check_repo_file "$score"
+    check_repo_file "$decode_head"
     check_repo_file "$allocation"
     check_repo_file "$observer"
     check_repo_file "$renderer"
@@ -115,7 +117,7 @@ check_source() {
 }
 build_inputs() {
     if [[ $engine == 0178-opt ]]; then
-        sha256sum "$repo/$fixture" "$repo/$scatter" "$repo/$score" "$repo/$allocation" "$repo/$observer" "$repo/$renderer" "$state/q4_context_gate.cpp"
+        sha256sum "$repo/$fixture" "$repo/$scatter" "$repo/$score" "$repo/$decode_head" "$repo/$allocation" "$repo/$observer" "$repo/$renderer" "$state/q4_context_gate.cpp"
     fi
     sha256sum "$oneapi" "$compiler/bin/icx" "$compiler/bin/icpx" "$compiler/bin/compiler/clang-23" \
         "$cmake" "$ninja" /usr/bin/ocloc "$adapter" "$compiler/lib/libsycl.so" \
@@ -192,7 +194,7 @@ case $action in
         check_source
         build_inputs > "$state/build-inputs.sha256"
         if [[ $engine == 0178-opt ]]; then
-            [[ $(tail -n +8 "$state/build-inputs.sha256" | sha256sum | cut -d' ' -f1) == \
+            [[ $(tail -n +9 "$state/build-inputs.sha256" | sha256sum | cut -d' ' -f1) == \
                1c7f8dd425d63e8f6a4c3af654ca64b53e7a43036bd566175454e50c4cf08193 ]] || fail 'different Arc toolchain'
         fi
         load_oneapi
@@ -232,7 +234,7 @@ case $action in
         export STRATA_COPY_ENGINE=0 STRATA_ESIMD_LV=2 STRATA_DF2_RING_LOG=1 STRATA_PREFILL_MMQ=0
         export UR_ENABLE_LAYERS=UR_LAYER_PARAMETER_VALIDATION
         export UR_LOG_VALIDATION='level:warning;flush:warning;output:stderr'
-        if [[ $1 == mask || $1 == scatter-trace || $1 == score-trace || ${STRATA_Q4_PANEL_FIXTURE:-} == trace ]]; then
+        if [[ $1 == mask || $1 == scatter-trace || $1 == score-trace || $1 == head-trace || ${STRATA_Q4_PANEL_FIXTURE:-} == trace ]]; then
             export UR_ENABLE_LAYERS=UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION
             export UR_LOG_TRACING='level:info;flush:info;output:stderr'
         fi

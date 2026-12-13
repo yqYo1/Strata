@@ -5612,3 +5612,70 @@ No driver failure injection or speed conclusion. The check
 does not emulate an actual lost device. New local code on
 the existing Intel DPCT header and Niko SYCL worker. Rebuild
 the entire generation with these inputs.
+
+##### Qwen4 DFlash2 seven-row decode projection
+
+The Unbound worker binds a 248320 by 2048 Q8_0 head. Its
+540344320 weight bytes alone take 1.422 ms for one pass at
+380 GB/s. The existing ESIMD SoA path for seven rows uses
+15520 output tiles, each reading the same 64 activation
+blocks. By the source, each of 993280 iterations asks for
+seven 32-byte code vectors and seven half scales. The 236.4 MB
+of repeated input requests can hit in cache. Compiled load
+counts, DRAM bytes and time exposed on the critical path are
+unknown. The first question is whether reducing address and
+load work outweighs packing and padding at the same precision.
+
+New local patch 20 on the MIT Niko SYCL worker. Use the
+registered layout and DPAS reduction order of
+native_mmvq.dp.cpp in Niko 3c18849d1, whose multi-column
+kernel originated at cb436853ab2ee238fa579a3a4f42a0412b46c439.
+Preserve that source file's GGML attribution. Share no new
+projection processing with target decode or prefill. Keep
+the existing selector with its own FP32 scales and rint.
+Use the native Q8_1 scale rounding and clamped round for
+the head. Do not use candidate vocabulary subsets here.
+
+For full-vocabulary serial DFlash2 only, the startup option
+`STRATA_QWEN4_DF2_HEAD` selects the implementation while
+recording the draft graph. Absent or 0 uses the native path.
+1 fixes 7 active rows, 2048 columns and 248320 vocabulary,
+preserving Q8_1 input, DPAS 8x16, eight-way SLM pitch and
+tree, and scatter. 2 adds a matching producer and consumer
+for block-major activations. Pack eight scales and eight
+32-byte rows per block with a zero eighth row. The unused
+warp sum is omitted. Use 17408 of the 18432 bytes available
+before the extra staging margin. The code and scale panels
+are each read contiguously. This asks for 270.2 MB including
+padding. The new consumer needs the fixed layout and shape
+of 1, the comparison reference. No auxiliary allocation,
+weight duplication or reordering. Keep the native path for
+other widths and shapes. Refuse unregistered full heads
+before dereferencing packed weights.
+
+Run `bench/sycl/q4_dflash2/head.py` in the pinned venv after
+panel build admission. Explicit component scope includes
+the production selection, quantizer, projection and queue
+completion in eager mode. Exclude the intervening selector
+projection, top-16, graph capture and replay, and whole model
+effects until a separate plan. Trace all three routes first.
+Require two successful launches per route, actual repack
+and shape checks. Then test five activation sets including
+ties, zero, small and extreme scales and sparse inputs.
+Require all 1738240 logits bitwise equal to the registered
+native output, exact code and scale bits, zero padding,
+untouched guard regions and rejected unregistered weights.
+
+After correctness, run two independent processes, opposite
+slot orders, 12 rotations each, 8 calls per timed batch.
+One checked warmup per arm. Require actual route counts,
+>=5 ms per batch and mean clock read <1000 ns. Check the
+last outputs after each batch. Stop on mismatch, launch
+failure, incomplete evidence, driver fault, 450 seconds per
+process or 64 MiB of logs total. For 1 against 0 and 2
+against 1 and 0, require lower median and >=9/12 paired
+wins in each process. Keep a slower prerequisite only for
+a winning combination. Record timings, execution evidence
+and decision before retiring captures. Require graph parity
+on actual DFlash2 and separate matched model, API, cache,
+handoff, physical and both-pack tests before adoption.

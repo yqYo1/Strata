@@ -19,7 +19,7 @@ CHECKS = ("tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_dflash2_check.py",
           "bench/sycl/q4_dflash2/layout.py", "bench/sycl/q4_dflash2/intervals.py",
           "bench/sycl/q4_dflash2/scatter.py", "bench/sycl/q4_dflash2/short.py",
           "bench/sycl/q4_dflash2/test_short.py", "bench/sycl/q4_dflash2/score.py",
-          "bench/sycl/q4_dflash2/methods.py",
+          "bench/sycl/q4_dflash2/methods.py", "bench/sycl/q4_dflash2/head.py",
           "tools/sycl/qwen4_arc.py")
 PYTHON = "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
 NATIVE = "3c18849d1ec6a9d737c05a691b0f339f502da6e5"
@@ -74,9 +74,12 @@ def main(state, assets, action, terminal):
         for selector in ("bf16", "q4"):
             print(selector, prepare(assets, terminal, selector), flush=True)
         return
-    require(action in ("bf16", "q4"), "unknown fixture")
+    decode_head = action in ("head-trace", "head-check", "head-first", "head-second")
+    require(decode_head or action in ("bf16", "q4"), "unknown fixture")
     trunk = assets / "Unbound-Q4_K_M/strata-v0229/trunk40.gguf"
     require(trunk.stat().st_size == 24792358656 and digest(trunk) == TRUNK, "Unbound target head source")
+    if decode_head:
+        os.execv(exe, [str(exe), action, str(trunk)])
     pack = draft_model(assets, action)
     os.execv(exe, [str(exe), action, str(pack), str(trunk)])
 

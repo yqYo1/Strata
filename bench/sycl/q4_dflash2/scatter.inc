@@ -4,7 +4,7 @@ namespace prefill_scatter_test {
 namespace ord = strata::prefill::qwen4::ordered;
 using Clock = std::chrono::steady_clock;
 
-using Worker = PrefillTestQueue;
+using Worker = ComponentTestQueue;
 
 struct Pinned {
     sycl::queue& q;
@@ -188,7 +188,7 @@ void run(const std::string& action) {
     const bool timed = action == "scatter-first" || action == "scatter-second";
     check(timed || action == "scatter-trace" || action == "scatter-check", "scatter action");
     const bool reverse = action == "scatter-second";
-    check_prefill_test_environment(action == "scatter-trace");
+    check_component_test_environment(action == "scatter-trace");
     Worker worker;
     check(worker.q && worker.q->is_in_order() &&
           worker.q->get_device() == dpct::get_in_order_queue().get_device() &&

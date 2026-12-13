@@ -12,6 +12,7 @@
 #include "strata/core/native_head.hpp"
 #include "strata/core/qwen4_mtp_prefill_upload.hpp"
 #include "strata/kernels/dflash2.hpp"
+#include "strata/kernels/qwen4_decode_head.hpp"
 #include "strata/kernels/dflash2_prefill.hpp"
 #include "b60_mtp_q8_cache.hpp"
 #include "strata/prefill/kernels.hpp"
@@ -86,23 +87,23 @@ public:
     }
 };
 
-struct PrefillTestQueue {
+struct ComponentTestQueue {
     std::shared_ptr<std::atomic<bool>> failed = std::make_shared<std::atomic<bool>>(false);
     sycl::queue* q = dpct::get_current_device().create_in_order_queue_with_handler(
         [flag = failed](sycl::exception_list list) noexcept { if (list.size()) flag->store(true); });
 
-    PrefillTestQueue() = default;
-    PrefillTestQueue(const PrefillTestQueue&) = delete;
-    ~PrefillTestQueue() {
+    ComponentTestQueue() = default;
+    ComponentTestQueue(const ComponentTestQueue&) = delete;
+    ~ComponentTestQueue() {
         if (q) dpct::get_current_device().destroy_queue(q);
     }
     void drain() const {
         q->wait_and_throw();
-        check(!failed->load(), "asynchronous prefill probe failure");
+        check(!failed->load(), "asynchronous component probe failure");
     }
 };
 
-void check_prefill_test_environment(bool trace) {
+void check_component_test_environment(bool trace) {
     auto setting = [](const char* name, const char* value) {
         const char* p = std::getenv(name);
         check(p && !std::strcmp(p, value), name);
@@ -134,6 +135,8 @@ std::vector<float> values(size_t n, uint32_t seed) {
     }
     return x;
 }
+
+#include "head.inc"
 
 // Exercise the real block packer, but compute the reference directly
 // from GGML rows. Integer units of 1/16 make all orders of the FP32
@@ -959,7 +962,9 @@ int main(int argc, char** argv) try {
     for (size_t w : {16u, 32u})
         check(std::find(widths.begin(), widths.end(), w) != widths.end(), "unsupported subgroup");
     std::printf("device=%s\n", device.c_str());
-    if (argc == 2 && std::string(argv[1]).starts_with("scatter-")) {
+    if (argc == 3 && std::string(argv[1]).starts_with("head-")) {
+        decode_head_test::run(argv[1], argv[2]);
+    } else if (argc == 2 && std::string(argv[1]).starts_with("scatter-")) {
         prefill_scatter_test::run(argv[1]);
     } else if (argc == 2 && std::string(argv[1]).starts_with("score-")) {
         prefill_score_test::run(argv[1]);
@@ -969,7 +974,7 @@ int main(int argc, char** argv) try {
     } else if (argc == 4 && (std::string(argv[1]) == "q4" || std::string(argv[1]) == "bf16")) {
         strata::core::Dflash2DecodeParity::run(argv[2], argv[3], std::string(argv[1]) == "q4");
     } else {
-        throw std::runtime_error("expected mask, {scatter|score}-{trace|check|first|second} or {q4|bf16} PACK TRUNK");
+        throw std::runtime_error("expected mask, {scatter|score}-{trace|check|first|second} or head-ACTION TRUNK or {q4|bf16} PACK TRUNK");
     }
     q.wait_and_throw();
     return 0;

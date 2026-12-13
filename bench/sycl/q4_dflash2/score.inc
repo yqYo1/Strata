@@ -118,7 +118,7 @@ struct Data {
     }
 };
 
-void exercise(PrefillTestQueue& worker, Shape s, bool timed, bool reverse) {
+void exercise(ComponentTestQueue& worker, Shape s, bool timed, bool reverse) {
     auto& q = *worker.q;
     const auto g = qsa_real_shapes();
     const int cap = int(qsa_selection_width(kTopkMaxCells, g));
@@ -196,8 +196,8 @@ void run(const std::string& action) {
     const bool timed = action == "score-first" || action == "score-second";
     const bool trace = action == "score-trace";
     check(timed || trace || action == "score-check", "score test mode");
-    check_prefill_test_environment(trace);
-    PrefillTestQueue worker;
+    check_component_test_environment(trace);
+    ComponentTestQueue worker;
     check(worker.q && worker.q->is_in_order() && worker.q->get_device() ==
           dpct::get_in_order_queue().get_device(), "B570 prefill queue");
     if (timed) {
