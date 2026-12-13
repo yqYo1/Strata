@@ -10121,3 +10121,99 @@ fixture if more than these compact hashes are needed.
   `5bffbf3e27171b418944d7b9c05a242a4fe8676ecc9b30369200b299ece3c7b6`
 - /tmp/strata-q4-expert-3f1_05b5 1 25139
   `ba23dbde61df52df6b72c500a32490cd80802b79605700b122cff80aa9a500b8`
+
+##### Unbound operand checks on fresh 4098 and 8193
+
+Controller `6cc8b6bacc696d41548e180e65c864dcea968e8e` and G7.
+Six independent processes, serialized, ordered
+as edge, edge, small. Each pair used counters,
+ledger forward and project 1, ID checks 2 then 0.
+Same Unbound profile and environment as the plan.
+Each passed model, build, allocation, route and
+queue checks. No reported driver fault or surviving
+worker. First requests, no reused tokens. DFlash2
+Q4 with RAM Engram, NVFP4, context 65536, 2387
+expert slots, 891 MiB reported free after startup.
+One sweep of fresh length minus one, 2048 inner.
+No grouped route, CPU staging or timed tags.
+2047 valid draft rows. Prompt SHA-256 in order
+
+- `39735d21fc6abbf39bfe47be1fa98034bbc76289e36322d3ff55abfe7965cd0a`
+- `492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`
+
+Native prompt ms include diagnostic costs.
+One handoff token only. No speed qualification.
+
+|Pair|Fresh|ms 2 / 0|ID|Ring|Refills|Capacity B|Slices|Direct copies|Resident|H2D B requested|Drains|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|1|4098|9222.1 / 9277.4|62|49fd1ea4853645af|358|740392960|6148|4800|1348|10668580864|368|
+|2|4098|9339.4 / 8903.9|62|49fd1ea4853645af|358|740392960|6148|4800|1348|10668580864|368|
+|3|8193|12346.4 / 12300.4|13|dfe676411c064ac8|446|926949376|6301|5001|1300|11144241152|373|
+
+All seven signatures per slice matched across the four
+4098 runs and within the 8193 pair. All 40 layer
+signatures, work and handoff matched within length.
+On 4098, 172 L19 weight tuples matched the independent
+fixture including both FP16 planes and payload hashes.
+The four runs reproduce G6 A, including L19 down
+b962dc137afcca68, accumulator 3d2cebdd56826e4a and the
+whole ledger. G6 A remains an observation. 8193
+matched the earlier four-setting G5 handoff. Its L19
+set had 178 entries. All 167 shared IDs with the
+4098 replay matched on raw and both expanded hashes
+in each worker. Never compare these sets by ordinal.
+Raw weight checks compared each payload to the
+host arena, row mirrors were checked against host
+routing and the gather against the device bank.
+Projection receipts in order (slices, bytes per
+side, mirrored bytes, per-slice waits)
+
+- `Q4PROJ_OK 6148 19663360 10488320 0`
+- `Q4PROJ_OK 6301 30146560 20971520 0`
+
+SHA-256 over sorted compact JSON, same handoff, work
+and ledger definitions as G6. Projection input is
+the ordered array of split Q4PROJ string fields
+after the record name. Each pair of rows below
+is 4098 then 8193.
+
+- Handoff `35e679c8303ef2ffc19d3f2b2d65341d44916ecd5ddc074b595069472a9bda7d`
+  `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6`
+- Work `e9984780fd022ca531ed83c97f197cbeb4f60f97000b516d7f79aa91f43578de`
+  `8c59fa7cc7669d12108d6792acfb643efe17baef74a5b3974a08b54f1719974a`
+- Ledger `52be77217d89e3e4c4bd01817284392dc5dcf5797228def9d2dc05666442a1e8`
+  `1ee6714388a15f1d8f2430b31842e0ae862aa8b0d73c6e8aeb08093d491e608f`
+- Projection `32ebe7e7b717cba0b693775c22fd45cd4992591bf184bf677f4277fe90b2cfc2`
+  `752f5afe189c0c9e00756566b23b5beeebe88492da8c79996a1398ae0eb46bae`
+
+Small means one through seven rows. 12/12 means
+Q4_K for both matrices. Store volume counts one
+complete FP16 expansion per small 12/12 slice.
+The final column is the requested upload of those
+nonresident blobs. No measured bus-traffic or
+performance claim. In-register expansion might save
+the stores and a following read, while retaining
+the transfers and paying for unpack and limited
+parallelism.
+
+|Rows|Groups|Small slices|Small assignments|12/12 slices|12/12 small|Their assignments|Resident|FP16 stores B|Requested B|
+|---|---|---|---|---|---|---|---|---|---|
+|4097|413|2347|6532|3646|1596|4210|351|10041163776|2202992640|
+|8192|539|2119|6072|3715|1478|4107|315|9298771968|2057895936|
+
+No earlier numerical failure is cleared. The extra
+reads and dispatches can mask a timing dependence.
+The comparisons use hashes and the same production
+arithmetic, with no independent high-precision oracle.
+Do not run the serial observer here. Require a new
+plan for removing observers, including G5 mode 2.
+Hold the standalone build, adoption, speed trials
+and physical context checks. Retire the diagnostic
+logs after push.
+
+- /tmp/strata-q4-phases-v60698l6 4 4186334
+  `7b676b09785372a044ff5d9e6f554f25841ea04816e4c3146f493a95cd99c0ae`
+- /tmp/strata-q4-phases-jpvrwpv7 4 4186334
+  `57515a5a7b44f8659d9f4aa15ad2f95e50f463f4f1f659d97280f36a0fa8e697`
+- /tmp/strata-q4-phases-n1quqqof 4 4300964
+  `53fdcd7ebd47eebef27ad848461ee1a853d4b6ffc026df405028417c65b8559c`
