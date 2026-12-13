@@ -46990,5 +46990,143 @@
       "bytes": 8908570,
       "manifest_sha256": "7068da836bd957748fe419b0330d26e8f4925eb11f5cce891985313ede79a0e2"
     }
+  },
+  "q4-sg16-rank-20261213": {
+    "classification": "decision_support",
+    "stage": "incomplete_non_technical",
+    "source_revision": "62fa505a00595e7f373cd2b5c3acd9af930e2738",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_b120520d8481",
+    "dispatch": "ctx_47784b70ff4c",
+    "owners_closed": true,
+    "report": null,
+    "report_sha256": "db4a4fe90be363dca448f91cc0cb5779f2bca0076280b13a9daffd80aa804bb6",
+    "review": null,
+    "review_sha256": "aaa1d7e65aedd93001e36006dbf7768853bd87366c75b2a5f08db805c197abf1",
+    "consumer": "The two-stage startup note did not audit the selector. The filesystem and IPC receipts passed separately. Retire this nontechnical note after recording closure, using the fresh rank bounds audit for source review.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete) and research/<tag>/report.md and review/<tag>-review.md (nontechnical, hashes above)",
+      "files": 139,
+      "bytes": 9558404,
+      "manifest_sha256": "2f6391426f2b503f34f43580d308312c9c5082236a8fb77b9ffc5ed36a590083"
+    }
+  },
+  "q4-panel-life-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "62fa505a00595e7f373cd2b5c3acd9af930e2738",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_d53f1b6c4c33",
+    "dispatch": "ctx_d50e854e43af",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-panel-life-20261213/report.md",
+    "report_sha256": "e85971ffb4fde7781180d24bcd908f1a4442fa4b148287f758b3e173379056c3",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-panel-life-20261213-review.md",
+    "review_sha256": "b434afd513ada0f6b95f9f2c04851e593b28a926e27f935988495edfae02ef70",
+    "consumer": "Before running the prompt replay gates, make drain failures nonthrowing and poison invalid state. Exercise production callbacks and COW replay. Pageable D2H needs runtime confirmation. Existing vector readback tests already use a related copy then wait.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 137,
+      "bytes": 9555919,
+      "manifest_sha256": "ab083bb91b3004a3b74a46078abb25076623c7200398fd46e478e088127bbdb9"
+    }
+  },
+  "q4-panel-numerics-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "62fa505a00595e7f373cd2b5c3acd9af930e2738",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_289122fa4439",
+    "dispatch": "ctx_bffa3be23863",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-panel-numerics-20261213/report.md",
+    "report_sha256": "c5237349e8d4feec8e04533a92ada180e1b7b38ce0934132d79265f6e93ce8d3",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-panel-numerics-20261213-review.md",
+    "review_sha256": "66a2b023ce1ce6dc79deeae68ee7afa6ecdc5e4c7d7c25aaeb281d6b9e1a1b5f",
+    "consumer": "Static FC and KV lane mapping and reduction are coherent. Count actual launches and confirm SG16. Add independent Q4_0 projection and quantization ties before assessing the prompt lifecycle, coordinate and decode tests.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 137,
+      "bytes": 9557032,
+      "manifest_sha256": "0d09f212b11f1cb12a8eefc0f9b146fe68912c7909e0ec7855ff01e05f3343a5"
+    }
+  },
+  "q4-mtp-endstate-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "62fa505a00595e7f373cd2b5c3acd9af930e2738",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_b6548f59f904",
+    "dispatch": "ctx_c40920714aab",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-mtp-endstate-20261213/report.md",
+    "report_sha256": "6e2be6f5998cfd8f0e904ad975a45544d19def6d624fa63fb737392ad721a08c",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-mtp-endstate-20261213-review.md",
+    "review_sha256": "43c76cba12c39ad104ac9e6da89fa30a214b8abde5d9a2df4960d97da8c41add",
+    "consumer": "Residual R[p] pairs with outv[p], the token at p+1. Using window[p] would shift the rows. The 3/11 comparison drops mtp only. Check reference prefill, skip and continuation with and without the predicted final ID, under fixed placement.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 137,
+      "bytes": 9556628,
+      "manifest_sha256": "1b837d496a3c8bd7f1fcb70bbe9c5f787a527ca7c2494668a60a747339726940"
+    }
+  },
+  "q4-sg16-hist-cost-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "62fa505a00595e7f373cd2b5c3acd9af930e2738",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_a2d392f74830",
+    "dispatch": "ctx_0e740724bef0",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-sg16-hist-cost-20261213/report.md",
+    "report_sha256": "d47ee3124608b53e6e79e49290554ed4f36b30057ae683ef1152bb9304da86d0",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-sg16-hist-cost-20261213-review.md",
+    "review_sha256": "8c2f5067870cb903542eaccec56fd1f5f2a9d361cb974c2c8fbe0c56da64992b",
+    "consumer": "Link gpu_integer_histogram_dataflows_20261029. Include the exact current SG16 baseline with 16 subgroup SLM histograms, 256 bins and weighted atomics. Revisit the comparison after measuring actual selector cost and score-bin distributions.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 137,
+      "bytes": 9557395,
+      "manifest_sha256": "6bdfc6b4f3a50560480c5d695a9cf7896e3ba97a78eaaf66b31bbeaa753348d3"
+    }
+  },
+  "q4-prefill-rank-bounds-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "62fa505a00595e7f373cd2b5c3acd9af930e2738",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_b70a0d7ac002",
+    "dispatch": "ctx_cccaded158ce",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-prefill-rank-bounds-20261213/report.md",
+    "report_sha256": "0b98c9a335f861fb267bd744a581e57acbf124db05a49cb4b355fcc81fcec807",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-prefill-rank-bounds-20261213-review.md",
+    "review_sha256": "3d3b33b2a4002070d58181da75a316c870c3d1b3e8ad10bd7384dba6ccf782d2",
+    "consumer": "Static weighted rank, order, 514-block bound and barrier reasoning support the isolated prefill component trial. Check SG16 support, total free memory and real scratch allocations, then parity and two-order timing. No route evidence yet.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 138,
+      "bytes": 9562762,
+      "manifest_sha256": "aaece87dedf719c2beb0621927ccad54e52a5431eb83dda39c0cfb53e2f36a45"
+    }
   }
 }
