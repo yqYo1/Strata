@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 import unittest
 
-from intervals import (BOUNDARIES, CASES, DETAIL, GDN, check_expansions, detail_receipt, input_receipt,
+from intervals import (BOUNDARIES, CASES, DETAIL, GDN, check_cnr, check_expansions, detail_receipt, input_receipt,
                        ledger_receipt, match_ledger, match_projections, projection_receipt,
                        projection_window, schedule)
 
@@ -175,6 +175,28 @@ class ProjectionChecks(unittest.TestCase):
         for bad in (dict(focus=True), dict(ledger="reverse"), dict(case="32k"),
                     dict(ledger=None), dict(gdn=1), dict(reuse=1), dict(fence=1)):
             self.assertRaises(RuntimeError, schedule, SimpleNamespace(**(cfg | bad)))
+
+
+class CountPairTests(unittest.TestCase):
+    def test_pair_scope(self):
+        cfg = dict(case="edge", ledger=None, focus=False, verify_ids=False, gdn=0,
+                   reuse=0, project=0, fence=0, count_pair=True, cnr=False)
+        for case in ("edge", "small"):
+            for ledger in (None, "forward"):
+                for cnr in (False, True):
+                    args = SimpleNamespace(**(cfg | dict(ledger=ledger, case=case, cnr=cnr)))
+                    self.assertEqual(schedule(args), ((1, 2), (1, 0)))
+        for bad in (dict(cnr=True, count_pair=False), dict(project=1, ledger="forward"),
+                    dict(case="32k"), dict(focus=True), dict(gdn=1), dict(verify_ids=True),
+                    dict(ledger="reverse"), dict(fence=1), dict(reuse=1)):
+            self.assertRaises(RuntimeError, schedule, SimpleNamespace(**(cfg | bad)))
+
+    def test_environment(self):
+        check_cnr({b"XYZ=AUTO"}, False)
+        check_cnr({b"MKL_CBWR=AUTO", b"XYZ=1"}, True)
+        for env, cnr in ((set(), True), ({b"MKL_CBWR="}, False), ({b"MKL_CBWR=AUTO"}, False),
+                         ({b"MKL_CBWR=AVX2"}, True), ({b"MKL_CBWR=AUTO", b"MKL_CBWR=OFF"}, True)):
+            self.assertRaises(RuntimeError, check_cnr, env, cnr)
 
 
 if __name__ == "__main__":

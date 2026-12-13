@@ -296,8 +296,20 @@ def match_ledger(a, b):
         require(not changed, ("first differing prefill layer", idx, changed))
 
 
+def check_cnr(env, enabled):
+    actual = {s for s in env if s.startswith(b"MKL_CBWR=")}
+    require(actual == ({b"MKL_CBWR=AUTO"} if enabled else set()), "unexpected native CNR setting")
+
+
 def schedule(opt):
+    pair = getattr(opt, "count_pair", False)
+    require(not getattr(opt, "cnr", False) or pair, "CNR is a count-pair diagnostic")
     require(sum(bool(s) for s in (opt.verify_ids, opt.focus, opt.ledger)) <= 1, "choose one observer")
+    if pair:
+        require(not opt.focus and not opt.verify_ids and opt.ledger in (None, "forward") and
+                not opt.project and not opt.reuse and not opt.fence and not opt.gdn and
+                opt.case in ("edge", "small"), "count-only diagnostic scope")
+        return ((1, 2), (1, 0))
     if getattr(opt, "project", 0):
         require(opt.ledger == "forward" and not opt.reuse and not opt.fence and not opt.gdn and
                 opt.case in ("edge", "small"), "projection checks require the default forward ledger")
@@ -353,6 +365,7 @@ def inspect(proc, size, streamed, mode, profile, ids):
     for key, name in (("--native", "trunk40.gguf"), ("--native-dense-gguf", "trunk40.gguf"), ("--pack", "pack")):
         require(argv.count(key) == 1 and argv[argv.index(key) + 1] == str(PACK / name), key)
     env = set((p / "environ").read_bytes().split(b"\0"))
+    check_cnr(env, "MKL_CBWR" in os.environ)
     require(f"STRATA_QWEN4_PREFILL_ID_CHECK={ids}".encode() in env and
             f"STRATA_QWEN4_PREFILL_PROBE={mode}".encode() in env and
             all(f"{k}={os.environ[k]}".encode() in env for k in
@@ -438,7 +451,7 @@ def exercise(proc, native, size, count, streamed, mode, profile, ids):
     projections = projection_receipt(log, trace[0]["experts"] if trace else [], ledger, count - 1, project)
     span_ms = sum(t["sweep"]["span_ns"] for t in trace) * 1e-6
     require(span_ms <= float(done[3]) + 0.1, ("span exceeds engine prompt time", span_ms, done[3]))
-    print("result", json.dumps(dict(project=project, projections=projections,
+    print("result", json.dumps(dict(project=project, projections=projections, cbwr=os.environ.get("MKL_CBWR"),
                                     ids=ids, mode=mode, fence=fence, gdn_mode=gdn, token=token[0], pp_ms=float(done[3]),
                                     state=logical, live=info, ledger=ledger, reuse=reuse,
                                     free=int(free), slots=int(slots[0]), plan=plan, trace=trace)), flush=True)
@@ -483,6 +496,8 @@ def main():
     parser.add_argument("--ledger", choices=("forward", "reverse"), help="diagnose a single prefill sweep")
     parser.add_argument("--project", type=int, default=0, choices=(0, 1, 2),
                         help="compare expert checkpoints, optionally wait after each product pair")
+    parser.add_argument("--count-pair", action="store_true", help="compare ID checks with counters only, optional ledger")
+    parser.add_argument("--cnr", action="store_true", help="request oneMKL CNR in each count-pair worker")
     parser.add_argument("--focus", action="store_true", help="keep only layer, expert and GDN cuts")
     parser.add_argument("--verify-ids", action="store_true", help="compare waited and windowed uploads")
     parser.add_argument("--ids", type=int, choices=range(4), help=argparse.SUPPRESS)
@@ -493,8 +508,12 @@ def main():
     require(digest(Path(sys.executable)) == PYTHON, "Python")
     if opt.worker:
         require(opt.ids is not None and opt.mode is not None, "worker settings")
+        require(os.environ.get("MKL_CBWR") == ("AUTO" if opt.cnr else None), "worker CNR setting")
         worker(opt.case, opt.worker, opt.mode, opt.ids)
         return
+    require("MKL_CBWR" not in os.environ, "inherited MKL_CBWR")
+    extra = ["--cnr"] if opt.cnr else []
+    settings = {"MKL_CBWR": "AUTO"} if opt.cnr else {}
     jobs = schedule(opt)
     require(not opt.ledger or not opt.reuse, "ledger requires default split ownership")
     from compare import benchmark_path
@@ -507,13 +526,14 @@ def main():
         folder = root / str(i)
         folder.mkdir(mode=0o700)
         log = run(root, revision, f"interval-{i}", [sys.executable, "-B", __file__, opt.case, "--worker",
-                  folder, "--mode", str(mode), "--ids", str(ids)], CASES[opt.case][2], PATH=benchmark_path(),
+                  folder, "--mode", str(mode), "--ids", str(ids), *extra], CASES[opt.case][2], PATH=benchmark_path(),
                   STRATA_QWEN4_PREFILL_ID_CHECK=str(ids), STRATA_QWEN4_PREFILL_LEDGER="1" if opt.ledger else "0",
                   STRATA_QWEN4_PREFILL_REUSE=str(opt.reuse), STRATA_QWEN4_PREFILL_PROJECT=str(opt.project),
                   STRATA_QWEN4_PREFILL_FENCE=str(opt.fence), STRATA_QWEN4_PREFILL_GDN=str(opt.gdn),
                   STRATA_QWEN4_PREFILL_PROBE=str(mode), STRATA_QWEN4_PREFILL_REPORT="1",
-                  STRATA_QWEN4_LM_MAX_W="40960", STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0")
+                  STRATA_QWEN4_LM_MAX_W="40960", STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", **settings)
         result, = [json.loads(s[7:]) for s in log.splitlines() if s.startswith("result ")]
+        require(result["cbwr"] == settings.get("MKL_CBWR"), "CNR receipt")
         require((result["mode"], result["ids"]) == (mode, ids), "observer mode")
         require((result["fence"], result["gdn_mode"]) == (opt.fence, opt.gdn), "prefill settings")
         require(result["reuse"] == opt.reuse, "split reuse")
@@ -530,7 +550,7 @@ def main():
         check_control(opt.case, result)
         for field in ("token", "state", "live", "slots", "plan"):
             require(result[field] == ref[field], ("observer perturbation", field))
-        if opt.verify_ids or (opt.ledger and mode == 1):
+        if opt.count_pair or opt.verify_ids or (opt.ledger and mode == 1):
             require(result["trace"] == ref["trace"], "input transfer changed routing or work")
         print(i, mode, ids, result["pp_ms"], result["slots"], result["free"], result["plan"], flush=True)
         if mode in (2, 3):
@@ -542,6 +562,9 @@ def main():
                     require(all(x[k] == y[k] for k in x if k not in TIMES), "observer changed work")
                 print("sweep", b["sweep"], {k: sum(l[k] for l in b["layers"]) for k in
                       (*TIMES, "h2d", "copies", "calls", "gpairs", "ref", "reg33", "wide", "lv2")}, flush=True)
+    if opt.count_pair:
+        print("prefill count pair PASS", opt.ledger, results[0]["cbwr"], flush=True)
+        return
     if opt.ledger:
         print("prefill ledger PASS", opt.ledger, flush=True)
         return

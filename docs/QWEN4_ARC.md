@@ -10217,3 +10217,62 @@ logs after push.
   `57515a5a7b44f8659d9f4aa15ad2f95e50f463f4f1f659d97280f36a0fa8e697`
 - /tmp/strata-q4-phases-n1quqqof 4 4300964
   `53fdcd7ebd47eebef27ad848461ee1a853d4b6ffc026df405028417c65b8559c`
+
+##### Remove the slice observer before further speed work
+
+The preceding six independent samples agree with extra
+dispatches. Keep the same G7 binary and controller's
+existing source, build, environment, driver, admissions
+and handoff checks. Only intervals.py and its unit tests
+change, both are committed controller inputs, outside
+the compiled generation. Main authored from this fork.
+The count pair uses the same two workers as project 1.
+No change to production math or launch defaults.
+
+After the host suite, use intervals.py with --count-pair.
+Independent first uses, default GEMM
+settings and counters mode 1. Order within each pair
+is ID check 2 then 0. The original G5 and G6 failures
+stand. Use these prospective comparisons, holding the
+profile, DFlash2 Q4, RAM Engram, NVFP4 and other settings
+at the preceding values.
+
+1. Edge 4098 with --ledger forward, projection off,
+   two pairs. Compare against both observed pairs,
+   removing only the projection observer.
+2. Edge 4098 without ledger, one pair. Compare against
+   the ledger-only control.
+3. Small 8193 with --ledger forward then without,
+   one pair each. Compare to the 8193 projection pair
+   and between adjacent steps.
+4. If all agree, close count comparisons. Keep the
+   original 8193 detailed drift failure. Decide the
+   mode 2 test separately using the same counter
+   reference, without enabling other tuning.
+
+Require the same full work and handoff digests per
+length as above, matching layer records when present
+and clean completion. These are observed controls.
+Stop at the first failed pair or difference across
+pairs. Do not continue automatically. No speed gate
+or clean claims. Keep the same finite deadlines,
+64 MiB limit, single queue and process ownership
+checks. Record samples, dispatch, first changed layer
+if known and review G7 retention at closure. No speed
+trial or adoption.
+
+A separate --cnr switch is provided for a diagnostic
+only after a recorded difference and a newly committed
+plan for that specific comparison. Reject inheritance,
+set MKL_CBWR=AUTO in each owned worker before startup,
+and check the native environment. It is process wide
+and could affect multiple calls and phases. It does
+not prove the active kernel, explain earlier results
+or qualify deployment. Intel documents the
+[oneMKL SYCL scope](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-dpcpp/2026-2/numerical-reproducibility.html),
+[GPU conditions](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-c/2026-2/conditional-numerical-reproducibility-control.html)
+and [environment setting](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-c/2026-2/setting-the-environment-variable-for-conditional.html).
+Local source selects oneMKL via the default Gemm::f16
+path in gemm.dp.cpp, with the dense XMX and staging
+overrides absent. Keep the exact device implementation
+unknown.
