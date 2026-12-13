@@ -1,0 +1,228 @@
+"""Measure the actual layer-major Qwen4 prefill dependency intervals."""
+from pathlib import Path
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+from compare import PROFILE, placement_profile
+from extent import corpus, verify_worker
+from qwen4_tail_probe import verify_probe
+from screen import PYTHON, SHELL, STATE, admit, digest, git, require, run
+
+# Configured context, actual fresh tokens, per-process deadline.
+CASES = {"small": (65536, 8193, 600), "32k": (65536, 33185, 900),
+         "resident": (262144, 262127, 2400), "streamed": (1048576, 262127, 3000)}
+TIMES = ("other_ns", "score_ns", "select_ns", "attn_ns", "moe_ns")
+
+
+def counters(sweep, chunk):
+    pos, rows = sweep["first"], sweep["rows"]
+    parts = [(pos + i, min(chunk, rows - i)) for i in range(0, rows, chunk)]
+    queries = [(p + j, min(n - j, 256)) for p, n in parts for j in range(0, n, 256)]
+    batches = [(n, (p + n) // 4 + 1) for p, n in queries]
+    # Default m.attn_batch=32. The full score tile fits into the unused
+    # 33 chunks of 64 cells, 16 heads, HD+2 floats, plus 64 floats per query.
+    def tile(n):
+        return min(8192, 32 * (33 * 16 * 258 + 64) // (n * 4))
+
+    gemm = [(n, reach) for n, reach in batches if reach >= 2048]
+    return dict(batches=len(batches), q=rows, pairs=sum(n * b for n, b in batches),
+                reach=batches[-1][1], gemm=sum(n for n, _ in gemm),
+                gpairs=sum(n * b for n, b in gemm),
+                calls=sum((b + tile(n) - 1) // tile(n) for n, b in gemm),
+                tile=tile(256) if any(n == 256 for n, _ in gemm) else 0, attn=len(parts))
+
+
+def parse_probe(log, mode, n, plan):
+    _, _, length, route, width, chunk, slots, capacity, refilled = plan
+    width, chunk = int(width), int(chunk)
+    require(route == "layer" and int(length) == n and 0 < width <= 40960 and chunk == 2048 and
+            slots == refilled and int(slots) > 0 and int(capacity) > 0, ("actual plan", plan))
+    lines = [x for x in log.splitlines() if x.startswith("Q4PF ")]
+    require(len(lines) == (42 * ((n + width - 1) // width) if mode else 0), ("records", len(lines)))
+    results = []
+    for i in range(0, len(lines), 42):
+        data = []
+        for line in lines[i:i + 42]:
+            items = line.split()[1:]
+            record = {k: int(v) for k, v in (t.split("=") for t in items)}
+            require(len(record) == len(items) and min(record.values()) >= 0, line)
+            data.append(record)
+        sweep, *layers = data
+        start = (i // 42) * width
+        require((sweep["first"], sweep["rows"]) == (start, min(n - start, width)), "sweep coverage")
+        expected = counters(sweep, chunk)
+        for idx, layer in enumerate(layers):
+            qsa = idx < 40 and idx % 4 == 3
+            require(layer["l"] == idx and not layer["exceptions"] and not layer["fallback"], layer)
+            require(all(layer[k] == (v if qsa else 0) for k, v in expected.items()), ("dispatch", layer, expected))
+            require(layer["tc"] + layer["base"] == layer["q"] - layer["gemm"], layer)
+            require((layer["copies"] > 0) == (layer["h2d"] > 0) == (idx < 40), "expert streaming")
+            for key in TIMES:
+                active = key == "other_ns" or (idx < 40 if key == "moe_ns" else qsa)
+                require((layer[key] > 0) == (mode == 2 and active), ("interval", layer, key))
+        total = sum(layer[k] for layer in layers for k in TIMES)
+        require(total == sweep["span_ns"], "disjoint interval accounting")
+        if mode == 2:
+            # 33 empty tags, one other per layer plus tail, one per
+            # expert group, and (start + score/select pairs + attention)
+            # for each layer-major QSA subchunk.
+            tags = 33 + 41 + 40 + 20 * (expected["attn"] + expected["batches"])
+            require(sweep["tags"] == tags and 0 < sweep["control_ns"] * tags / 32 <= total * 0.05,
+                    ("tag overhead", sweep, tags))
+        else:
+            require(not sweep["control_ns"] and not sweep["tags"], "unexpected observer")
+        results.append(dict(sweep=sweep, layers=layers))
+    return results
+
+
+def inspect(proc, size, streamed, mode, profile):
+    verify_worker(proc, size, streamed)
+    p = Path("/proc") / str(proc.pid)
+    argv = (p / "cmdline").read_bytes().decode().strip("\0").split("\0")
+    require(argv.count("--expert-profile") == 1 and argv[argv.index("--expert-profile") + 1] == str(profile)
+            and "--expert-profile-save" not in argv, "initial placement")
+    env = set((p / "environ").read_bytes().split(b"\0"))
+    require(f"STRATA_QWEN4_PREFILL_PROBE={mode}".encode() in env and
+            b"STRATA_QWEN4_LM_MAX_W=40960" in env and b"STRATA_QWEN4_PREFILL_REPORT=1" in env,
+            "probe settings")
+    for name in ("STRATA_KPROF", "STRATA_TRACE", "STRATA_QWEN4_LM_R_BF16", "STRATA_ATTN_BATCH",
+                 "STRATA_SELECT_OLD", "STRATA_SELECT_GEMM", "STRATA_SELECT_GEMM_MIN", "STRATA_QSA_WARP",
+                 "STRATA_QWEN4_DF2_PREFILL", "STRATA_QWEN4_DECODE_BUDGET"):
+        require(not any(s.startswith((name + "=").encode()) for s in env), name)
+
+
+def exercise(proc, native, size, count, streamed, mode, profile):
+    def read(end):
+        messages = {}
+        for _ in range(4096):
+            raw = proc.stdout.readline(8193)
+            require(raw.endswith("\n") and len(raw) <= 8192, "native line")
+            parts = raw.split()
+            if not parts:
+                continue
+            if parts[0] == end:
+                return parts, messages
+            require(parts[0] not in ("ERR", "SERR", "DONE", "FILLED", "READY"), parts)
+            messages.setdefault(parts[0], []).append(parts[1:])
+        raise RuntimeError("worker message limit")
+
+    ready, _ = read("READY")
+    require(int(ready[1]) == size, ready)
+    inspect(proc, size, streamed, mode, profile)
+    boot = native.read_text(errors="replace")
+    free, = re.findall(r"(\d+) MiB of VRAM free with everything loaded", boot)
+    slots = re.findall(r"expert cache (\d+) slots", boot)
+    require(int(free) >= (320 if streamed else 512) and len(set(slots)) == 1, ("placement", free, slots))
+    for marker in ("DFlash2 drafter on", "selector codebooks: Q4_0 rows", "248320-token draft head",
+                   "PLE table locked in RAM", "slot 0 verified", f"profile {profile}: 10240 ranked pairs",
+                   f"pre-filled {slots[0]} of {slots[0]} slots from the profile"):
+        require(marker in boot, marker)
+    streams = re.findall(r"KV streaming: (\d+) of (\d+) cells per QSA layer in VRAM", boot)
+    require(streams == ([("20480", str(size))] if streamed else []), streams)
+    proc.stdin.write("GEN 1 " + ",".join(corpus(count)) + "\n")
+    proc.stdin.flush()
+    done, messages = read("DONE")
+    require(done[1:3] == ["1", str(count)] and done[5] in ("length", "stop") and
+            done[6:9] == ["0", "0", "0"] and int(done[14]) == count and float(done[3]) > 0, done)
+    token, = messages["T"]
+    require(0 <= int(token[0]) < 248320 and messages["RESUME"] == messages["REUSED"] == [["0"]], messages)
+    proc.stdin.close()
+    require(proc.wait(timeout=90) == 0, "worker exit")
+    log = native.read_text(errors="replace")
+    require("prompt attention on the nvfp4 DPAS" in log and digest(profile) == PROFILE, "KV or ranking")
+    for error in ("OVERFLOW", "the ring starts over", "SYCL exception", "device lost", "FATAL ",
+                  "backend failed", "UR_RESULT_ERROR", "Q4 map failure", "Exception caught"):
+        require(error not in log, error)
+    state, = re.findall(r"strata serve: STATE_HASH L=(\d+) (.*)", log)
+    live, = re.findall(r"Q4 extent (.*)", log)
+    info = dict(x.split("=") for x in live.split())
+    require(int(state[0]) == int(info["L"]) == count and int(info["map"]) == streamed and
+            int(info["valid"]) == 2047 and int(info["restore"]) == 0, ("incomplete state", state, info))
+    plan, = re.findall(r"Q4 prefill calls=(\d+) begin=(\d+) count=(\d+) route=(\w+) width=(\d+) "
+                       r"chunk=(\d+) slots=(\d+) capacity=(\d+) refilled=(\d+)", log)
+    require(plan[:2] == ("1", "0"), plan)
+    trace = parse_probe(log, mode, count - 1, plan)
+    span_ms = sum(t["sweep"]["span_ns"] for t in trace) * 1e-6
+    require(span_ms <= float(done[3]) + 0.1, ("span exceeds engine prompt time", span_ms, done[3]))
+    print("result", json.dumps(dict(mode=mode, token=token[0], pp_ms=float(done[3]), state=state, live=info,
+                                    free=int(free), slots=int(slots[0]), plan=plan, trace=trace)), flush=True)
+
+
+def worker(case, root, mode):
+    admit(STATE)
+    verify_probe()
+    profile = placement_profile()
+    size, count, _ = CASES[case]
+    available = int(re.search(r"MemAvailable:\s+(\d+) kB", Path("/proc/meminfo").read_text())[1])
+    streamed = size == 1048576
+    require(available >= (62 if streamed else 48) << 20, "RAM budget")
+    args = [SHELL, "serve", "--model", "unbound", "--kv", "nvfp4", "--context", str(size),
+            "--engram", "ram", "--prefill-chunk", "2048" if streamed else "4096",
+            "--profile", "calibrated", "--layer-major", "--suffix-draft", "0",
+            "--dflash2", "--draft-selector", "q4", "--draft-conf", "0.6", "--spec", "8", "--check-context"]
+    if streamed:
+        args.extend(["--kv-resident", "20480"])
+    native = root / "native.log"
+    with native.open("x") as log:
+        proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True)
+        try:
+            exercise(proc, native, size, count, streamed, mode, profile)
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=20)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=10)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("case", choices=tuple(CASES))
+    parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--mode", type=int, choices=(0, 1, 2), help=argparse.SUPPRESS)
+    opt = parser.parse_args()
+    require(digest(Path(sys.executable)) == PYTHON, "Python")
+    if opt.worker:
+        worker(opt.case, opt.worker, opt.mode)
+        return
+    from compare import benchmark_path
+    revision = git("rev-parse", "HEAD")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-phases-"))
+    print(root, flush=True)
+    results = []
+    for i, mode in enumerate((0, 1, 2, 0)):
+        folder = root / str(i)
+        folder.mkdir(mode=0o700)
+        log = run(root, revision, f"interval-{i}", [sys.executable, "-B", __file__, opt.case, "--worker",
+                  folder, "--mode", str(mode)], CASES[opt.case][2], PATH=benchmark_path(),
+                  STRATA_QWEN4_PREFILL_PROBE=str(mode), STRATA_QWEN4_PREFILL_REPORT="1",
+                  STRATA_QWEN4_LM_MAX_W="40960", STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0")
+        result, = [json.loads(s[7:]) for s in log.splitlines() if s.startswith("result ")]
+        require(result["mode"] == mode, "observer mode")
+        results.append(result)
+        ref = results[0]
+        for field in ("token", "state", "live", "slots", "plan"):
+            require(result[field] == ref[field], ("observer perturbation", field))
+        print(i, mode, result["pp_ms"], result["slots"], result["free"], result["plan"], flush=True)
+        if mode == 2:
+            for a, b in zip(results[1]["trace"], result["trace"], strict=True):
+                for x, y in zip(a["layers"], b["layers"], strict=True):
+                    require(all(x[k] == y[k] for k in x if k not in TIMES), "observer changed work")
+                print("sweep", b["sweep"], {k: sum(l[k] for l in b["layers"]) for k in
+                      (*TIMES, "h2d", "copies", "calls", "gpairs")}, flush=True)
+    mean = (ref["pp_ms"] + results[-1]["pp_ms"]) / 2
+    ratios = [r["pp_ms"] / mean for r in results]
+    require(all(abs(r - 1) <= 0.10 for r in ratios), ("observer or baseline drift", ratios))
+    print("attribution PASS", ratios)
+
+
+if __name__ == "__main__":
+    main()

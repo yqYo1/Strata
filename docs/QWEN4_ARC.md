@@ -5012,3 +5012,70 @@ the last check. Require rejection, unchanged published
 chunks, epoch advance and refusal of another panel. Leave
 driver-failure behavior and clean performance as separate
 gates.
+
+#### Layer-major prefill intervals
+
+At 262127 and 1048559 actual rows the fixed-placement tail
+trials above include target and draft diagnostics. Their
+1160.4 and 764.8 tok/s leave unanswered how much of the
+difference comes from expert copies and how much from QSA.
+The QSA score path visits floor(n/4)+1 rows for a prefix
+of n tokens in each of 10 layers. One 128-wide FP32 key
+serves all four indexer heads. Distinct key addresses alone
+are about 32 and 128 MiB per layer at those extents. They do
+not establish actual DRAM traffic. A full oneMKL 256-query
+batch at the default attention scratch size has a leading
+dimension of 4259. Measure effective selection before trying
+aligned tiles or a specialized reduction.
+
+Patch 13 and intervals.py are local diagnostic code for the
+Niko SYCL prefill path. Use only on the serialized private
+state worker with the same one-token request as the initial
+prefix of the physical test. Use the pinned venv and -B.
+Unbound, NVFP4, RAM, fixed calibrated placement, Q4 DFlash2,
+no suffix, FP32 bank capped at 40960, 2048 inner chunks.
+Keep panel, decode-budget, kernel profiler and trace off.
+Run in order after the basic worker tests.
+
+|Case|Context|Read|KV|Outer|Seconds per process|
+|---|---|---|---|---|---|
+|small|65536|8193|resident|4096|600|
+|32k|65536|33185|resident|4096|900|
+|resident|262144|262127|resident|4096|2400|
+|streamed|1048576|262127|20480|2048|3000|
+
+Use modes 0 1 2 0, one fresh process each. Mode 0 lacks
+the interval probe. Mode 1 counts actual requests, route
+and shapes. Mode 2 also places
+[oneAPI profiling tags](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_oneapi_profiling_tag.asciidoc)
+on the existing in-order compute queue. Require native
+tag support and an executing queue, at most 16384 tags
+per sweep. Read completion timestamps only after the existing
+wait. Use 32 adjacent empty intervals for an overhead estimate.
+Discard each sweep's tags after reading them. Require complete
+disjoint accounting through 40 layers and the final residual.
+An expert interval includes CPU submission gaps and exposed
+copies. Count the requested expert staging bytes separately.
+The score interval includes GEMM and reduction or the actual
+TC or base dispatcher. Check tile, pairs including padded
+work, oneMKL calls and fallback outcomes against all batches.
+Selection includes the production top-k dispatcher. Attention
+includes batch dispatch through its return, before the
+separate gate. The precise top-k and attention subkernels
+and device saturation remain separate evidence gates.
+
+Require 64 MiB maximum total logs, exact worker identity,
+initial map and margin as for the physical fixture, a single
+fresh nonempty request, full refill and stable plan, state,
+draft history and predicted token. Require all expected
+intervals positive, no fallback from the attention batch
+route or caught GEMM exceptions, matching work in 1 and 2,
+tag overhead estimate <=5% of each sweep, and aggregate
+queue span within native prompt wall time at clock precision.
+Require all four prompt times within 10% of the bracketing
+mean. Stop on failed admission, invalid evidence, device
+fault, incomplete drain or limit. Review each size before
+advancing. Use the logs for stage selection only. Different
+context, placement and outer chunk preclude direct attribution
+of the resident versus streamed delta to KV copies. Retire
+each capture after recording its measurements and decision.
