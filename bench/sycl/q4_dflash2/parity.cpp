@@ -19,6 +19,8 @@
 #include "strata/prefill/kernels.hpp"
 #include "strata/prefill/gemm.hpp"
 #include "strata/prefill/qwen4_prefill_expert.hpp"
+#include "strata/prefill/qwen4_prefill_gdn.hpp"
+#include "strata/kernels/qwen4_prefill_dispatch.hpp"
 #include "strata/kernels/iq_dequant_expert.hpp"
 #include <fstream>
 #include "strata/prefill/qwen4_window.hpp"
@@ -166,6 +168,7 @@ std::vector<float> values(size_t n, uint32_t seed) {
 
 #include "head.inc"
 #include "expert.inc"
+#include "gdn.inc"
 
 // Exercise the real block packer, but compute the reference directly
 // from GGML rows. Integer units of 1/16 make all orders of the FP32
@@ -1045,7 +1048,9 @@ int main(int argc, char** argv) try {
     for (size_t w : {16u, 32u})
         check(std::find(widths.begin(), widths.end(), w) != widths.end(), "unsupported subgroup");
     std::printf("device=%s\n", device.c_str());
-    if (argc == 3 && std::string(argv[1]).starts_with("expert-")) {
+    if (argc == 2 && std::string(argv[1]).starts_with("gdn-")) {
+        prefill_gdn_test::run(argv[1]);
+    } else if (argc == 3 && std::string(argv[1]).starts_with("expert-")) {
         prefill_expert_test::run(argv[1], argv[2]);
     } else if (argc == 3 && std::string(argv[1]).starts_with("head-")) {
         decode_head_test::run(argv[1], argv[2]);
@@ -1058,7 +1063,7 @@ int main(int argc, char** argv) try {
     } else if (argc == 4 && (std::string(argv[1]) == "q4" || std::string(argv[1]) == "bf16")) {
         strata::core::Dflash2DecodeParity::run(argv[2], argv[3], std::string(argv[1]) == "q4");
     } else {
-        throw std::runtime_error("expected mask, score-{trace|check|first|second} or {head|expert}-ACTION TRUNK or {q4|bf16} PACK TRUNK");
+        throw std::runtime_error("expected mask, {gdn|score}-{trace|check|first|second} or {head|expert}-ACTION TRUNK or {q4|bf16} PACK TRUNK");
     }
     q.wait_and_throw();
     return 0;

@@ -8548,3 +8548,167 @@ trial to check bounded submissions, DFlash2 state and
 throughput on the corrected route. Reconcile it at the
 new ID gates and before the next build. Keep the known
 ordinary fallback through its applicable replacement checks.
+
+##### Bounded production prefill submissions
+
+The preceding panel generation and applied worktree have
+been retired. Source recovery matched the published
+manifest immediately before removal. This generation
+continues the same Unbound, DFlash2 Q4, LV2, RAM Engram,
+NVFP4 and physical-context plan. Main authored these
+patches and fixtures against the same local MIT source
+and Niko SYCL base. No external implementation or generated
+worker code. Preserve the validated environment and compiler
+including the 11 external files and oneAPI 2026.2 BMG-G21,
+znver3 Release. Commit before clean full AOT build, with
+no archived object reuse. Keep separate fast decode and
+prefill selections. Stop on failed admission, incorrect
+dispatch, error, timeout, driver event or live process.
+Preserve samples and retire closed raw logs after push.
+Retain new products only for the stated trial checks.
+
+Patch 25 removes the cooperative launch property on the
+expert unpack and SwiGLU calls shared with the suspended
+test, plus the column-pipeline recurrence and normalization
+used in the new GDN fixture. Only the SYCL prefill callers
+reach these four launches. Keep existing work-group and
+subgroup contracts. No root collective. Unpack maps a
+group to a 256-value block. The 2048 by 512 case has
+8192 interleaved gate/up blocks and 4096 down blocks.
+The two planes use disjoint indices. Any optional tail
+branch uses a uniform per-work-group barrier. The SwiGLU
+kernel bounds each row and lane. The recurrence uses local
+arrays per work-group. Output normalization has one
+128-item group per token and head with subgroups of 32.
+The first traced fixture uses 12/12 only. It cannot
+certify mixed formats or unrelated generated launches.
+
+On the sequential layer-major path the routing wait starts
+each layer with no pending products. The in-order queue
+preserves expansion, projection, activation, down and
+scatter ordering. Keep slot releases and staged copies in
+their existing order. Mode 0 waits after every 16 slices.
+Mode 1 marks each 8-slice boundary after waiting on the
+previous event if present. In both, the next layer's
+routing wait or the existing sweep/exit drain covers
+the tail. At most 16 sequential expert slices outstanding,
+including splits. Other submissions and the number of
+actual library launches are separate. Keep grouped XMX
+and direct-copy variants on hold. No inference setting
+changes after startup, no graph recording or replay of
+these eager prefill windows. Do not infer which property
+caused the earlier reset. There is no speed claim for
+this safety change and no rerun of the suspect control.
+
+Run expert.py trace first. Require the original five
+isolated unpack dispatches and complete chains in all five
+modes at 578 rows. Require kernel creation including the
+two newly named launches, at least 64 successful calls per
+chain, no cooperative flag, guards and exact products. The
+independent screen of the plain mode at 93b252c724
+did not compare it to the original unpack math. Here
+compare it to the production kernel under the same plain
+launch policy. For expert.py screen retain the original
+expert numerical and timing plan except for completion
+after every 16 unpacks and every chain. Retain all contrast
+gates including both one-bit parents. Do not promote a
+mode rejected in the bounded fixture on these results
+alone. On success proceed to attribution on control 0
+with no patch 24 override. The new safety baseline and
+the old unbounded model are not matched throughput arms.
+
+##### Split the corrected interval before selecting the next kernel
+
+Patch 26 resolves part of the 7439.047 ms Other span at
+33184 rows. Report disjoint subintervals on the existing
+compute queue. Input covers embedding or previous residual
+unpack/write, including any input tap. PLE includes waiting
+for the gather and landing it. Mix covers both HC projection
+and mixing sequences with any block-input tap. Separate
+GDN input projections, gates and convolution, recurrence
+with output normalization and the output projection.
+Record the intermediate residual write, routing and shared
+expert separately. Other retains the original total.
+Subtract the ten subintervals once to find the remainder.
+Do not sum nested fields into the total. These are device
+time intervals including gaps, not isolated kernel times.
+
+Record one actual recurrence route per chunk from the
+submitted host branch. Expect the column pipeline in the
+control and no missing or duplicate receipt. Each subchunk
+adds 453 tags including the tail entry and input, PLE,
+the ten post-attention endpoints and 30 sets of four GDN
+cuts. Retain the previous sweep control and drift gates.
+Check route, work, positivity and upper bounds on the sum
+per layer. Require S throughout in these comparisons, with
+each completed fence and marker count independently
+reconstructed from routed row counts. These extra checks
+leave the 0/1/2/0 comparison and controls intact.
+
+After both short expert and recurrence traces, numerical
+and timing screens, run screen.py qualify, then intervals.py
+small and 32k with --verify-ids in that order on defaults.
+Only safety, exact numerical checks and ordinary baseline
+execution are prerequisites to running the existing control
+on real weights. A component gate miss excludes its changed
+candidate. Keep the original ID, state, acceptance, route,
+drift, output, deadline and stop rules. Compare all matched
+state and work with the corrected 8192 and 33184 receipts
+as well. Use the new controls in subsequent comparisons.
+Keep resident then streamed checks and real indexer gates
+as previously pinned. Changing --fence or --gdn requires
+a separately pinned model plan and fresh measurements.
+
+##### Conditional register QK for Qwen4 prefill
+
+The installed geometry selects q4_lite with 32 value heads
+and 16 key heads. Unbound metadata confirms both. The
+Niko SYCL guard gdn_use_paired_inputs requires 48 value
+heads. The default remains unchanged. Test the possible
+local-memory and barrier savings separately from any
+advantage of loading the next step early. Both extra modes
+in patch 27 use the same per-column state ownership,
+SG16, 128-item groups, two independent local partial
+arrays with a combined size of 1024 B and the original
+normalization. Compare one register step to the original
+column pipeline, then two steps to one and to the control.
+The body is based on Niko MIT gdn_register_qk_pair in
+kernels.dp.cpp, generalized within this SYCL prefill
+path. Require 32 × 128 × 128 state and 8192 channels on
+BMG. The last odd token uses one step. Preserve FP32
+state, work-group sums, activation and output stride.
+Do not use independent chunks for dependent state.
+
+Run gdn.py trace, then gdn.py screen after the short trace
+passes. Require two successful kernel submissions per
+dispatch at seven rows, no cooperative launch and actual
+creation of column, register and normalization kernels.
+The first action is separate from the repeated trace in
+the full screen. Validate 1, 7, 127, 128, 416, 2047 and
+2048 rows with strides 4096 and 4160. Compare nonzero
+finite FP16 rows, raw FP32 outputs and updated FP32
+states bitwise against the production control. Check
+all eight allocations including the largest request,
+guards, padding, original input bytes, live dispatch
+and queue errors. Use fixed synthetic bounded inputs
+with nonzero state. Treat this solely as equivalence
+to the existing operator. Stop for any failed check,
+450 s per process or 64 MiB overall.
+
+Time 416 and 2048 rows at both strides after rechecking
+all modes in each fresh worker. Include host launch,
+dispatch receipt, normalization and final wait. Exclude
+state initialization and validation. Advance consecutive
+state through 64 and 16 calls per batch respectively.
+Warm two calls per mode. Run all six permutations twice,
+reverse round order for the second worker. Retain all
+288 samples. Require >=5 ms per batch and average clock
+cost strictly within 0–1000 ns over 10000 reads. For
+each shape and contrast require a smaller midpoint
+median and at least eight wins in 12 paired rounds in
+both processes. Select the fastest by lower maximum
+median then lower mode, independently at each shape.
+Mode 2 requires both edges. A passing mode needs a
+separate model trial at covered shapes before adoption.
+The throughput target, long decode, physical context,
+RESTORE and unified delivery gates remain open.

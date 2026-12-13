@@ -28,6 +28,18 @@ def test(root, revision, action):
             block = log.split(begin)[1].split(end)[0]
             launches = [s for s in block.splitlines() if "<--- urEnqueueKernelLaunch" in s]
             require(len(launches) == 1 and "UR_RESULT_SUCCESS" in launches[0], (mode, len(launches)))
+            begin, end = f"expert projection {mode} begin\n", f"expert projection {mode} end\n"
+            require(log.count(begin) == log.count(end) == 1, "projection trace")
+            calls = log.split(begin)[1].split(end)[0].count("<--- urEnqueueKernelLaunch")
+            require(calls >= 64, ("missing projection calls", mode, calls))
+        launches = [s for s in log.splitlines() if "<--- urEnqueueKernelLaunch" in s]
+        require("UR_KERNEL_LAUNCH_FLAG_COOPERATIVE" not in log and
+                all("UR_RESULT_SUCCESS" in s for s in launches), "plain projection dispatch")
+        for name in ("PrefillDequantExpert", "PrefillSwiGLUInterleaved", "UnboundPrefillDQ"):
+            require(any(name in s and "<--- urKernelCreate" in s for s in log.splitlines()), name)
+        require(log.count("expert chain ") == log.count("expert chain g=0 rows=578 modes=5") == 1,
+                "projection coverage")
+        print("expert trace", len(launches), flush=True)
         return
     chains = re.findall(r"^expert chain g=(\d+) rows=(\d+) modes=5$", log, re.M)
     require(chains == [("0", "578"), ("1", "4292"), ("2", "8132")], "chain coverage")
@@ -58,12 +70,14 @@ def beats(t, m, ref):
 
 
 def main():
-    require(len(sys.argv) == 1 and digest(Path(sys.executable)) == PYTHON, "usage or Python")
+    require(sys.argv[1:] in (["trace"], ["screen"]) and digest(Path(sys.executable)) == PYTHON, "usage or Python")
     revision = git("rev-parse", "HEAD")
     admit(STATE)
     root = Path(tempfile.mkdtemp(prefix="strata-q4-expert-"))
     print(root, flush=True)
     test(root, revision, "trace")
+    if sys.argv[1] == "trace":
+        return
     test(root, revision, "check")
     tables = [test(root, revision, key) for key in ("first", "second")]
     for m in range(1, 5):

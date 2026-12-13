@@ -93,7 +93,39 @@ def expert_shape(line, layer, width, fmt, transfers):
     return dict(meta=meta, counts=counts, routes=routes)
 
 
-def parse_probe(log, mode, n, plan, context):
+DETAIL = ("input", "ple", "mix", "gd_in", "gd_conv", "gd_rec", "gd_out", "residual", "router", "shared")
+GDN = ("pipe", "paired", "reg", "cols", "kh", "xe", "serial")
+
+
+def detail_receipt(line, idx, rows, other, timed, gdn):
+    fields = [s.split("=") for s in line.split()[1:]]
+    require([p[0] for p in fields] == ["l", *DETAIL, *GDN] and all(len(p) == 2 for p in fields), line)
+    record = {k: int(v) for k, v in fields}
+    require(record["l"] == idx and min(record.values()) >= 0, "bad detail")
+    recurrent = idx < 40 and idx % 4 != 3
+    route = ("pipe", "reg", "paired")[gdn]
+    for name in GDN:
+        require(record[name] == (rows if recurrent and name == route else 0), ("GDN route", idx, name, record))
+    for name in DETAIL:
+        active = (name == "input" or (idx == 1 if name == "ple" else
+                  recurrent if name.startswith("gd_") else idx < 40))
+        require((record[name] > 0) == (timed and active), ("prefill detail", name, idx, record))
+    # All markers are nested within the old Other span.
+    require(sum(record[k] for k in DETAIL) <= other, "detail accounting")
+    return record
+
+
+def projection_window(line, idx, fence, shape):
+    require(all(group.startswith("S") for group in shape["routes"]), "projection route")
+    slices = sum((n + 8191) // 8192 for n in shape["counts"])
+    markers = slices // 8 if fence else 0
+    drains = max(0, markers - 1) if fence else slices // 16
+    require(line == f"Q4WIN l={idx} mode={fence} slices={slices} drains={drains} markers={markers}",
+            ("projection window", line, idx, slices))
+    return (slices, drains, markers)
+
+
+def parse_probe(log, mode, n, plan, context, fence=0, gdn=0):
     _, _, length, route, width, chunk, slots, capacity, refilled = plan
     width, chunk = int(width), int(chunk)
     require(route == "layer" and int(length) == n and 0 < width <= 40960 and chunk == 2048 and
@@ -102,6 +134,9 @@ def parse_probe(log, mode, n, plan, context):
     experts = [x for x in log.splitlines() if x.startswith("Q4EX ")]
     require(len(experts) * 42 == len(lines) * 40, "expert layer count")
     require(len(lines) == (42 * ((n + width - 1) // width) if mode else 0), ("records", len(lines)))
+    details = [line for line in log.splitlines() if line.startswith("Q4SUB ")]
+    windows = [line for line in log.splitlines() if line.startswith("Q4WIN ")]
+    require(len(details) == 41 * (len(lines) // 42) and len(windows) == len(experts), "detail counts")
     formats = expert_pack()
     results = []
     for i in range(0, len(lines), 42):
@@ -128,9 +163,13 @@ def parse_probe(log, mode, n, plan, context):
         require(total == sweep["span_ns"], "disjoint interval accounting")
         if mode == 2:
             # 33 empty tags, one other per layer plus tail, one per
-            # expert group, and (start + score/select pairs + attention)
+            # expert layer, and (start + score/select pairs + attention)
             # for each layer-major QSA subchunk.
             tags = 33 + 41 + 40 + 20 * (expected["attn"] + expected["batches"])
+            # Per subchunk add entry/input on all 41, PLE once,
+            # step/mix x2/residual/router/shared on 40, four GDN
+            # boundaries on 30 and the post-attention cut on 10.
+            tags += (41 * 2 + 1 + 40 * 6 + 30 * 4 + 10) * expected["attn"]
             require(sweep["tags"] == tags and 0 < sweep["control_ns"] * tags / 32 <= total * 0.05,
                     ("tag overhead", sweep, tags))
         else:
@@ -139,7 +178,11 @@ def parse_probe(log, mode, n, plan, context):
         shapes = [expert_shape(experts[offset + j], j, sweep["rows"], formats[j], layers[j]) for j in range(40)]
         if results:
             require([s["meta"] for s in shapes] == [s["meta"] for s in results[0]["experts"]], "format drift")
-        results.append(dict(sweep=sweep, layers=layers, experts=shapes))
+        cut = 41 * (i // 42)
+        detail = [detail_receipt(details[cut + j], j, sweep["rows"], layer["other_ns"], mode == 2, gdn)
+                  for j, layer in enumerate(layers)]
+        window = [projection_window(windows[offset + j], j, fence, shapes[j]) for j in range(40)]
+        results.append(dict(sweep=sweep, layers=layers, experts=shapes, detail=detail, window=window))
     return results
 
 
@@ -172,13 +215,17 @@ def inspect(proc, size, streamed, mode, profile, ids):
     env = set((p / "environ").read_bytes().split(b"\0"))
     require(f"STRATA_QWEN4_PREFILL_ID_CHECK={ids}".encode() in env and
             f"STRATA_QWEN4_PREFILL_PROBE={mode}".encode() in env and
+            all(f"{k}={os.environ[k]}".encode() in env for k in
+                ("STRATA_QWEN4_PREFILL_FENCE", "STRATA_QWEN4_PREFILL_GDN")) and
             b"STRATA_QWEN4_LM_MAX_W=40960" in env and b"STRATA_QWEN4_PREFILL_REPORT=1" in env,
             "probe settings")
     for name in ("STRATA_KPROF", "STRATA_TRACE", "STRATA_QWEN4_LM_R_BF16", "STRATA_ATTN_BATCH",
                  "STRATA_SELECT_OLD", "STRATA_SELECT_GEMM", "STRATA_SELECT_GEMM_MIN", "STRATA_QSA_WARP",
                  "STRATA_QWEN4_DF2_PREFILL", "STRATA_QWEN4_DECODE_BUDGET", "STRATA_ESIMD_DBG",
                  "STRATA_TOPK_OLD", "STRATA_TOPK_CAPACITY_GUARD", "STRATA_TOPK_STREAM",
-                 "STRATA_TOPK_ACTIVE_ANY", "STRATA_QSA_TOPK_SCAN", "STRATA_KV_PREFETCH"):
+                 "STRATA_TOPK_ACTIVE_ANY", "STRATA_QSA_TOPK_SCAN", "STRATA_KV_PREFETCH",
+                 "STRATA_SYCL_GDN_PREFILL_REG_QK", "STRATA_GDN_XE", "STRATA_GDN_REC_HEADS",
+                 "STRATA_GDN_KEYHEAD", "STRATA_GDN_PIPELINE", "STRATA_QWEN4_PREFILL_DQ4K"):
         require(not any(s.startswith((name + "=").encode()) for s in env), name)
 
 
@@ -240,10 +287,12 @@ def exercise(proc, native, size, count, streamed, mode, profile, ids):
             "individual recurrent states")
     logical = [fields[k] for k in ("gdn", "ple", "tail", "pooled", "kv", "ple_prev")] + layers.split()
     logical.extend(input_receipt(log, ids, count - 1, *map(int, plan[4:6])))
-    trace = parse_probe(log, mode, count - 1, plan, size)
+    fence = int(os.environ["STRATA_QWEN4_PREFILL_FENCE"])
+    gdn = int(os.environ["STRATA_QWEN4_PREFILL_GDN"])
+    trace = parse_probe(log, mode, count - 1, plan, size, fence, gdn)
     span_ms = sum(t["sweep"]["span_ns"] for t in trace) * 1e-6
     require(span_ms <= float(done[3]) + 0.1, ("span exceeds engine prompt time", span_ms, done[3]))
-    print("result", json.dumps(dict(ids=ids, mode=mode, token=token[0], pp_ms=float(done[3]),
+    print("result", json.dumps(dict(ids=ids, mode=mode, fence=fence, gdn_mode=gdn, token=token[0], pp_ms=float(done[3]),
                                     state=logical, live=info,
                                     free=int(free), slots=int(slots[0]), plan=plan, trace=trace)), flush=True)
 
@@ -285,6 +334,8 @@ def main():
     parser.add_argument("--mode", type=int, choices=(0, 1, 2), help=argparse.SUPPRESS)
     parser.add_argument("--verify-ids", action="store_true", help="compare waited and windowed uploads")
     parser.add_argument("--ids", type=int, choices=range(4), help=argparse.SUPPRESS)
+    parser.add_argument("--fence", type=int, choices=(0, 1), default=0)
+    parser.add_argument("--gdn", type=int, choices=(0, 1, 2), default=0)
     opt = parser.parse_args()
     require(digest(Path(sys.executable)) == PYTHON, "Python")
     if opt.worker:
@@ -304,10 +355,12 @@ def main():
         log = run(root, revision, f"interval-{i}", [sys.executable, "-B", __file__, opt.case, "--worker",
                   folder, "--mode", str(mode), "--ids", str(ids)], CASES[opt.case][2], PATH=benchmark_path(),
                   STRATA_QWEN4_PREFILL_ID_CHECK=str(ids),
+                  STRATA_QWEN4_PREFILL_FENCE=str(opt.fence), STRATA_QWEN4_PREFILL_GDN=str(opt.gdn),
                   STRATA_QWEN4_PREFILL_PROBE=str(mode), STRATA_QWEN4_PREFILL_REPORT="1",
                   STRATA_QWEN4_LM_MAX_W="40960", STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0")
         result, = [json.loads(s[7:]) for s in log.splitlines() if s.startswith("result ")]
         require((result["mode"], result["ids"]) == (mode, ids), "observer mode")
+        require((result["fence"], result["gdn_mode"]) == (opt.fence, opt.gdn), "prefill settings")
         results.append(result)
         ref = results[0]
         for field in ("token", "state", "live", "slots", "plan"):
@@ -317,7 +370,9 @@ def main():
         print(i, mode, ids, result["pp_ms"], result["slots"], result["free"], result["plan"], flush=True)
         if mode == 2:
             for a, b in zip(results[1]["trace"], result["trace"], strict=True):
-                require(a["experts"] == b["experts"], "expert membership or route changed")
+                require(a["experts"] == b["experts"] and a["window"] == b["window"], "expert membership or route changed")
+                for x, y in zip(a["detail"], b["detail"], strict=True):
+                    require(all(x[k] == y[k] for k in GDN), "observer changed recurrence")
                 for x, y in zip(a["layers"], b["layers"], strict=True):
                     require(all(x[k] == y[k] for k in x if k not in TIMES), "observer changed work")
                 print("sweep", b["sweep"], {k: sum(l[k] for l in b["layers"]) for k in

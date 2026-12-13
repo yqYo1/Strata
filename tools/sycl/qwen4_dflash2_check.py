@@ -17,7 +17,8 @@ CHECKS = ("tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_dflash2_check.py",
           "bench/sycl/q4_dflash2/screen.py", "bench/sycl/q4_dflash2/compare.py",
           "bench/sycl/q4_dflash2/panel.py", "bench/sycl/q4_dflash2/budget.py",
           "bench/sycl/q4_dflash2/layout.py", "bench/sycl/q4_dflash2/intervals.py",
-          "bench/sycl/q4_dflash2/test_intervals.py",
+          "bench/sycl/q4_dflash2/test_intervals.py", "bench/sycl/q4_dflash2/gdn.py",
+          "bench/sycl/q4_dflash2/test_gdn.py",
           "bench/sycl/q4_dflash2/indexer.py", "bench/sycl/q4_dflash2/test_indexer.py",
           "bench/sycl/q4_dflash2/short.py", "bench/sycl/q4_dflash2/expert.py",
           "bench/sycl/q4_dflash2/test_short.py", "bench/sycl/q4_dflash2/score.py",
@@ -69,7 +70,7 @@ def admit(state):
 def main(state, assets, action, terminal):
     admit(state)
     exe = state / "build/q4_dflash2_parity"
-    if action in ("mask",
+    if action in ("mask", "gdn-trace", "gdn-check", "gdn-first", "gdn-second",
                   "score-trace", "score-check", "score-first", "score-second"):
         os.execv(exe, [str(exe), action])
     if action == "prepare":

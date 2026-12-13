@@ -54,6 +54,7 @@ fixture=bench/sycl/q4_dflash2/parity.cpp
 score=bench/sycl/q4_dflash2/score.inc
 decode_head=bench/sycl/q4_dflash2/head.inc
 expert=bench/sycl/q4_dflash2/expert.inc
+gdn=bench/sycl/q4_dflash2/gdn.inc
 allocation=bench/sycl/q4_prefill_admission.hpp
 observer=bench/sycl/q4_dflash2/observe.inc
 renderer=tools/sycl/qwen4_tail_probe.py
@@ -62,6 +63,7 @@ if [[ $engine == 0178-opt ]]; then
     check_repo_file "$score"
     check_repo_file "$decode_head"
     check_repo_file "$expert"
+    check_repo_file "$gdn"
     check_repo_file "$allocation"
     check_repo_file "$observer"
     check_repo_file "$renderer"
@@ -87,10 +89,10 @@ expected_combined_diff_hash() (
     # Reconstruct the patch chain in a private index without touching any
     # working files or turning an arbitrary local diff into a receipt.
     local tmp p
-    tmp=$(mktemp -d)
+    tmp=$(mktemp -d) || exit 1
     trap 'rm -f -- "$tmp/index" "$tmp/index.lock"; rmdir -- "$tmp"' EXIT
     export GIT_INDEX_FILE="$tmp/index"
-    git -C "$src" read-tree "$rev"
+    git -C "$src" read-tree "$rev" || exit 1
     for p in "${patches[@]}"; do
         git -C "$src" apply --cached "$repo/$p" || fail "cannot resolve: $p"
     done
@@ -107,7 +109,9 @@ check_source() {
             patch_manifest | cmp -s "$state/patches.sha256" - || fail 'committed patches changed; rebuild 0178-opt'
             [[ $actual == "$(cat "$state/src-diff.sha256")" ]] || fail 'upstream source does not match the committed patches'
         else
-            [[ $actual == "$(expected_combined_diff_hash)" ]] || fail 'upstream source does not match the committed patches'
+            local expected
+            expected=$(expected_combined_diff_hash) || fail 'patch replay failed'
+            [[ $actual == "$expected" ]] || fail 'upstream source does not match the committed patches'
         fi
     elif [[ -n $patch ]]; then
         git -C "$src" diff --no-ext-diff --binary -U0 HEAD | cmp -s "$repo/$patch" - || fail 'upstream source does not match the committed patch'
@@ -117,7 +121,7 @@ check_source() {
 }
 build_inputs() {
     if [[ $engine == 0178-opt ]]; then
-        sha256sum "$repo/$fixture" "$repo/$score" "$repo/$decode_head" "$repo/$expert" "$repo/$allocation" "$repo/$observer" "$repo/$renderer" "$state/q4_context_gate.cpp"
+        sha256sum "$repo/$fixture" "$repo/$score" "$repo/$decode_head" "$repo/$expert" "$repo/$gdn" "$repo/$allocation" "$repo/$observer" "$repo/$renderer" "$state/q4_context_gate.cpp"
     fi
     sha256sum "$oneapi" "$compiler/bin/icx" "$compiler/bin/icpx" "$compiler/bin/compiler/clang-23" \
         "$cmake" "$ninja" /usr/bin/ocloc "$adapter" "$compiler/lib/libsycl.so" \
@@ -194,7 +198,7 @@ case $action in
         check_source
         build_inputs > "$state/build-inputs.sha256"
         if [[ $engine == 0178-opt ]]; then
-            [[ $(tail -n +9 "$state/build-inputs.sha256" | sha256sum | cut -d' ' -f1) == \
+            [[ $(tail -n +10 "$state/build-inputs.sha256" | sha256sum | cut -d' ' -f1) == \
                1c7f8dd425d63e8f6a4c3af654ca64b53e7a43036bd566175454e50c4cf08193 ]] || fail 'different Arc toolchain'
         fi
         load_oneapi
@@ -234,7 +238,7 @@ case $action in
         export STRATA_COPY_ENGINE=0 STRATA_ESIMD_LV=2 STRATA_DF2_RING_LOG=1 STRATA_PREFILL_MMQ=0
         export UR_ENABLE_LAYERS=UR_LAYER_PARAMETER_VALIDATION
         export UR_LOG_VALIDATION='level:warning;flush:warning;output:stderr'
-        if [[ $1 == mask || $1 == score-trace || $1 == head-trace || $1 == expert-trace || ${STRATA_Q4_PANEL_FIXTURE:-} == trace ]]; then
+        if [[ $1 == mask || $1 == score-trace || $1 == head-trace || $1 == expert-trace || $1 == gdn-trace || ${STRATA_Q4_PANEL_FIXTURE:-} == trace ]]; then
             export UR_ENABLE_LAYERS=UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION
             export UR_LOG_TRACING='level:info;flush:info;output:stderr'
         fi

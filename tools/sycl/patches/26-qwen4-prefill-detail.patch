@@ -1,0 +1,230 @@
+--- a/engine/sycl/include/strata/kernels/qwen4_prefill_dispatch.hpp
++++ b/engine/sycl/include/strata/kernels/qwen4_prefill_dispatch.hpp
+@@ -8,7 +8,8 @@
+ struct PrefillDispatch {
+     // Only the private fixture installs the monitored queue at startup.
+     static inline const void* observed_queue = nullptr;
+-    enum Kind { none, reference, reg33, wide, weighted, nvfp4_lv2 } kind = none;
++    enum Kind { none, reference, reg33, wide, weighted, nvfp4_lv2,
++                gdn_pipe, gdn_paired, gdn_reg, gdn_cols, gdn_kh, gdn_xe, gdn_serial } kind = none;
+     std::int64_t rows = 0;
+     unsigned calls = 0;
+     static inline thread_local PrefillDispatch* active = nullptr;
+--- a/engine/sycl/src/prefill/qwen4_prefill_probe.hpp
++++ b/engine/sycl/src/prefill/qwen4_prefill_probe.hpp
+@@ -17,7 +17,8 @@
+ class PrefillProbe {
+     using U = std::uint64_t;
+ public:
+-    enum Span { other, score, select, attention, experts, spans };
++    enum Span { other, score, select, attention, experts,
++                input, ple, mix, gd_in, gd_conv, gd_rec, gd_out, residual, router, shared, spans };
+
+ private:
+     struct Group { char route; int members, rows; };
+@@ -27,6 +28,7 @@
+         std::array<int, 256> m{};
+         std::vector<Group> groups;
+         std::array<U, spans> ns{};
++        std::array<U, 7> gdn{};
+         U batches{}, queries{}, pairs{}, max_reach{}, gemm{}, gemm_pairs{}, calls{}, full_tile{};
+         U simd{}, basic{}, faults{}, attn_batches{}, attn_fallbacks{};
+         U transfers{}, requested{};
+@@ -82,6 +84,13 @@
+             throw std::runtime_error("Qwen4 missing or duplicate prefill receipt");
+         PrefillDispatch::active = nullptr;
+         return dispatch.kind;
++    }
++
++    void recurrence(int l, std::int64_t rows) {
++        const auto kernel = consume(rows);
++        if (kernel < PrefillDispatch::gdn_pipe || kernel > PrefillDispatch::gdn_serial)
++            throw std::runtime_error("invalid GDN dispatch receipt");
++        layers.at(l).gdn.at(kernel - PrefillDispatch::gdn_pipe) += rows;
+     }
+
+     void selected(int l, std::int64_t rows) {
+@@ -176,7 +185,12 @@
+                 throw std::runtime_error("Qwen4 prefill pending tag");
+             U now = b.event.get_profiling_info<sycl::info::event_profiling::command_end>();
+             if (!now || now < prev) throw std::runtime_error("invalid Qwen4 prefill timestamp");
+-            if (i > controls) layers.at(b.layer).ns.at(b.span) += now - prev;
++            if (i > controls) {
++                auto& ns = layers.at(b.layer).ns;
++                ns.at(b.span) += now - prev;
++                // Legacy totals include every nested span in Other.
++                if (b.span > experts) ns[other] += now - prev;
++            }
+             else if (i) control_ns += now - prev;
+             if (i == controls) start = now;
+             prev = now;
+@@ -200,6 +214,15 @@
+                 x.simd, x.basic, x.faults, x.attn_batches, x.attn_fallbacks, x.ref, x.reg33, x.wide, x.lv2,
+                 x.transfers, x.requested,
+                 x.ns[other], x.ns[score], x.ns[select], x.ns[attention], x.ns[experts]);
++            std::fprintf(stderr,
++                "Q4SUB l=%zu input=%" PRIu64 " ple=%" PRIu64 " mix=%" PRIu64 " gd_in=%" PRIu64
++                " gd_conv=%" PRIu64 " gd_rec=%" PRIu64 " gd_out=%" PRIu64
++                " residual=%" PRIu64 " router=%" PRIu64 " shared=%" PRIu64
++                " pipe=%" PRIu64 " paired=%" PRIu64 " reg=%" PRIu64 " cols=%" PRIu64
++                " kh=%" PRIu64 " xe=%" PRIu64 " serial=%" PRIu64 "\n",
++                l, x.ns[input], x.ns[ple], x.ns[mix], x.ns[gd_in], x.ns[gd_conv],
++                x.ns[gd_rec], x.ns[gd_out], x.ns[residual], x.ns[router], x.ns[shared],
++                x.gdn[0], x.gdn[1], x.gdn[2], x.gdn[3], x.gdn[4], x.gdn[5], x.gdn[6]);
+         }
+         // Serialize exact routed counts and successful member group calls
+         // only after the existing wait and all device timestamps.
+--- a/engine/sycl/src/prefill/kernels.dp.cpp
++++ b/engine/sycl/src/prefill/kernels.dp.cpp
+@@ -6,6 +6,7 @@
+ #include <dpct/dpct.hpp>
+ #include "strata/sycl_queue.hpp"
+ #include "strata/prefill/kernels.hpp"
++#include "strata/kernels/qwen4_prefill_dispatch.hpp"
+ #include "strata/prefill/gdn_xe.hpp"
+ #include "strata/kernels/mrope.hpp"
+ #include "strata/kernels/gfx_arch.hpp"
+@@ -2941,10 +2942,12 @@
+                         gdn_rec_kernel(state, h, gate, beta, z, gamma, eps, y,
+                                        y16, T, ld16);
+                     });
++        qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_serial, T);
+     } else {
+         static const bool pipe = [] { const char* v = std::getenv("STRATA_GDN_PIPELINE"); return v == nullptr || std::atoi(v) != 0; }();
+         if (xe) {
+             detail::gdn_xe_launch(*strata::q_of(stream), state, h, gate, beta, y, T);
++            qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_xe, T);
+         } else
+ #if !defined(__HIPCC__)
+         if (pipe && gdn_keyhead_ok())   // the value heads of a key head in one thread (same bits)
+@@ -2961,6 +2964,7 @@
+                     exp_props, [=](sycl::nd_item<3> item_ct1) {
+                         gdn_rec_kh_kernel(state, h, gate, beta, y, T);
+                     });
++            qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_kh, T);
+         } else
+ #endif
+             if (pipe) // the software-pipelined loads (same bits)
+@@ -2978,10 +2982,12 @@
+                             gdn_register_qk_pair(it, partial, state, h, gate, beta, y, T);
+                         });
+                 });
++                qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_paired, T);
+             } else if (reg_qk && reg_qk[0] == '1') {
+                 strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class gdn_rec_cols_pipe_local_probe>>(
+                     sycl::nd_range<3>(sycl::range(1,1,HV*NCB)*sycl::range(1,RG,CB),sycl::range(1,RG,CB)),exp_props,
+                     [=](sycl::nd_item<3>) [[sycl::reqd_sub_group_size(16)]] {gdn_rec_cols_pipe_local_kernel(state,h,gate,beta,y,T);});
++                qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_reg, T);
+             } else {
+                 strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+                     ->template parallel_for<
+@@ -2992,6 +2998,7 @@
+                         [=](sycl::nd_item<3> item_ct1) {
+                             gdn_rec_cols_pipe_kernel(state, h, gate, beta, y, T);
+                         });
++                qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_pipe, T);
+             }
+         } else {
+             auto exp_props = sycl::ext::oneapi::experimental::properties{
+@@ -3006,6 +3013,7 @@
+                     exp_props, [=](sycl::nd_item<3> item_ct1) {
+                         gdn_rec_cols_kernel(state, h, gate, beta, y, T);
+                     });
++            qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_cols, T);
+         }
+         {
+             strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -7564,6 +7564,7 @@
+                 const int64_t p0 = mw_pos0 + t0;
+                 const int64_t lo = tap_on ? std::min<int64_t>(T, std::max<int64_t>(0, tap_s0 - t0)) : T;
+                 core::progress_at("reading the prompt (qwen4 layer-major): layer", l, p0);
++                if (probe) probe->mark(int(l), Probe::other);
+
+                 m.R = r_bf16 ? m.lm.R_sub : (m.lm.R_bank + t0 * D);
+                 m.inj = m.lm.inj_bank + t0 * HC;
+@@ -7654,6 +7655,7 @@
+                             (int64_t) tap_local_.size() * N, N, (int) HC, (int) (T - lo), m.cs);
+                     }
+                 }
++                if (probe) probe->mark(int(l), Probe::input);
+
+                 if (l == L) {
+                     if (r_bf16) f32_to_bf16(m.R, m.lm.R_bank_bf16 + t0 * D, T * D, m.cs);
+@@ -7711,6 +7713,7 @@
+                         }
+                     }
+                     stats_.ms_ple += ms_since(tp);
++                    if (probe) probe->mark(int(l), Probe::ple);
+                 }
+
+                 const int32_t* steps_c = m.lm.steps_host.data() + (size_t) t0 * strata::kernels::kStepCount;
+@@ -7723,6 +7726,7 @@
+                 }
+
+                 const core::LayerView v(*m.wt, l);
++                if (probe) probe->mark(int(l), Probe::other);
+                 for (int half = 0; half < 2; ++half) {
+                     m.mixed_h = (half == 1) ? (m.lm.x_ffn_h + t0 * N) : carve_mixed_h;
+                     const char* pre = half == 0 ? "hc_attn_" : "hc_ffn_";
+@@ -7750,6 +7754,7 @@
+                                 (size_t) tap_slot[(size_t) l] * (size_t) N,
+                             (int64_t) tap_local_.size() * N, N, 1, (int) (T - lo), m.cs);
+                     }
++                    if (probe) probe->mark(int(l), Probe::mix);
+
+                     if (half == 0 && !core::is_qsa_layer(g, l)) {
+                         const core::WeightRef *wqkv = need(v, "attn_qkv.weight", err), *wg = need(v, "attn_gate.weight", err),
+@@ -7764,11 +7769,19 @@
+                         if (!native_proj(m.gemm, wg, m.mixed_h, m.z, T, v.name("attn_gate.weight"), err)) return false;
+                         if (!bf16_proj(m.gemm, wa, m.mixed_bf, m.ab, T, v.name("ssm_alpha.weight"), err, 2 * HV, m.mixed_bf_lo)) return false;
+                         if (!bf16_proj(m.gemm, wb, m.mixed_bf, m.ab + HV, T, v.name("ssm_beta.weight"), err, 2 * HV, m.mixed_bf_lo)) return false;
++                        if (probe) probe->mark(int(l), Probe::gd_in);
+                         gdn_gates(m.ab, (const float*) wdt->data, (const float*) wsa->data, m.gate, m.beta, T, m.cs);
+                         gdn_conv(conv, m.qkv, (const float*) wc->data, m.hbuf, T, EPS, m.cs);
++                        if (probe) probe->mark(int(l), Probe::gd_conv);
+                         const int64_t ld_y = pf_pad() && T >= std::max<int64_t>(pf_switch_min_t(), 64) ? ZV + ZV_PAD : 0;
++                        if (probe) probe->expect();
+                         gdn_recurrence(state, m.hbuf, m.gate, m.beta, m.z, (const float*) wnm->data, EPS, m.y, m.y_h, T, m.cs, ld_y);
++                        if (probe) {
++                            probe->mark(int(l), Probe::gd_rec);
++                            probe->recurrence(int(l), T);
++                        }
+                         if (!native_proj(m.gemm, wo, m.y_h, m.bo, T, v.name("ssm_out.weight"), err, 0, ld_y)) return false;
++                        if (probe) probe->mark(int(l), Probe::gd_out);
+                     } else if (half == 0) {
+                         const core::QsaState& st = ss.qsa_states[qsa_index];
+                         const core::WeightRef *wq = need(v, "attn_q.weight", err), *wk = need(v, "attn_k.weight", err),
+@@ -8011,6 +8024,7 @@
+                         if (!gated_tla) gate_attn(m.attn, m.Qf, m.attn_h, T, m.cs, ld_a);
+                         if (!native_proj(m.gemm, wo, m.attn_h, m.bo, T, v.name("attn_output.weight"), err, 0, ld_a)) return false;
+                         if (c + 1 == nc && !kv_prefetch_after(l + 1, qsa_index + 1)) return false;
++                        if (probe) probe->mark(int(l), Probe::other);
+                     } else {
+                         const core::WeightRef *wr = need(v, "ffn_gate_inp.weight", err),
+                                               *wgi = need(v, "ffn_gate_inp_shexp.weight", err),
+@@ -8020,6 +8034,7 @@
+                         if (!wr || !wgi || !wsg || !wsu || !wsd) return false;
+                         if (!bf16_proj(m.gemm, wr, m.mixed_bf, m.logits, T, v.name("ffn_gate_inp.weight"), err, 0, m.mixed_bf_lo)) return false;
+                         route(m.logits, m.lm.ids_bank + t0 * K, m.lm.w_bank + t0 * K, T, m.g->n_expert, m.cs);
++                        if (probe) probe->mark(int(l), Probe::router);
+                         if (!native_proj(m.gemm, wsg, m.mixed_h, m.sgate, T, v.name("ffn_gate_shexp.weight"), err)) return false;
+                         if (!native_proj(m.gemm, wsu, m.mixed_h, m.sup, T, v.name("ffn_up_shexp.weight"), err)) return false;
+                         swiglu_pair(m.sgate, m.sup, m.sh_h, T, m.cs);
+@@ -8028,6 +8043,7 @@
+                         m.gemm.bf16(m.mixed_bf, (const uint16_t*) wgi->data, m.sg, T, 1, N);
+                         if (m.mixed_bf_lo) m.gemm.bf16(m.mixed_bf_lo, (const uint16_t*) wgi->data, m.sg, T, 1, N, 0, 1.0f);
+                         moe_shared_init(m.shared, m.sg, acc, T, m.cs);
++                        if (probe) probe->mark(int(l), Probe::shared);
+                         m.mixed_h = carve_mixed_h;
+                         break;
+                     }
+@@ -8056,6 +8072,7 @@
+                     } else {
+                         gr_write(m.R, m.bo, m.inj, HC, T, m.cs);
+                     }
++                    if (probe) probe->mark(int(l), Probe::residual);
+                 }
+                 if (r_bf16) f32_to_bf16(m.R, m.lm.R_bank_bf16 + t0 * D, T * D, m.cs);
+             }

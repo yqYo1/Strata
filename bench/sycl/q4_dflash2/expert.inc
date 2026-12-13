@@ -7,7 +7,7 @@ constexpr int experts = 32;
 constexpr int rows_cap = 8192;
 using Heights = std::array<int, 16>;
 
-// Actual groups from the verified 8192-row run. The weight sample is
+// Historical heights retained as stress cases. The weight sample is
 // independent of the input routing. All experts are from layer 10.
 constexpr Heights shapes[] = {
     {23,1,234,3,1,1,1,43,1,39,21,69,1,104,34,2},
@@ -136,12 +136,6 @@ void run(const std::string& action, const char* trunk) {
         compare(0);
         if (!trace) compare(experts - 1);
     }
-    if (trace) {
-        exact(host, src.read(), "input");
-        worker.drain();
-        std::printf("prefill expert PASS %s\n", action.c_str());
-        return;
-    }
     prefill::Gemm gemm;
     std::string err;
     check(gemm.init_external(&q, nullptr, 0, nullptr, 0, err), "prefill expert GEMM");
@@ -168,7 +162,7 @@ void run(const std::string& action, const char* trunk) {
             start += h;
         }
     };
-    for (int g = 0; g < 3; ++g) {
+    for (int g = 0; g < (trace ? 1 : 3); ++g) {
         size_t n = 0;
         for (const int v : shapes[g]) {
             check(v > 0 && n + v <= rows, "expert slice height");
@@ -181,8 +175,10 @@ void run(const std::string& action, const char* trunk) {
             q.memset(act.get(), 255, rows * 512 * 2);
             q.memset(down.get(), 255, rows * 2048 * 4);
             poison(255);
+            if (trace) std::printf("expert projection %d begin\n", mode);
             chain(mode, g);
             worker.drain();
+            if (trace) std::printf("expert projection %d end\n", mode);
             auto got = gu.read();
             auto y = down.read();
             auto h = act.read();
@@ -209,7 +205,7 @@ void run(const std::string& action, const char* trunk) {
         }
         std::printf("expert chain g=%d rows=%zu modes=5\n", g, n);
     }
-    if (!thorough) {
+    if (!thorough && !trace) {
         auto start = Clock::now();
         for (int i = 0; i < 10000; ++i) (void) Clock::now();
         const double ns = std::chrono::duration<double, std::nano>(Clock::now() - start).count() / 10000;
@@ -219,11 +215,16 @@ void run(const std::string& action, const char* trunk) {
             const int count = g < 0 ? 256 : 8;
             auto repeat = [&](int mode, int n) {
                 if (g < 0) {
-                    for (int i = 0; i < n; ++i) expand(mode, i % experts, i % 2);
+                    for (int i = 0; i < n; ++i) {
+                        expand(mode, i % experts, i % 2);
+                        if ((i + 1) % 16 == 0) worker.drain();
+                    }
                 } else {
-                    for (int i = 0; i < n; ++i) chain(mode, g);
+                    for (int i = 0; i < n; ++i) {
+                        chain(mode, g);
+                        worker.drain();
+                    }
                 }
-                worker.drain();
             };
             for (int mode = 0; mode < 5; ++mode) repeat(mode, g < 0 ? experts : 1);
             for (int r = 0; r < 10; ++r) {

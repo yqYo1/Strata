@@ -1,0 +1,151 @@
+--- /dev/null
++++ b/engine/sycl/include/strata/prefill/qwen4_prefill_gdn.hpp
+@@ -0,0 +1,22 @@
++#pragma once
++
++#include "strata/prefill/kernels.hpp"
++#include <stdexcept>
++
++namespace strata::prefill::qwen4 {
++
++// The default remains the existing automatic prefill selector. Explicit
++// trials use the same call site, output stride and normalization.
++inline void prefill_gdn(int mode, float* state, const float* h, const float* gate,
++                        const float* beta, const float* z, const float* gamma, float eps,
++                        float* y, uint16_t* half, int64_t tokens, void* stream, int64_t ld) {
++    if (mode == 0) {
++        gdn_recurrence(state, h, gate, beta, z, gamma, eps, y, half, tokens, stream, ld);
++        return;
++    }
++    if ((mode != 1 && mode != 2) || tokens <= 0 || tokens > 8192)
++        throw std::invalid_argument("invalid Qwen4 prefill recurrence request");
++    gdn_recurrence_variant(6 + mode, state, h, gate, beta, z, gamma, eps, y, half, tokens, stream, ld);
++}
++
++}  // namespace strata::prefill::qwen4
+--- a/engine/sycl/src/prefill/kernels.dp.cpp
++++ b/engine/sycl/src/prefill/kernels.dp.cpp
+@@ -1036,7 +1036,8 @@
+ // Each lane owns a value column and 32 rows of its state. The four row groups
+ // sum in the same order as the column kernel. Consecutive tokens can load Q, K,
+ // V and gates together, but the update of the second token uses the new state.
+-inline void gdn_register_qk_pair(sycl::nd_item<1> it, const sycl::local_accessor<float, 1>& partial,
++template<bool Pair>
++inline void gdn_prefill_register_qk(sycl::nd_item<1> it, const sycl::local_accessor<float, 1>& partial,
+                                  float* state, const float* h, const float* gate,
+                                  const float* beta, float* out, int64_t T) {
+     const auto sg = it.get_sub_group();
+@@ -1085,13 +1086,15 @@
+     };
+
+     int64_t t = 0;
+-    for (; t + 1 < T; t += 2) {
+-        const Inputs first = load(t);
+-        const Inputs second = load(t + 1);
+-        update(t, first);
+-        update(t + 1, second);
+-    }
+-    if (t < T) update(t, load(t));
++    if constexpr (Pair) {
++        for (; t + 1 < T; t += 2) {
++            const Inputs first = load(t);
++            const Inputs second = load(t + 1);
++            update(t, first);
++            update(t + 1, second);
++        }
++    }
++    for (; t < T; ++t) update(t, load(t));
+ #pragma unroll
+     for (int r = 0; r < RPG; ++r) column[r * stride] = st[r];
+ }
+@@ -2872,6 +2875,28 @@
+     }();
+     return on;
+ }
++template<bool Pair> class Qwen4PrefillRegister;
++
++template<bool Pair>
++static void qwen4_prefill_register_launch(void* stream, float* state, const float* h, const float* gate,
++                                         const float* beta, float* y, int64_t tokens) {
++    auto* queue = strata::q_of(stream);
++    if (S != 128 || HK != 16 || HV != 32 || C != 8192 || RPG != 32 || RG != 4 || CB != 32 ||
++        queue->get_backend() != sycl::backend::ext_oneapi_level_zero ||
++        strata::intel_gpu_gen(queue->get_device()) != strata::IntelGpuGen::Battlemage || !gdn_xe_device(stream))
++        throw std::runtime_error("Qwen4 prefill register recurrence requires BMG and SG16");
++    strata::kprof::kp(queue, __FILE__, __func__, __LINE__)->submit([&](sycl::handler& cgh) {
++        sycl::local_accessor<float, 1> partial(2 * RG * CB, cgh);
++        cgh.parallel_for<Qwen4PrefillRegister<Pair>>(
++            sycl::nd_range<1>(HV * S * RG, RG * CB),
++            [=](sycl::nd_item<1> item) [[sycl::reqd_sub_group_size(16)]] {
++                gdn_prefill_register_qk<Pair>(item, partial, state, h, gate, beta, y, tokens);
++            });
++    });
++    using Receipt = qwen4::PrefillDispatch;
++    Receipt::record(Pair ? Receipt::gdn_paired : Receipt::gdn_reg, tokens);
++}
++
+ void gdn_recurrence_variant(int variant, float* state, const float* h, const float* gate, const float* beta,
+                             const float* z, const float* gamma, float eps, float* y, uint16_t* y16, int64_t T,
+                             void* stream, int64_t ld16) {
+@@ -2923,6 +2948,8 @@
+     // variant 6 = the Xe sub-group recurrence + the unchanged norm kernel (gdn_recurrence: gdn_xe_on)
+     const bool xe = T > 0 && !serial && variant == 6;
+     if (xe && !gdn_xe_device(stream)) throw std::runtime_error("GDN Xe variant requires an Intel GPU with 16-lane sub-groups");
++    if ((variant == 7 || variant == 8) && (serial || T <= 0))
++        throw std::invalid_argument("incompatible Qwen4 prefill recurrence mode");
+     if (!xe && (serial || T <= 0 || variant == 2)) {
+         /*
+         DPCT1049: The work-group size passed to the SYCL kernel may exceed
+@@ -2945,7 +2972,11 @@
+         qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_serial, T);
+     } else {
+         static const bool pipe = [] { const char* v = std::getenv("STRATA_GDN_PIPELINE"); return v == nullptr || std::atoi(v) != 0; }();
+-        if (xe) {
++        if (variant == 7) {
++            qwen4_prefill_register_launch<false>(stream, state, h, gate, beta, y, T);
++        } else if (variant == 8) {
++            qwen4_prefill_register_launch<true>(stream, state, h, gate, beta, y, T);
++        } else if (xe) {
+             detail::gdn_xe_launch(*strata::q_of(stream), state, h, gate, beta, y, T);
+             qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_xe, T);
+         } else
+@@ -2979,7 +3010,7 @@
+                     cgh.parallel_for<class GdnPairedRegisterQk>(
+                         sycl::nd_range<1>(HV * S * RG, RG * CB),
+                         [=](sycl::nd_item<1> it) [[sycl::reqd_sub_group_size(16)]] {
+-                            gdn_register_qk_pair(it, partial, state, h, gate, beta, y, T);
++                            gdn_prefill_register_qk<true>(it, partial, state, h, gate, beta, y, T);
+                         });
+                 });
+                 qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_paired, T);
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -15,6 +15,7 @@
+ #include "strata/prefill/prefill.hpp"
+ #include "strata/prefill/qwen4_window.hpp"
+ #include "strata/prefill/qwen4_prefill_expert.hpp"
++#include "strata/prefill/qwen4_prefill_gdn.hpp"
+ #ifdef STRATA_Q4_SHORT_CPU
+ #include "short_cpu_batch.hpp"
+ #endif
+@@ -6939,6 +6940,11 @@
+                               strata::intel_gpu_gen(m.cs->get_device()) == strata::IntelGpuGen::Battlemage;
+
+     using Probe = qwen4::PrefillProbe;
++    static const int prefill_gdn_mode = [] {
++        const char* value = std::getenv("STRATA_QWEN4_PREFILL_GDN");
++        if (!value) return 0;
++        return value[0] >= '0' && value[0] <= '2' && !value[1] ? value[0] - '0' : -1;
++    }();
+     static const int prefill_q4k_mode = [] {
+         const char* p = std::getenv("STRATA_QWEN4_PREFILL_DQ4K");
+         if (!p) return 0;
+@@ -7775,7 +7781,7 @@
+                         if (probe) probe->mark(int(l), Probe::gd_conv);
+                         const int64_t ld_y = pf_pad() && T >= std::max<int64_t>(pf_switch_min_t(), 64) ? ZV + ZV_PAD : 0;
+                         if (probe) probe->expect();
+-                        gdn_recurrence(state, m.hbuf, m.gate, m.beta, m.z, (const float*) wnm->data, EPS, m.y, m.y_h, T, m.cs, ld_y);
++                        qwen4::prefill_gdn(prefill_gdn_mode, state, m.hbuf, m.gate, m.beta, m.z, (const float*) wnm->data, EPS, m.y, m.y_h, T, m.cs, ld_y);
+                         if (probe) {
+                             probe->mark(int(l), Probe::gd_rec);
+                             probe->recurrence(int(l), T);

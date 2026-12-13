@@ -1,0 +1,143 @@
+--- a/engine/sycl/src/kernels/cuda/iq_kernels.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/iq_kernels.dp.cpp
+@@ -7798,14 +7798,13 @@
+     }
+     const int64_t per_row = n_embd / 256, gu_wgs = 2 * n_ff * per_row, d_wgs = n_ff * n_embd / 256;
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
++        // Independent work-groups, no root-group collectives in this prefill launch.
+         dpct::has_capability_or_fail(strata::q_of(stream)->get_device(), {sycl::aspect::fp16});
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)->submit([&](sycl::handler &cgh) {
+-            cgh.parallel_for<dpct_kernel_name<class dequant_expert_kernel_7d2c41>>(
++            cgh.parallel_for<dpct_kernel_name<class PrefillDequantExpert>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, (unsigned) (gu_wgs + d_wgs)) * sycl::range(1, 1, 32),
+                                   sycl::range(1, 1, 32)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     dequant_expert_kernel(gt, dt, gate, up, down, per_row, gu_wgs, (sycl::half *) dst_gu,
+                                           (sycl::half *) dst_d, tail);
+                 });
+--- a/engine/sycl/src/prefill/kernels.dp.cpp
++++ b/engine/sycl/src/prefill/kernels.dp.cpp
+@@ -2985,11 +2985,11 @@
+             } else {
+                 strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+                     ->template parallel_for<
+-                        dpct_kernel_name<class gdn_rec_cols_pipe_kernel_c6cea3>>(
++                        dpct_kernel_name<class PrefillGdnColumns>>(
+                         sycl::nd_range<3>(sycl::range(1, 1, HV * NCB) *
+                                               sycl::range(1, RG, CB),
+                                           sycl::range(1, RG, CB)),
+-                        exp_props, [=](sycl::nd_item<3> item_ct1) {
++                        [=](sycl::nd_item<3> item_ct1) {
+                             gdn_rec_cols_pipe_kernel(state, h, gate, beta, y, T);
+                         });
+             }
+@@ -3008,16 +3008,12 @@
+                     });
+         }
+         {
+-            auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                sycl::ext::oneapi::experimental::use_root_sync};
+-
+             strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+                 ->template parallel_for<
+-                    dpct_kernel_name<class gdn_out_norm_kernel_43e92c>>(
++                    dpct_kernel_name<class PrefillGdnNorm>>(
+                     sycl::nd_range<3>(sycl::range(1, HV, (unsigned)T) *
+                                           sycl::range(1, 1, S),
+                                       sycl::range(1, 1, S)),
+-                    exp_props,
+                     [=](sycl::nd_item<3> item_ct1)
+                         [[sycl::reqd_sub_group_size(32)]] {
+                             gdn_out_norm_kernel(z, gamma, eps, y, y16, ld16);
+@@ -3112,15 +3108,13 @@
+ void swiglu_interleaved(const float* gu, uint16_t* h16, int64_t n, void* stream) {
+     if (n <= 0) return;
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+-        strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+-            ->template parallel_for<dpct_kernel_name<class swiglu_il_kernel_98d495>>(
++        // Independent work-groups, no root-group collectives in this prefill launch.
++        strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
++            ->template parallel_for<dpct_kernel_name<class PrefillSwiGLUInterleaved>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for(n * FFC)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     swiglu_il_kernel(gu, h16, n);
+                 });
+     }
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -6949,6 +6949,15 @@
+         return false;
+     }
+     auto probe = Probe::open(*cs, int(L));
++    static const int prefill_fence = [] {
++        const char* value = std::getenv("STRATA_QWEN4_PREFILL_FENCE");
++        if (!value) return 0;
++        return (value[0] == '0' || value[0] == '1') && !value[1] ? value[0] - '0' : -1;
++    }();
++    if (prefill_fence < 0 || !m.cs->is_in_order()) {
++        err = "prefill (qwen4 layer-major): invalid projection window";
++        return false;
++    }
+     qwen4::QsaTrial qsa_trial(*m.cs, s, m.cap, m.max_blocks, m.sel_batch, T_c, bool(probe));
+     if (std::getenv("STRATA_QWEN4_PREFILL_PROBE") &&
+         (copy_events || kv_prefetch || cs != m.cs || cs != qwen4::PrefillDispatch::observed_queue))
+@@ -7281,6 +7290,16 @@
+             size_t prefill_expansions = 0;
+             const size_t lookahead = STAGE - 1;
+             const bool grouped_stage = xmx2 || (strata::prefill::xmx::mode() == 1 && dq_slots() >= strata::kernels::kXmxGroupMax);
++            // Each layer starts with a completed routing download on cs.
++            // Hold at most 16 sequential expert products in flight. The
++            // optional half-window waits for the preceding 8 products
++            // before admitting any more. No extra device or host buffer.
++            std::size_t projected = 0, drains = 0, markers = 0;
++            std::optional<sycl::event> previous;
++            if (prefill_fence && grouped_stage) {
++                err = "prefill (qwen4 layer-major): window requires sequential projections";
++                return false;
++            }
+
+             for (const Grp& gp : grps) {
+                 if (DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.dev_tok, m.lm.row_tok_host + gp.r0,
+@@ -7489,6 +7508,22 @@
+                         swiglu_interleaved(m.GU + o * kFF2, m.Hh + o * kFF, sl.nr, m.cs);
+                         had_h(o, sl.nr);
+                         m.gemm.f16(m.Hh + o * kFF, m.dq_d[qd], m.Dm + o * N, sl.nr, N, kFF);
++                        ++projected;
++                        if (prefill_fence && projected % 8 == 0) {
++                            if (previous) {
++                                previous->wait_and_throw();
++                                ++drains;
++                            }
++                            previous.emplace(m.cs->ext_oneapi_submit_barrier());
++                            ++markers;
++                        } else if (!prefill_fence && projected % 16 == 0) {
++                            m.cs->wait_and_throw();
++                            ++drains;
++                        }
++                        if (dpct::strata_common_async_failed.load()) {
++                            err = "prefill (qwen4 layer-major): asynchronous projection failure";
++                            return false;
++                        }
+                         o += sl.nr;
+                     }
+                 }
+@@ -7502,6 +7537,10 @@
+                     o += nr;
+                 }
+                 core::progress_beat();
++            }
++            if (probe && !grouped_stage) {
++                std::fprintf(stderr, "Q4WIN l=%d mode=%d slices=%zu drains=%zu markers=%zu\n",
++                             int(l), prefill_fence, projected, drains, markers);
+             }
+             if (probe && prefill_q4k_mode) {
+                 std::fprintf(stderr, "Q4 prefill dq mode=%d layer=%d used=%zu slices=%zu\n",
