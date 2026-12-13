@@ -634,7 +634,9 @@ struct Dflash2DecodeParity {
         Buffer<float> taps(dpct::get_in_order_queue(), B * T);
         taps.set(values(B * T, 245));
         Dflash2Drafter d;
-        check(d.load(pack, 0, err), err);
+        const bool panel = std::getenv("STRATA_Q4_PANEL_FIXTURE") != nullptr;
+        check(d.load(pack, 0, err, panel), err);
+        check(d.prefill_queue_.ready() == panel, "prefill error channel");
         check(d.cs_->is_in_order() && d.cb_q4_ == q4 && d.ring_log_on(), "drafter configuration");
         auto embed = [](const int32_t* ids, int n, float* out, sycl::queue* queue) {
             queue->parallel_for(sycl::range<1>(n * H), [=](sycl::id<1> i) {
@@ -676,6 +678,24 @@ struct Dflash2DecodeParity {
                 prefill_projection(*d.cs_, false);
                 prompt_checks(d, context.get(), taps.get());
                 ring(d, 127);
+                // Inject the state set by the async callback after a real
+                // submission. No device error or reset is requested.
+                const auto saved = d.cur_.chunks;
+                const int prior = d.epoch_;
+                bool rejected = false;
+                try {
+                    Drafter::PrefillDrain guard{d};
+                    d.cs_->memset(d.rb_pos_, 0, 4);
+                    d.prefill_queue_.failed_->store(true);
+                    d.prefill_queue_.finish(d.cs_);
+                    guard.complete = true;
+                } catch (const std::runtime_error& e) {
+                    rejected = std::string(e.what()) == "Qwen4 draft queue failed";
+                }
+                check(rejected && saved == d.cur_.chunks && d.epoch_ == prior + 1 &&
+                      d.ring_hi_ == 0 && !d.prefill_context(context.get(), 1, 0, 127, err),
+                      "prefill error publication");
+                std::puts("prefill queue PASS sticky error");
             } else if (action == "trace") {
                 auto ref = run_prompt(d, context.get(), taps.get(), 129, 251, 0);
                 same_prompt(ref, run_prompt(d, context.get(), taps.get(), 129, 251, 1));

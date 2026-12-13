@@ -4968,3 +4968,42 @@ GGML Q4_0 layout. The independent oracle tests the indexing,
 signs, scale placement and arithmetic of both projection
 paths. The prior shared packing comparison alone could not
 detect a common error.
+
+##### Draft queue error handling
+
+Patch 12 covers panel publication and terminal MTP KV. The
+[SYCL queue contract](https://github.khronos.org/SYCL_Reference/iface/queue.html#wait-and-throw)
+delivers asynchronous errors to a handler. Niko SYCL
+include/dpct/device.hpp at 73 logs SYCL exceptions and
+can return normally. In that case wait_and_throw alone
+does not establish a successful transfer. The new opt-in
+queues capture a per-queue error flag by shared ownership
+and preserve the diagnostic. The prompt guard checks it
+before publishing log chunks. The MTP update and reference
+check it before another verifier window or snapshot. A
+sticky failure rejects further updates on that queue.
+
+Use the same registered, in-order queue, context, profiling
+settings and copy-offload policy. No extra streams. The two
+new methods in the Niko tree's existing Intel device.hpp
+(Apache-2.0 WITH LLVM-exception) are marked Strata extensions.
+They select a handler before the existing allocation and
+registration body. No third-party implementation was imported.
+The other additions are original Strata code. Rebuild every
+affected unit in a fresh generation. Leave unchecked
+entry points and decode kernels available.
+
+[SYCL memcpy](https://github.khronos.org/SYCL_Reference/iface/command-group-handler.html#memcpy)
+allows ordinary host endpoints. Keep distinct staging and
+destination arrays alive to completion even on partial
+submission. A synchronous submission exception drains the
+same queue and invalidates the ring. If even the blocking
+drain cannot confirm completion, end the failing native
+worker before releasing storage still reachable by DMA.
+No fault injection on hardware. In the existing trace and
+panel checks use the new queue in both arms. Additionally
+inject just the sticky status after a real submission in
+the last check. Require rejection, unchanged published
+chunks, epoch advance and refusal of another panel. Leave
+driver-failure behavior and clean performance as separate
+gates.

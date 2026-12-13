@@ -1,0 +1,223 @@
+--- a/engine/sycl/include/dpct/device.hpp
++++ b/engine/sycl/include/dpct/device.hpp
+@@ -634,4 +634,11 @@
+   }
+
++  // Strata extension. Keep the same context, profiling and registry with
++  // an error handler owned by one drafter. Existing entry points are unchanged.
++  sycl::queue *create_in_order_queue_with_handler(sycl::async_handler handler) {
++    std::lock_guard<mutex_type> lock(m_mutex);
++    return create_registered_queue(handler, sycl::property::queue::in_order());
++  }
++
+   sycl::queue *create_out_of_order_queue(bool enable_exception_handler = false) {
+     std::lock_guard<mutex_type> lock(m_mutex);
+@@ -688,4 +695,10 @@
+       eh = exception_handler;
+     }
++    return create_registered_queue(eh, properties...);
++  }
++
++  // Strata extension. The caller holds m_mutex.
++  template <class... Properties>
++  sycl::queue *create_registered_queue(sycl::async_handler eh, Properties... properties) {
+     // STRATA_KPROF=1 (include/strata/kprof.hpp): every queue profiles, whatever this translation unit defined
+     static const bool kprof_on = [] { const char* v = std::getenv("STRATA_KPROF"); return v != nullptr && v[0] != '0'; }();
+--- /dev/null
++++ b/engine/sycl/include/strata/core/qwen4_draft_queue.hpp
+@@ -0,0 +1,50 @@
++#pragma once
++
++#include <dpct/dpct.hpp>
++#include <atomic>
++#include <cstdio>
++#include <cstdlib>
++#include <memory>
++#include <stdexcept>
++
++namespace strata::core {
++
++// A queue handler can consume an error without propagating it to the caller
++// of wait_and_throw. Keep the error sticky for this queue. A submitted task
++// or a retained event can keep the callback alive after the drafter is gone.
++class Qwen4DraftQueue {
++    friend struct Dflash2DecodeParity;
++    std::shared_ptr<std::atomic<bool>> failed_;
++public:
++    sycl::queue* create_checked() {
++        failed_ = std::make_shared<std::atomic<bool>>(false);
++        return dpct::get_current_device().create_in_order_queue_with_handler(
++            [status = failed_](sycl::exception_list errors) {
++                if (errors.size() == 0) return;
++                status->store(true);
++                dpct::exception_handler(errors);
++            });
++    }
++
++    bool ready() const noexcept { return failed_ && !failed_->load(); }
++
++    void finish(sycl::queue* queue) const {
++        queue->wait_and_throw();
++        if (!ready()) throw std::runtime_error("Qwen4 draft queue failed");
++    }
++
++    // On a submission exception there may still be transfers from or into
++    // the caller's staging buffers. Do not return or unwind past their owners
++    // if the runtime cannot confirm completion.
++    static void drain(sycl::queue* queue) noexcept {
++        try {
++            queue->wait();
++        } catch (...) {
++            std::fputs("FATAL Qwen4 draft queue could not drain, terminating native worker\n", stderr);
++            std::fflush(stderr);
++            std::_Exit(EXIT_FAILURE);
++        }
++    }
++};
++
++}  // namespace strata::core
+--- a/engine/sycl/include/strata/core/dflash2.hpp
++++ b/engine/sycl/include/strata/core/dflash2.hpp
+@@ -9,4 +9,5 @@
+ #include <sycl/sycl.hpp>
+ #include <dpct/dpct.hpp>
++#include "strata/core/qwen4_draft_queue.hpp"
+
+ #include "strata/core/session.hpp"
+@@ -47,5 +48,5 @@
+
+     /// Reads the pack (tools/dflash2_pack.py --q4_0) to the GPU `device` and allocates the ring and the buffers (about 0.5 GB of weights, 0.1 GB of buffers).
+-    bool load(const std::string& pack_path, int device, std::string& err);
++    bool load(const std::string& pack_path, int device, std::string& err, bool checked_prefill = false);
+     /// The target's embedding and head (and the draft vocabulary file, "" or missing: the whole head).
+     bool bind(const WeightTable& wt, const NativeHead* head, const std::string& vocab_file, std::string& err);
+@@ -133,4 +134,5 @@
+
+     int device_ = -1;
++    Qwen4DraftQueue prefill_queue_;
+     sycl::queue* cs_ = nullptr;
+     std::vector<Tensor> tensors_;
+--- a/engine/sycl/src/core/dflash2.cpp
++++ b/engine/sycl/src/core/dflash2.cpp
+@@ -80,5 +80,5 @@
+ }
+
+-bool Dflash2Drafter::load(const std::string& path, int device, std::string& err) try {
++bool Dflash2Drafter::load(const std::string& path, int device, std::string& err, bool checked_prefill) try {
+     device_ = device;
+     const OnDevice on_device(device_);
+@@ -151,5 +151,6 @@
+         return false;
+     }
+-    if (cs_ == nullptr) cs_ = dpct::get_current_device().create_queue(true);
++    if (cs_ == nullptr)
++        cs_ = checked_prefill ? prefill_queue_.create_checked() : dpct::get_current_device().create_queue(true);
+     blob_ = sycl::malloc_device<uint8_t>(total, *cs_);
+     if (blob_ == nullptr) { err = "dflash2: the pack does not fit in VRAM (" + std::to_string(total >> 20) + " MiB)"; return false; }
+@@ -787,5 +788,5 @@
+     // safely and this process must not accept another request.
+     owner.invalidate_ring();
+-    owner.cs_->wait();
++    Qwen4DraftQueue::drain(owner.cs_);
+ }
+
+@@ -797,5 +798,5 @@
+     using namespace kernels;
+     if (mode == 0) return context(taps, n, pos0, err);
+-    if (!kQwen4Draft || !valid_prefill_mode(mode) ||
++    if (!kQwen4Draft || !valid_prefill_mode(mode) || !prefill_queue_.ready() ||
+         N_ != 2048 || NKV_ != 2 || L_ != 5 || HD_ != 128 || taps_.size() != 5 ||
+         n < 1 || n > window_ || window_ != 2048 || pos0 < 0 || pos0 > 1048576 - n || !taps || !cs_ ||
+@@ -897,5 +898,5 @@
+             }
+         }
+-        if (!(mode & PrefillSingleWait) || base + count == n) cs_->wait_and_throw();
++        if (!(mode & PrefillSingleWait) || base + count == n) prefill_queue_.finish(cs_);
+     }
+     pending_io.complete = true;
+--- a/engine/sycl/include/strata/core/mtp.hpp
++++ b/engine/sycl/include/strata/core/mtp.hpp
+@@ -22,4 +22,5 @@
+ #include <sycl/sycl.hpp>
+ #include <dpct/dpct.hpp>
++#include "strata/core/qwen4_draft_queue.hpp"
+ #include "strata/core/layer.hpp"
+ #include "strata/core/session.hpp"
+@@ -50,5 +51,5 @@
+     /// Call before the VRAM expert tier is sized: this takes ~0.9 GB (Q2_0) or ~1.6-2.0 GB (native Q4_0 / IQ4_NL / Q8_0).
+     bool load(const std::string& rt_dir, const ModelGeometry& g, SessionState& ss, int max_t, std::string& err,
+-              int64_t window = 32768, const MtpDrafter* shared = nullptr);
++              int64_t window = 32768, const MtpDrafter* shared = nullptr, bool checked_decode = false);
+     static int64_t reserve_mib(const std::string& rt_dir, int64_t base_mib = 1000);
+     bool native_experts() const { return native_experts_; }
+@@ -108,4 +109,5 @@
+     /// argmaxes: row t pairs R_{p+t} with the token at p+t+1), then the draft chain from row `a` (the last
+     /// accepted row) for T-1 drafts at cells p+a+1 ...  `drafts` gets T-1 tokens.
++    bool decode_queue_ready() const noexcept { return decode_queue_.ready(); }
+     bool decode_context(int rows, const int32_t* next, int64_t p, std::string& err);
+
+@@ -243,4 +245,5 @@
+     int64_t n_vocab_ = 0;
+     uint64_t vram_ = 0;
++    Qwen4DraftQueue decode_queue_;
+     dpct::queue_ptr cs_ = nullptr;   // load() creates it; not the device's queue, which ~MtpDrafter would destroy
+     dpct::experimental::command_graph_exec_ptr prefill_exec_[9] = {};
+--- a/engine/sycl/src/core/mtp.cpp
++++ b/engine/sycl/src/core/mtp.cpp
+@@ -376,5 +376,5 @@
+ bool MtpDrafter::load(const std::string &rt_dir, const ModelGeometry &g,
+                       SessionState &ss, int max_t, std::string &err,
+-                      int64_t window, const MtpDrafter *shared) try {
++                      int64_t window, const MtpDrafter *shared, bool checked_decode) try {
+     device_ =
+         dpct::get_current_device_id(); // a layer split's last stage on another
+@@ -714,6 +714,6 @@
+     options.
+     */
+-    if (!prio && DPCT_CHECK_ERROR(cs_ = dpct::get_current_device().create_queue(
+-                                      true)) != 0) {
++    if (!prio && DPCT_CHECK_ERROR(cs_ = checked_decode ? decode_queue_.create_checked()
++                                                       : dpct::get_current_device().create_queue(true)) != 0) {
+       err = "mtp: stream"; return false;
+     }
+@@ -1793,5 +1793,5 @@
+ // all reads from this queue have completed, including on errors.
+ bool MtpDrafter::decode_context(int rows, const int32_t* next, int64_t p, std::string& err) {
+-    if (!cs_ || !next || !g_ || !window_R_ || rows <= 0 || rows > max_t_ ||
++    if (!cs_ || !decode_queue_ready() || !next || !g_ || !window_R_ || rows <= 0 || rows > max_t_ ||
+         chain_live_ || st_.kv_mode != 0 || p < 0 || p > st_.max_cells - rows) {
+         err = "mtp: invalid resident decode context";
+@@ -1821,8 +1821,8 @@
+             ok = record_front(rows, 0, cs_, err);
+         }
+-        cs_->wait_and_throw();
++        decode_queue_.finish(cs_);
+         return ok;
+     } catch (const std::exception& ex) {
+-        cs_->wait();
++        Qwen4DraftQueue::drain(cs_);
+         err = std::string("mtp: decode context: ") + ex.what();
+         return false;
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -4721,5 +4721,5 @@
+         const int mtp_t = o.pipeline_windows >= 2 ? strata::kernels::kVerifyMaxT : o.spec;
+         if (o.pipeline_windows >= 2) mtp.set_force_capture(true);
+-        if (!o.mtp.empty() && !mtp.load(o.mtp, draft_geometry, last_st ? last_st->ss : ss, mtp_t, err, o.mtp_window)) { std::fprintf(stderr, "strata generate: %s%s\n", err.c_str(), vram_free_note().c_str()); return 1; }
++        if (!o.mtp.empty() && !mtp.load(o.mtp, draft_geometry, last_st ? last_st->ss : ss, mtp_t, err, o.mtp_window, nullptr, (decode_budget.flags() & 8) != 0)) { std::fprintf(stderr, "strata generate: %s%s\n", err.c_str(), vram_free_note().c_str()); return 1; }
+         mtp.set_ple_session(&ss);
+         if (batch_mtp) {
+@@ -4762,5 +4762,5 @@
+             std::fprintf(stderr, "strata generate: Qwen4 DFlash2 prompt mode %u\n", df2_prefill);
+         }
+-        if (!df2.load(o.draft_model, 0, err)) {
++        if (!df2.load(o.draft_model, 0, err, df2_prefill != 0)) {
+             std::fprintf(stderr, "strata generate: --draft dflash2: %s. DFlash2 needs about 1.2 GiB of VRAM; there is no MTP to draft instead, so the start ends here%s\n",
+                          err.c_str(), vram_free_note().c_str());
+@@ -8390,5 +8390,5 @@
+             return 1;
+         }
+-        if ((decode_budget.flags() & 8) && (mtp.kv_state().kv_mode != 0 || !mtp.stream()->is_in_order())) {
++        if ((decode_budget.flags() & 8) && (mtp.kv_state().kv_mode != 0 || !mtp.decode_queue_ready() || !mtp.stream()->is_in_order())) {
+             std::fprintf(stderr, "strata serve: decode context requires resident MTP and an ordered queue\n");
+             return 2;

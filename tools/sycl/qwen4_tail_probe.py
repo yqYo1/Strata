@@ -74,6 +74,7 @@ def render():
                     if (ok_end && via_prefill) {
                         ok_end = mtp.prefill(ver.final_R_all(), outv.data(), a + 1, p, err, true);
                         mtp.stream()->wait_and_throw();
+                        if (!mtp.decode_queue_ready()) { ok_end = false; err = "MTP reference queue failed"; }
                     } else if (ok_end) {
                         ok_end = mtp.decode_context(a + 1, outv.data(), p, err);
                     }
