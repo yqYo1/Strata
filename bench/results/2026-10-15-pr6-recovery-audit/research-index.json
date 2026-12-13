@@ -48384,5 +48384,120 @@
       "bytes": 13496016,
       "manifest_sha256": "72d53c52ce6ee0dce4c09a38635948e62fb947faba0ada8b2bacc10d62f2a58a"
     }
+  },
+  "q4-dq4k-expand-check-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "37142cec28230b7942a0ba421bf5a6f5621935c2",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_4bf89780be09",
+    "dispatch": "ctx_fed0dea43dd6",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-dq4k-expand-check-20261213/report.md",
+    "report_sha256": "12d40d3130c94bec9af2b31dd2cdf311851b4de3619cebf3cb9e8c55df5eb7ce",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-dq4k-expand-check-20261213-review.md",
+    "review_sha256": "8f9894dcf09cd779c0e969ffec83cc88925ef94930e33ba5f6905baad1b92743",
+    "consumer": "Source mapping checked. Correct group totals and conflicting host USM rates. Treat 44.197 GB as conditional. Pin the model pack before trials. No new research until prerequisites hold. schedulable_now=false. No deviations.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 288,
+      "bytes": 13698480,
+      "manifest_sha256": "e79b5bbd0d7fe0912c6903c5f39b25d3c1140f66e9fb10055227e7805277fb35"
+    }
+  },
+  "q4-prompt-ownership-edge-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "37142cec28230b7942a0ba421bf5a6f5621935c2",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_16fbd0f4ff83",
+    "dispatch": "ctx_4b064c01e4ae",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-prompt-ownership-edge-20261213/report.md",
+    "report_sha256": "735bf71ad2958dc20841d870ed5164e1eac4cdab900c996609d919a6d5447863",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-prompt-ownership-edge-20261213-review.md",
+    "review_sha256": "86f5aadf0b462f516157f25c38d58c79b9127c4773d73dff090de19d64acbddc",
+    "consumer": "B Restore drains m.cs on ordinary returns and unwind. The audit vector is a persistent Impl member and outlives the guard. The actual remaining gap is failed wait visibility, not a missing drain. schedulable_now=false. No deviations.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 288,
+      "bytes": 13700963,
+      "manifest_sha256": "5c97c2b3a47df32d825f69b730867b588531e32422581c60ffdb7919cb993832"
+    }
+  },
+  "q4-ld-replay-review-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "37142cec28230b7942a0ba421bf5a6f5621935c2",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_290bce48b80b",
+    "dispatch": "ctx_efaf5b9827ff",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-ld-replay-review-20261213/report.md",
+    "report_sha256": "fc7ac49c00d51de51e1d34df75d8f917bc1f33e6d3c37ca8c802751d2370c41f",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-ld-replay-review-20261213-review.md",
+    "review_sha256": "b740f3f6b81ed0b420048c5312161584fad287a5191e37c919c8627aabe06bc9",
+    "consumer": "LD arithmetic checked. Main checked that decimal-only fullmatch for tiny already rejects negatives. Positive maxima required deliberately. A printed timing False blocks advancement even with exit 0. schedulable_now=false pending same-build coverage. Reviewer listed pinned names and saw truncated index.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 288,
+      "bytes": 13697920,
+      "manifest_sha256": "1664446399aae17e8fb70f63c2b3e6b8a0c0e72a9301281286e84faa963dffb0"
+    }
+  },
+  "q4-ragged-buckets-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "37142cec28230b7942a0ba421bf5a6f5621935c2",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_21ca70a32c3a",
+    "dispatch": "ctx_49c0bc0fda2f",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-ragged-buckets-20261213/report.md",
+    "report_sha256": "8487df480560b9142d58420d764ec9645bd59351be1d0a1dd3e78f75b8c0b2e6",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-ragged-buckets-20261213-review.md",
+    "review_sha256": "872ff05b2cf0822352b34793daf605902ca357fb0ef2f294668dcd8655688c88",
+    "consumer": "128-row tile arithmetic checked. Correct patch 24 lanes to 128/Run, work-item count 4x report. Define fixed-M padding and exact-M batching separately before using 32 vs 17. schedulable_now=false pending route/source and plan. No deviations.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 288,
+      "bytes": 13697084,
+      "manifest_sha256": "fb6f628cf020e0301de1238719c7f8409a1ff015c9c95750a82721154a0b34ac"
+    }
+  },
+  "q4-xe2-fp16-vector-stores-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "37142cec28230b7942a0ba421bf5a6f5621935c2",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_45ae567d8db5",
+    "dispatch": "ctx_6201c0199c3a",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-xe2-fp16-vector-stores-20261213/report.md",
+    "report_sha256": "1fd18d74b0b31fc86740b5c142c00b14526a06bf4961503cc625b75adeb84ac7",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-xe2-fp16-vector-stores-20261213-review.md",
+    "review_sha256": "b331c0b29954df74c7fd4b41825196174a1dfc9f6f95b5688d8938c49590f904",
+    "consumer": "Run 4/8 address-span arithmetic consistent under SG16 assumption. No physical traffic or winner claim. schedulable_now=false pending pinned plan, parity, matched measurements and counters. Reviewer saw broad index excerpts and one absent prior file.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 288,
+      "bytes": 13701607,
+      "manifest_sha256": "da3399ba4a35f07583d5e400b60392514578e79ba68d1c7d6e3a86a3d42ebdda"
+    }
   }
 }
