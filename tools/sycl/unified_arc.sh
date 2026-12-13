@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 # Build and run the unified single-binary Strata SYCL engine (Flash-Next + Qwen4 0178-opt).
 set -euo pipefail
+umask 077
 
 repo=$(git -C "$(dirname "$0")/../.." rev-parse --show-toplevel)
 entry=$repo/tools/sycl/unified_arc.sh
@@ -11,16 +12,16 @@ q4_rev=3c18849d1ec6a9d737c05a691b0f339f502da6e5
 ggml_dir=/home/yayoi/ghq/github.com/ggml-org/llama.cpp/.worktree/dep-ggml-3cf-xe-e32-20261011
 tla_dir=/home/yayoi/ghq/github.com/intel/sycl-tla/.worktree/strata-native16-87f
 
-oneapi=/opt/intel/oneapi/setvars.sh
+oneapi=/opt/intel/oneapi/2026.2/oneapi-vars.sh
 compiler=/opt/intel/oneapi/compiler/2026.2
 mkl_lib=/opt/intel/oneapi/mkl/2026.2/lib
-adapter=$compiler/lib/libur_adapter_level_zero_v2.so
+adapter=$compiler/lib/libur_adapter_level_zero_v2.so.0
 cmake=/usr/bin/cmake
 ninja=/usr/bin/ninja
-lock=/tmp/strata-sycl-gpu.lock
+lock=$HOME/.local/state/strata-sycl/post-reboot-tuning-20261007/owned-v0141-measurement.lock
 
-state=$HOME/.local/state/strata-sycl/unified-arc
-q4_src=$upstream/.worktree/unified-arc-q4-lite
+state=$HOME/.local/state/strata-sycl/unified-arc-checked
+q4_src=$upstream/.worktree/unified-arc-q4-lite-checked
 fn_build=$state/build-flash-next
 q4_build=$state/build-q4-lite
 out_build=$state/build
@@ -35,10 +36,38 @@ check_repo_file() {
     [[ $(git -C "$repo" hash-object "$repo/$p") == "$(git -C "$repo" rev-parse "HEAD:$p")" ]] || fail "commit $p first"
 }
 
-patches=()
-while IFS= read -r _p; do
-    [[ -n $_p ]] && patches+=("$_p")
-done < <(cd "$repo" && LC_ALL=C ls -1 tools/sycl/patches/0[1-9]-*.patch | LC_ALL=C sort)
+check_repo_file tools/sycl/unified_arc.sh
+check_repo_file tools/sycl/qwen4_arc_source.sh
+# shellcheck source=qwen4_arc_source.sh
+source "$repo/tools/sycl/qwen4_arc_source.sh"
+
+# Include the actual Flash-Next sources and each registered dependency.
+# The direct invocation and native modules use the same pinned toolchain.
+check_unified_inputs() {
+    local baseline=$1 dir revision
+    local targets=(CMakeLists.txt cmake src include tools/sycl/unified_arc.sh tools/sycl/qwen4_arc_source.sh tools/sycl/unified "${patches[@]}")
+    [[ $baseline =~ ^[0-9a-f]{40}$ ]] || fail 'invalid build revision'
+    git -C "$repo" cat-file -e "$baseline^{commit}" || fail 'build revision is unavailable'
+    git -C "$repo" diff --quiet "$baseline" -- "${targets[@]}" || fail 'changed unified source'
+    [[ -z $(git -C "$repo" ls-files --others --exclude-standard -- "${targets[@]}") ]] || fail 'extra unified source'
+    for dir in "$ggml_dir" "$tla_dir"; do
+        if [[ $dir == "$ggml_dir" ]]; then
+            revision=3cf03257f219afbe7334045ff7c6a06ac68c627d
+        else
+            revision=87f6850680a580654b9ea2c80dbc01aeb36ad231
+        fi
+        [[ $(git -C "$dir" rev-parse HEAD) == "$revision" ]] || fail 'wrong dependency revision'
+        [[ -z $(git -C "$dir" status --porcelain) ]] || fail 'changed dependency'
+    done
+}
+
+check_unified_source() {
+    local applied
+    applied=$(qwen4_source_digest "$q4_src" "$q4_rev" "$repo" "${patches[@]}") || fail 'patch replay failed'
+    [[ $applied == "$(cat "$state/q4-src-diff.sha256")" ]] || fail 'changed Qwen4 source'
+}
+
+patches=("${qwen4_patches[@]}")
 patches+=("tools/sycl/unified/06-engine-module-entry.patch")
 
 patch_manifest() {
@@ -46,6 +75,7 @@ patch_manifest() {
 }
 
 build_inputs() {
+    (cd "$repo" && sha256sum tools/sycl/qwen4_arc_source.sh)
     sha256sum "$oneapi" "$compiler/bin/icx" "$compiler/bin/icpx" "$compiler/bin/compiler/clang-23" \
         "$cmake" "$ninja" /usr/bin/ocloc "$adapter" "$compiler/lib/libsycl.so" \
         "$compiler/lib/libur_loader.so" "$mkl_lib/libmkl_sycl_blas.so"
@@ -70,8 +100,13 @@ load_oneapi() {
 
 check_build() {
     [[ -f $state/strata.sha256 && -f $state/build-inputs.sha256 && -f $state/patches.sha256 ]] || fail 'run build first'
-    sha256sum --check --status "$state/build-inputs.sha256" || fail 'build inputs have changed'
-    sha256sum --check --status "$state/strata.sha256" || fail 'unified binary has changed'
+    [[ $(cat "$state/build-q4-source") == "$q4_rev" ]] || fail 'Qwen4 source revision changed'
+    [[ $(cat "$state/build-recipe") == "$(git -C "$repo" hash-object "$entry")" ]] || fail 'build recipe changed'
+    check_unified_inputs "$(cat "$state/build-fork-rev")"
+    check_unified_source
+    build_inputs | cmp -s "$state/build-inputs.sha256" - || fail 'build inputs have changed'
+    [[ $(stat -c %s "$out_build/strata") == "$(cat "$state/strata.size")" ]] || fail 'unified size changed'
+    sha256sum "$out_build/strata" | cmp -s "$state/strata.sha256" - || fail 'unified binary has changed'
     patch_manifest | cmp -s "$state/patches.sha256" - || fail 'committed patches changed; rebuild unified'
 }
 
@@ -80,11 +115,12 @@ action=$1
 shift
 mkdir -p -- "$state" "$out_build"
 
+mkdir -p -- "$(dirname -- "$lock")"
+exec 9>"$lock"
+flock -n 9 || fail 'another Strata measurement or server owns the lock'
 case $action in
     build)
         [[ $# == 0 ]] || usage
-        exec 9>"$lock"
-        flock -n 9 || fail 'another Strata measurement or server owns the lock'
         for p in "${patches[@]}"; do check_repo_file "$p"; done
         for p in tools/sycl/unified_arc.sh include/strata/unified/model_detect.hpp \
                  src/unified/model_detect.cpp src/program/unified_main.cpp \
@@ -96,8 +132,8 @@ case $action in
             check_build
             exit 0
         fi
-        [[ -d $ggml_dir ]] || fail "missing pinned ggml dir: $ggml_dir"
-        [[ -d $tla_dir ]] || fail "missing pinned sycl-tla dir: $tla_dir"
+        baseline=$(git -C "$repo" rev-parse HEAD)
+        check_unified_inputs "$baseline"
         git -C "$upstream" cat-file -e "$q4_rev:engine/sycl/CMakeLists.txt" || fail "fetch upstream $q4_rev first"
         if [[ ! -d $q4_src ]]; then
             git -C "$upstream" worktree add --detach "$q4_src" "$q4_rev"
@@ -107,8 +143,9 @@ case $action in
                 git -C "$q4_src" apply --index "$repo/$p" || fail "patch failed to apply: $p"
             done
         fi
+        applied=$(qwen4_source_digest "$q4_src" "$q4_rev" "$repo" "${patches[@]}") || fail 'patch replay failed'
         patch_manifest > "$state/patches.sha256"
-        git -C "$q4_src" diff --no-ext-diff --binary HEAD | sha256sum | awk '{print $1}' > "$state/q4-src-diff.sha256"
+        printf '%s\n' "$applied" > "$state/q4-src-diff.sha256"
         load_oneapi
         build_inputs > "$state/build-inputs.sha256"
         rpath="$compiler/lib:$mkl_lib"
@@ -161,17 +198,21 @@ strata_embedded_q4_lite_end:
 
 .section .note.GNU-stack,"",@progbits
 EOF
-        "$compiler/bin/icpx" -O3 -std=c++20 -I"$repo/include" \
+        timeout -k 10s 300s "$compiler/bin/icpx" -O3 -std=c++20 -I"$repo/include" \
             "$repo/src/unified/model_detect.cpp" \
             "$repo/src/program/unified_main.cpp" \
             "$out_build/embedded_engines.S" \
             -ldl -Wl,-rpath,"$rpath" \
             -o "$out_build/strata"
 
-        sha256sum --check --status "$state/build-inputs.sha256" || fail 'build inputs changed'
-        git -C "$repo" rev-parse HEAD > "$state/build-fork-rev"
+        build_inputs | cmp -s "$state/build-inputs.sha256" - || fail 'build inputs changed'
+        check_unified_inputs "$baseline"
+        check_unified_source
+        patch_manifest | cmp -s "$state/patches.sha256" - || fail 'changed build patches'
+        printf '%s\n' "$baseline" > "$state/build-fork-rev"
         printf '%s\n' "$q4_rev" > "$state/build-q4-source"
         git -C "$repo" hash-object "$entry" > "$state/build-recipe"
+        stat -c %s "$out_build/strata" > "$state/strata.size"
         sha256sum "$out_build/strata" > "$state/strata.sha256"
         ls -lh "$out_build/strata"
         cat "$state/strata.sha256"

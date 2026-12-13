@@ -41,8 +41,8 @@ case $engine in
         ;;
     0178-opt)
         rev=3c18849d1ec6a9d737c05a691b0f339f502da6e5
-        src=$upstream/.worktree/qwen4-arc-0178-opt
-        state=$HOME/.local/state/strata-sycl/qwen4-arc-0178-opt
+        src=$upstream/.worktree/qwen4-arc-checked-0178-opt
+        state=$HOME/.local/state/strata-sycl/qwen4-arc-checked-0178-opt
         patch=""
         ;;
     *) usage ;;
@@ -51,13 +51,10 @@ build=$state/build
 check_repo_file tools/sycl/qwen4_arc.sh
 patches=()
 if [[ $engine == 0178-opt ]]; then
-    shopt -s nullglob
-    _patch_paths=("$repo"/tools/sycl/patches/0[1-9]-*.patch)
-    shopt -u nullglob
-    (( ${#_patch_paths[@]} > 0 )) || fail 'no patches found under tools/sycl/patches/0[1-9]-*.patch'
-    while IFS= read -r p; do
-        patches+=("${p#"$repo/"}")
-    done < <(LC_ALL=C printf '%s\n' "${_patch_paths[@]}" | LC_ALL=C sort)
+    check_repo_file tools/sycl/qwen4_arc_source.sh
+    # shellcheck source=qwen4_arc_source.sh
+    source "$repo/tools/sycl/qwen4_arc_source.sh"
+    patches=("${qwen4_patches[@]}")
 elif [[ -n $patch ]]; then
     patches=("$patch")
 fi
@@ -67,33 +64,14 @@ done
 patch_manifest() {
     (cd "$repo" && sha256sum "${patches[@]}")
 }
-expected_combined_diff_hash() {
-    local tmp
-    tmp=$(mktemp -d)
-    trap 'rm -rf -- "$tmp"' RETURN
-    git -C "$upstream" archive "$rev" | tar -x -C "$tmp"
-    git -C "$tmp" init -q
-    git -C "$tmp" add -A
-    git -C "$tmp" -c user.name=strata -c user.email=strata@local commit -qm base
-    local p
-    for p in "${patches[@]}"; do
-        git -C "$tmp" apply --index "$repo/$p" || fail "patch does not apply cleanly: $p"
-    done
-    git -C "$tmp" diff --no-ext-diff --binary HEAD | sha256sum | awk '{print $1}'
-}
 check_source() {
     [[ $(git -C "$src" rev-parse HEAD) == "$rev" ]] || fail 'wrong upstream source revision'
     [[ -z $(git -C "$src" ls-files --others) ]] || fail 'unexpected files in upstream source directory'
     if [[ $engine == 0178-opt ]]; then
-        ! git -C "$src" diff --quiet HEAD || fail 'patches are not applied in 0178-opt upstream source directory'
         local actual
-        actual=$(git -C "$src" diff --no-ext-diff --binary HEAD | sha256sum | awk '{print $1}')
-        if [[ -f $state/patches.sha256 && -f $state/src-diff.sha256 ]]; then
-            patch_manifest | cmp -s "$state/patches.sha256" - || fail 'committed patches changed; rebuild 0178-opt'
-            [[ $actual == "$(cat "$state/src-diff.sha256")" ]] || fail 'upstream source does not match the committed patches'
-        else
-            [[ $actual == "$(expected_combined_diff_hash)" ]] || fail 'upstream source does not match the committed patches'
-        fi
+        actual=$(qwen4_source_digest "$src" "$rev" "$repo" "${patches[@]}") || fail 'patch replay failed'
+        patch_manifest | cmp -s "$state/patches.sha256" - || fail 'changed patch manifest'
+        [[ $actual == "$(cat "$state/src-diff.sha256")" ]] || fail 'changed native source'
     elif [[ -n $patch ]]; then
         git -C "$src" diff --no-ext-diff --binary -U0 HEAD | cmp -s "$repo/$patch" - || fail 'upstream source does not match the committed patch'
     else
@@ -123,34 +101,43 @@ check_build() {
     [[ -f $state/build-inputs.sha256 && -f $state/build-source && -f $state/strata.sha256 ]] || fail 'run build first'
     [[ $(cat "$state/build-source") == "$rev" ]] || fail 'build is from another source revision'
     sha256sum --check --status "$state/build-inputs.sha256" || fail 'build inputs have changed'
-    sha256sum --check --status "$state/strata.sha256" || fail 'native executable has changed'
+    sha256sum "$build/strata" | cmp -s "$state/strata.sha256" - || fail 'native executable has changed'
     if [[ $engine == 0178-opt ]]; then
         [[ -f $state/patches.sha256 && -f $state/src-diff.sha256 ]] || fail 'missing patch manifest; rebuild 0178-opt'
         patch_manifest | cmp -s "$state/patches.sha256" - || fail 'committed patches changed; rebuild 0178-opt'
+        [[ $(cat "$state/build-validator") == "$(git -C "$repo" hash-object tools/sycl/qwen4_arc_source.sh)" ]] ||
+            fail 'changed Qwen4 source validator'
     fi
-    local recorded current
+    local recorded current baseline
     recorded=$(cat "$state/build-recipe")
     current=$(git -C "$repo" hash-object "$entry")
-    # For v0229, 0178, and 0178-opt, these exact prior launcher hashes use the same native
-    # build arm, source revision/patches, and tool/runtime inputs; only default CLI flags changed.
+    # Earlier v0229 and 0178 receipts share the same native inputs.
     if [[ $engine == v0229 ]]; then
-        [[ $recorded == "$current" || $recorded == 40307c7b23fc197c7b6141fba28f756d3756a2f4 ]] || fail 'build recipe has changed'
+        [[ $recorded == "$current" || $recorded == 55f7979173382f4b4f92d97fd8df73225d664392 || $recorded == 40307c7b23fc197c7b6141fba28f756d3756a2f4 ]] || fail 'build recipe has changed'
     elif [[ $engine == 0178 ]]; then
-        [[ $recorded == "$current" || $recorded == 5485684538cb392780409229e46ebbded6a21929 ]] || fail 'build recipe has changed'
+        [[ $recorded == "$current" || $recorded == 55f7979173382f4b4f92d97fd8df73225d664392 || $recorded == 5485684538cb392780409229e46ebbded6a21929 ]] || fail 'build recipe has changed'
     else
-        [[ $recorded == "$current" || $recorded == 0f089c7bfaaf6af5fb5d8a59c68cf9b0efb8bfe7 ]] || fail 'build recipe has changed'
+        [[ $recorded == "$current" ]] || fail 'build recipe has changed'
+        baseline=$(cat "$state/build-fork-rev")
+        [[ $baseline =~ ^[0-9a-f]{40}$ ]] || fail 'invalid fork revision'
+        git -C "$repo" cat-file -e "$baseline^{commit}" || fail 'build revision is unavailable'
+        git -C "$repo" diff --quiet "$baseline" -- tools/sycl/qwen4_arc.sh tools/sycl/qwen4_arc_source.sh "${patches[@]}" ||
+            fail 'native inputs differ from the recorded revision'
+        build_inputs | cmp -s "$state/build-inputs.sha256" - || fail 'native tool manifest changed'
+        [[ $(stat -c %s "$build/strata") == "$(cat "$state/strata.size")" ]] || fail 'native size changed'
     fi
 }
 [[ $# -ge 1 ]] || usage
 action=$1
 shift
-mkdir -p -- "$state"
+mkdir -p -- "$state" "$(dirname -- "$lock")"
 exec 9>"$lock"
 flock -n 9 || fail 'another Strata measurement or server owns the lock'
 case $action in
     build)
         [[ $# == 0 ]] || usage
-        [[ ! -e $state/strata.sha256 ]] || { check_build; exit 0; }
+        [[ ! -e $state/strata.sha256 ]] || { check_source; check_build; exit 0; }
+        baseline=$(git -C "$repo" rev-parse HEAD)
         git -C "$upstream" cat-file -e "$rev:engine/sycl/CMakeLists.txt" || fail "fetch upstream $rev first"
         if [[ ! -d $src ]]; then git -C "$upstream" worktree add --detach "$src" "$rev"; fi
         if [[ $engine == 0178-opt ]]; then
@@ -159,8 +146,9 @@ case $action in
                     git -C "$src" apply --index "$repo/$p" || fail "patch failed to apply: $p"
                 done
             fi
+            applied=$(qwen4_source_digest "$src" "$rev" "$repo" "${patches[@]}") || fail 'patch replay failed'
             patch_manifest > "$state/patches.sha256"
-            git -C "$src" diff --no-ext-diff --binary HEAD | sha256sum | awk '{print $1}' > "$state/src-diff.sha256"
+            printf '%s\n' "$applied" > "$state/src-diff.sha256"
         elif [[ -n $patch ]] && git -C "$src" diff --quiet HEAD; then
             git -C "$src" apply --unidiff-zero "$repo/$patch"
         fi
@@ -182,6 +170,15 @@ case $action in
         sha256sum --check --status "$state/build-inputs.sha256" || fail 'build inputs changed'
         printf '%s\n' "$rev" > "$state/build-source"
         git -C "$repo" hash-object "$entry" > "$state/build-recipe"
+        if [[ $engine == 0178-opt ]]; then
+            build_inputs | cmp -s "$state/build-inputs.sha256" - || fail 'native tool manifest changed'
+            stat -c %s "$build/strata" > "$state/strata.size"
+            [[ $(git -C "$repo" rev-parse HEAD) == "$baseline" ]] || fail 'fork changed during build'
+            check_repo_file tools/sycl/qwen4_arc.sh
+            check_repo_file tools/sycl/qwen4_arc_source.sh
+            printf '%s\n' "$baseline" > "$state/build-fork-rev"
+            git -C "$repo" hash-object tools/sycl/qwen4_arc_source.sh > "$state/build-validator"
+        fi
         sha256sum "$build/strata" > "$state/strata.sha256"
         ;;
     prepare|serve)
@@ -197,6 +194,7 @@ case $action in
             export UR_LOG_VALIDATION='level:warning;flush:warning;output:stderr'
             if [[ $engine == 0178-opt ]]; then
                 export STRATA_PREFILL_MMQ="${STRATA_PREFILL_MMQ:-0}"
+                export STRATA_COPY_ENGINE="${STRATA_COPY_ENGINE:-0}"
             fi
         fi
         exec "$py" -B "$repo/tools/sycl/qwen4_arc.py" "$action" "$src" "$state" "$assets" --engine "$engine" "$@"

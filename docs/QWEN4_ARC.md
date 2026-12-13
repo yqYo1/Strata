@@ -10102,3 +10102,87 @@ short attribution until a new observation design. Never
 advance a failed length. Stop all dependent work on
 numerical, driver, timeout or process failure. No change
 to any production promotion criteria.
+
+##### Standalone and embedded Qwen4 input ownership
+
+Integrate the corrections at the shared Qwen4 source
+boundary on feature/sycl. This separates the retained
+01–05 installations from the candidate 01–08 trees.
+Keep the hold on old binaries. Keep the new launch path
+under qualification. The merged panel evidence through
+`b34fa44d3d16ab34639bf98d7e25c4f7d65dcdb3` informs selection.
+Do not infer model readiness from the panel or the host
+checks. No change to weights, KV, MTP, or clocks.
+
+Main wrote the changes against the project's existing
+patches and MIT Niko SYCL at
+`3c18849d1ec6a9d737c05a691b0f339f502da6e5`.
+06 uses this fork's disjoint token spans and async error
+record from the panel's 23 and 19 with a new queue owner
+and host fault cases. Preserve Intel's existing DPCT
+header and license. 07 takes the OpenAI text count path
+and tests from this fork's patch 18. 08 uses the four
+ordinary work-group launches and the sequential 16-slice
+limit from patch 25. See the bounded launch checks above.
+Keep the grouped stress case closed. Exclude panel-only
+diagnostics, trials and experimental decode changes.
+No worker-supplied code. Neither the Flash-Next engine
+nor CUDA/HIP sources are changed.
+
+06 keeps an upload span per embedding chunk until compute
+finishes the sweep. Check routing downloads and BF16
+residual reads before returning data to host code. Wait on
+compute, distinct expert and optional KV queues before
+callbacks and on all exits. Check the sticky DPCT error
+even after an earlier handler consumed it. A synchronous
+wait failure invalidates the request and requires a second
+wait to prove transfer completion. Exit 87 if ownership
+cannot be established. Retain the device and process
+safety settings. The qualified queue contract is in-order
+compute with the same expert queue and DPCT handling.
+An explicitly created native copy engine is outside the
+sticky-handler guarantee. Callback failure and a device
+error still need independent recovery validation.
+
+Use a single ordered patch list and recompute a private
+index from the original revision on each admission.
+Reject modified patches, staged or unstaged source drift,
+extra files, tool, recipe, size or hash mismatch. Include
+the embedded entry patch and local Flash-Next sources in
+the unified check. Both wrappers take the same existing
+lock. Standalone state is qwen4-arc-checked-0178-opt.
+Keep unified-arc-checked separate from unified-arc.
+
+First run bash syntax, replay fixture including refusals,
+the existing launcher tests and the patched terminal's
+MaxTokens suite in an isolated replay. Run the host queue
+test in a temporary directory with icpx from oneAPI
+2026.2, C++20 -O2 -Wall -Wextra -Werror, the committed
+test and replayed include tree. Require normal exit, then
+87 on the undrainable case with its diagnostic. Verify
+the source, compiler and executable before running.
+Use pinned Python with -B. Bound each host action by
+180 s, output by 2 MiB and remove temporary products
+after checking their identity and collecting the result.
+
+Only after these checks and launcher handoff, retire the
+previous standalone build under its recorded conditions.
+Keep its applied source for the XMX fixture. Preserve
+the 108aa4c4 unified reference and the corrected f41d3933
+panel for ordinary and MTP fallback through validation.
+The replacement is the temporary third generation for
+the same-input standalone handoff against the panel and
+the independent Flash-Next fallback. Use a fresh full
+Release build with no object reuse and the same eleven
+tool and runtime hashes. Run tools/sycl/qwen4_arc.sh
+build with the default 0178-opt, BMG-G21 and znver3
+recipe. Require the external manifest SHA-256
+`1c7f8dd425d63e8f6a4c3af654ca64b53e7a43036bd566175454e50c4cf08193`,
+the complete replay and actual source and executable
+verification. Build limit 3200 s and 64 MiB. Close on
+error, unowned work, missing evidence or timeout.
+Decide replacement against an explicit request plan
+after build verification. Reclaim the superseded slot
+before the next build. The embedded build and new default
+release wait for this handoff, matching Unsloth tests,
+independent decode and physical-context evidence.

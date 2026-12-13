@@ -1,0 +1,222 @@
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -13,6 +13,7 @@
+ #include "strata/prefill_copy_queue.hpp"
+ #include "strata/platform/aux_cpus.hpp"
+ #include "strata/prefill/prefill.hpp"
++#include "strata/prefill/qwen4_prefill_queues.hpp"
+ #include "strata/core/tap_plan.hpp"
+ #include "strata/kernels/dflash2.hpp"
+ #include "strata/workload_trace.hpp"
+@@ -1049,6 +1050,9 @@
+         std::vector<int32_t> ids_pageable, row_tok_pageable;
+         std::vector<float> w_pageable, row_w_pageable;
+         std::vector<int32_t> steps_host;
++        // One disjoint input span per layer-zero subchunk. Queued H2D
++        // reads can outlive submission of subsequent subchunks.
++        std::vector<int32_t> prefill_token_ids;
+     } lm;
+ };
+
+@@ -3170,6 +3174,7 @@
+         m.lm.host_cap = want_rows;
+     }
+     m.lm.steps_host.resize((size_t) W * strata::kernels::kStepCount);
++    m.lm.prefill_token_ids.resize((size_t) W);
+     m.lm.T_c = T_c;
+     m.lm.W = W;
+     m.lm.active = true;
+@@ -6754,6 +6759,11 @@
+     const int64_t T_c = m.lm.T_c;
+     const int64_t W_cap = m.lm.W;
+     const int64_t max_exp_rows = m.lm.max_exp_rows;
++    if (!tokens || !m.cs || !cs->is_in_order() || dpct::strata_common_async_failed.load() || W_cap <= 0 || T_c <= 0 ||
++        (size_t) W_cap > m.lm.prefill_token_ids.size() || (size_t) T_c > m.tok_host.size()) {
++        err = "prefill (qwen4 layer-major): invalid input transfer settings";
++        return false;
++    }
+
+     static const bool kv_prefetch_on = [] {
+         const char* e = std::getenv("STRATA_KV_PREFETCH");
+@@ -6782,17 +6792,16 @@
+         float* r;
+         float* inj;
+         uint16_t* mixed_h;
+-        dpct::queue_ptr kv_stream;
++        qwen4::PrefillQueues<sycl::queue> queues;
+         ~Restore() {
+-            try { if (m.cs) m.cs->wait(); } catch (const sycl::exception&) {}
+-            try { if (m.copy && m.copy != m.cs) m.copy->wait(); } catch (const sycl::exception&) {}
+-            try { if (kv_stream) kv_stream->wait(); } catch (const sycl::exception&) {}
++            queues.finish();
+             m.R = r;
+             m.inj = inj;
+             m.mixed_h = mixed_h;
+             p.lm_mid_ = false;
+         }
+-    } restore{*this, m, m.R, m.inj, carve_mixed_h, kv_prefetch ? m.kv_copy : nullptr};
++    } restore{*this, m, m.R, m.inj, carve_mixed_h,
++              {m.cs, m.copy, kv_prefetch ? m.kv_copy : nullptr, dpct::strata_common_async_failed}};
+
+     if (std::getenv("STRATA_TRACE")) {
+         const int64_t sweeps = (n + W_cap - 1) / W_cap;
+@@ -6930,7 +6939,7 @@
+             const int64_t rows = W_mw * K;
+             if (DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.ids_host, m.lm.ids_bank, (size_t) rows * sizeof(int32_t))) != 0 ||
+                 DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.w_host, m.lm.w_bank, (size_t) rows * sizeof(float))) != 0 ||
+-                DPCT_CHECK_ERROR(m.cs->wait()) != 0) {
++                !restore.queues.compute_ready()) {
+                 err = "prefill (qwen4 layer-major): routing download failed";
+                 return false;
+             }
+@@ -7387,13 +7396,19 @@
+                         (wemb == nullptr || wemb->codebook_iq4nl || wemb->ne0 != g.n_embd || wemb->group_elems <= 0 ||
+                          (wemb->code_bits != 2 && wemb->code_bits != 4 && wemb->code_bits != 8)))
+                         batched = false;
++                    int32_t* const input = m.lm.prefill_token_ids.data() + t0;
+                     for (int64_t t = 0; batched && t < T; ++t) {
+                         const int64_t tok = mw_tokens[t0 + t];
+-                        if (tok < 0 || (wemb && tok >= wemb->ne1)) batched = false;
+-                        else m.tok_host[(size_t) t] = (int32_t) tok;
++                        if (tok < 0 || tok >= g.n_vocab) {
++                            err = "prefill (qwen4 layer-major): token id outside vocabulary";
++                            return false;
++                        }
++                        if (wemb && tok >= wemb->ne1) batched = false;
++                        else input[t] = (int32_t) tok;
+                     }
+                     if (batched) {
+-                        if (DPCT_CHECK_ERROR(m.cs->memcpy(m.tok_dev, m.tok_host.data(), (size_t) T * sizeof(int32_t))) != 0) {
++                        const size_t bytes = (size_t) T * sizeof(int32_t);
++                        if (DPCT_CHECK_ERROR(m.cs->memcpy(m.tok_dev, input, bytes)) != 0) {
+                             err = "prefill (qwen4 layer-major): token id upload failed";
+                             return false;
+                         }
+@@ -7796,7 +7811,7 @@
+             if (!lm_experts(l)) return false;
+         }
+
+-        if (DPCT_CHECK_ERROR(m.cs->wait()) != 0) {
++        if (!restore.queues.sweep_ready()) {
+-            err = "prefill (qwen4 layer-major): compute queue wait failed";
++            err = "prefill (qwen4 layer-major): macro-window queue wait failed";
+             return false;
+         }
+@@ -7814,7 +7829,7 @@
+             float* const R_sub = r_bf16 ? m.lm.R_sub : (m.lm.R_bank + t0 * D);
+             if (r_bf16) {
+                 bf16_to_f32(m.lm.R_bank_bf16 + t0 * D, R_sub, T * D, m.cs);
+-                if (DPCT_CHECK_ERROR(m.cs->wait()) != 0) {
++                if (!restore.queues.compute_ready()) {
+                     err = "prefill (qwen4 layer-major): BF16 residual unpack wait failed";
+                     return false;
+                 }
+@@ -7839,9 +7854,7 @@
+         mw_off += W_mw;
+     }
+
+-    if (DPCT_CHECK_ERROR(m.cs->wait()) != 0 ||
+-        (m.copy && m.copy != m.cs && DPCT_CHECK_ERROR(m.copy->wait()) != 0) ||
+-        (kv_prefetch && DPCT_CHECK_ERROR(m.kv_copy->wait()) != 0)) {
++    if (!restore.queues.finish()) {
+         err = "prefill (qwen4 layer-major): queue drain failed";
+         return false;
+     }
+--- /dev/null
++++ b/engine/sycl/include/strata/prefill/qwen4_prefill_queues.hpp
+@@ -0,0 +1,71 @@
++// Qwen4 layer-major prefill owns the host upload spans until every
++// participating queue has drained, including on an early return.
++#pragma once
++
++#include <atomic>
++#include <cstdio>
++#include <cstdlib>
++
++namespace strata::prefill::qwen4 {
++
++template<class Queue>
++class PrefillQueues {
++    Queue* compute_;
++    Queue* copy_;
++    Queue* kv_;
++    std::atomic<bool>& failed_;
++    bool drained_ = false;
++
++    void drain(Queue* q) noexcept {
++        if (!q) return;
++        try {
++            q->wait_and_throw();
++        } catch (...) {
++            // Submission or exception delivery may fail before completion.
++            // An error can invalidate this prompt even if retrying the wait
++            // subsequently establishes ownership of all host buffers.
++            failed_.store(true);
++            std::fputs("Qwen4 prefill queue wait failed\n", stderr);
++            try {
++                q->wait();
++            } catch (...) {
++                std::fputs("Qwen4 prefill cannot release pending transfers\n", stderr);
++                std::_Exit(87);
++            }
++        }
++    }
++
++public:
++    PrefillQueues(Queue* compute, Queue* copy, Queue* kv, std::atomic<bool>& failed) noexcept
++        : compute_(compute), copy_(copy), kv_(kv), failed_(failed) {}
++    PrefillQueues(const PrefillQueues&) = delete;
++    PrefillQueues& operator=(const PrefillQueues&) = delete;
++
++    // Routing and residual downloads already wait on compute. Deliver its
++    // errors before host readers run, leaving lookahead copies independent.
++    bool compute_ready() noexcept {
++        drain(compute_);
++        return !failed_.load();
++    }
++
++    // Each sweep can publish taps or call a checkpoint writer. Later
++    // callbacks and the next sweep can enqueue more work on these queues.
++    bool sweep_ready() noexcept {
++        drain(compute_);
++        if (copy_ != compute_) drain(copy_);
++        if (kv_ != compute_ && kv_ != copy_) drain(kv_);
++        return !failed_.load();
++    }
++
++    bool finish() noexcept {
++        if (!drained_) {
++            sweep_ready();
++            drained_ = true;
++        }
++        return !failed_.load();
++    }
++
++    ~PrefillQueues() { finish(); }
++};
++
++}  // namespace strata::prefill::qwen4
+--- a/engine/sycl/include/dpct/device.hpp
++++ b/engine/sycl/include/dpct/device.hpp
+@@ -11,6 +11,7 @@
+
+ #include <algorithm>
+ #include <array>
++#include <atomic>
+ #include <climits>
+ #include <cstdlib>
+ #include <cstring>
+@@ -69,8 +70,13 @@
+ }
+ } // namespace detail
+
++// Strata extension. A consumed asynchronous error must remain visible
++// at the Qwen4 prefill handoff even if a different wait delivered it.
++inline std::atomic<bool> strata_common_async_failed{false};
++
+ /// SYCL default exception handler
+ inline auto exception_handler = [](sycl::exception_list exceptions) {
++  if (exceptions.size()) strata_common_async_failed.store(true);
+   for (std::exception_ptr const &e : exceptions) {
+     try {
+       std::rethrow_exception(e);
