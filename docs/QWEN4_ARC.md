@@ -8712,3 +8712,31 @@ Mode 2 requires both edges. A passing mode needs a
 separate model trial at covered shapes before adoption.
 The throughput target, long decode, physical context,
 RESTORE and unified delivery gates remain open.
+
+##### Bounded projection and recurrence build
+
+Source and frozen plan `efcd552bc05c164e3049bf95ec05c7879cd829c4`.
+32 controller checks and 16 terminal MaxTokens tests passed.
+Built all three products from scratch in 144 steps with
+screen.py build on oneAPI 2026.2. The wrapper blob is
+`f328b9f897c735c115f4656ad399a0e17716fba8`. The independently replayed
+26 patches on 3c18849d1ec6a9d737c05a691b0f339f502da6e5
+matched both the fixture preflight and the actual tree
+`eb57fcfaf516eca3aa1097528a0da548dbd0ee69`.
+Rechecked eight committed inputs plus the rendered probe,
+eleven compiler and runtime files, build environment,
+receipts and actual executable hashes and sizes. See
+tools/sycl/qwen4_dflash2_build.json for the identifiers.
+No live build or new driver fault. Keep this temporary
+third generation for the short trace, numerical and
+component checks, selector and state gates, corrected
+intervals and indexer comparison. Keep the ordinary
+0178-opt and unified references for their existing
+consumers. Revisit retirement before a new generation.
+No performance or model decision from a build.
+
+Retire the completed compiler log after push, with
+the source and build record retained.
+
+- /tmp/strata-q4-dflash2-build-pdw4yuq9 1 5545955
+  `5fce6fdf2643b3216ebfe7587887a417a47abea58a8e7558b3c789a57a0b53e1`
