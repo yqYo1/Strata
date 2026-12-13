@@ -27,7 +27,7 @@ def processes():
             continue
 
 
-def live_native(parent, selector):
+def live_native(parent, selector, mode=None):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -45,6 +45,8 @@ def live_native(parent, selector):
                          b"SYCL_CACHE_PERSISTENT=0", b"ZES_ENABLE_SYSMAN=0", b"STRATA_DF2_RING_LOG=1",
                          b"STRATA_DF2_RING_STATS=1", b"STRATA_DF2_TIMING=1"):
                 require(item in env, item)
+            if mode is not None:
+                require(f"STRATA_QWEN4_DF2_PREFILL={mode}".encode() in env, "prompt panel settings")
             args = (p / "cmdline").read_bytes().decode().strip("\0").split("\0")
             for name, value in (("--draft", "dflash2"), ("--draft-conf", "0.6"), ("--spec", "8"),
                                 ("--draft-cap", "8"), ("--draft-tap", "block-input"), ("--kv", "nvfp4"),
@@ -157,21 +159,27 @@ def components(root, revision):
     print("selector agreement", agreement, count, "max confidence delta", drift, flush=True)
 
 
-def service(root, revision, case, kind):
+def service(root, revision, case, kind, mode=None):
+    from compare import benchmark_path
     label = f"{kind}-{case}"
     cmd = [sys.executable, "-B", SYCL / "qwen4_arc_bench.py",
            "chunk" if case in ("ordinary", "layer") else case, root / label, "--model", "unbound",
            "--fast-prefill", "--kv", "nvfp4", "--engram", "ram", "--dflash2", "--draft-selector", kind,
            "--draft-conf", "0.6", "--spec", "8", "--runs", "1"]
     cmd.append("--no-layer-major" if case == "ordinary" else "--layer-major")
-    log = run(root, revision, label, cmd, 1200, kind, STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0",
-              STRATA_DF2_RING_LOG="1", STRATA_DF2_RING_STATS="1", STRATA_DF2_TIMING="1")
+    extra = {} if mode is None else {"STRATA_QWEN4_DF2_PREFILL": str(mode)}
+    log = run(root, revision, label, cmd, 1200, lambda pid: live_native(pid, kind, mode),
+              PATH=benchmark_path(), STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0",
+              STRATA_DF2_RING_LOG="1", STRATA_DF2_RING_STATS="1", STRATA_DF2_TIMING="1", **extra)
     server = (root / label / "server.log").read_text(errors="replace")
+    if mode is not None:
+        require(re.findall(r"Qwen4 DFlash2 prompt mode (\d+)", server) == [str(mode)], "panel dispatch")
     rows = [json.loads(s) for s in log.splitlines() if s.startswith('{"ok":')]
     require(len(rows) == (3 if case == "save" else 1), "request count")
     require(all(r["drafts_offered"] > 0 and r["drafts_accepted"] > 0 and r["ok"] and not r["truncated"]
                 for r in rows), "draft verification")
-    for msg in ("backend failed", "FATAL ", "the ring starts over", "SYCL exception", "mtp: draft layer loaded"):
+    for msg in ("backend failed", "FATAL ", "the ring starts over", "SYCL exception", "mtp: draft layer loaded",
+                "UR_RESULT_ERROR", "Exception caught", "device lost", "draft queue failed"):
         require(msg not in server, msg)
     stats = re.findall(r"dflash2 ring: request (\d+) resume (\d+) of (\d+): .*?rebuilt (\d+) rows \(missing (\d+)\)", server)
     require(len(stats) == len(rows), ("ring request count", stats))
@@ -200,7 +208,7 @@ def service(root, revision, case, kind):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("build", "qualify"))
+    parser.add_argument("action", choices=("build", "qualify", "handoff"))
     action = parser.parse_args().action
     revision = git("rev-parse", "HEAD")
     require(digest(Path(sys.executable)) == PYTHON, "Python")
@@ -211,17 +219,35 @@ def main():
         require(not STATE.exists(), "generation exists")
         run(root, revision, "build", [SHELL, "build"], 3900)
         return
+    if action == "handoff":
+        evidence = []
+        for mode in (0, 127):
+            folder = root / str(mode)
+            folder.mkdir(mode=0o700)
+            evidence.append(check_service(folder, revision, mode))
+        require(evidence[0] == evidence[1], "changed service or restore traffic")
+        print("Qwen4 panel service handoff PASS")
+        return
     components(root, revision)
+    check_service(root, revision, None)
+
+
+def check_service(root, revision, mode):
     workload = set()
+    rows = []
     for kind in ("bf16", "q4"):
-        ordinary = service(root, revision, "ordinary", kind)
-        layer = service(root, revision, "layer", kind)
+        ordinary = service(root, revision, "ordinary", kind, mode)
+        layer = service(root, revision, "layer", kind, mode)
+        rows.extend(ordinary + layer)
+        require(ordinary[0]["prompt_tokens"] == layer[0]["prompt_tokens"] == 4889, "chunk input")
         workload.update(r["request_sha256"] for r in (ordinary[0], layer[0]))
         require(len(workload) == 1 and None not in workload, "unmatched tap workload")
-    warm = service(root, revision, "save", "q4")
-    cold = service(root, revision, "restore", "q4")
+    warm = service(root, revision, "save", "q4", mode)
+    cold = service(root, revision, "restore", "q4", mode)
     require(warm[-1]["reused_tokens"] == cold[-1]["reused_tokens"], "different restored target prefix")
     print("Qwen4 draft service checks passed", flush=True)
+    return [[row[key] for key in ("request_sha256", "prompt_tokens", "reused_tokens", "read_tokens")]
+            for row in rows + warm + cold]
 
 
 if __name__ == "__main__":

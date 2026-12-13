@@ -4974,6 +4974,39 @@ signs, scale placement and arithmetic of both projection
 paths. The prior shared packing comparison alone could not
 detect a common error.
 
+##### Model handoff after a winning panel
+
+Only a component winner that satisfies the stated numerical,
+launch, timer and individual performance gates can advance.
+For a winning 127 run screen.py handoff in the pinned venv
+with -B. Check the same six actual HTTP processes as qualify,
+first with mode 0 then 127. For each selector in BF16 then
+Q4 order, require the ordinary and layer-major 4889-token
+chunk workload, verified answers, thinking and offers.
+Require matching request bodies and identical token counts
+read and reused. Repeat the Q4 save, replacement request,
+warm restore and separate-process restore. Use independent
+session folders per mode. Require actual ring swap, rebuild
+and cold misses where expected. Preserve answer, native
+dispatch and 1200-second process gates.
+
+Then use extent.py --panels with the existing paired worker
+limits. Run 8192 with 0, 1 and 127 including the staging
+control. For 32768, 262144 and 1048576 compare 0 and 127.
+Close and review each extent before advancing. Require actual
+2046 initial tap rows in order starting 2047 before the
+prompt end. Pin the profile and modes. Check all 22 warm
+and ten cold observations including full logical state and
+GDN fingerprints, draft lineage, each verifier window,
+generated IDs, cache hits, map counters and slot counts
+across modes. Keep the baseline length behavior here.
+Decode budget corrections have a separate test. These are
+diagnostics, including callback time and full physical
+coverage. Exclude these times from clean comparisons. Stop
+on any mismatch, fault, or earlier limit. Keep raw state
+only through the decision for its extent. Replan before
+trying a different subset.
+
 ##### Draft queue error handling
 
 Patch 12 covers panel publication and terminal MTP KV. The

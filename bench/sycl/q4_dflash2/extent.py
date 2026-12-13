@@ -1,6 +1,7 @@
 """Exercise the final physical Qwen4 cells via a test-only native worker."""
 from pathlib import Path
 import argparse
+import json
 import os
 import re
 import shutil
@@ -10,6 +11,7 @@ import tempfile
 
 from screen import PYTHON, SHELL, STATE, admit, digest, git, require, run
 from qwen4_tail_probe import EXE, verify_probe
+from compare import PROFILE, benchmark_path, placement_profile
 
 # Limits cover both serialized processes at each extent.
 LIMITS = {8192: 1200, 32768: 1500, 262144: 5400, 1048576: 21600}
@@ -54,7 +56,10 @@ def verify_worker(proc, size, streamed):
         require(b"STRATA_ROPE_TABLE=1" in env, "1M RoPE table")
 
 
-def exercise(proc, native, size, root, prior):
+def exercise(proc, native, size, root, prior, mode, profile):
+    # Evidence shared across process arms. Exclude run-specific fields such
+    # as elapsed times, dead KV bytes and the addresses of staging buffers.
+    evidence = dict(states=[], windows=[], responses=[])
     cold = prior is not None
     streamed = size in (32768, 1048576)
 
@@ -90,12 +95,12 @@ def exercise(proc, native, size, root, prior):
         nonlocal seen, prev
         log = native.read_text(errors="replace")
         records = re.findall(r"strata serve: STATE_HASH L=(\d+) (.*)", log)
-        evidence = re.findall(r"Q4 extent (.*)", log)
+        extents = re.findall(r"Q4 extent (.*)", log)
         seen += 1
-        require(len(records) == len(evidence) == seen and int(records[-1][0]) == expected, "state extent")
+        require(len(records) == len(extents) == seen and int(records[-1][0]) == expected, "state extent")
         record = dict(item.split("=") for item in records[-1][1].split())
-        info = dict(item.split("=") for item in evidence[-1].split())
-        print("state", records[-1], evidence[-1], flush=True)
+        info = dict(item.split("=") for item in extents[-1].split())
+        print("state", records[-1], extents[-1], flush=True)
         require(int(info["L"]) == expected and int(info["restore"]) == restored and
                 int(info["map"]) == streamed and int(info["slots"]) == (5120 if streamed else size // 4),
                 "state placement")
@@ -114,6 +119,11 @@ def exercise(proc, native, size, root, prior):
                     ("incomplete or stale draft history", info))
         # Include only live logical rows. A new worker can reconstruct just the post-restore suffix.
         target = tuple(record[k] for k in ("gdn", "ple", "tail", "pooled", "kv", "ple_prev")) + (info["ids"],)
+        gdn = re.findall(r"STATE_HASH_GDN (.*)", log)
+        require(len(gdn) == seen and len(gdn[-1].split()) == 30 and
+                all(re.fullmatch("[a-f0-9]{4}", cell) for cell in gdn[-1].split()), "layer fingerprints")
+        evidence["states"].append((target, gdn[-1].strip(), info["valid"], info["recent"],
+                                   info["suffix"], info["ring"], counters))
         return target, info["suffix"], info["ring"]
 
     def windows(n, resume, offered):
@@ -129,6 +139,7 @@ def exercise(proc, native, size, root, prior):
         require(missing == (cut - (n - 2047) if cold else 0) and not rebuilt, "unexpected draft lineage")
         rows = [tuple(map(int, row)) for row in steps[verifies:]]
         verifies += len(rows)
+        evidence["windows"].append((stats[-1], rows))
         print("lineage", stats[-1], "windows", rows, flush=True)
         cursor = n - 1
         require(rows and rows[0][:3] == (cursor, 1, 1), "first row")
@@ -144,7 +155,20 @@ def exercise(proc, native, size, root, prior):
     ready, *_ = read_until("READY")
     require(int(ready[1]) == size, "configured context")
     verify_worker(proc, size, streamed)
+    process = Path("/proc") / str(proc.pid)
+    argv = (process / "cmdline").read_bytes().decode().strip("\0").split("\0")
+    env = set((process / "environ").read_bytes().split(b"\0"))
+    require(argv.count("--expert-profile") == 1 and argv[argv.index("--expert-profile") + 1] == str(profile)
+            and "--expert-profile-save" not in argv, "placement")
+    require(b"STRATA_DF2_TIMING=1" in env and
+            f"STRATA_QWEN4_DF2_PREFILL={mode}".encode() in env, "panel configuration")
     boot = native.read_text(errors="replace")
+    slots = re.findall(r"expert cache (\d+) slots", boot)
+    require(len(set(slots)) == 1 and "slot 0 verified" in boot and
+            f"profile {profile}: 10240 ranked pairs" in boot and
+            f"pre-filled {slots[0]} of {slots[0]} slots from the profile" in boot, "profile")
+    require(re.findall(r"Qwen4 DFlash2 prompt mode (\d+)", boot) == [str(mode)], "panel dispatch")
+    evidence["slots"] = slots[0]
     free = re.findall(r"(\d+) MiB of VRAM free with everything loaded", boot)
     require(free and int(free[-1]) >= (320 if size > 262144 else 512), "VRAM margin")
     require("DFlash2 drafter on" in boot and "selector codebooks: Q4_0 rows" in boot and
@@ -160,6 +184,7 @@ def exercise(proc, native, size, root, prior):
                 all(0 <= token < 248320 for token in tokens) and int(reply[2]) == n and
                 int(reply[8]) == reused and int(reply[14]) == n - reused and
                 resume == reuse == [reused], "normal generation")
+        evidence["responses"].append((tokens, reply[5:9], reply[14]))
         return tokens, int(reply[7])
 
     # Ordinary requests still reserve eight positions. Refusal alone never passes the test.
@@ -171,6 +196,15 @@ def exercise(proc, native, size, root, prior):
         first, offered = generate(cut, 1, 0)
         require(offered == 0 and windows(cut, 0, offered) == cut, "single prediction")
         prefix = snapshot_fields(cut)[0]
+        callbacks = re.findall(r"DFlash2: prompt context update, (\d+) rows at (\d+), ([\d.]+) ms",
+                               native.read_text(errors="replace"))
+        cursor = cut - 2047
+        for rows, start, elapsed in callbacks:
+            require(int(start) == cursor and 0 < int(rows) <= 2048 and float(elapsed) > 0, "callback")
+            cursor += int(rows)
+        require(cursor == cut - 1, "prompt tap coverage")
+        print("prompt updates", callbacks, flush=True)
+        evidence["callbacks"] = [cb[:2] for cb in callbacks]
         send(f"SAVE {path}")
         saved, *_ = read_until("SAVED")
         require(int(saved[1]) == cut and 0 < path.stat().st_size == int(saved[2]) <= MAX_SNAPSHOT, "session file")
@@ -231,14 +265,18 @@ def exercise(proc, native, size, root, prior):
     require(log.count("strata serve: STATE_HASH L=") == seen == (10 if cold else 22) and
             log.count("strata serve: session restored ") == (1 if cold else 2), "incomplete state evidence")
     for error in ("OVERFLOW", "the ring starts over", "SYCL exception", "device lost", "FATAL ", "backend failed",
-                  "UR_RESULT_ERROR", "Q4 map failure"):
+                  "UR_RESULT_ERROR", "Q4 map failure", "Exception caught", "draft queue failed"):
         require(error not in log, error)
+    require(digest(profile) == PROFILE, "expert profile changed")
+    evidence["placement"] = hits
+    print("comparison", json.dumps(evidence, separators=(",", ":")), flush=True)
     print("physical extent PASS", size, "cold" if cold else "warm", "VRAM MiB", free[-1], flush=True)
     return first, saved, sha, prefix, live, warm_hits
 
 
-def worker(size, root, prior):
+def worker(size, root, prior, mode):
     admit(STATE)
+    profile = placement_profile()
     verify_probe()
     available = int(re.search(r"MemAvailable:\s+(\d+) kB", Path("/proc/meminfo").read_text())[1])
     print("available RAM KiB", available, flush=True)
@@ -254,7 +292,7 @@ def worker(size, root, prior):
     with native.open("x") as log:
         proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True)
         try:
-            return exercise(proc, native, size, root, prior)
+            return exercise(proc, native, size, root, prior, mode, profile)
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -269,22 +307,41 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("extent", type=int, choices=tuple(LIMITS))
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--panels", action="store_true", help="pair the winning prompt panel with controls")
+    parser.add_argument("--mode", type=int, choices=(0, 1, 127), help=argparse.SUPPRESS)
     opt = parser.parse_args()
     require(digest(Path(sys.executable)) == PYTHON, "Python")
     require(git("hash-object", __file__) == git("rev-parse", "HEAD:bench/sycl/q4_dflash2/extent.py"), "fixture")
     if opt.worker:
         (opt.worker / "session").mkdir(mode=0o700)
-        prior = worker(opt.extent, opt.worker, None)
-        worker(opt.extent, opt.worker, prior)
+        require(opt.mode is not None and not opt.panels, "worker configuration")
+        prior = worker(opt.extent, opt.worker, None, opt.mode)
+        worker(opt.extent, opt.worker, prior, opt.mode)
         return
     revision = git("rev-parse", "HEAD")
-    require(shutil.disk_usage(STATE.parent).free > 24 << 30, "disk budget")
-    root = Path(tempfile.mkdtemp(prefix=f"q4-context-{opt.extent}-", dir=STATE.parent))
-    print(root, flush=True)
-    log = run(root, revision, "context", [sys.executable, "-B", __file__, str(opt.extent), "--worker", root],
-              LIMITS[opt.extent], session_limit=MAX_SNAPSHOT, STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0")
-    require(log.count(f"physical extent PASS {opt.extent} ") == 2, "extent evidence")
-    print(log, end="")
+    require(opt.mode is None, "worker-only option")
+    # Two diagnostic controls on the first shape. Larger shapes compare
+    # only the complete prompt implementation with the unmodified callback.
+    order = ((0, 1, 127) if opt.extent == 8192 else (0, 127)) if opt.panels else (0,)
+    reference = None
+    for mode in order:
+        require(shutil.disk_usage(STATE.parent).free > 24 << 30, "disk budget")
+        root = Path(tempfile.mkdtemp(prefix=f"q4-context-{opt.extent}-{mode}-", dir=STATE.parent))
+        print(root, flush=True)
+        log = run(root, revision, "context", [sys.executable, "-B", __file__, str(opt.extent),
+                  "--worker", root, "--mode", str(mode)], LIMITS[opt.extent],
+                  session_limit=MAX_SNAPSHOT, PATH=benchmark_path(), STRATA_ESIMD_LV="2",
+                  STRATA_COPY_ENGINE="0", STRATA_DF2_TIMING="1", STRATA_QWEN4_DF2_PREFILL=str(mode))
+        require(log.count(f"physical extent PASS {opt.extent} ") == 2, "extent evidence")
+        arms = [json.loads(line[11:]) for line in log.splitlines() if line.startswith("comparison ")]
+        require(len(arms) == 2 and arms[0]["slots"] == arms[1]["slots"], "paired evidence")
+        if reference is None:
+            reference = arms
+        for process, (actual, expected) in enumerate(zip(arms, reference, strict=True)):
+            for key in actual.keys() | expected.keys():
+                require(actual[key] == expected[key], ("panel handoff", mode, process, key))
+        print(log, end="")
+    print("physical comparison PASS", opt.extent, order)
 
 
 if __name__ == "__main__":
