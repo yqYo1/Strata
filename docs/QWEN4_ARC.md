@@ -8182,3 +8182,26 @@ win as well. Retain every edge even when the combination
 misses. Only a new model plan may use an eligible
 combination. The earlier expert.py cooperative screen
 and grouped trial remain on hold.
+
+##### Plain prefill timing fixture
+
+Build source `68eb251df7dfca76cbda68915e7137002c0a1f2b`,
+same panel objects at a47553585a. All four host checks
+passed. Validated 33 compile arguments, 18 link arguments
+and 63 mode and shape checks per process pair. All 16
+external files and the compiled oneMKL route were checked.
+No grouped XMX call or root synchronization property in
+the new fixture source. Check real dispatch under UR.
+
+- `q4_groups.o` 192920 B
+  `d99a6412cf971f88cbbccea33af138bb0342171a58ab897a7218ff2d7ce07d69`
+- `q4_groups` 57860072 B
+  `ed5fcf3b7cabfe0a30b5ac16abf125287f132f9c1190581600f6a92020e00a66`
+
+Both checked against the worker report after process exit.
+Keep them through groups.py screen. Recheck the archive,
+object, source and executable identities on closure.
+Retire the closed compiler output after push.
+
+- /tmp/strata-q4-groups-azjv1s5v 1 111329
+  `e67d56315a489ab0b7d42d70a5eb91cf492715da3f425b494ec44c9c71f9047f`
