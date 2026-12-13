@@ -35,7 +35,7 @@ def placement_profile():
     return profile
 
 
-def inspect(parent, arm, window, trace, profile):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -50,7 +50,7 @@ def inspect(parent, arm, window, trace, profile):
                          b"UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1", b"EnableDirectSubmission=0",
                          b"NEOReadDebugKeys=1", b"STRATA_SYCL_PREFILL_SAME_QUEUE=1", b"STRATA_COPY_ENGINE=0",
                          b"STRATA_PREFILL_MMQ=0", b"STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0",
-                         b"SYCL_CACHE_PERSISTENT=0", b"ZES_ENABLE_SYSMAN=0", b"STRATA_QWEN4_LAYER_MAJOR=1",
+                         b"SYCL_CACHE_PERSISTENT=0", b"ZES_ENABLE_SYSMAN=0", f"STRATA_QWEN4_LAYER_MAJOR={int(layer)}".encode(),
                          f"STRATA_QWEN4_LM_MAX_W={window}".encode()):
                 require(item in env, item)
             require((b"STRATA_TRACE=1" in env) == trace, "observer")
@@ -64,6 +64,12 @@ def inspect(parent, arm, window, trace, profile):
                         "--expert-cache": "1420", "--expert-profile": str(profile),
                         "--ple-io": "ram", "--prefill": "4096",
                         "--max-context": "65536", "--vram-reserve-mib": "1024"}
+            if layout:
+                expected.update({"--max-context": "32768", "--prefill": "2048", "--kv-resident": "20480",
+                                 "--adapt-every": "0", "--prompt-cache": "0"})
+                require(b"STRATA_QWEN4_PREFILL_REPORT=1" in env, "missing dispatch receipt")
+                require(args.count("--prefill-borrow") == int(layout == "borrow") and
+                        args.count("--no-prefill-borrow") == int(layout == "own"), "loan policy")
             require("--expert-profile-save" not in args and digest(profile) == PROFILE, "initial profile")
             require("--mtp-draft-vocab" not in args and "--draft-vocab" not in args, "subset head")
             if arm == "M":

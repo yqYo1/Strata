@@ -1,0 +1,53 @@
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -11932,4 +11932,13 @@
+             // STRATA_REFILL_SERIAL=1: stage after stage, as 0.1.30/0.1.31.
+             static const bool refill_serial = std::getenv("STRATA_REFILL_SERIAL") != nullptr;
++            // Optional per-request dispatch receipt. No queue reads or waits.
++            struct Qwen4PrefillPlan {
++                int calls = 0;
++                int64_t count = 0, begin = 0, width = 0, chunk = 0, slots = 0, refilled = 0;
++                uint64_t capacity = 0;
++                const char* route = "none";
++            } q4_plan;
++            static const bool q4_report_plan = qwen4_draft &&
++                std::getenv("STRATA_QWEN4_PREFILL_REPORT") != nullptr;
+             auto refill = [&](std::string& e) -> bool {
+                 const auto t_rf = Clock::now();
+@@ -11947,4 +11956,5 @@
+                 }
+                 if (n_parts > 0) res_upload();
++                if (q4_report_plan) q4_plan.refilled += n_lent;
+                 if (trace && n_parts > 0) {
+                     std::fprintf(stderr, "strata trace: refilled %lld slots on %lld stage(s) in %.1f ms\n",
+@@ -12087,4 +12097,18 @@
+                                           (b0 - a0) > o.prefill_chunk && sp.lm_laid_out();
+                     const bool window = !qwen4_lm && ss.bmg_window_device && !piped;
++                    if (q4_report_plan) {
++                        ++q4_plan.calls;
++                        q4_plan.count += b0 - a0;
++                        q4_plan.begin = a0;
++                        q4_plan.route = qwen4_lm ? "layer" : window ? "expert" : "ordinary";
++                        q4_plan.width = qwen4_lm ? sp.lm_window() : 0;
++                        q4_plan.chunk = qwen4_lm ? sp.lm_subchunk() : sp.chunk();
++                        for (const auto& part : pf_parts) {
++                            if (part.lent.empty()) continue;
++                            q4_plan.slots += int64_t(part.lent.size());
++                            if (part.first_now >= 0 && part.first_now < part.cache->slots())
++                                q4_plan.capacity += part_bytes(part, part.first_now);
++                        }
++                    }
+                     const bool ok = qwen4_lm
+                         ? sp.run_qwen4_layer_major(ids.data() + a0, b0 - a0, a0, e, pp_next_check,
+@@ -13797,4 +13821,11 @@
+                         (long long) req_offload, chain_txt);
+             std::fflush(stdout);
++            if (q4_report_plan)
++                std::fprintf(stderr,
++                             "Q4 prefill calls=%d begin=%lld count=%lld route=%s width=%lld chunk=%lld "
++                             "slots=%lld capacity=%llu refilled=%lld\n", q4_plan.calls, (long long)q4_plan.begin,
++                             (long long)q4_plan.count, q4_plan.route, (long long)q4_plan.width,
++                             (long long)q4_plan.chunk, (long long)q4_plan.slots,
++                             (unsigned long long)q4_plan.capacity, (long long)q4_plan.refilled);
+             strata::uc_probe("after-request");
+             if (admit_slot >= 0) {   // --batch: BADM <slot> <1 = continues in the batch windows | 0 = done>

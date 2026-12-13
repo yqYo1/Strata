@@ -152,7 +152,7 @@ def disk_session(folder, cold):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("chunk", "prefill", "long", "code", "prose", "agent", "fixed", "save", "restore"))
+    parser.add_argument("case", choices=("chunk", "layout", "prefill", "long", "code", "prose", "agent", "fixed", "save", "restore"))
     parser.add_argument("out", type=Path)
     parser.add_argument("--engine", choices=ENGINES, default="0178-opt")
     parser.add_argument("--model", choices=MODEL_IDS, default="unbound")
@@ -178,6 +178,8 @@ def main():
     parser.add_argument("--runs", type=int, default=None)
     parser.add_argument("--long-generation-max-tokens", type=int, choices=lg.OUTPUT_TOKEN_CHOICES,
                         help="Output budget including thinking for long, code or prose")
+    parser.add_argument("--check-layout", choices=("auto", "own", "borrow"), help=argparse.SUPPRESS)
+    parser.add_argument("--trace-layout", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--trace-layer-major", action="store_true",
                         help="Check the actual NVFP4 prefill window and sweep count (diagnostic only)")
     prefill = parser.add_mutually_exclusive_group()
@@ -187,6 +189,8 @@ def main():
     check_draft_options(parser, opt)
     if opt.expert_cache is not None and not 0 <= opt.expert_cache <= 40 * 256:
         parser.error("--expert-cache must be between 0 and 10240")
+    if ((opt.case == "layout") != bool(opt.check_layout)) or (opt.trace_layout and not opt.check_layout):
+        parser.error("select a layout and the layout screen together")
     if opt.prefill_tokens is not None and opt.case != "prefill":
         parser.error("--prefill-tokens is only for the prefill benchmark")
     session = opt.case in ("save", "restore")
@@ -233,6 +237,8 @@ def main():
         sock.bind(("127.0.0.1", PORT))
     args = [str(ROOT / "tools/sycl/qwen4_arc.sh"), "--engine", opt.engine, "serve",
             "--model", opt.model, "--engram", opt.engram, "--suffix-draft", str(opt.suffix_draft)]
+    if opt.check_layout:
+        args += ["--check-layout", opt.check_layout]
     if opt.profile is not None:
         args += ["--profile", opt.profile]
     if opt.kv is not None:
@@ -282,7 +288,7 @@ def main():
     env.setdefault("STRATA_COPY_ENGINE", "0")
     env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" or session else "1"
     env.pop("STRATA_TRACE", None)
-    if opt.case == "chunk" or opt.trace_layer_major:
+    if opt.case == "chunk" or opt.trace_layer_major or opt.trace_layout:
         env["STRATA_TRACE"] = "1"
     log = opt.out / "server.log"
     with log.open("wb") as output, subprocess.Popen(args, env=env, stdout=output, stderr=output) as proc:
@@ -328,6 +334,24 @@ def main():
                 return
             if opt.case == "fixed":
                 fixed_continuation(Path(env["STRATA_FOLLOW"]))
+                return
+            if opt.case == "layout":
+                # Match the existing thinking-enabled chunk probe. No warm-up.
+                # Keep the first full request separate from a repeated fresh read.
+                prefix = long_prompt(28500).rsplit("\n\n", 1)[0]
+                messages = [{"role": "user", "content": prefix +
+                             "\n\nIgnore the word list. What is 17 plus 25? Answer with just the number."}]
+                for _ in range(opt.runs or 1):
+                    raw = chat(BASE, "", messages, 512, True, timeout=360,
+                               request_overrides={"reasoning_effort": "low", "reasoning_budget_tokens": 128})
+                    row = digest(raw)
+                    row["answer"] = raw["text"].strip()
+                    row["thinking"] = bool(raw["reasoning_text"])
+                    print(json.dumps(row), flush=True)
+                    if not (row["ok"] and row["stream_complete"] and not row["truncated"] and row["thinking"] and
+                            row["answer"] == "42" and row["reused_tokens"] == 0 and
+                            28000 <= row["read_tokens"] == row["prompt_tokens"] <= 32000):
+                        raise RuntimeError("prefill layout answer or fresh extent")
                 return
             if opt.case == "chunk":
                 context = long_prompt(max(1300, d.prefill_chunk + 500)).rsplit("\n\n", 1)[0]

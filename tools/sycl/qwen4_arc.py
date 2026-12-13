@@ -379,6 +379,10 @@ def main(opt) -> None:
         if not dv.is_file():
             raise ValueError(f"draft vocab not found: {dv}")
         args += ["--mtp-draft-vocab", str(dv)]
+    if opt.check_layout:
+        set_or_append_flag(args, "--adapt-every", "0")
+        if opt.check_layout != "auto":
+            args.append("--prefill-borrow" if opt.check_layout == "borrow" else "--no-prefill-borrow")
     if os.getenv("STRATA_QWEN4_BENCH_FRESH") == "1":
         args += ["--prompt-cache", "0", "--conversation-cache-mib", "0"]
     args[args.index("--prefill") + 1] = str(d.prefill_chunk)
@@ -467,6 +471,7 @@ if __name__ == "__main__":
     parser.add_argument("--engine", choices=ENGINES, default=None)
     parser.add_argument("--model", choices=SHARDS, default="unsloth")
     add_draft_options(parser)
+    parser.add_argument("--check-layout", choices=("auto", "own", "borrow"), help=argparse.SUPPRESS)
     parser.add_argument("--check-context", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
     parser.add_argument("--context", type=int)
@@ -500,6 +505,18 @@ if __name__ == "__main__":
         parser.error("--expert-cache must be between 0 and 10240")
     if opt.expert_cache is not None and opt.action != "serve":
         parser.error("--expert-cache requires serve")
+    if opt.check_layout:
+        pci = Path("/sys/bus/pci/devices/0000:05:00.0")
+        renders = list(Path("/sys/class/drm").glob("renderD*/device"))
+        if not (opt.action == "serve" and opt.engine == "0178-opt" and opt.model == "unbound"
+                and opt.context == 32768 and opt.kv == "nvfp4" and opt.kv_resident == 20480
+                and opt.dflash2 and opt.draft_selector == "q4" and opt.profile == "calibrated"
+                and not opt.check_context and opt.slot_save_path is None and opt.engram == "ram"
+                and os.getenv("STRATA_QWEN4_BENCH_FRESH") == os.getenv("STRATA_QWEN4_PREFILL_REPORT") == "1"
+                and len(renders) == 1 and renders[0].resolve() == pci.resolve()
+                and (pci / "vendor").read_text().strip() == "0x8086"
+                and (pci / "device").read_text().strip() == "0xe20c"):
+            parser.error("the prefill layout screen requires the pinned B570 configuration")
     if opt.check_context and not (opt.action == "serve" and opt.engine == "0178-opt"
             and (opt.dflash2 or (opt.mtp and os.environ.get("STRATA_QWEN4_DECODE_BUDGET") is not None))
             and opt.kv == "nvfp4" and opt.engram == "ram" and opt.layer_major is True

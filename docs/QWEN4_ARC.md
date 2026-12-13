@@ -4849,3 +4849,59 @@ output equality for that pair apart from the skip count.
 Do not change the MTP path on the basis of DFlash2 results.
 All generation units that include the MTP class must be
 rebuilt from the exact source, including the observer.
+
+#### Prefill layout through 32768
+
+The 32751-row physical diagnostic took 64824.2 ms on owned
+buffers. The default B570 policy disables lending through
+32768, preventing layer-major even when requested. This
+matters before kernel tuning because ordinary 2048-row
+chunks may traverse streamed experts repeatedly. Count
+the layout and actual loan, sweep and refill behavior under
+both policies. Loan capacity and requested PCIe traffic are
+different. Hardware occupancy and link bytes remain unknown.
+
+Use the panel build with its other experiments off. Patch
+11 adds a gated per-request dispatch receipt after DONE.
+It observes selected layouts, uses no queue operations and
+includes counts from successful refill calls. Keep the same
+observer in all arms. Local launch controls enforce the B570
+and the existing qualified runtime settings. No production
+policy change. The controller, launcher, receipt and patch
+are independently authored for Niko 3c18849d1e SYCL.
+
+Run layout.py in the pinned venv, Unbound, NVFP4, 32768
+context, 20480 resident, calibrated profile with 1420
+requested and 2244 actual slots, fixed map, RAM Engram,
+Q4 DFlash2 spec 8 confidence 0.6, no suffix, chunk 2048.
+No warm-up. Use the existing seeded word list with 28500
+words and the arithmetic check. Require identical body,
+28000 to 32000 actual fresh tokens, zero reused, thinking
+and complete answer 42 with room for 512 generated.
+This is a context-policy diagnostic under the 32K minimum
+for adoption.
+
+|Arm|Buffers|Layer-major requested|
+|---|---|---|
+|O|native default|yes|
+|A|owned|no|
+|B|loan|no|
+|C|loan|yes|
+|D|owned|yes|
+
+Trace one process per arm OADBC. Require O, A and D to
+use the same plan. B must retain A's route. Require an
+actual one-sweep FP32 plan for C and all loans to be
+refilled. Keep the dispatch receipt and remove trace for
+ABDC, BCAD, CDBA and DACB. One fresh process per arm in
+each order, two fresh requests per process. Evaluate A to
+B, A to D, B to C, D to C and A to C. For each comparison
+require lower median engine prompt time and first output
+and three or more paired wins of four on both measures
+for first and repeated requests separately. Keep each
+comparison. Require C to beat A, B and D to advance the
+combined policy. Stop on drift, admission below 512 MiB,
+failure, fault, 1100 s per process or 64 MiB total logs.
+Require separate state, expert map, replay and decode
+checks before any selection. Do not extrapolate to other
+context sizes or credit this to a kernel.
