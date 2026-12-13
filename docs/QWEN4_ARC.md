@@ -10276,3 +10276,98 @@ Local source selects oneMKL via the default Gemm::f16
 path in gemm.dp.cpp, with the dense XMX and staging
 overrides absent. Keep the exact device implementation
 unknown.
+
+##### Count-pair observer removal and Layer 1 CCS reset audit
+
+Executed the committed `7a2ad0027c` count-pair plan on G7
+(`49e4f445e02fbc6122b2b27d2b82e614e62233dc`, `strata`
+`bfef58e2f0e41abb8ae337b70df5b5aac58e49d4f8e35e9286ca81764a127764`)
+in exact planned order (`ids=2` then `ids=0`, mode 1, DFlash2 Q4,
+RAM Engram, NVFP4, 65536 ctx, 2387 slots, 891 MiB free, single queue,
+qualified safety settings). Stopped immediately on Step 3B failure.
+
+|Step|Case|Ledger|ms 2 / 0|ID|Ring|Handoff SHA-256|Ledger SHA-256|Outcome|
+|---|---|---|---|---|---|---|---|---|
+|1A|edge 4098|forward|5352.0 / 5239.2|62|49fd1ea4853645af|`35e679c8303e...`|`52be77217d89...`|PASS (exact match to `b7ab29cf43`)|
+|1B|edge 4098|forward|5208.8 / 5250.0|62|49fd1ea4853645af|`35e679c8303e...`|`52be77217d89...`|PASS (exact match to `b7ab29cf43`)|
+|2|edge 4098|off|5252.6 / 5102.5|62|49fd1ea4853645af|`35e679c8303e...`|off|PASS (exact match to 1A/1B/`b7ab29cf43`)|
+|3A|small 8193|forward|7475.5 / 7628.9|13|dfe676411c064ac8|`200ceba67cb8...`|`1ee6714388a1...`|PASS (exact match to `b7ab29cf43`)|
+|3B|small 8193|off|hang (60s)|—|—|—|off|**FAIL** (`Arc driver event: engine reset`)|
+
+All eight completed processes in Steps 1A, 1B, 2 and 3A matched
+`b7ab29cf43` bitwise on handoff (`[token, state, live, slots, plan]`),
+`trace`, and (when enabled) all 40 layer ledger records. On Step 2
+(`edge 4098` without ledger or projection observer), both independent
+processes agreed bitwise with the observed reference.
+
+On Step 3B (`small 8193` without ledger or projection observer),
+`interval-0` (`ids=2`) completed Layer 0 (`Q4WIN l=0 mode=0 slices=238 drains=14 markers=0`)
+and then stalled for 60 s in
+`reading the prompt (qwen4 layer-major): layer 1 of the prompt chunk from token 6144`
+with `q4_context_gate` spinning on CPU 0 (`state R`) and zero surviving
+workers after abort; at teardown (06:21:52 JST) the kernel logged
+`xe 0000:05:00.0: [drm] Tile0: GT0: Engine reset: engine_class=ccs, logical_mask: 0x1, guc_id=6, state=0x289`
+— the identical `ccs` engine-reset signature observed in the Dec 13
+grouped-prefill hang (`7683`).
+
+Source audit of Layer 1 (`l == 1 && ple_on`) and `engine/sycl/` before
+any rerun established:
+- Zero kernels in `engine/sycl/` call `root_group`, `cooperative_groups`,
+  or `grid_group`.
+- Patch `25` removed DPCT's spurious `sycl::ext::oneapi::experimental::use_root_sync`
+  (`ZE_KERNEL_FLAG_COOPERATIVE`) from only 4 prefill kernels, leaving
+  **60 illegal cooperative launches** on strictly prefill-only paths:
+  `engine/sycl/src/kernels/cuda/native_ple_postops.dp.cpp`
+  (`native_ple_postops_batch`, Layer 1 ONLY: 7 launches up to `65536`
+  workgroups × 256 threads and `8192` workgroups × 1024 threads),
+  `engine/sycl/src/prefill/kernels.dp.cpp` (45 launches up to `8192` WGs),
+  `engine/sycl/src/prefill/gemm.dp.cpp` (1 launch),
+  `engine/sycl/src/kernels/cuda/qsa_prompt_attn.dp.cpp` (2 launches), and
+  `engine/sycl/src/kernels/cuda/native_qsa_indexer.dp.cpp`
+  (`native_qsa_indexer_append_batch`: 5 launches).
+- With `--ledger forward` (Step 3A), `ledger->after(0)` and `ledger->before(1)`
+  drained `m.cs` around Layer 1; without `--ledger` (Step 3B), Layer 0's
+  14 trailing slices plus all 4 Layer 1 subchunks (28 illegal cooperative
+  PLE launches + ~48 illegal cooperative prefill launches) chained on the
+  single in-order queue without an intervening drain, violating Intel's
+  root-group cooperative workgroup limit on the 18-Xe-core Arc B570.
+
+Retired passing diagnostic logs after recording digests:
+- `/tmp/strata-q4-phases-ftaiwk5y` 4 295800 `152bb3080c2a8a08505d9b4723e8a7d23eee97f937c563964cf6d7139161b361`
+- `/tmp/strata-q4-phases-0iyrepxw` 4 295800 `777a2c88803036baaa1ddf3e2bbd28a7b3d29b1faed63a866cad390fad7c11f7`
+- `/tmp/strata-q4-phases-yfmvigz5` 4 254928 `6a2f28c18a5641bbb81a1ed17fd5067f476f696ae3ca8b71a753dc7f2aaed334`
+- `/tmp/strata-q4-phases-ch0fgi9n` 4 305546 `66525385e5284f8641dd404b6ef8734dd96ab86ecb14204b9cceb87d5b2b7dab`
+
+Retained compact failure excerpt (8249 B, <= 256 KiB budget) until G8
+verification closes the Layer 1 CCS reset:
+- `/tmp/strata-q4-phases-o6helmt9` 2 8249 `f9c9206634e3ae3a7bb4d86d9abb5d0d08887960bdab8fad144c0b345eb96cd0`
+
+##### Remove remaining prefill `use_root_sync` launches and rebuild G8
+
+Authored `tools/sycl/patches/31-qwen4-prefill-no-root-sync.patch`
+(Main authored from this fork, MIT, zero XeStrata provenance) stripping
+those 60 unused `use_root_sync` properties strictly from prefill-only
+functions, leaving all decode kernels untouched. Verified all 29 patches
+(`01..31`) apply cleanly onto `3c18849d1ec6a9d737c05a691b0f339f502da6e5`
+(combined diff SHA-256 `587a88bea891b8c7be154c7d43df4339d6fe525f7be084171f387de290660a6a`).
+
+G7 (`49e4f445e02fbc6122b2b27d2b82e614e62233dc`) is not a validated
+production build (failed Step 3B); its exact source, recipe, and
+`qwen4_dflash2_build.json` are preserved on pushed
+`origin/perf/q4-df2-panel` (`7a2ad0027c`). Retire G7 in place when
+building G8 (`qwen4-arc-0178-opt-panel`, preserving the 3-directory
+state layout: `qwen4-arc-0178-opt`, `unified-arc`, `qwen4-arc-0178-opt-panel`).
+
+Prospective G8 verification and Unbound NVFP4 prefill plan:
+1. Build G8 cleanly from committed `01..31` and pin hashes in
+   `tools/sycl/qwen4_dflash2_build.json`.
+2. Bounded verification with `UR_LAYER_PARAMETER_VALIDATION`: run
+   `intervals.py edge --count-pair` and `intervals.py small --count-pair`
+   (the exact Step 3B case that hung G7) and verify zero Xe faults and
+   exact handoff agreement (`35e679c8303e...` / `200ceba67cb8...`).
+3. If Step 2 passes cleanly, retire `/tmp/strata-q4-phases-o6helmt9` and
+   unlock matched 32K Unbound NVFP4 prefill trials on G8:
+   - GDN recurrence modes 0 vs 1 vs 2 (`recurrence.py audit` then `timing`),
+   - 8-slice projection fence (`intervals.py 32k --fence 1`),
+   - Split expert scratch reuse (`intervals.py 32k --reuse 1`),
+   - Combined (`--fence 1 --reuse 1 --gdn 2`) vs baseline control.

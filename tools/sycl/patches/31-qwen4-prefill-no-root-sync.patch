@@ -1,0 +1,1047 @@
+diff --git a/engine/sycl/src/prefill/kernels.dp.cpp b/engine/sycl/src/prefill/kernels.dp.cpp
+index 78ab890..7f48a13 100644
+--- a/engine/sycl/src/prefill/kernels.dp.cpp
++++ b/engine/sycl/src/prefill/kernels.dp.cpp
+@@ -2347,9 +2347,6 @@ void kv_append(const float* K, const float* V, int64_t T, int64_t pos0, const in
+     static const bool wide_env = [] { const char* v = std::getenv("STRATA_KV_WIDE_HOST"); return !(v && v[0] == '0'); }();
+     const bool wide = wide_env;
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->submit([&](sycl::handler &cgh) {
+                 strata::kernels::KvHostPools
+@@ -2364,7 +2361,6 @@ void kv_append(const float* K, const float* V, int64_t T, int64_t pos0, const in
+                     sycl::nd_range<3>(sycl::range(8, 2, (unsigned)T) *
+                                           sycl::range(1, 1, 64),
+                                       sycl::range(1, 1, 64)),
+-                    exp_props,
+                     [=](sycl::nd_item<3> item_ct1)
+                         [[sycl::reqd_sub_group_size(32)]] {
+                             kv_append_kernel(
+@@ -2392,9 +2388,6 @@ void set_act_f16(bool on) {
+ void to_f16(const float* x, uint16_t* y, int64_t n, void* stream) {
+     if (n <= 0) return;
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class to_f16_kernel_c8575f>>(
+                 sycl::nd_range<3>(sycl::range(1, 1,
+@@ -2403,7 +2396,7 @@ void to_f16(const float* x, uint16_t* y, int64_t n, void* stream) {
+                                                              : 4096)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     to_f16_kernel(x, y, n);
+                 });
+     }
+@@ -2412,9 +2405,6 @@ void to_f16(const float* x, uint16_t* y, int64_t n, void* stream) {
+ void round_f16(const float* x, float* y, int64_t n, void* stream) {
+     if (n <= 0) return;
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class round_f16_kernel_877aa1>>(
+                 sycl::nd_range<3>(sycl::range(1, 1,
+@@ -2423,7 +2413,7 @@ void round_f16(const float* x, float* y, int64_t n, void* stream) {
+                                                              : 4096)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     round_f16_kernel(x, y, n);
+                 });
+     }
+@@ -2432,9 +2422,6 @@ void round_f16(const float* x, float* y, int64_t n, void* stream) {
+ void to_bf16(const float* x, uint16_t* y, int64_t n, void* stream, uint16_t* ylo) {
+     if (n <= 0) return;
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class to_bf16_kernel_44d81a>>(
+                 sycl::nd_range<3>(sycl::range(1, 1,
+@@ -2443,7 +2430,7 @@ void to_bf16(const float* x, uint16_t* y, int64_t n, void* stream, uint16_t* ylo
+                                                              : 4096)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     to_bf16_kernel(x, y, ylo, n);
+                 });
+     }
+@@ -2453,15 +2440,11 @@ void to_bf16(const float* x, uint16_t* y, int64_t n, void* stream, uint16_t* ylo
+ void gr_norm(const float* R, const float* w_norm, float eps, float* xn, uint16_t* xn16, int64_t T, void* stream,
+              uint16_t* xn16_lo, bool /*f16img: the Turing FP16 image of xn16 (CUDA only)*/) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class gr_norm_kernel_f38542>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, (unsigned)(T * HC)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props,
+                 [=](sycl::nd_item<3> item_ct1)
+                     [[sycl::reqd_sub_group_size(32)]] {
+                         gr_norm_kernel(R, w_norm, eps, xn, xn16, xn16_lo);
+@@ -2472,9 +2455,6 @@ void gr_norm(const float* R, const float* w_norm, float eps, float* xn, uint16_t
+ void gr_norm_rs(const float* R, const float* w_norm, float eps, float* rs, uint16_t* xn16, int64_t T, void* stream,
+                 uint16_t* xn16_lo, int64_t ldx, bool /*f16img*/) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->submit([&](sycl::handler &cgh) {
+                 auto ldx_ldx_D_ct6 = ldx > 0 ? ldx : D;
+@@ -2484,7 +2464,6 @@ void gr_norm_rs(const float* R, const float* w_norm, float eps, float* rs, uint1
+                     sycl::nd_range<3>(sycl::range(1, 1, (unsigned)(T * HC)) *
+                                           sycl::range(1, 1, 256),
+                                       sycl::range(1, 1, 256)),
+-                    exp_props,
+                     [=](sycl::nd_item<3> item_ct1)
+                         [[sycl::reqd_sub_group_size(32)]] {
+                             gr_norm_rs_kernel(R, w_norm, eps, rs, xn16, xn16_lo,
+@@ -2497,15 +2476,12 @@ void gr_norm_rs(const float* R, const float* w_norm, float eps, float* rs, uint1
+ void gr_mix_r(const float* R, const float* rs, const float* w_norm, const float* gated, float* mixed, uint16_t* mixed16,
+               int64_t T, void* stream, uint16_t* mixed_h, uint16_t* mixed16_lo) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class gr_mix_r_kernel_a64dc1>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for(T * N)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     gr_mix_r_kernel(R, rs, w_norm, gated, mixed, mixed16, T,
+                                     mixed_h, mixed16_lo);
+                 });
+@@ -2536,9 +2512,6 @@ void gr_write_norm_rs(float* R, const float* bo, const float* inj, int64_t inj_l
+                       float* rs, uint16_t* xn16, int64_t T, void* stream, uint16_t* xn16_lo, int64_t ldx,
+                       bool /*f16img*/) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->submit([&](sycl::handler &cgh) {
+                 auto ldx_ldx_D_ct9 = ldx > 0 ? ldx : D;
+@@ -2548,7 +2521,6 @@ void gr_write_norm_rs(float* R, const float* bo, const float* inj, int64_t inj_l
+                     sycl::nd_range<3>(sycl::range(1, 1, (unsigned)(T * HC)) *
+                                           sycl::range(1, 1, 256),
+                                       sycl::range(1, 1, 256)),
+-                    exp_props,
+                     [=](sycl::nd_item<3> item_ct1)
+                         [[sycl::reqd_sub_group_size(32)]] {
+                             gr_write_norm_rs_kernel(R, bo, inj, inj_ld,
+@@ -2563,9 +2535,6 @@ void gr_write_cvec_norm_rs(float* R, const float* bo, const float* inj, int64_t
+                            const float* s_l, const int* on, int mode, const float* w_norm_next, float eps, float* rs,
+                            uint16_t* xn16, int64_t T, void* stream, uint16_t* xn16_lo, int64_t ldx, bool /*f16img*/) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->submit([&](sycl::handler &cgh) {
+                 auto ldx_ldx_D_ct13 = ldx > 0 ? ldx : D;
+@@ -2575,7 +2544,6 @@ void gr_write_cvec_norm_rs(float* R, const float* bo, const float* inj, int64_t
+                     sycl::nd_range<3>(sycl::range(1, 1, (unsigned)(T * HC)) *
+                                           sycl::range(1, 1, 256),
+                                       sycl::range(1, 1, 256)),
+-                    exp_props,
+                     [=](sycl::nd_item<3> item_ct1)
+                         [[sycl::reqd_sub_group_size(32)]] {
+                             gr_write_cvec_norm_rs_kernel(
+@@ -2589,9 +2557,6 @@ void gr_write_cvec_norm_rs(float* R, const float* bo, const float* inj, int64_t
+ }
+ void gr_silu(const float* lo, uint16_t* lo16, int64_t T, void* stream, uint16_t* lo16_lo) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->submit([&](sycl::handler &cgh) {
+                 auto T_LR_ct3 = T * LR;
+@@ -2600,7 +2565,7 @@ void gr_silu(const float* lo, uint16_t* lo16, int64_t T, void* stream, uint16_t*
+                     sycl::nd_range<3>(sycl::range(1, 1, blocks_for(T * LR)) *
+                                           sycl::range(1, 1, 256),
+                                       sycl::range(1, 1, 256)),
+-                    exp_props, [=](sycl::nd_item<3> item_ct1) {
++                    [=](sycl::nd_item<3> item_ct1) {
+                         gr_silu_kernel(lo, lo16, lo16_lo, T_LR_ct3);
+                     });
+             });
+@@ -2610,15 +2575,12 @@ void gr_silu(const float* lo, uint16_t* lo16, int64_t T, void* stream, uint16_t*
+ void gr_mix(const float* xn, const float* gated, float* mixed, uint16_t* mixed16, int64_t T, void* stream,
+             uint16_t* mixed_h, uint16_t* mixed16_lo) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class gr_mix_kernel_d9dd98>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for(T * N)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     gr_mix_kernel(xn, gated, mixed, mixed16, T, mixed_h,
+                                   mixed16_lo);
+                 });
+@@ -2627,15 +2589,12 @@ void gr_mix(const float* xn, const float* gated, float* mixed, uint16_t* mixed16
+ }
+ void gr_write(float* R, const float* bo, const float* inj, int64_t inj_ld, int64_t T, void* stream) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class gr_write_kernel_b96cec>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for(T * D)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     gr_write_kernel(R, bo, inj, inj_ld, T);
+                 });
+     }
+@@ -2643,15 +2602,12 @@ void gr_write(float* R, const float* bo, const float* inj, int64_t inj_ld, int64
+ }
+ void gr_broadcast(const float* e, float* R, int64_t T, void* stream) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class gr_broadcast_kernel_3dedc6>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for(T * D)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     gr_broadcast_kernel(e, R, T);
+                 });
+     }
+@@ -2659,15 +2615,12 @@ void gr_broadcast(const float* e, float* R, int64_t T, void* stream) {
+ }
+ void gdn_gates(const float* ab, const float* dt, const float* ssm_a, float* gate, float* beta, int64_t T, void* stream) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class gdn_gates_kernel_e66d35>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for(T * HV)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     gdn_gates_kernel(ab, dt, ssm_a, gate, beta, T);
+                 });
+     }
+@@ -2728,15 +2681,12 @@ static void bmg_conv_normalize(sycl::queue& q, const float* hist, const float* q
+ }
+ void gdn_conv_impl(float* history, const float* qkv, const float* conv_w, float* h, int64_t T, float eps, void* stream, GdnConvPath path) {
+     if (path == GdnConvPath::Serial) {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class gdn_conv_kernel_df787b>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, C / 128) *
+                                       sycl::range(1, 1, 128),
+                                   sycl::range(1, 1, 128)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     gdn_conv_kernel(history, qkv, conv_w, h, T);
+                 });
+     } else {
+@@ -2746,9 +2696,6 @@ void gdn_conv_impl(float* history, const float* qkv, const float* conv_w, float*
+             if (tiled) {
+                 bmg_conv_normalize(*queue, history, qkv, conv_w, h, T, eps);
+             } else {
+-                auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                    sycl::ext::oneapi::experimental::use_root_sync};
+-
+                 strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+                     ->template parallel_for<
+                         dpct_kernel_name<class gdn_conv_l2_kernel_8e7204>>(
+@@ -2758,7 +2705,6 @@ void gdn_conv_impl(float* history, const float* qkv, const float* conv_w, float*
+                                 C / 128) *
+                                 sycl::range(1, 1, 128),
+                             sycl::range(1, 1, 128)),
+-                        exp_props,
+                         [=](sycl::nd_item<3> item_ct1)
+                             [[sycl::reqd_sub_group_size(32)]] {
+                                 gdn_conv_l2_kernel(history, qkv, conv_w, h, T,
+@@ -2766,16 +2712,13 @@ void gdn_conv_impl(float* history, const float* qkv, const float* conv_w, float*
+                             });
+             }
+             {
+-                auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                    sycl::ext::oneapi::experimental::use_root_sync};
+-
+                 strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+                     ->template parallel_for<
+                         dpct_kernel_name<class gdn_conv_hist_kernel_e391a1>>(
+                         sycl::nd_range<3>(sycl::range(1, 1, C / 128) *
+                                               sycl::range(1, 1, 128),
+                                           sycl::range(1, 1, 128)),
+-                        exp_props, [=](sycl::nd_item<3> item_ct1) {
++                        [=](sycl::nd_item<3> item_ct1) {
+                             gdn_conv_hist_kernel(history, qkv, T);
+                         });
+             }
+@@ -2783,9 +2726,6 @@ void gdn_conv_impl(float* history, const float* qkv, const float* conv_w, float*
+             return;
+         }
+         {
+-            auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                sycl::ext::oneapi::experimental::use_root_sync};
+-
+             strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+                 ->template parallel_for<
+                     dpct_kernel_name<class gdn_conv_tiled_kernel_532f01>>(
+@@ -2795,35 +2735,28 @@ void gdn_conv_impl(float* history, const float* qkv, const float* conv_w, float*
+                                     C / 128) *
+                             sycl::range(1, 1, 128),
+                         sycl::range(1, 1, 128)),
+-                    exp_props, [=](sycl::nd_item<3> item_ct1) {
++                    [=](sycl::nd_item<3> item_ct1) {
+                         gdn_conv_tiled_kernel(history, qkv, conv_w, h, T);
+                     });
+         }
+         {
+-            auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                sycl::ext::oneapi::experimental::use_root_sync};
+-
+             strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+                 ->template parallel_for<
+                     dpct_kernel_name<class gdn_conv_hist_kernel_e391a2>>(
+                     sycl::nd_range<3>(sycl::range(1, 1, C / 128) *
+                                           sycl::range(1, 1, 128),
+                                       sycl::range(1, 1, 128)),
+-                    exp_props, [=](sycl::nd_item<3> item_ct1) {
++                    [=](sycl::nd_item<3> item_ct1) {
+                         gdn_conv_hist_kernel(history, qkv, T);
+                     });
+         }
+     }
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class gdn_l2_kernel_d82250>>(
+                 sycl::nd_range<3>(sycl::range(1, (unsigned)T, 2 * HK) *
+                                       sycl::range(1, 1, S),
+                                   sycl::range(1, 1, S)),
+-                exp_props,
+                 [=](sycl::nd_item<3> item_ct1)
+                     [[sycl::reqd_sub_group_size(32)]] {
+                         gdn_l2_kernel(h, eps);
+@@ -2956,14 +2889,10 @@ void gdn_recurrence_variant(int variant, float* state, const float* h, const flo
+         the limit. To get the device limit, query
+         info::device::max_work_group_size. Adjust the work-group size if needed.
+         */
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class gdn_rec_kernel_923fed>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, HV) * sycl::range(1, RG, S),
+                                   sycl::range(1, RG, S)),
+-                exp_props,
+                 [=](sycl::nd_item<3> item_ct1)
+                     [[sycl::reqd_sub_group_size(32)]] {
+                         gdn_rec_kernel(state, h, gate, beta, z, gamma, eps, y,
+@@ -2983,16 +2912,13 @@ void gdn_recurrence_variant(int variant, float* state, const float* h, const flo
+ #if !defined(__HIPCC__)
+         if (pipe && gdn_keyhead_ok())   // the value heads of a key head in one thread (same bits)
+         {
+-            auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                sycl::ext::oneapi::experimental::use_root_sync};
+-
+             strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+                 ->template parallel_for<
+                     dpct_kernel_name<class gdn_rec_kh_kernel_c88399>>(
+                     sycl::nd_range<3>(sycl::range(1, 1, HK * NCB) *
+                                           sycl::range(1, RG, CB),
+                                       sycl::range(1, RG, CB)),
+-                    exp_props, [=](sycl::nd_item<3> item_ct1) {
++                    [=](sycl::nd_item<3> item_ct1) {
+                         gdn_rec_kh_kernel(state, h, gate, beta, y, T);
+                     });
+             qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_kh, T);
+@@ -3000,9 +2926,6 @@ void gdn_recurrence_variant(int variant, float* state, const float* h, const flo
+ #endif
+             if (pipe) // the software-pipelined loads (same bits)
+         {
+-            auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                sycl::ext::oneapi::experimental::use_root_sync};
+-
+             const char* reg_qk = std::getenv("STRATA_SYCL_GDN_PREFILL_REG_QK");
+             if ((!reg_qk || reg_qk[0] == '1') && gdn_use_paired_inputs(stream, T)) {
+                 strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)->submit([&](sycl::handler& cgh) {
+@@ -3016,7 +2939,7 @@ void gdn_recurrence_variant(int variant, float* state, const float* h, const flo
+                 qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_paired, T);
+             } else if (reg_qk && reg_qk[0] == '1') {
+                 strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class gdn_rec_cols_pipe_local_probe>>(
+-                    sycl::nd_range<3>(sycl::range(1,1,HV*NCB)*sycl::range(1,RG,CB),sycl::range(1,RG,CB)),exp_props,
++                    sycl::nd_range<3>(sycl::range(1,1,HV*NCB)*sycl::range(1,RG,CB),sycl::range(1,RG,CB)),
+                     [=](sycl::nd_item<3>) [[sycl::reqd_sub_group_size(16)]] {gdn_rec_cols_pipe_local_kernel(state,h,gate,beta,y,T);});
+                 qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_reg, T);
+             } else {
+@@ -3032,16 +2955,13 @@ void gdn_recurrence_variant(int variant, float* state, const float* h, const flo
+                 qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_pipe, T);
+             }
+         } else {
+-            auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                sycl::ext::oneapi::experimental::use_root_sync};
+-
+             strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+                 ->template parallel_for<
+                     dpct_kernel_name<class gdn_rec_cols_kernel_496541>>(
+                     sycl::nd_range<3>(sycl::range(1, 1, HV * NCB) *
+                                           sycl::range(1, RG, CB),
+                                       sycl::range(1, RG, CB)),
+-                    exp_props, [=](sycl::nd_item<3> item_ct1) {
++                    [=](sycl::nd_item<3> item_ct1) {
+                         gdn_rec_cols_kernel(state, h, gate, beta, y, T);
+                     });
+             qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_cols, T);
+@@ -3074,32 +2994,24 @@ void gdn_recurrence(float* state, const float* h, const float* gate, const float
+ void route(const float* logits, int32_t* ids, float* weights, int64_t T, int64_t n_expert, void* stream) {
+     if (n_expert == 512)
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class route_kernel_ceb296,
+                                             dpct_kernel_scalar<16>>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, (unsigned)((T + 7) / 8)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props,
+                 [=](sycl::nd_item<3> item_ct1)
+                     [[sycl::reqd_sub_group_size(32)]] {
+                         route_kernel<16>(logits, ids, weights, T);
+                     });
+     } else if (n_expert == 256)
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class route_kernel_4c3133,
+                                             dpct_kernel_scalar<8>>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, (unsigned)((T + 7) / 8)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props,
+                 [=](sycl::nd_item<3> item_ct1)
+                     [[sycl::reqd_sub_group_size(32)]] {
+                         route_kernel<8>(logits, ids, weights, T);
+@@ -3110,9 +3022,6 @@ void route(const float* logits, int32_t* ids, float* weights, int64_t T, int64_t
+ }
+ void blob_dequant(const uint8_t* blob, uint16_t* gu16, uint16_t* down16, void* stream) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class blob_dequant_kernel_252bb1,
+                                             dpct_kernel_scalar<false>>>(
+@@ -3120,7 +3029,7 @@ void blob_dequant(const uint8_t* blob, uint16_t* gu16, uint16_t* down16, void* s
+                     sycl::range(1, 1, blocks_for(1280LL * 640 + 2560LL * 160)) *
+                         sycl::range(1, 1, 256),
+                     sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     blob_dequant_kernel<false>(blob, gu16, down16);
+                 });
+     }
+@@ -3128,9 +3037,6 @@ void blob_dequant(const uint8_t* blob, uint16_t* gu16, uint16_t* down16, void* s
+ }
+ void blob_dequant_f16(const uint8_t* blob, uint16_t* gu16, uint16_t* down16, void* stream) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class blob_dequant_kernel_1d812a,
+                                             dpct_kernel_scalar<true>>>(
+@@ -3138,7 +3044,7 @@ void blob_dequant_f16(const uint8_t* blob, uint16_t* gu16, uint16_t* down16, voi
+                     sycl::range(1, 1, blocks_for(1280LL * 640 + 2560LL * 160)) *
+                         sycl::range(1, 1, 256),
+                     sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     blob_dequant_kernel<true>(blob, gu16, down16);
+                 });
+     }
+@@ -3161,15 +3067,12 @@ void swiglu_interleaved(const float* gu, uint16_t* h16, int64_t n, void* stream)
+ }
+ void swiglu_pair(const float* g, const float* u, uint16_t* h16, int64_t n, void* stream) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class swiglu_pair_kernel_ab28da>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for(n * FFC)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     swiglu_pair_kernel(g, u, h16, n);
+                 });
+     }
+@@ -3207,15 +3110,12 @@ void copy_f32_wide(float* dst, const float* src, int64_t n, void* stream) {
+     if (n <= 0) return;
+     const int64_t n4 = n / 4, b = std::min<int64_t>((n4 + 255) / 256, 4096);
+     if (n4 > 0) {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class copy_f4_kernel_bb4110>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, (unsigned)b) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     copy_f4_kernel((sycl::float4 *)dst,
+                                    (const sycl::float4 *)src, n4);
+                 });
+@@ -3227,16 +3127,13 @@ void copy_i32(int32_t* dst, const int32_t* src, int64_t n, void* stream) {
+     if (n <= 0) return;
+     const int64_t b = (n + 255) / 256;
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class copy_i32_kernel_1c95ea>>(
+                 sycl::nd_range<3>(
+                     sycl::range(1, 1, (unsigned)(b < 256 ? b : 256)) *
+                         sycl::range(1, 1, 256),
+                     sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     copy_i32_kernel(dst, src, n);
+                 });
+     }
+@@ -3245,16 +3142,13 @@ void copy_i32(int32_t* dst, const int32_t* src, int64_t n, void* stream) {
+ void gather_rows16(const uint16_t* x16, const int32_t* src, uint16_t* dst16, int64_t n, int64_t width, void* stream) {
+     if (n <= 0) return;
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class gather_rows16_kernel_d9d697>>(
+                 sycl::nd_range<3>(
+                     sycl::range(1, 1, blocks_for(n * (width / 8))) *
+                         sycl::range(1, 1, 256),
+                     sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     gather_rows16_kernel(x16, src, dst16, n, width);
+                 });
+     }
+@@ -3266,9 +3160,6 @@ void moe_combine(const float* Dm, const int32_t* slot, const float* w, const flo
+ #ifndef STRATA_W_NO_COMB
+     if (((reinterpret_cast<uintptr_t>(Dm) | reinterpret_cast<uintptr_t>(shared) | reinterpret_cast<uintptr_t>(bo)) & 15) == 0) {
+         {
+-            auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                sycl::ext::oneapi::experimental::use_root_sync};
+-
+             strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+                 ->template parallel_for<
+                     dpct_kernel_name<class moe_combine4_kernel_1c986f>>(
+@@ -3276,7 +3167,7 @@ void moe_combine(const float* Dm, const int32_t* slot, const float* w, const flo
+                         sycl::range(1, 1, blocks_for(T * (N / 4))) *
+                             sycl::range(1, 1, 256),
+                         sycl::range(1, 1, 256)),
+-                    exp_props, [=](sycl::nd_item<3> item_ct1) {
++                    [=](sycl::nd_item<3> item_ct1) {
+                         moe_combine4_kernel(
+                             Dm, slot, w,
+                             reinterpret_cast<const sycl::float4 *>(shared), sg,
+@@ -3288,15 +3179,12 @@ void moe_combine(const float* Dm, const int32_t* slot, const float* w, const flo
+     }
+ #endif
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class moe_combine_kernel_60f865>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for(T * N)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     moe_combine_kernel(Dm, slot, w, shared, sg, bo, T, row_sd);
+                 });
+     }
+@@ -3305,14 +3193,12 @@ void moe_combine(const float* Dm, const int32_t* slot, const float* w, const flo
+ void moe_shared_init(const float* shared, const float* sg, float* acc, int64_t T, void* stream) {
+     if (T <= 0) return;
+     if ((N & 3) == 0 && ((reinterpret_cast<uintptr_t>(shared) | reinterpret_cast<uintptr_t>(acc)) & 15) == 0) {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class moe_shared_init4_kernel_q4lm>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for(T * (N / 4))) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     moe_shared_init4_kernel(reinterpret_cast<const sycl::float4*>(shared), sg,
+                                             reinterpret_cast<sycl::float4*>(acc), T);
+                 });
+@@ -3320,14 +3206,12 @@ void moe_shared_init(const float* shared, const float* sg, float* acc, int64_t T
+         return;
+     }
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class moe_shared_init_kernel_q4lm>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for(T * N)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     moe_shared_init_kernel(shared, sg, acc, T);
+                 });
+     }
+@@ -3338,14 +3222,12 @@ void moe_scatter_add(const float* dm, const int32_t* tok, const float* w, float*
+     if (rows <= 0 || width <= 0) return;
+     if ((width & 3) == 0 && ((reinterpret_cast<uintptr_t>(dm) | reinterpret_cast<uintptr_t>(moe_acc)) & 15) == 0) {
+         const int cols4 = width / 4;
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class moe_scatter_add_expert4_kernel_q4lm>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for((int64_t)rows * cols4)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     moe_scatter_add_expert4_kernel(reinterpret_cast<const sycl::float4*>(dm), tok, w,
+                                                    reinterpret_cast<sycl::float4*>(moe_acc), rows, cols4);
+                 });
+@@ -3353,14 +3235,12 @@ void moe_scatter_add(const float* dm, const int32_t* tok, const float* w, float*
+         return;
+     }
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class moe_scatter_add_expert_kernel_q4lm>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for((int64_t)rows * width)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     moe_scatter_add_expert_kernel(dm, tok, w, moe_acc, rows, width);
+                 });
+     }
+@@ -3369,15 +3249,11 @@ void moe_scatter_add(const float* dm, const int32_t* tok, const float* w, float*
+ void rms_rows(float* x, const float* w, int64_t rows, int64_t cols, int64_t ld, float eps, void* stream) {
+     if (rows <= 0) return;
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class rms_rows_kernel_c88408>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, (unsigned)rows) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props,
+                 [=](sycl::nd_item<3> item_ct1)
+                     [[sycl::reqd_sub_group_size(32)]] {
+                         rms_rows_kernel(x, w, cols, ld, eps);
+@@ -3398,9 +3274,6 @@ void rope(float* x, int64_t T, int64_t heads, int64_t dim, int64_t ld, int64_t p
+     const strata::kernels::RopeTab rt = strata::kernels::rope_table_for(scaling);
+     if (rt.cos != nullptr)
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->submit([&](sycl::handler &cgh) {
+                 auto strata_kernels_mrope_table_ct11 =
+@@ -3411,7 +3284,7 @@ void rope(float* x, int64_t T, int64_t heads, int64_t dim, int64_t ld, int64_t p
+                     sycl::nd_range<3>(sycl::range(1, 1, (unsigned)(T * heads)) *
+                                           sycl::range(1, 1, 32),
+                                       sycl::range(1, 1, 32)),
+-                    exp_props, [=](sycl::nd_item<3> item_ct1) {
++                    [=](sycl::nd_item<3> item_ct1) {
+                         rope_kernel<true>(x, heads, dim, ld, pos0, theta_scale,
+                                           k.freq_scale, k.corr_low, k.corr_high,
+                                           k.ext_factor, k.attn_factor,
+@@ -3419,9 +3292,6 @@ void rope(float* x, int64_t T, int64_t heads, int64_t dim, int64_t ld, int64_t p
+                     });
+             });
+     } else {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->submit([&](sycl::handler &cgh) {
+                 auto strata_kernels_mrope_table_ct11 =
+@@ -3432,7 +3302,7 @@ void rope(float* x, int64_t T, int64_t heads, int64_t dim, int64_t ld, int64_t p
+                     sycl::nd_range<3>(sycl::range(1, 1, (unsigned)(T * heads)) *
+                                           sycl::range(1, 1, 32),
+                                       sycl::range(1, 1, 32)),
+-                    exp_props, [=](sycl::nd_item<3> item_ct1) {
++                    [=](sycl::nd_item<3> item_ct1) {
+                         rope_kernel<false>(
+                             x, heads, dim, ld, pos0, theta_scale, k.freq_scale,
+                             k.corr_low, k.corr_high, k.ext_factor,
+@@ -3444,15 +3314,12 @@ void rope(float* x, int64_t T, int64_t heads, int64_t dim, int64_t ld, int64_t p
+ }
+ void split_q(const float* q_full, float* q, int64_t T, void* stream) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class split_q_kernel_83c16c>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, blocks_for(T * NHQ * 256)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     split_q_kernel(q_full, q, T);
+                 });
+     }
+@@ -3460,9 +3327,6 @@ void split_q(const float* q_full, float* q, int64_t T, void* stream) {
+ }
+ void gate_attn(const float* attn, const float* q_full, uint16_t* out16, int64_t T, void* stream, int64_t ld16) {
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->submit([&](sycl::handler &cgh) {
+                 auto ld16_ld16_ct4 = ld16 > 0 ? ld16 : NHQ * 256;
+@@ -3473,7 +3337,7 @@ void gate_attn(const float* attn, const float* q_full, uint16_t* out16, int64_t
+                         sycl::range(1, 1, blocks_for(T * NHQ * 256)) *
+                             sycl::range(1, 1, 256),
+                         sycl::range(1, 1, 256)),
+-                    exp_props, [=](sycl::nd_item<3> item_ct1) {
++                    [=](sycl::nd_item<3> item_ct1) {
+                         gate_attn_kernel(attn, q_full, out16, T, ld16_ld16_ct4);
+                     });
+             });
+@@ -3527,14 +3391,12 @@ void f32_to_bf16(const float* x, uint16_t* y, int64_t n, void* stream) {
+     if (n <= 0) return;
+     if ((n & 7) == 0 && ((reinterpret_cast<uintptr_t>(x) | reinterpret_cast<uintptr_t>(y)) & 15u) == 0) {
+         const int64_t n8 = n / 8;
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+             ->template parallel_for<dpct_kernel_name<class f32_to_bf16_vec8_kernel_lm>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, (unsigned)((n8 + 255) / 256 < 4096 ? (n8 + 255) / 256 : 4096)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     (void)item_ct1;
+                     f32_to_bf16_vec8_kernel(x, y, n8);
+                 });
+@@ -3546,8 +3408,6 @@ void f32_to_bf16(const float* x, uint16_t* y, int64_t n, void* stream) {
+ 
+ void bf16_to_f32(const uint16_t* x, float* y, int64_t n, void* stream) {
+     if (n <= 0) return;
+-    auto exp_props = sycl::ext::oneapi::experimental::properties{
+-        sycl::ext::oneapi::experimental::use_root_sync};
+     if ((n & 7) == 0 && ((reinterpret_cast<uintptr_t>(x) | reinterpret_cast<uintptr_t>(y)) & 15u) == 0) {
+         const int64_t n8 = n / 8;
+         strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
+@@ -3555,7 +3415,7 @@ void bf16_to_f32(const uint16_t* x, float* y, int64_t n, void* stream) {
+                 sycl::nd_range<3>(sycl::range(1, 1, (unsigned)((n8 + 255) / 256 < 4096 ? (n8 + 255) / 256 : 4096)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     (void)item_ct1;
+                     bf16_to_f32_vec8_kernel(x, y, n8);
+                 });
+@@ -3565,7 +3425,7 @@ void bf16_to_f32(const uint16_t* x, float* y, int64_t n, void* stream) {
+                 sycl::nd_range<3>(sycl::range(1, 1, (unsigned)((n + 255) / 256 < 4096 ? (n + 255) / 256 : 4096)) *
+                                       sycl::range(1, 1, 256),
+                                   sycl::range(1, 1, 256)),
+-                exp_props, [=](sycl::nd_item<3> item_ct1) {
++                [=](sycl::nd_item<3> item_ct1) {
+                     (void)item_ct1;
+                     bf16_to_f32_scalar_kernel(x, y, n);
+                 });
+diff --git a/engine/sycl/src/prefill/gemm.dp.cpp b/engine/sycl/src/prefill/gemm.dp.cpp
+index c1d37cc..8c3700e 100644
+--- a/engine/sycl/src/prefill/gemm.dp.cpp
++++ b/engine/sycl/src/prefill/gemm.dp.cpp
+@@ -584,15 +584,13 @@ void bf16_to_f16(const uint16_t *in, uint16_t *out, int64_t n,
+                  dpct::queue_ptr st) {
+     if (n <= 0) return;
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+         dpct::has_capability_or_fail(st->get_device(), {sycl::aspect::fp16});
+ 
+         strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class bf16_to_f16_kernel_a0031a>>(
+             sycl::nd_range<3>(sycl::range(1, 1, (unsigned)((n + 255) / 256)) *
+                                   sycl::range(1, 1, 256),
+                               sycl::range(1, 1, 256)),
+-            exp_props, [=](sycl::nd_item<3> item_ct1) {
++            [=](sycl::nd_item<3> item_ct1) {
+                 bf16_to_f16_kernel(in, reinterpret_cast<sycl::half *>(out), n);
+             });
+     }
+diff --git a/engine/sycl/src/kernels/cuda/native_ple_postops.dp.cpp b/engine/sycl/src/kernels/cuda/native_ple_postops.dp.cpp
+index b36c11a..3508317 100644
+--- a/engine/sycl/src/kernels/cuda/native_ple_postops.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/native_ple_postops.dp.cpp
+@@ -407,13 +407,9 @@ void native_ple_postops_batch(float* key, float* hidden, const float* value, flo
+     Adjust the work-group size if needed.
+     */
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class rms_rep_kernel_dde36c>>(
+             sycl::nd_range<3>(sycl::range(1, 1, rows) * sycl::range(1, 1, 1024),
+                               sycl::range(1, 1, 1024)),
+-            exp_props,
+             [=](sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(32)]] {
+                 rms_rep_kernel(key, w.norm_key, key);
+             });
+@@ -424,13 +420,9 @@ void native_ple_postops_batch(float* key, float* hidden, const float* value, flo
+     Adjust the work-group size if needed.
+     */
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class rms_rep_kernel_9b5d94>>(
+             sycl::nd_range<3>(sycl::range(1, 1, rows) * sycl::range(1, 1, 1024),
+                               sycl::range(1, 1, 1024)),
+-            exp_props,
+             [=](sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(32)]] {
+                 rms_rep_kernel(hidden, w.norm_query, query_norm);
+             });
+@@ -441,9 +433,6 @@ void native_ple_postops_batch(float* key, float* hidden, const float* value, flo
+     Adjust the work-group size if needed.
+     */
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(st, __FILE__, __func__, __LINE__)->submit([&](sycl::handler &cgh) {
+             auto std_sqrt_float_N_ct3 = 1.0f / std::sqrt(float(N));
+ 
+@@ -451,7 +440,6 @@ void native_ple_postops_batch(float* key, float* hidden, const float* value, flo
+                 sycl::nd_range<3>(sycl::range(1, 1, rows) *
+                                       sycl::range(1, 1, 512),
+                                   sycl::range(1, 1, 512)),
+-                exp_props,
+                 [=](sycl::nd_item<3> item_ct1)
+                     [[sycl::reqd_sub_group_size(32)]] {
+                         gate_kernel(key, query_norm, gate,
+@@ -460,14 +448,11 @@ void native_ple_postops_batch(float* key, float* hidden, const float* value, flo
+         });
+     }
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class broadcast_batch_kernel_24ebaf>>(
+             sycl::nd_range<3>(sycl::range(1, 1, blocks) *
+                                   sycl::range(1, 1, 256),
+                               sycl::range(1, 1, 256)),
+-            exp_props, [=](sycl::nd_item<3> item_ct1) {
++            [=](sycl::nd_item<3> item_ct1) {
+                 broadcast_batch_kernel(value, gate, gated, T);
+             });
+     }
+@@ -477,40 +462,30 @@ void native_ple_postops_batch(float* key, float* hidden, const float* value, flo
+     Adjust the work-group size if needed.
+     */
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class rms_rep_kernel_e4e0bd>>(
+             sycl::nd_range<3>(sycl::range(1, 1, rows) * sycl::range(1, 1, 1024),
+                               sycl::range(1, 1, 1024)),
+-            exp_props,
+             [=](sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(32)]] {
+                 rms_rep_kernel(gated, w.norm_conv, query_norm);
+             });
+     }
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<
+             dpct_kernel_name<class conv_residual_batch_kernel_3906fe>>(
+             sycl::nd_range<3>(sycl::range(1, 1, blocks) *
+                                   sycl::range(1, 1, 256),
+                               sycl::range(1, 1, 256)),
+-            exp_props, [=](sycl::nd_item<3> item_ct1) {
++            [=](sycl::nd_item<3> item_ct1) {
+                 conv_residual_batch_kernel(history, query_norm, w.conv1d_f16,
+                                            hidden, gated, T);
+             });
+     }
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class history_batch_kernel_8243c6>>(
+             sycl::nd_range<3>(sycl::range(1, 1, D / 256) *
+                                   sycl::range(1, 1, 256),
+                               sycl::range(1, 1, 256)),
+-            exp_props, [=](sycl::nd_item<3> item_ct1) {
++            [=](sycl::nd_item<3> item_ct1) {
+                 history_batch_kernel(history, query_norm, T);
+             });
+     }
+diff --git a/engine/sycl/src/kernels/cuda/qsa_prompt_attn.dp.cpp b/engine/sycl/src/kernels/cuda/qsa_prompt_attn.dp.cpp
+index 190e5be..a4d0a0c 100644
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn.dp.cpp
+@@ -1128,8 +1128,6 @@ bool launch_i8(const float *q, const QsaAttnPools &pools, const int32_t *ids,
+     for (int64_t q0 = 0; q0 < n_q; q0 += 65535) {
+         const int64_t nb = n_q - q0 < 65535 ? n_q - q0 : 65535;
+         {
+-            auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                sycl::ext::oneapi::experimental::use_root_sync};
+             dpct::has_capability_or_fail(st->get_device(),
+                                          {sycl::aspect::fp16});
+ 
+@@ -1148,7 +1146,6 @@ bool launch_i8(const float *q, const QsaAttnPools &pools, const int32_t *ids,
+                         sycl::range(1, (unsigned)s.n_head_kv, (unsigned)nb) *
+                             sycl::range(1, 1, THREADS),
+                         sycl::range(1, 1, THREADS)),
+-                    exp_props,
+                     [=](sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(
+                         32)]] {
+                         prompt_attn_i8_kernel(
+@@ -1210,8 +1207,6 @@ bool launch(const float *q, const QsaAttnPools &pools, const int32_t *ids,
+     for (int64_t q0 = 0; q0 < n_q; q0 += 65535) {
+         const int64_t nb = n_q - q0 < 65535 ? n_q - q0 : 65535;
+         {
+-            auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                sycl::ext::oneapi::experimental::use_root_sync};
+             dpct::has_capability_or_fail(st->get_device(),
+                                          {sycl::aspect::fp16});
+ 
+@@ -1231,7 +1226,6 @@ bool launch(const float *q, const QsaAttnPools &pools, const int32_t *ids,
+                         sycl::range(1, (unsigned)s.n_head_kv, (unsigned)nb) *
+                             sycl::range(1, 1, THREADS),
+                         sycl::range(1, 1, THREADS)),
+-                    exp_props,
+                     [=](sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(
+                         32)]] {
+                         prompt_attn_kernel<KV_MODE>(
+diff --git a/engine/sycl/src/kernels/cuda/native_qsa_indexer.dp.cpp b/engine/sycl/src/kernels/cuda/native_qsa_indexer.dp.cpp
+index 990b5bf..2c0d6d4 100644
+--- a/engine/sycl/src/kernels/cuda/native_qsa_indexer.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/native_qsa_indexer.dp.cpp
+@@ -490,14 +490,10 @@ void native_qsa_indexer_append_batch(const float* raw, int64_t n, int64_t p0, in
+     if (p0 == 0) {
+         if (rt.cos != nullptr)
+         {
+-            auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                sycl::ext::oneapi::experimental::use_root_sync};
+-
+             strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class append_first_ea2d1f,
+                                               dpct_kernel_scalar<true>>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, THREADS),
+                                   sycl::range(1, 1, THREADS)),
+-                exp_props,
+                 [=](sycl::nd_item<3> item_ct1)
+                     [[sycl::reqd_sub_group_size(32)]] {
+                         append_first<true>(raw, gamma, epsilon, b.dead,
+@@ -505,14 +501,10 @@ void native_qsa_indexer_append_batch(const float* raw, int64_t n, int64_t p0, in
+                                            ef, ms, mtab, rt);
+                     });
+         } else {
+-            auto exp_props = sycl::ext::oneapi::experimental::properties{
+-                sycl::ext::oneapi::experimental::use_root_sync};
+-
+             strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class append_first_ea2d1f,
+                                               dpct_kernel_scalar<false>>>(
+                 sycl::nd_range<3>(sycl::range(1, 1, THREADS),
+                                   sycl::range(1, 1, THREADS)),
+-                exp_props,
+                 [=](sycl::nd_item<3> item_ct1)
+                     [[sycl::reqd_sub_group_size(32)]] {
+                         append_first<false>(raw, gamma, epsilon, b.dead,
+@@ -526,15 +518,11 @@ void native_qsa_indexer_append_batch(const float* raw, int64_t n, int64_t p0, in
+     const int64_t hi = p0 + n - 1 >= R - 1 ? (p0 + n - 1 - (R - 1)) / R : -1;   // the largest b with 4b+3 <= p0+n-1
+     if (hi >= first && rt.cos != nullptr)
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class append_blocks_a6c94e,
+                                           dpct_kernel_scalar<true>>>(
+             sycl::nd_range<3>(sycl::range(1, 1, (unsigned)(hi - first + 1)) *
+                                   sycl::range(1, 1, THREADS),
+                               sycl::range(1, 1, THREADS)),
+-            exp_props,
+             [=](sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(32)]] {
+                 append_blocks<true>(raw, n, p0, pos_base, gamma, epsilon,
+                                     b.tail, b.dead, b.pooled, b.block_pos,
+@@ -543,15 +531,11 @@ void native_qsa_indexer_append_batch(const float* raw, int64_t n, int64_t p0, in
+             });
+     } else if (hi >= first)
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class append_blocks_a6c94e,
+                                           dpct_kernel_scalar<false>>>(
+             sycl::nd_range<3>(sycl::range(1, 1, (unsigned)(hi - first + 1)) *
+                                   sycl::range(1, 1, THREADS),
+                               sycl::range(1, 1, THREADS)),
+-            exp_props,
+             [=](sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(32)]] {
+                 append_blocks<false>(raw, n, p0, pos_base, gamma, epsilon,
+                                      b.tail, b.dead, b.pooled, b.block_pos,
+@@ -560,13 +544,10 @@ void native_qsa_indexer_append_batch(const float* raw, int64_t n, int64_t p0, in
+             });
+     }
+     {
+-        auto exp_props = sycl::ext::oneapi::experimental::properties{
+-            sycl::ext::oneapi::experimental::use_root_sync};
+-
+         strata::kprof::kp(st, __FILE__, __func__, __LINE__)->template parallel_for<dpct_kernel_name<class append_tail_e0658e>>(
+             sycl::nd_range<3>(sycl::range(1, 1, R - 1) * sycl::range(1, 1, D),
+                               sycl::range(1, 1, D)),
+-            exp_props, [=](sycl::nd_item<3> item_ct1) {
++            [=](sycl::nd_item<3> item_ct1) {
+                 append_tail(raw, n, p0, b.tail);
+             });
+     }
