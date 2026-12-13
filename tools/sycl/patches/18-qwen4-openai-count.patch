@@ -102,7 +102,7 @@
 +            (dict(info={}), dict(logit_bias={"2": 1})),
 +            (dict(split_engine=True), dict(logprobs=True)),
 +            (dict(batch=2), dict(logprobs=True)),
-+            (dict(), dict(logprobs=True, allowed_token_ids=[512])),
++            (dict(batch=0), dict(logprobs=True, allowed_token_ids=[512])),
 +        ]
 +        with mock.patch.object(self.svc.tok, "tokens", range(512), create=True), \
 +                mock.patch.object(self.engine, "generate", side_effect=AssertionError):
