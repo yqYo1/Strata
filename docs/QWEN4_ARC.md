@@ -8500,3 +8500,51 @@ the argument lists before removal. The remaining process
 name in screen.py was an exclusion check. Retire the
 probe and its short progress timer with it. Keep the reset
 and exit checks. No new speed record.
+
+##### Qwen4 prefill launch isolation and generation change
+
+Retire only the trial generation
+`/home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel` and its
+`/home/yayoi/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel`
+applied worktree. No further launches on these artifacts.
+The affected model validation moves to a fresh generation.
+The grouped trial and the bounded fixture closed separately.
+Neither a successful mask nor a plain synthetic projection
+clears the cooperative launches in the old model. Earlier
+model ID and interval checks remain diagnostic samples.
+The physical and adoption holds stay in effect.
+
+The recovered source at
+`a47553585a6800dcd3fd08fa758501b1315078d0`
+has recipe blob `981bafcc7fc3bdae8079e18a608bab281f5ca8e1`.
+Replayed 23 exact patches on Niko
+`3c18849d1ec6a9d737c05a691b0f339f502da6e5`
+in a private index. Matched index tree
+`ebdc7d9a631afe9cb1964d1e3cc5f3e3f09f85fe`,
+full worktree diff SHA-256
+`e76f2581788966181c637de4288a77780ad7e989d02bf08840f1ab4ae5f4b7e3`,
+seven fixture/generator inputs from Git, rendered fixture,
+11 tools and libraries, configuration and all three final
+product identities in the 776 B build record at
+`89db5b4a048a84f1fa4e964f9cbca94f52126dcd`.
+The record stays there when this build is retired.
+Final executable 164563928 B
+`16f8b963b0cea7695c1717cec3b2a317069af48268d7ece618d3357ce7ea1ae1`.
+Sorted relative file manifest for 174 files, 564809464 B
+`858b29d80d238de527be2ed187c9e8afd3fc280bd1ffb1d3ceb5795860bb483a`.
+Repeat identity and user checks on removal. Only the trial
+worktree references the panel products, including its
+admission controller and generated fixture. Replace its
+build record only after rebuilding. Preserve the controller
+sources, workloads and the original evidence in Git.
+
+Keep the validated 0178-opt ordinary route (84278e32)
+for the independent MTP and prompt recovery comparison
+and unified (108aa4c4) for the Flash-Next and embedded
+Qwen4 handoff. Their sizes and digests were checked
+directly. Both older Qwen4 paths still have the multi-chunk
+hold. One temporary third generation replaces the closed
+trial to check bounded submissions, DFlash2 state and
+throughput on the corrected route. Reconcile it at the
+new ID gates and before the next build. Keep the known
+ordinary fallback through its applicable replacement checks.
