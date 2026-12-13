@@ -9901,3 +9901,39 @@ push.
 
 - /tmp/strata-q4-phases-xm1nh668 4 295697
   `4e8140b8e9fa022425b532d5fb3561385c7efc84e693a538cec754d62f5385dd`
+
+##### Retire the failed G6 comparison
+
+The preceding numerical failure ends this generation.
+Keep ordinary B 01–05 and unified for their own fallback
+checks with multi-chunk holds. The panel launcher, screen,
+checker and renderer need a fresh recipe verification and
+record. No other current script consumes this build.
+Retain the diagnostic source and histogram for replay
+from Git. Remove the live build record before rebuilding.
+
+Verified the source at `5ba9ace97d32d9b817c8cbf4e9d07614ac363f5e`,
+receipt at `b44e6ced2a006a61ee70054634213cd2862a563d` and
+their remote ancestry. Applied all 27 committed patches
+to Niko 3c18849d. Exact applied tree
+`c0ad5b2a454731feb03afffa7efbb278229f4115` and diff
+`c91065e23b70909fb9dd815fe616830b27114853dc7ae7cdce95ad97252fc511`.
+Recipe blob `f328b9f897c735c115f4656ad399a0e17716fba8`,
+8 committed sources, 11 tools, rendered context probe,
+configuration and all three final executable sizes and
+SHA-256 digests matched. Strata 164584680 bytes
+`a004fff83244a3f51d5c84f0b59bb33f64d1e4ecd0e00ce13de68f4ba500faa9`.
+The initial inventory check expected the prior service's
+serve.json. No service ran in this generation. Checked
+the exact ten top-level entries without that file on
+the complete replay. No changed build inputs.
+
+Retire /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+with 173 files, 564860890 bytes, sorted SHA-256 and
+relative path inventory
+`cbb842261ab52b9a3f68b884bf49965ce7650b791d0e18423dd9d0fabb5e24fa` and
+its generated Niko worktree only
+/home/yayoi/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel.
+Require the identical replay, no active owner and an
+unchanged worktree again before reversing the staged
+diff and removing the two paths.
