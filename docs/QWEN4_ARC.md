@@ -9365,3 +9365,23 @@ a 300 s timeout, 1 MiB output limit, checked committed
 frontend, helpers, bench sources and workloads. No
 inference. Retain individual counts and body digests,
 with separate evidence required on the deployed server.
+
+##### Exact host requests on Unbound
+
+At `293194264252fda8b3e5eac4afa66761705fdd1d`
+the optional RealPackExactCounts test passed separately
+with the pinned five tokenizer files. All 95 host tests
+now covered. The local counting server used a mock engine
+that disallows inference. Same deployment and native extent
+checks still required. Body and token IDs use SHA-256.
+The continuation checks emit only the body digest.
+
+|Request|Tokens|Count calls|Body|IDs|
+|---|---|---|---|---|
+|prefill|73729|18|3e04c2aed2df3e428729092fe10689fad9ab8da13cf94c7497433b18c6870e51|c8c5ff017dc601ed052347b427ffac90c8ec31a5f198601b471366423eca3a72|
+|prefill|73730|18|5cd72feca8126ff88d73c8e21284827e429761c5af061c8d6ad84b8695227206|e31573f8f684866567631a9db297f20baf559461a65d8da38a70ff8c5257496c|
+|prefill|81921|19|01354934a3b39eeee124e4a85bb1205128a0930b992b67580f214919c030448c|456bdf46fbb29a348814306fe2f6ba044663e7dec8029fe2ac09edc7b3890ebe|
+|prefill|81922|19|ac46b2d0dc0bd478e70dc6f998dd44bfd97852dff7354b960a23ba18ba8c2dce|e3e31da17a8afa3ec606c63cd09869da32aadbc9fa19bc99036c483a1be8b6f5|
+|prefill|253919|21|5e0d72b2d5d8a5f4ac82444adf09c3e31570c55a4672122314207ca5f5f7d10a|ca48c1cbbf0b6c6c41a4a4374ef324f01025778374b52ad2f96e492c631462f2|
+|regular-code|249857|13|392a48af96073bcd8ef2be7d79361f10d28f00dd7439a952a9d86033299e929e|—|
+|varied-prose|249857|17|438c17b2b688f504e2ad8b89f0ba43af7cef1e1961465757147317505b05aa4e|—|
