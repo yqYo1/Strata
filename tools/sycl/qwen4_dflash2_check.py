@@ -14,7 +14,7 @@ RECORD = "tools/sycl/qwen4_dflash2_build.json"
 # differ from the original parity/worker build. Preserve every engine input.
 CHECKS = ("tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_dflash2_check.py",
           "bench/sycl/q4_dflash2/test_startup.py", "bench/sycl/q4_dflash2/extent.py", "bench/sycl/q4_dflash2/screen.py",
-          "bench/sycl/q4_dflash2/observe.inc", "tools/sycl/qwen4_arc.py", "tools/sycl/qwen4_tail_probe.py")
+          "bench/sycl/q4_dflash2/compare.py", "bench/sycl/q4_dflash2/observe.inc", "tools/sycl/qwen4_arc.py", "tools/sycl/qwen4_tail_probe.py")
 PROBE_RECORD = "tools/sycl/qwen4_tail_probe.json"
 PIN = "47a54cb45d901235f339007789d2a7da9a0ee740"
 PYTHON = "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"

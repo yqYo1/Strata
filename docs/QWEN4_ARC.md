@@ -4546,3 +4546,17 @@ the observer. Retire the spent 1M fixture now.
 
 - ~/.local/state/strata-sycl/q4-context-1048576-u_u1veik 4 7522680927
   `51b7b419f2100048b117c2ba28ba47235a4b9d9f575c7d8981fa71e4039c37da`
+
+#### Initial placement in the drafter comparison
+
+For both drafter and window cases use the fixed Niko calibrated
+ranking file (81944 bytes, SHA-256
+`0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628`).
+Require the exact native profile path, no profile save, 10240
+ranked pairs, 2244 of 2244 initial slots and slot zero verified.
+Check the hash before and after each process. Keep subsequent
+native adaptation separate from initial placement. Pin ghq
+1.12.0 by size and hash and append its resolved binary directory
+for the launcher. Keep bench.sh on the pinned venv. Retain
+the comparison order, workload and gates above. No inference
+inputs or native build change.

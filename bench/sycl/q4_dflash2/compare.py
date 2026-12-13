@@ -5,6 +5,7 @@ import json
 import math
 import re
 import statistics
+import subprocess
 import sys
 import tempfile
 
@@ -22,7 +23,32 @@ GENERATIONS = {"code": ("89d5b557bde3", 33184), "prose": ("8bb90f4d8673", 33254)
 CODE = "99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf"
 
 
-def inspect(parent, arm, window, trace):
+PROFILE = "0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628"
+
+
+GHQ = Path.home() / ".nix-profile/bin/ghq"
+GHQ_SHA256 = "c4c22fbffbe2ef37a520e777bd7acfd2ba6ca71f4b401b5b170a047354d627a6"
+
+
+def benchmark_path():
+    # The launcher resolves its Niko checkout with ghq before oneAPI
+    # resets PATH. Keep bench.sh on the exact interpreter of this driver.
+    exe = GHQ.resolve(strict=True)
+    require(exe.stat().st_size == 11537080 and digest(exe) == GHQ_SHA256, "ghq")
+    return f"{Path(sys.executable).parent}:/usr/bin:/bin:{exe.parent}"
+
+
+def placement_profile():
+    benchmark_path()
+    upstream = subprocess.check_output([GHQ.resolve(), "list", "-p", "--exact", "github.com/Niko1221/Strata"],
+                                       text=True).splitlines()
+    require(len(upstream) == 1, upstream)
+    profile = Path(upstream[0]) / ".worktree" / STATE.name / "terminal/data/qwen4_strp_ranks.bin"
+    require(profile.stat().st_size == 81944 and digest(profile) == PROFILE, profile)
+    return profile
+
+
+def inspect(parent, arm, window, trace, profile):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -48,8 +74,10 @@ def inspect(parent, arm, window, trace):
                 require(not any(x.startswith(name) for x in env), name)
             args = (p / "cmdline").read_bytes().decode().strip("\0").split("\0")
             expected = {"--kv": "nvfp4", "--spec": "8", "--suffix-draft": "0",
-                        "--expert-cache": "1420", "--ple-io": "ram", "--prefill": "4096",
+                        "--expert-cache": "1420", "--expert-profile": str(profile),
+                        "--ple-io": "ram", "--prefill": "4096",
                         "--max-context": "65536", "--vram-reserve-mib": "1024"}
+            require("--expert-profile-save" not in args and digest(profile) == PROFILE, "initial profile")
             require("--mtp-draft-vocab" not in args and "--draft-vocab" not in args, "subset head")
             if arm == "M":
                 require("--mtp" in args and "--draft" not in args, "missing MTP")
@@ -99,7 +127,8 @@ def measured(folder, case, count):
             prefix, tokens = GENERATIONS[case]
             require(sample["request_sha256"].startswith(prefix) and sample["read_tokens"] == tokens and
                     sample["reused_tokens"] == 0 and sample["eligible"] and sample["speed_eligible"] and
-                    sample["generated_tokens"] >= 1024, "free generation eligibility")
+                    sample["generated_tokens"] >= 1024 and sample["output_chars"] >= 512 and
+                    sample["drafts_offered"] > 0, "free generation eligibility")
         rows.append(sample)
     require(len(rows) == count, ("request count", len(rows), count))
     if case == "agent":
@@ -111,12 +140,14 @@ def measured(folder, case, count):
 
 def process(root, revision, label, arm, case, window=40960, trace=False):
     check_inputs(case)
+    profile = placement_profile()
     local = REPO / ".venv/bin/python"
     require(not local.exists() or digest(local) == PYTHON, "benchmark interpreter")
     folder = root / label
     runs = 2 if case == "prefill" and not trace else 1
     cmd = [sys.executable, "-B", SYCL / "qwen4_arc_bench.py", case, folder,
-           "--model", "unbound", "--kv", "nvfp4", "--engram", "ram", "--fast-prefill", "--layer-major",
+           "--model", "unbound", "--kv", "nvfp4", "--engram", "ram", "--profile", "calibrated",
+           "--fast-prefill", "--layer-major",
            "--spec", "8", "--expert-cache", "1420", "--suffix-draft", "0", "--runs", str(runs)]
     if arm == "M":
         cmd.extend(["--mtp", "--spec-min-p", "0.8"])
@@ -129,12 +160,18 @@ def process(root, revision, label, arm, case, window=40960, trace=False):
     if trace:
         cmd.append("--trace-layer-major")
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
-        lambda pid: inspect(pid, arm, window, trace),
-        PATH=f"{Path(sys.executable).parent}:/usr/bin:/bin", PYTHONDONTWRITEBYTECODE="1",
+        lambda pid: inspect(pid, arm, window, trace, profile),
+        PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_DF2_RING_LOG="1", STRATA_QWEN4_LM_MAX_W=str(window))
     server = (folder / "server.log").read_text(errors="replace")
     require("expert cache 2244 slots" in server and "prompt attention on the nvfp4 DPAS" in server,
             "placement or attention")
+    require(digest(profile) == PROFILE and f"profile {profile}: 10240 ranked pairs" in server and
+            "pre-filled 2244 of 2244 slots from the profile" in server and "slot 0 verified" in server,
+            "initial calibrated placement")
+    free = re.findall(r"(\d+) MiB of VRAM free with everything loaded", server)
+    require(len(free) == 1 and int(free[0]) >= 512, ("VRAM admission", free))
+    print(label, "initial slots 2244 free MiB", free[0], "profile", PROFILE, flush=True)
     for marker in ("FATAL ", "backend failed", "SYCL exception", "the ring starts over", "OVERFLOW",
                    "prompt chunk 4096 ->"):
         require(marker not in server, marker)
