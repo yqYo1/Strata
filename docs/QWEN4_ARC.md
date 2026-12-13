@@ -6484,3 +6484,45 @@ placement per comparison. Keep prior limits, process
 order, stop rules and state equality criteria. Treat the
 new context as separate evidence. No physical-capacity
 claim from an admission decision.
+
+##### Q4 DFlash2 serial length gate
+
+Unbound, budget.py q4 length at `df166d695d04fcf61a560367275d8ed0bebd622f`.
+Pinned panel generation, unchanged corpus and profile.
+All four workers used 1330 expert slots and reported 2186 MiB
+free. Map 0, 2049 target pages and 2047 valid live draft rows.
+All emitted ID and log-probability pairs matched across the
+eight trials in 0, 1, 3 and 7. SHA-256 of compact JSON of
+the eight [tokens, lp] pairs in limit order
+`48d8170aefb0243df39cb41668d11154535b9aa3043a833c6fe1c6b04c2bd602`.
+All began with 572 and completed with repeated 96010.
+
+Up to four tokens all windows were singletons. At limits
+5–8 the first four windows remained singletons. Mode 0
+then committed 7/7 rows with 6/6 drafted tokens accepted,
+ending at 8186, an excess of 6, 5, 4 and 3. Each corrected
+mode ended at 8180, 8181, 8182 and 8183 with last windows
+1/1, 2/2, 3/3 and 4/4 and draft counts 0/0 through 3/3.
+That removed 18 verified rows across those four trials.
+Only 7 skipped drafts, exactly once at limits 2–5.
+No speed measurement. No replay on the invalid old state.
+
+All four prefix snapshots were 123772140 bytes, SHA-256
+`c6a19b009513cd001e0cabd14328ba96a1e5be77969981a1ca5738002c7db498`.
+The three corrected final snapshots were 123828492 bytes,
+`eaeb892dfaf573cdf567fa490bfc4d7c8137e2c687aff0f7fa10f64de557a7e9`.
+Every immediate restore matched, including all 30 GDN fields.
+All six corrected continuations reused 8183 rows, read one,
+gave 96010 at log probability -0.046981, ended at 8184
+and agreed on target and ring. Passed this bounded gate
+without worker or driver errors. Continue the matched EOS
+and suffix checks. Retire the closed inputs and logs.
+
+- ~/.local/state/strata-sycl/q4-budget-q4-length-0-_em42xwt 3 123807520
+  `55b4631649d295586b5e8eb9921102647472f821cc88296392e0c1fb86edafea`
+- ~/.local/state/strata-sycl/q4-budget-q4-length-1-pb35ywl8 4 247641805
+  `cc7792db7c32273f797b8fce7244ed30384e9ddb79d2a8220a50cc1fc32e475e`
+- ~/.local/state/strata-sycl/q4-budget-q4-length-3-oo34gqel 4 247641804
+  `cf9838bcd4a73df157a764173d4598ff0545cf723055cc510195dad7eb3a851b`
+- ~/.local/state/strata-sycl/q4-budget-q4-length-7-74jd4eye 4 247641805
+  `0162f81d0f18717674244dd9f91be09efd0a8aeee9779461ea235be9d630c929`
