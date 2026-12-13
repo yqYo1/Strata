@@ -47819,5 +47819,120 @@
       "bytes": 12714064,
       "manifest_sha256": "b4a6c373868ba9203798e061a4e0d0e0543170f7ff4ebb410fe47d3014f8e045"
     }
+  },
+  "q4-qsa-integrated-check-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "966006aa77c86363dbd14fa12b438835e31e11f2",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_92014585980e",
+    "dispatch": "ctx_2fe8d32a5a7b",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-qsa-integrated-check-20261213/report.md",
+    "report_sha256": "6d91f1f959cf93f5504dc9a4462588d25a5f560c622398b18fa5878a5f107127",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-qsa-integrated-check-20261213-review.md",
+    "review_sha256": "2096dfec288d4a162428bfb11503344322bbcfd35ab753f98b5c4321f30653a6",
+    "consumer": "QSA A–G. 8066c1a14c adds mandatory direct and packed counts. Check actual reductions too. In 22 rel/peak are per 2048-row call. Before timing check individual 8-head workgroups and paired equality for both PV choices, plus stronger dispatch and decision evidence.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 250,
+      "bytes": 12843429,
+      "manifest_sha256": "58613cf349bcc8ef213fa01c6e575af19b97f5de11db465e2e0f4c019c71a0d7"
+    }
+  },
+  "q4-compact-ordinal-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "966006aa77c86363dbd14fa12b438835e31e11f2",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_1930eab0f212",
+    "dispatch": "ctx_d323674969ae",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-compact-ordinal-20261213/report.md",
+    "report_sha256": "459d12d1bef882c32168e4617e747fd624adb3e64b83abe1ebb676d3cb65788c",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-compact-ordinal-20261213-review.md",
+    "review_sha256": "9ebc5e3debad88e8296751974eae3a30ef4d5062bde38c1f7ab7f66d212d3791",
+    "consumer": "Production weighted selector and in-order handoff. Score stride bounds blocks and ID stride bounds selected width, neither bounds total cells. Use actual per-step active limit, page validity and full caller. Mistyped evidence workdir failed before reviewer command launch, no access.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 250,
+      "bytes": 12840980,
+      "manifest_sha256": "def021ae46795e57d54d1a05332e31040d41bf5d425f86f263ebee90b7a6a081"
+    }
+  },
+  "q4-dpas-prefill-boundary-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "966006aa77c86363dbd14fa12b438835e31e11f2",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_f853b08775fe",
+    "dispatch": "ctx_3967b20448b6",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-dpas-prefill-boundary-20261213/report.md",
+    "report_sha256": "21547c7c4dd70e40682a36e919fcb6356aae35b6200f9ad3e37b0ea8a9a159c1",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-dpas-prefill-boundary-20261213-review.md",
+    "review_sha256": "a73a33ced8fc6e2bcfc0712cf204eebbd1e0f347db35ebc335b8ba325cb2ef7e",
+    "consumer": "Paired QK and half PV. Missing active pages use a fallback row and can affect output. Check active IDs and physical pages. p[32] is 1 KiB per thread, 4 KiB per group. Require integrated dispatch and parity checks.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 250,
+      "bytes": 12843868,
+      "manifest_sha256": "e6dc8d7df3209e784ff0ef28ade8e931075268055dc30c8ab5c97f106df866e7"
+    }
+  },
+  "q4-select-coarse-band-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "966006aa77c86363dbd14fa12b438835e31e11f2",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_7234dd316d3d",
+    "dispatch": "ctx_386a6d556090",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-select-coarse-band-20261213/report.md",
+    "report_sha256": "b5a59e6ab56cb1ff0a39ef3a3bbb7e9fc353dba3d8d52deda5ca76564de45f8e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-select-coarse-band-20261213-review.md",
+    "review_sha256": "72bef16352f2ba21841d103328fc4b3871be0f891ce8afa2c7f02ab8bbde0330",
+    "consumer": "Coarse selection. A 514-block cap cannot prune 512-block partitions. Prior timing was a component only. Wait for measured bands and full scans. Missing local memory bound and precise paper sections.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 250,
+      "bytes": 12842644,
+      "manifest_sha256": "9ac3e8db9a306b512ef16eafa8736816c489289ad73fd42c3c604a5ecc6230cb"
+    }
+  },
+  "q4-qsa-fp16-accumulation-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "966006aa77c86363dbd14fa12b438835e31e11f2",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_facf228ef1ef",
+    "dispatch": "ctx_db1c3f6690e0",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-qsa-fp16-accumulation-20261213/report.md",
+    "report_sha256": "9c5f0fc3c218ddb333639c73e1d51015d71ddfe504b0ee7f9bf6dcbccc40116d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-qsa-fp16-accumulation-20261213-review.md",
+    "review_sha256": "ed0b3c7d294b5b338a307382892e9ba06bc8cc19f51a912a206ee27c5f9f8011",
+    "consumer": "Half-PV flow and prior medians match. Attention fan-in <=2051 per query. Include exponent-zero subnormal E4M3 in a future pinned scale fixture. Distinguish actual packed scale semantics from a generic scale/2. Await rounded route evidence.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 250,
+      "bytes": 12844134,
+      "manifest_sha256": "8fbfcc1cb0636c8718399d5060b3cb6dab6bdcabcb5ac0b87ef0da1accd0aaa9"
+    }
   }
 }
