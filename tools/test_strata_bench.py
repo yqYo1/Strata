@@ -1130,6 +1130,29 @@ class MethodsDossierTest(unittest.TestCase):
         self.assertEqual(sample["input_case"], lg.DOSSIER_INPUT_CASE)
         self.assertTrue(sample["eligible"])
 
+    def test_dossier_accepts_one_digest_per_run_with_implicit_workload(self):
+        args = ["--long-generation-only", "--runs", "2", "--long-generation-input-case", lg.DOSSIER_INPUT_CASE,
+                "--long-generation-body-sha256", "a" * 64]
+        with patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit):
+            bench.parse_arguments(args)
+        parsed = bench.parse_arguments([*args, "--long-generation-body-sha256", "b" * 64])
+        self.assertEqual(parsed.long_generation_body_sha256, ["a" * 64, "b" * 64])
+        with self.assertRaises(ValueError):
+            lg.validate_exact_body_hashes(["g" * 64], lg.DOSSIER_INPUT_CASE, "varied-prose", 1)
+        with self.assertRaises(ValueError):
+            lg.validate_exact_body_hashes(["a" * 64], lg.STANDARD_INPUT_CASE, "varied-prose", 1)
+
+    def test_dossier_refuses_wrong_body_hash_before_streaming(self):
+        suite = bench.Suite("http://localhost", "", 65536, 1, True, log=lambda _: None,
+            want_long_generation=True, long_generation_only=True, workload_id="fixed",
+            generation_input_case=lg.DOSSIER_INPUT_CASE, generation_body_hashes=["0" * 64])
+        with patch.object(bench, "count_chat_body_tokens", return_value=33800) as count, \
+                patch.object(bench, "chat") as chat:
+            with self.assertRaisesRegex(bench.EngineRequestError, "expected SHA-256"):
+                suite.run_long_generation()
+            self.assertIsInstance(count.call_args.args[2], bytes)
+            chat.assert_not_called()
+
     def test_methods_dossier_outside_its_bounds_does_not_generate(self):
         for count in (32767, 40961):
             with patch.object(bench, "count_chat_body_tokens", return_value=count), patch.object(bench, "chat") as chat:

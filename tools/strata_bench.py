@@ -897,8 +897,9 @@ class Suite:
                             proof.update(fitting, body_sha256=hashlib.sha256(payload).hexdigest())
                         else:
                             body = chat_body(messages, maximum, lg.THINKING, request_overrides=overrides)
-                            proof["body_sha256"] = hashlib.sha256(json.dumps(body).encode()).hexdigest()
-                            proof["counted_input_tokens"] = count_chat_body_tokens(self.base, self.key, body, 30)
+                            payload = json.dumps(body).encode()
+                            proof["body_sha256"] = hashlib.sha256(payload).hexdigest()
+                            proof["counted_input_tokens"] = count_chat_body_tokens(self.base, self.key, payload, 30)
                         tokens = proof["counted_input_tokens"]
                         if not (minimum <= tokens <= upper and tokens + maximum + lg.CONTEXT_RESERVE <= self.ctx):
                             raise ValueError("counted input is outside selector or context bounds")
@@ -915,7 +916,7 @@ class Suite:
                     if self.journal:
                         self.journal.append("count-preflight", phase, run, proof=proof)
                 raw = self.request(phase, run, None, messages, maximum, lg.THINKING,
-                                   request_overrides=overrides, **({"payload": payload} if exact else {}))
+                                   request_overrides=overrides, **({"payload": payload} if counted else {}))
                 d = digest(raw)
                 d.update(self.generation_eligibility(raw, d, maximum, phase, run), run=run, order=len(order),
                          output_sha256=hashlib.sha256(raw["text"].encode()).hexdigest(),
@@ -1758,7 +1759,7 @@ def parse_arguments(argv=None):
                     default=long_generation.STANDARD_INPUT_CASE,
                     help="prompt case (default standard-v5-33k). Counted inputs require --long-generation-only.")
     ap.add_argument("--long-generation-body-sha256", action="append",
-                    help="expected body SHA-256 for an exact generation input, repeated in request order")
+                    help="expected body SHA-256 for an exact or dossier generation input, repeated in request order")
     ap.add_argument("--long-generation-max-tokens", type=int, choices=long_generation.OUTPUT_TOKEN_CHOICES,
                     help="finite output budget including thinking (default 16384); use the same budget in both arms")
     ap.add_argument("--long-generation-sampling", choices=long_generation.SAMPLING_PROFILES,
