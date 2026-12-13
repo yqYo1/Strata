@@ -8083,3 +8083,102 @@ Retire closed raw output after push.
   `5ad45174be91e6e21c2e5cd7d4607d89cc9f2f7ff7b10d02df50e8c21607b7e4`
 - /tmp/strata-q4-score-8mfeftn0 4 433195
   `24e80db7847d7db581b6a329ce45e202485a0975a341edacc6f66d1ed746fece`
+
+##### Bounded plain-launch projection comparison
+
+Use corrected 33184 attribution at ccfdf7c1e1.
+At least 762 nonfinal slices fill the 8192-row limit.
+The 12/12 layers use 4457 slices and 4700.830 ms
+inclusive. For 16 independent slices the two
+Gemm::f16 calls per expert imply 64 device allocation
+lookup locks, even on the no-stage path, plus scalar
+pointer queries in DPCT. Their wall cost is unknown.
+An isolated plain-launch comparison will establish
+whether saving these calls matters at any shape.
+
+This replaces the suspended grouped fixture. No old
+executable, grouped XMX, use_root_sync or unfenced
+160-chain runs. Preserve all four superseded source
+files (32165 B) at ad5b7600cd in Git. Remove its old
+binary record before building. Link only another fixture
+into the same a47553585a generation. Main authored the
+current probe from the local groups.cpp and patch 24.
+The reference and wrapper come from MIT Niko 3c18849d1e.
+The activation math matches kernels.dp.cpp hf_sat and
+swiglu_il_kernel, with independent plain launch. Use the
+public [oneMKL GEMM API](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-dpcpp/2026-2/gemm.html)
+and match the Intel DPCT half input and float output
+contract checked in the pinned headers (Apache 2 with
+LLVM exception). No copied third-party code.
+
+The GEMM TU uses precise FP semantics and oneMKL enabled
+by the pinned build.ninja. STRATA_DENSE_XMX and staging
+overrides must be absent. All buffers are below 4 GiB.
+Use the installed version 20260200, build date 20260915,
+compute_mode::unset, column-major transposed weights
+followed by untransposed activations, FP32 alpha one and
+beta zero. The dimensions N,T,K are 1024,rows,2048
+then 2048,rows,512. Leading dimensions K,K,N.
+Projection calls share one in-order device queue. No
+separate transfer, replay, cross-thread command list or
+CPU arithmetic in timed chains. Host launch and wait
+time remain inside.
+
+Use 16 real Q4_K experts, layer 10, the earlier 578,
+4292 and 8132 heights and a new 8192-row singleton
+using the first expert. The original stress arrays are
+unchanged. Reference each plane against Niko's existing
+flat plain launch for type 12, in the opposite half
+slot. Check exact bits including interleaving and
+finiteness on all 16 experts at validation, first and
+last for timing. Check activation against double at
+endpoints and every 257th element, error at most
+6e-8 plus 0.001 times reference magnitude. Require
+all GU, activation and down rows finite and bitwise
+identical to mode 0, nonzero reference rows, poison
+intact beyond live rows, inputs unchanged, all red
+zones and sticky asynchronous error checks. This
+control excludes grouped products and does not
+compare against the original cooperative route.
+
+Use the low two bits to select expansion modes 1 to 4
+from patch 24. Bit 0 doubles the quantized bytes per
+work-item from four to eight. Bit 1 raises work-group
+size from 32 to 128. Bit 2 selects direct GU and bit
+3 direct down. Zero leaves both products on the
+existing wrapper. Both unpack and activation use
+ordinary launches without group collectives. Kernel
+calls sharing a slot are ordered by the queue. Wait
+after each chain, at most 64 operations, and every
+16 unpack calls on their own. Each validation and
+timing marker is flushed. Stop if output pauses 30 s
+after it begins or the 420 s worker limit elapses.
+
+Run host and recipe checks, groups.py build (1320 s),
+then record the new identity. Use groups.py trace as
+a separate decision before groups.py screen. Require
+three flat launches and four plain unpacks, one chain
+each for modes 0, 5, 10 and 15 at 578 and 8192 rows,
+at least four launches per expert, UR success on all,
+a library kernel creation and zero cooperative flags.
+Stop on failure or a driver event. The full screen
+repeats trace then validates all arms before its two
+fresh timing processes. Apply prior 512 MiB product
+and 64 MiB log budgets. Retire the object, executable,
+closed probe and logs after verification and push.
+
+Warm 16 expansions or one chain per mode. Time batches
+of 512 expansions or 16 chains. Use 16 rounds with each
+mode in each position and each ordered adjacent pair
+within rounds once for chains and four times for unpack.
+Reverse round order for process two. Keep all samples.
+Require at least 5 ms, mean of 10000 clock reads above
+zero and below 1000 ns. For each mode and workload require
+a smaller midpoint median and at least 10/16 paired wins
+over each one-bit parent and zero in both processes.
+Rank passing modes by lower maximum median, break ties
+by lower ID. An unpack change requires its isolated
+win as well. Retain every edge even when the combination
+misses. Only a new model plan may use an eligible
+combination. The earlier expert.py cooperative screen
+and grouped trial remain on hold.

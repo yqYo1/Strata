@@ -1,4 +1,4 @@
-"""Probe existing grouped XMX products with the panel generation's static libraries."""
+"""Probe noncooperative prefill projections with the panel generation's static libraries."""
 from pathlib import Path
 import fcntl
 import hashlib
@@ -35,6 +35,12 @@ cc3d98a3e663027be0156dd96cf32c441779a550033e2164b31b761f13e9fb72  libstrata_quan
 db7ed985f6e82c8a6e3e592608cdc977f7d32c516c54259b79cfd65ba2543c0e  libstrata_spec.a
 9c24bc264428144c8248ecfcbd9628509a5ba536caaf784bef8d0e70ecc96278  strata_geometry/strata/core/geometry_selected.hpp
 739cc99cf40fdd53a2d7f33525d0516f2b625da5d5f8b7c45639f3954998fac7  /usr/lib/x86_64-linux-gnu/libze_loader.so
+c8de444c687a6dd604b6efa97e6ab5cb8e274dc788e0351a0a723d9675adbd77  /opt/intel/oneapi/mkl/2026.2/include/mkl_version.h
+3a47fceaeca7e604dd1e3c144741b452071fdd068afb673e4a123489a54af848  /opt/intel/oneapi/mkl/2026.2/include/oneapi/mkl/blas.hpp
+170d34d91cda2090f500fddcaa5b35289bc55e6966ed828c64dd9f7c4e308cd9  /opt/intel/oneapi/mkl/2026.2/include/oneapi/mkl/blas/usm_decls.hpp
+dceb2888f074ca163b7690dc9a465088f6550407c83a0b24a3372f636f4ba517  /opt/intel/oneapi/mkl/2026.2/include/oneapi/mkl/blas/usm.hpp
+8d4f6a730d7a05a20479431bf86a597e9d533ef9d927addb933efe08a032cd85  /opt/intel/oneapi/mkl/2026.2/lib/libmkl_sycl.so
+3ed10ef9c665624e2dc8bbe7bb14d240ef795e389596bc3c45db7ee5937fb818  /opt/intel/oneapi/mkl/2026.2/lib/libmkl_sycl_blas.so
 """
 ENV = """set -euo pipefail
 umask 077
@@ -94,6 +100,9 @@ def preflight(revision):
     for row in MANIFEST.splitlines():
         sha, path = row.split("  ")
         require(digest(LIB / path) == sha, path)
+    ninja = (LIB / "build.ninja").read_text()
+    gemm, = re.findall(r"^build CMakeFiles/strata_prefill.dir/src/prefill/gemm.dp.cpp.o:.*?\n((?:  .*\n)+)", ninja, re.M)
+    require("STRATA_SYCL_NO_ONEMKL" not in gemm and "-fsycl" in gemm and "-fp-model=precise" in gemm, "gemm flags")
     require(not (STATE / "grouped").is_symlink(), "unsuitable output directory")
 
 
@@ -152,92 +161,91 @@ def launch(revision, action):
     os.execv(PRODUCT, [str(PRODUCT), action, str(WEIGHTS)])
 
 
-def expected_order(action, r):
-    order = [0, 1, 10, 2, 9, 3, 8, 4, 7, 5, 6]
-    if (action == "second") != bool(r % 2):
-        order.reverse()
-    shift = r // 2 if action == "first" else 10 - r // 2
-    return [(x + shift) % 11 for x in order]
+def expected_order(action, r, width):
+    order = [0, 1, 3, 2] if width == 4 else [0, 1, 15, 2, 14, 3, 13, 4, 12, 5, 11, 6, 10, 7, 9, 8]
+    shift = r if action == "first" else 15 - r
+    return [(x + shift) % width for x in order]
 
 
-def validate_trace(log):
-    markers = re.findall(r"^group (\w+) (\d+) (\d+)$", log, re.M)
-    expected = []
-    for shape in range(2):
-        for mode in (3, 5, 7, 10):
-            for name, needed in (("gu", (mode - 3) & 2), ("act", True), ("down", (mode - 3) & 4)):
-                if not needed:
-                    continue
-                expected.extend([(name, str(shape), str(mode)), ("end", str(shape), str(mode))])
-                begin = f"group {name} {shape} {mode}\n"
-                finish = f"group end {shape} {mode}\n"
-                require(log.count(begin) == 1 and finish in log.split(begin)[1], "missing trace block")
-                block = log.split(begin)[1].split(finish)[0]
-                launches = [l for l in block.splitlines() if "<--- urEnqueueKernelLaunch" in l]
-                n = 16 if name == "act" and mode != 10 else 1
-                require(len(launches) == n and all("UR_RESULT_SUCCESS" in l for l in launches), (name, n, len(launches)))
-    require(markers == expected, "changed grouped dispatch")
+def validate_trace(log, chains):
+    calls = [l for l in log.splitlines() if "<--- urEnqueueKernelLaunch" in l]
+    require("UR_KERNEL_LAUNCH_FLAG_COOPERATIVE" not in log, "cooperative launch")
+    require(all("UR_RESULT_SUCCESS" in l for l in calls), "submission failure")
+    require(log.count("<--- urKernelCreateWithNativeHandle(") >= 1, "missing library kernel")
+    # Flat reference for gate/up/down, then four single-launch expansions.
+    require(log.split("expanded e=0")[0].count("<--- urEnqueueKernelLaunch") == 7, "reference")
+    require("BoundedPrefillActivation" in log and "UnboundPrefillDQ" in log, "wrong dispatch")
+    launches = 7
+    for h, m in chains:
+        start = f"chain {h} {m} begin\n"
+        end = f"chain {h} {m} end\n"
+        block = log.split(start)[1].split(end)[0]
+        n = block.count("<--- urEnqueueKernelLaunch")
+        require(n >= 4 * (16 if h == 0 else 1), (h, m, n))
+        launches += n
+    require(len(calls) == launches, "unaccounted kernels")
 
 
 def parse(log, action):
-    for marker in ["B570", "admission buffers=7 ", "allocated buffers=7 ", "groups PASS " + action]:
-        require(marker in log, marker)
+    for marker in ["plain prefill start", "device Intel(R) Arc(TM) B570 Graphics", "admission buffers=7 ", "allocated buffers=7 ", "groups PASS " + action]:
+        require(log.count(marker) == 1, marker)
     for error in ["UR_RESULT_ERROR", "prefill groups failed", "cuBLAS status", "SYCL exception", "Exception caught", "device lost"]:
         require(error not in log, error)
     tracing = action == "trace"
-    shapes = range(2 if tracing else 3)
-    modes = [0, 3, 5, 7, 10] if tracing else range(11)
-    stage = re.findall(r"^stage (\d+) (\d+) (\w+) ([01]) (\S+) (\S+)$", log, re.M)
-    expected = [(s, m, label) for s in shapes for m in modes for label in ("gu", "act", "down")]
-    for (s, m, label), (a, b, c, same, l2, mx) in zip(expected, stage, strict=True):
-        require((int(a), int(b), c) == (s, m, label), "changed stage")
-        if m <= 4 or (m in (7, 8) and c != "down"):
-            require(int(same) == 1, "reference or activation changed")
-        require(all(0 <= float(y) <= 2.e-3 for y in (l2, mx)), "invalid row error")
+    timed = action in ("first", "second")
+    experts = [0] if tracing else [0, 15] if timed else list(range(16))
+    checked = re.findall(r"^expanded e=(\d+) planes=3 modes=4$", log, re.M)
+    require(list(map(int, checked)) == experts, "unpack coverage")
+    shapes = (0, 3) if tracing else range(4)
+    modes = (0, 5, 10, 15) if tracing else range(16)
+    chains = [(s, m) for s in shapes for m in modes]
+    delimiters = re.findall(r"^chain (\d+) (\d+) (\w+)$", log, re.M)
+    require(delimiters == [(str(s), str(m), d) for s, m in chains for d in ("begin", "end")], "chain order")
+    actual = [l for l in log.splitlines() if l.startswith("stage ")]
+    require(actual == [f"stage {s} {m} {label} 1 0 0" for s, m in chains for label in ("gu", "act", "down")],
+            "stage mismatch")
     if tracing:
-        validate_trace(log)
+        validate_trace(log, chains)
     else:
         require("<--- urEnqueueKernelLaunch" not in log, "unexpected tracing")
-    samples = [tuple(map(int, line.split()[1:])) for line in log.splitlines() if line.startswith("batch ")]
-    if action not in ("first", "second"):
-        require(not samples, "timed validation")
+    rows = [l for l in log.splitlines() if l.startswith(("batch ", "begin "))]
+    if not timed:
+        require(not rows, "unexpected timing")
         return
     clock, = re.findall(r"^clock ([0-9.]+)$", log, re.M)
     require(0 < float(clock) < 1000, "clock")
-    tables = [[[] for _ in range(11)] for _ in shapes]
-    positions = [(s, r, m, (160, 24, 16)[s]) for s in shapes for r in range(22) for m in expected_order(action, r)]
-    for expected, sample in zip(positions, samples, strict=True):
-        s, _, m, k = expected
-        require(sample[:-1] == expected and sample[-1] >= 5000000, ("batch gate", expected, sample))
-        tables[s][m].append(sample[-1] / k)
+    tables = [[[0] * 16 for _ in range(4 if s < 0 else 16)] for s in range(-1, 4)]
+    order = [(s, r, m) for s in range(-1, 4) for r in range(16)
+             for m in expected_order(action, r, 4 if s < 0 else 16)]
+    require(len(rows) == len(order) * 2, "batch count")
+    for i, (s, r, m) in enumerate(order):
+        begin, end = rows[2*i:2*i+2]
+        prefix = f"{s} {r} {m}"
+        reps = 512 if s < 0 else 16
+        require(begin == "begin " + prefix and end.startswith(f"batch {prefix} {reps} "), "changed batch order")
+        ns = int(end.split()[5])
+        require(len(end.split()) == 6 and ns >= 5000000, ("batch gate", end))
+        tables[s + 1][m][r] = ns
     return tables
 
 
-def edges():
-    yield from ((1, 0), (2, 1), (3, 2))
-    for f in range(8):
-        for bit in (1, 2, 4):
-            if f & bit:
-                yield 3 + f, 3 + (f ^ bit)
-    for m in range(2, 11):
-        yield m, 0
-
-
-def compare(tables):
-    for m, ref in edges():
-        for shape in range(3):
-            stats = []
-            for table in tables:
-                a, b = table[shape][m], table[shape][ref]
-                ratio = statistics.median(a) / statistics.median(b)
-                wins = sum(x < y for x, y in zip(a, b, strict=True))
-                stats.append((round(ratio, 6), wins, ratio < 1 and wins >= 14))
-            print("edge", m, ref, shape, *stats, flush=True)
+def comparisons(tables):
+    for i, width in enumerate((4, 16, 16, 16, 16)):
+        for m in range(1, width):
+            parents = sorted({0} | {m ^ bit for bit in (1, 2, 4, 8) if m & bit})
+            eligible = True
+            for b in parents:
+                for data in tables:
+                    a, ref = data[i][m], data[i][b]
+                    wins = sum(x < y for x, y in zip(a, ref, strict=True))
+                    eligible &= statistics.median(a) < statistics.median(ref) and wins >= 10
+            yield i - 1, m, bool(eligible)
 
 
 def execute(root, revision, action):
     cmd = ["/bin/bash", "-c", ENV, "groups", action, sys.executable, "-B", __file__, "worker", revision, action]
-    log = run(root, revision, "groups-" + action, cmd, 1320 if action == "build" else 600)
+    log = run(root, revision, "groups-" + action, cmd, 1320 if action == "build" else 420,
+              progress_timeout=None if action == "build" else 30)
     if action == "build":
         receipt, = [json.loads(l[8:]) for l in log.splitlines() if l.startswith("product ")]
         require(receipt == identity(revision), "incomplete build")
@@ -259,7 +267,7 @@ def main():
         else:
             launch(revision, action)
         return
-    require(sys.argv[1:] in (["build"], ["screen"]), "usage: groups.py build|screen")
+    require(sys.argv[1:] in (["build"], ["trace"], ["screen"]), "usage: groups.py build|trace|screen")
     revision = git("rev-parse", "HEAD")
     preflight(revision)
     root = Path(tempfile.mkdtemp(prefix="strata-q4-groups-"))
@@ -269,8 +277,12 @@ def main():
         execute(root, revision, "build")
         return
     execute(root, revision, "trace")
+    if sys.argv[1] == "trace":
+        return
     execute(root, revision, "check")
-    compare([execute(root, revision, action) for action in ("first", "second")])
+    results = [execute(root, revision, action) for action in ("first", "second")]
+    for s, m, passed in comparisons(results):
+        print("eligible", s, m, int(passed), flush=True)
 
 
 if __name__ == "__main__":

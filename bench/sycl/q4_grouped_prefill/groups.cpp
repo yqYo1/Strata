@@ -1,4 +1,4 @@
-// This temporary prefill fixture links the same static libraries as
+// This bounded plain-launch prefill fixture links the same static libraries as
 // q4_dflash2_parity. Queue, guards and weights use its fixture contract.
 #include <sycl/sycl.hpp>
 #include <dpct/dpct.hpp>
@@ -23,6 +23,51 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+#include <oneapi/mkl.hpp>
+#include "strata/prefill/qwen4_prefill_expert.hpp"
+#include <mkl_version.h>
+
+// Niko SYCL's existing flat reference without a root-group property.
+namespace strata::kernels {
+void iq_dequant_f16_plain_launch(int, const void*, int64_t, uint16_t*, void*);
+}
+
+#if defined(STRATA_SYCL_NO_ONEMKL) || INTEL_MKL_VERSION != 20260200 || __INTEL_MKL_BUILD_DATE != 20260915
+#error Wrong oneMKL configuration for this trial
+#endif
+
+namespace strata::prefill::qwen4 {
+class BoundedPrefillActivation;
+
+void swiglu_prefill_plain(sycl::queue& q, const float* pair, uint16_t* out, int n) {
+    // The same scalar math and half saturation as swiglu_interleaved.
+    // No barrier or root-group launch property. All 512 columns are live.
+    q.parallel_for<BoundedPrefillActivation>(
+        sycl::nd_range<1>(sycl::range<1>(size_t(n) * 512), sycl::range<1>(256)),
+        [=](sycl::nd_item<1> it) {
+            const size_t i = it.get_global_linear_id();
+            const float g = pair[i * 2], u = pair[i * 2 + 1];
+            const float y = g / (1.0f + sycl::native::exp(-g)) * u;
+            const float z = sycl::isnan(y) ? y : sycl::clamp(y, -65504.f, 65504.f);
+            const auto h = sycl::vec<float, 1>(z).convert<sycl::half, sycl::rounding_mode::rte>();
+            out[i] = sycl::bit_cast<uint16_t>(sycl::half(h[0]));
+        });
+}
+
+void prefill_projection(sycl::queue& q, Gemm& wrapper, bool direct,
+                        const uint16_t* x, const uint16_t* w, float* y, int t, int n, int k) {
+    if (!direct) {
+        wrapper.f16(x, w, y, t, n, k);
+        return;
+    }
+    oneapi::mkl::blas::column_major::gemm(
+        q, oneapi::mkl::transpose::trans, oneapi::mkl::transpose::nontrans,
+        int64_t(n), int64_t(t), int64_t(k), 1.f, reinterpret_cast<const sycl::half*>(w), int64_t(k),
+        reinterpret_cast<const sycl::half*>(x), int64_t(k), 0.f, y, int64_t(n),
+        oneapi::mkl::blas::compute_mode::unset);
+}
+}  // namespace strata::prefill::qwen4
 
 namespace {
 using namespace strata;
@@ -122,6 +167,7 @@ constexpr Heights shapes[] = {
     {23,1,234,3,1,1,1,43,1,39,21,69,1,104,34,2},
     {200,382,661,441,107,159,58,1073,32,1,31,425,2,14,145,561},
     {192,1,267,2,6590,1,1,1,1,2,1,1,11,1008,52,1},
+    {8192},
 };
 
 std::vector<uint8_t> weights(const char* path) {
@@ -140,17 +186,15 @@ std::vector<uint8_t> weights(const char* path) {
     return result;
 }
 
-// 0 is the two-slot production reference. 1 splits GU and D expansion.
-// 2 moves D expansion to the down product. 3..10 complete each phase
-// across the group and vary batch activation, fused GU and fused D.
-constexpr int modes = 11;
+// Two unpack bits, then independent direct GU and down bits.
+constexpr int modes = 16;
 
 float fp32(float x) { return x; }
 float fp32(uint16_t x) { return float(sycl::bit_cast<sycl::half>(x)); }
 
 template<class E>
 void verify_stage(const char* label, int mode, int shape, const std::vector<E>& v,
-                  const std::vector<E>& ref, int n, int width, bool exact) {
+                  const std::vector<E>& ref, int n, int width) {
     const auto used = size_t(n) * width;
     check(v.size() == size_t(rows_cap) * width && used <= v.size() && v.size() == ref.size(), label);
     const auto* tail = reinterpret_cast<const uint8_t*>(v.data() + used);
@@ -174,7 +218,7 @@ void verify_stage(const char* label, int mode, int shape, const std::vector<E>& 
     }
     const bool same = !std::memcmp(v.data(), ref.data(), used * sizeof(E));
     std::printf("stage %d %d %s %d %.12g %.12g\n", shape, mode, label, int(same), worst_l2, worst_max);
-    check((!exact || same) && worst_l2 <= 2.e-3 && worst_max <= 2.e-3, label);
+    check(same && worst_l2 == 0 && worst_max == 0, label);
 }
 
 void run_groups(const std::string& action, const char* trunk) {
@@ -188,7 +232,7 @@ void run_groups(const std::string& action, const char* trunk) {
                               "STRATA_SYCL_GEMM_NO_STAGE", "STRATA_KPROF", "STRATA_TRACE"})
         check(!std::getenv(name), name);
     ComponentTestQueue worker;
-    check(worker.q && worker.q->is_in_order(), "grouped prefill queue");
+    check(worker.q && worker.q->is_in_order(), "bounded prefill queue");
     auto& q = *worker.q;
     const auto device = q.get_device().get_info<sycl::info::device::name>();
     check(device.find("B570") != std::string::npos, "unexpected device");
@@ -223,75 +267,63 @@ void run_groups(const std::string& action, const char* trunk) {
     }
     prefill::Gemm gemm;
     std::string err;
-    check(gemm.init_external(&q, nullptr, 0, nullptr, 0, err), "grouped prefill GEMM");
+    check(gemm.init_external(&q, nullptr, 0, nullptr, 0, err), "bounded prefill GEMM");
     auto gu_w = [&](int e) { return gu16.get() + (e & 1) * 2 * matrix; };
     auto dn_w = [&](int e) { return dn16.get() + (e & 1) * matrix; };
-    auto dq_down = [&](int e) {
-        kernels::iq_dequant_f16(12, d[e], matrix, dn_w(e), &q);
+    auto expand = [&](int mode, int e) {
+        prefill::qwen4::expand_prefill_expert(1 + (mode & 3), q, gate[e], up[e], d[e], gu_w(e), dn_w(e));
     };
-    auto chain = [&](int mode, int shape, int n) {
-        const int flags = mode < 3 ? 0 : mode - 3;
+    // Use the other slot for a flat reference. Compare every half bit,
+    // including the interleave, before running the first GEMM.
+    auto check_expansion = [&](int e) {
+        auto flat = [&](const uint8_t* src, uint16_t* dst) {
+            kernels::iq_dequant_f16_plain_launch(12, src, matrix, dst, &q);
+        };
+        flat(gate[e], gu_w(e ^ 1));
+        flat(up[e], gu_w(e ^ 1) + matrix);
+        flat(d[e], dn_w(e ^ 1));
+        worker.drain();
+        for (int mode = 0; mode < 4; ++mode) {
+            q.memset(gu_w(e), 255, 2 * matrix * 2);
+            q.memset(dn_w(e), 255, matrix * 2);
+            expand(mode, e);
+            worker.drain();
+            auto a = gu16.read();
+            auto b = dn16.read();
+            const int s = e & 1;
+            for (size_t r = 0; r < 1024; ++r) {
+                const auto* want = a.data() + (1 - s) * 2 * matrix + (r % 2) * matrix + (r / 2) * 2048;
+                const auto* got = a.data() + s * 2 * matrix + r * 2048;
+                check(!std::memcmp(got, want, 2048 * 2), "GU plane or interleave");
+            }
+            check(!std::memcmp(b.data(), b.data() + matrix, matrix * 2), "down plane");
+            if (mode == 0) {
+                const auto finite = [](uint16_t v) { return (v & 0x7c00) != 0x7c00; };
+                check(std::all_of(a.begin(), a.end(), finite) && std::all_of(b.begin(), b.end(), finite),
+                      "nonfinite unpack");
+            }
+        }
+        std::printf("expanded e=%d planes=3 modes=4\n", e);
+        std::fflush(stdout);
+    };
+    for (int e = 0; e < experts; ++e) {
+        if (trace && e != 0) continue;
+        if (timing && e != 0 && e != 15) continue;
+        check_expansion(e);
+    }
+    auto chain = [&](int mode, int shape) {
         const auto& h = shapes[shape];
-        auto log = [&](const char* boundary) {
-            if (trace) {
-                worker.drain();
-                std::printf("group %s %d %d\n", boundary, shape, mode);
-                std::fflush(stdout);
-            }
-        };
-        auto swiglu = [&](int start, int count) {
-            prefill::swiglu_interleaved(gu.get() + start * 1024, act.get() + start * 512, count, &q);
-        };
-        auto project_down = [&](int e, int start) {
-            if (mode >= 2) dq_down(e);
-            gemm.f16(act.get() + start * 512, dn_w(e), down.get() + start * 2048, h[e], 2048, 512);
-        };
-        if (flags & 2) {
-            log("gu");
-            kernels::iq_xmx_grouped(12, gate.data(), up.data(), h.data(), experts,
-                                    x.get(), gu.get(), 1024, 2048, &q);
-            log("end");
-        } else {
-            int start = 0;
-            for (int e = 0; e < experts; ++e) {
-                if (mode == 0) {
-                    kernels::iq_dequant_expert_f16(12, 12, gate[e], up[e], d[e], 512,
-                                                   2048, gu_w(e), dn_w(e), &q);
-                } else {
-                    kernels::iq_dequant_gu_f16(12, gate[e], up[e], 512, 2048, gu_w(e), &q);
-                    if (mode == 1) dq_down(e);
-                }
-                gemm.f16(x.get() + start * 2048, gu_w(e), gu.get() + start * 1024, h[e], 1024, 2048);
-                if (mode < 3) {
-                    swiglu(start, h[e]);
-                    project_down(e, start);
-                }
-                start += h[e];
-            }
+        int start = 0;
+        for (int e = 0; e < experts && h[e]; ++e) {
+            expand(mode, e);
+            prefill::qwen4::prefill_projection(q, gemm, (mode & 4) != 0, x.get() + start * 2048,
+                gu_w(e), gu.get() + start * 1024, h[e], 1024, 2048);
+            prefill::qwen4::swiglu_prefill_plain(q, gu.get() + start * 1024, act.get() + start * 512, h[e]);
+            prefill::qwen4::prefill_projection(q, gemm, (mode & 8) != 0, act.get() + start * 512,
+                dn_w(e), down.get() + start * 2048, h[e], 2048, 512);
+            start += h[e];
         }
-        if (mode < 3) return;
-        log("act");
-        if (flags & 1) swiglu(0, n);
-        else {
-            int start = 0;
-            for (int e = 0; e < experts; ++e) {
-                swiglu(start, h[e]);
-                start += h[e];
-            }
-        }
-        log("end");
-        if (flags & 4) {
-            log("down");
-            kernels::iq_xmx_grouped(12, d.data(), nullptr, h.data(), experts,
-                                    act.get(), down.get(), 2048, 512, &q);
-            log("end");
-        } else {
-            int start = 0;
-            for (int e = 0; e < experts; ++e) {
-                project_down(e, start);
-                start += h[e];
-            }
-        }
+        worker.drain();
     };
 
     auto verify_inputs = [&] {
@@ -302,24 +334,30 @@ void run_groups(const std::string& action, const char* trunk) {
         worker.drain();
         check(!dpct::strata_common_async_failed.load(), "common queue");
     };
-    std::array<int, 3> counts{};
-    for (int shape = 0; shape < 3; ++shape) {
-        if (trace && shape == 2) break;
+    const int order[modes] = {0,1,15,2,14,3,13,4,12,5,11,6,10,7,9,8};
+    for (int shape = 0; shape < 4; ++shape) {
+        if (trace && shape != 0 && shape != 3) continue;
         const auto& h = shapes[shape];
         const int n = std::accumulate(h.begin(), h.end(), 0);
-        counts[shape] = n;
-        check(*std::min_element(h.begin(), h.end()) > 0 && n <= rows_cap, "group capacity");
+        const auto stop = std::find(h.begin(), h.end(), 0);
+        check(std::all_of(h.begin(), stop, [](int k) { return k > 0; }) &&
+              std::all_of(stop, h.end(), [](int k) { return k == 0; }) &&
+              n > 0 && n <= rows_cap, "group capacity");
         std::vector<float> ref_gu, ref_d;
         std::vector<uint16_t> ref_act;
         for (int mode = 0; mode < modes; ++mode) {
-            if (trace && mode != 0 && mode != 3 && mode != 5 && mode != 7 && mode != 10) continue;
+            if (trace && mode != 0 && mode != 5 && mode != 10 && mode != 15) continue;
             q.memset(gu16.get(), 255, 4 * matrix * 2);
             q.memset(dn16.get(), 255, 2 * matrix * 2);
             q.memset(gu.get(), 255, rows * 1024 * 4);
             q.memset(act.get(), 255, rows * 512 * 2);
             q.memset(down.get(), 255, rows * 2048 * 4);
-            chain(mode, shape, n);
             worker.drain();
+            std::printf("chain %d %d begin\n", shape, mode);
+            std::fflush(stdout);
+            chain(mode, shape);
+            std::printf("chain %d %d end\n", shape, mode);
+            std::fflush(stdout);
             const auto a = gu.read();
             const auto b = act.read();
             const auto c = down.read();
@@ -327,44 +365,59 @@ void run_groups(const std::string& action, const char* trunk) {
                 ref_gu = a;
                 ref_act = b;
                 ref_d = c;
+                // Independently probe both endpoints and every 257th activation.
+                for (size_t i = 0, count = size_t(n) * 512;; i = std::min(i + 257, count - 1)) {
+                    const double g = a[2*i], u = a[2*i + 1];
+                    const double y = std::clamp(g / (1. + std::exp(-g)) * u, -65504., 65504.);
+                    check(std::abs(fp32(b[i]) - y) <= 6.e-8 + 0.001 * std::abs(y), "activation probe");
+                    if (i == count - 1) break;
+                }
             }
-            const bool exact_gu = mode < 3 || !((mode - 3) & 2);
-            verify_stage("gu", mode, shape, a, ref_gu, n, 1024, exact_gu);
-            verify_stage("act", mode, shape, b, ref_act, n, 512, exact_gu);
-            verify_stage("down", mode, shape, c, ref_d, n, 2048, mode <= 4);
+            verify_stage("gu", mode, shape, a, ref_gu, n, 1024);
+            verify_stage("act", mode, shape, b, ref_act, n, 512);
+            verify_stage("down", mode, shape, c, ref_d, n, 2048);
             (void) gu16.read();
             (void) dn16.read();
         }
+        verify_inputs();
     }
-    verify_inputs();
     if (timing) {
         const auto t0 = Clock::now();
         for (int i = 0; i < 10000; ++i) (void) Clock::now();
         const double overhead = std::chrono::duration<double, std::nano>(Clock::now() - t0).count() / 10000;
         std::printf("clock %.6f\n", overhead);
+        std::fflush(stdout);
         check(overhead > 0 && overhead < 1000, "clock budget");
-        constexpr std::array<int, modes> order = {0,1,10,2,9,3,8,4,7,5,6};
-        constexpr int chains[] = {160, 24, 16};
-        for (int shape = 0; shape < 3; ++shape) {
-            const int reps = chains[shape];
-            for (int mode = 0; mode < modes; ++mode) {
-                chain(mode, shape, counts[shape]);
-                worker.drain();
-            }
-            for (int round = 0; round < 2 * modes; ++round) {
-                const bool reverse = (action == "second") != bool(round % 2);
-                const int shift = action == "first" ? round / 2 : modes - 1 - round / 2;
-                for (int i = 0; i < modes; ++i) {
-                    const int mode = (order[reverse ? modes - 1 - i : i] + shift) % modes;
+        for (int shape = -1; shape < 4; ++shape) {
+            const bool unpack = shape < 0;
+            const int width = unpack ? 4 : modes;
+            const int reps = unpack ? 512 : 16;
+            const int dq_order[] = {0,1,3,2};
+            auto repeat = [&](int mode, int n) {
+                if (unpack) {
+                    for (int j = 0; j < n; ++j) {
+                        expand(mode, j % experts);
+                        if ((j + 1) % experts == 0) worker.drain();
+                    }
+                } else {
+                    for (int j = 0; j < n; ++j) chain(mode, shape);
+                }
+            };
+            for (int mode = 0; mode < width; ++mode) repeat(mode, unpack ? experts : 1);
+            for (int round = 0; round < modes; ++round) {
+                const int r = action == "second" ? modes - 1 - round : round;
+                for (int i = 0; i < width; ++i) {
+                    const int mode = ((unpack ? dq_order[i] : order[i]) + r) % width;
+                    std::printf("begin %d %d %d\n", shape, round, mode);
+                    std::fflush(stdout);
                     const auto start = Clock::now();
-                    for (int j = 0; j < reps; ++j) chain(mode, shape, counts[shape]);
-                    worker.drain();
+                    repeat(mode, reps);
                     const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start);
                     std::printf("batch %d %d %d %d %lld\n", shape, round, mode, reps, (long long)ns.count());
+                    std::fflush(stdout);
                     check(ns.count() >= 5000000, "short batch");
                 }
             }
-            std::fflush(stdout);
         }
         verify_inputs();
     }
@@ -373,6 +426,8 @@ void run_groups(const std::string& action, const char* trunk) {
 }  // namespace
 
 int main(int argc, char** argv) try {
+    std::puts("plain prefill start");
+    std::fflush(stdout);
     check(argc == 3, "expected action and Unbound trunk");
     run_groups(argv[1], argv[2]);
     return 0;
